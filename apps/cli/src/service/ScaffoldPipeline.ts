@@ -1,13 +1,11 @@
-import { Apply } from "@repo/domain/Apply";
+import { Apply, type ApplyResult } from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
 import { isCustomCatalogSource } from "@repo/domain/Catalog";
 import { FinalizeReport, type FinalizeScript } from "@repo/domain/Finalize";
 import type { Plan, PlanConflict } from "@repo/domain/Plan";
-import type { Selection } from "@repo/domain/Selection";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import { Applier, ApplyWorkspaces } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
-import { Planner } from "@repo/scaffold/Plan";
 import { Confirm, MultiSelect } from "@repo/tui";
 import {
   Array as Arr,
@@ -37,6 +35,7 @@ import {
   sourceLabel,
   trustNotes,
 } from "./CatalogSelection";
+import { prepareScaffold } from "./ScaffoldPreparation";
 
 export class ScaffoldAborted extends Schema.TaggedError<ScaffoldAborted>()(
   "ScaffoldAborted",
@@ -60,12 +59,13 @@ class FinalizeScriptError extends Schema.TaggedError<FinalizeScriptError>()(
 
 /** What to scaffold and where; the run mode says how. */
 type ScaffoldRequest = {
-  readonly selection: Selection;
   readonly blueprint: Blueprint;
   readonly repositoryRoot: string;
   readonly config: StackConfig;
   readonly createCommand?: string | undefined;
 };
+
+type PreparedScaffold = Effect.Success<ReturnType<typeof prepareScaffold>>;
 
 const heading = (title: string) =>
   Box.text(title).pipe(Box.annotate(Ansi.combine(Ansi.bold, Ansi.cyan)));
@@ -139,11 +139,10 @@ const decideConflict = Effect.fnUntraced(function* (
 
 const previewScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest,
-  plan: Plan,
+  { plan, scripts }: PreparedScaffold,
   { showFiles }: PreviewMode,
 ) {
   const workspaces = yield* ApplyWorkspaces;
-  const finalizer = yield* Finalizer;
   const { loaded } = yield* CatalogSelection;
 
   const workspace = yield* workspaces.fromRepository({
@@ -158,11 +157,6 @@ const previewScaffold = Effect.fnUntraced(function* (
       ),
     }),
   );
-  const scripts = yield* finalizer.scripts(request.blueprint, {
-    ...request,
-    baseline: plan.baseline,
-  });
-
   yield* Console.log(
     Box.renderPrettySync(
       DryRunPreview({
@@ -295,38 +289,19 @@ const runScripts = Effect.fnUntraced(function* (
   }
 });
 
-const nextStepsOf = (
-  { selection, config }: ScaffoldRequest,
-  catalogSteps: ReadonlyArray<string>,
-) => {
-  const isWorkspaceInit = selection.targets.some(
-    (target) => target.identity.kind === "workspace",
-  );
-  const devCommand =
-    config.runtimeName === "deno"
-      ? "deno task dev:all"
-      : `${config.packageManagerName} run dev`;
-
-  return [
-    ...(isWorkspaceInit
-      ? [`cd ${config.name}`, `${config.packageManagerName} install`]
-      : []),
-    ...catalogSteps,
-    ...(isWorkspaceInit ? [] : [devCommand]),
-  ];
-};
-
 const finalizeScaffold = Effect.fnUntraced(function* (
-  request: ScaffoldRequest & { readonly baseline: Plan["baseline"] },
+  request: ScaffoldRequest,
+  prepared: PreparedScaffold,
+  result: ApplyResult,
   policy: ScriptPolicy,
 ) {
   const finalizer = yield* Finalizer;
+  const { plan, scripts } = prepared;
   const repository = {
     config: request.config,
     repositoryRoot: request.repositoryRoot,
-    baseline: request.baseline,
+    baseline: plan.baseline,
   };
-  const scripts = yield* finalizer.scripts(request.blueprint, repository);
   const selected =
     scripts.length === 0 ? [] : yield* selectScripts(scripts, policy);
   const selectedScripts = new Set(selected);
@@ -341,13 +316,31 @@ const finalizeScaffold = Effect.fnUntraced(function* (
     request.blueprint,
     repository,
   );
+  const createdRootManifest = result.created.some(
+    (path) => path === "package.json",
+  );
+  if (createdRootManifest) {
+    yield* Console.log(
+      `Open the project directory at ${request.repositoryRoot}`,
+    );
+  }
+
+  const { config } = request;
+  const devCommand =
+    config.runtimeName === "deno"
+      ? "deno task dev:all"
+      : `${config.packageManagerName} run dev`;
+  const steps = createdRootManifest
+    ? [`${config.packageManagerName} install`, ...catalogSteps]
+    : [...catalogSteps, devCommand];
+
   yield* Console.log(
     Box.renderPrettySync(
       NextStepsPreview({
         skippedScripts: scripts
           .filter((script) => !selectedScripts.has(script))
           .map(({ label, command }) => ({ label, command })),
-        steps: nextStepsOf(request, catalogSteps),
+        steps,
       }),
     ),
   );
@@ -355,10 +348,11 @@ const finalizeScaffold = Effect.fnUntraced(function* (
 
 const writeScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest,
-  plan: Plan,
+  prepared: PreparedScaffold,
   mode: WriteMode,
 ) {
   const applier = yield* Applier;
+  const { plan } = prepared;
   const planBox = planBoxOf(plan);
 
   const decisions = yield* Effect.forEach(conflictGroupsFrom(plan), (group) =>
@@ -408,10 +402,7 @@ const writeScaffold = Effect.fnUntraced(function* (
     });
   }
 
-  yield* finalizeScaffold(
-    { ...request, baseline: plan.baseline },
-    mode.scripts,
-  );
+  yield* finalizeScaffold(request, prepared, result, mode.scripts);
 });
 
 export class ScaffoldPipeline extends Context.Service<ScaffoldPipeline>()(
@@ -422,8 +413,6 @@ export class ScaffoldPipeline extends Context.Service<ScaffoldPipeline>()(
         request: ScaffoldRequest,
         mode: RunMode,
       ) {
-        const planner = yield* Planner;
-
         if (mode._tag === "write") {
           const proceed = yield* askOr(
             mode.confirm,
@@ -443,15 +432,11 @@ export class ScaffoldPipeline extends Context.Service<ScaffoldPipeline>()(
           }
         }
 
-        const plan = yield* planner.build({
-          blueprint: request.blueprint,
-          repositoryRoot: request.repositoryRoot,
-          config: request.config,
-        });
+        const prepared = yield* prepareScaffold(request);
 
         return yield* RunMode.match(mode, {
-          preview: (preview) => previewScaffold(request, plan, preview),
-          write: (write) => writeScaffold(request, plan, write),
+          preview: (preview) => previewScaffold(request, prepared, preview),
+          write: (write) => writeScaffold(request, prepared, write),
         });
       });
 

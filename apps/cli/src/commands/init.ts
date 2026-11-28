@@ -402,10 +402,7 @@ export const init = Command.make(
         yield* Console.log(`\nWritten ${CONFIG_FILENAME}`);
       }
 
-      yield* pipeline.run(
-        { selection, blueprint, repositoryRoot, config },
-        mode,
-      );
+      yield* pipeline.run({ blueprint, repositoryRoot, config }, mode);
     }),
 ).pipe(
   Command.withDescription(

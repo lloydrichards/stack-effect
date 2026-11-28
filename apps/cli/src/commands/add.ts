@@ -756,7 +756,7 @@ export const add = Command.make(
       const createCommand = recipes.renderCreateCommand({ config, selection });
 
       yield* pipeline.run(
-        { selection, blueprint, repositoryRoot, config, createCommand },
+        { blueprint, repositoryRoot, config, createCommand },
         mode,
       );
     }).pipe(
