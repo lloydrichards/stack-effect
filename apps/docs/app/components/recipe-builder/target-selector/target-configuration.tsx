@@ -1,4 +1,4 @@
-import type { TargetIdentity } from "@repo/domain/Catalog";
+import { TargetIdentity } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { LockKeyhole, Square, Trash2 } from "lucide-react";
 import { Button } from "~/components/ui/button";
@@ -73,6 +73,24 @@ const modulesFromPresets = (
   );
 };
 
+const targetNameCopy = (
+  catalog: RecipeBuilderCatalog | undefined,
+  kind: string,
+) => {
+  if (kind === "package")
+    return { description: "Use / for nested folders, such as sdk/web." };
+  const definition = catalog?.targets.find((target) => target.kind === kind);
+  if (!definition)
+    return { description: "Enter a target name, such as admin or sdk/web." };
+  const path = new TargetIdentity({ kind: definition.kind, name: "" }).toPath(
+    definition.defaultName,
+  );
+  return {
+    placeholder: "Default",
+    description: `Leave blank to use ${path}. Enter a name such as admin or sdk/web to choose a different directory.`,
+  };
+};
+
 const TargetConfiguration = ({
   catalog,
   catalogFailed,
@@ -99,11 +117,10 @@ const TargetConfiguration = ({
     )?.modules ?? [];
   const targetNameDescriptionId = `target-name-description-${target.id}`;
   const nameLocked = (target.requirements?.length ?? 0) > 0;
+  const nameCopy = targetNameCopy(catalog, target.kind);
   const targetNameDescription = nameLocked
     ? `Set by ${dependencySourceNames(target, targets).join(", ")}.`
-    : target.kind === "package"
-      ? "Use / for nested folders, such as sdk/web."
-      : "Enter a target name, such as admin or sdk/web. Leave blank to use the catalog default.";
+    : nameCopy.description;
   const presetTargets = usePresetTargets();
   const presetModules = modulesFromPresets(presetTargets, target, catalog);
   const roots = publicRootModules(modules);
@@ -149,53 +166,41 @@ const TargetConfiguration = ({
       : undefined;
   };
   const nameField = (
-    <div className="group/name">
-      <FieldGroup>
-        <form.Field
-          name={`targets[${targetIndex}].name`}
-          children={(field) => {
-            const isInvalid =
-              field.state.meta.isTouched && !field.state.meta.isValid;
-            return (
-              <Field
-                data-invalid={isInvalid}
-                data-disabled={nameLocked || undefined}
-              >
-                <FieldLabel htmlFor={`target-name-${target.id}`}>
-                  Target name
-                </FieldLabel>
-                <Input
-                  id={`target-name-${target.id}`}
-                  name={field.name}
-                  value={field.state.value}
-                  placeholder={
-                    catalog?.targets.find(({ kind }) => kind === target.kind)
-                      ?.defaultName || target.kind
-                  }
-                  disabled={nameLocked}
-                  spellCheck={false}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  aria-describedby={targetNameDescriptionId}
-                  aria-invalid={isInvalid}
-                />
-                <FieldDescription
-                  id={targetNameDescriptionId}
-                  className={
-                    nameLocked
-                      ? undefined
-                      : "sr-only group-focus-within/name:not-sr-only"
-                  }
-                >
-                  {targetNameDescription}
-                </FieldDescription>
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            );
-          }}
-        />
-      </FieldGroup>
-    </div>
+    <FieldGroup>
+      <form.Field
+        name={`targets[${targetIndex}].name`}
+        children={(field) => {
+          const isInvalid =
+            field.state.meta.isTouched && !field.state.meta.isValid;
+          return (
+            <Field
+              data-invalid={isInvalid}
+              data-disabled={nameLocked || undefined}
+            >
+              <FieldLabel htmlFor={`target-name-${target.id}`}>
+                Target name
+              </FieldLabel>
+              <Input
+                id={`target-name-${target.id}`}
+                name={field.name}
+                value={field.state.value}
+                placeholder={nameCopy.placeholder}
+                disabled={nameLocked}
+                spellCheck={false}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                aria-describedby={targetNameDescriptionId}
+                aria-invalid={isInvalid}
+              />
+              <FieldDescription id={targetNameDescriptionId}>
+                {targetNameDescription}
+              </FieldDescription>
+              {isInvalid && <FieldError errors={field.state.meta.errors} />}
+            </Field>
+          );
+        }}
+      />
+    </FieldGroup>
   );
   const removeButton = (
     <div className="mt-3 flex justify-end">

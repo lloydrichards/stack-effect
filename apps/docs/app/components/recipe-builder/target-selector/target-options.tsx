@@ -52,7 +52,7 @@ export const AddTargetPicker = ({
     new TargetIdentity({
       kind: choice.kind,
       name: name ?? "",
-    }).withDefaultName(choice.defaultName);
+    });
   return (
     <form
       className="space-y-4"

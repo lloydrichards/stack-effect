@@ -135,6 +135,7 @@ export const TargetWorkspace = ({
               <span className="flex min-w-0 flex-col gap-1 text-left">
                 <span className="break-all font-heading text-base font-semibold">
                   {name}
+                  {!target.name.trim() && " (default)"}
                 </span>
                 <span className="break-words text-xs text-muted-foreground">
                   {titleOf(target)}

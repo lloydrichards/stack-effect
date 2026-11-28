@@ -388,7 +388,6 @@ test("selects and clears CAFE as a shareable stack preset", async () => {
   await expect
     .poll(selectedTargets)
     .toContain("workspace/my-effect-app:workspace-alchemy-cafe");
-
   await preset.click();
   await expect.element(preset).not.toBeChecked();
   await expect.poll(selectedTargets).toEqual([]);
@@ -415,7 +414,10 @@ test("adds a target before editing its modules in the inline overview", async ()
   await expect.element(page.getByLabelText("Target name")).toHaveValue("");
   await expect
     .element(page.getByLabelText("Target name"))
-    .toHaveAttribute("placeholder", "web");
+    .toHaveAttribute("placeholder", "Default");
+  await expect
+    .element(page.getByLabelText("Target name"))
+    .toHaveAccessibleDescription(/Leave blank to use apps\/client-web/);
   await page.getByText("Target settings", { exact: true }).click();
   const description = page.getByText(
     "REST API client with Effect Atom and typed HttpApiClient",
