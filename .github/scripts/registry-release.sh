@@ -24,6 +24,40 @@ check_assets() {
   done
 }
 
+retry() {
+  local attempts=$1 delay=$2 description=$3
+  shift 3
+  local attempt
+  for ((attempt = 1; attempt <= attempts; attempt++)); do
+    if "$@"; then return 0; fi
+    if ((attempt < attempts)); then
+      echo "$description failed (attempt $attempt/$attempts). Retrying in ${delay}s." >&2
+      sleep "$delay"
+    fi
+  done
+  echo "$description failed after $attempts attempts." >&2
+  return 1
+}
+
+check_npm_package() {
+  local name=$1 version=$2 tarball
+  if ! tarball=$(npm view "$name@latest" --json --prefer-online \
+    --fetch-retries=0 --fetch-timeout=10000 |
+    jq -er --arg version "$version" '
+      select(.version == $version) |
+      .dist.tarball | strings | select(startswith("https://registry.npmjs.org/"))
+    '); then
+    echo "npm latest metadata is not ready for $name@$version" >&2
+    return 1
+  fi
+  curl -fsSL --proto-redir =https --max-time 30 --output /dev/null "$tarball"
+}
+
+check_production_registry() {
+  check_assets "$production_origin" &&
+    timeout 60s bun run --cwd apps/docs check:registry "$production_origin"
+}
+
 vercel_api() {
   local endpoint=$1
   shift
@@ -81,15 +115,8 @@ case "$1" in
     for manifest in apps/cli/package.json packages/author/package.json; do
       name=$(jq -er .name "$manifest")
       version=$(jq -er .version "$manifest")
-      for attempt in {1..12}; do
-        latest=$(npm view "$name@latest" version --prefer-online) || latest=
-        if [[ "$latest" == "$version" ]]; then break; fi
-        sleep 5
-      done
-      if [[ "$latest" != "$version" ]]; then
-        echo "Expected $name@$version on npm latest, found $latest" >&2
-        exit 1
-      fi
+      # npm can cache an early tarball miss for five minutes.
+      retry 25 15 "npm availability for $name@$version" check_npm_package "$name" "$version"
     done
     # A manual rehearsal can only promote the registry already being served.
     if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
@@ -97,8 +124,7 @@ case "$1" in
     fi
     check_promotion_order
     vercel promote "$VERCEL_DEPLOYMENT" --scope "$VERCEL_ORG_ID" --yes --timeout 5m
-    check_assets "$production_origin"
-    bun run --cwd apps/docs check:registry "$production_origin"
+    retry 12 10 "Production registry verification" check_production_registry
     ;;
   *) exit 2 ;;
 esac
