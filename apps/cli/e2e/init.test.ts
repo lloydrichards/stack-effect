@@ -1,5 +1,5 @@
 import { assert, describe, layer } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { labsCatalogArgs } from "./fixtures/labs-source";
 import { CLI } from "./harness";
 
@@ -549,16 +549,18 @@ describe("init", () => {
             const discovered = yield* project.exec(
               "npm",
               "exec",
+              "--",
               "nx",
               "show",
               "projects",
+              "--json",
             );
             assert.strictEqual(discovered.exitCode, 0);
-            assert.include(
-              discovered.stdout.trim().split(/\r?\n/u),
-              "client-react",
-            );
-            assert.isFalse(/nx-npm-app/.test(discovered.stdout));
+            const projects = yield* Schema.decodeUnknownEffect(
+              Schema.fromJsonString(Schema.Array(Schema.String)),
+            )(discovered.stdout);
+            assert.include(projects, "client-react");
+            assert.notInclude(projects, "nx-npm-app");
             yield* project.expectTypeCheckPasses("npm");
             yield* project.expectBuildSucceeds("npm");
           });
