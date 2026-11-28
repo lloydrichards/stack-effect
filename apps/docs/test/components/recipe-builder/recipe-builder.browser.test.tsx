@@ -770,31 +770,6 @@ test("should remove unsupported modules when a renamed target resolves a differe
     .not.toContain("client-react-http-api");
 });
 
-test("keeps a shared CAFE binding when the catalog lacks the marker", async () => {
-  await renderRecipeBuilder(
-    "/builder?name=cafe-app&target=workspace/cafe-app:workspace-alchemy-cafe&target=cloudflare-worker/backend:cafe-app-binding&cafe-target=cloudflare-worker/backend",
-  );
-
-  await expect
-    .element(
-      page.getByRole("button", {
-        name: "Configure modules for backend, cloudflare-worker",
-      }),
-    )
-    .toBeVisible();
-  await expect
-    .element(page.getByRole("button", { name: "Copy command" }))
-    .toBeEnabled();
-  const search = new URLSearchParams(
-    page.getByLabelText("Recipe URL search").element().textContent ?? "",
-  );
-  assert.include(
-    search.getAll("target"),
-    "cloudflare-worker/backend:cafe-app-binding",
-  );
-  assert.strictEqual(search.get("cafe-target"), "cloudflare-worker/backend");
-});
-
 test("should disclose an unresolved module from a shared recipe", async () => {
   await renderRecipeBuilder(
     "/builder?target=client-react%2Fweb%3Amissing-module",

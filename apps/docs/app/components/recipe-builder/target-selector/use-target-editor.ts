@@ -60,12 +60,7 @@ export const useTargetEditor = () => {
     cafeSelected &&
     isCafeAppKind(target.kind) &&
     (target.modules.includes(CAFE_APP_BINDING_MODULE) ||
-      (presetTargets.get(keyFor(target))?.value === CAFE_PRESET_MODULE &&
-        catalog?.targetModules.some(
-          ({ owner, modules }) =>
-            owner.kind === target.kind &&
-            modules.some(({ id }) => id === CAFE_APP_BINDING_MODULE),
-        )));
+      presetTargets.get(keyFor(target))?.value === CAFE_PRESET_MODULE);
   const requiredModuleNodes = new Set(
     blueprint?.edges
       .filter(({ reason }) => reason === "required-module")
