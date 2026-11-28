@@ -129,7 +129,11 @@ export const plan = Command.make(
           recipes.resolveTarget(target.identity, config),
           (identity) => ({
             ...target,
-            identity,
+            identity:
+              target.identity.kind === "workspace" ||
+              target.identity.hasExplicitName()
+                ? identity
+                : target.identity,
           }),
         ),
       );

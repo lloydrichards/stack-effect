@@ -180,7 +180,7 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
       return next;
     };
 
-    const supportedTargetKinds = new Set<TargetKind>();
+    const supportedTargetKinds = new Map<TargetKind, string | undefined>();
     for (const targetKind of catalog.getTargetKinds()) {
       const definition = yield* catalog.getTarget(targetKind);
       if (
@@ -188,7 +188,7 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
         !definition.supportedRuntimes.includes(config.runtime._tag)
       )
         continue;
-      supportedTargetKinds.add(targetKind);
+      supportedTargetKinds.set(targetKind, definition.defaultName);
       ensureTarget(
         new TargetIdentity({
           kind: targetKind,
@@ -262,7 +262,13 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
         targets: Array.from(targets.values())
           .sort(byTargetKey)
           .map((target) => ({
-            target: target.identity,
+            target:
+              target.identity.kind !== "package" &&
+              target.identity.kind !== "workspace" &&
+              target.identity.name ===
+                supportedTargetKinds.get(target.identity.kind)
+                ? new TargetIdentity({ kind: target.identity.kind, name: "" })
+                : target.identity,
             modules: Array.from(target.modules).sort(Order.String),
           })),
       },

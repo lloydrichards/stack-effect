@@ -103,17 +103,21 @@ describe("RecipeResolver", () => {
     ]),
   );
 
-  it.effect("resolves an omitted name like the explicit catalog default", () =>
-    Effect.gen(function* () {
-      const blueprints = yield* BlueprintResolver;
-      const omitted = yield* resolve([recipeTarget("server", "")]);
-      const explicit = yield* resolve([recipeTarget("server", "api")]);
+  it.effect(
+    "keeps the same target key when the catalog default is named explicitly",
+    () =>
+      Effect.gen(function* () {
+        const blueprints = yield* BlueprintResolver;
+        const omitted = yield* resolve([recipeTarget("server", "")]);
+        const explicit = yield* resolve([recipeTarget("server", "api")]);
 
-      assert.deepStrictEqual(
-        yield* blueprints.resolve(omitted, config),
-        yield* blueprints.resolve(explicit, config),
-      );
-    }).pipe(Effect.provide(DefaultAppCatalogLayer)),
+        const implicitBlueprint = yield* blueprints.resolve(omitted, config);
+        const explicitBlueprint = yield* blueprints.resolve(explicit, config);
+        assert.deepStrictEqual(
+          implicitBlueprint.nodes.map(({ id }) => id),
+          explicitBlueprint.nodes.map(({ id }) => id),
+        );
+      }).pipe(Effect.provide(DefaultAppCatalogLayer)),
   );
 
   it.effect(
@@ -123,8 +127,8 @@ describe("RecipeResolver", () => {
         const recipes = yield* RecipeResolver;
         const blueprints = yield* BlueprintResolver;
         for (const [moduleId, recipeName, key] of [
-          ["client-consumer", "api", "server/api"],
-          ["client-default-consumer", "api", "server/api"],
+          ["client-consumer", "", "server/"],
+          ["client-default-consumer", "", "server/"],
           ["client-custom-consumer", "backoffice", "server/backoffice"],
         ] as const) {
           const client = recipeTarget("client", "web", moduleId);
@@ -1022,7 +1026,7 @@ describe("RecipeResolver with the official catalog", () => {
           assertTargetModules(selection, "client-react/", [
             ModuleId.make("client-react-http-api"),
           ]);
-          assertTargetModules(selection, "server/api", [
+          assertTargetModules(selection, "server/", [
             ModuleId.make("server-http-api"),
           ]);
         }).pipe(Effect.provide(TestLayer)),

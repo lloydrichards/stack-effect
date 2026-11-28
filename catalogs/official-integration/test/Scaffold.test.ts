@@ -353,7 +353,7 @@ describe("Official catalog scaffolding", () => {
           const root = readme(preview);
           for (const path of [
             "apps/web",
-            "apps/server-api",
+            "apps/api",
             "packages/domain",
             "packages/db",
           ]) {
@@ -367,7 +367,7 @@ describe("Official catalog scaffolding", () => {
             "VITE_SERVER_URL",
           );
           assert.include(
-            readme(preview, "apps/server-api/README.md"),
+            readme(preview, "apps/api/README.md"),
             "ALLOWED_ORIGINS",
           );
           const database = readme(preview, "packages/db/README.md");
@@ -455,7 +455,7 @@ describe("Official catalog scaffolding", () => {
             }),
             repositoryRoot: "/repo",
           });
-          const manifestPath = "/repo/apps/server-api/package.json";
+          const manifestPath = "/repo/apps/api/package.json";
           const manifest = yield* fs.readFileString(manifestPath);
           yield* fs.writeFileString(
             manifestPath,
@@ -466,9 +466,7 @@ describe("Official catalog scaffolding", () => {
 
           assert.deepStrictEqual(
             plan.conflicts
-              .filter(
-                (conflict) => conflict.path === "apps/server-api/package.json",
-              )
+              .filter((conflict) => conflict.path === "apps/api/package.json")
               .map((conflict) => conflict.path),
             [],
           );
@@ -579,10 +577,7 @@ describe("Official catalog scaffolding", () => {
           const originalRoot = yield* fs.readFileString("/repo/README.md");
           const edits = [
             ["README.md", `${originalRoot}\nCustom onboarding instructions.\n`],
-            [
-              "apps/server-api/README.md",
-              "# Our API\n\nCustom operations guide.\n",
-            ],
+            ["apps/api/README.md", "# Our API\n\nCustom operations guide.\n"],
             [
               "packages/domain/README.md",
               "# Our contracts\n\nCustom contract guide.\n",
@@ -626,9 +621,7 @@ describe("Official catalog scaffolding", () => {
             );
           }
           assert.isTrue(yield* fs.exists("/repo/packages/db/README.md"));
-          assert.isTrue(
-            yield* fs.exists("/repo/apps/server-api/src/api/Todo.ts"),
-          );
+          assert.isTrue(yield* fs.exists("/repo/apps/api/src/api/Todo.ts"));
         }).pipe(Effect.provide(applyLayer)),
     );
   });

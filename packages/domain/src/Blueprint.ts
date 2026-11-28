@@ -5,6 +5,7 @@ import {
   ModuleId,
   TargetIdentity,
   TargetKey,
+  TargetName,
 } from "./Catalog";
 
 /** Orders Blueprint edges by their `id`. */
@@ -141,13 +142,24 @@ const BlueprintFields = Schema.Struct({
     const duplicateEdgeIds = duplicates(
       blueprint.edges.map((edge) => edge.id),
     ).map((id) => `Blueprint edge id must be unique: ${id}`);
-    const targetIdentityIssues = blueprint.nodes.flatMap((node) =>
-      node._tag === "target" && node.id !== node.identity.toKey()
-        ? [
-            `Blueprint target id must match its canonical identity: expected ${node.identity.toKey()}, received ${node.id}`,
-          ]
-        : [],
-    );
+    const targetIdentityIssues = blueprint.nodes.flatMap((node) => {
+      if (node._tag !== "target") return [];
+      const { id, identity } = node;
+      if (id === identity.toKey()) return [];
+
+      const name = id.slice(identity.kind.length + 1);
+      if (
+        identity.kind !== "workspace" &&
+        !identity.hasExplicitName() &&
+        Schema.is(TargetName)(name) &&
+        id === new TargetIdentity({ kind: identity.kind, name }).toKey()
+      )
+        return [];
+
+      return [
+        `Blueprint target id must match its canonical identity: expected ${identity.toKey()}, received ${id}`,
+      ];
+    });
     const attachedModules = blueprint.nodes.filter(
       BlueprintNode.guards["attached-module"],
     );

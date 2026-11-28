@@ -8,7 +8,9 @@ sources:
     resource: ../../packages/domain/src/Catalog.ts
   - id: source-2
     resource: ../../packages/domain/src/RepositoryPath.ts
-generated: { by: codex, at: "2026-11-27T15:21:22Z" }
+  - id: source-3
+    resource: ../../packages/domain/src/Blueprint.ts
+generated: { by: codex, at: "2026-11-28T19:01:52Z" }
 ---
 
 # Identity and compatibility
@@ -25,7 +27,7 @@ Invariants:
 - Each slash-separated name segment is normalized to kebab-case. Group segments determine directories; the final segment names the target. `server/sdk/api` resolves to `apps/sdk/api`, while `package/sdk/client` resolves to `packages/sdk/client`.
 - npm names join all name segments with hyphens: `server-sdk-api` and `@repo/sdk-client` in those examples. Hierarchical and flat names remain different identities, but colliding npm names cannot coexist.
 - Names reject empty, hidden, dot, `node_modules`, and unsafe directory segments. Package names must be non-empty; unnamed apps retain their kind-based default.
-- An omitted app name and an explicit spelling of the catalog default resolve to the same identity. Plan reuses an installed directory by exact package name and uses the suggested directory for an absent package.
+- An omitted app name and an explicit spelling of the catalog default resolve to the same target key and package name. Blueprint retains the requested name and records the resolved identity in the target key. For an absent package, Plan uses the requested name for the directory when supplied and uses the catalog default when omitted. An installed package takes precedence by exact package name.
 - A required target refers to an exact identity. A required module or capability on the same app kind can attach to the requesting app.
 
 Connected terms:
