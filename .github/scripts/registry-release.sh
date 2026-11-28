@@ -96,7 +96,7 @@ case "$1" in
       check_assets "$production_origin"
     fi
     check_promotion_order
-    vercel promote "$VERCEL_DEPLOYMENT" --yes --timeout 5m
+    vercel promote "$VERCEL_DEPLOYMENT" --scope "$VERCEL_ORG_ID" --yes --timeout 5m
     check_assets "$production_origin"
     bun run --cwd apps/docs check:registry "$production_origin"
     ;;
