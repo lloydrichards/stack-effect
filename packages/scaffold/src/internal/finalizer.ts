@@ -70,6 +70,11 @@ const createTokenContext = (
     config: config.config,
   });
 
+const quotePathArgument = (path: string) =>
+  /^[a-zA-Z0-9_./-]+$/.test(path)
+    ? path
+    : "'" + path.replaceAll("'", "'\\''") + "'";
+
 const resolveNextSteps = (
   steps: ReadonlyArray<string> | undefined,
   context: ContributionTokenContext,
@@ -148,7 +153,7 @@ export const make = Effect.gen(function* () {
     return (scripts ?? []).map((script) =>
       FinalizeScript.make({
         label: script.label,
-        command: context.resolve(script.command),
+        command: context.resolve(script.command, quotePathArgument),
         workdir: context.resolve(script.workdir ?? "{{targetPath}}"),
         phase: script.phase,
         origin: `target: ${node.identity.kind}`,
@@ -176,7 +181,7 @@ export const make = Effect.gen(function* () {
     return (scripts ?? []).map((script) =>
       FinalizeScript.make({
         label: script.label,
-        command: context.resolve(script.command),
+        command: context.resolve(script.command, quotePathArgument),
         workdir: context.resolve(script.workdir ?? "{{targetPath}}"),
         phase: script.phase,
         origin: `module: ${moduleNode.moduleId}`,

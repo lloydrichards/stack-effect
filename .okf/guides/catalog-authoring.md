@@ -68,6 +68,7 @@ Keep catalog regression tests in the repository and run them against generated p
 | Tokens | Meaning |
 | --- | --- |
 | `targetPath`, `targetDir` | Target path; workspace prefixes resolve without `./` |
+| `targetPathJson` | Target path as a complete JSON string literal for use in generated source |
 | `targetKind`, `targetName`, `packageName` | Kind, chosen name or fallback, and derived package name |
 | `projectName` | StackConfig name |
 | `runtime`, `packageManager`, `packageManagerSpec` | Runtime and package-manager choices |
@@ -77,7 +78,7 @@ Keep catalog regression tests in the repository and run them against generated p
 | `runCommand`, `projectRoot` | Runtime-specific script prefix and relative path to the project root |
 | `workspaceTargets`, `scaffoldRecipe` | Resolved workspace inventory and initial create command |
 
-Write tokens as `{{targetPath}}`. Use `{{#if lint}}...{{/if}}` for a truthy config field or `{{#if format=biome}}...{{/if}}` for an equality check. Unknown conditional fields evaluate as falsy. Whitespace remains in the rendered result, so check generated JSON for misplaced commas.
+Write tokens as `{{targetPath}}`. In a Finalize command, leave `{{targetPath}}` and `{{targetDir}}` outside shell quotes so the renderer can quote the path. In generated TypeScript, use `{{targetPathJson}}` without surrounding quotes. Use `{{#if lint}}...{{/if}}` for a truthy config field or `{{#if format=biome}}...{{/if}}` for an equality check. Unknown conditional fields evaluate as falsy. Whitespace remains in the rendered result, so check generated JSON for misplaced commas.
 
 Compiler-tool conditionals also include `effectOxlint`, `standaloneOxlint`, `standaloneEffectOxlint`, and `typescript7Diagnostics`. Read ContributionTokenContext for their exact predicates rather than duplicating them in catalog modules.
 

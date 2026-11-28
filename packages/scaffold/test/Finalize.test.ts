@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { assert, describe, it } from "@effect/vitest";
 import { officialCatalogLayerWith } from "@repo/catalog-official/service";
 import { CatalogReader } from "@repo/catalog/Catalog";
@@ -518,6 +519,53 @@ describe("Finalizer", () => {
     );
 
   describe("executeScoped", () => {
+    it.effect("passes a moved path with spaces as one shell argument", () =>
+      Effect.gen(function* () {
+        const finalizer = yield* Finalizer;
+        const path = RepositoryPath.make("apps/new backend/api");
+        const blueprint = new Blueprint({
+          nodes: [
+            {
+              _tag: "target",
+              id: serverIdentity.toKey(),
+              identity: serverIdentity,
+            },
+          ],
+          edges: [],
+        });
+        const [script] = yield* finalizer.scripts(blueprint, {
+          ...makeConfig(),
+          baseline: {
+            root: "/repo",
+            paths: [],
+            packageOwners: [{ name: serverIdentity.toPackageName(), path }],
+          },
+        });
+        assert.isDefined(script);
+        assert.strictEqual(script.workdir, path);
+        assert.strictEqual(
+          execFileSync("sh", ["-c", script.command], { encoding: "utf8" }),
+          `${path}\n`,
+        );
+      }).pipe(
+        Effect.provide(
+          makeFinalizeLayer({
+            targets: {
+              server: {
+                scripts: [
+                  {
+                    label: "Print path",
+                    command: "printf '%s\\n' {{targetPath}}",
+                    phase: "finalize",
+                  },
+                ],
+              },
+            },
+          }),
+        ),
+      ),
+    );
+
     it.effect(
       "should run in the target directory and return stdout and stderr",
       () =>

@@ -766,7 +766,7 @@ describe("Official catalog scaffolding", () => {
             recipe: {
               targets: [
                 target("workspace", "root", "workspace-alchemy-cafe"),
-                target("client-foldkit", "", "client-foldkit-devtools"),
+                target("client-foldkit", "web", "client-foldkit-devtools"),
               ],
             },
           });
@@ -775,16 +775,16 @@ describe("Official catalog scaffolding", () => {
               ?.contents ?? "";
           const paths = result.files.map(({ path }) => path);
           assert.includeMembers(paths, [
-            "apps/client/alchemy.ts",
-            "apps/client/src/devtools.ts",
-            "apps/client/src/features/rest.ts",
+            "apps/web/alchemy.ts",
+            "apps/web/src/devtools.ts",
+            "apps/web/src/features/rest.ts",
             "apps/cloudflare-worker-api/alchemy.ts",
             "apps/cloudflare-worker-api/src/Api.ts",
             "packages/domain/src/Api.ts",
             "packages/config-typescript/vite.json",
           ]);
-          assert.include(result.command, "--target client-foldkit/:");
-          assert.include(stack, '"client-foldkit/alchemy"');
+          assert.include(result.command, "--target client-foldkit/web:");
+          assert.include(stack, '"client-foldkit-web/alchemy"');
           assert.include(stack, '"cloudflare-worker-api/alchemy"');
           assert.include(
             stack,
@@ -792,6 +792,55 @@ describe("Official catalog scaffolding", () => {
           );
           assert.include(stack, "return { api: api.url, web: web.url }");
         }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect("renders a quoted SQLite package path as a source string", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const blueprints = yield* BlueprintResolver;
+        const plans = yield* Planner;
+        const applies = yield* Applier;
+        const repositoryRoot = "/repo";
+        const directory = 'packages/quoted "storage"/db';
+        const config = new StackConfig({
+          name: "storage",
+          runtime: { _tag: "bun" },
+        });
+        yield* fs.makeDirectory(`${repositoryRoot}/${directory}`, {
+          recursive: true,
+        });
+        yield* fs.writeFileString(
+          `${repositoryRoot}/${directory}/package.json`,
+          '{"name":"@repo/db"}',
+        );
+        const blueprint = yield* blueprints.resolve(
+          {
+            targets: [
+              {
+                identity: new TargetIdentity({
+                  kind: TargetKind.make("package"),
+                  name: "db",
+                }),
+                modules: [{ id: ModuleId.make("package-db-sqlite") }],
+              },
+            ],
+          },
+          config,
+        );
+        const plan = yield* plans.build({ blueprint, config, repositoryRoot });
+        const result = yield* applies.apply({
+          apply: new Apply({ plan, decisions: [] }),
+          repositoryRoot,
+        });
+        assert.deepStrictEqual(result.failed, []);
+        const contents = yield* fs.readFileString(
+          `${repositoryRoot}/${directory}/src/Migrations.ts`,
+        );
+        assert.include(
+          contents,
+          `${JSON.stringify(directory)} + "/src/migrations"`,
+        );
+      }).pipe(Effect.provide(applyLayer)),
     );
 
     it.effect("CAFE links deployment exports from moved packages", () =>
@@ -809,7 +858,7 @@ describe("Official catalog scaffolding", () => {
           runtime: { _tag: "bun" },
         });
         for (const [directory, name] of [
-          [client, "client-foldkit"],
+          [client, "client-foldkit-web"],
           [worker, "cloudflare-worker-api"],
         ]) {
           yield* fs.makeDirectory(`${repositoryRoot}/${directory}`, {
@@ -847,9 +896,10 @@ describe("Official catalog scaffolding", () => {
           );
         }
         const root = yield* fs.readFileString(`${repositoryRoot}/package.json`);
-        assert.include(root, '"client-foldkit": "workspace:*"');
+        assert.include(root, '"client-foldkit-web": "workspace:*"');
         assert.include(root, '"cloudflare-worker-api": "workspace:*"');
         assert.isFalse(yield* fs.exists(`${repositoryRoot}/apps/client`));
+        assert.isFalse(yield* fs.exists(`${repositoryRoot}/apps/web`));
         assert.isFalse(
           yield* fs.exists(`${repositoryRoot}/apps/cloudflare-worker-api`),
         );

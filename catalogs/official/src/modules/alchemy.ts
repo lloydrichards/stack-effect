@@ -79,17 +79,17 @@ export const alchemyModules = defineModules(import.meta.url, [
     dependencies: [
       {
         _tag: "required-module",
-        target: { kind: "client-foldkit", name: "" },
+        target: { kind: "client-foldkit", name: "web" },
         moduleId: "client-foldkit-http-api-worker",
       },
       {
         _tag: "required-module",
-        target: { kind: "client-foldkit", name: "" },
+        target: { kind: "client-foldkit", name: "web" },
         moduleId: "alchemy-client-foldkit-website",
       },
       {
         _tag: "required-module",
-        target: { kind: "client-foldkit", name: "" },
+        target: { kind: "client-foldkit", name: "web" },
         moduleId: "config-typescript-vite",
       },
       {
@@ -104,7 +104,7 @@ export const alchemyModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      entry("devDependencies", "client-foldkit", "{{workspaceDependency}}"),
+      entry("devDependencies", "client-foldkit-web", "{{workspaceDependency}}"),
       entry(
         "devDependencies",
         "cloudflare-worker-api",

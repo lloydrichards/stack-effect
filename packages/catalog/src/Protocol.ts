@@ -39,6 +39,7 @@ const tokenNames = [
   "targetKind",
   "targetName",
   "targetPath",
+  "targetPathJson",
   "targetDir",
   "packageName",
 ] as const;

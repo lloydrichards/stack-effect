@@ -432,6 +432,10 @@ const CONFIG_FIELD_VALUES = {
     flag(config.typescriptVersion === "7" && config.lint !== "oxlint"),
 } satisfies Record<ConfigField, (context: ContributionTokenContext) => string>;
 
+const encodeStringLiteral = Schema.encodeSync(
+  Schema.fromJsonString(Schema.String),
+);
+
 export class ContributionTokenContext extends Schema.Class<ContributionTokenContext>(
   "ContributionTokenContext",
 )({
@@ -468,6 +472,7 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
    * - `{{scaffoldRecipe}}` - Command to recreate the initial resolved scaffold
    * - `{{workspaceTargets}}` - Markdown table of the initial project targets
    * - `{{projectRoot}}` - Relative path from this target to the project root
+   * - `{{targetPathJson}}` - Target path as a complete JSON string literal
    * - `{{targetKind}}`, `{{targetName}}`, `{{targetPath}}`, `{{targetDir}}`, `{{packageName}}`
    *
    * ## Conditionals
@@ -484,7 +489,10 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
    *
    * Unknown fields in conditionals silently evaluate as falsy.
    */
-  resolve(template: string): string {
+  resolve(
+    template: string,
+    renderPath: (path: string) => string = (path) => path,
+  ): string {
     const resolvedTargetName = this.identity.hasExplicitName()
       ? this.identity.name
       : this.identity.kind;
@@ -495,7 +503,7 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
     const resolveTargetToken = (t: string, token: string) =>
       targetPath === "."
         ? t.replaceAll(`${token}/`, "").replaceAll(token, "")
-        : t.replaceAll(token, () => targetPath);
+        : t.replaceAll(token, () => renderPath(targetPath));
 
     const getConfigValue = (field: string): string =>
       isConfigField(field) ? CONFIG_FIELD_VALUES[field](this) : "";
@@ -582,6 +590,7 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
           ? "deno task"
           : `${this.config.packageManagerName} run`,
       )
+      .replaceAll("{{targetPathJson}}", () => encodeStringLiteral(targetPath))
       .replaceAll("{{projectRoot}}", projectRoot)
       .replaceAll("{{workspaceTargets}}", () => workspaceTargets)
       .replaceAll("{{scaffoldRecipe}}", () => this.scaffoldRecipe ?? "");
