@@ -228,6 +228,31 @@ const withDependencies = (
   return [...targetsByOwner.values()];
 };
 
+const restoreCafeTargets = (
+  formTargets: ReadonlyArray<TargetInstance>,
+  cafeTargets: ReadonlySet<string>,
+  workspaceModules: ReadonlyArray<string>,
+) => {
+  if (
+    cafeTargets.size > 0 &&
+    (!workspaceModules.includes(CAFE_PRESET_MODULE) ||
+      [...cafeTargets].some(
+        (owner) =>
+          !formTargets.some(
+            (target) =>
+              ownerKey(target) === owner &&
+              target.modules.includes(CAFE_APP_BINDING_MODULE),
+          ),
+      ))
+  )
+    return undefined;
+  return formTargets.map((target) =>
+    cafeTargets.has(ownerKey(target))
+      ? { ...target, cafeAddedTarget: true as const }
+      : target,
+  );
+};
+
 const toInitialValues = (
   recipe: RecipeUrl,
   catalogs: CatalogSources | undefined,
@@ -270,20 +295,12 @@ const toInitialValues = (
     recipe.dependencies,
   );
   if (formTargets === undefined) return undefined;
-  const cafeTargets = new Set(recipe.cafeTargets);
-  if (
-    cafeTargets.size > 0 &&
-    (!workspaceModules.includes(CAFE_PRESET_MODULE) ||
-      [...cafeTargets].some(
-        (owner) =>
-          !formTargets.some(
-            (target) =>
-              ownerKey(target) === owner &&
-              target.modules.includes(CAFE_APP_BINDING_MODULE),
-          ),
-      ))
-  )
-    return undefined;
+  const restoredTargets = restoreCafeTargets(
+    formTargets,
+    new Set(recipe.cafeTargets),
+    workspaceModules,
+  );
+  if (restoredTargets === undefined) return undefined;
   const decoded = Schema.decodeOption(RecipeBuilderFormValues)({
     config,
     database,
@@ -291,11 +308,7 @@ const toInitialValues = (
     developerExperienceModules: workspaceModules.filter(
       (module) => module !== "workspace-devenv-git",
     ),
-    targets: formTargets.map((target) =>
-      cafeTargets.has(ownerKey(target))
-        ? { ...target, cafeAddedTarget: true }
-        : target,
-    ),
+    targets: restoredTargets,
     supportSelections: [],
   });
 
