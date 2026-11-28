@@ -26,7 +26,7 @@ The CAFE module adds `client-foldkit/web` with the Worker HTTP client and Alchem
 
 In Recipe Builder, open either app’s Target settings to edit its name. The generated Alchemy imports and workspace dependencies follow the names you choose.
 
-The preset's Stack imports the workspace packages by name, so its imports follow either app when you move its directory. To choose different target names or use React, select the deployment and HTTP client modules directly and compose the Stack manually.
+The preset's Stack imports the workspace packages by name, so its imports follow either app when you move its directory. For the CLI, copy the command from Recipe Builder after editing the names. To use React or compose a different Stack, select the deployment and HTTP client modules directly.
 
 Deployment modules support Bun and Node. Add `--runtime node --package-manager npm` for Node/npm projects. Projects that omit these modules retain their existing development setup.
 

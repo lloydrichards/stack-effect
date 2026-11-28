@@ -2,6 +2,7 @@ import { BlueprintNode } from "@repo/domain/Blueprint";
 import {
   CAFE_APP_BINDING_MODULE,
   CAFE_PRESET_MODULE,
+  type TargetIdentity,
   isCafeAppKind,
 } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
@@ -56,11 +57,31 @@ export const useTargetEditor = () => {
       targets.map(({ identity }) => [keyFor(identity), preset]),
     ),
   );
+  const cafePreset = cafeSelected
+    ? catalog?.targetModules
+        .find(({ owner }) => owner.kind === "workspace")
+        ?.modules.find(({ id }) => id === CAFE_PRESET_MODULE)
+    : undefined;
+  const boundCafeKinds = new Set(
+    explicitTargets
+      .filter(({ modules }) => modules.includes(CAFE_APP_BINDING_MODULE))
+      .map(({ kind }) => kind),
+  );
+  const cafeApps = new Map(
+    cafePreset?.dependencies.flatMap((dependency) => {
+      if (dependency._tag !== "required-module" || dependency.target === "self")
+        return [];
+      const { target } = dependency;
+      return isCafeAppKind(target.kind) && !boundCafeKinds.has(target.kind)
+        ? [[keyFor(target), target] as const]
+        : [];
+    }),
+  );
   const isCafeApp = (target: TargetInstance) =>
     cafeSelected &&
     isCafeAppKind(target.kind) &&
     (target.modules.includes(CAFE_APP_BINDING_MODULE) ||
-      presetTargets.get(keyFor(target))?.value === CAFE_PRESET_MODULE);
+      cafeApps.has(keyFor(target)));
   const requiredModuleNodes = new Set(
     blueprint?.edges
       .filter(({ reason }) => reason === "required-module")
@@ -79,7 +100,13 @@ export const useTargetEditor = () => {
 
   const targets = [...explicitTargets];
   const explicitOwners = new Set(explicitTargets.map(keyFor));
-  for (const { id, identity } of resolvedTargets) {
+  const visibleTargets = new Map<string, TargetIdentity>(
+    resolvedTargets.map(({ id, identity }) => [id, identity]),
+  );
+  for (const [id, identity] of cafeApps) {
+    if (!visibleTargets.has(id)) visibleTargets.set(id, identity);
+  }
+  for (const [id, identity] of visibleTargets) {
     const rowId = `resolved:${id}`;
     if (
       identity.kind === "workspace" ||
@@ -238,7 +265,8 @@ export const useTargetEditor = () => {
     ),
     activeTargetIndex,
     presetNameFor: (target: Parameters<typeof ownerKey>[0]) =>
-      presetTargets.get(keyFor(target))?.title,
+      presetTargets.get(keyFor(target))?.title ??
+      (cafeApps.has(keyFor(target)) ? cafePreset?.title : undefined),
     addTarget,
     isCafeApp,
     renameCafeApp,
