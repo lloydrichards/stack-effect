@@ -42,8 +42,8 @@ Catalog entity that describes attachable capability, compatibility, dependencies
 
 Invariants:
 
-- Presets bind a required module to an explicitly selected target of its kind when there is a single candidate. A unique target with the preset’s required modules takes precedence, followed by an exact selected identity. With no unambiguous selection, use the dependency’s declared identity.
-- Workspace templates can resolve a dependency package through `{{stack:dependencyPackage=<module-id>/<target-kind>}}`. Blueprint’s required-target edge determines which package supplies the name.
+- CAFE uses the declared Worker and Foldkit identities unless a unique explicit target of that kind selects its Alchemy deployment module. Other presets keep their declared dependency identities.
+- Workspace file contents and manifest entry names can resolve CAFE package names with `{{stack:dependencyPackage=workspace-alchemy-cafe/<target-kind>}}`. Plan resolves the package through Blueprint’s required-target edge.
 - Identity is `id: ModuleId`.
 - Compatibility is declared via `SupportedOn` rules.
 - Dependencies are tagged as `required-target`, `required-module`, or `required-capability`. A required module also requires its owning target. Module and capability dependencies use `target: "self"` for the requesting target, or a target identity for a specific destination. An empty identity name selects that kind’s default. Target dependencies always use an identity. Provider selection must resolve a required capability before Blueprint resolution; recipe resolution does this by [provider strategy](../architecture/catalog.md#capability-provider-resolution "defines provider resolution").

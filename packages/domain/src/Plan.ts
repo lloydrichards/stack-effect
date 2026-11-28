@@ -1,5 +1,7 @@
 import { Order, Schema } from "effect";
 import {
+  CAFE_PRESET_MODULE,
+  cafeDeploymentModule,
   Contribution,
   duplicates,
   ModuleId,
@@ -441,10 +443,18 @@ type TemplatePart =
 
 const parseDirective = (directive: string): TemplatePart | undefined => {
   if (directive === "/if") return { kind: "end" };
-  const dependency = /^dependencyPackage=([a-z0-9-]+\/[a-z0-9-]+)$/.exec(
+  const dependency = /^dependencyPackage=([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(
     directive,
-  )?.[1];
-  if (dependency) return { kind: "dependency-package", key: dependency };
+  );
+  if (
+    dependency?.[1] === CAFE_PRESET_MODULE &&
+    dependency[2] &&
+    cafeDeploymentModule(dependency[2])
+  )
+    return {
+      kind: "dependency-package",
+      key: `${dependency[1]}/${dependency[2]}`,
+    };
   if (/^[A-Za-z][A-Za-z0-9]*$/.test(directive))
     return { kind: "token", name: directive };
   const match = /^#if[ \t]+([A-Za-z][A-Za-z0-9]*)(?:=([\w-]+))?$/.exec(
@@ -594,6 +604,7 @@ const renderTemplate = (
       rendered +=
         context.dependencyPackages?.[part.key] ??
         `{{stack:dependencyPackage=${part.key}}}`;
+      omitSlash = false;
       continue;
     }
     rendered += isTemplateToken(part.name)

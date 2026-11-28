@@ -40,6 +40,34 @@ const tokenContext = new ContributionTokenContext({
 });
 
 describe("CatalogProtocol", () => {
+  it.effect("rejects CAFE dependency package tokens in Finalize commands", () =>
+    Effect.gen(function* () {
+      const original = yield* decodedTestCatalog;
+      const failure = yield* Effect.flip(
+        validateCapabilities({
+          ...original,
+          modules: original.modules.map((module) => ({
+            ...module,
+            scripts: [
+              {
+                label: "Deploy",
+                phase: "finalize" as const,
+                command:
+                  "bun --filter {{stack:dependencyPackage=workspace-alchemy-cafe/cloudflare-worker}} deploy",
+              },
+            ],
+          })),
+        }),
+      );
+      assert.isTrue(
+        failure.details.some(
+          ({ capability }) =>
+            capability === "token:dependencyPackage:workspace-output-only",
+        ),
+      );
+    }),
+  );
+
   it.effect(
     "should preserve other template grammars through decoding and rendering",
     () =>

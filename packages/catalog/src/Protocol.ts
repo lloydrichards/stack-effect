@@ -72,6 +72,39 @@ export const definitionTemplateStrings = (
   ...(definition.nextSteps ?? []),
 ];
 
+const hasDependencyPackage = (text: string) =>
+  parseTemplate(text)?.some(({ kind }) => kind === "dependency-package") ??
+  false;
+
+const rejectsDependencyPackage = (definition: CatalogDefinition): boolean => {
+  const workspace =
+    "supportedOn" in definition
+      ? definition.supportedOn.length > 0 &&
+        definition.supportedOn.every(
+          (rule) =>
+            (rule._tag === "kind" ? rule.kind : rule.identity.kind) ===
+            "workspace",
+        )
+      : definition.kind === "workspace";
+  if (!workspace)
+    return definitionTemplateStrings(definition).some(hasDependencyPackage);
+
+  return (
+    definition.contributions.some(
+      (contribution) =>
+        hasDependencyPackage(contribution.path) ||
+        (contribution._tag === "pkg-json-entry" &&
+          hasDependencyPackage(contribution.value)),
+    ) ||
+    (definition.scripts ?? []).some(
+      ({ command, workdir }) =>
+        hasDependencyPackage(command) ||
+        (workdir !== undefined && hasDependencyPackage(workdir)),
+    ) ||
+    (definition.nextSteps ?? []).some(hasDependencyPackage)
+  );
+};
+
 const definitionHierarchicalNameCapabilities = (
   definition: CatalogDefinition,
 ): ReadonlyArray<string> => {
@@ -111,6 +144,9 @@ const definitionCapabilities = (
     ),
     ...definitionHierarchicalNameCapabilities(definition),
     ...definitionTemplateStrings(definition).flatMap(templateCapabilities),
+    ...(rejectsDependencyPackage(definition)
+      ? ["token:dependencyPackage:workspace-output-only"]
+      : []),
   ]);
 
 /** Reject unsupported operations and undeclared capabilities used by definitions. */

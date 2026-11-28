@@ -805,7 +805,11 @@ describe("Official catalog scaffolding", () => {
                 "cloudflare-worker-http",
               ),
               target("cloudflare-worker", "other"),
-              target("client-foldkit", "site"),
+              target(
+                "client-foldkit",
+                "site",
+                "alchemy-client-foldkit-website",
+              ),
             ],
           },
         });
