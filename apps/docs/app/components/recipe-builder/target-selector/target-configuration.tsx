@@ -43,6 +43,7 @@ type TargetConfigurationProps = {
   readonly catalog: RecipeBuilderCatalog | undefined;
   readonly catalogFailed: boolean;
   readonly catalogOwner: TargetIdentity | undefined;
+  readonly onRenameCafeApp: ((name: string) => void) | undefined;
   readonly onRemoveTarget: (id: string) => void;
   readonly onToggleModule: (module: CatalogModule) => void;
   readonly onToggleSupportModule: (
@@ -79,7 +80,7 @@ const targetNameCopy = (
   if (kind === "package")
     return { description: "Use / for nested folders, such as sdk/web." };
   const definition = catalog?.targets.find((target) => target.kind === kind);
-  if (!definition)
+  if (definition?.defaultName === undefined)
     return { description: "Enter a target name, such as admin or sdk/web." };
   const path = new TargetIdentity({ kind: definition.kind, name: "" }).toPath(
     definition.defaultName,
@@ -90,79 +91,47 @@ const targetNameCopy = (
   };
 };
 
-const TargetConfiguration = ({
+const TargetSettings = ({
   catalog,
-  catalogFailed,
-  catalogOwner,
   onRemoveTarget,
-  onToggleModule,
-  onToggleSupportModule,
-  requiredModules,
-  supportSelections,
+  onRenameCafeApp,
   target,
   targetIndex,
   targets,
-}: TargetConfigurationProps) => {
+}: Pick<
+  TargetConfigurationProps,
+  | "catalog"
+  | "onRemoveTarget"
+  | "onRenameCafeApp"
+  | "target"
+  | "targetIndex"
+  | "targets"
+>) => {
   const form = useRecipeBuilderFormContext();
-  const runtime = useSelector(
-    form.store,
-    (state) => state.values.config.runtime._tag,
-  );
-  const database = useSelector(form.store, (state) => state.values.database);
-  const modules =
-    catalog?.targetModules.find(
-      (entry) => ownerKey(entry.owner) === ownerKey(catalogOwner ?? target),
-    )?.modules ?? [];
+  if (!onRenameCafeApp && targetIndex < 0) return null;
   const targetNameDescriptionId = `target-name-description-${target.id}`;
   const nameLocked = (target.requirements?.length ?? 0) > 0;
   const nameCopy = targetNameCopy(catalog, target.kind);
   const targetNameDescription = nameLocked
     ? `Set by ${dependencySourceNames(target, targets).join(", ")}.`
     : nameCopy.description;
-  const presetTargets = usePresetTargets();
-  const presetModules = modulesFromPresets(presetTargets, target, catalog);
-  const roots = publicRootModules(modules);
-  const isDatabaseTarget = ownerKey(target) === "package/db";
-  const requiredModuleIds = new Set([
-    ...presetModules,
-    ...(isDatabaseTarget && database !== "none"
-      ? [`package-db-${database}`]
-      : []),
-    ...(requiredModules ?? []),
-    ...(target.requirements?.map((requirement) => requirement.moduleId) ?? []),
-    ...(catalog?.targets.find((definition) => definition.kind === target.kind)
-      ?.requiredModules ?? []),
-  ]);
-  const moduleOwner = catalogOwner ?? {
-    kind: target.kind,
-    name: target.name,
-  };
-  const getDisabledReason = (module: CatalogModule) => {
-    if (
-      isDatabaseTarget &&
-      (module.id === "package-db-sqlite" ||
-        module.id === "package-db-postgres") &&
-      module.id !== `package-db-${database}`
-    ) {
-      return "Choose the SQL provider in Project setup.";
-    }
-    if (
-      module.supportedRuntimes &&
-      !module.supportedRuntimes.includes(runtime)
-    ) {
-      return `Supported runtimes: ${module.supportedRuntimes.join(", ")}.`;
-    }
-    const conflict = presetTargets.find(({ targets }) =>
-      targets.some(({ modules }) =>
-        modules.some(({ id }) => module.conflictsWith?.includes(id)),
-      ),
-    );
-    if (conflict) return `Conflicts with ${conflict.preset.title}.`;
-    return database === "none" &&
-      moduleRequiresCapability(module, moduleOwner, "db-sql", catalog)
-      ? "Select a database to enable this module."
-      : undefined;
-  };
+  const cafeNameField = onRenameCafeApp && (
+    <Field>
+      <FieldLabel htmlFor={`target-name-${target.id}`}>Target name</FieldLabel>
+      <Input
+        id={`target-name-${target.id}`}
+        value={target.name}
+        placeholder={nameCopy.placeholder}
+        disabled={nameLocked}
+        spellCheck={false}
+        onChange={(event) => onRenameCafeApp(event.target.value)}
+        aria-describedby={targetNameDescriptionId}
+      />
+      <FieldDescription id={targetNameDescriptionId}>
+        {targetNameDescription}
+      </FieldDescription>
+    </Field>
+  );
   const nameField = (
     <FieldGroup>
       <form.Field
@@ -218,6 +187,85 @@ const TargetConfiguration = ({
       </Button>
     </div>
   );
+  return (
+    <details className="mt-3 border-t pt-2">
+      <summary className="w-fit cursor-pointer py-2 text-xs font-medium text-muted-foreground">
+        Target settings
+      </summary>
+      {cafeNameField ?? nameField}
+      {targetIndex >= 0 && removeButton}
+    </details>
+  );
+};
+
+const TargetConfiguration = ({
+  catalog,
+  catalogFailed,
+  catalogOwner,
+  onRemoveTarget,
+  onRenameCafeApp,
+  onToggleModule,
+  onToggleSupportModule,
+  requiredModules,
+  supportSelections,
+  target,
+  targetIndex,
+  targets,
+}: TargetConfigurationProps) => {
+  const form = useRecipeBuilderFormContext();
+  const runtime = useSelector(
+    form.store,
+    (state) => state.values.config.runtime._tag,
+  );
+  const database = useSelector(form.store, (state) => state.values.database);
+  const modules =
+    catalog?.targetModules.find(
+      (entry) => ownerKey(entry.owner) === ownerKey(catalogOwner ?? target),
+    )?.modules ?? [];
+  const presetTargets = usePresetTargets();
+  const presetModules = modulesFromPresets(presetTargets, target, catalog);
+  const roots = publicRootModules(modules);
+  const isDatabaseTarget = ownerKey(target) === "package/db";
+  const requiredModuleIds = new Set([
+    ...presetModules,
+    ...(isDatabaseTarget && database !== "none"
+      ? [`package-db-${database}`]
+      : []),
+    ...(requiredModules ?? []),
+    ...(target.requirements?.map((requirement) => requirement.moduleId) ?? []),
+    ...(catalog?.targets.find((definition) => definition.kind === target.kind)
+      ?.requiredModules ?? []),
+  ]);
+  const moduleOwner = catalogOwner ?? {
+    kind: target.kind,
+    name: target.name,
+  };
+  const getDisabledReason = (module: CatalogModule) => {
+    if (
+      isDatabaseTarget &&
+      (module.id === "package-db-sqlite" ||
+        module.id === "package-db-postgres") &&
+      module.id !== `package-db-${database}`
+    ) {
+      return "Choose the SQL provider in Project setup.";
+    }
+    if (
+      module.supportedRuntimes &&
+      !module.supportedRuntimes.includes(runtime)
+    ) {
+      return `Supported runtimes: ${module.supportedRuntimes.join(", ")}.`;
+    }
+    const conflict = presetTargets.find(({ targets }) =>
+      targets.some(({ modules }) =>
+        modules.some(({ id }) => module.conflictsWith?.includes(id)),
+      ),
+    );
+    if (conflict) return `Conflicts with ${conflict.preset.title}.`;
+    return database === "none" &&
+      moduleRequiresCapability(module, moduleOwner, "db-sql", catalog)
+      ? "Select a database to enable this module."
+      : undefined;
+  };
   return (
     <section className="pt-1">
       {roots.length === 0 ? (
@@ -282,15 +330,14 @@ const TargetConfiguration = ({
         </FieldSet>
       )}
 
-      {targetIndex >= 0 && (
-        <details className="mt-3 border-t pt-2">
-          <summary className="w-fit cursor-pointer py-2 text-xs font-medium text-muted-foreground">
-            Target settings
-          </summary>
-          {nameField}
-          {removeButton}
-        </details>
-      )}
+      <TargetSettings
+        catalog={catalog}
+        onRemoveTarget={onRemoveTarget}
+        onRenameCafeApp={onRenameCafeApp}
+        target={target}
+        targetIndex={targetIndex}
+        targets={targets}
+      />
     </section>
   );
 };
@@ -309,6 +356,11 @@ export const ActiveTargetConfiguration = ({
       catalogFailed={editor.catalogFailed}
       catalogOwner={editor.catalogOwnersByTargetId.get(target.id)}
       onRemoveTarget={editor.removeTarget}
+      onRenameCafeApp={
+        editor.isCafeApp(target)
+          ? (name) => editor.renameCafeApp(target, name)
+          : undefined
+      }
       onToggleModule={editor.toggleModule}
       onToggleSupportModule={editor.toggleSupportModule}
       requiredModules={editor.activeRequiredModules}

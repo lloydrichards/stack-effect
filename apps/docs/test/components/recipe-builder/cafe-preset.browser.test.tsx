@@ -5,34 +5,46 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
 
-test("CAFE protects the named Foldkit target while the preset is selected", async () => {
+test("opens CAFE targets without editing the recipe and follows a rename", async () => {
   await render(
     <MemoryRouter
-      initialEntries={["/builder?name=cafe-app&target=client-foldkit/web"]}
+      initialEntries={["/builder?name=cafe-app&target=cloudflare-worker/other"]}
     >
       <RecipeBuilder />
     </MemoryRouter>,
   );
   await page.getByRole("button", { name: /Targets & files/u }).click();
+  const preset = page.getByRole("checkbox", { name: "CAFE Starter" });
+  const command = () =>
+    page.getByRole("complementary", { name: "CLI command" }).element()
+      .textContent ?? "";
+  await preset.click();
+  await expect.poll(command).toContain("workspace-alchemy-cafe");
   await page
     .getByRole("button", {
-      name: "Configure modules for web, client-foldkit",
+      name: "Configure modules for api, cloudflare-worker",
     })
     .click();
+  await page.getByText("Target settings", { exact: true }).click();
+  const name = page.getByLabelText("Target name");
+  await expect.element(name).toHaveValue("api");
+  expect(command()).not.toContain("alchemy-worker-deployment");
 
-  const settings = page.getByText("Target settings", { exact: true });
-  const preset = page.getByRole("checkbox", { name: "CAFE Starter" });
-  const origin = page
-    .getByRole("button", {
-      name: "Configure modules for web, client-foldkit",
-    })
-    .getByText("Included by CAFE Starter");
-  await expect.element(settings).toBeVisible();
+  await name.fill("backend");
+  await expect
+    .poll(command)
+    .toContain("--target cloudflare-worker/backend:alchemy-worker-deployment");
+  await expect
+    .element(
+      page.getByRole("button", {
+        name: "Configure modules for api, cloudflare-worker",
+      }),
+    )
+    .not.toBeInTheDocument();
 
   await preset.click();
-  await expect.element(origin).toBeVisible();
-  await expect.element(settings).not.toBeInTheDocument();
-
-  await preset.click();
-  await expect.element(settings).toBeVisible();
+  await expect.poll(command).not.toContain("workspace-alchemy-cafe");
+  await expect.poll(command).toContain("--target cloudflare-worker/other");
+  expect(command()).not.toContain("--target cloudflare-worker/backend");
+  expect(command()).not.toContain("alchemy-worker-deployment");
 });
