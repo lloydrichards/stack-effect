@@ -49,24 +49,6 @@ export type FinalizeExecution = {
 };
 
 /**
- * Identifies one script for deduplication and selection.
- *
- * **When to use**
- *
- * Match a script a user selected or skipped against the scripts a run lists.
- *
- * **Gotchas**
- *
- * The source is part of the key, so a custom script can never stand in for an
- * official one.
- */
-export const scriptKey: (script: {
-  readonly command: string;
-  readonly workdir: string;
-  readonly source?: string | undefined;
-}) => string = internal.scriptKey;
-
-/**
  * Lists, runs, and summarizes the post-Apply steps of a Blueprint.
  *
  * **When to use**

@@ -1,4 +1,4 @@
-import { Apply, type ApplyResult } from "@repo/domain/Apply";
+import { Apply } from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
 import { isCustomCatalogSource } from "@repo/domain/Catalog";
 import { FinalizeReport, type FinalizeScript } from "@repo/domain/Finalize";
@@ -6,7 +6,7 @@ import type { Plan, PlanConflict } from "@repo/domain/Plan";
 import type { Selection } from "@repo/domain/Selection";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import { Applier, ApplyWorkspaces } from "@repo/scaffold/Apply";
-import { Finalizer, scriptKey } from "@repo/scaffold/Finalize";
+import { Finalizer } from "@repo/scaffold/Finalize";
 import { Planner } from "@repo/scaffold/Plan";
 import { Confirm, MultiSelect } from "@repo/tui";
 import {
@@ -297,7 +297,6 @@ const runScripts = Effect.fnUntraced(function* (
 
 const nextStepsOf = (
   { selection, config }: ScaffoldRequest,
-  result: ApplyResult,
   catalogSteps: ReadonlyArray<string>,
 ) => {
   const isWorkspaceInit = selection.targets.some(
@@ -312,7 +311,6 @@ const nextStepsOf = (
     ...(isWorkspaceInit
       ? [`cd ${config.name}`, `${config.packageManagerName} install`]
       : []),
-    ...(result.skipped.length > 0 ? ["Resolve conflicts listed above"] : []),
     ...catalogSteps,
     ...(isWorkspaceInit ? [] : [devCommand]),
   ];
@@ -320,7 +318,6 @@ const nextStepsOf = (
 
 const finalizeScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest & { readonly baseline: Plan["baseline"] },
-  result: ApplyResult,
   policy: ScriptPolicy,
 ) {
   const finalizer = yield* Finalizer;
@@ -332,12 +329,10 @@ const finalizeScaffold = Effect.fnUntraced(function* (
   const scripts = yield* finalizer.scripts(request.blueprint, repository);
   const selected =
     scripts.length === 0 ? [] : yield* selectScripts(scripts, policy);
-  const selectedKeys = new Set(selected.map(scriptKey));
-  const isSelected = (script: FinalizeScript) =>
-    selectedKeys.has(scriptKey(script));
+  const selectedScripts = new Set(selected);
 
   if (selected.length > 0) {
-    yield* runScripts(scripts.filter(isSelected), repository.repositoryRoot);
+    yield* runScripts(selected, repository.repositoryRoot);
   } else if (scripts.length > 0) {
     yield* Console.log("\nNo finalize scripts selected. Skipping.");
   }
@@ -349,11 +344,10 @@ const finalizeScaffold = Effect.fnUntraced(function* (
   yield* Console.log(
     Box.renderPrettySync(
       NextStepsPreview({
-        conflicts: result.skipped,
         skippedScripts: scripts
-          .filter((script) => !isSelected(script))
+          .filter((script) => !selectedScripts.has(script))
           .map(({ label, command }) => ({ label, command })),
-        steps: nextStepsOf(request, result, catalogSteps),
+        steps: nextStepsOf(request, catalogSteps),
       }),
     ),
   );
@@ -391,6 +385,15 @@ const writeScaffold = Effect.fnUntraced(function* (
   yield* Console.log(`\nCreated: ${result.created.length} files`);
   yield* Console.log(`Modified: ${result.modified.length} files`);
   yield* Console.log(`Skipped: ${result.skipped.length} files`);
+  const skippedConflicts = decisions.filter(({ value }) => value === "skip");
+  if (skippedConflicts.length > 0) {
+    yield* Console.log(
+      [
+        "\nManual Resolution Needed",
+        ...skippedConflicts.map(({ path }) => `  ${path}`),
+      ].join("\n"),
+    );
+  }
   if (result.failed.length > 0) {
     return yield* new ApplyWriteError({
       message: [
@@ -407,7 +410,6 @@ const writeScaffold = Effect.fnUntraced(function* (
 
   yield* finalizeScaffold(
     { ...request, baseline: plan.baseline },
-    result,
     mode.scripts,
   );
 });

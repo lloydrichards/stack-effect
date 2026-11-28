@@ -5,35 +5,13 @@ const sectionTitle = (title: string) =>
   Box.text(title).pipe(Box.annotate(Ansi.combine(Ansi.bold, Ansi.cyan)));
 
 export const NextStepsPreview = ({
-  conflicts,
   skippedScripts,
   steps,
 }: {
-  conflicts: ReadonlyArray<string>;
   skippedScripts: ReadonlyArray<{ label: string; command: string }>;
   steps: ReadonlyArray<string>;
 }) => {
   const sections: Box.Box<Ansi.AnsiStyle>[] = [];
-
-  if (conflicts.length > 0) {
-    const items = conflicts.map((path) =>
-      Flex.row(
-        [
-          Flex.fixed(Box.text("\u2022").pipe(Box.annotate(Ansi.yellow))),
-          Flex.fixed(Box.text(path)),
-        ],
-        80,
-        { gap: 1 },
-      ),
-    );
-    sections.push(
-      Box.vsep(
-        [sectionTitle("Manual Resolution Needed"), ...items],
-        0,
-        Box.left,
-      ),
-    );
-  }
 
   if (skippedScripts.length > 0) {
     const items = skippedScripts.map((s) =>

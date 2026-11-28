@@ -133,21 +133,27 @@ const squashFailure = (exit: Exit.Exit<unknown, unknown>) => {
 
 describe("ScaffoldPipeline", () => {
   it.effect(
-    "should honor skipped conflicts and still run consented scripts",
+    "should report only explicit skips even when a consented script fails",
     () =>
       Effect.gen(function* () {
         const pipeline = yield* ScaffoldPipeline;
-        yield* pipeline.run(
-          request,
-          RunMode.cases.write.make({
-            confirm: "assume-yes",
-            scripts: "official-only",
-          }),
+        const exit = yield* Effect.exit(
+          pipeline.run(
+            request,
+            RunMode.cases.write.make({
+              confirm: "assume-yes",
+              scripts: "official-only",
+            }),
+          ),
         );
+        assert.containSubset(squashFailure(exit), {
+          _tag: "FinalizeScriptError",
+        });
 
         const output = (yield* TestConsole.logLines).join("\n");
         assert.include(output, "Manual Resolution Needed");
         assert.include(output, "package.json");
+        assert.notInclude(output, "unchanged.json");
         assert.include(output, "official script ran");
         assert.notInclude(output, "custom script ran");
       }).pipe(
@@ -165,7 +171,10 @@ describe("ScaffoldPipeline", () => {
               return Effect.succeed(
                 new ApplyResult({
                   ...applyResult,
-                  skipped: [RepositoryPath.make("package.json")],
+                  skipped: [
+                    RepositoryPath.make("package.json"),
+                    RepositoryPath.make("unchanged.json"),
+                  ],
                 }),
               );
             },
@@ -176,10 +185,55 @@ describe("ScaffoldPipeline", () => {
                     ? "official script ran"
                     : "custom script ran",
                 ),
-                result: Effect.succeed(Result.succeed(current)),
+                result: Effect.succeed(
+                  Result.fail({ ...current, error: "script failed" }),
+                ),
               }),
           }),
         ),
+        Effect.provide(TestConsole.layer),
+      ),
+  );
+
+  it.effect(
+    "should run only the chosen script when two choices share a serialized key",
+    () =>
+      Effect.gen(function* () {
+        const deselected = { ...script, workdir: "a", command: "b::c" };
+        const selected = { ...script, workdir: "a::b", command: "c" };
+        const executed: Array<FinalizeScript> = [];
+
+        yield* MockTerminal.inputKey("enter"); // Confirm Blueprint.
+        yield* MockTerminal.inputKey("enter"); // Confirm Apply.
+        yield* MockTerminal.inputKey("space"); // Deselect the first script.
+        yield* MockTerminal.inputKey("enter"); // Run the other script.
+        yield* ScaffoldPipeline.use((pipeline) =>
+          pipeline.run(
+            request,
+            RunMode.cases.write.make({ confirm: "ask", scripts: "prompt" }),
+          ),
+        ).pipe(
+          Effect.provide(
+            Layer.merge(
+              layerWithServices({
+                scripts: [deselected, selected],
+                executeScoped: (current) =>
+                  Effect.sync(() => {
+                    executed.push(current);
+                    return {
+                      output: Stream.empty,
+                      result: Effect.succeed(Result.succeed(current)),
+                    };
+                  }),
+              }),
+              MockTerminal.layer,
+            ),
+          ),
+        );
+
+        assert.deepStrictEqual(executed, [selected]);
+      }).pipe(
+        Effect.provide(MockTerminal.layer),
         Effect.provide(TestConsole.layer),
       ),
   );
@@ -377,12 +431,14 @@ describe("ScaffoldPipeline", () => {
       const exit = yield* Effect.exit(pipeline.run(request, preview));
 
       assert.strictEqual(Exit.isSuccess(exit), true);
+      assert.include((yield* TestConsole.logLines).join("\n"), script.command);
     }).pipe(
       Effect.provide(
         layerWithServices({
           executeScoped: unexpectedFinalizeExecution,
         }),
       ),
+      Effect.provide(TestConsole.layer),
     ),
   );
 
