@@ -1,11 +1,14 @@
 name: Release
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  queue: max
 
 permissions:
   contents: write
@@ -15,6 +18,7 @@ permissions:
 jobs:
   validate:
     name: Validate
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +39,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.2"
@@ -44,17 +50,51 @@ jobs:
           registry-url: "https://registry.npmjs.org"
       - run: npm --version
       - run: bun install --frozen-lockfile
-      - run: bun run build
+      - name: Identify versioned release
+        if: github.event_name == 'push'
+        id: candidate
+        run: |
+          for manifest in apps/cli/package.json packages/author/package.json apps/docs/package.json; do
+            previous=$(git show "HEAD^:$manifest" | jq -er .version)
+            current=$(jq -er .version "$manifest")
+            if [[ "$previous" != "$current" ]]; then
+              echo 'versioned=true' >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done
+      - name: Verify staged registry
+        id: staging
+        if: steps.candidate.outputs.versioned == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          bun run build
+          bun run --cwd apps/docs assets:generate
+          bash .github/scripts/registry-release.sh stage
       - name: Create Release PR or Publish
         id: changesets
+        if: github.event_name == 'push'
         uses: changesets/action@v2.1.2
         with:
           # Required as an input for release tags and notes in v2.
           github-token: ${{ secrets.GITHUB_TOKEN }}
           # npm authenticates through trusted publishing (OIDC, id-token: write);
           # there is no NPM_TOKEN. Each package needs a trusted publisher on npm.
-          publish-script: npx changeset publish
+          publish-script: ${{ steps.candidate.outputs.versioned == 'true' && 'npx changeset publish' || '' }}
           pr-title: "chore: version packages"
           commit-message: "chore: version packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Promote staged registry
+        if: >-
+          steps.staging.outputs.deployment != '' &&
+          (github.event_name == 'workflow_dispatch' || steps.changesets.outputs.has-changesets == 'false')
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_DEPLOYMENT: ${{ steps.staging.outputs.deployment }}
+        run: bash .github/scripts/registry-release.sh promote
