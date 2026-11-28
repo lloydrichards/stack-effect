@@ -7,7 +7,7 @@ import {
   TargetIdentity,
   TargetKind,
 } from "@repo/domain/Catalog";
-import { Effect } from "effect";
+import { Config, Effect } from "effect";
 import { CLI } from "./harness";
 
 /**
@@ -497,8 +497,17 @@ const assertGeneratedModuleExpectations = (
  * children, and capability providers. Client rows include their implied server modules.
  */
 describe("matrix", () => {
+  const { shardIndex, shardCount } = Effect.runSync(
+    Config.all({
+      shardIndex: Config.Int("MATRIX_SHARD_INDEX").pipe(Config.withDefault(0)),
+      shardCount: Config.Int("MATRIX_SHARD_COUNT").pipe(Config.withDefault(1)),
+    }),
+  );
+  const belongsToShard = (_entry: unknown, index: number) =>
+    index % shardCount === shardIndex;
+
   layer(CLI.layer)("every public module", (it) => {
-    for (const entry of individualModuleEntries) {
+    for (const entry of individualModuleEntries.filter(belongsToShard)) {
       it.effect(
         entry.label,
         () =>
@@ -535,7 +544,7 @@ describe("matrix", () => {
   });
 
   layer(CLI.layer)("maximal target bundles", (it) => {
-    for (const entry of maximalTargetEntries) {
+    for (const entry of maximalTargetEntries.filter(belongsToShard)) {
       it.effect(
         entry.label,
         () =>
@@ -575,7 +584,7 @@ describe("matrix", () => {
   });
 
   layer(CLI.layer)("modules with optional children (maximal)", (it) => {
-    for (const entry of childrenMatrix) {
+    for (const entry of childrenMatrix.filter(belongsToShard)) {
       it.effect(
         entry.label,
         () =>
@@ -625,9 +634,10 @@ describe("matrix", () => {
     }
   });
 
-  if (capabilityMatrix.length > 0) {
+  const capabilityEntries = capabilityMatrix.filter(belongsToShard);
+  if (capabilityEntries.length > 0) {
     layer(CLI.layer)("modules with required capabilities", (it) => {
-      for (const entry of capabilityMatrix) {
+      for (const entry of capabilityEntries) {
         it.effect(
           entry.label,
           () =>

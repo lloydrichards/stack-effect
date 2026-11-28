@@ -32,9 +32,13 @@ on:
       - "packages/author/**"
 
 jobs:
-  e2e:
-    name: "E2E Test (init + add + registry project + Deno)"
+  shards:
+    name: "CLI E2E (${{ matrix.group }})"
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [add, project setup, generated projects]
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -62,27 +66,48 @@ jobs:
             bun build src/index.ts --outdir=dist --target=bun --minify --banner "#!/usr/bin/env bun"
           '
 
-      - name: Run E2E Tests
+      - name: Test adding to existing projects
+        if: ${{ matrix.group == 'add' }}
+        run: |
+          nix develop --command bash -lc '
+            cd apps/cli
+            bun run test:e2e e2e/add.test.ts --reporter=verbose
+          '
+
+      - name: Test project setup
+        if: ${{ matrix.group == 'project setup' }}
         run: |
           nix develop --command bash -lc '
             set -e
             cd apps/cli
-            bun run test:e2e e2e/init.test.ts
-            bun run test:e2e e2e/add.test.ts
-            bun run test:e2e e2e/registry-project.test.ts
-            bun run test:e2e e2e/deno.test.ts
+            bun run test:e2e e2e/init.test.ts --reporter=verbose
+            bun run test:e2e e2e/registry-project.test.ts --reporter=verbose
+            bun run test:e2e e2e/deno.test.ts --reporter=verbose
           '
 
       - name: Run generated Husky and language-service tests
+        if: ${{ matrix.group == 'generated projects' }}
         run: |
           nix develop --command bash -lc '
             cd apps/cli
-            bun run test:e2e --maxWorkers=1 e2e/husky.test.ts e2e/language-service.test.ts
+            bun run test:e2e --maxWorkers=1 e2e/husky.test.ts e2e/language-service.test.ts --reporter=verbose
           '
 
       - name: Run generated chat and MCP tests
+        if: ${{ matrix.group == 'generated projects' }}
         run: |
           nix develop --command bash -lc '
             cd apps/cli
-            bun run test:e2e --maxWorkers=1 e2e/chat-stream.test.ts e2e/mcp-client.test.ts e2e/slack-bot.test.ts
+            bun run test:e2e --maxWorkers=1 e2e/chat-stream.test.ts e2e/mcp-client.test.ts e2e/slack-bot.test.ts --reporter=verbose
           '
+
+  e2e:
+    name: "E2E Test (init + add + registry project + Deno)"
+    needs: shards
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check shard results
+        env:
+          SHARD_RESULT: ${{ needs.shards.result }}
+        run: test "$SHARD_RESULT" = success
