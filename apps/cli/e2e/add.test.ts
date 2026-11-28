@@ -374,7 +374,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
             "--root",
             cli.workdir,
             "--target",
-            "server/api:server-http-api",
+            "server/:server-http-api",
             "--runtime",
             "node",
             "--package-manager",

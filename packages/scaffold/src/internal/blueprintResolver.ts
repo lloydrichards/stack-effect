@@ -138,9 +138,10 @@ const ensureRuntimeSupported = Effect.fnUntraced(function* (
 const resolveSelection = Effect.fnUntraced(function* (
   selection: Selection,
   catalog: CatalogReader["Service"],
+  targets: HashMap.HashMap<string, BlueprintTargetNode>,
 ) {
   const stateRef = yield* Ref.make<ResolutionState>({
-    targets: HashMap.empty(),
+    targets,
     attachedModules: HashMap.empty(),
     edges: HashMap.empty(),
   });
@@ -152,11 +153,16 @@ const resolveSelection = Effect.fnUntraced(function* (
 
     if (Option.isSome(current)) return current.value;
 
-    yield* catalog.getTarget(identity.kind);
-
+    const { defaultName } = yield* catalog.getTarget(identity.kind);
+    const requested =
+      identity.kind !== "package" &&
+      identity.kind !== "workspace" &&
+      identity.name === defaultName
+        ? new TargetIdentity({ kind: identity.kind, name: "" })
+        : identity;
     const next = BlueprintNode.cases.target.make({
       id: identity.toKey(),
-      identity,
+      identity: requested,
     });
 
     yield* Ref.update(stateRef, (s) => ({
@@ -337,7 +343,6 @@ const resolveSelection = Effect.fnUntraced(function* (
   const attachSelectedTarget = Effect.fnUntraced(function* (
     target: SelectedTarget,
   ) {
-    yield* ensureTarget(target.identity);
     const definition = yield* catalog.getTarget(target.identity.kind);
     yield* Effect.forEach(
       moduleIdsOf(target, definition),
@@ -370,25 +375,45 @@ export const make = Effect.gen(function* () {
               ? identity
               : identity.withDefaultName(defaultName),
           modules,
+          requested: identity,
         })),
     );
     const selection = { targets: selected };
     yield* validateSelection(selection, catalog);
 
-    const finalState = yield* resolveSelection(selection, catalog);
+    const selectedNodes = HashMap.fromIterable(
+      selected.map(({ identity, requested }) => {
+        const id = identity.toKey();
+        return [
+          id,
+          BlueprintNode.cases.target.make({ id, identity: requested }),
+        ] as const;
+      }),
+    );
+    const finalState = yield* resolveSelection(
+      selection,
+      catalog,
+      selectedNodes,
+    );
     const targets = [...HashMap.values(finalState.targets)];
-    const owned = targets.filter((node) => node.identity.kind !== "workspace");
+    const owned = yield* Effect.forEach(
+      targets.filter(({ identity }) => identity.kind !== "workspace"),
+      ({ id, identity }) =>
+        Effect.map(catalog.getTarget(identity.kind), ({ defaultName }) => ({
+          id,
+          packageName: identity.withDefaultName(defaultName).toPackageName(),
+        })),
+    );
     const collisions = owned.flatMap((left, index) =>
       owned
         .slice(index + 1)
         .filter(
           (right) =>
-            left.identity.toPackageName().toLowerCase() ===
-            right.identity.toPackageName().toLowerCase(),
+            left.packageName.toLowerCase() === right.packageName.toLowerCase(),
         )
         .map(
           (right) =>
-            `${left.id} (${left.identity.toPackageName()}) and ${right.id} (${right.identity.toPackageName()})`,
+            `${left.id} (${left.packageName}) and ${right.id} (${right.packageName})`,
         ),
     );
     if (collisions.length > 0)

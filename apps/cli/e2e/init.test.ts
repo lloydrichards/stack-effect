@@ -12,6 +12,43 @@ import { CLI } from "./harness";
 describe("init", () => {
   layer(CLI.layer)("layer", (it) => {
     it.effect(
+      "uses an explicit app directory and falls back to the catalog default",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+
+          for (const [target, directory] of [
+            ["cloudflare-worker/api:cloudflare-worker-http", "api"],
+            [
+              "cloudflare-worker/:cloudflare-worker-http",
+              "cloudflare-worker-api",
+            ],
+            [
+              "cloudflare-worker/workers/api:cloudflare-worker-http",
+              "workers/api",
+            ],
+            ["cli/app", "app"],
+          ] as const) {
+            const result = yield* cli.run(
+              "create",
+              `scaffold-${directory.replaceAll("/", "-")}`,
+              ...labsCatalogArgs,
+              "--target",
+              target,
+              "--root",
+              cli.workdir,
+              "--dry-run",
+              "--show-files",
+              "--no-git",
+            );
+            yield* cli.expectExitCode(0);
+            assert.include(result.stdout, `apps/${directory}/package.json`);
+            assert.include(result.stdout, target);
+          }
+        }),
+    );
+
+    it.effect(
       "creates a project that passes checks with the default Vite+ toolchain",
       () =>
         Effect.gen(function* () {

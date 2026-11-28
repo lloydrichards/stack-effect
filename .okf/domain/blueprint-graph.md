@@ -6,7 +6,7 @@ status: stable
 sources:
   - id: source-1
     resource: ../../packages/domain/src/Blueprint.ts
-generated: { by: codex, at: "2026-09-22T17:40:50+00:00" }
+generated: { by: codex, at: "2026-11-28T19:01:52Z" }
 ---
 
 # Blueprint graph
@@ -20,8 +20,8 @@ Invariants:
 
 - Node ID is a `TargetKey`.
 - Node IDs are unique within a Blueprint.
-- A target node ID is the canonical key derived from its identity.
-- Carries full target identity.
+- The node ID is the canonical key after applying the catalog default to an omitted name.
+- The node identity retains the requested name. An empty name uses the catalog default for directory placement.
 
 Connected terms:
 

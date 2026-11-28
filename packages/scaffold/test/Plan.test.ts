@@ -152,8 +152,8 @@ describe("Planner", () => {
           );
 
           for (const path of [
-            "apps/server-api/src/index.ts",
-            "apps/server-api/src/api/Health.ts",
+            "apps/api/src/index.ts",
+            "apps/api/src/api/Health.ts",
             "packages/domain/src/Api.ts",
           ]) {
             assert.strictEqual(
@@ -206,17 +206,14 @@ describe("Planner", () => {
     it.effect("should plan imports and call arguments a module composes", () =>
       Effect.gen(function* () {
         yield* writeFiles({
-          "apps/server-api/src/index.ts":
+          "apps/api/src/index.ts":
             'import { Layer } from "effect";\nconst HttpRpcRouter = Layer.empty;\n',
         });
         const planned = yield* plan(
           selection(selected("server", "api", "server-chat-rpc")),
         );
 
-        const operations = operationsAt(
-          planned,
-          "apps/server-api/src/index.ts",
-        );
+        const operations = operationsAt(planned, "apps/api/src/index.ts");
         assert.isTrue(
           operations.some(
             (operation) =>
@@ -250,7 +247,7 @@ describe("Planner", () => {
             ),
           );
 
-          const entryPoint = "apps/server-api/src/index.ts";
+          const entryPoint = "apps/api/src/index.ts";
           assert.strictEqual(
             outcomeAt(planned, entryPoint).classification,
             "create",

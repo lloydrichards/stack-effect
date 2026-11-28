@@ -224,21 +224,21 @@ describe("TargetDefinition", () => {
 });
 
 describe("TargetIdentity", () => {
-  it("keeps different target keys when their suggested paths match", () => {
+  it("keeps different target keys when their default paths match", () => {
     const server = new TargetIdentity({
       kind: TargetKind.make("server"),
-      name: "foo/a-b",
+      name: "",
     });
     const alternate = new TargetIdentity({
       kind: TargetKind.make("server-a"),
-      name: "foo/b",
+      name: "",
     });
 
-    assert.strictEqual(
-      server.toPath(server.name),
-      alternate.toPath(alternate.name),
+    assert.strictEqual(server.toPath("foo/a-b"), alternate.toPath("foo/b"));
+    assert.notStrictEqual(
+      server.withDefaultName("foo/a-b").toKey(),
+      alternate.withDefaultName("foo/b").toKey(),
     );
-    assert.notStrictEqual(server.toKey(), alternate.toKey());
   });
 
   it.each([

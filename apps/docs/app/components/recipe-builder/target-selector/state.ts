@@ -235,29 +235,30 @@ export const nextTargetName = (
     const targetDefault = definitions.find(
       ({ kind }) => kind === identity.kind,
     )?.defaultName;
-    return [identity.withDefaultName(targetDefault)];
+    return [
+      {
+        packageName: identity.withDefaultName(targetDefault).toPackageName(),
+        path: identity.toPath(targetDefault),
+      },
+    ];
   });
   const available = (identity: TargetIdentity) =>
     owners.every(
       (owner) =>
-        owner.toPackageName() !== identity.toPackageName() &&
-        !targetPathsOverlap(
-          owner.toPath(
-            definitions.find(({ kind }) => kind === owner.kind)?.defaultName,
-          ),
-          identity.toPath(defaultName),
-        ),
+        owner.packageName !==
+          identity.withDefaultName(defaultName).toPackageName() &&
+        !targetPathsOverlap(owner.path, identity.toPath(defaultName)),
     );
   if (
     kind !== "package" &&
     defaultName !== undefined &&
     !targets.some((target) => target.kind === kind) &&
-    available(new TargetIdentity({ kind, name: defaultName }))
+    available(new TargetIdentity({ kind, name: "" }))
   )
     return "";
 
   const availableName = (name: string) =>
-    available(new TargetIdentity({ kind, name }).withDefaultName(defaultName));
+    available(new TargetIdentity({ kind, name }));
   if (baseName && availableName(baseName)) return baseName;
 
   // A conflicting parent directory can block all suffixes of a nested name.

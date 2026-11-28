@@ -197,15 +197,6 @@ const chooseProvider = Effect.fnUntraced(function* (
   });
 });
 
-const toSelection = (
-  targets: ReadonlyArray<ParsedRecipeTarget>,
-): Selection => ({
-  targets: targets.map((target) => ({
-    identity: target.target,
-    modules: target.modules.map((id) => ({ id })),
-  })),
-});
-
 const selectionTargetToRecipeTargetSpec = (
   target: Selection["targets"][number],
 ): RecipeTargetSpec => ({
@@ -299,9 +290,11 @@ export const make = Effect.gen(function* () {
   const addCapabilityProviders = Effect.fnUntraced(function* (
     targets: ReadonlyArray<ParsedRecipeTarget>,
     options: RecipeResolveOptions,
+    requestedIdentities: ReadonlyMap<string, TargetIdentity>,
   ) {
     const selected = targets.map(({ target, modules }) => ({
       target,
+      requested: requestedIdentities.get(target.toKey()) ?? target,
       modules: [...modules],
     }));
     const findSelected = (identity: TargetIdentity) =>
@@ -341,10 +334,20 @@ export const make = Effect.gen(function* () {
     const selectProvider = Effect.fnUntraced(function* (
       target: TargetIdentity,
       providerId: ModuleId,
+      defaultName: string | undefined,
     ) {
       const dependencyTarget = findSelected(target);
       if (dependencyTarget === undefined) {
-        selected.push({ target, modules: [providerId] });
+        selected.push({
+          target,
+          requested:
+            target.kind !== "package" &&
+            target.kind !== "workspace" &&
+            target.name === defaultName
+              ? new TargetIdentity({ kind: target.kind, name: "" })
+              : target,
+          modules: [providerId],
+        });
         yield* enqueueTarget(target, [providerId]);
       } else if (!dependencyTarget.modules.includes(providerId)) {
         dependencyTarget.modules.push(providerId);
@@ -440,7 +443,7 @@ export const make = Effect.gen(function* () {
             defaultName,
           );
 
-      yield* selectProvider(target, providerId);
+      yield* selectProvider(target, providerId, defaultName);
       yield* visitPending();
     }
 
@@ -457,6 +460,9 @@ export const make = Effect.gen(function* () {
       resolveTargetIdentity(catalog, options.config, target.target).pipe(
         Effect.map((identity) => ({
           target: identity,
+          requested: target.target.hasExplicitName()
+            ? identity
+            : target.target.withDefaultName(),
           modules: target.modules,
         })),
       ),
@@ -473,9 +479,22 @@ export const make = Effect.gen(function* () {
       ...recipeTargets,
     ];
 
-    const merged = mergeRecipeTargets(targets);
-
-    return toSelection(yield* addCapabilityProviders(merged, options));
+    const requestedIdentities = new Map(
+      recipeTargets
+        .filter(({ target }) => target.kind !== "workspace")
+        .map(({ target, requested }) => [target.toKey(), requested]),
+    );
+    const resolved = yield* addCapabilityProviders(
+      mergeRecipeTargets(targets),
+      options,
+      requestedIdentities,
+    );
+    return {
+      targets: resolved.map(({ requested, modules }) => ({
+        identity: requested,
+        modules: modules.map((id) => ({ id })),
+      })),
+    };
   });
 
   const renderCreateCommand = ({

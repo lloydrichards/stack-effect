@@ -100,7 +100,7 @@ export const makeContributionResolver = Effect.gen(function* () {
     );
     const projectTargets = definitions.map(
       ({ node, definition, targetPath }) => ({
-        identity: node.identity,
+        identity: node.identity.withDefaultName(definition.defaultName),
         targetPath,
         description: definition.description,
       }),
@@ -123,7 +123,7 @@ export const makeContributionResolver = Effect.gen(function* () {
         node,
         definition,
         context: new ContributionTokenContext({
-          identity: node.identity,
+          identity: node.identity.withDefaultName(definition.defaultName),
           targetPath,
           config,
           projectTargets,

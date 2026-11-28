@@ -55,7 +55,7 @@ const createTokenContext = (
   defaultName: string | undefined,
 ) =>
   new ContributionTokenContext({
-    identity: target.identity,
+    identity: target.identity.withDefaultName(defaultName),
     targetPath: packagePath(
       target.identity,
       defaultName,

@@ -12,7 +12,7 @@ Start with an initialized Stack Effect repository and run the interactive add fl
 stack-effect add
 ```
 
-Choose the `server` target, name it `api`, and add its HTTP API module. That request is equivalent to `server/api:server-http-api`. Leaving the name blank with `server/:server-http-api` selects the same package, `server-api`. A new server goes in `apps/server-api`.
+Choose the `server` target, name it `api`, and add its HTTP API module. That request is equivalent to `server/api:server-http-api`. A new server goes in `apps/api`. Leaving the name blank with `server/:server-http-api` selects the same package, `server-api`, and uses `apps/server-api` for a new server.
 
 A **target** owns a location in the repository. A **module** adds a capability to its target. If that capability needs something elsewhere, Stack Effect models it as a dependency instead of letting one module write into an unrelated target.
 

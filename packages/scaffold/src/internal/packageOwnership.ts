@@ -67,11 +67,14 @@ export const packagePath = (
   identity: TargetIdentity,
   defaultName: string | undefined,
   owners: ReadonlyArray<PackageOwner>,
-): RepositoryPath =>
-  identity.kind === "workspace"
-    ? identity.toPath()
-    : (owners.find(({ name }) => name === identity.toPackageName())?.path ??
-      identity.toPath(defaultName));
+): RepositoryPath => {
+  if (identity.kind === "workspace") return identity.toPath();
+  const packageName = identity.withDefaultName(defaultName).toPackageName();
+  return (
+    owners.find(({ name }) => name === packageName)?.path ??
+    identity.toPath(defaultName)
+  );
+};
 
 /** @internal */
 export const resolvePackagePaths = Effect.fnUntraced(function* (
@@ -84,7 +87,7 @@ export const resolvePackagePaths = Effect.fnUntraced(function* (
     Effect.map(catalog.getTarget(identity.kind), ({ defaultName }) => ({
       id,
       kind: identity.kind,
-      name: identity.toPackageName(),
+      name: identity.withDefaultName(defaultName).toPackageName(),
       path: packagePath(identity, defaultName, existing),
     })),
   );

@@ -119,21 +119,19 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
     if (this.kind === "package")
       return RepositoryPath.make(`packages/${segments.join("/")}`);
 
-    if (
-      segments.length > 0 &&
-      segments.join("/") !== targetNameSegments(defaultName ?? "").join("/")
-    )
+    if (segments.length > 0)
       return RepositoryPath.make(`apps/${segments.join("/")}`);
 
+    const defaults = targetNameSegments(defaultName ?? "");
     const prefix =
       this.kind === "client-react" || this.kind === "client-foldkit"
         ? "client"
         : this.kind;
-    const leaf = segments.at(-1);
+    const leaf = defaults.at(-1);
     return RepositoryPath.make(
       [
         "apps",
-        ...segments.slice(0, -1),
+        ...defaults.slice(0, -1),
         leaf ? `${prefix}-${leaf}` : prefix,
       ].join("/"),
     );
