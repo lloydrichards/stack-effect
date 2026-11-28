@@ -1,4 +1,6 @@
 import {
+  CAFE_APP_BINDING_MODULE,
+  CAFE_PRESET_MODULE,
   CatalogSources,
   formatCatalogSource,
   OFFICIAL_CATALOG_SOURCE,
@@ -28,6 +30,7 @@ const defaults = initialRecipeBuilderValues.config;
 const RecipeUrl = Schema.Struct({
   name: Schema.optional(Schema.String),
   target: Schema.Array(RecipeTargetString),
+  cafeTargets: Schema.Array(Schema.String),
   dependencies: Schema.Array(
     Schema.fromJsonString(
       Schema.Struct({
@@ -84,6 +87,7 @@ const knownRecipeParameters = new Set([
   "target",
   "catalog",
   "dependency",
+  "cafe-target",
 ]);
 
 const decodeUrl = Schema.decodeUnknownOption(RecipeUrl);
@@ -266,6 +270,20 @@ const toInitialValues = (
     recipe.dependencies,
   );
   if (formTargets === undefined) return undefined;
+  const cafeTargets = new Set(recipe.cafeTargets);
+  if (
+    cafeTargets.size > 0 &&
+    (!workspaceModules.includes(CAFE_PRESET_MODULE) ||
+      [...cafeTargets].some(
+        (owner) =>
+          !formTargets.some(
+            (target) =>
+              ownerKey(target) === owner &&
+              target.modules.includes(CAFE_APP_BINDING_MODULE),
+          ),
+      ))
+  )
+    return undefined;
   const decoded = Schema.decodeOption(RecipeBuilderFormValues)({
     config,
     database,
@@ -273,7 +291,11 @@ const toInitialValues = (
     developerExperienceModules: workspaceModules.filter(
       (module) => module !== "workspace-devenv-git",
     ),
-    targets: formTargets,
+    targets: formTargets.map((target) =>
+      cafeTargets.has(ownerKey(target))
+        ? { ...target, cafeAddedTarget: true }
+        : target,
+    ),
     supportSelections: [],
   });
 
@@ -301,6 +323,7 @@ export const decodeRecipeBuilderUrl = (
     name: searchParams.get("name") ?? undefined,
     target: searchParams.getAll("target"),
     dependencies: searchParams.getAll("dependency"),
+    cafeTargets: searchParams.getAll("cafe-target"),
     runtime: searchParams.get("runtime") ?? undefined,
     packageManager: searchParams.get("package-manager") ?? undefined,
     typescript: searchParams.get("typescript") ?? undefined,
@@ -378,6 +401,15 @@ export const encodeRecipeBuilderUrl = (
     )
     .sort()
     .forEach((edge) => params.append("dependency", edge));
+  values.targets
+    .filter(
+      (target) =>
+        target.cafeAddedTarget &&
+        target.modules.includes(CAFE_APP_BINDING_MODULE),
+    )
+    .map(ownerKey)
+    .sort()
+    .forEach((owner) => params.append("cafe-target", owner));
   if (values.config.runtime._tag !== "bun") {
     params.set("runtime", values.config.runtime._tag);
     params.set(

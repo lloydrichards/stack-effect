@@ -1,5 +1,6 @@
 import { TargetIdentity } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
+import { Result, Schema, SchemaIssue } from "effect";
 import { LockKeyhole, Square, Trash2 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import {
@@ -27,7 +28,7 @@ import type {
   SupportSelection,
   TargetInstance,
 } from "../form";
-import { ownerKey, resolvedOwnerKey } from "../form";
+import { KebabTargetName, ownerKey, resolvedOwnerKey } from "../form";
 import { usePresetTargets } from "../preset-targets";
 import { useRecipeBuilderFormContext } from "../recipe-builder-context";
 import { ModuleBranch } from "./module-branch";
@@ -91,6 +92,27 @@ const targetNameCopy = (
   };
 };
 
+const decodeTargetName = Schema.decodeUnknownResult(KebabTargetName);
+const formatTargetNameIssues = SchemaIssue.makeFormatterStandardSchemaV1();
+
+const cafeNameErrors = (
+  target: TargetInstance,
+  targets: ReadonlyArray<TargetInstance>,
+  defaultName: string | undefined,
+) => {
+  const decoded = decodeTargetName(target.name);
+  if (Result.isFailure(decoded))
+    return formatTargetNameIssues(decoded.failure.issue).issues;
+  return targets.some(
+    (other) =>
+      other.id !== target.id &&
+      resolvedOwnerKey(other, defaultName) ===
+        resolvedOwnerKey(target, defaultName),
+  )
+    ? [{ message: "Target names must be unique within a target kind." }]
+    : [];
+};
+
 const TargetSettings = ({
   catalog,
   onRemoveTarget,
@@ -115,8 +137,14 @@ const TargetSettings = ({
   const targetNameDescription = nameLocked
     ? `Set by ${dependencySourceNames(target, targets).join(", ")}.`
     : nameCopy.description;
+  const defaultName = catalog?.targets.find(
+    ({ kind }) => kind === target.kind,
+  )?.defaultName;
+  const cafeErrors = onRenameCafeApp
+    ? cafeNameErrors(target, form.state.values.targets, defaultName)
+    : [];
   const cafeNameField = onRenameCafeApp && (
-    <Field>
+    <Field data-invalid={cafeErrors.length > 0}>
       <FieldLabel htmlFor={`target-name-${target.id}`}>Target name</FieldLabel>
       <Input
         id={`target-name-${target.id}`}
@@ -126,10 +154,12 @@ const TargetSettings = ({
         spellCheck={false}
         onChange={(event) => onRenameCafeApp(event.target.value)}
         aria-describedby={targetNameDescriptionId}
+        aria-invalid={cafeErrors.length > 0}
       />
       <FieldDescription id={targetNameDescriptionId}>
         {targetNameDescription}
       </FieldDescription>
+      <FieldError errors={[...cafeErrors]} />
     </Field>
   );
   const nameField = (

@@ -28,12 +28,14 @@ test("opens CAFE targets without editing the recipe and follows a rename", async
   await page.getByText("Target settings", { exact: true }).click();
   const name = page.getByLabelText("Target name");
   await expect.element(name).toHaveValue("api");
-  expect(command()).not.toContain("alchemy-worker-deployment");
+  expect(command()).not.toContain("cafe-app-binding");
 
+  await name.fill("Invalid Name");
+  await expect.element(name).toHaveAttribute("aria-invalid", "true");
   await name.fill("backend");
   await expect
     .poll(command)
-    .toContain("--target cloudflare-worker/backend:alchemy-worker-deployment");
+    .toContain("--target cloudflare-worker/backend:cafe-app-binding");
   await expect
     .element(
       page.getByRole("button", {
@@ -46,5 +48,5 @@ test("opens CAFE targets without editing the recipe and follows a rename", async
   await expect.poll(command).not.toContain("workspace-alchemy-cafe");
   await expect.poll(command).toContain("--target cloudflare-worker/other");
   expect(command()).not.toContain("--target cloudflare-worker/backend");
-  expect(command()).not.toContain("alchemy-worker-deployment");
+  expect(command()).not.toContain("cafe-app-binding");
 });

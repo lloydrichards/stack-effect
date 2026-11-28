@@ -26,7 +26,7 @@ export const ProjectName = Schema.String.check(
   }),
 );
 
-const KebabTargetName = TargetName.check(
+export const KebabTargetName = TargetName.check(
   Schema.isPattern(
     /^(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/,
     {
@@ -68,12 +68,7 @@ const TargetInstance = Schema.Struct({
   name: KebabTargetName,
   modules: Schema.Array(Schema.String),
   requirements: Schema.optional(Schema.Array(TargetModuleRequirement)),
-  cafeOverride: Schema.optional(
-    Schema.Struct({
-      addedTarget: Schema.Boolean,
-      addedDeployment: Schema.Boolean,
-    }),
-  ),
+  cafeAddedTarget: Schema.optional(Schema.Literal(true)),
   addedByDependency: Schema.optional(Schema.Boolean),
 });
 
