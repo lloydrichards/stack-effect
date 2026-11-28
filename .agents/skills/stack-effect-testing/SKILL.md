@@ -23,6 +23,12 @@ Read the references that match the task. For example, test generic protection of
 1. Map each case to its public entry point, observable outcome, and likely failure. Keep distinct error, compatibility, resource cleanup, and concurrency cases. Use named table rows when cases share the same assertion.
 2. Before removing overlap, identify the retained case that would fail for the same defect. A passing suite or shared setup does not establish redundancy. When practical, run a regression check against both broken and fixed behavior and confirm it fails at the intended assertion.
 3. When moving tests, carry over the inputs, observable assertions, and meaningful variants. Verify that the destination runner discovers the cases and both local and CI commands still exercise them. Run the source and destination suites.
-4. Run `bun run test --filter=<workspace>` from the repository root for each affected workspace with a test task. Use the workspace instructions for additional E2E, browser, and generated-project checks. When a change affects target identity or paths, run the catalog workspace reset E2E case before pushing. Its multi-target recipe can expose destination collisions that single-target fixtures miss.
+4. Run `bun run test --filter=<workspace>` from the repository root for each affected workspace with a test task. Use the workspace instructions for additional E2E, browser, and generated-project checks.
+
+When a change affects target identity or paths, run the catalog workspace reset E2E case before pushing. Its multi-target recipe can expose destination collisions that single-target fixtures miss. Run this command from the repository root.
+
+```sh
+bun run --cwd apps/cli test:e2e e2e/init.test.ts -t 'should select Oxfmt when the catalog workspace is reset'
+```
 
 The reference-based structure is adapted from [effect-virtual-fs package test design](https://github.com/lloydrichards/effect-virtual-fs/tree/main/.agents/skills/package-test-design).
