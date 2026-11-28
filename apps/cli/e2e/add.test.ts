@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from "node:util";
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, layer } from "@effect/vitest";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
@@ -657,12 +658,11 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
     );
 
     it.effect(
-      "dry-run add previews a conflict without writing it (issue #177)",
+      "dry-run add previews a conflict without changing the project",
       () =>
         Effect.gen(function* () {
           const cli = yield* CLI;
           const root = `${cli.workdir}/dry-run-conflicts`;
-          const target = "package/domain:domain-api-contracts";
 
           yield* cli.run(
             "init",
@@ -673,34 +673,35 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
           );
           yield* cli.expectExitCode(0);
 
-          yield* cli.run("add", "--yes", "--root", root, "--target", target);
-          yield* cli.expectExitCode(0);
-
           const fs = yield* FileSystem.FileSystem;
-          const readme = `${root}/packages/domain/README.md`;
+          const packageDir = `${root}/packages/domain`;
+          const readme = `${packageDir}/README.md`;
           const customized =
             "# Domain contracts\n\nEdited by hand before the dry run.\n";
+          yield* fs.makeDirectory(packageDir, { recursive: true });
           yield* fs.writeFileString(readme, customized);
 
-          yield* cli.run(
+          const { stdout } = yield* cli.run(
             "add",
             "--yes",
             "--root",
             root,
             "--target",
-            target,
+            "package/domain:domain-api-contracts",
             "--dry-run",
             "--show-files",
           );
           yield* cli.expectExitCode(0);
-          yield* cli.expectOutputContaining("[!]");
-          yield* cli.expectOutputContaining(
-            "override replaces the entire file",
+          const preview = stripVTControlCharacters(stdout);
+          assert.match(
+            preview,
+            /[├╰]── packages[^\n]*\n(?:[^\n]*│ {3}[^\n]*\n)*?[^\n]*│ {3}[├╰]── domain[^\n]*\n(?:[^\n]*│ {7}[^\n]*\n)*?[^\n]*│ {7}[├╰]── \[!\] README\.md[^\n]*\n[^\n]*╰── override replaces the entire file/,
           );
+          assert.include(preview, "+ packages/domain/package.json");
           yield* cli.expectOutputContaining("No changes written.");
-
-          const afterDryRun = yield* fs.readFileString(readme);
-          assert.strictEqual(afterDryRun, customized);
+          assert.notInclude(stdout, "Running finalize scripts");
+          assert.strictEqual(yield* fs.readFileString(readme), customized);
+          assert.isFalse(yield* fs.exists(`${packageDir}/package.json`));
         }).pipe(Effect.provide(NodeServices.layer)),
       { timeout: 120_000 },
     );
