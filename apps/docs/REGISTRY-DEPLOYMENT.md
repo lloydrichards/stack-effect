@@ -4,7 +4,7 @@ The docs site is deployed through Vercel. The Vercel project root is `apps/docs`
 
 ## Configure release access
 
-Set the GitHub Actions variables `VERCEL_PROJECT_ID` and `VERCEL_ORG_ID` for the existing docs project. Set the `VERCEL_TOKEN` secret to a token that can deploy and promote that project. If deployment protection applies to staged URLs, enable Vercel Protection Bypass for Automation and set `VERCEL_AUTOMATION_BYPASS_SECRET` as a GitHub Actions secret. Verify that a push to `main` leaves the current production deployment in place before merging a breaking registry change.
+Set the GitHub Actions variables `VERCEL_PROJECT_ID` and `VERCEL_ORG_ID` for the existing docs project. Set the `VERCEL_TOKEN` secret to a token that can deploy and promote that project. If deployment protection applies to staged URLs, enable Vercel Protection Bypass for Automation and set `VERCEL_AUTOMATION_BYPASS_SECRET` as a GitHub Actions secret. After merging the gate, confirm that the current production deployment stays in place. In GitHub, open **Actions → Release → Run workflow** and select `main`. This rehearsal skips npm publishing. It promotes only when both package versions match npm `latest` and the staged registry and schema bytes match the assets already served in production. A passing run verifies staging, promotion, and the live HTTP checks before a breaking registry change lands.
 
 ## Release the registry
 

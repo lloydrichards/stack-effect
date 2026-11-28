@@ -55,6 +55,10 @@ case "$1" in
         exit 1
       fi
     done
+    # A manual rehearsal can only promote the registry already being served.
+    if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
+      check_assets "$production_origin"
+    fi
     vercel promote "$VERCEL_DEPLOYMENT" --yes --timeout 5m
     check_assets "$production_origin"
     bun run --cwd apps/docs check:registry "$production_origin"
