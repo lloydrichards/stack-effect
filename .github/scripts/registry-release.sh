@@ -24,6 +24,24 @@ check_assets() {
   done
 }
 
+check_promotion_order() {
+  local live_commit
+  live_commit=$(curl -fsS --max-time 30 --get \
+    --header "Authorization: Bearer $VERCEL_TOKEN" \
+    --data-urlencode "teamId=$VERCEL_ORG_ID" \
+    --data-urlencode "projectId=$VERCEL_PROJECT_ID" \
+    "https://api.vercel.com/v4/aliases/${production_origin#https://}" |
+    jq -er --arg project "$VERCEL_PROJECT_ID" '
+      select(.projectId == $project) |
+      (.deployment.meta.stackEffectReleaseSha // .deployment.meta.githubCommitSha) |
+      strings | select(test("^[0-9a-f]{40}$"))
+    ')
+  if ! git merge-base --is-ancestor "$live_commit" "$GITHUB_SHA"; then
+    echo "Release $GITHUB_SHA is not a descendant of production $live_commit" >&2
+    return 1
+  fi
+}
+
 case "$1" in
   stage)
     # The production dashboard can auto-assign domains to ordinary production deploys.
@@ -38,6 +56,7 @@ case "$1" in
       bypass=(--header "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET")
     fi
     check_assets "$origin" "${bypass[@]}"
+    bun run --cwd apps/docs check:registry "$origin"
     echo "deployment=$origin" >> "$GITHUB_OUTPUT"
     ;;
   promote)
@@ -59,6 +78,7 @@ case "$1" in
     if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
       check_assets "$production_origin"
     fi
+    check_promotion_order
     vercel promote "$VERCEL_DEPLOYMENT" --yes --timeout 5m
     check_assets "$production_origin"
     bun run --cwd apps/docs check:registry "$production_origin"

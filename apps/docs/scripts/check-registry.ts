@@ -16,6 +16,7 @@ class RegistryCheckFailed extends Data.TaggedError("RegistryCheckFailed")<{
 }> {}
 
 const [base = ""] = process.argv.slice(2);
+const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 
 const program = Effect.gen(function* () {
   if (!URL.canParse(base))
@@ -48,6 +49,10 @@ const exit = await Effect.runPromiseExit(
   program.pipe(
     Effect.tapError((error) => Console.error(error.message)),
     Effect.provide(FetchHttpClient.layer),
+    Effect.provideService(FetchHttpClient.RequestInit, {
+      redirect: "manual",
+      ...(bypass ? { headers: { "x-vercel-protection-bypass": bypass } } : {}),
+    }),
   ),
 );
 if (Exit.isFailure(exit)) process.exitCode = 1;
