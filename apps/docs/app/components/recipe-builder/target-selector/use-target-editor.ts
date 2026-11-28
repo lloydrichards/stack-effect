@@ -1,5 +1,9 @@
 import { BlueprintNode } from "@repo/domain/Blueprint";
-import { CAFE_PRESET_MODULE, cafeDeploymentModule } from "@repo/domain/Catalog";
+import {
+  CAFE_APP_BINDING_MODULE,
+  CAFE_PRESET_MODULE,
+  isCafeAppKind,
+} from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { batch } from "@tanstack/store";
 import { Option } from "effect";
@@ -52,15 +56,16 @@ export const useTargetEditor = () => {
       targets.map(({ identity }) => [keyFor(identity), preset]),
     ),
   );
-  const isCafeApp = (target: TargetInstance) => {
-    const deployment = cafeDeploymentModule(target.kind);
-    return (
-      cafeSelected &&
-      deployment !== undefined &&
-      (presetTargets.get(keyFor(target))?.value === CAFE_PRESET_MODULE ||
-        target.modules.includes(deployment))
-    );
-  };
+  const isCafeApp = (target: TargetInstance) =>
+    cafeSelected &&
+    isCafeAppKind(target.kind) &&
+    (target.modules.includes(CAFE_APP_BINDING_MODULE) ||
+      (presetTargets.get(keyFor(target))?.value === CAFE_PRESET_MODULE &&
+        catalog?.targetModules.some(
+          ({ owner, modules }) =>
+            owner.kind === target.kind &&
+            modules.some(({ id }) => id === CAFE_APP_BINDING_MODULE),
+        )));
   const requiredModuleNodes = new Set(
     blueprint?.edges
       .filter(({ reason }) => reason === "required-module")
@@ -193,18 +198,14 @@ export const useTargetEditor = () => {
   };
 
   const renameCafeApp = (target: TargetInstance, name: string) => {
-    const deployment = cafeDeploymentModule(target.kind);
-    if (deployment === undefined || name === target.name) return;
+    if (name === target.name) return;
     const existing = explicitTargets.some(({ id }) => id === target.id);
-    const renamed = {
+    const renamed: TargetInstance = {
       ...target,
       name,
-      modules: [...new Set([...target.modules, deployment])],
+      modules: [...new Set([...target.modules, CAFE_APP_BINDING_MODULE])],
       addedByDependency: undefined,
-      cafeOverride: target.cafeOverride ?? {
-        addedTarget: !existing,
-        addedDeployment: !target.modules.includes(deployment),
-      },
+      cafeAddedTarget: existing ? target.cafeAddedTarget : true,
     };
     form.setFieldValue("targets", (current) =>
       existing

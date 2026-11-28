@@ -29,6 +29,25 @@ describe("recipe builder URL", () => {
     ).toEqual(params.getAll("target").sort());
   });
 
+  it("retains a renamed preset target's provenance in a shared link", () => {
+    const params = new URLSearchParams([
+      ["name", "my-app"],
+      ["target", "workspace/my-app:workspace-alchemy-cafe"],
+      ["target", "cloudflare-worker/services/api:cafe-app-binding"],
+      ["cafe-target", "cloudflare-worker/services/api"],
+    ]);
+    const decoded = decodeRecipeBuilderUrl(params);
+
+    assert.isUndefined(decoded.issue);
+    expect(decoded.initialValues.targets).toContainEqual(
+      expect.objectContaining({ name: "services/api", cafeAddedTarget: true }),
+    );
+    assert.deepStrictEqual(
+      encodeRecipeBuilderUrl(decoded.initialValues).getAll("cafe-target"),
+      params.getAll("cafe-target"),
+    );
+  });
+
   it("restores which target and module brought in a dependency", () => {
     const encoded = encodeRecipeBuilderUrl(fullStackRecipeFixture);
     const decoded = decodeRecipeBuilderUrl(encoded);
