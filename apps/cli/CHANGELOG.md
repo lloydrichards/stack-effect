@@ -1,5 +1,19 @@
 # stack-effect
 
+## 0.22.0
+
+### Minor Changes
+
+- d612f41: `add` finds installed targets by their `package.json` name, so you can move a generated workspace and keep adding modules to it. Keep the manifest name and update workspace membership paths when moving a package.
+  
+  New targets with non-default names follow their explicit paths. For example, `client-react/battle-app/frontend` creates `apps/battle-app/frontend`, and an unnamed React or Foldkit client still defaults to `apps/client`.
+- d612f41: Catalog module and capability dependencies can use `target: "self"` for the requesting target. An explicit identity always selects the named target, even when it has the same kind as the requester.
+  
+  Migrate custom catalog dependencies that relied on same-kind rebinding to `target: "self"`. Update the CLI before using the new v1 catalog. Consumers of `stack-effect schema` should read the new `target` field in place of `targetKind` and `targetName`.
+- d18085e: Catalog templates now use directives such as `{{stack:projectName}}` and `{{stack:#if runtime=bun}}`. Other double braces pass through, so templates can include GitHub Actions or Helm expressions.
+  
+  Upgrade the CLI and authoring tools together. In custom catalogs, add `stack:` after the opening braces of each Stack Effect token and conditional delimiter, then rebuild and republish the catalog. The public registry URL stays the same.
+
 ## 0.21.0
 
 ### Minor Changes
