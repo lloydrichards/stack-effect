@@ -50,3 +50,34 @@ test("opens CAFE targets without editing the recipe and follows a rename", async
   expect(command()).not.toContain("--target cloudflare-worker/backend");
   expect(command()).not.toContain("cafe-app-binding");
 });
+
+test("can rename the CAFE Worker when another app occupies apps/api", async () => {
+  await render(
+    <MemoryRouter
+      initialEntries={[
+        "/builder?name=cafe-app&target=server/api&target=workspace/cafe-app:workspace-alchemy-cafe",
+      ]}
+    >
+      <RecipeBuilder />
+    </MemoryRouter>,
+  );
+  await expect
+    .element(page.getByText(/ambiguous owners.*apps\/api/u))
+    .toBeVisible();
+  await page.getByRole("button", { name: /Targets & files/u }).click();
+  await page
+    .getByRole("button", {
+      name: "Configure modules for api, cloudflare-worker",
+    })
+    .click();
+  await page.getByText("Target settings", { exact: true }).click();
+  await page.getByLabelText("Target name").fill("backend");
+
+  const command = () =>
+    page.getByRole("complementary", { name: "CLI command" }).element()
+      .textContent ?? "";
+  await expect
+    .poll(command, { timeout: 10_000 })
+    .toContain("--target cloudflare-worker/backend:cafe-app-binding");
+  expect(command()).toContain("--target server/api");
+});
