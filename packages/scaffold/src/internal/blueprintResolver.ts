@@ -12,7 +12,7 @@ import {
 } from "@repo/domain/Blueprint";
 import {
   bindModuleDependencyTarget,
-  bindPresetTarget,
+  bindCafeTarget,
   defaultSupportedRuntimes,
   type ModuleCapability,
   ModuleDependency,
@@ -147,6 +147,11 @@ const resolveSelection = Effect.fnUntraced(function* (
     edges: HashMap.empty(),
   });
 
+  const selectedTargets = selection.targets.map(({ identity, modules }) => ({
+    identity,
+    modules: modules.map(({ id }) => id),
+  }));
+
   const ensureTarget = Effect.fnUntraced(function* (
     identity: TargetIdentity,
     requested = identity,
@@ -255,13 +260,9 @@ const resolveSelection = Effect.fnUntraced(function* (
       return dependencyTarget.withDefaultName(definition.defaultName);
     });
 
-    const selectedTargets = selection.targets.map(({ identity, modules }) => ({
-      identity,
-      modules: modules.map(({ id }) => id),
-    }));
     const dependencyTargetOf = (reference: ModuleDependencyTarget) =>
-      bindPresetTarget(
-        definition,
+      bindCafeTarget(
+        definition.id,
         bindModuleDependencyTarget(target, reference),
         selectedTargets,
       );
@@ -337,7 +338,10 @@ const resolveSelection = Effect.fnUntraced(function* (
         "required-module": (dep) =>
           requireModule(dependencyTargetOf(dep.target), dep.moduleId),
         "required-capability": (dep) =>
-          requireCapability(dependencyTargetOf(dep.target), dep.capability),
+          requireCapability(
+            bindModuleDependencyTarget(target, dep.target),
+            dep.capability,
+          ),
       }),
       { discard: true },
     );

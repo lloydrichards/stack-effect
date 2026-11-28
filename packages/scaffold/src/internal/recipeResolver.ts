@@ -1,7 +1,7 @@
 import { CatalogReader } from "@repo/catalog/Catalog";
 import {
   bindModuleDependencyTarget,
-  bindPresetTarget,
+  bindCafeTarget,
   defaultSupportedRuntimes,
   type ModuleCapability,
   type ModuleDefinition,
@@ -298,6 +298,10 @@ export const make = Effect.gen(function* () {
       requested: requestedIdentities.get(target.toKey()) ?? target,
       modules: [...modules],
     }));
+    const selectedTargets = targets.map(({ target, modules }) => ({
+      identity: target,
+      modules,
+    }));
     const findSelected = (identity: TargetIdentity) =>
       selected.find(({ target }) => target.toKey() === identity.toKey());
     const resolveReference = Effect.fnUntraced(function* (
@@ -370,16 +374,12 @@ export const make = Effect.gen(function* () {
 
         const requester = { ...next, target: placed };
         const { dependencies } = definition.value;
-        const selectedTargets = targets.map(({ target, modules }) => ({
-          identity: target,
-          modules,
-        }));
         pending.push(
           ...dependencies
             .filter(ModuleDependency.guards["required-module"])
             .map((dependency) => ({
-              target: bindPresetTarget(
-                definition.value,
+              target: bindCafeTarget(
+                definition.value.id,
                 bindModuleDependencyTarget(requester.target, dependency.target),
                 selectedTargets,
               ),
@@ -391,10 +391,9 @@ export const make = Effect.gen(function* () {
             .filter(ModuleDependency.guards["required-capability"])
             .map((dependency) => ({
               requestingModuleId: requester.moduleId,
-              target: bindPresetTarget(
-                definition.value,
-                bindModuleDependencyTarget(requester.target, dependency.target),
-                selectedTargets,
+              target: bindModuleDependencyTarget(
+                requester.target,
+                dependency.target,
               ),
               capability: dependency.capability,
             })),

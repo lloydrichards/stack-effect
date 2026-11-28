@@ -423,6 +423,27 @@ describe("ContributionTokenContext.resolve", () => {
     );
   });
 
+  it("keeps the separator after a CAFE dependency package token", () => {
+    const context = new ContributionTokenContext({
+      targetPath: RepositoryPath.make("."),
+      identity: new TargetIdentity({
+        kind: TargetKind.make("workspace"),
+        name: "sdk",
+      }),
+      config: new StackConfig({ name: "sdk", runtime: { _tag: "bun" } }),
+      dependencyPackages: {
+        "workspace-alchemy-cafe/cloudflare-worker": "cloudflare-worker-api",
+      },
+    });
+
+    assert.strictEqual(
+      context.resolve(
+        "{{stack:targetPath}}{{stack:dependencyPackage=workspace-alchemy-cafe/cloudflare-worker}}/alchemy",
+      ),
+      "cloudflare-worker-api/alchemy",
+    );
+  });
+
   it("should resolve path tokens and a flat npm name when the target name is nested", () => {
     const context = new ContributionTokenContext({
       targetPath: nested.toPath(),

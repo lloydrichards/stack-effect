@@ -46,7 +46,7 @@ export class ContributionResolver extends Context.Service<
       blueprint: Blueprint,
       config: StackConfig,
       locations?: ReadonlyMap<TargetKey, RepositoryPath>,
-    ) => Effect.Effect<NormalizedContributions, CatalogNotFound>;
+    ) => Effect.Effect<NormalizedContributions, CatalogNotFound | PlanError>;
   }
 >()("@repo/scaffold/ContributionResolver") {
   static readonly layer: Layer.Layer<

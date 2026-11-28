@@ -1,6 +1,8 @@
 import { CatalogReader } from "@repo/catalog/Catalog";
 import { type Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
 import {
+  CAFE_PRESET_MODULE,
+  cafeDeploymentModule,
   Contribution,
   type TargetIdentity,
   type TargetKey,
@@ -8,11 +10,12 @@ import {
 import {
   ContributionTokenContext,
   ModuleContribution,
+  PlanError,
   type RepositoryPath,
   TargetContribution,
 } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
-import { Effect } from "effect";
+import { Array as Arr, Effect } from "effect";
 import { RecipeResolver } from "../Recipe";
 
 const resolveContributionTokens = (
@@ -128,20 +131,32 @@ export const makeContributionResolver = Effect.gen(function* () {
         node.identity.withDefaultName(definition.defaultName),
       ]),
     );
-    const workspaceModules = new Map<string, string>(
-      modules
-        .filter(({ targetId }) => targetId === ".")
-        .map(({ id, moduleId }) => [id, moduleId]),
+    const cafe = modules.find(
+      ({ targetId, moduleId }) =>
+        targetId === "." && moduleId === CAFE_PRESET_MODULE,
     );
+    const cafePackages = blueprint.edges.flatMap((edge) => {
+      if (edge.reason !== "required-target" || edge.from !== cafe?.id)
+        return [];
+      const identity = identities.get(edge.to);
+      return identity && cafeDeploymentModule(identity.kind)
+        ? [{ kind: identity.kind, name: identity.toPackageName() }]
+        : [];
+    });
+    const packageNamesByKind = Array.from(
+      Map.groupBy(cafePackages, ({ kind }) => kind),
+      ([kind, packages]) =>
+        [kind, Arr.dedupe(packages.map(({ name }) => name))] as const,
+    );
+    const ambiguous = packageNamesByKind.find(([, names]) => names.length > 1);
+    if (ambiguous)
+      return yield* new PlanError({
+        message: `CAFE has more than one ${ambiguous[0]} package`,
+      });
     const dependencyPackages = Object.fromEntries(
-      blueprint.edges.flatMap((edge) => {
-        if (edge.reason !== "required-target") return [];
-        const moduleId = workspaceModules.get(edge.from);
-        const identity = identities.get(edge.to);
-        return moduleId && identity
-          ? [[`${moduleId}/${identity.kind}`, identity.toPackageName()]]
-          : [];
-      }),
+      packageNamesByKind.flatMap(([kind, [name]]) =>
+        name ? [[`${CAFE_PRESET_MODULE}/${kind}`, name]] : [],
+      ),
     );
 
     const targetContexts = definitions.map(
