@@ -57,7 +57,7 @@ const defaultWorkspaceRoot = "workspace/catalog-built";
 const defaultTargetNames = new Map<string, string>([
   ["server", "api"],
   ["cloudflare-worker", "api"],
-  ["client-react", "web"],
+  ["client-react", "react-web"],
   ["client-foldkit", "app"],
   ["docs", ""],
   ["server-mcp", ""],
