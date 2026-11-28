@@ -109,12 +109,12 @@ export const alchemyModules = defineModules(import.meta.url, [
     contributions: [
       entry(
         "devDependencies",
-        "client-foldkit-web",
+        "{{stack:dependencyPackage=workspace-alchemy-cafe/client-foldkit}}",
         "{{stack:workspaceDependency}}",
       ),
       entry(
         "devDependencies",
-        "cloudflare-worker-api",
+        "{{stack:dependencyPackage=workspace-alchemy-cafe/cloudflare-worker}}",
         "{{stack:workspaceDependency}}",
       ),
     ],

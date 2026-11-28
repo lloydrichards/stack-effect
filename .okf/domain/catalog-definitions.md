@@ -24,7 +24,7 @@ Invariants:
 
 - Identity is `kind`. The `title` is a display label for target pickers and can change independently of the kind.
 - Includes contributions and optional scripts.
-- An omitted app name and an explicit name equivalent to the catalog default resolve to the same target. Default folders use a kind prefix. React and Foldkit share the default `apps/client` directory while retaining their full kind in their package names. An explicit app name in a Selection maps to `apps/<name>`, including nested grouping segments and names that equal the catalog default.
+- An omitted app name and an explicit name equivalent to the catalog default resolve to the same target. Default folders use a kind prefix. React and Foldkit share the default `apps/client` directory while retaining their full kind in their package names. An explicit app name in a Selection or catalog dependency maps to `apps/<name>`, including nested grouping segments and names that equal the catalog default.
 - Logical target keys use the canonical kind and normalized name. Blueprint rejects distinct targets that claim the same package name. Plan resolves the actual directory by package name and checks directory ownership under the [repository state decision](../architecture/plan-apply-repository-state.md#preserve-package-ownership).
 
 Connected terms:
@@ -42,6 +42,8 @@ Catalog entity that describes attachable capability, compatibility, dependencies
 
 Invariants:
 
+- Presets bind a required module to an explicitly selected target of its kind when there is a single candidate. A unique target with the preset’s required modules takes precedence, followed by an exact selected identity. With no unambiguous selection, use the dependency’s declared identity.
+- Workspace templates can resolve a dependency package through `{{stack:dependencyPackage=<module-id>/<target-kind>}}`. Blueprint’s required-target edge determines which package supplies the name.
 - Identity is `id: ModuleId`.
 - Compatibility is declared via `SupportedOn` rules.
 - Dependencies are tagged as `required-target`, `required-module`, or `required-capability`. A required module also requires its owning target. Module and capability dependencies use `target: "self"` for the requesting target, or a target identity for a specific destination. An empty identity name selects that kind’s default. Target dependencies always use an identity. Provider selection must resolve a required capability before Blueprint resolution; recipe resolution does this by [provider strategy](../architecture/catalog.md#capability-provider-resolution "defines provider resolution").

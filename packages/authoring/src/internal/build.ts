@@ -502,6 +502,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
               "condition:hasApps",
               "token:scaffoldRecipe",
               "token:workspaceTargets",
+              "token:dependencyPackage",
               "token:projectRoot",
               "token:targetPathJson",
               "token:runCommand",

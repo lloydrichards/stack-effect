@@ -24,6 +24,8 @@ stack-effect create application --yes --target workspace/root:workspace-alchemy-
 
 The CAFE module adds `client-foldkit/web` with the Worker HTTP client and Alchemy Website, and `cloudflare-worker/api` with the Alchemy Worker deployment. The generated Stack passes the API Worker URL to the Website as `VITE_SERVER_URL`. The HTTP client module adds the shared API contract, and the Worker target supplies its handlers.
 
+In Recipe Builder, open either app’s Target settings to edit its name. The generated Alchemy imports and workspace dependencies follow the names you choose.
+
 The preset's Stack imports the workspace packages by name, so its imports follow either app when you move its directory. To choose different target names or use React, select the deployment and HTTP client modules directly and compose the Stack manually.
 
 Deployment modules support Bun and Node. Add `--runtime node --package-manager npm` for Node/npm projects. Projects that omit these modules retain their existing development setup.
@@ -43,7 +45,7 @@ const Applications = Website().pipe(Effect.map((web) => ({ web: web.url })));
 For a Worker alone:
 
 ```ts
-import Worker from "./apps/cloudflare-worker-api/alchemy";
+import Worker from "./apps/api/alchemy";
 
 const Applications = Worker.pipe(Effect.map((api) => ({ api: api.url })));
 ```

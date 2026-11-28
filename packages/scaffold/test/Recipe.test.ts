@@ -127,7 +127,7 @@ describe("RecipeResolver", () => {
         const recipes = yield* RecipeResolver;
         const blueprints = yield* BlueprintResolver;
         for (const [moduleId, recipeName, key] of [
-          ["client-consumer", "", "server/"],
+          ["client-consumer", "api", "server/api"],
           ["client-default-consumer", "", "server/"],
           ["client-custom-consumer", "backoffice", "server/backoffice"],
         ] as const) {
