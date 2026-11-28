@@ -1,8 +1,18 @@
 # Registry asset deployment
 
-The docs site is deployed through Vercel. The repository's production GitHub deployment is created by `vercel[bot]`, the public docs response identifies Vercel, and the Vercel PR deployment metadata identifies `apps/docs` as the project root. [`vercel.json`](vercel.json) applies there.
+The docs site is deployed through Vercel. The Vercel project root is `apps/docs`, where [`vercel.json`](vercel.json) disables Git-triggered deployments from `main`. Pull requests still get Vercel previews.
 
-`bun run --cwd apps/docs build` builds the three catalog workspaces in `catalogs/official`, `catalogs/author`, and `catalogs/labs`. It publishes their builds and regenerates the config schema from the local domain schema before building the site. A missing or stale build of any catalog stops the build. The generated files live under `apps/docs/public/registry/v1/` and `apps/docs/public/schemas/v1/`; they are not fetched from production or committed. Vercel publishes them at `/registry/v1/catalog.json`, `/registry/v1/author.json`, `/registry/v1/labs.json`, and `/schemas/v1/stack.effect.schema.json` in one deployment. The identifier fixtures `test/fixtures/published-catalog-ids.json` and `test/fixtures/published-author-catalog-ids.json` record published IDs. Exceptions in the asset test verify that IDs moved to Labs are available there and absent from the official document. Deploy the catalog assets together. Before cutting over, check the [migration instructions](app/content/catalog-registry.mdx) for existing projects. If a cached official document still contains a moved ID, revalidate the official source before composing it with Labs.
+## Configure release access
+
+Set the GitHub Actions variables `VERCEL_PROJECT_ID` and `VERCEL_ORG_ID` for the existing docs project. Set the `VERCEL_TOKEN` secret to a token that can deploy and promote that project. If deployment protection applies to staged URLs, enable Vercel Protection Bypass for Automation and set `VERCEL_AUTOMATION_BYPASS_SECRET` as a GitHub Actions secret. Verify that a push to `main` leaves the current production deployment in place before merging a breaking registry change.
+
+## Release the registry
+
+The [Release workflow](../../.github/workflows/publish.yml) opens the Changesets version PR. A versioned release of the CLI, authoring tools, or docs stages a production Vercel build without assigning the production domain. Add a Changeset for registry or docs changes that need to go live. CI compares the staged Official, Labs, Author, and config schema assets with the release build. After Changesets publishes, CI checks both npm `latest` versions against the release commit, promotes the verified deployment, and checks the public assets again.
+
+A failed staging check leaves production and npm untouched. If publishing succeeds and promotion fails, rerun the release job for that commit. It stages the same source again and checks npm even if Changesets has nothing left to publish. Confirm the release is still current before retrying. The npm and registry transitions are separate, so installing the new CLI can briefly hit the previous registry.
+
+The docs build generates all three catalog files under `apps/docs/public/registry/v1/` plus the schema under `apps/docs/public/schemas/v1/`. It refuses missing or stale catalog workspace builds. Production switches all four assets and Recipe Builder together.
 
 After a production deployment, check every asset:
 
