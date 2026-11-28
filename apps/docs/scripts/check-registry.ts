@@ -1,4 +1,13 @@
-import { Console, Data, Effect, Exit } from "effect";
+import {
+  Config,
+  Console,
+  Data,
+  Effect,
+  Exit,
+  Option,
+  Redacted,
+  Schema,
+} from "effect";
 import { FetchHttpClient } from "effect/http";
 import {
   AUTHOR_CATALOG_ASSET_PATH,
@@ -16,7 +25,6 @@ class RegistryCheckFailed extends Data.TaggedError("RegistryCheckFailed")<{
 }> {}
 
 const [base = ""] = process.argv.slice(2);
-const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 
 const program = Effect.gen(function* () {
   if (!URL.canParse(base))
@@ -24,12 +32,30 @@ const program = Effect.gen(function* () {
       message:
         "Usage: check:registry <origin>, for example https://stack-effect.lloydrichards.dev",
     });
-  const results = yield* checkRegistry(new URL(base), [
+  const bypass = yield* Config.option(
+    Config.schema(
+      Schema.Redacted(Schema.String),
+      "VERCEL_AUTOMATION_BYPASS_SECRET",
+    ),
+  );
+  const origin = new URL(base);
+  const results = yield* checkRegistry(origin, [
     CATALOG_ASSET_PATH,
     AUTHOR_CATALOG_ASSET_PATH,
     LABS_CATALOG_ASSET_PATH,
     CONFIG_SCHEMA_ASSET_PATH,
-  ]);
+  ]).pipe(
+    Effect.provideService(FetchHttpClient.RequestInit, {
+      redirect: "manual",
+      ...(Option.isSome(bypass)
+        ? {
+            headers: {
+              "x-vercel-protection-bypass": Redacted.value(bypass.value),
+            },
+          }
+        : {}),
+    }),
+  );
   yield* Effect.forEach(results, (check) =>
     Console.log(
       `${check.ok ? "PASS" : "FAIL"}  ${check.path}  ${check.check}  (${check.detail})`,
@@ -49,10 +75,6 @@ const exit = await Effect.runPromiseExit(
   program.pipe(
     Effect.tapError((error) => Console.error(error.message)),
     Effect.provide(FetchHttpClient.layer),
-    Effect.provideService(FetchHttpClient.RequestInit, {
-      redirect: "manual",
-      ...(bypass ? { headers: { "x-vercel-protection-bypass": bypass } } : {}),
-    }),
   ),
 );
 if (Exit.isFailure(exit)) process.exitCode = 1;
