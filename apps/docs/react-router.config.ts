@@ -1,6 +1,9 @@
 import type { Config } from "@react-router/dev/config";
+import { docPages } from "./app/lib/docs-manifest";
 
 export default {
   ssr: false,
-  prerender: false,
+  prerender: docPages
+    .map((page) => page.route)
+    .filter((route) => route !== "/"),
 } satisfies Config;

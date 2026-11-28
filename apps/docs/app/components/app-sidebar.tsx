@@ -15,6 +15,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "~/components/ui/sidebar";
+import { normalizePath } from "~/lib/docs-manifest";
 import { navigation } from "~/nav.config";
 
 export const AppSidebar = () => {
@@ -65,7 +66,7 @@ export const AppSidebar = () => {
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
                       render={<Link to={item.href} />}
-                      isActive={location.pathname === item.href}
+                      isActive={normalizePath(pathname) === item.href}
                     >
                       {item.label}
                     </SidebarMenuButton>

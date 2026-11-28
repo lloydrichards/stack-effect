@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { Button } from "~/components/ui/button";
+import { normalizePath } from "~/lib/docs-manifest";
 import { navigation } from "~/nav.config";
 
 const REPO_URL = "https://github.com/lloydrichards/stack-effect";
@@ -17,7 +18,7 @@ const getContentPath = (pathname: string): string => {
 };
 
 export const DocFooter = () => {
-  const { pathname } = useLocation();
+  const pathname = normalizePath(useLocation().pathname);
 
   if (pathname === "/") {
     return <LandingFooter />;
