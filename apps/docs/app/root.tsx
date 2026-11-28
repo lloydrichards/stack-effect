@@ -28,7 +28,11 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "~/components/ui/sidebar";
-import { docMarkdownPath, findDocPage } from "~/lib/docs-manifest";
+import {
+  docMarkdownPath,
+  findDocPage,
+  normalizePath,
+} from "~/lib/docs-manifest";
 import type { TOCItem } from "~/lib/remark-toc-export";
 import { cn } from "~/lib/utils";
 import {
@@ -86,7 +90,7 @@ const themeScript = `
 const umamiWebsiteId = import.meta.env.VITE_UMAMI_WEBSITE_ID;
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {
-  const { pathname } = useLocation();
+  const pathname = normalizePath(useLocation().pathname);
   const isLandingPage = pathname === "/";
   const isCanvas = isCatalogExplorerPath(pathname);
   const isBuilderPage = isBuilderPath(pathname);
@@ -197,7 +201,7 @@ const DocumentOutlet = ({
 };
 
 export default function App() {
-  const { pathname } = useLocation();
+  const pathname = normalizePath(useLocation().pathname);
   const matches = useMatches();
   if (isCatalogExplorerPath(pathname)) {
     return (
@@ -297,7 +301,7 @@ const LandingHeader = () => {
 };
 
 const PrimaryNavigation = ({ className }: { className?: string }) => {
-  const { pathname } = useLocation();
+  const pathname = normalizePath(useLocation().pathname);
 
   return (
     <NavigationMenu className={className} aria-label="Primary">
