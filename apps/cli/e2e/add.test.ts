@@ -657,6 +657,55 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
     );
 
     it.effect(
+      "dry-run add previews a conflict without writing it (issue #177)",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const root = `${cli.workdir}/dry-run-conflicts`;
+          const target = "package/domain:domain-api-contracts";
+
+          yield* cli.run(
+            "init",
+            "dry-run-conflicts",
+            "--yes",
+            "--root",
+            cli.workdir,
+          );
+          yield* cli.expectExitCode(0);
+
+          yield* cli.run("add", "--yes", "--root", root, "--target", target);
+          yield* cli.expectExitCode(0);
+
+          const fs = yield* FileSystem.FileSystem;
+          const readme = `${root}/packages/domain/README.md`;
+          const customized =
+            "# Domain contracts\n\nEdited by hand before the dry run.\n";
+          yield* fs.writeFileString(readme, customized);
+
+          yield* cli.run(
+            "add",
+            "--yes",
+            "--root",
+            root,
+            "--target",
+            target,
+            "--dry-run",
+            "--show-files",
+          );
+          yield* cli.expectExitCode(0);
+          yield* cli.expectOutputContaining("[!]");
+          yield* cli.expectOutputContaining(
+            "override replaces the entire file",
+          );
+          yield* cli.expectOutputContaining("No changes written.");
+
+          const afterDryRun = yield* fs.readFileString(readme);
+          assert.strictEqual(afterDryRun, customized);
+        }).pipe(Effect.provide(NodeServices.layer)),
+      { timeout: 120_000 },
+    );
+
+    it.effect(
       "generates Node-compatible package, server, and CLI targets",
       () =>
         Effect.gen(function* () {
