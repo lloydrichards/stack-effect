@@ -17,12 +17,12 @@ export const graphqlQuery = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/CatalogItem.ts",
+        path: "{{stack:targetPath}}/src/CatalogItem.ts",
         contents: template("./domain-graphql-item/src/CatalogItem.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./CatalogItem",
         value: "./src/CatalogItem.ts",
@@ -56,19 +56,19 @@ export const graphqlQuery = defineModules(import.meta.url, [
         "src/services/CatalogItems.ts",
       ].map((file) => ({
         _tag: "file" as const,
-        path: `{{targetPath}}/${file}`,
+        path: `{{stack:targetPath}}/${file}`,
         contents: template(`./server-graphql-query/${file}`),
       })),
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "graphql",
         value: "16.15.0",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllRouters",
         functionName: "Layer.mergeAll",
         argument: "GraphQLRoutes",
@@ -79,7 +79,7 @@ export const graphqlQuery = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "RouterDependencies",
         functionName: "Layer.mergeAll",
         argument: "CatalogItems.layerMemory",
@@ -90,7 +90,7 @@ export const graphqlQuery = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "GraphQL Query Server adds `POST /graphql`. See `{{targetPath}}/GRAPHQL.md` for an example query and how to substitute a lookup service.",
+      "GraphQL Query Server adds `POST /graphql`. See `{{stack:targetPath}}/GRAPHQL.md` for an example query and how to substitute a lookup service.",
     ],
   },
 ]);

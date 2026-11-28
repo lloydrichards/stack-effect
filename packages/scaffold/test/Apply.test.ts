@@ -82,7 +82,7 @@ describe("Applier", () => {
       contributions: [
         {
           _tag: "ts-call-arg",
-          path: "{{targetPath}}/src/index.ts",
+          path: "{{stack:targetPath}}/src/index.ts",
           targetVariable: "McpCapabilities",
           functionName: "Layer.mergeAll",
           argument: `McpServer.toolkit(${name}Toolkit).pipe(Layer.provide(${name}ToolkitHandlers))`,
@@ -1438,7 +1438,7 @@ describe("ApplyWorkspaces", () => {
             contributions: [
               {
                 _tag: "file",
-                path: "{{targetPath}}/package.json",
+                path: "{{stack:targetPath}}/package.json",
                 contents: '{ "name": "@repo/helper" }\n',
               },
             ],
@@ -1788,7 +1788,7 @@ describe("RecipePreviewer", () => {
         contributions: [
           {
             _tag: "file",
-            path: "{{targetPath}}/extra.txt",
+            path: "{{stack:targetPath}}/extra.txt",
             contents: "from fragment\n",
           },
         ],

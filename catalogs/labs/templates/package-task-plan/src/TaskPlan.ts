@@ -78,7 +78,7 @@ export type TaskPlanError = DuplicateTaskId | MissingPrerequisite | TaskCycle;
  * **Example**
  *
  * ```ts
- * import { planTasks, Tasks } from "{{packageName}}/TaskPlan";
+ * import { planTasks, Tasks } from "{{stack:packageName}}/TaskPlan";
  * import { Effect, Schema } from "effect";
  *
  * const tasks = Schema.decodeUnknownSync(Tasks)([

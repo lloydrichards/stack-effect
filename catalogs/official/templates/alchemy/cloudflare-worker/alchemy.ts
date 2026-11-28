@@ -5,7 +5,7 @@ import { HttpRouter } from "effect/http";
 import { ApiRoutes } from "./src/Api";
 
 export default Cloudflare.Worker(
-  "{{packageName}}",
+  "{{stack:packageName}}",
   { main: import.meta.url },
   Effect.gen(function* () {
     return {

@@ -35,7 +35,7 @@ generated: { by: codex, at: "2026-11-26T10:12:11+00:00" }
 
 # Catalog authoring workflow
 
-Generated file bodies live in `catalogs/official/templates/**` and `catalogs/labs/templates/**` as ordinary files, but tokens and `{{#if}}` blocks mean they are not checked in place. Follow the repository's catalog workspace skill at `.agents/skills/catalog-workspace/SKILL.md` before changing generated content. The definitions are built with the [catalog authoring package](../architecture/catalog-authoring-package.md "builds definitions with").
+Generated file bodies live in `catalogs/official/templates/**` and `catalogs/labs/templates/**` as ordinary files, but tokens and `{{stack:#if}}` blocks mean they are not checked in place. Follow the repository's catalog workspace skill at `.agents/skills/catalog-workspace/SKILL.md` before changing generated content. The definitions are built with the [catalog authoring package](../architecture/catalog-authoring-package.md "builds definitions with").
 
 1. Run `bun run catalog:reset-workspace`. This replaces the disposable `workspace/catalog-built` directory, runs Finalize, and creates its internal baseline. Check for tracked edits and untracked files first. Save any work you need outside the generated directory before resetting.
 2. Locate the generated file through source annotations or `.catalog-build-manifest.json`. Edit and check that real file first. For a new module or target, prototype its files in the generated workspace before adding the catalog definition.
@@ -78,7 +78,7 @@ Keep catalog regression tests in the repository and run them against generated p
 | `runCommand`, `projectRoot` | Runtime-specific script prefix and relative path to the project root |
 | `workspaceTargets`, `scaffoldRecipe` | Resolved workspace inventory and initial create command |
 
-Write tokens as `{{targetPath}}`. In a Finalize command, leave `{{targetPath}}` and `{{targetDir}}` outside shell quotes so the renderer can quote the path. In generated TypeScript, use `{{targetPathJson}}` without surrounding quotes. Use `{{#if lint}}...{{/if}}` for a truthy config field or `{{#if format=biome}}...{{/if}}` for an equality check. Unknown conditional fields evaluate as falsy. Whitespace remains in the rendered result, so check generated JSON for misplaced commas.
+Write tokens as `{{stack:targetPath}}`. In a Finalize command, leave `{{stack:targetPath}}` and `{{stack:targetDir}}` outside shell quotes so the renderer can quote the path. In generated TypeScript, use `{{stack:targetPathJson}}` without surrounding quotes. Use `{{stack:#if lint}}...{{stack:/if}}` for a truthy config field or `{{stack:#if format=biome}}...{{stack:/if}}` for an equality check. Unknown conditional fields evaluate as falsy. Whitespace remains in the rendered result, so check generated JSON for misplaced commas.
 
 Compiler-tool conditionals also include `effectOxlint`, `standaloneOxlint`, `standaloneEffectOxlint`, and `typescript7Diagnostics`. Read ContributionTokenContext for their exact predicates rather than duplicating them in catalog modules.
 

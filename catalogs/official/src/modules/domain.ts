@@ -21,12 +21,12 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/McpClient.ts",
+        path: "{{stack:targetPath}}/src/McpClient.ts",
         contents: template("./domain-mcp-client/src/McpClient.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./McpClient",
         value: "./src/McpClient.ts",
@@ -44,14 +44,14 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/McpServerPrompt.ts",
+        path: "{{stack:targetPath}}/src/McpServerPrompt.ts",
         contents: template(
           "./domain-mcp-server-prompts/src/McpServerPrompt.ts",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./McpServerPrompt",
         value: "./src/McpServerPrompt.ts",
@@ -75,12 +75,12 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/McpResource.ts",
+        path: "{{stack:targetPath}}/src/McpResource.ts",
         contents: template("./domain-mcp-resources/src/McpResource.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./McpResource",
         value: "./src/McpResource.ts",
@@ -105,12 +105,12 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/McpPrompt.ts",
+        path: "{{stack:targetPath}}/src/McpPrompt.ts",
         contents: template("./domain-mcp-prompts/src/McpPrompt.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./McpPrompt",
         value: "./src/McpPrompt.ts",
@@ -139,7 +139,7 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/src/ChatTurnOptions.ts",
+        path: "{{stack:targetPath}}/src/ChatTurnOptions.ts",
         targetVariable: "ChatTurnOptions",
         functionName: "Schema.Struct",
         field: "prompt",
@@ -169,12 +169,12 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/McpPromptRpc.ts",
+        path: "{{stack:targetPath}}/src/McpPromptRpc.ts",
         contents: template("./domain-chat-mcp-prompts/src/McpPromptRpc.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./McpPromptRpc",
         value: "./src/McpPromptRpc.ts",
@@ -197,12 +197,12 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/Api.ts",
+        path: "{{stack:targetPath}}/src/Api.ts",
         contents: template("./domain-api-contracts/src/Api.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./Api",
         value: "./src/Api.ts",
@@ -225,12 +225,12 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/Rpc.ts",
+        path: "{{stack:targetPath}}/src/Rpc.ts",
         contents: template("./domain-rpc-contracts/src/Rpc.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./Rpc",
         value: "./src/Rpc.ts",
@@ -253,12 +253,12 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/Todo.ts",
+        path: "{{stack:targetPath}}/src/Todo.ts",
         contents: template("./domain-todo-contracts/src/Todo.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./Todo",
         value: "./src/Todo.ts",
@@ -287,12 +287,12 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/TodoApi.ts",
+        path: "{{stack:targetPath}}/src/TodoApi.ts",
         contents: template("./domain-todo-http-contracts/src/TodoApi.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./TodoApi",
         value: "./src/TodoApi.ts",
@@ -321,12 +321,12 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/TodoRpc.ts",
+        path: "{{stack:targetPath}}/src/TodoRpc.ts",
         contents: template("./domain-todo-rpc-contracts/src/TodoRpc.ts"),
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/Rpc.ts",
+        path: "{{stack:targetPath}}/src/Rpc.ts",
         targetVariable: "RpcApi",
         functionName: "EventRpc.merge",
         argument: "TodoRpc",
@@ -337,7 +337,7 @@ export const domainModules = defineModules(import.meta.url, [
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./TodoRpc",
         value: "./src/TodoRpc.ts",
@@ -361,36 +361,36 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/ChatTurnOptions.ts",
+        path: "{{stack:targetPath}}/src/ChatTurnOptions.ts",
         contents: template("./domain-chat-contracts/src/ChatTurnOptions.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./ChatTurnOptions",
         value: "./src/ChatTurnOptions.ts",
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/Chat.ts",
+        path: "{{stack:targetPath}}/src/Chat.ts",
         contents: template("./domain-chat-contracts/src/Chat.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/ChatRpc.ts",
+        path: "{{stack:targetPath}}/src/ChatRpc.ts",
         contents: template("./domain-chat-contracts/src/ChatRpc.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./Chat",
         value: "./src/Chat.ts",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./ChatRpc",
         value: "./src/ChatRpc.ts",
@@ -419,14 +419,14 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/ChatManagedRpc.ts",
+        path: "{{stack:targetPath}}/src/ChatManagedRpc.ts",
         contents: template(
           "./domain-chat-managed-contracts/src/ChatManagedRpc.ts",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./ChatManagedRpc",
         value: "./src/ChatManagedRpc.ts",
@@ -449,12 +449,12 @@ export const domainModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/WebSocket.ts",
+        path: "{{stack:targetPath}}/src/WebSocket.ts",
         contents: template("./domain-ws-contracts/src/WebSocket.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./WebSocket",
         value: "./src/WebSocket.ts",

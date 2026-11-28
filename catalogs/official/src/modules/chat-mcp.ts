@@ -64,12 +64,12 @@ export const chatMcpModules = defineModules(
         contributions: [
           {
             _tag: "file",
-            path: "{{targetPath}}/src/mcp/McpClient.ts",
+            path: "{{stack:targetPath}}/src/mcp/McpClient.ts",
             contents: template("./chat-mcp/src/McpClient.ts"),
           },
           {
             _tag: "file",
-            path: "{{targetPath}}/MCP.md",
+            path: "{{stack:targetPath}}/MCP.md",
             contents: template(
               kind === "server"
                 ? "./chat-mcp/MCP.server.md"
@@ -78,7 +78,7 @@ export const chatMcpModules = defineModules(
           },
           {
             _tag: "ts-call-arg" as const,
-            path: `{{targetPath}}/src/${runtime}`,
+            path: `{{stack:targetPath}}/src/${runtime}`,
             targetVariable:
               kind === "server"
                 ? "ChatRuntimeDependencies"
@@ -92,7 +92,7 @@ export const chatMcpModules = defineModules(
           },
         ],
         nextSteps: [
-          "Chat MCP: set MCP_SERVER_URL to your remote MCP endpoint. Configure the selected capabilities in {{targetPath}}/MCP.md.",
+          "Chat MCP: set MCP_SERVER_URL to your remote MCP endpoint. Configure the selected capabilities in {{stack:targetPath}}/MCP.md.",
         ],
       },
       ...capabilities.map(
@@ -130,12 +130,12 @@ export const chatMcpModules = defineModules(
           contributions: [
             {
               _tag: "file",
-              path: `{{targetPath}}/src/mcp/${file}`,
+              path: `{{stack:targetPath}}/src/mcp/${file}`,
               contents: template(`./chat-mcp/src/${file}`),
             },
             {
               _tag: "ts-object-field",
-              path: `{{targetPath}}/src/${runtime}`,
+              path: `{{stack:targetPath}}/src/${runtime}`,
               targetVariable: driver,
               functionName: "Effect.all",
               field: id === "prompts" ? "prompt" : id,
@@ -149,7 +149,7 @@ export const chatMcpModules = defineModules(
               ? [
                   {
                     _tag: "ts-object-field" as const,
-                    path: `{{targetPath}}/src/${runtime}`,
+                    path: `{{stack:targetPath}}/src/${runtime}`,
                     targetVariable: driver,
                     functionName: `${ai}.stream`,
                     field: "toolkit",
@@ -163,7 +163,7 @@ export const chatMcpModules = defineModules(
               : [
                   {
                     _tag: "ts-object-field" as const,
-                    path: `{{targetPath}}/src/${runtime}`,
+                    path: `{{stack:targetPath}}/src/${runtime}`,
                     targetVariable: driver,
                     functionName: "chatPrompt",
                     field: id === "prompts" ? "prompt" : "resources",
@@ -181,7 +181,7 @@ export const chatMcpModules = defineModules(
               ? [
                   {
                     _tag: "ts-call-arg" as const,
-                    path: `{{targetPath}}/src/${runtime}`,
+                    path: `{{stack:targetPath}}/src/${runtime}`,
                     targetVariable:
                       kind === "server"
                         ? "ChatRuntimeDependencies"
@@ -195,7 +195,7 @@ export const chatMcpModules = defineModules(
                   },
                   {
                     _tag: "ts-call-arg" as const,
-                    path: `{{targetPath}}/src/${runtime}`,
+                    path: `{{stack:targetPath}}/src/${runtime}`,
                     targetVariable: "ChatTurnOptionKeys",
                     functionName: "chatTurnOptionKeys",
                     argument: '"prompt"',
@@ -211,17 +211,17 @@ export const chatMcpModules = defineModules(
                 ? [
                     {
                       _tag: "file" as const,
-                      path: "{{targetPath}}/src/mcp/McpPromptOptions.ts",
+                      path: "{{stack:targetPath}}/src/mcp/McpPromptOptions.ts",
                       contents: template("./chat-mcp/src/McpPromptOptions.ts"),
                     },
                     {
                       _tag: "file" as const,
-                      path: "{{targetPath}}/src/mcp/McpPromptCommands.ts",
+                      path: "{{stack:targetPath}}/src/mcp/McpPromptCommands.ts",
                       contents: template("./chat-mcp/src/McpPromptCommands.ts"),
                     },
                     {
                       _tag: "ts-call-arg" as const,
-                      path: "{{targetPath}}/src/chat/ChatCommandConfiguration.ts",
+                      path: "{{stack:targetPath}}/src/chat/ChatCommandConfiguration.ts",
                       targetVariable: "ChatCommandDependencies",
                       functionName: "Layer.mergeAll",
                       argument: "McpPrompts.layer",
@@ -232,7 +232,7 @@ export const chatMcpModules = defineModules(
                     },
                     {
                       _tag: "ts-call-arg" as const,
-                      path: "{{targetPath}}/src/chat/ChatCommandConfiguration.ts",
+                      path: "{{stack:targetPath}}/src/chat/ChatCommandConfiguration.ts",
                       targetVariable: "ChatCommandConfiguration",
                       functionName: "pipe",
                       argument: "withMcpPromptCommands",
@@ -245,12 +245,12 @@ export const chatMcpModules = defineModules(
                 : [
                     {
                       _tag: "file" as const,
-                      path: "{{targetPath}}/src/rpc/Prompt.ts",
+                      path: "{{stack:targetPath}}/src/rpc/Prompt.ts",
                       contents: template("./chat-mcp/src/rpc/Prompt.ts"),
                     },
                     {
                       _tag: "ts-call-arg" as const,
-                      path: "{{targetPath}}/src/index.ts",
+                      path: "{{stack:targetPath}}/src/index.ts",
                       targetVariable: "AllRouters",
                       functionName: "Layer.mergeAll",
                       argument: "PromptRpcRoutes",

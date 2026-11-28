@@ -39,7 +39,7 @@ describe("CatalogLoader", () => {
   const document = Schema.encodeSync(Schema.fromJsonString(CatalogDocument))({
     formatVersion: 1,
     catalogId: Schema.NonEmptyString.make("fixture"),
-    requiredCapabilities: [],
+    requiredCapabilities: ["syntax:stack-template"],
     targets: [],
     modules: [],
   });
@@ -116,7 +116,7 @@ describe("CatalogLoader", () => {
           encode({
             formatVersion: 1,
             catalogId: Schema.NonEmptyString.make("future"),
-            requiredCapabilities: ["token:future"],
+            requiredCapabilities: ["syntax:stack-template", "token:future"],
             targets: [],
             modules: [],
           }),
@@ -132,7 +132,7 @@ describe("CatalogLoader", () => {
           encode({
             formatVersion: 1,
             catalogId: Schema.NonEmptyString.make("broken"),
-            requiredCapabilities: [],
+            requiredCapabilities: ["syntax:stack-template"],
             targets: [],
             modules: [
               {
@@ -159,7 +159,10 @@ describe("CatalogLoader", () => {
           encode({
             formatVersion: 1,
             catalogId: Schema.NonEmptyString.make("legacy"),
-            requiredCapabilities: ["contribution:barrel-export"],
+            requiredCapabilities: [
+              "syntax:stack-template",
+              "contribution:barrel-export",
+            ],
             targets: [],
             modules: [],
           }),
@@ -176,7 +179,10 @@ describe("CatalogLoader", () => {
           JSON.stringify({
             formatVersion: 1,
             catalogId: "legacy",
-            requiredCapabilities: ["contribution:barrel-export"],
+            requiredCapabilities: [
+              "syntax:stack-template",
+              "contribution:barrel-export",
+            ],
             targets: [],
             modules: [
               {
@@ -188,7 +194,7 @@ describe("CatalogLoader", () => {
                 contributions: [
                   {
                     _tag: "barrel-export",
-                    barrelPath: "{{targetPath}}/src/index.ts",
+                    barrelPath: "{{stack:targetPath}}/src/index.ts",
                     exportPath: "./Api",
                   },
                 ],
@@ -297,7 +303,7 @@ describe("CatalogLoader", () => {
         {
           formatVersion: 1,
           catalogId: Schema.NonEmptyString.make("fixture"),
-          requiredCapabilities: [],
+          requiredCapabilities: ["syntax:stack-template"],
           targets: [
             {
               kind: TargetKind.make("workspace"),

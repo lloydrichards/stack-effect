@@ -1,6 +1,6 @@
 # Cluster counter
 
-The counter adds `POST /counters/:id/increment` to this server. Start the server with `{{runCommand}} dev` from this directory. With the default port, try these requests against a fresh server.
+The counter adds `POST /counters/:id/increment` to this server. Start the server with `{{stack:runCommand}} dev` from this directory. With the default port, try these requests against a fresh server.
 
 ```bash
 curl -X POST http://localhost:9000/counters/a/increment  # {"id":"a","count":1}
@@ -20,25 +20,25 @@ The domain package defines the counter data in `Counter.ts`, the HTTP contract i
 
 If you left the server name blank, use `server/:server-cluster-counter` in the commands below.
 
-1. Run `stack-effect add --target server/{{targetName}}:server-cluster-counter --dry-run` from the workspace root. If the plan reports an Effect dependency conflict, align the workspace's `effect` and Effect platform package pins with the version required by the catalog. Update the root `@effect/platform-node-shared` override in `package.json` and in `pnpm-workspace.yaml` if present.
-2. Run `stack-effect add --target server/{{targetName}}:server-cluster-counter` again. It adds `{{#if runtime=bun}}@effect/sql-sqlite-bun{{/if}}{{#if runtime=node}}@effect/sql-sqlite-node{{/if}}{{#if runtime=deno}}@effect/sql-sqlite-node{{/if}}` at the matching Effect version.
-{{#if runtime=deno}}3. Add `--allow-ffi` before the entry point in `dev`, `dev:watch`, and any `deno compile` command that lacks it.
-{{/if}}
+1. Run `stack-effect add --target server/{{stack:targetName}}:server-cluster-counter --dry-run` from the workspace root. If the plan reports an Effect dependency conflict, align the workspace's `effect` and Effect platform package pins with the version required by the catalog. Update the root `@effect/platform-node-shared` override in `package.json` and in `pnpm-workspace.yaml` if present.
+2. Run `stack-effect add --target server/{{stack:targetName}}:server-cluster-counter` again. It adds `{{stack:#if runtime=bun}}@effect/sql-sqlite-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/sql-sqlite-node{{stack:/if}}{{stack:#if runtime=deno}}@effect/sql-sqlite-node{{stack:/if}}` at the matching Effect version.
+{{stack:#if runtime=deno}}3. Add `--allow-ffi` before the entry point in `dev`, `dev:watch`, and any `deno compile` command that lacks it.
+{{stack:/if}}
 If Stack Effect reports another manifest conflict, update the existing manifest before you retry. This preserves your custom entries.
 
 ## Try the CLI
 
-From the CLI app directory, increment a counter with `{{#if runtime=bun}}bun src/index.ts{{/if}}{{#if runtime=node}}node --import tsx src/index.ts{{/if}}{{#if runtime=deno}}deno run --allow-env --allow-net src/index.ts{{/if}} counter a`. Set `COUNTER_SERVER_URL` if the server uses a different base URL.
+From the CLI app directory, increment a counter with `{{stack:#if runtime=bun}}bun src/index.ts{{stack:/if}}{{stack:#if runtime=node}}node --import tsx src/index.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --allow-env --allow-net src/index.ts{{stack:/if}} counter a`. Set `COUNTER_SERVER_URL` if the server uses a different base URL.
 
 ## Try the browser clients
 
 Select `client-react-cluster-counter` or `client-foldkit-cluster-counter` to add a form to the corresponding client. Start the server from this directory with both client origins allowed.
 
 ```bash
-ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5174 {{runCommand}} dev
+ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5174 {{stack:runCommand}} dev
 ```
 
-Run `{{runCommand}} dev` from each selected client directory. Open React at port 3000 or Foldkit at port 5174. Enter an ID and click **Increment counter**. Use the same ID in either client to increment the same count. Enter a fresh ID to start at one.
+Run `{{stack:runCommand}} dev` from each selected client directory. Open React at port 3000 or Foldkit at port 5174. Enter an ID and click **Increment counter**. Use the same ID in either client to increment the same count. Enter a fresh ID to start at one.
 
 The history table shows the last value this browser received for each ID. Reloading restores the table from browser storage. Increment an ID again to see its latest response from the server.
 

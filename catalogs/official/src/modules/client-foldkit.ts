@@ -19,7 +19,7 @@ const updateCaseValue = (namespace: string, modelField: string) =>
 // Surface incompatible installed versions in Plan before adding subscription code.
 const foldkitSubscriptionDependency = {
   _tag: "pkg-json-entry",
-  path: "{{targetPath}}/package.json",
+  path: "{{stack:targetPath}}/package.json",
   field: "dependencies",
   name: "foldkit",
   value: "0.170.0",
@@ -36,12 +36,12 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/devtools.ts",
+        path: "{{stack:targetPath}}/src/devtools.ts",
         contents: template("./client-foldkit-devtools/src/devtools.ts"),
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/src/entry.ts",
+        path: "{{stack:targetPath}}/src/entry.ts",
         targetVariable: "program",
         functionName: "Runtime.makeApplication",
         field: "devTools",
@@ -77,19 +77,19 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/features/rest.ts",
+        path: "{{stack:targetPath}}/src/features/rest.ts",
         contents: template("./client-foldkit-http-api/src/features/rest.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "Model",
         functionName: "S.Struct",
         field: "rest",
@@ -101,7 +101,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "Message",
         functionName: "S.Union",
         argument: "Rest.GotMessage",
@@ -112,7 +112,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "update",
         functionName: "M.tagsExhaustive",
         field: "GotRestMessage",
@@ -124,7 +124,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "init",
         functionName: "Init.compose",
         argument: `Init.child(Rest, "rest", Rest.GotMessage)`,
@@ -135,7 +135,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "view",
         functionName: "Views.compose",
         argument: `Rest.view(model.rest, (msg) => Rest.GotMessage({ message: msg }), h)`,
@@ -170,26 +170,26 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       foldkitSubscriptionDependency,
       {
         _tag: "file",
-        path: "{{targetPath}}/src/features/ticks.ts",
+        path: "{{stack:targetPath}}/src/features/ticks.ts",
         contents: template("./client-foldkit-http-rpc/src/features/ticks.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/services/rpc-client.ts",
+        path: "{{stack:targetPath}}/src/services/rpc-client.ts",
         contents: template(
           "./client-foldkit-http-rpc/src/services/rpc-client.ts",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "Model",
         functionName: "S.Struct",
         field: "ticks",
@@ -201,7 +201,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "Message",
         functionName: "S.Union",
         argument: "Ticks.GotMessage",
@@ -212,7 +212,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "update",
         functionName: "M.tagsExhaustive",
         field: "GotTicksMessage",
@@ -224,7 +224,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "init",
         functionName: "Init.compose",
         argument: `Init.child(Ticks, "ticks", Ticks.GotMessage)`,
@@ -235,7 +235,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "subscriptions",
         functionName: "Subscription.aggregate",
         argument: `Subscription.lift(Ticks.subscriptions)<Model, Message>({
@@ -249,7 +249,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "view",
         functionName: "Views.compose",
         argument: `Ticks.view(model.ticks, (msg) => Ticks.GotMessage({ message: msg }), h)`,
@@ -284,28 +284,28 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       foldkitSubscriptionDependency,
       {
         _tag: "file",
-        path: "{{targetPath}}/src/features/presence.ts",
+        path: "{{stack:targetPath}}/src/features/presence.ts",
         contents: template(
           "./client-foldkit-ws-presence/src/features/presence.ts",
         ),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/services/ws-client.ts",
+        path: "{{stack:targetPath}}/src/services/ws-client.ts",
         contents: template(
           "./client-foldkit-ws-presence/src/services/ws-client.ts",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "Model",
         functionName: "S.Struct",
         field: "presence",
@@ -317,7 +317,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "Message",
         functionName: "S.Union",
         argument: "Presence.GotMessage",
@@ -328,7 +328,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "update",
         functionName: "M.tagsExhaustive",
         field: "GotPresenceMessage",
@@ -340,7 +340,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "init",
         functionName: "Init.compose",
         argument: `Init.child(Presence, "presence", Presence.GotMessage)`,
@@ -351,7 +351,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "subscriptions",
         functionName: "Subscription.aggregate",
         argument: `Subscription.lift(Presence.subscriptions)<Model, Message>({
@@ -365,7 +365,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "view",
         functionName: "Views.compose",
         argument: `Presence.view(model.presence, (msg) => Presence.GotMessage({ message: msg }), h)`,
@@ -405,31 +405,31 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       foldkitSubscriptionDependency,
       {
         _tag: "file",
-        path: "{{targetPath}}/src/features/chat.ts",
+        path: "{{stack:targetPath}}/src/features/chat.ts",
         contents: template("./client-foldkit-chat/src/features/chat.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/services/chat-client.ts",
+        path: "{{stack:targetPath}}/src/services/chat-client.ts",
         contents: template("./client-foldkit-chat/src/services/chat-client.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/services/rpc-client.ts",
+        path: "{{stack:targetPath}}/src/services/rpc-client.ts",
         contents: template(
           "./client-foldkit-http-rpc/src/services/rpc-client.ts",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "Model",
         functionName: "S.Struct",
         field: "chat",
@@ -441,7 +441,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "Message",
         functionName: "S.Union",
         argument: "Chat.GotMessage",
@@ -452,7 +452,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "update",
         functionName: "M.tagsExhaustive",
         field: "GotChatMessage",
@@ -464,7 +464,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "init",
         functionName: "Init.compose",
         argument: `Init.child(Chat, "chat", Chat.GotMessage)`,
@@ -475,7 +475,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "subscriptions",
         functionName: "Subscription.aggregate",
         argument: `Subscription.lift(Chat.subscriptions)<Model, Message>({
@@ -489,7 +489,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         targetVariable: "view",
         functionName: "Views.compose",
         argument: `Chat.view(model.chat, (msg) => Chat.GotMessage({ message: msg }), h)`,

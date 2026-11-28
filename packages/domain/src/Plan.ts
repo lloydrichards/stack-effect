@@ -399,6 +399,88 @@ type ConfigField = typeof ConfigField.Type;
 
 const isConfigField = Schema.is(ConfigField);
 
+/** Names available to template interpolation. */
+export const templateTokenNames = [
+  "projectName",
+  "scaffoldRecipe",
+  "runCommand",
+  "workspaceTargets",
+  "projectRoot",
+  "runtime",
+  "packageManager",
+  "packageManagerSpec",
+  "typescript",
+  "workspaceDependency",
+  "lint",
+  "format",
+  "test",
+  "monorepo",
+  "targetKind",
+  "targetName",
+  "targetPath",
+  "targetPathJson",
+  "targetDir",
+  "packageName",
+] as const;
+
+type TemplateToken = (typeof templateTokenNames)[number];
+
+/** Names available to template conditionals. */
+export const templateConditionNames = [
+  "module",
+  "noModule",
+  ...ConfigField.literals,
+];
+
+type TemplatePart =
+  | { kind: "text"; text: string }
+  | { kind: "token"; name: string }
+  | { kind: "if"; field: string; value: string | undefined }
+  | { kind: "end" };
+
+const parseDirective = (directive: string): TemplatePart | undefined => {
+  if (directive === "/if") return { kind: "end" };
+  if (/^[A-Za-z][A-Za-z0-9]*$/.test(directive))
+    return { kind: "token", name: directive };
+  const match = /^#if[ \t]+([A-Za-z][A-Za-z0-9]*)(?:=([\w-]+))?$/.exec(
+    directive,
+  );
+  const field = match?.[1];
+  const value = match?.[2];
+  if (field === undefined) return undefined;
+  if ((field === "module" || field === "noModule") && value === undefined)
+    return undefined;
+  return { kind: "if", field, value };
+};
+
+/** Parse Stack Effect directives and preserve all other text verbatim. */
+export const parseTemplate = (
+  template: string,
+): ReadonlyArray<TemplatePart> | undefined => {
+  const parts: Array<TemplatePart> = [];
+  let cursor = 0;
+  let inConditional = false;
+  for (const match of template.matchAll(/\{\{stack:([^{}]*)\}\}|\{\{stack:/g)) {
+    const directive =
+      match[1] === undefined ? undefined : parseDirective(match[1]);
+    if (directive === undefined) return undefined;
+    if (directive.kind === (inConditional ? "if" : "end")) return undefined;
+    if (directive.kind === "if" || directive.kind === "end")
+      inConditional = directive.kind === "if";
+    if (match.index > cursor)
+      parts.push({ kind: "text", text: template.slice(cursor, match.index) });
+    parts.push(directive);
+    cursor = match.index + match[0].length;
+  }
+  if (inConditional) return undefined;
+  if (cursor < template.length)
+    parts.push({ kind: "text", text: template.slice(cursor) });
+  return parts;
+};
+
+const isTemplateToken = (name: string): name is TemplateToken =>
+  templateTokenNames.some((token) => token === name);
+
 // A conditional treats any non-empty value as truthy.
 const flag = (condition: boolean) => (condition ? "true" : "");
 
@@ -436,6 +518,84 @@ const encodeStringLiteral = Schema.encodeSync(
   Schema.fromJsonString(Schema.String),
 );
 
+const workspaceTargetTable = (
+  projectTargets: ContributionTokenContext["projectTargets"],
+): string => {
+  const targets =
+    projectTargets?.filter(({ identity }) => identity.kind !== "workspace") ??
+    [];
+  return targets.length === 0
+    ? "This workspace has no application yet. Add targets with `stack-effect add`."
+    : [
+        "| Workspace | Responsibility |",
+        "| --- | --- |",
+        ...targets.map(({ targetPath, description }) => {
+          const label = targetPath
+            .replace(/[\[\]|]/g, "\\$&")
+            .replaceAll("\n", " ");
+          const href = targetPath
+            .split("/")
+            .map((segment) =>
+              encodeURIComponent(segment)
+                .replaceAll("(", "%28")
+                .replaceAll(")", "%29"),
+            )
+            .join("/");
+          return `| [${label}](${href}) | ${description.replaceAll("|", "\\|").replaceAll("\n", " ")} |`;
+        }),
+      ].join("\n");
+};
+
+const conditionMatches = (
+  { field, value }: Extract<TemplatePart, { kind: "if" }>,
+  context: ContributionTokenContext,
+): boolean => {
+  if (value !== undefined && (field === "module" || field === "noModule")) {
+    const selected = context.moduleIds?.includes(value) ?? false;
+    return field === "module" ? selected : !selected;
+  }
+  const actual = isConfigField(field)
+    ? CONFIG_FIELD_VALUES[field](context)
+    : "";
+  return value === undefined ? actual.length > 0 : actual === value;
+};
+
+const renderTemplate = (
+  parts: ReadonlyArray<TemplatePart>,
+  values: Record<TemplateToken, string>,
+  context: ContributionTokenContext,
+  atWorkspaceRoot: boolean,
+): string => {
+  let included = true;
+  let omitSlash = false;
+  let rendered = "";
+  for (const part of parts) {
+    if (part.kind === "if") {
+      included = conditionMatches(part, context);
+      continue;
+    }
+    if (part.kind === "end") {
+      included = true;
+      continue;
+    }
+    if (!included) continue;
+    if (part.kind === "text") {
+      rendered +=
+        omitSlash && part.text.startsWith("/") ? part.text.slice(1) : part.text;
+      omitSlash = false;
+      continue;
+    }
+    rendered += isTemplateToken(part.name)
+      ? values[part.name]
+      : `{{stack:${part.name}}}`;
+    // Workspace paths omit the separator along with the empty prefix.
+    omitSlash =
+      atWorkspaceRoot &&
+      (part.name === "targetDir" || part.name === "targetPath");
+  }
+  return rendered;
+};
+
 export class ContributionTokenContext extends Schema.Class<ContributionTokenContext>(
   "ContributionTokenContext",
 )({
@@ -454,41 +614,7 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
     ),
   ),
 }) {
-  /**
-   * Resolve template tokens and conditionals in a string.
-   *
-   * ## Simple Tokens
-   * - `{{projectName}}` - Project name from config
-   * - `{{runtime}}` - "bun", "deno", or "node"
-   * - `{{packageManager}}` - "bun", "deno", "npm", or "pnpm"
-   * - `{{packageManagerSpec}}` - Full version spec (e.g., "bun@1.4.2")
-   * - `{{typescript}}` - TypeScript major version ("6" or "7"; defaults to "6")
-   * - `{{workspaceDependency}}` - Package-manager-compatible local workspace range
-   * - `{{lint}}` - Lint tool ("biome", "oxlint", or "")
-   * - `{{format}}` - Format tool ("biome", "dprint", "oxfmt", or "")
-   * - `{{test}}` - Test framework ("vitest" or "")
-   * - `{{monorepo}}` - Monorepo tool (for example, "turbo", "vite-plus", or "nx")
-   * - `{{runCommand}}` - Package script runner for the selected runtime
-   * - `{{scaffoldRecipe}}` - Command to recreate the initial resolved scaffold
-   * - `{{workspaceTargets}}` - Markdown table of the initial project targets
-   * - `{{projectRoot}}` - Relative path from this target to the project root
-   * - `{{targetPathJson}}` - Target path as a complete JSON string literal
-   * - `{{targetKind}}`, `{{targetName}}`, `{{targetPath}}`, `{{targetDir}}`, `{{packageName}}`
-   *
-   * ## Conditionals
-   * - `{{#if field}}...{{/if}}` - Include content if field is truthy (non-empty)
-   * - `{{#if field=value}}...{{/if}}` - Include content if field equals value
-   * - `{{#if module=module-id}}...{{/if}}` - Include content when the target has that module
-   * - `{{#if noModule=module-id}}...{{/if}}` - Include content when the target lacks that module
-   * - `hasApps` - Truthy when the initial project contains application targets
-   * - `effectOxlint` - Truthy for TypeScript 7 with Oxlint
-   * - `standaloneOxlint` - Truthy for Oxlint outside Vite+
-   * - `standaloneEffectOxlint` - Truthy for Effect Oxlint outside Vite+
-   * - `noMonorepo` - Truthy when no monorepo tool is selected
-   * - `typescript7Diagnostics` - Truthy for TypeScript 7 without Effect Oxlint
-   *
-   * Unknown fields in conditionals silently evaluate as falsy.
-   */
+  /** Render namespaced directives using the current target and configuration. */
   resolve(
     template: string,
     renderPath: (path: string) => string = (path) => path,
@@ -499,60 +625,10 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
 
     const targetPath = this.targetPath;
 
-    // NOTE: Workspace targets omit "./" so token output matches contribution paths.
-    const resolveTargetToken = (t: string, token: string) =>
-      targetPath === "."
-        ? t.replaceAll(`${token}/`, "").replaceAll(token, "")
-        : t.replaceAll(token, () => renderPath(targetPath));
+    const parts = parseTemplate(template);
+    if (parts === undefined || parts.every((part) => part.kind === "text"))
+      return template;
 
-    const getConfigValue = (field: string): string =>
-      isConfigField(field) ? CONFIG_FIELD_VALUES[field](this) : "";
-
-    const resolveConditionals = (t: string): string => {
-      const conditionalRegex =
-        /\{\{#if\s+(\w+)(?:=([\w-]+))?\}\}([\s\S]*?)\{\{\/if\}\}/g;
-      return t.replace(conditionalRegex, (_, field, value, content) => {
-        if (
-          value !== undefined &&
-          (field === "module" || field === "noModule")
-        ) {
-          const selected = this.moduleIds?.includes(value) ?? false;
-          return (field === "module" ? selected : !selected) ? content : "";
-        }
-        const configValue = getConfigValue(field);
-        if (value !== undefined) {
-          return configValue === value ? content : "";
-        }
-        return configValue.length > 0 ? content : "";
-      });
-    };
-
-    const withConditionals = resolveConditionals(template);
-    const projectTargets =
-      this.projectTargets?.filter(
-        ({ identity }) => identity.kind !== "workspace",
-      ) ?? [];
-    const workspaceTargets =
-      projectTargets.length === 0
-        ? "This workspace has no application yet. Add targets with `stack-effect add`."
-        : [
-            "| Workspace | Responsibility |",
-            "| --- | --- |",
-            ...projectTargets.map(({ targetPath, description }) => {
-              const label = targetPath
-                .replace(/[\[\]|]/g, "\\$&")
-                .replaceAll("\n", " ");
-              const href = targetPath
-                .split("/")
-                .map((segment) =>
-                  encodeURIComponent(segment)
-                    .replaceAll("(", "%28")
-                    .replaceAll(")", "%29"),
-                )
-                .join("/");
-              return `| [${label}](${href}) | ${description.replaceAll("|", "\\|").replaceAll("\n", " ")} |`;
-            }),
-          ].join("\n");
     const projectRoot =
       targetPath === "."
         ? "."
@@ -561,38 +637,32 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
             .map(() => "..")
             .join("/");
 
-    return resolveTargetToken(
-      resolveTargetToken(
-        withConditionals
-          .replaceAll("{{targetKind}}", this.identity.kind)
-          .replaceAll("{{targetName}}", resolvedTargetName)
-          .replaceAll("{{packageName}}", this.identity.toPackageName())
-          .replaceAll("{{runtime}}", this.config.runtimeName)
-          .replaceAll("{{packageManager}}", this.config.packageManagerName)
-          .replaceAll("{{packageManagerSpec}}", this.config.packageManagerSpec)
-          .replaceAll("{{typescript}}", this.config.typescriptVersion)
-          .replaceAll(
-            "{{workspaceDependency}}",
-            this.config.workspaceDependency,
-          )
-          .replaceAll("{{projectName}}", this.config.name)
-          .replaceAll("{{lint}}", this.config.lint ?? "")
-          .replaceAll("{{format}}", this.config.format ?? "")
-          .replaceAll("{{test}}", this.config.test ?? "")
-          .replaceAll("{{monorepo}}", this.config.monorepo ?? ""),
-        "{{targetDir}}",
-      ),
-      "{{targetPath}}",
-    )
-      .replaceAll(
-        "{{runCommand}}",
+    const renderedTargetPath = targetPath === "." ? "" : renderPath(targetPath);
+    const values = {
+      targetKind: this.identity.kind,
+      targetName: resolvedTargetName,
+      packageName: this.identity.toPackageName(),
+      runtime: this.config.runtimeName,
+      packageManager: this.config.packageManagerName,
+      packageManagerSpec: this.config.packageManagerSpec,
+      typescript: this.config.typescriptVersion,
+      workspaceDependency: this.config.workspaceDependency,
+      projectName: this.config.name,
+      lint: this.config.lint ?? "",
+      format: this.config.format ?? "",
+      test: this.config.test ?? "",
+      monorepo: this.config.monorepo ?? "",
+      targetDir: renderedTargetPath,
+      targetPath: renderedTargetPath,
+      targetPathJson: encodeStringLiteral(targetPath),
+      runCommand:
         this.config.runtimeName === "deno"
           ? "deno task"
           : `${this.config.packageManagerName} run`,
-      )
-      .replaceAll("{{targetPathJson}}", () => encodeStringLiteral(targetPath))
-      .replaceAll("{{projectRoot}}", projectRoot)
-      .replaceAll("{{workspaceTargets}}", () => workspaceTargets)
-      .replaceAll("{{scaffoldRecipe}}", () => this.scaffoldRecipe ?? "");
+      projectRoot,
+      workspaceTargets: workspaceTargetTable(this.projectTargets),
+      scaffoldRecipe: this.scaffoldRecipe ?? "",
+    } satisfies Record<TemplateToken, string>;
+    return renderTemplate(parts, values, this, targetPath === ".");
   }
 }

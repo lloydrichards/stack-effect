@@ -20,6 +20,8 @@ sources:
     resource: https://github.com/lloydrichards/stack-effect/issues/249
   - id: loader-code
     resource: ../../packages/scaffold/src/Catalog.ts
+  - id: registry-release
+    resource: ../../apps/docs/REGISTRY-DEPLOYMENT.md
   - id: labs
     resource: ../../catalogs/labs/src/service.ts
   - id: qualification
@@ -35,11 +37,15 @@ Status: Implemented.
 
 Serve the official catalog as a Stack Effect-owned JSON document at `https://stack-effect.lloydrichards.dev/registry/v1/catalog.json`. The docs origin hosts public assets; `public` is a build-source directory and is not part of the URL.
 
-The v1 path identifies a protocol family, not an immutable content release. New definitions and template fixes may replace the document while preserving existing identifiers and supported interpreter operations. A catalog source move preserves the ID but changes which source must supply it. Freeze the v1 capability baseline so adding a module cannot silently make the entire catalog unreadable by older v1 clients. New interpreter semantics require a separate protocol decision.
+The v1 path identifies a protocol family, not an immutable content release. New definitions and template fixes may replace the document while preserving existing identifiers and supported interpreter operations. A catalog source move preserves the ID but changes which source must supply it. During beta, keep one public registry path. Breaking interpreter changes require an explicit release and an actionable compatibility failure.
 
-`barrel-export` is the one operation removed from v1 without a new protocol path. No third-party catalog used it, and Official and Labs stopped emitting it in the same change. A document that still contains it no longer decodes; see the [contribution contract](../domain/contributions.md "records the barrel-export removal"). Merging to `main` redeploys the registry, while the CLI reaches npm only when the Changesets version PR merges. So the documents without `barrel-export` must be live before that PR merges. Any future removal from v1 needs its own decision here.
+`barrel-export` is the one operation removed from v1 without a new protocol path. No third-party catalog used it, and Official and Labs stopped emitting it in the same change. A document that still contains it no longer decodes; see the [contribution contract](../domain/contributions.md "records the barrel-export removal"). The removal shipped with the matching documents and CLI.
 
 During beta, v1 adopts explicit `target: "self"` for module and capability dependencies. Catalog authors must replace dependencies that relied on same-kind rebinding with `"self"`. An identity now always addresses the named target or the kind’s default when its name is empty. Official and Labs publish the migrated definitions together. CLI versions from before this change cannot decode documents containing `"self"` and must be upgraded. The `stack-effect schema` JSON output also replaces `targetKind` and `targetName` with `target` for module and capability dependencies. The value is either `"self"` or an object with `kind` and `name`.
+
+The v1 registry now requires `syntax:stack-template`. It marks the shared grammar described in the [contribution contract](../domain/contributions.md). New clients require the capability even for catalogs without directives, and previous clients reject it. Rebuild third-party catalogs with the matching authoring release before using them with the new CLI.
+
+The docs production deployment is staged by the release workflow. After validating the staged assets and publishing the matching npm packages, CI promotes that deployment to the existing public URLs. See the registry deployment runbook (source `registry-release`) for setup and recovery.
 
 Do not require catalog semver, a historical-content archive, a catalog lockfile, or a downloaded catalog committed to each project. Older `stack.effect.json` files use the official source as an internal default. A content digest identifies loaded bytes and detects cache corruption; it does not authenticate the publisher or promise that those bytes remain downloadable.
 

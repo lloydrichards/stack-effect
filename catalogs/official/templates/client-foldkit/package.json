@@ -1,5 +1,5 @@
 {
-  "name": "{{packageName}}",
+  "name": "{{stack:packageName}}",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@foldkit/vite-plugin": "0.29.0",
-    "@repo/config-typescript": "{{workspaceDependency}}",
+    "@repo/config-typescript": "{{stack:workspaceDependency}}",
     "@tailwindcss/vite": "^4.3.5",
     "vite": "^8.3.8",
     "vitest": "^5.1.0"

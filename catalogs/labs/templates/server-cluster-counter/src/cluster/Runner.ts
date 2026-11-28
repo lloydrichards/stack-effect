@@ -1,6 +1,6 @@
 // @effect-diagnostics unstableApiUsage:off This Labs example demonstrates Effect Cluster.
-{{#if runtime=bun}}import { BunFileSystem, BunPath } from "@effect/platform-bun";{{/if}}{{#if runtime=node}}import { NodeFileSystem, NodePath } from "@effect/platform-node";{{/if}}{{#if runtime=deno}}import { DenoFileSystem, DenoPath } from "@effect/platform-deno";{{/if}}
-import { SqliteClient } from "{{#if runtime=bun}}@effect/sql-sqlite-bun{{/if}}{{#if runtime=node}}@effect/sql-sqlite-node{{/if}}{{#if runtime=deno}}@effect/sql-sqlite-node{{/if}}";
+{{stack:#if runtime=bun}}import { BunFileSystem, BunPath } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeFileSystem, NodePath } from "@effect/platform-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoFileSystem, DenoPath } from "@effect/platform-deno";{{stack:/if}}
+import { SqliteClient } from "{{stack:#if runtime=bun}}@effect/sql-sqlite-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/sql-sqlite-node{{stack:/if}}{{stack:#if runtime=deno}}@effect/sql-sqlite-node{{stack:/if}}";
 import { Config, Effect, FileSystem, Layer, Path } from "effect";
 import { SingleRunner } from "effect/cluster";
 import { Digest } from "effect/crypto";
@@ -23,7 +23,7 @@ const ClusterSqliteLayer = Layer.unwrap(
 
     return SqliteClient.layer({ filename });
   }),
-).pipe(Layer.provide([{{#if runtime=bun}}BunFileSystem.layer, BunPath.layer{{/if}}{{#if runtime=node}}NodeFileSystem.layer, NodePath.layer{{/if}}{{#if runtime=deno}}DenoFileSystem.layer, DenoPath.layer{{/if}}]));
+).pipe(Layer.provide([{{stack:#if runtime=bun}}BunFileSystem.layer, BunPath.layer{{stack:/if}}{{stack:#if runtime=node}}NodeFileSystem.layer, NodePath.layer{{stack:/if}}{{stack:#if runtime=deno}}DenoFileSystem.layer, DenoPath.layer{{stack:/if}}]));
 
 const RunnerLayer = SingleRunner.layer().pipe(
   Layer.provide([ClusterSqliteLayer, Digest.layerWebCrypto]),

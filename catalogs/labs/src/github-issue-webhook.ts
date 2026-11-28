@@ -14,7 +14,7 @@ const httpApi = {
 const files = (moduleId: string, paths: ReadonlyArray<string>) =>
   paths.map((path) => ({
     _tag: "file" as const,
-    path: `{{targetPath}}/${path}`,
+    path: `{{stack:targetPath}}/${path}`,
     contents: template(`./${moduleId}/${path}`),
   }));
 
@@ -25,7 +25,7 @@ const serverLayer = (
   importName = argument,
 ) => ({
   _tag: "ts-call-arg" as const,
-  path: "{{targetPath}}/src/index.ts",
+  path: "{{stack:targetPath}}/src/index.ts",
   targetVariable,
   functionName: "Layer.mergeAll",
   argument,
@@ -45,7 +45,7 @@ export const githubIssueWebhook = defineModules(import.meta.url, [
       ...files("domain-github-issue-webhook", ["src/GitHubIssueEvent.ts"]),
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./GitHubIssueEvent",
         value: "./src/GitHubIssueEvent.ts",
@@ -76,11 +76,11 @@ export const githubIssueWebhook = defineModules(import.meta.url, [
       ]),
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "fixture:github",
         value:
-          "{{#if runtime=bun}}bun{{/if}}{{#if runtime=node}}tsx{{/if}}{{#if runtime=deno}}deno run{{/if}} src/fixtures/github-issue.ts",
+          "{{stack:#if runtime=bun}}bun{{stack:/if}}{{stack:#if runtime=node}}tsx{{stack:/if}}{{stack:#if runtime=deno}}deno run{{stack:/if}} src/fixtures/github-issue.ts",
       },
       serverLayer("AllRouters", "GitHubIssueWebhook", "./webhooks/github"),
       serverLayer(
@@ -91,7 +91,7 @@ export const githubIssueWebhook = defineModules(import.meta.url, [
       ),
     ],
     nextSteps: [
-      "See `{{targetPath}}/GITHUB-WEBHOOK.md` for the signed fixture and where to add the GitHub API call.",
+      "See `{{stack:targetPath}}/GITHUB-WEBHOOK.md` for the signed fixture and where to add the GitHub API call.",
     ],
   },
 ]);

@@ -25,12 +25,12 @@ const persistedQueue = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/SummaryJob.ts",
+        path: "{{stack:targetPath}}/src/SummaryJob.ts",
         contents: template("./domain-summary-job/src/SummaryJob.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./SummaryJob",
         value: "./src/SummaryJob.ts",
@@ -59,17 +59,17 @@ const persistedQueue = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/commands/queue.ts",
+        path: "{{stack:targetPath}}/src/commands/queue.ts",
         contents: template("./cli-persisted-queue/src/commands/queue.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/jobs/SummaryQueue.ts",
+        path: "{{stack:targetPath}}/src/jobs/SummaryQueue.ts",
         contents: template("./cli-persisted-queue/src/jobs/SummaryQueue.ts"),
       },
       ...["enqueue", "consumeOnce"].map((command) => ({
         _tag: "ts-call-arg" as const,
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllCommands",
         functionName: "Command.withSubcommands",
         argument: command,
@@ -80,14 +80,14 @@ const persistedQueue = defineModules(import.meta.url, [
       })),
       ...["@repo/db", "@repo/domain"].map((name) => ({
         _tag: "pkg-json-entry" as const,
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies" as const,
         name,
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       })),
     ],
     nextSteps: [
-      'Persisted Queue: From the workspace root, run `bun {{targetPath}}/src/index.ts enqueue --id demo-1 "Effect queues persist jobs"`, then `bun {{targetPath}}/src/index.ts consume-once`. Both use the same SQLite file. The consumer waits for a job if the queue is empty.',
+      'Persisted Queue: From the workspace root, run `bun {{stack:targetPath}}/src/index.ts enqueue --id demo-1 "Effect queues persist jobs"`, then `bun {{stack:targetPath}}/src/index.ts consume-once`. Both use the same SQLite file. The consumer waits for a job if the queue is empty.',
     ],
   },
 ]);

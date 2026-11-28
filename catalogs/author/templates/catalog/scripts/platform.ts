@@ -1,14 +1,14 @@
-{{#if runtime=bun}}import { BunHttpServer, BunRuntime, BunServices } from "@effect/platform-bun";{{/if}}{{#if runtime=node}}import {
+{{stack:#if runtime=bun}}import { BunHttpServer, BunRuntime, BunServices } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=node}}import {
   NodeHttpServer,
   NodeRuntime,
   NodeServices,
 } from "@effect/platform-node";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layer requires the Node server factory.
-import { createServer } from "node:http";{{/if}}
+import { createServer } from "node:http";{{stack:/if}}
 import { Console } from "effect";
 
 /** File system, path, and child process services for the catalog scripts. */
-export const Services = {{#if runtime=bun}}BunServices{{/if}}{{#if runtime=node}}NodeServices{{/if}}.layer;
+export const Services = {{stack:#if runtime=bun}}BunServices{{stack:/if}}{{stack:#if runtime=node}}NodeServices{{stack:/if}}.layer;
 
 const causes = (error: Error): Array<string> =>
   error.cause instanceof Error
@@ -24,13 +24,13 @@ export const reportError = (error: Error) =>
     ].join("\n"),
   );
 
-export const runMain = {{#if runtime=bun}}BunRuntime{{/if}}{{#if runtime=node}}NodeRuntime{{/if}}.runMain;
+export const runMain = {{stack:#if runtime=bun}}BunRuntime{{stack:/if}}{{stack:#if runtime=node}}NodeRuntime{{stack:/if}}.runMain;
 
 /** An HTTP server on a free loopback port, where the CLI accepts `http:`. */
-export const LoopbackServer = {{#if runtime=bun}}BunHttpServer.layer({
+export const LoopbackServer = {{stack:#if runtime=bun}}BunHttpServer.layer({
   hostname: "127.0.0.1",
   port: 0,
-}){{/if}}{{#if runtime=node}}NodeHttpServer.layer(createServer, {
+}){{stack:/if}}{{stack:#if runtime=node}}NodeHttpServer.layer(createServer, {
   host: "127.0.0.1",
   port: 0,
-}){{/if}};
+}){{stack:/if}};

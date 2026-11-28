@@ -1,15 +1,15 @@
-{{#if runtime=bun}}import { BunFileSystem, BunPath } from "@effect/platform-bun";
-import { SqliteMigrator } from "@effect/sql-sqlite-bun";{{/if}}{{#if runtime=node}}import { NodeFileSystem, NodePath } from "@effect/platform-node";
-import { SqliteMigrator } from "@effect/sql-sqlite-node";{{/if}}{{#if runtime=deno}}import { DenoFileSystem, DenoPath } from "@effect/platform-deno";
-import { SqliteMigrator } from "@effect/sql-sqlite-node";{{/if}}
+{{stack:#if runtime=bun}}import { BunFileSystem, BunPath } from "@effect/platform-bun";
+import { SqliteMigrator } from "@effect/sql-sqlite-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeFileSystem, NodePath } from "@effect/platform-node";
+import { SqliteMigrator } from "@effect/sql-sqlite-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoFileSystem, DenoPath } from "@effect/platform-deno";
+import { SqliteMigrator } from "@effect/sql-sqlite-node";{{stack:/if}}
 import { Config, Effect, Layer } from "effect";
 import { SqliteLayer } from "./Database";
 import { makeMigrationsDirectoryConfig } from "./RuntimePaths";
 
 export const MigrationsDirectoryConfig: Config.Config<string> = makeMigrationsDirectoryConfig(
   new URL(import.meta.url),
-  {{targetPathJson}} + "/src/migrations",
-  Layer.mergeAll({{#if runtime=bun}}BunFileSystem.layer, BunPath.layer{{/if}}{{#if runtime=node}}NodeFileSystem.layer, NodePath.layer{{/if}}{{#if runtime=deno}}DenoFileSystem.layer, DenoPath.layer{{/if}}),
+  {{stack:targetPathJson}} + "/src/migrations",
+  Layer.mergeAll({{stack:#if runtime=bun}}BunFileSystem.layer, BunPath.layer{{stack:/if}}{{stack:#if runtime=node}}NodeFileSystem.layer, NodePath.layer{{stack:/if}}{{stack:#if runtime=deno}}DenoFileSystem.layer, DenoPath.layer{{stack:/if}}),
 );
 
 export const MigrationsLayer = Layer.unwrap(
@@ -19,7 +19,7 @@ export const MigrationsLayer = Layer.unwrap(
       loader: SqliteMigrator.fromFileSystem(directory),
     });
   }),
-).pipe(Layer.provide({{#if runtime=bun}}[BunFileSystem.layer, BunPath.layer]{{/if}}{{#if runtime=node}}[NodeFileSystem.layer, NodePath.layer]{{/if}}{{#if runtime=deno}}[DenoFileSystem.layer, DenoPath.layer]{{/if}}));
+).pipe(Layer.provide({{stack:#if runtime=bun}}[BunFileSystem.layer, BunPath.layer]{{stack:/if}}{{stack:#if runtime=node}}[NodeFileSystem.layer, NodePath.layer]{{stack:/if}}{{stack:#if runtime=deno}}[DenoFileSystem.layer, DenoPath.layer]{{stack:/if}}));
 
 export const MigratedDatabaseLayer = MigrationsLayer.pipe(
   Layer.provide(SqliteLayer),

@@ -41,7 +41,7 @@ const entry = (
   value: string,
 ): Contribution => ({
   _tag: "pkg-json-entry",
-  path: "{{targetPath}}/package.json",
+  path: "{{stack:targetPath}}/package.json",
   field,
   name,
   value,
@@ -69,7 +69,7 @@ for (const mode of modes) {
         contributions: [
           entry("exports", ".", "./src/peer.ts"),
           file(
-            "{{targetPath}}/src/peer.ts",
+            "{{stack:targetPath}}/src/peer.ts",
             'export const result = "client";\nexport const clientUrl = import.meta.url;\n',
           ),
         ],
@@ -89,9 +89,13 @@ for (const mode of modes) {
         ],
         contributions: [
           entry("scripts", "probe", command),
-          entry("dependencies", "@repo/sdk-client", "{{workspaceDependency}}"),
+          entry(
+            "dependencies",
+            "@repo/sdk-client",
+            "{{stack:workspaceDependency}}",
+          ),
           file(
-            "{{targetPath}}/src/build.ts",
+            "{{stack:targetPath}}/src/build.ts",
             'import { mkdirSync, writeFileSync } from "node:fs";\nimport { result, clientUrl } from "@repo/sdk-client";\nmkdirSync("dist", { recursive: true });\nwriteFileSync("dist/probe.txt", result);\nwriteFileSync("dist/urls.json", JSON.stringify({ clientUrl }));\n',
           ),
         ],

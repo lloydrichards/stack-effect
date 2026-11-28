@@ -17,20 +17,20 @@ export const slackBot = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/Bot.ts",
+        path: "{{stack:targetPath}}/src/Bot.ts",
         contents: template("./package-chat-bot/src/Bot.ts"),
         conflictOnModify: true,
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./Bot",
         value: "./src/Bot.ts",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "effect",
         value: EFFECT_VERSION,
@@ -58,26 +58,26 @@ export const slackBot = defineModules(import.meta.url, [
         ".env.slack.example",
       ].map((path) => ({
         _tag: "file" as const,
-        path: `{{targetPath}}/${path}`,
+        path: `{{stack:targetPath}}/${path}`,
         contents: template(`./server-slack-bot/${path}`),
       })),
       ...["effect", "@effect/chat-slack"].map((name) => ({
         _tag: "pkg-json-entry" as const,
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies" as const,
         name,
         value: EFFECT_VERSION,
       })),
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/chat-bot",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllRouters",
         functionName: "Layer.mergeAll",
         argument: "SlackBotRoutes",
@@ -88,7 +88,7 @@ export const slackBot = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "See `{{targetPath}}/SLACK.md` to install your Slack app and try a threaded reply.",
+      "See `{{stack:targetPath}}/SLACK.md` to install your Slack app and try a threaded reply.",
     ],
   },
 ]);

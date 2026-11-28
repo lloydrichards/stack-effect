@@ -18,7 +18,7 @@ const extra: typeof ModuleDefinition.Type = {
   contributions: [
     {
       _tag: "file",
-      path: "{{targetPath}}/extra.txt",
+      path: "{{stack:targetPath}}/extra.txt",
       contents: "from fragment\n",
     },
   ],

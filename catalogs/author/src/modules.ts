@@ -5,13 +5,13 @@ const template = templates(new URL("../templates/", import.meta.url));
 
 const starterFile = (path: string) => ({
   _tag: "file" as const,
-  path: `{{targetPath}}/${path}`,
+  path: `{{stack:targetPath}}/${path}`,
   contents: template(`./catalog-starter/${path}`),
 });
 
 const catalogEntry = (targetVariable: string, argument: string) => ({
   _tag: "ts-call-arg" as const,
-  path: "{{targetPath}}/catalog/index.ts",
+  path: "{{stack:targetPath}}/catalog/index.ts",
   targetVariable,
   functionName: "Array.of",
   argument,

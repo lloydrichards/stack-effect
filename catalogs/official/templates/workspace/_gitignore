@@ -1,16 +1,16 @@
 # dependencies
-node_modules{{#if monorepo=vite-plus}}
-node_modules/.vite/task-cache{{/if}}
+node_modules{{stack:#if monorepo=vite-plus}}
+node_modules/.vite/task-cache{{stack:/if}}
 
 # build
 dist
 build
 .cache
-{{#if monorepo=turbo}}.turbo
-{{/if}}{{#if monorepo=vite-plus}}.turbo
-{{/if}}{{#if monorepo=nx}}.nx/cache
+{{stack:#if monorepo=turbo}}.turbo
+{{stack:/if}}{{stack:#if monorepo=vite-plus}}.turbo
+{{stack:/if}}{{stack:#if monorepo=nx}}.nx/cache
 .nx/workspace-data
-{{/if}}tsconfig.tsbuildinfo
+{{stack:/if}}tsconfig.tsbuildinfo
 
 # env
 .env

@@ -1,5 +1,5 @@
 {
-  "name": "{{packageName}}",
+  "name": "{{stack:packageName}}",
   "private": true,
   "type": "module",
   "scripts": {
@@ -7,10 +7,10 @@
   },
   "dependencies": {
     "effect": "4.1.6",
-    "@repo/domain": "{{workspaceDependency}}"
+    "@repo/domain": "{{stack:workspaceDependency}}"
   },
   "devDependencies": {
-    "@repo/config-typescript": "{{workspaceDependency}}",
+    "@repo/config-typescript": "{{stack:workspaceDependency}}",
     "@types/node": "^26.6.6"
   }
 }

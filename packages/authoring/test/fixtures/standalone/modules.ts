@@ -34,16 +34,16 @@ export const acmeModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/greeting.ts",
+        path: "{{stack:targetPath}}/src/greeting.ts",
         contents: template("./app/src/greeting.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "greet",
         value:
-          "{{#if runtime=bun}}bun{{/if}}{{#if runtime=node}}node{{/if}} src/greeting.ts",
+          "{{stack:#if runtime=bun}}bun{{stack:/if}}{{stack:#if runtime=node}}node{{stack:/if}} src/greeting.ts",
       },
     ],
   },

@@ -240,7 +240,7 @@ const ScriptDefinition = Schema.Struct({
   // capability checks see `token:targetPath` the author never wrote.
   workdir: Schema.String.pipe(
     Schema.optionalKey,
-    Schema.withConstructorDefault(Effect.succeed("{{targetPath}}")),
+    Schema.withConstructorDefault(Effect.succeed("{{stack:targetPath}}")),
   ),
   phase: withOmittedDefault(ScriptPhase, "finalize"),
 });

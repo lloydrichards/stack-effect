@@ -23,36 +23,36 @@ export const clusterCounter = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/Counter.ts",
+        path: "{{stack:targetPath}}/src/Counter.ts",
         contents: template("./domain-counter-contracts/src/Counter.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/CounterApi.ts",
+        path: "{{stack:targetPath}}/src/CounterApi.ts",
         contents: template("./domain-counter-contracts/src/CounterApi.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/CounterRpc.ts",
+        path: "{{stack:targetPath}}/src/CounterRpc.ts",
         contents: template("./domain-counter-contracts/src/CounterRpc.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./Counter",
         value: "./src/Counter.ts",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./CounterApi",
         value: "./src/CounterApi.ts",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./CounterRpc",
         value: "./src/CounterRpc.ts",
@@ -77,41 +77,41 @@ export const clusterCounter = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/CLUSTER.md",
+        path: "{{stack:targetPath}}/CLUSTER.md",
         contents: template("./server-cluster-counter/CLUSTER.md"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/cluster/Counter.ts",
+        path: "{{stack:targetPath}}/src/cluster/Counter.ts",
         contents: template("./server-cluster-counter/src/cluster/Counter.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/cluster/Runner.ts",
+        path: "{{stack:targetPath}}/src/cluster/Runner.ts",
         contents: template("./server-cluster-counter/src/cluster/Runner.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/api/Counter.ts",
+        path: "{{stack:targetPath}}/src/api/Counter.ts",
         contents: template("./server-cluster-counter/src/api/Counter.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "effect",
         value: EFFECT_VERSION,
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
-        name: "{{#if runtime=bun}}@effect/sql-sqlite-bun{{/if}}{{#if runtime=node}}@effect/sql-sqlite-node{{/if}}{{#if runtime=deno}}@effect/sql-sqlite-node{{/if}}",
+        name: "{{stack:#if runtime=bun}}@effect/sql-sqlite-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/sql-sqlite-node{{stack:/if}}{{stack:#if runtime=deno}}@effect/sql-sqlite-node{{stack:/if}}",
         value: EFFECT_VERSION,
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllRouters",
         functionName: "Layer.mergeAll",
         argument: "CounterRoutes",
@@ -122,7 +122,7 @@ export const clusterCounter = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "Start the Cluster counter from `{{targetPath}}` with `{{#if runtime=deno}}deno task dev{{/if}}{{#if runtime=bun}}bun run dev{{/if}}{{#if runtime=node}}{{runCommand}} dev{{/if}}` and send `POST /counters/a/increment` to the server port (9000 by default). See `{{targetPath}}/CLUSTER.md` for the runner, state lifetime, and extension points.",
+      "Start the Cluster counter from `{{stack:targetPath}}` with `{{stack:#if runtime=deno}}deno task dev{{stack:/if}}{{stack:#if runtime=bun}}bun run dev{{stack:/if}}{{stack:#if runtime=node}}{{stack:runCommand}} dev{{stack:/if}}` and send `POST /counters/a/increment` to the server port (9000 by default). See `{{stack:targetPath}}/CLUSTER.md` for the runner, state lifetime, and extension points.",
     ],
   },
   {
@@ -142,19 +142,19 @@ export const clusterCounter = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/commands/counter.ts",
+        path: "{{stack:targetPath}}/src/commands/counter.ts",
         contents: template("./cli-cluster-counter/src/commands/counter.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllCommands",
         functionName: "Command.withSubcommands",
         argument: "counter",

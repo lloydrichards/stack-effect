@@ -26,14 +26,14 @@ const dbTarget = {
 const todoRepositoryWiring = [
   {
     _tag: "file",
-    path: "{{targetPath}}/src/services/TodoRepository.ts",
+    path: "{{stack:targetPath}}/src/services/TodoRepository.ts",
     contents: template(
       "./server-todo-repository/src/Services/TodoRepository.ts",
     ),
   },
   {
     _tag: "ts-call-arg",
-    path: "{{targetPath}}/src/index.ts",
+    path: "{{stack:targetPath}}/src/index.ts",
     targetVariable: "RouterDependencies",
     functionName: "Layer.mergeAll",
     argument: "TodoRepositoryLayer",
@@ -71,20 +71,20 @@ export const serverModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/api/Health.ts",
+        path: "{{stack:targetPath}}/src/api/Health.ts",
         contents: template("./server-http-api/src/Api/Health.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/api/Hello.ts",
+        path: "{{stack:targetPath}}/src/api/Hello.ts",
         contents: template("./server-http-api/src/Api/Hello.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
     ],
   },
@@ -104,19 +104,19 @@ export const serverModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/rpc/Event.ts",
+        path: "{{stack:targetPath}}/src/rpc/Event.ts",
         contents: template("./server-http-rpc/src/Rpc/Event.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllRouters",
         functionName: "Layer.mergeAll",
         argument: "EventRpcRoutes",
@@ -153,19 +153,19 @@ export const serverModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/api/Todo.ts",
+        path: "{{stack:targetPath}}/src/api/Todo.ts",
         contents: template("./server-http-api-todos/src/Api/Todo.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/db",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllRouters",
         functionName: "Layer.mergeAll",
         argument: "TodoRoutes",
@@ -203,19 +203,19 @@ export const serverModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/rpc/Todo.ts",
+        path: "{{stack:targetPath}}/src/rpc/Todo.ts",
         contents: template("./server-http-rpc-todos/src/Rpc/Todo.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/db",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/rpc/Event.ts",
+        path: "{{stack:targetPath}}/src/rpc/Event.ts",
         targetVariable: "RpcHandlers",
         functionName: "Layer.mergeAll",
         argument: "TodoRpcHandlers",
@@ -249,36 +249,36 @@ export const serverModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/rpc/Chat.ts",
+        path: "{{stack:targetPath}}/src/rpc/Chat.ts",
         contents: template("./server-chat-rpc/src/Rpc/Chat.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/runtime/ChatSessions.ts",
+        path: "{{stack:targetPath}}/src/runtime/ChatSessions.ts",
         contents: template("./server-chat-rpc/src/runtime/ChatSessions.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/runtime/ChatRuntime.ts",
+        path: "{{stack:targetPath}}/src/runtime/ChatRuntime.ts",
         contents: template("./server-chat-rpc/src/runtime/ChatRuntime.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/ai",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllRouters",
         functionName: "Layer.mergeAll",
         argument: "ChatRpcRoutes",
@@ -289,7 +289,7 @@ export const serverModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "RouterDependencies",
         functionName: "Layer.mergeAll",
         argument: "ChatSessions.layer",
@@ -300,7 +300,7 @@ export const serverModules = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "Chat Server: Set `ANTHROPIC_API_KEY` in the `{{targetPath}}` runtime environment before using chat RPCs.",
+      "Chat Server: Set `ANTHROPIC_API_KEY` in the `{{stack:targetPath}}` runtime environment before using chat RPCs.",
     ],
   },
   {
@@ -324,26 +324,26 @@ export const serverModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/rpc/Presence.ts",
+        path: "{{stack:targetPath}}/src/rpc/Presence.ts",
         contents: template("./server-ws-presence/src/Rpc/Presence.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/presence",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllRouters",
         functionName: "Layer.mergeAll",
         argument: "PresenceRpcRoutes",
@@ -364,12 +364,12 @@ export const serverModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/observability/DevTools.ts",
+        path: "{{stack:targetPath}}/src/observability/DevTools.ts",
         contents: template("./server-devtools/src/observability/DevTools.ts"),
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "ServerLayers",
         functionName: "Layer.mergeAll",
         argument: "DevToolsLayer",

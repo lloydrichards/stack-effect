@@ -1,29 +1,29 @@
 {
   "editor.formatOnSave": true,
-  "editor.defaultFormatter": "{{#if format=biome}}biomejs.biome{{/if}}{{#if format=dprint}}dprint.dprint{{/if}}{{#if format=oxfmt}}oxc.oxc-vscode{{/if}}"{{#if lint=biome}},
+  "editor.defaultFormatter": "{{stack:#if format=biome}}biomejs.biome{{stack:/if}}{{stack:#if format=dprint}}dprint.dprint{{stack:/if}}{{stack:#if format=oxfmt}}oxc.oxc-vscode{{stack:/if}}"{{stack:#if lint=biome}},
   "editor.codeActionsOnSave": {
     "source.organizeImports.biome": "explicit"
-  }{{/if}},
+  }{{stack:/if}},
   "[javascript]": {
-    "editor.defaultFormatter": "{{#if format=biome}}biomejs.biome{{/if}}{{#if format=dprint}}dprint.dprint{{/if}}{{#if format=oxfmt}}oxc.oxc-vscode{{/if}}"
+    "editor.defaultFormatter": "{{stack:#if format=biome}}biomejs.biome{{stack:/if}}{{stack:#if format=dprint}}dprint.dprint{{stack:/if}}{{stack:#if format=oxfmt}}oxc.oxc-vscode{{stack:/if}}"
   },
   "[javascriptreact]": {
-    "editor.defaultFormatter": "{{#if format=biome}}biomejs.biome{{/if}}{{#if format=dprint}}dprint.dprint{{/if}}{{#if format=oxfmt}}oxc.oxc-vscode{{/if}}"
+    "editor.defaultFormatter": "{{stack:#if format=biome}}biomejs.biome{{stack:/if}}{{stack:#if format=dprint}}dprint.dprint{{stack:/if}}{{stack:#if format=oxfmt}}oxc.oxc-vscode{{stack:/if}}"
   },
   "[typescript]": {
-    "editor.defaultFormatter": "{{#if format=biome}}biomejs.biome{{/if}}{{#if format=dprint}}dprint.dprint{{/if}}{{#if format=oxfmt}}oxc.oxc-vscode{{/if}}"
+    "editor.defaultFormatter": "{{stack:#if format=biome}}biomejs.biome{{stack:/if}}{{stack:#if format=dprint}}dprint.dprint{{stack:/if}}{{stack:#if format=oxfmt}}oxc.oxc-vscode{{stack:/if}}"
   },
   "[typescriptreact]": {
-    "editor.defaultFormatter": "{{#if format=biome}}biomejs.biome{{/if}}{{#if format=dprint}}dprint.dprint{{/if}}{{#if format=oxfmt}}oxc.oxc-vscode{{/if}}"
+    "editor.defaultFormatter": "{{stack:#if format=biome}}biomejs.biome{{stack:/if}}{{stack:#if format=dprint}}dprint.dprint{{stack:/if}}{{stack:#if format=oxfmt}}oxc.oxc-vscode{{stack:/if}}"
   },
   "[json]": {
-    "editor.defaultFormatter": "{{#if format=biome}}biomejs.biome{{/if}}{{#if format=dprint}}dprint.dprint{{/if}}{{#if format=oxfmt}}oxc.oxc-vscode{{/if}}"
+    "editor.defaultFormatter": "{{stack:#if format=biome}}biomejs.biome{{stack:/if}}{{stack:#if format=dprint}}dprint.dprint{{stack:/if}}{{stack:#if format=oxfmt}}oxc.oxc-vscode{{stack:/if}}"
   },
   "[jsonc]": {
-    "editor.defaultFormatter": "{{#if format=biome}}biomejs.biome{{/if}}{{#if format=dprint}}dprint.dprint{{/if}}{{#if format=oxfmt}}oxc.oxc-vscode{{/if}}"
-  }{{#if typescript=7}},
+    "editor.defaultFormatter": "{{stack:#if format=biome}}biomejs.biome{{stack:/if}}{{stack:#if format=dprint}}dprint.dprint{{stack:/if}}{{stack:#if format=oxfmt}}oxc.oxc-vscode{{stack:/if}}"
+  }{{stack:#if typescript=7}},
   "js/ts.tsdk.additionalLocations": ["./node_modules/typescript/bin"],
   "js/ts.tsdk.promptToUseWorkspaceVersion": true,
   "js/ts.tsdk.path": "./node_modules/typescript/bin",
-  "js/ts.experimental.useTsgo": true{{/if}}
+  "js/ts.experimental.useTsgo": true{{stack:/if}}
 }

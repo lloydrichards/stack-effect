@@ -1,15 +1,15 @@
 {
-  "$schema": "{{#if typescript=6}}../../node_modules/@effect/language-service/schema.json{{/if}}{{#if typescript=7}}../../node_modules/@effect/tsgo/schema.json{{/if}}",
+  "$schema": "{{stack:#if typescript=6}}../../node_modules/@effect/language-service/schema.json{{stack:/if}}{{stack:#if typescript=7}}../../node_modules/@effect/tsgo/schema.json{{stack:/if}}",
   "display": "Default",
   "compilerOptions": {
     "moduleResolution": "bundler",
-    {{#if runtime=deno}}"preserveSymlinks": true,
-    {{/if}}
+    {{stack:#if runtime=deno}}"preserveSymlinks": true,
+    {{stack:/if}}
     "module": "ESNext",
     "target": "ES2022",
-    "lib": ["ES2023"{{#if runtime=deno}}, "DOM"{{/if}}],
-    {{#if runtime=deno}}"types": ["deno", "node"],
-    {{/if}}
+    "lib": ["ES2023"{{stack:#if runtime=deno}}, "DOM"{{stack:/if}}],
+    {{stack:#if runtime=deno}}"types": ["deno", "node"],
+    {{stack:/if}}
     "strict": true,
     "exactOptionalPropertyTypes": true,
     "noFallthroughCasesInSwitch": true,
@@ -38,7 +38,7 @@
       {
         "name": "@effect/language-service",
         "barrelImportPackages": ["effect"],
-        {{#if typescript=7}}"ignoreEffectSuggestionsInTscExitCode": true,
+        {{stack:#if typescript=7}}"ignoreEffectSuggestionsInTscExitCode": true,
         "ignoreEffectWarningsInTscExitCode": true,
         "allowedUnstableApis": [
           "@effect/ai-anthropic/AnthropicClient",
@@ -105,8 +105,8 @@
           "effect/ai/McpClient",
           "effect/ai/McpClientError"
         ],
-        {{/if}}"includeSuggestionsInTsc": true{{#if typescript=6}},
-        "quickinfoMaximumLength": 1200{{/if}},
+        {{stack:/if}}"includeSuggestionsInTsc": true{{stack:#if typescript=6}},
+        "quickinfoMaximumLength": 1200{{stack:/if}},
         "diagnosticSeverity": {
           "abortControllerInEffect": "warning",
           "asyncFunction": "warning",
@@ -128,16 +128,16 @@
           "missingEffectServiceDependency": "warning",
           "newPromise": "warning",
           "nodeBuiltinImport": "warning",
-          {{#if typescript=6}}"preferSchemaOverJson": "warning"{{/if}}{{#if typescript=7}}"globalJson": "warning",
-          "globalJsonInEffect": "warning"{{/if}},
+          {{stack:#if typescript=6}}"preferSchemaOverJson": "warning"{{stack:/if}}{{stack:#if typescript=7}}"globalJson": "warning",
+          "globalJsonInEffect": "warning"{{stack:/if}},
           "processEnv": "warning",
           "processEnvInEffect": "warning",
-          {{#if typescript=7}}"schemaNumber": "warning",
+          {{stack:#if typescript=7}}"schemaNumber": "warning",
           "schemaSyncInEffect": "warning",
-          {{/if}}"unsafeEffectTypeAssertion": "warning"
+          {{stack:/if}}"unsafeEffectTypeAssertion": "warning"
         },
         "overrides": [
-          {{#if typescript=7}}{
+          {{stack:#if typescript=7}}{
             "include": ["../../apps/*/src/api/UpstreamItems.ts"],
             "options": {
               "allowedUnstableApis": [
@@ -160,7 +160,7 @@
               ]
             }
           },
-          {{/if}}{
+          {{stack:/if}}{
             "include": [
               "**/*.test.ts",
               "**/*.test.tsx"
@@ -169,8 +169,8 @@
               "diagnosticSeverity": {
                 "asyncFunction": "off",
                 "nodeBuiltinImport": "off",
-                {{#if typescript=6}}"preferSchemaOverJson": "off"{{/if}}{{#if typescript=7}}"globalJson": "off",
-                "globalJsonInEffect": "off"{{/if}}
+                {{stack:#if typescript=6}}"preferSchemaOverJson": "off"{{stack:/if}}{{stack:#if typescript=7}}"globalJson": "off",
+                "globalJsonInEffect": "off"{{stack:/if}}
               }
             }
           }

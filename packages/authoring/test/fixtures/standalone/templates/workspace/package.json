@@ -1,6 +1,6 @@
 {
-  "name": "{{projectName}}",
+  "name": "{{stack:projectName}}",
   "private": true,
-  "type": "module"{{#if runtime=bun}},
-  "packageManager": "{{packageManagerSpec}}"{{/if}}
+  "type": "module"{{stack:#if runtime=bun}},
+  "packageManager": "{{stack:packageManagerSpec}}"{{stack:/if}}
 }

@@ -3,9 +3,9 @@
   "unstable": ["sloppy-imports"],
   "workspace": [],
   "tasks": {
-    "dev:all": "{{#if monorepo}}deno task dev{{/if}}{{#if noMonorepo}}deno task --recursive --if-present dev{{/if}}",
-    "build:all": "{{#if monorepo}}deno task build{{/if}}{{#if noMonorepo}}deno task --recursive --if-present build{{/if}}",
+    "dev:all": "{{stack:#if monorepo}}deno task dev{{stack:/if}}{{stack:#if noMonorepo}}deno task --recursive --if-present dev{{stack:/if}}",
+    "build:all": "{{stack:#if monorepo}}deno task build{{stack:/if}}{{stack:#if noMonorepo}}deno task --recursive --if-present build{{stack:/if}}",
     "test:all": "deno task --recursive --if-present test",
-    "type-check:all": "{{#if monorepo}}deno task type-check{{/if}}{{#if noMonorepo}}deno task --recursive --if-present type-check{{/if}}"
+    "type-check:all": "{{stack:#if monorepo}}deno task type-check{{stack:/if}}{{stack:#if noMonorepo}}deno task --recursive --if-present type-check{{stack:/if}}"
   }
 }

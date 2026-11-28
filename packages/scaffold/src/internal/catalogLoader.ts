@@ -1,5 +1,8 @@
 import { CatalogReader } from "@repo/catalog/Catalog";
-import { decodeDocument } from "@repo/catalog/Protocol";
+import {
+  decodeDocument,
+  TEMPLATE_SYNTAX_CAPABILITY,
+} from "@repo/catalog/Protocol";
 import {
   CatalogCapabilityError,
   type CatalogDocument,
@@ -139,7 +142,9 @@ export const make = (cache: CatalogCache["Service"]) =>
           error instanceof CatalogCapabilityError
             ? new LoadIssue({
                 reason: new CatalogCapabilityUnsupported(),
-                message: error.message,
+                message: error.capabilities.includes(TEMPLATE_SYNTAX_CAPABILITY)
+                  ? `Catalog from ${sourceUrl} predates the current template grammar. For custom catalogs, migrate the directives and rebuild with the matching @stack-effect/author release. For the official registry, retry after the release is promoted.`
+                  : error.message,
                 cause: error,
               })
             : new LoadIssue({

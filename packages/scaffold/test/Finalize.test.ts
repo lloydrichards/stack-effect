@@ -173,7 +173,7 @@ describe("Finalizer", () => {
               supportedOn: [{ _tag: "kind", kind: TargetKind.make("server") }],
               dependencies: [],
               contributions: [],
-              nextSteps: ["Read {{targetPath}}/extra.txt"],
+              nextSteps: ["Read {{stack:targetPath}}/extra.txt"],
             },
           ],
         },
@@ -213,16 +213,16 @@ describe("Finalizer", () => {
           targets: {
             server: {
               nextSteps: [
-                "Configure {{targetPath}}",
-                "Read {{targetPath}}/README.md",
+                "Configure {{stack:targetPath}}",
+                "Read {{stack:targetPath}}/README.md",
               ],
             },
           },
           modules: {
             "server-guidance": {
               nextSteps: [
-                "Start {{targetPath}}",
-                "Read {{targetPath}}/README.md",
+                "Start {{stack:targetPath}}",
+                "Read {{stack:targetPath}}/README.md",
               ],
             },
           },
@@ -389,12 +389,12 @@ describe("Finalizer", () => {
             makeFinalizeLayer({
               targets: {
                 server: {
-                  nextSteps: ["Open {{targetPath}}"],
+                  nextSteps: ["Open {{stack:targetPath}}"],
                   scripts: [
                     {
                       label: "Build",
                       command:
-                        "{{packageManager}} run build --cwd {{targetPath}}",
+                        "{{stack:packageManager}} run build --cwd {{stack:targetPath}}",
                       phase: "finalize",
                     },
                   ],
@@ -555,7 +555,7 @@ describe("Finalizer", () => {
                 scripts: [
                   {
                     label: "Print path",
-                    command: "printf '%s\\n' {{targetPath}}",
+                    command: "printf '%s\\n' {{stack:targetPath}}",
                     phase: "finalize",
                   },
                 ],

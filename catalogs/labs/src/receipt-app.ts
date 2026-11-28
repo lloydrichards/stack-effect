@@ -18,27 +18,27 @@ const workflowServer = {
 
 const workspaceDependency = (name: string) => ({
   _tag: "pkg-json-entry" as const,
-  path: "{{targetPath}}/package.json",
+  path: "{{stack:targetPath}}/package.json",
   field: "dependencies" as const,
   name,
-  value: "{{workspaceDependency}}",
+  value: "{{stack:workspaceDependency}}",
 });
 
 const browserClient = {
   _tag: "file",
-  path: "{{targetPath}}/src/lib/receipt-client.ts",
+  path: "{{stack:targetPath}}/src/lib/receipt-client.ts",
   contents: template("./workflow-receipt-client/src/lib/receipt-client.ts"),
 } as const;
 const browserHistory = {
   _tag: "file" as const,
-  path: "{{targetPath}}/src/lib/receipt-history.ts",
+  path: "{{stack:targetPath}}/src/lib/receipt-history.ts",
   contents: template("./workflow-receipt-client/src/lib/receipt-history.ts"),
 } as const;
 const foldkitImport = {
   moduleSpecifier: "./features/receipt",
   namespaceImport: "Receipt",
 };
-const foldkitMain = "{{targetPath}}/src/main.ts";
+const foldkitMain = "{{stack:targetPath}}/src/main.ts";
 
 export const receiptApp = defineModules(import.meta.url, [
   {
@@ -53,12 +53,12 @@ export const receiptApp = defineModules(import.meta.url, [
       ...["Receipt", "ReceiptApi"].flatMap((file) => [
         {
           _tag: "file" as const,
-          path: `{{targetPath}}/src/${file}.ts`,
+          path: `{{stack:targetPath}}/src/${file}.ts`,
           contents: template(`./domain-receipt-api/src/${file}.ts`),
         },
         {
           _tag: "pkg-json-entry" as const,
-          path: "{{targetPath}}/package.json",
+          path: "{{stack:targetPath}}/package.json",
           field: "exports" as const,
           name: `./${file}`,
           value: `./src/${file}.ts`,
@@ -83,14 +83,14 @@ export const receiptApp = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/ReceiptDatabase.ts",
+        path: "{{stack:targetPath}}/src/ReceiptDatabase.ts",
         contents: template(
           "./package-db-receipt-workflow/src/ReceiptDatabase.ts",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./ReceiptDatabase",
         value: "./src/ReceiptDatabase.ts",
@@ -130,25 +130,25 @@ export const receiptApp = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/api/Receipt.ts",
+        path: "{{stack:targetPath}}/src/api/Receipt.ts",
         contents: template("./server-workflow-receipt/src/api/Receipt.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/workflows/ReceiptRuntime.ts",
+        path: "{{stack:targetPath}}/src/workflows/ReceiptRuntime.ts",
         contents: template(
           "./server-workflow-receipt/src/workflows/ReceiptRuntime.ts",
         ),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/RECEIPTS.md",
+        path: "{{stack:targetPath}}/RECEIPTS.md",
         contents: template("./server-workflow-receipt/RECEIPTS.md"),
       },
       ...["@repo/workflow", "@repo/db"].map(workspaceDependency),
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllRouters",
         functionName: "Layer.mergeAll",
         argument: "ReceiptRoutes",
@@ -159,7 +159,7 @@ export const receiptApp = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "See `{{targetPath}}/RECEIPTS.md` for the receipt workflow endpoints and browser setup.",
+      "See `{{stack:targetPath}}/RECEIPTS.md` for the receipt workflow endpoints and browser setup.",
     ],
   },
   {
@@ -176,14 +176,14 @@ export const receiptApp = defineModules(import.meta.url, [
       browserHistory,
       {
         _tag: "file",
-        path: "{{targetPath}}/src/components/receipt-form.tsx",
+        path: "{{stack:targetPath}}/src/components/receipt-form.tsx",
         contents: template(
           "./client-react-workflow-receipt/src/components/receipt-form.tsx",
         ),
       },
       {
         _tag: "jsx-slot",
-        path: "{{targetPath}}/src/app.tsx",
+        path: "{{stack:targetPath}}/src/app.tsx",
         slotId: "components",
         content: "<ReceiptForm />",
         import: {
@@ -206,7 +206,7 @@ export const receiptApp = defineModules(import.meta.url, [
       browserHistory,
       {
         _tag: "file",
-        path: "{{targetPath}}/src/features/receipt.ts",
+        path: "{{stack:targetPath}}/src/features/receipt.ts",
         contents: template(
           "./client-foldkit-workflow-receipt/src/features/receipt.ts",
         ),

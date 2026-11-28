@@ -25,7 +25,7 @@ export const acmeTargets = defineTargets(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/main.ts",
+        path: "{{stack:targetPath}}/src/main.ts",
         contents: template("./app/src/main.ts"),
       },
     ],

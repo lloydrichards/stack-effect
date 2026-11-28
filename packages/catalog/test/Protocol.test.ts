@@ -2,10 +2,12 @@ import { assert, describe, it } from "@effect/vitest";
 import { compose } from "@repo/catalog/Catalog";
 import {
   decodeDocument,
+  TEMPLATE_SYNTAX_CAPABILITY,
   validateCapabilities,
   V1_INTERPRETER_CAPABILITIES,
 } from "@repo/catalog/Protocol";
 import {
+  CatalogCapabilityError,
   CatalogDocument,
   ModuleCapability,
   ModuleId,
@@ -38,6 +40,53 @@ const tokenContext = new ContributionTokenContext({
 });
 
 describe("CatalogProtocol", () => {
+  it.effect(
+    "should preserve other template grammars through decoding and rendering",
+    () =>
+      Effect.gen(function* () {
+        const original = yield* decodedTestCatalog;
+        const literal =
+          "ref: ${{ github.ref }}\nhelm: {{ .Release.Name }}\nhandlebars: {{projectName}}";
+        const document = withModuleContribution(original, [
+          extraFile(literal + "\nname: {{stack:projectName}}"),
+        ]);
+        const decoded = yield* decodeDocument(
+          yield* Schema.encodeEffect(CatalogDocument)(document),
+        );
+        const contribution = decoded.modules
+          .flatMap((module) => module.contributions)
+          .find((item) => item.path === "extra.txt");
+        assert.isTrue(contribution?._tag === "file");
+        if (contribution?._tag !== "file") return;
+        assert.strictEqual(
+          tokenContext.resolve(contribution.contents),
+          literal + "\nname: my-project",
+        );
+      }),
+  );
+
+  it.effect(
+    "should reject a legacy document even when it has no directives",
+    () =>
+      Effect.gen(function* () {
+        const original = yield* decodedTestCatalog;
+        const encoded = yield* Schema.encodeEffect(CatalogDocument)({
+          ...original,
+          targets: [],
+          modules: [],
+          requiredCapabilities: [],
+        });
+        const failure = yield* Effect.flip(decodeDocument(encoded));
+        assert.instanceOf(failure, CatalogCapabilityError);
+        assert.deepStrictEqual(failure.details, [
+          {
+            subject: { _tag: "document" },
+            capability: TEMPLATE_SYNTAX_CAPABILITY,
+          },
+        ]);
+      }),
+  );
+
   it.effect(
     "should accept a flat catalog when hierarchical-name capability is absent",
     () =>
@@ -233,7 +282,7 @@ describe("CatalogProtocol", () => {
         assert.isDefined(first);
         const failure = yield* Effect.flip(
           validateCapabilities(
-            withModuleContribution(document, [extraFile("{{unknown}}")]),
+            withModuleContribution(document, [extraFile("{{stack:unknown}}")]),
           ),
         );
         assert.include(failure.capabilities, "token:unknown");
@@ -252,11 +301,11 @@ describe("CatalogProtocol", () => {
   );
 
   it.effect.each([
-    "{{ runtime }}",
-    "{{#if runtime =bun}}bun{{/if}}",
-    "{{#if runtime=bun}}bun",
-    "bun{{/if}}",
-    "{{#if runtime=bun}}{{#if lint}}nested{{/if}}{{/if}}",
+    "{{stack: runtime }}",
+    "{{stack:#if runtime =bun}}bun{{stack:/if}}",
+    "{{stack:#if runtime=bun}}bun",
+    "bun{{stack:/if}}",
+    "{{stack:#if runtime=bun}}{{stack:#if lint}}nested{{stack:/if}}{{stack:/if}}",
   ])(
     "should refuse the template when the renderer leaves %s unresolved",
     (contents) =>
@@ -273,10 +322,7 @@ describe("CatalogProtocol", () => {
         assert.deepStrictEqual(failure.details, [
           {
             subject: { _tag: "module", id: owner.id },
-            capability:
-              contents === "{{ runtime }}"
-                ? "token: runtime "
-                : "syntax:malformed-template",
+            capability: "syntax:malformed-template",
           },
         ]);
       }),
@@ -293,9 +339,9 @@ describe("CatalogProtocol", () => {
               {
                 _tag: "file",
                 path: "open.txt",
-                contents: "{{#if runtime=bun}}",
+                contents: "{{stack:#if runtime=bun}}",
               },
-              { _tag: "file", path: "close.txt", contents: "{{/if}}" },
+              { _tag: "file", path: "close.txt", contents: "{{stack:/if}}" },
             ]),
           ),
         );
@@ -348,7 +394,11 @@ describe("CatalogProtocol", () => {
                 ...target,
                 contributions: [
                   ...target.contributions,
-                  { _tag: "file", path: "used.txt", contents: "{{usedOnly}}" },
+                  {
+                    _tag: "file",
+                    path: "used.txt",
+                    contents: "{{stack:usedOnly}}",
+                  },
                 ],
               },
               ...targets,

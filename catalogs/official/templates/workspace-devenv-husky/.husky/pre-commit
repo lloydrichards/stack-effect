@@ -1,1 +1,1 @@
-{{#if runtime=deno}}deno task lint-staged{{/if}}{{#if runtime=bun}}bun run lint-staged{{/if}}{{#if runtime=node}}{{packageManager}} run lint-staged{{/if}}
+{{stack:#if runtime=deno}}deno task lint-staged{{stack:/if}}{{stack:#if runtime=bun}}bun run lint-staged{{stack:/if}}{{stack:#if runtime=node}}{{stack:packageManager}} run lint-staged{{stack:/if}}

@@ -1,8 +1,8 @@
-{{#if effectOxlint}}import { effectNative, recommended, strict } from "@effect/tsgo/oxlint-presets";
-{{/if}}import { defineConfig } from "vite-plus";
+{{stack:#if effectOxlint}}import { effectNative, recommended, strict } from "@effect/tsgo/oxlint-presets";
+{{stack:/if}}import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  {{#if effectOxlint}}lint: {
+  {{stack:#if effectOxlint}}lint: {
     extends: [recommended, effectNative, strict],
     // Style suggestions remain visible; strict preset errors fail lint.
     options: {
@@ -30,7 +30,7 @@ export default defineConfig({
       },
     ],
   },
-  {{/if}}run: {
+  {{stack:/if}}run: {
     cache: {
       scripts: true,
       tasks: true,

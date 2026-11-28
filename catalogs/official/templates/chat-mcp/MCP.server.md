@@ -4,14 +4,14 @@ The server owns one HTTP MCP connection. The selected modules supply a toolkit o
 
 ## Run the paired example
 
-The commands below use Bun and assume the MCP server target is named `remote` and this API target is named `{{targetName}}`. For Node, run the same package scripts with your package manager; the generated scripts use `tsx`. Deno scripts include their required permissions.
+The commands below use Bun and assume the MCP server target is named `remote` and this API target is named `{{stack:targetName}}`. For Node, run the same package scripts with your package manager; the generated scripts use `tsx`. Deno scripts include their required permissions.
 
 Select these modules when creating or extending your workspace. If you left the API target name blank, replace `server/api:` with `server/:` in the command below.
 
 ```sh
 stack-effect add --yes \
   --target server-mcp/remote:mcp-prompt-briefing \
-  --target server/{{targetName}}:server-chat-mcp-tools,server-chat-mcp-resources,server-chat-mcp-prompts
+  --target server/{{stack:targetName}}:server-chat-mcp-tools,server-chat-mcp-resources,server-chat-mcp-prompts
 ```
 
 The Briefing Prompt brings its calculator and primer dependencies. Start the MCP server in one terminal:
@@ -26,7 +26,7 @@ Start the API in another terminal, using your own model credential:
 export ANTHROPIC_API_KEY=your-api-key
 export MCP_SERVER_URL=http://localhost:9009/mcp
 export MCP_RESOURCE_URIS='["stack-effect://primer"]'
-bun run --cwd {{targetPath}} dev
+bun run --cwd {{stack:targetPath}} dev
 ```
 
 From your application, discover available prompts through `McpPromptRpc.prompts_list` at `/chat-prompts-rpc`. Then use `ChatRpc` at `/chat-rpc` to create a chat and stream the selected prompt:

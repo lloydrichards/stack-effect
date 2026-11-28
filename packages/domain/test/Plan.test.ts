@@ -416,8 +416,11 @@ describe("ContributionTokenContext.resolve", () => {
       ],
     });
 
-    assert.strictEqual(context.resolve("{{scaffoldRecipe}}"), recipe);
-    assert.include(context.resolve("{{workspaceTargets}}"), "Price $& guide");
+    assert.strictEqual(context.resolve("{{stack:scaffoldRecipe}}"), recipe);
+    assert.include(
+      context.resolve("{{stack:workspaceTargets}}"),
+      "Price $& guide",
+    );
   });
 
   it("should resolve path tokens and a flat npm name when the target name is nested", () => {
@@ -428,11 +431,13 @@ describe("ContributionTokenContext.resolve", () => {
     });
 
     assert.strictEqual(
-      context.resolve("{{targetPath}}/src {{targetDir}} {{packageName}}"),
+      context.resolve(
+        "{{stack:targetPath}}/src {{stack:targetDir}} {{stack:packageName}}",
+      ),
       "packages/sdk/client/src packages/sdk/client @repo/sdk-client",
     );
     assert.strictEqual(
-      context.resolve("{{projectRoot}}/README.md"),
+      context.resolve("{{stack:projectRoot}}/README.md"),
       "../../../README.md",
     );
   });
@@ -486,7 +491,9 @@ describe("ContributionTokenContext.resolve", () => {
       });
 
       assert.strictEqual(
-        context.resolve("{{targetKind}} {{targetName}} {{projectName}}"),
+        context.resolve(
+          "{{stack:targetKind}} {{stack:targetName}} {{stack:projectName}}",
+        ),
         expected,
       );
     },
@@ -527,11 +534,13 @@ describe("ContributionTokenContext.resolve", () => {
       const ctx = makeContext(config);
 
       assert.strictEqual(
-        ctx.resolve("{{runtime}}|{{packageManager}}|{{runCommand}}"),
+        ctx.resolve(
+          "{{stack:runtime}}|{{stack:packageManager}}|{{stack:runCommand}}",
+        ),
         `${runtime}|${packageManager}|${runCommand}`,
       );
       assert.match(
-        ctx.resolve("{{packageManagerSpec}}"),
+        ctx.resolve("{{stack:packageManagerSpec}}"),
         new RegExp(`^${packageManager}@\\d+\\.\\d+\\.\\d+$`),
       );
     },
@@ -550,7 +559,7 @@ describe("ContributionTokenContext.resolve", () => {
 
     assert.strictEqual(
       context.resolve(
-        "{{targetPath}}/biome.json {{projectRoot}}/README.md [{{targetDir}}]",
+        "{{stack:targetPath}}/biome.json {{stack:projectRoot}}/README.md [{{stack:targetDir}}]",
       ),
       "biome.json ./README.md []",
     );
@@ -583,7 +592,7 @@ describe("ContributionTokenContext.resolve", () => {
     });
 
     assert.deepStrictEqual(
-      context.resolve("{{workspaceTargets}}").split("\n"),
+      context.resolve("{{stack:workspaceTargets}}").split("\n"),
       [
         "| Workspace | Responsibility |",
         "| --- | --- |",
@@ -610,7 +619,7 @@ describe("ContributionTokenContext.resolve", () => {
       expected: "apps",
     },
   ])(
-    "should resolve {{#if hasApps}} to '$expected' when $label",
+    "should resolve {{stack:#if hasApps}} to '$expected' when $label",
     ({ kinds, expected }) => {
       const api = new TargetIdentity({
         kind: TargetKind.make("server"),
@@ -636,14 +645,14 @@ describe("ContributionTokenContext.resolve", () => {
       });
 
       assert.strictEqual(
-        context.resolve("{{#if hasApps}}apps{{/if}}"),
+        context.resolve("{{stack:#if hasApps}}apps{{stack:/if}}"),
         expected,
       );
     },
   );
 
   it("should point to `stack-effect add` instead of a table when the workspace has no applications", () => {
-    const rendered = makeContext().resolve("{{workspaceTargets}}");
+    const rendered = makeContext().resolve("{{stack:workspaceTargets}}");
 
     assert.notInclude(rendered, "| Workspace |");
     assert.include(rendered, "stack-effect add");
@@ -653,70 +662,85 @@ describe("ContributionTokenContext.resolve", () => {
     {
       label: "lint is set",
       config: { lint: "biome" },
-      token: "{{lint}}",
+      token: "{{stack:lint}}",
       expected: "biome",
     },
     {
       label: "format is set",
       config: { format: "dprint" },
-      token: "{{format}}",
+      token: "{{stack:format}}",
       expected: "dprint",
     },
     {
       label: "test is set",
       config: { test: "vitest" },
-      token: "{{test}}",
+      token: "{{stack:test}}",
       expected: "vitest",
     },
     {
       label: "monorepo is set",
       config: { monorepo: "turbo" },
-      token: "{{monorepo}}",
+      token: "{{stack:monorepo}}",
       expected: "turbo",
     },
     {
       label: "typescript is set",
       config: { typescript: "7" },
-      token: "{{typescript}}",
+      token: "{{stack:typescript}}",
       expected: "7",
     },
-    { label: "lint is unset", config: {}, token: "{{lint}}", expected: "" },
+    {
+      label: "lint is unset",
+      config: {},
+      token: "{{stack:lint}}",
+      expected: "",
+    },
     {
       label: "no scaffold recipe is given",
       config: {},
-      token: "{{scaffoldRecipe}}",
+      token: "{{stack:scaffoldRecipe}}",
       expected: "",
     },
-    { label: "format is unset", config: {}, token: "{{format}}", expected: "" },
-    { label: "test is unset", config: {}, token: "{{test}}", expected: "" },
+    {
+      label: "format is unset",
+      config: {},
+      token: "{{stack:format}}",
+      expected: "",
+    },
+    {
+      label: "test is unset",
+      config: {},
+      token: "{{stack:test}}",
+      expected: "",
+    },
     {
       label: "monorepo is unset",
       config: {},
-      token: "{{monorepo}}",
+      token: "{{stack:monorepo}}",
       expected: "",
     },
     {
       label: "typescript is unset",
       config: {},
-      token: "{{typescript}}",
+      token: "{{stack:typescript}}",
       expected: "6",
     },
     {
       label: "the runtime is Bun",
       config: {},
-      token: "{{workspaceDependency}}",
+      token: "{{stack:workspaceDependency}}",
       expected: "workspace:*",
     },
     {
       label: "the package manager is pnpm",
       config: node("pnpm"),
-      token: "{{workspaceDependency}}",
+      token: "{{stack:workspaceDependency}}",
       expected: "workspace:*",
     },
     {
       label: "the package manager is npm",
       config: node("npm"),
-      token: "{{workspaceDependency}}",
+      token: "{{stack:workspaceDependency}}",
       expected: "*",
     },
   ] as const)(
@@ -730,85 +754,85 @@ describe("ContributionTokenContext.resolve", () => {
     {
       label: "the field is set",
       config: { lint: "biome" },
-      template: "{{#if lint}}yes{{/if}}",
+      template: "{{stack:#if lint}}yes{{stack:/if}}",
       expected: "yes",
     },
     {
       label: "the field is unset",
       config: {},
-      template: "{{#if lint}}yes{{/if}}",
+      template: "{{stack:#if lint}}yes{{stack:/if}}",
       expected: "",
     },
     {
       label: "format is unset",
       config: {},
-      template: "{{#if format}}yes{{/if}}",
+      template: "{{stack:#if format}}yes{{stack:/if}}",
       expected: "",
     },
     {
       label: "test is unset",
       config: {},
-      template: "{{#if test}}yes{{/if}}",
+      template: "{{stack:#if test}}yes{{stack:/if}}",
       expected: "",
     },
     {
       label: "the field is an empty string",
       config: { lint: "" },
-      template: "{{#if lint}}yes{{/if}}",
+      template: "{{stack:#if lint}}yes{{stack:/if}}",
       expected: "",
     },
     {
       label: "the field is unknown",
       config: { lint: "biome" },
-      template: "{{#if unknown}}yes{{/if}}",
+      template: "{{stack:#if unknown}}yes{{stack:/if}}",
       expected: "",
     },
     {
       label: "the field equals the value",
       config: { lint: "biome" },
-      template: "{{#if lint=biome}}yes{{/if}}",
+      template: "{{stack:#if lint=biome}}yes{{stack:/if}}",
       expected: "yes",
     },
     {
       label: "the field differs from the value",
       config: { lint: "oxlint" },
-      template: "{{#if lint=biome}}yes{{/if}}",
+      template: "{{stack:#if lint=biome}}yes{{stack:/if}}",
       expected: "",
     },
     {
       label: "the compared field is unset",
       config: {},
-      template: "{{#if lint=biome}}yes{{/if}}",
+      template: "{{stack:#if lint=biome}}yes{{stack:/if}}",
       expected: "",
     },
     {
       label: "the compared field is unknown",
       config: { lint: "biome" },
-      template: "{{#if unknown=value}}yes{{/if}}",
+      template: "{{stack:#if unknown=value}}yes{{stack:/if}}",
       expected: "",
     },
     {
       label: "the value contains a hyphen",
       config: { monorepo: "vite-plus" },
-      template: "{{#if monorepo=vite-plus}}yes{{/if}}",
+      template: "{{stack:#if monorepo=vite-plus}}yes{{stack:/if}}",
       expected: "yes",
     },
     {
       label: "the runtime is Bun and the condition names bun",
       config: {},
-      template: "{{#if runtime=bun}}yes{{/if}}",
+      template: "{{stack:#if runtime=bun}}yes{{stack:/if}}",
       expected: "yes",
     },
     {
       label: "the runtime is Node and the condition names bun",
       config: node("pnpm"),
-      template: "{{#if runtime=bun}}yes{{/if}}",
+      template: "{{stack:#if runtime=bun}}yes{{stack:/if}}",
       expected: "",
     },
     {
       label: "the runtime is Node and the condition names node",
       config: node("pnpm"),
-      template: "{{#if runtime=node}}yes{{/if}}",
+      template: "{{stack:#if runtime=node}}yes{{stack:/if}}",
       expected: "yes",
     },
   ] as const)(
@@ -839,7 +863,7 @@ describe("ContributionTokenContext.resolve", () => {
     ({ moduleIds, expected }) => {
       assert.strictEqual(
         makeContext({}, moduleIds).resolve(
-          "{{#if module=package-library}}public{{/if}}{{#if noModule=package-library}}private{{/if}}",
+          "{{stack:#if module=package-library}}public{{stack:/if}}{{stack:#if noModule=package-library}}private{{stack:/if}}",
         ),
         expected,
       );
@@ -858,7 +882,7 @@ describe("ContributionTokenContext.resolve", () => {
     ({ config, expected }) => {
       assert.strictEqual(
         makeContext(config).resolve(
-          "{{#if monorepo}}external{{/if}}{{#if noMonorepo}}native{{/if}}",
+          "{{stack:#if monorepo}}external{{stack:/if}}{{stack:#if noMonorepo}}native{{stack:/if}}",
         ),
         expected,
       );
@@ -901,7 +925,7 @@ describe("ContributionTokenContext.resolve", () => {
     ({ config, expected }) => {
       assert.strictEqual(
         makeContext(config).resolve(
-          "{{#if effectOxlint}}effect{{/if}}/{{#if standaloneOxlint}}standalone{{/if}}/{{#if standaloneEffectOxlint}}standalone-effect{{/if}}/{{#if typescript7Diagnostics}}typescript{{/if}}",
+          "{{stack:#if effectOxlint}}effect{{stack:/if}}/{{stack:#if standaloneOxlint}}standalone{{stack:/if}}/{{stack:#if standaloneEffectOxlint}}standalone-effect{{stack:/if}}/{{stack:#if typescript7Diagnostics}}typescript{{stack:/if}}",
         ),
         expected,
       );
@@ -924,7 +948,7 @@ describe("ContributionTokenContext.resolve", () => {
     ({ config, expected }) => {
       assert.strictEqual(
         makeContext(config).resolve(
-          "{{#if lint=biome}}lint-biome{{/if}} {{#if format=biome}}format-biome{{/if}}",
+          "{{stack:#if lint=biome}}lint-biome{{stack:/if}} {{stack:#if format=biome}}format-biome{{stack:/if}}",
         ),
         expected,
       );
@@ -934,7 +958,7 @@ describe("ContributionTokenContext.resolve", () => {
   it("should keep every line when a conditional body spans lines", () => {
     assert.strictEqual(
       makeContext({ lint: "biome" }).resolve(
-        "{{#if lint=biome}}line1\nline2\nline3{{/if}}",
+        "{{stack:#if lint=biome}}line1\nline2\nline3{{stack:/if}}",
       ),
       "line1\nline2\nline3",
     );

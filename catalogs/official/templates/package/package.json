@@ -1,19 +1,19 @@
 {
-  "name": "{{packageName}}",
-  "private": {{#if module=package-library}}false{{/if}}{{#if noModule=package-library}}true{{/if}},
-{{#if module=package-library}}  "files": ["dist/**/*.js", "dist/**/*.d.ts"],
+  "name": "{{stack:packageName}}",
+  "private": {{stack:#if module=package-library}}false{{stack:/if}}{{stack:#if noModule=package-library}}true{{stack:/if}},
+{{stack:#if module=package-library}}  "files": ["dist/**/*.js", "dist/**/*.d.ts"],
   "peerDependencies": { "effect": "4.1.6" },
   "publishConfig": { "access": "public" },
-{{/if}}
+{{stack:/if}}
   "version": "0.0.0",
   "type": "module",
   "scripts": {},
   "dependencies": {
-{{#if noModule=package-library}}    "effect": "4.1.6"{{/if}}
+{{stack:#if noModule=package-library}}    "effect": "4.1.6"{{stack:/if}}
   },
   "devDependencies": {
-{{#if module=package-library}}    "effect": "4.1.6",{{/if}}
-    "@repo/config-typescript": "{{workspaceDependency}}",
+{{stack:#if module=package-library}}    "effect": "4.1.6",{{stack:/if}}
+    "@repo/config-typescript": "{{stack:workspaceDependency}}",
     "vitest": "^5.1.0"
   }
 }

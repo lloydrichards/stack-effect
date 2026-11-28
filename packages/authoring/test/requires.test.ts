@@ -20,7 +20,7 @@ const packageRoot = new URL("../", import.meta.url);
 const official: CatalogDocument = {
   formatVersion: 1,
   catalogId: "stack-effect-official",
-  requiredCapabilities: [],
+  requiredCapabilities: ["syntax:stack-template"],
   targets: [
     {
       kind: TargetKind.make("server"),
@@ -61,7 +61,11 @@ const extAuth: ModuleInput = {
     },
   ],
   contributions: [
-    { _tag: "file", path: "{{targetPath}}/src/auth.ts", contents: "auth\n" },
+    {
+      _tag: "file",
+      path: "{{stack:targetPath}}/src/auth.ts",
+      contents: "auth\n",
+    },
   ],
 };
 

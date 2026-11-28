@@ -15,12 +15,12 @@ export const cliModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/commands/hello.ts",
+        path: "{{stack:targetPath}}/src/commands/hello.ts",
         contents: template("./cli-command-hello/src/commands/hello.ts"),
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllCommands",
         functionName: "Command.withSubcommands",
         argument: "hello",
@@ -60,38 +60,38 @@ export const cliModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/chat/ChatDriver.ts",
+        path: "{{stack:targetPath}}/src/chat/ChatDriver.ts",
         contents: template("./cli-chat-driver/src/chat/ChatDriver.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/chat/ChatCommand.ts",
+        path: "{{stack:targetPath}}/src/chat/ChatCommand.ts",
         contents: template("./cli-chat-driver/src/chat/ChatCommand.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/chat/ChatCommandConfiguration.ts",
+        path: "{{stack:targetPath}}/src/chat/ChatCommandConfiguration.ts",
         contents: template(
           "./cli-chat-driver/src/chat/ChatCommandConfiguration.ts",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/ai",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
     ],
     nextSteps: [
-      "Chat CLI: Set `ANTHROPIC_API_KEY` in the `{{targetPath}}` runtime environment before using chat commands.",
+      "Chat CLI: Set `ANTHROPIC_API_KEY` in the `{{stack:targetPath}}` runtime environment before using chat commands.",
     ],
   },
   {
@@ -111,12 +111,12 @@ export const cliModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/commands/ask.ts",
+        path: "{{stack:targetPath}}/src/commands/ask.ts",
         contents: template("./cli-command-chat-ask/src/commands/ask.ts"),
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllCommands",
         functionName: "Command.withSubcommands",
         argument: "ask",
@@ -144,26 +144,26 @@ export const cliModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/commands/chat.ts",
+        path: "{{stack:targetPath}}/src/commands/chat.ts",
         contents: template("./cli-command-chat-terminal/src/commands/chat.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/chat/TerminalChat.ts",
+        path: "{{stack:targetPath}}/src/chat/TerminalChat.ts",
         contents: template(
           "./cli-command-chat-terminal/src/chat/TerminalChat.ts",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "effect-boxes",
         value: "^0.18.1",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllCommands",
         functionName: "Command.withSubcommands",
         argument: "chat",
@@ -184,12 +184,12 @@ export const cliModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/observability/DevTools.ts",
+        path: "{{stack:targetPath}}/src/observability/DevTools.ts",
         contents: template("./server-devtools/src/observability/DevTools.ts"),
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "RuntimeLayers",
         functionName: "Layer.mergeAll",
         argument: "DevToolsLayer",

@@ -1,5 +1,5 @@
 {
-  "$schema": "{{#if typescript=6}}./node_modules/@effect/language-service/schema.json{{/if}}{{#if typescript=7}}./node_modules/@effect/tsgo/schema.json{{/if}}",
+  "$schema": "{{stack:#if typescript=6}}./node_modules/@effect/language-service/schema.json{{stack:/if}}{{stack:#if typescript=7}}./node_modules/@effect/tsgo/schema.json{{stack:/if}}",
   "extends": "./packages/config-typescript/base.json",
   "files": []
 }

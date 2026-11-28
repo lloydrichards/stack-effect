@@ -69,7 +69,7 @@ export const customCatalogDocuments = {
     modules: [
       module("ext-auth", "server", [
         file(
-          "{{targetPath}}/src/ext-auth.ts",
+          "{{stack:targetPath}}/src/ext-auth.ts",
           "export const extAuth = true;\n",
         ),
       ]),
@@ -79,12 +79,15 @@ export const customCatalogDocuments = {
     targets: [
       target("workspace", [file("README.md", "# Acme workspace\n")]),
       target("api", [
-        file("{{targetPath}}/src/index.ts", "export const api = 'acme';\n"),
+        file(
+          "{{stack:targetPath}}/src/index.ts",
+          "export const api = 'acme';\n",
+        ),
       ]),
     ],
     modules: [
       module("acme-api-rest", "api", [
-        file("{{targetPath}}/src/rest.ts", "export const rest = true;\n"),
+        file("{{stack:targetPath}}/src/rest.ts", "export const rest = true;\n"),
       ]),
     ],
   }),
@@ -106,7 +109,7 @@ export const revisedCustomCatalogDocuments = {
       {
         ...target("api", [
           file(
-            "{{targetPath}}/src/index.ts",
+            "{{stack:targetPath}}/src/index.ts",
             "export const api = 'acme revised';\n",
           ),
         ]),
@@ -115,7 +118,7 @@ export const revisedCustomCatalogDocuments = {
     ],
     modules: [
       module("acme-api-rest", "api", [
-        file("{{targetPath}}/src/rest.ts", "export const rest = true;\n"),
+        file("{{stack:targetPath}}/src/rest.ts", "export const rest = true;\n"),
       ]),
     ],
   }),

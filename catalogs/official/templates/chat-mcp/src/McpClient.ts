@@ -12,7 +12,7 @@ export const McpClientLayer = Layer.unwrap(
     const token = yield* Config.option(Config.Redacted("MCP_AUTH_TOKEN"));
 
     return McpClient.layerHttp({
-      name: "{{packageName}}",
+      name: "{{stack:packageName}}",
       version: "0.0.0",
       url,
       protocol:

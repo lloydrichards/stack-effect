@@ -18,7 +18,7 @@ const entry = (
   value: string,
 ): ContributionInput => ({
   _tag: "pkg-json-entry",
-  path: "{{targetPath}}/package.json",
+  path: "{{stack:targetPath}}/package.json",
   field,
   name,
   value,
@@ -39,12 +39,15 @@ export const alchemyModules = defineModules(import.meta.url, [
     categories: ["deployment"],
     dependencies: [],
     contributions: [
-      file("{{targetPath}}/alchemy.run.ts", "./workspace/alchemy.run.ts"),
+      file("{{stack:targetPath}}/alchemy.run.ts", "./workspace/alchemy.run.ts"),
       file(
-        "{{targetPath}}/tsconfig.infra.json",
+        "{{stack:targetPath}}/tsconfig.infra.json",
         "./workspace/tsconfig.infra.json",
       ),
-      file("{{targetPath}}/.alchemy/.gitignore", "./workspace/_gitignore"),
+      file(
+        "{{stack:targetPath}}/.alchemy/.gitignore",
+        "./workspace/_gitignore",
+      ),
       entry("devDependencies", "alchemy", "2.0.0-beta.87"),
       entry("devDependencies", "@alchemy.run/cloudflare", "2.0.0-beta.87"),
       entry(
@@ -55,7 +58,7 @@ export const alchemyModules = defineModules(import.meta.url, [
       entry("devDependencies", "effect", EFFECT_VERSION),
       entry(
         "devDependencies",
-        "{{#if runtime=bun}}@effect/platform-bun{{/if}}{{#if runtime=node}}@effect/platform-node{{/if}}",
+        "{{stack:#if runtime=bun}}@effect/platform-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/platform-node{{stack:/if}}",
         EFFECT_VERSION,
       ),
       entry("devDependencies", "@types/node", "^26.6.6"),
@@ -104,11 +107,15 @@ export const alchemyModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      entry("devDependencies", "client-foldkit-web", "{{workspaceDependency}}"),
+      entry(
+        "devDependencies",
+        "client-foldkit-web",
+        "{{stack:workspaceDependency}}",
+      ),
       entry(
         "devDependencies",
         "cloudflare-worker-api",
-        "{{workspaceDependency}}",
+        "{{stack:workspaceDependency}}",
       ),
     ],
   },
@@ -122,7 +129,7 @@ export const alchemyModules = defineModules(import.meta.url, [
     contributions: [
       entry("dependencies", "alchemy", "2.0.0-beta.87"),
       entry("exports", "./alchemy", "./alchemy.ts"),
-      file("{{targetPath}}/alchemy.ts", "./cloudflare-worker/alchemy.ts"),
+      file("{{stack:targetPath}}/alchemy.ts", "./cloudflare-worker/alchemy.ts"),
     ],
   },
   ...(["client-foldkit", "client-react"] as const).map((kind) => ({
@@ -137,7 +144,7 @@ export const alchemyModules = defineModules(import.meta.url, [
       ...(kind === "client-foldkit"
         ? [entry("exports", "./alchemy", "./alchemy.ts")]
         : []),
-      file("{{targetPath}}/alchemy.ts", `./${kind}/alchemy.ts`),
+      file("{{stack:targetPath}}/alchemy.ts", `./${kind}/alchemy.ts`),
     ],
   })),
 ]);

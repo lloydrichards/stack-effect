@@ -1,6 +1,6 @@
-{{#if runtime=bun}}import { BunHttpServer, BunRuntime } from "@effect/platform-bun";{{/if}}{{#if runtime=deno}}import { DenoHttpServer, DenoRuntime } from "@effect/platform-deno";{{/if}}{{#if runtime=node}}import { NodeHttpServer, NodeRuntime } from "@effect/platform-node";
+{{stack:#if runtime=bun}}import { BunHttpServer, BunRuntime } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoHttpServer, DenoRuntime } from "@effect/platform-deno";{{stack:/if}}{{stack:#if runtime=node}}import { NodeHttpServer, NodeRuntime } from "@effect/platform-node";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layerConfig requires the Node server factory.
-import { createServer } from "node:http";{{/if}}
+import { createServer } from "node:http";{{stack:/if}}
 import { Config, Effect, Layer } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import { HttpRouter, HttpServer } from "effect/http";
@@ -40,7 +40,7 @@ const main = Effect.gen(function* () {
   }).pipe(
     HttpRouter.serve,
     HttpServer.withLogAddress,
-    Layer.provide({{#if runtime=bun}}BunHttpServer.layerConfig(McpServerConfig){{/if}}{{#if runtime=node}}NodeHttpServer.layerConfig(createServer, McpServerConfig){{/if}}{{#if runtime=deno}}DenoHttpServer.layerConfig(McpServerConfig){{/if}}),
+    Layer.provide({{stack:#if runtime=bun}}BunHttpServer.layerConfig(McpServerConfig){{stack:/if}}{{stack:#if runtime=node}}NodeHttpServer.layerConfig(createServer, McpServerConfig){{stack:/if}}{{stack:#if runtime=deno}}DenoHttpServer.layerConfig(McpServerConfig){{stack:/if}}),
   );
 }).pipe(
   Layer.unwrap,
@@ -48,4 +48,4 @@ const main = Effect.gen(function* () {
   Effect.satisfiesServicesType<never>(),
 );
 
-{{#if runtime=bun}}BunRuntime{{/if}}{{#if runtime=node}}NodeRuntime{{/if}}{{#if runtime=deno}}DenoRuntime{{/if}}.runMain(main);
+{{stack:#if runtime=bun}}BunRuntime{{stack:/if}}{{stack:#if runtime=node}}NodeRuntime{{stack:/if}}{{stack:#if runtime=deno}}DenoRuntime{{stack:/if}}.runMain(main);

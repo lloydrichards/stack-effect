@@ -4,13 +4,19 @@
  */
 import {
   CatalogCapabilityIssue,
+  Contribution,
   CatalogCapabilityError,
   CatalogDocument,
   type CatalogFragment,
   type CatalogDefinition,
   CatalogIssueSubject,
 } from "@repo/domain/Catalog";
-import { Array as Arr, Effect, Predicate, Schema } from "effect";
+import {
+  parseTemplate,
+  templateConditionNames,
+  templateTokenNames,
+} from "@repo/domain/Plan";
+import { Array as Arr, Effect, Schema } from "effect";
 import { dependencyTarget } from "./internal/definitionTargets";
 
 const contributionTags = [
@@ -21,94 +27,47 @@ const contributionTags = [
   "jsx-slot",
 ] as const;
 
-const tokenNames = [
-  "projectName",
-  "scaffoldRecipe",
-  "runCommand",
-  "workspaceTargets",
-  "projectRoot",
-  "runtime",
-  "packageManager",
-  "packageManagerSpec",
-  "typescript",
-  "workspaceDependency",
-  "lint",
-  "format",
-  "test",
-  "monorepo",
-  "targetKind",
-  "targetName",
-  "targetPath",
-  "targetPathJson",
-  "targetDir",
-  "packageName",
-] as const;
-
-const conditionalNames = [
-  "module",
-  "hasApps",
-  "noModule",
-  "runtime",
-  "packageManager",
-  "typescript",
-  "lint",
-  "format",
-  "test",
-  "monorepo",
-  "noMonorepo",
-  "effectOxlint",
-  "standaloneOxlint",
-  "standaloneEffectOxlint",
-  "typescript7Diagnostics",
-] as const;
+/** Required even when every templated field contains only literal text. */
+export const TEMPLATE_SYNTAX_CAPABILITY = "syntax:stack-template";
 
 export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
+  TEMPLATE_SYNTAX_CAPABILITY,
   ...contributionTags.map((tag) => `contribution:${tag}`),
-  ...tokenNames.map((name) => `token:${name}`),
-  ...conditionalNames.map((name) => `condition:${name}`),
+  ...templateTokenNames.map((name) => `token:${name}`),
+  ...templateConditionNames.map((name) => `condition:${name}`),
   "target:hierarchical-name",
 ];
 
-const stringsIn = (value: unknown): ReadonlyArray<string> => {
-  if (Predicate.isString(value)) return [value];
-  if (Predicate.isObjectOrArray(value))
-    return Object.values(value).flatMap(stringsIn);
-  return [];
-};
-
 /** Interpreter capabilities one template string needs, including syntax faults. */
 export const templateCapabilities = (text: string): ReadonlyArray<string> => {
-  const tokens = [...text.matchAll(/\{\{([^{}]+)\}\}/g)];
-  const syntax =
-    (text.match(/\{\{/g)?.length ?? 0) === tokens.length
-      ? []
-      : ["syntax:malformed-template"];
-  const [unclosed, parsedTokens] = Arr.mapAccum(
-    tokens,
-    false,
-    (inConditional, match): [boolean, ReadonlyArray<string>] => {
-      const raw = match[1];
-      if (raw === undefined)
-        return [inConditional, ["syntax:malformed-template"]];
-      if (raw === "/if")
-        return inConditional
-          ? [false, []]
-          : [false, ["syntax:malformed-template"]];
-      if (raw.startsWith("#if")) {
-        const condition = /^#if\s+(\w+)(?:=([\w-]+))?$/.exec(raw);
-        return condition === null || inConditional
-          ? [inConditional, ["syntax:malformed-template"]]
-          : [true, [`condition:${condition[1]}`]];
-      }
-      return [inConditional, [`token:${raw}`]];
-    },
-  );
-  return [
-    ...parsedTokens.flat(),
-    ...syntax,
-    ...(unclosed ? ["syntax:malformed-template"] : []),
-  ];
+  const parts = parseTemplate(text);
+  return parts === undefined
+    ? ["syntax:malformed-template"]
+    : parts.flatMap((part) => {
+        if (part.kind === "token") return [`token:${part.name}`];
+        if (part.kind === "if") return [`condition:${part.field}`];
+        return [];
+      });
 };
+
+/** Strings interpreted by Plan and Finalize. Other fields are literal. */
+export const definitionTemplateStrings = (
+  definition: CatalogDefinition,
+): ReadonlyArray<string> => [
+  ...definition.contributions.flatMap(
+    Contribution.match({
+      file: ({ path, contents }) => [path, contents],
+      "pkg-json-entry": ({ path, name, value }) => [path, name, value],
+      "ts-call-arg": ({ path }) => [path],
+      "ts-object-field": ({ path }) => [path],
+      "jsx-slot": ({ path }) => [path],
+    }),
+  ),
+  ...(definition.scripts ?? []).flatMap(({ command, workdir }) =>
+    workdir === undefined ? [command] : [command, workdir],
+  ),
+  ...(definition.nextSteps ?? []),
+];
 
 const definitionHierarchicalNameCapabilities = (
   definition: CatalogDefinition,
@@ -148,15 +107,8 @@ const definitionCapabilities = (
       (contribution) => `contribution:${contribution._tag}`,
     ),
     ...definitionHierarchicalNameCapabilities(definition),
-    ...stringsIn(definition).flatMap(templateCapabilities),
+    ...definitionTemplateStrings(definition).flatMap(templateCapabilities),
   ]);
-
-const capabilitiesUsedBy = (document: CatalogDocument): ReadonlyArray<string> =>
-  Arr.dedupe(
-    [...document.targets, ...document.modules].flatMap((definition) => [
-      ...definitionCapabilities(definition),
-    ]),
-  );
 
 /** Reject unsupported operations and undeclared capabilities used by definitions. */
 export const validateCapabilities = Effect.fn("Catalog.validateCapabilities")(
@@ -178,12 +130,20 @@ export const validateCapabilities = Effect.fn("Catalog.validateCapabilities")(
       })),
     ];
     const details = [
+      ...(declared.has(TEMPLATE_SYNTAX_CAPABILITY)
+        ? []
+        : [
+            CatalogCapabilityIssue.make({
+              subject: documentSubject,
+              capability: TEMPLATE_SYNTAX_CAPABILITY,
+            }),
+          ]),
       ...document.requiredCapabilities
         .filter((capability) => !supported.has(capability))
         .map((capability) =>
           CatalogCapabilityIssue.make({ subject: documentSubject, capability }),
         ),
-      ...capabilitiesUsedBy(document)
+      ...Arr.dedupe(users.flatMap(({ capabilities }) => [...capabilities]))
         .filter(
           (capability) =>
             !supported.has(capability) || !declared.has(capability),

@@ -143,11 +143,11 @@ Module IDs and target kinds are public names, and they must be unique across eve
 
 ### Tokens
 
-Paths and contents can use tokens that Stack Effect replaces when a consumer creates a project. A token is a name in double braces: `targetPath`, `targetName`, `packageName`, `projectName`, `runtime`, and others.
+Stack Effect replaces directives such as `{{stack:targetPath}}` and `{{stack:packageName}}` in contribution paths and file contents. Use `{{stack:#if runtime=bun}}` and `{{stack:/if}}` to include text conditionally. Plain double braces, including `${{ github.ref }}` and `{{ .Release.Name }}`, pass through as written.
 
-Stack Effect also replaced tokens when it created your catalog project. If `starter.ts` contained a literal token, it would already hold your project's own path. The starter therefore builds token text at runtime in `catalog/tokens.ts`. Import `targetPath` and `packageName` from there instead of typing a token.
+The starter builds directive text at runtime in `catalog/tokens.ts` so it survives scaffolding and can be used when someone consumes your catalog.
 
-Any other double-brace text in a template fails validation as an unsupported token, and v1 has no escape yet ([#304](https://github.com/lloydrichards/stack-effect/issues/304)). This affects JSX style objects, GitHub Actions expressions, and Vue or Handlebars templates. Build such contents in the definition instead, the way `catalog/starter.ts` builds the app's `package.json`.
+To update an existing catalog, prefix each Stack Effect token and conditional delimiter with `stack:`. For example, change `{{targetPath}}` to `{{stack:targetPath}}` and `{{/if}}` to `{{stack:/if}}`. Leave directives for other template engines as they are. Rebuild with the matching `@stack-effect/author` release. The generated document declares `syntax:stack-template`, which the matching CLI requires.
 
 ## 3. Validate the definitions
 
@@ -201,7 +201,7 @@ bun run build
 The build prints `Wrote dist/registry/v1/catalog.json`. The same definitions always produce the same bytes. The document starts with the fields every v1 catalog has:
 
 ```json
-{"formatVersion":1,"catalogId":"my-catalog","requiredCapabilities":["contribution:file",…],"targets":[…],"modules":[…]}
+{"formatVersion":1,"catalogId":"my-catalog","requiredCapabilities":["syntax:stack-template","contribution:file",…],"targets":[…],"modules":[…]}
 ```
 
 The workspace formatter and linter skip `templates/`, so a format run leaves the document unchanged.

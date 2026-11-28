@@ -73,7 +73,7 @@ describe("moduleRegistry", () => {
         assert.containSubset(child?.contributions, [
           {
             _tag: "file",
-            path: `{{targetPath}}/src/mcp/Mcp${capability[0]?.toUpperCase()}${capability.slice(1)}.ts`,
+            path: `{{stack:targetPath}}/src/mcp/Mcp${capability[0]?.toUpperCase()}${capability.slice(1)}.ts`,
           },
         ]);
         if (capability === "prompts") {
@@ -82,8 +82,8 @@ describe("moduleRegistry", () => {
               _tag: "file",
               path:
                 kind === "cli"
-                  ? "{{targetPath}}/src/mcp/McpPromptOptions.ts"
-                  : "{{targetPath}}/src/rpc/Prompt.ts",
+                  ? "{{stack:targetPath}}/src/mcp/McpPromptOptions.ts"
+                  : "{{stack:targetPath}}/src/rpc/Prompt.ts",
             },
           ]);
         }
