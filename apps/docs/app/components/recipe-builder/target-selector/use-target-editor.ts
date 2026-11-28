@@ -1,4 +1,5 @@
 import { BlueprintNode } from "@repo/domain/Blueprint";
+import { CAFE_PRESET_MODULE, cafeDeploymentModule } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { batch } from "@tanstack/store";
 import { Option } from "effect";
@@ -43,14 +44,23 @@ export const useTargetEditor = () => {
     catalog?.targets.find((target) => target.kind === kind)?.defaultName;
   const keyFor = (target: Parameters<typeof ownerKey>[0]) =>
     resolvedOwnerKey(target, defaultNameFor(target.kind));
+  const cafeSelected = useSelector(form.store, (state) =>
+    state.values.developerExperienceModules.includes(CAFE_PRESET_MODULE),
+  );
   const presetTargets = new Map(
     usePresetTargets().flatMap(({ preset, targets }) =>
-      targets.map(({ identity, modules }) => [
-        keyFor(identity),
-        { title: preset.title, modules: modules.map(({ id }) => id) },
-      ]),
+      targets.map(({ identity }) => [keyFor(identity), preset]),
     ),
   );
+  const isCafeApp = (target: TargetInstance) => {
+    const deployment = cafeDeploymentModule(target.kind);
+    return (
+      cafeSelected &&
+      deployment !== undefined &&
+      (presetTargets.get(keyFor(target))?.value === CAFE_PRESET_MODULE ||
+        target.modules.includes(deployment))
+    );
+  };
   const requiredModuleNodes = new Set(
     blueprint?.edges
       .filter(({ reason }) => reason === "required-module")
@@ -70,10 +80,15 @@ export const useTargetEditor = () => {
   const targets = [...explicitTargets];
   const explicitOwners = new Set(explicitTargets.map(keyFor));
   for (const { id, identity } of resolvedTargets) {
-    if (identity.kind === "workspace" || explicitOwners.has(keyFor(identity)))
+    const rowId = `resolved:${id}`;
+    if (
+      identity.kind === "workspace" ||
+      explicitOwners.has(keyFor(identity)) ||
+      explicitTargets.some((target) => target.id === rowId)
+    )
       continue;
     targets.push({
-      id: `resolved:${id}`,
+      id: rowId,
       kind: identity.kind,
       name: identity.name,
       modules: [],
@@ -177,27 +192,25 @@ export const useTargetEditor = () => {
     });
   };
 
-  const editTarget = (target: TargetInstance) => {
-    const preset = presetTargets.get(keyFor(target));
-    if (
-      target.kind !== "package" &&
-      preset &&
-      !explicitTargets.some(({ id }) => id === target.id)
-    ) {
-      const id = `${target.kind}-${nextId()}`;
-      form.setFieldValue("targets", (current) => [
-        ...current,
-        {
-          ...target,
-          id,
-          modules: preset.modules,
-          addedByDependency: undefined,
-        },
-      ]);
-      setActiveId(id);
-      return;
-    }
-    setActiveId(target.id);
+  const renameCafeApp = (target: TargetInstance, name: string) => {
+    const deployment = cafeDeploymentModule(target.kind);
+    if (deployment === undefined || name === target.name) return;
+    const existing = explicitTargets.some(({ id }) => id === target.id);
+    const renamed = {
+      ...target,
+      name,
+      modules: [...new Set([...target.modules, deployment])],
+      addedByDependency: undefined,
+      cafeOverride: target.cafeOverride ?? {
+        addedTarget: !existing,
+        addedDeployment: !target.modules.includes(deployment),
+      },
+    };
+    form.setFieldValue("targets", (current) =>
+      existing
+        ? current.map((item) => (item.id === target.id ? renamed : item))
+        : [...current, renamed],
+    );
   };
 
   const removeTarget = (id: string) => {
@@ -231,7 +244,8 @@ export const useTargetEditor = () => {
     presetNameFor: (target: Parameters<typeof ownerKey>[0]) =>
       presetTargets.get(keyFor(target))?.title,
     addTarget,
-    editTarget,
+    isCafeApp,
+    renameCafeApp,
     catalog,
     catalogFailed,
     catalogOwnersByTargetId,

@@ -68,6 +68,12 @@ const TargetInstance = Schema.Struct({
   name: KebabTargetName,
   modules: Schema.Array(Schema.String),
   requirements: Schema.optional(Schema.Array(TargetModuleRequirement)),
+  cafeOverride: Schema.optional(
+    Schema.Struct({
+      addedTarget: Schema.Boolean,
+      addedDeployment: Schema.Boolean,
+    }),
+  ),
   addedByDependency: Schema.optional(Schema.Boolean),
 });
 

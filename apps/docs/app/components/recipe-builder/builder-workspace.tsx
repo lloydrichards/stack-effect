@@ -1,4 +1,6 @@
+import { CAFE_PRESET_MODULE, cafeDeploymentModule } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
+import { batch } from "@tanstack/store";
 import { Schema } from "effect";
 import { ArrowRight, Check } from "lucide-react";
 import { useRef, useState } from "react";
@@ -115,11 +117,32 @@ const StackPresets = () => {
                 disabled={!compatible && !checked}
                 onChange={(event) => {
                   const enabled = event.currentTarget.checked;
-                  form.setFieldValue("developerExperienceModules", (current) =>
-                    enabled
-                      ? [...current, preset.value]
-                      : current.filter((id) => id !== preset.value),
-                  );
+                  batch(() => {
+                    form.setFieldValue(
+                      "developerExperienceModules",
+                      (current) =>
+                        enabled
+                          ? [...current, preset.value]
+                          : current.filter((id) => id !== preset.value),
+                    );
+                    if (!enabled && preset.value === CAFE_PRESET_MODULE) {
+                      form.setFieldValue("targets", (current) =>
+                        current.flatMap((target) => {
+                          const override = target.cafeOverride;
+                          if (!override) return [target];
+                          const modules = override.addedDeployment
+                            ? target.modules.filter(
+                                (id) =>
+                                  id !== cafeDeploymentModule(target.kind),
+                              )
+                            : target.modules;
+                          return override.addedTarget && modules.length === 0
+                            ? []
+                            : [{ ...target, modules, cafeOverride: undefined }];
+                        }),
+                      );
+                    }
+                  });
                 }}
               />
               <span>

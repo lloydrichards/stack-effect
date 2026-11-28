@@ -370,7 +370,7 @@ it.live(
         )(sdkPackage.contents)).name,
         "client-react-sdk-web",
       );
-      assert.include(paths, "apps/server-api/package.json");
+      assert.include(paths, "apps/api/package.json");
       assert.include(paths, "packages/domain/package.json");
       assert.include(preview.preview.command, "full-stack-app");
     }).pipe(Effect.scoped),
@@ -500,7 +500,7 @@ it.live(
       });
       assert.include(
         preview.preview.files.map((file) => file.path),
-        "apps/server-api/src/ext-auth.ts",
+        "apps/api/src/ext-auth.ts",
       );
       assert.include(
         preview.preview.command,
@@ -561,7 +561,7 @@ it.live(
           "apps/jobs/src/commands/queue.ts",
           "packages/domain/src/SummaryJob.ts",
           "packages/db/src/Database.ts",
-          "apps/server-api/src/runtime/ChatManagedRuntime.ts",
+          "apps/api/src/runtime/ChatManagedRuntime.ts",
           "apps/web/src/lib/import-validation-worker.ts",
           "packages/ai/src/toolkits/WebFetchToolkit.ts",
           "packages/ai/src/services/AiChatService.ts",
