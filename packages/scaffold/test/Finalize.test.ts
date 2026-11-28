@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { assert, describe, it } from "@effect/vitest";
 import { officialCatalogLayerWith } from "@repo/catalog-official/service";
 import { CatalogReader } from "@repo/catalog/Catalog";
@@ -14,6 +15,7 @@ import {
   TargetKind,
 } from "@repo/domain/Catalog";
 import { FinalizeScript } from "@repo/domain/Finalize";
+import { RepositoryPath } from "@repo/domain/Plan";
 import { StackConfig } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { Finalizer, scriptKey } from "@repo/scaffold/Finalize";
@@ -186,7 +188,7 @@ describe("Finalizer", () => {
           targetWithModule(serverIdentity, moduleId),
           makeConfig(),
         );
-        assert.include(steps, "Read apps/sdk/server-api/extra.txt");
+        assert.include(steps, "Read apps/sdk/api/extra.txt");
       }).pipe(Effect.provide(serviceLayer));
     },
   );
@@ -201,9 +203,9 @@ describe("Finalizer", () => {
       const steps = yield* finalize.collectNextSteps(blueprint, makeConfig());
 
       assert.deepStrictEqual(steps, [
-        "Configure apps/sdk/server-api",
-        "Read apps/sdk/server-api/README.md",
-        "Start apps/sdk/server-api",
+        "Configure apps/sdk/api",
+        "Read apps/sdk/api/README.md",
+        "Start apps/sdk/api",
       ]);
     }).pipe(
       Effect.provide(
@@ -350,19 +352,44 @@ describe("Finalizer", () => {
             ["Build", "Module setup", "Install dependencies", "Post setup"],
           );
           assert.include(scripts[0], {
-            command: "bun run build --cwd apps/sdk/server-api",
-            workdir: "apps/sdk/server-api",
+            command: "bun run build --cwd apps/sdk/api",
+            workdir: "apps/sdk/api",
             origin: "target: server",
           });
           assert.include(scripts[1], {
-            workdir: "apps/sdk/server-api",
+            workdir: "apps/sdk/api",
             origin: "module: app-setup",
           });
+
+          const relocated = {
+            ...makeConfig(),
+            baseline: {
+              root: "/repo",
+              paths: [],
+              packageOwners: [
+                {
+                  name: serverIdentity.toPackageName(),
+                  path: RepositoryPath.make("apps/backend/api"),
+                },
+              ],
+            },
+          };
+          const movedScripts = yield* finalizer.scripts(blueprint, relocated);
+          assert.include(movedScripts[0], {
+            command: "bun run build --cwd apps/backend/api",
+            workdir: "apps/backend/api",
+          });
+          assert.include(movedScripts[1], { workdir: "apps/backend/api" });
+          assert.include(
+            yield* finalizer.collectNextSteps(blueprint, relocated),
+            "Open apps/backend/api",
+          );
         }).pipe(
           Effect.provide(
             makeFinalizeLayer({
               targets: {
                 server: {
+                  nextSteps: ["Open {{targetPath}}"],
                   scripts: [
                     {
                       label: "Build",
@@ -492,6 +519,53 @@ describe("Finalizer", () => {
     );
 
   describe("executeScoped", () => {
+    it.effect("passes a moved path with spaces as one shell argument", () =>
+      Effect.gen(function* () {
+        const finalizer = yield* Finalizer;
+        const path = RepositoryPath.make("apps/new backend/api");
+        const blueprint = new Blueprint({
+          nodes: [
+            {
+              _tag: "target",
+              id: serverIdentity.toKey(),
+              identity: serverIdentity,
+            },
+          ],
+          edges: [],
+        });
+        const [script] = yield* finalizer.scripts(blueprint, {
+          ...makeConfig(),
+          baseline: {
+            root: "/repo",
+            paths: [],
+            packageOwners: [{ name: serverIdentity.toPackageName(), path }],
+          },
+        });
+        assert.isDefined(script);
+        assert.strictEqual(script.workdir, path);
+        assert.strictEqual(
+          execFileSync("sh", ["-c", script.command], { encoding: "utf8" }),
+          `${path}\n`,
+        );
+      }).pipe(
+        Effect.provide(
+          makeFinalizeLayer({
+            targets: {
+              server: {
+                scripts: [
+                  {
+                    label: "Print path",
+                    command: "printf '%s\\n' {{targetPath}}",
+                    phase: "finalize",
+                  },
+                ],
+              },
+            },
+          }),
+        ),
+      ),
+    );
+
     it.effect(
       "should run in the target directory and return stdout and stderr",
       () =>
@@ -504,7 +578,7 @@ describe("Finalizer", () => {
                 label: "Check target",
                 phase: "finalize",
                 origin: "target: server",
-                workdir: "apps/sdk/server-api",
+                workdir: "apps/sdk/api",
               }),
               "/repo",
             );
@@ -529,7 +603,7 @@ describe("Finalizer", () => {
                     assert(command._tag === "StandardCommand");
                     assert.strictEqual(
                       command.options.cwd,
-                      "/repo/apps/sdk/server-api",
+                      "/repo/apps/sdk/api",
                     );
                     assert.strictEqual(command.options.shell, true);
                     const encoder = new TextEncoder();

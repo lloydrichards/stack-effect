@@ -57,7 +57,7 @@ const defaultWorkspaceRoot = "workspace/catalog-built";
 const defaultTargetNames = new Map<string, string>([
   ["server", "api"],
   ["cloudflare-worker", "api"],
-  ["client-react", "web"],
+  ["client-react", "react-web"],
   ["client-foldkit", "app"],
   ["docs", ""],
   ["server-mcp", ""],
@@ -262,15 +262,7 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
         targets: Array.from(targets.values())
           .sort(byTargetKey)
           .map((target) => ({
-            target:
-              target.identity.kind === "workspace" ||
-              target.identity.kind === "package"
-                ? target.identity
-                : new TargetIdentity({
-                    kind: target.identity.kind,
-                    name: target.identity.name,
-                    placement: "default",
-                  }),
+            target: target.identity,
             modules: Array.from(target.modules).sort(Order.String),
           })),
       },

@@ -8,7 +8,7 @@ import { makeMigrationsDirectoryConfig } from "./RuntimePaths";
 
 export const MigrationsDirectoryConfig: Config.Config<string> = makeMigrationsDirectoryConfig(
   new URL(import.meta.url),
-  "{{targetPath}}/src/migrations",
+  {{targetPathJson}} + "/src/migrations",
   Layer.mergeAll({{#if runtime=bun}}BunFileSystem.layer, BunPath.layer{{/if}}{{#if runtime=node}}NodeFileSystem.layer, NodePath.layer{{/if}}{{#if runtime=deno}}DenoFileSystem.layer, DenoPath.layer{{/if}}),
 );
 

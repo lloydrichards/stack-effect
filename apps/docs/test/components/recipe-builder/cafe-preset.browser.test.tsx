@@ -5,17 +5,19 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
 
-test("CAFE protects a blank Foldkit target while the preset is selected", async () => {
+test("CAFE protects the named Foldkit target while the preset is selected", async () => {
   await render(
     <MemoryRouter
-      initialEntries={["/builder?name=cafe-app&target=client-foldkit/"]}
+      initialEntries={["/builder?name=cafe-app&target=client-foldkit/web"]}
     >
       <RecipeBuilder />
     </MemoryRouter>,
   );
   await page.getByRole("button", { name: /Targets & files/u }).click();
   await page
-    .getByRole("button", { name: "Configure modules for web, client-foldkit" })
+    .getByRole("button", {
+      name: "Configure modules for web, client-foldkit",
+    })
     .click();
 
   const settings = page.getByText("Target settings", { exact: true });

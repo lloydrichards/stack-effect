@@ -496,6 +496,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
               "token:scaffoldRecipe",
               "token:workspaceTargets",
               "token:projectRoot",
+              "token:targetPathJson",
               "token:runCommand",
             ].includes(capability)
           ? inlineStrings(authored)

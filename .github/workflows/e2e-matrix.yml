@@ -6,6 +6,7 @@ on:
     branches:
       - main
     paths:
+      - ".github/workflows/e2e-matrix.yml"
       - "apps/cli/**"
       - "packages/scaffold/**"
       - "packages/catalog/**"
@@ -18,6 +19,7 @@ on:
     branches:
       - main
     paths:
+      - ".github/workflows/e2e-matrix.yml"
       - "apps/cli/**"
       - "packages/scaffold/**"
       - "packages/catalog/**"
@@ -28,9 +30,13 @@ on:
       - "packages/authoring/**"
 
 jobs:
-  e2e:
-    name: "E2E Test (matrix)"
+  shards:
+    name: "E2E matrix shard ${{ matrix.shard }}"
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -59,8 +65,30 @@ jobs:
           '
 
       - name: Run Matrix E2E Tests
+        env:
+          MATRIX_SHARD_INDEX: ${{ strategy.job-index }}
+          MATRIX_SHARD_COUNT: ${{ strategy.job-total }}
         run: |
           nix develop --command bash -lc '
             cd apps/cli
-            bun run test:e2e e2e/matrix.test.ts e2e/hierarchical-workspaces.test.ts --maxWorkers=1 --hookTimeout=120000
+            bun run test:e2e e2e/matrix.test.ts --maxWorkers=1 --hookTimeout=120000 --reporter=verbose
           '
+
+      - name: Run hierarchical workspace E2E tests
+        if: ${{ matrix.shard == 4 }}
+        run: |
+          nix develop --command bash -lc '
+            cd apps/cli
+            bun run test:e2e e2e/hierarchical-workspaces.test.ts --maxWorkers=1 --hookTimeout=120000 --reporter=verbose
+          '
+
+  e2e:
+    name: "E2E Test (matrix)"
+    needs: shards
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check matrix result
+        env:
+          SHARD_RESULT: ${{ needs.shards.result }}
+        run: test "$SHARD_RESULT" = success
