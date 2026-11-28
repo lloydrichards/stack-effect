@@ -18,7 +18,7 @@ import { FinalizeScript } from "@repo/domain/Finalize";
 import { RepositoryPath } from "@repo/domain/Plan";
 import { StackConfig } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
-import { Finalizer, scriptKey } from "@repo/scaffold/Finalize";
+import { Finalizer } from "@repo/scaffold/Finalize";
 import {
   Effect,
   Layer,
@@ -439,7 +439,6 @@ describe("Finalizer", () => {
             (script) => script.phase === "finalize",
           );
 
-          assert.strictEqual(new Set(scripts.map(scriptKey)).size, 2);
           assert.deepStrictEqual(
             scripts.map(({ command, workdir, source }) => ({
               command,

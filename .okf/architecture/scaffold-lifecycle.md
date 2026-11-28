@@ -36,7 +36,7 @@ sources:
     resource: ../../packages/scaffold/src/Plan.ts
   - id: readme-contract
     resource: ../../packages/scaffold/test/Apply.test.ts
-generated: { by: codex, at: "2026-11-26T00:00:00+00:00" }
+generated: { by: codex, at: "2026-11-28T00:00:00+00:00" }
 ---
 
 # Scaffold lifecycle
@@ -53,7 +53,7 @@ Apply checks every baseline path before preparing composition or writing. For mo
 
 Private previews use VFS `make` with an explicitly supplied Crypto service. Volume identities are not security credentials.
 
-The dry run reports the statuses that Apply observed in that workspace, with or without the file contents. Finalize commands use a process spawner, and the CLI can proceed into Finalize handling after reporting failed Apply paths.
+The dry run reports the statuses that Apply observed in that workspace, with or without the file contents. Finalize preview lists candidate commands without spawning processes.
 
 The [repository state decision](plan-apply-repository-state.md "defines the implemented handoff") records the freshness rule. The [staged workspace research](../research/staged-workspace.md "addresses consistency gaps") proposes a shared foundation. The [validation research](../research/virtual-validation.md "examines host execution") retains the external-tool boundary.
 
@@ -78,6 +78,8 @@ Official README contributions create missing files and classify differing existi
 ## Finalize ownership
 
 `Finalizer.scripts` returns the ordered scripts as data, for both preview and execution. The caller selects scripts, runs each with `Finalizer.executeScoped` in a scope it owns, and collects results. Catalog scripts are deduplicated by source, workdir, and command. The source is part of the key, so a custom script can never stand in for an official one. Finalize-phase scripts precede config-derived install, lint, and format commands; post-finalize scripts follow them. Lint and format commands depend on configured tools, not only Biome.
+
+When Apply reports a failed write, the CLI reports the partial result, exits with a failure, and does not offer or run Finalize scripts. An explicit skip is a valid Apply decision. Without failed writes, the CLI applies the usual script consent policy and reports explicitly skipped conflicts before running scripts. Next steps are available even when there are no selected scripts.
 
 The CLI owns trust decisions, as the [source selection decision](catalog-source-selection.md "gates Finalize scripts by source") defines them, as well as skipped-script handling, conflict reporting, and assembly of FinalizeReport. A report contains executed success/failure results, skipped scripts, unresolved conflicts, and next steps. Output streams are separate from those structured results.
 

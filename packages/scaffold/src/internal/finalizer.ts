@@ -28,12 +28,6 @@ import { packagePath } from "./packageOwnership";
  *
  * @internal
  */
-export const scriptKey = (script: {
-  command: string;
-  workdir: string;
-  source?: string | undefined;
-}) => `${script.source ?? ""}::${script.workdir}::${script.command}`;
-
 const sourceField = (source: Option.Option<string>) =>
   Option.match(source, {
     onNone: () => ({}),

@@ -3,6 +3,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { type Apply, ApplyResult } from "@repo/domain/Apply";
 import type { MaterializedApply } from "@repo/domain/Apply";
 import { Blueprint } from "@repo/domain/Blueprint";
+import type { FinalizeScript } from "@repo/domain/Finalize";
 import { Plan, RepositoryPath } from "@repo/domain/Plan";
 import { StackConfig } from "@repo/domain/StackConfig";
 import { Applier, ApplyWorkspaces } from "@repo/scaffold/Apply";
@@ -83,8 +84,8 @@ const failingExecution = () =>
     ),
   });
 
-const runFinalizeScriptsInDryRun = () =>
-  Effect.die(new Error("dry-run should not run finalize scripts"));
+const unexpectedFinalizeExecution = () =>
+  Effect.die(new Error("Finalize should not execute"));
 
 const layerWithServices = ({
   plan: planned = plan,
@@ -92,12 +93,14 @@ const layerWithServices = ({
   materialize = () => Effect.succeed({ apply: applyResult, files: [] }),
   apply = () => Effect.succeed(applyResult),
   executeScoped,
+  nextSteps = [],
 }: {
   plan?: Plan;
-  scripts?: ReadonlyArray<typeof script>;
+  scripts?: ReadonlyArray<FinalizeScript>;
   materialize?: (apply: Apply) => Effect.Effect<MaterializedApply>;
   apply?: (typeof Applier.Service)["apply"];
   executeScoped: (typeof Finalizer.Service)["executeScoped"];
+  nextSteps?: ReadonlyArray<string>;
 }) =>
   Layer.mergeAll(
     ScaffoldPipeline.layer,
@@ -116,7 +119,7 @@ const layerWithServices = ({
     Layer.succeed(Finalizer, {
       scripts: () => Effect.succeed(scripts),
       executeScoped,
-      collectNextSteps: () => Effect.succeed([]),
+      collectNextSteps: () => Effect.succeed(nextSteps),
     }),
     NodeServices.layer,
   );
@@ -130,30 +133,167 @@ const squashFailure = (exit: Exit.Exit<unknown, unknown>) => {
 
 describe("ScaffoldPipeline", () => {
   it.effect(
-    "should skip each conflicted path once when applying with --yes",
+    "should report only explicit skips even when a consented script fails",
     () =>
       Effect.gen(function* () {
-        const decisions: Array<Apply["decisions"]> = [];
-        yield* Effect.gen(function* () {
-          const pipeline = yield* ScaffoldPipeline;
-          return yield* Effect.exit(pipeline.run(request, assumeYes));
-        }).pipe(
-          Effect.provide(
-            layerWithServices({
-              plan: conflictPlan,
-              apply: ({ apply }) => {
-                decisions.push(apply.decisions);
-                return Effect.succeed(applyResult);
-              },
-              executeScoped: failingExecution,
+        const pipeline = yield* ScaffoldPipeline;
+        const exit = yield* Effect.exit(
+          pipeline.run(
+            request,
+            RunMode.cases.write.make({
+              confirm: "assume-yes",
+              scripts: "official-only",
             }),
           ),
         );
+        assert.containSubset(squashFailure(exit), {
+          _tag: "FinalizeScriptError",
+        });
 
-        assert.deepStrictEqual(decisions, [
-          [{ path: RepositoryPath.make("package.json"), value: "skip" }],
-        ]);
-      }),
+        const output = (yield* TestConsole.logLines).join("\n");
+        assert.include(output, "Manual Resolution Needed");
+        assert.include(output, "package.json");
+        assert.notInclude(output, "unchanged.json");
+        assert.include(output, "official script ran");
+        assert.notInclude(output, "custom script ran");
+      }).pipe(
+        Effect.provide(
+          layerWithServices({
+            plan: conflictPlan,
+            scripts: [
+              { ...script, command: "echo official" },
+              { ...script, command: "echo custom", source: "acme" },
+            ],
+            apply: ({ apply }) => {
+              assert.deepStrictEqual(apply.decisions, [
+                { path: RepositoryPath.make("package.json"), value: "skip" },
+              ]);
+              return Effect.succeed(
+                new ApplyResult({
+                  ...applyResult,
+                  skipped: [
+                    RepositoryPath.make("package.json"),
+                    RepositoryPath.make("unchanged.json"),
+                  ],
+                }),
+              );
+            },
+            executeScoped: (current) =>
+              Effect.succeed({
+                output: Stream.make(
+                  current.command === "echo official"
+                    ? "official script ran"
+                    : "custom script ran",
+                ),
+                result: Effect.succeed(
+                  Result.fail({ ...current, error: "script failed" }),
+                ),
+              }),
+          }),
+        ),
+        Effect.provide(TestConsole.layer),
+      ),
+  );
+
+  it.effect(
+    "should run only the chosen script when two choices share a serialized key",
+    () =>
+      Effect.gen(function* () {
+        const deselected = { ...script, workdir: "a", command: "b::c" };
+        const selected = { ...script, workdir: "a::b", command: "c" };
+        const executed: Array<FinalizeScript> = [];
+
+        yield* MockTerminal.inputKey("enter"); // Confirm Blueprint.
+        yield* MockTerminal.inputKey("enter"); // Confirm Apply.
+        yield* MockTerminal.inputKey("space"); // Deselect the first script.
+        yield* MockTerminal.inputKey("enter"); // Run the other script.
+        yield* ScaffoldPipeline.use((pipeline) =>
+          pipeline.run(
+            request,
+            RunMode.cases.write.make({ confirm: "ask", scripts: "prompt" }),
+          ),
+        ).pipe(
+          Effect.provide(
+            Layer.merge(
+              layerWithServices({
+                scripts: [deselected, selected],
+                executeScoped: (current) =>
+                  Effect.sync(() => {
+                    executed.push(current);
+                    return {
+                      output: Stream.empty,
+                      result: Effect.succeed(Result.succeed(current)),
+                    };
+                  }),
+              }),
+              MockTerminal.layer,
+            ),
+          ),
+        );
+
+        assert.deepStrictEqual(executed, [selected]);
+      }).pipe(
+        Effect.provide(MockTerminal.layer),
+        Effect.provide(TestConsole.layer),
+      ),
+  );
+
+  it.effect(
+    "should report partial Apply and withhold Finalize after a write failure",
+    () =>
+      Effect.gen(function* () {
+        const pipeline = yield* ScaffoldPipeline;
+        const exit = yield* Effect.exit(pipeline.run(request, assumeYes));
+        const failure = squashFailure(exit);
+
+        assert.instanceOf(failure, Error);
+        assert.include(failure.message, "Finalize did not run.");
+        assert.include(failure.message, "Created: src/index.ts");
+        assert.include(
+          failure.message,
+          "Failed: package.json: Permission denied",
+        );
+      }).pipe(
+        Effect.provide(
+          layerWithServices({
+            apply: () =>
+              Effect.succeed(
+                new ApplyResult({
+                  ...applyResult,
+                  created: [RepositoryPath.make("src/index.ts")],
+                  failed: [
+                    {
+                      path: RepositoryPath.make("package.json"),
+                      reason: "Permission denied",
+                      causes: [],
+                    },
+                  ],
+                }),
+              ),
+            executeScoped: unexpectedFinalizeExecution,
+          }),
+        ),
+      ),
+  );
+
+  it.effect("should show catalog next steps when there are no scripts", () =>
+    Effect.gen(function* () {
+      const pipeline = yield* ScaffoldPipeline;
+      yield* pipeline.run(request, assumeYes);
+
+      const output = (yield* TestConsole.logLines).join("\n");
+      assert.include(output, "Open the generated app");
+      assert.notInclude(output, "Finalize scripts:");
+    }).pipe(
+      Effect.provide(
+        layerWithServices({
+          scripts: [],
+          nextSteps: ["Open the generated app"],
+          executeScoped: unexpectedFinalizeExecution,
+        }),
+      ),
+      Effect.provide(TestConsole.layer),
+    ),
   );
 
   it.effect(
@@ -291,12 +431,14 @@ describe("ScaffoldPipeline", () => {
       const exit = yield* Effect.exit(pipeline.run(request, preview));
 
       assert.strictEqual(Exit.isSuccess(exit), true);
+      assert.include((yield* TestConsole.logLines).join("\n"), script.command);
     }).pipe(
       Effect.provide(
         layerWithServices({
-          executeScoped: runFinalizeScriptsInDryRun,
+          executeScoped: unexpectedFinalizeExecution,
         }),
       ),
+      Effect.provide(TestConsole.layer),
     ),
   );
 
@@ -326,7 +468,7 @@ describe("ScaffoldPipeline", () => {
                     },
                   ],
                 }),
-              executeScoped: runFinalizeScriptsInDryRun,
+              executeScoped: unexpectedFinalizeExecution,
             }),
           ),
         );
@@ -353,7 +495,7 @@ describe("ScaffoldPipeline", () => {
               ]);
               return Effect.succeed({ apply: applyResult, files: [] });
             },
-            executeScoped: runFinalizeScriptsInDryRun,
+            executeScoped: unexpectedFinalizeExecution,
           }),
         ),
       ),
@@ -385,7 +527,7 @@ describe("ScaffoldPipeline", () => {
                   }),
                   files: [],
                 }),
-              executeScoped: runFinalizeScriptsInDryRun,
+              executeScoped: unexpectedFinalizeExecution,
             }),
           ),
         );
