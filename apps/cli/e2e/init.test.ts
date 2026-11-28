@@ -558,7 +558,7 @@ describe("init", () => {
             assert.strictEqual(discovered.exitCode, 0);
             const projects = yield* Schema.decodeUnknownEffect(
               Schema.fromJsonString(Schema.Array(Schema.String)),
-            )(discovered.stdout);
+            )(discovered.stdout).pipe(Effect.orDie);
             assert.include(projects, "client-react");
             assert.notInclude(projects, "nx-npm-app");
             yield* project.expectTypeCheckPasses("npm");
