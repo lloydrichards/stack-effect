@@ -1,8 +1,6 @@
 import { PlanRequest } from "@repo/domain/Plan";
 import { StackConfig } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
-import { Finalizer } from "@repo/scaffold/Finalize";
-import { Planner } from "@repo/scaffold/Plan";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
 import {
   Array as Arr,
@@ -23,6 +21,7 @@ import { catalogFlag, rootFlag } from "../flags";
 import * as LlmPlan from "../lib/LlmPlan";
 import { CatalogSelection, trustNotes } from "../service/CatalogSelection";
 import { ConfigureService } from "../service/ConfigureService";
+import { prepareScaffold } from "../service/ScaffoldPreparation";
 
 /**
  * Reads a PlanInput from stdin, runs Blueprint → Plan, and outputs structured
@@ -141,26 +140,11 @@ export const plan = Command.make(
         selection,
       });
 
-      const planner = yield* Planner;
-      const planResult = yield* planner.build({
+      const { plan: planResult, scripts } = yield* prepareScaffold({
         blueprint,
         repositoryRoot,
         config,
       });
-
-      const finalizer = yield* Finalizer;
-      const scripts = yield* finalizer
-        .scripts(blueprint, {
-          repositoryRoot,
-          config,
-          baseline: planResult.baseline,
-        })
-        .pipe(
-          Effect.orElseSucceed(
-            () =>
-              [] as Array<{ label: string; command: string; source?: string }>,
-          ),
-        );
 
       const notes = trustNotes(scripts, loaded);
       const finalize = Arr.map(scripts, (script) => ({

@@ -7,7 +7,6 @@ import type { Selection } from "@repo/domain/Selection";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import { Applier, ApplyWorkspaces } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
-import { Planner } from "@repo/scaffold/Plan";
 import { Confirm, MultiSelect } from "@repo/tui";
 import {
   Array as Arr,
@@ -37,6 +36,7 @@ import {
   sourceLabel,
   trustNotes,
 } from "./CatalogSelection";
+import { prepareScaffold } from "./ScaffoldPreparation";
 
 export class ScaffoldAborted extends Schema.TaggedError<ScaffoldAborted>()(
   "ScaffoldAborted",
@@ -66,6 +66,8 @@ type ScaffoldRequest = {
   readonly config: StackConfig;
   readonly createCommand?: string | undefined;
 };
+
+type PreparedScaffold = Effect.Success<ReturnType<typeof prepareScaffold>>;
 
 const heading = (title: string) =>
   Box.text(title).pipe(Box.annotate(Ansi.combine(Ansi.bold, Ansi.cyan)));
@@ -139,11 +141,10 @@ const decideConflict = Effect.fnUntraced(function* (
 
 const previewScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest,
-  plan: Plan,
+  { plan, scripts }: PreparedScaffold,
   { showFiles }: PreviewMode,
 ) {
   const workspaces = yield* ApplyWorkspaces;
-  const finalizer = yield* Finalizer;
   const { loaded } = yield* CatalogSelection;
 
   const workspace = yield* workspaces.fromRepository({
@@ -158,11 +159,6 @@ const previewScaffold = Effect.fnUntraced(function* (
       ),
     }),
   );
-  const scripts = yield* finalizer.scripts(request.blueprint, {
-    ...request,
-    baseline: plan.baseline,
-  });
-
   yield* Console.log(
     Box.renderPrettySync(
       DryRunPreview({
@@ -318,6 +314,7 @@ const nextStepsOf = (
 
 const finalizeScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest & { readonly baseline: Plan["baseline"] },
+  scripts: ReadonlyArray<FinalizeScript>,
   policy: ScriptPolicy,
 ) {
   const finalizer = yield* Finalizer;
@@ -326,7 +323,6 @@ const finalizeScaffold = Effect.fnUntraced(function* (
     repositoryRoot: request.repositoryRoot,
     baseline: request.baseline,
   };
-  const scripts = yield* finalizer.scripts(request.blueprint, repository);
   const selected =
     scripts.length === 0 ? [] : yield* selectScripts(scripts, policy);
   const selectedScripts = new Set(selected);
@@ -355,7 +351,7 @@ const finalizeScaffold = Effect.fnUntraced(function* (
 
 const writeScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest,
-  plan: Plan,
+  { plan, scripts }: PreparedScaffold,
   mode: WriteMode,
 ) {
   const applier = yield* Applier;
@@ -410,6 +406,7 @@ const writeScaffold = Effect.fnUntraced(function* (
 
   yield* finalizeScaffold(
     { ...request, baseline: plan.baseline },
+    scripts,
     mode.scripts,
   );
 });
@@ -422,8 +419,6 @@ export class ScaffoldPipeline extends Context.Service<ScaffoldPipeline>()(
         request: ScaffoldRequest,
         mode: RunMode,
       ) {
-        const planner = yield* Planner;
-
         if (mode._tag === "write") {
           const proceed = yield* askOr(
             mode.confirm,
@@ -443,15 +438,11 @@ export class ScaffoldPipeline extends Context.Service<ScaffoldPipeline>()(
           }
         }
 
-        const plan = yield* planner.build({
-          blueprint: request.blueprint,
-          repositoryRoot: request.repositoryRoot,
-          config: request.config,
-        });
+        const prepared = yield* prepareScaffold(request);
 
         return yield* RunMode.match(mode, {
-          preview: (preview) => previewScaffold(request, plan, preview),
-          write: (write) => writeScaffold(request, plan, write),
+          preview: (preview) => previewScaffold(request, prepared, preview),
+          write: (write) => writeScaffold(request, prepared, write),
         });
       });
 
