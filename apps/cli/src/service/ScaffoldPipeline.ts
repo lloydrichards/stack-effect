@@ -289,27 +289,6 @@ const runScripts = Effect.fnUntraced(function* (
   }
 });
 
-const nextStepsOf = (
-  { config, repositoryRoot }: ScaffoldRequest,
-  created: ApplyResult["created"],
-  catalogSteps: ReadonlyArray<string>,
-) => {
-  if (created.some((path) => path === "package.json")) {
-    return [
-      `Open the project directory at ${repositoryRoot}`,
-      `${config.packageManagerName} install`,
-      ...catalogSteps,
-    ];
-  }
-
-  const devCommand =
-    config.runtimeName === "deno"
-      ? "deno task dev:all"
-      : `${config.packageManagerName} run dev`;
-
-  return [...catalogSteps, devCommand];
-};
-
 const finalizeScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest,
   prepared: PreparedScaffold,
@@ -337,13 +316,31 @@ const finalizeScaffold = Effect.fnUntraced(function* (
     request.blueprint,
     repository,
   );
+  const createdRootManifest = result.created.some(
+    (path) => path === "package.json",
+  );
+  if (createdRootManifest) {
+    yield* Console.log(
+      `Open the project directory at ${request.repositoryRoot}`,
+    );
+  }
+
+  const { config } = request;
+  const devCommand =
+    config.runtimeName === "deno"
+      ? "deno task dev:all"
+      : `${config.packageManagerName} run dev`;
+  const steps = createdRootManifest
+    ? [`${config.packageManagerName} install`, ...catalogSteps]
+    : [...catalogSteps, devCommand];
+
   yield* Console.log(
     Box.renderPrettySync(
       NextStepsPreview({
         skippedScripts: scripts
           .filter((script) => !selectedScripts.has(script))
           .map(({ label, command }) => ({ label, command })),
-        steps: nextStepsOf(request, result.created, catalogSteps),
+        steps,
       }),
     ),
   );

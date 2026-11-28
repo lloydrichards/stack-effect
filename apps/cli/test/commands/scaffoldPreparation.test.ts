@@ -23,19 +23,27 @@ describe("scaffold preparation", () => {
     withNodeServices(
       Effect.gen(function* () {
         const { run, directory, fs, path } = yield* catalogSourcesFixture;
+        const nestedRoot = path.join(
+          directory,
+          "parent-with-a-long-directory-name",
+          "another-nested-directory",
+        );
         const create = yield* run([
           "create",
           "prepared",
           "--root",
-          directory,
+          nestedRoot,
           "--target",
           "package/library:package-library",
           "--no-git",
           "--yes",
         ]);
 
-        const root = path.join(directory, "prepared");
-        assert.include(create.stdout.join("\n"), "Open the project directory");
+        const root = path.join(nestedRoot, "prepared");
+        assert.include(
+          create.stdout.join("\n"),
+          `Open the project directory at ${root}`,
+        );
         const domain = path.join(root, "packages", "domain");
         const readme = path.join(domain, "README.md");
         const manifest = path.join(domain, "package.json");
