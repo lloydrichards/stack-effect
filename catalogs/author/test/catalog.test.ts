@@ -79,7 +79,9 @@ describe("author catalog", () => {
             new URL("../../../packages/author/package.json", import.meta.url),
           ),
         );
-        const [template] = yield* contentsOf("{{targetPath}}/package.json");
+        const [template] = yield* contentsOf(
+          "{{stack:targetPath}}/package.json",
+        );
         assert.isDefined(template);
         const pins = [
           ...template.matchAll(

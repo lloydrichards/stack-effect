@@ -199,7 +199,9 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
               : [],
           );
         const byPath = new Map(contents);
-        assert.isTrue(byPath.get("{{targetPath}}/src/main.ts")?.startsWith("﻿"));
+        assert.isTrue(
+          byPath.get("{{stack:targetPath}}/src/main.ts")?.startsWith("﻿"),
+        );
         assert.isFalse(byPath.get("README.md")?.endsWith("\n"));
       }),
   );
@@ -232,7 +234,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
               {
                 contribution: 0,
                 field: "contents",
-                contributionPath: "{{targetPath}}/src/main.ts",
+                contributionPath: "{{stack:targetPath}}/src/main.ts",
                 template: "templates/app/src/main.ts",
               },
             ],
@@ -256,7 +258,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
               {
                 contribution: 0,
                 field: "contents",
-                contributionPath: "{{targetPath}}/src/greeting.ts",
+                contributionPath: "{{stack:targetPath}}/src/greeting.ts",
                 template: "templates/app/src/greeting.ts",
               },
             ],
@@ -640,7 +642,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             contributions: [
               {
                 _tag: "file",
-                path: "{{acmeToken}}.txt",
+                path: "{{stack:acmeToken}}.txt",
                 contents: template("./invalid/unknown-token.txt"),
               },
             ],

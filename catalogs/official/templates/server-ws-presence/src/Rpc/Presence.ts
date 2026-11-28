@@ -1,4 +1,4 @@
-{{#if runtime=bun}}import { BunCrypto as PlatformCrypto } from "@effect/platform-bun";{{/if}}{{#if runtime=node}}import { NodeCrypto as PlatformCrypto } from "@effect/platform-node";{{/if}}{{#if runtime=deno}}import { DenoCrypto as PlatformCrypto } from "@effect/platform-deno";{{/if}}
+{{stack:#if runtime=bun}}import { BunCrypto as PlatformCrypto } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeCrypto as PlatformCrypto } from "@effect/platform-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoCrypto as PlatformCrypto } from "@effect/platform-deno";{{stack:/if}}
 import {
   ClientInfo,
   WebSocketEvent,

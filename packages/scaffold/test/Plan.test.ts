@@ -29,10 +29,14 @@ describe("ContributionResolver", () => {
       targets: [
         target("workspace", {
           contributions: [
-            { _tag: "file", path: " {{targetPath}} ", contents: "omit me" },
             {
               _tag: "file",
-              path: " {{targetPath}}/root.txt  ",
+              path: " {{stack:targetPath}} ",
+              contents: "omit me",
+            },
+            {
+              _tag: "file",
+              path: " {{stack:targetPath}}/root.txt  ",
               contents: "root",
             },
           ],
@@ -44,12 +48,12 @@ describe("ContributionResolver", () => {
           contributions: [
             {
               _tag: "file",
-              path: "{{targetPath}}/marker.txt",
-              contents: "{{targetName}}",
+              path: "{{stack:targetPath}}/marker.txt",
+              contents: "{{stack:targetName}}",
             },
             {
               _tag: "pkg-json-entry",
-              path: "{{targetPath}}/package.json",
+              path: "{{stack:targetPath}}/package.json",
               field: "scripts",
               name: " check ",
               value: "bun test",

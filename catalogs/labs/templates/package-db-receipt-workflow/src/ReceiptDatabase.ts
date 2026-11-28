@@ -1,4 +1,4 @@
-{{#if module=package-db-sqlite}}import { Config, ConfigProvider, Effect, Layer, Option } from "effect";
+{{stack:#if module=package-db-sqlite}}import { Config, ConfigProvider, Effect, Layer, Option } from "effect";
 import { DatabaseConfig, SqliteLayer } from "./Database";
 
 const ReceiptDatabaseConfig = Config.all({
@@ -37,5 +37,5 @@ export const ReceiptDatabaseLayer = Layer.fresh(SqliteLayer).pipe(
     ConfigProvider.layerAdd(workflowDatabaseProvider, { asPrimary: true }),
   ),
 );
-{{/if}}{{#if noModule=package-db-sqlite}}export { PostgresLayer as ReceiptDatabaseLayer } from "./Database";
-{{/if}}
+{{stack:/if}}{{stack:#if noModule=package-db-sqlite}}export { PostgresLayer as ReceiptDatabaseLayer } from "./Database";
+{{stack:/if}}

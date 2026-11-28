@@ -52,7 +52,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Document => {
         h.div(
           [h.Class("text-center")],
           [
-            h.h1([h.Class("font-black text-5xl")], ["{{targetName}}"]),
+            h.h1([h.Class("font-black text-5xl")], ["{{stack:targetName}}"]),
             h.p(
               [h.Class("text-muted-foreground")],
               ["A typesafe fullstack monorepo"],

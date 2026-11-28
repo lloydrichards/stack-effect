@@ -89,7 +89,7 @@ const packageModule = (
 const optionsField = (id: string, value: string) =>
   packageModule(id, {
     _tag: "ts-object-field",
-    path: "{{targetPath}}/src/Options.ts",
+    path: "{{stack:targetPath}}/src/Options.ts",
     targetVariable: "Options",
     functionName: "Schema.Struct",
     field: "input",
@@ -142,29 +142,29 @@ export const testCatalog = {
     }),
     packageModule(
       "pair",
-      { _tag: "file", path: "{{targetPath}}/src/a.txt", contents: "A\n" },
-      { _tag: "file", path: "{{targetPath}}/src/b.txt", contents: "B\n" },
+      { _tag: "file", path: "{{stack:targetPath}}/src/a.txt", contents: "A\n" },
+      { _tag: "file", path: "{{stack:targetPath}}/src/b.txt", contents: "B\n" },
     ),
     packageModule("template-manifest", {
       _tag: "file",
-      path: "{{targetPath}}/templates/package.json",
+      path: "{{stack:targetPath}}/templates/package.json",
       contents: "{}\n",
     }),
     packageModule("tsconfig", {
       _tag: "file",
-      path: "{{targetPath}}/tsconfig.json",
+      path: "{{stack:targetPath}}/tsconfig.json",
       contents: '{ "extends": "../../tsconfig.base.json" }\n',
       conflictOnModify: true,
     }),
     packageModule("api", {
       _tag: "file",
-      path: "{{targetPath}}/src/Api.ts",
+      path: "{{stack:targetPath}}/src/Api.ts",
       contents: "export const Api = {};\n",
     }),
     // Adds a script to an existing manifest; plan it beside a named package.json.
     packageModule("scripts", {
       _tag: "pkg-json-entry",
-      path: "{{targetPath}}/package.json",
+      path: "{{stack:targetPath}}/package.json",
       field: "scripts",
       name: "dev",
       value: "vite",
@@ -172,7 +172,7 @@ export const testCatalog = {
     // A script whose name is also Object.prototype's accessor.
     packageModule("proto-script", {
       _tag: "pkg-json-entry",
-      path: "{{targetPath}}/package.json",
+      path: "{{stack:targetPath}}/package.json",
       field: "scripts",
       name: "__proto__",
       value: "node proto.js",
@@ -181,12 +181,12 @@ export const testCatalog = {
       "manifest",
       {
         _tag: "file",
-        path: "{{targetPath}}/package.json",
-        contents: '{ "name": "{{packageName}}" }\n',
+        path: "{{stack:targetPath}}/package.json",
+        contents: '{ "name": "{{stack:packageName}}" }\n',
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "dev",
         value: "vite",
@@ -194,7 +194,7 @@ export const testCatalog = {
     ),
     packageModule("command", {
       _tag: "ts-call-arg",
-      path: "{{targetPath}}/src/main.ts",
+      path: "{{stack:targetPath}}/src/main.ts",
       targetVariable: "program",
       functionName: "Command.withSubcommands",
       argument: "apiCommand",
@@ -202,38 +202,38 @@ export const testCatalog = {
     }),
     packageModule("card-slot", {
       _tag: "jsx-slot",
-      path: "{{targetPath}}/src/App.tsx",
+      path: "{{stack:targetPath}}/src/App.tsx",
       slotId: "components",
       content: "<Card />",
     }),
     packageModule("app-shell", {
       _tag: "file",
-      path: "{{targetPath}}/src/App.tsx",
+      path: "{{stack:targetPath}}/src/App.tsx",
       contents: "export const App = () => <>\n{/* @slot:components */}\n</>;\n",
     }),
     packageModule("first-card-slot", {
       _tag: "jsx-slot",
-      path: "{{targetPath}}/src/App.tsx",
+      path: "{{stack:targetPath}}/src/App.tsx",
       slotId: "first",
       content: "<Card />",
     }),
     packageModule("alpha-slot", {
       _tag: "jsx-slot",
-      path: "{{targetPath}}/src/App.tsx",
+      path: "{{stack:targetPath}}/src/App.tsx",
       slotId: "components",
       content: "  <Alpha />  ",
       import: { moduleSpecifier: "./cards", namedImports: ["Alpha", "Beta"] },
     }),
     packageModule("beta-slot", {
       _tag: "jsx-slot",
-      path: "{{targetPath}}/src/App.tsx",
+      path: "{{stack:targetPath}}/src/App.tsx",
       slotId: "components",
       content: "<Beta />",
       import: { moduleSpecifier: "./cards", namedImports: ["Alpha", "Beta"] },
     }),
     packageModule("alpha-label-slot", {
       _tag: "jsx-slot",
-      path: "{{targetPath}}/src/App.tsx",
+      path: "{{stack:targetPath}}/src/App.tsx",
       slotId: "components",
       content: "Slot label",
     }),
@@ -244,12 +244,12 @@ export const testCatalog = {
       "deno-dev",
       {
         _tag: "file",
-        path: "{{targetPath}}/package.json",
-        contents: '{ "name": "{{packageName}}" }\n',
+        path: "{{stack:targetPath}}/package.json",
+        contents: '{ "name": "{{stack:packageName}}" }\n',
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "dev",
         value:
@@ -258,7 +258,7 @@ export const testCatalog = {
     ),
     packageModule("db-dependency", {
       _tag: "pkg-json-entry",
-      path: "{{targetPath}}/package.json",
+      path: "{{stack:targetPath}}/package.json",
       field: "dependencies",
       name: "@repo/db",
       value: "workspace:*",
@@ -564,7 +564,7 @@ export const json = (
   Schema.encodeSync(Schema.fromJsonString(CatalogDocument))({
     formatVersion: 1,
     catalogId: Schema.NonEmptyString.make(catalogId),
-    requiredCapabilities: [],
+    requiredCapabilities: ["syntax:stack-template"],
     targets: fragment.targets ?? [],
     modules: fragment.modules ?? [],
     ...(fragment.requires ? { requires: fragment.requires } : {}),

@@ -18,19 +18,19 @@ export const graphqlClient = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "effect",
         value: EFFECT_VERSION,
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/UpstreamItem.ts",
+        path: "{{stack:targetPath}}/src/UpstreamItem.ts",
         contents: template("./domain-upstream-item/src/UpstreamItem.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./UpstreamItem",
         value: "./src/UpstreamItem.ts",
@@ -58,29 +58,29 @@ export const graphqlClient = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "effect",
         value: EFFECT_VERSION,
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/GRAPHQL-CLIENT.md",
+        path: "{{stack:targetPath}}/GRAPHQL-CLIENT.md",
         contents: template("./server-graphql-client/GRAPHQL-CLIENT.md"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/graphql/Items.ts",
+        path: "{{stack:targetPath}}/src/graphql/Items.ts",
         contents: template("./server-graphql-client/src/graphql/Items.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/api/UpstreamItems.ts",
+        path: "{{stack:targetPath}}/src/api/UpstreamItems.ts",
         contents: template("./server-graphql-client/src/api/UpstreamItems.ts"),
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllRouters",
         functionName: "Layer.mergeAll",
         argument: "UpstreamItemsRoutes",
@@ -91,7 +91,7 @@ export const graphqlClient = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "GraphQL Client adds `GET /upstream-items/:id`. See `{{targetPath}}/GRAPHQL-CLIENT.md` to try the generated client and query endpoint together.",
+      "GraphQL Client adds `GET /upstream-items/:id`. See `{{stack:targetPath}}/GRAPHQL-CLIENT.md` to try the generated client and query endpoint together.",
     ],
   },
 ]);

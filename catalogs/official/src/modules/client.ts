@@ -36,28 +36,28 @@ export const clientModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/lib/atoms/hello-atom.ts",
+        path: "{{stack:targetPath}}/src/lib/atoms/hello-atom.ts",
         contents: template(
           "./client-react-http-api/src/lib/atoms/hello-atom.ts",
         ),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/components/rest-card.tsx",
+        path: "{{stack:targetPath}}/src/components/rest-card.tsx",
         contents: template(
           "./client-react-http-api/src/components/rest-card.tsx",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "jsx-slot",
-        path: "{{targetPath}}/src/app.tsx",
+        path: "{{stack:targetPath}}/src/app.tsx",
         slotId: "components",
         content: "<RestCard />",
         import: {
@@ -90,28 +90,28 @@ export const clientModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/lib/atoms/todo-atom.ts",
+        path: "{{stack:targetPath}}/src/lib/atoms/todo-atom.ts",
         contents: template(
           "./client-react-http-api-todos/src/lib/atoms/todo-atom.ts",
         ),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/components/todo-card.tsx",
+        path: "{{stack:targetPath}}/src/components/todo-card.tsx",
         contents: template(
           "./client-react-http-api-todos/src/components/todo-card.tsx",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "jsx-slot",
-        path: "{{targetPath}}/src/app.tsx",
+        path: "{{stack:targetPath}}/src/app.tsx",
         slotId: "components",
         content: "<TodoCard />",
         import: {
@@ -147,33 +147,33 @@ export const clientModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/lib/rpc-client.ts",
+        path: "{{stack:targetPath}}/src/lib/rpc-client.ts",
         contents: template("./client-react-http-rpc/src/lib/rpc-client.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/lib/atoms/tick-atom.ts",
+        path: "{{stack:targetPath}}/src/lib/atoms/tick-atom.ts",
         contents: template(
           "./client-react-http-rpc/src/lib/atoms/tick-atom.ts",
         ),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/components/rpc-card.tsx",
+        path: "{{stack:targetPath}}/src/components/rpc-card.tsx",
         contents: template(
           "./client-react-http-rpc/src/components/rpc-card.tsx",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "jsx-slot",
-        path: "{{targetPath}}/src/app.tsx",
+        path: "{{stack:targetPath}}/src/app.tsx",
         slotId: "components",
         content: "<RpcCard />",
         import: {
@@ -206,43 +206,43 @@ export const clientModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/lib/chat-rpc-client.ts",
+        path: "{{stack:targetPath}}/src/lib/chat-rpc-client.ts",
         contents: template("./client-react-chat/src/lib/chat-rpc-client.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/lib/atoms/chat-atom.ts",
+        path: "{{stack:targetPath}}/src/lib/atoms/chat-atom.ts",
         contents: template("./client-react-chat/src/lib/atoms/chat-atom.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/components/chat-box.tsx",
+        path: "{{stack:targetPath}}/src/components/chat-box.tsx",
         contents: template("./client-react-chat/src/components/chat-box.tsx"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@effect/platform-browser",
         value: EFFECT_VERSION,
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@shadcn/react",
         value: "^0.3.1",
       },
       {
         _tag: "jsx-slot",
-        path: "{{targetPath}}/src/app.tsx",
+        path: "{{stack:targetPath}}/src/app.tsx",
         slotId: "components",
         content: "<ChatBox />",
         import: {
@@ -255,7 +255,7 @@ export const clientModules = defineModules(import.meta.url, [
       {
         label: "Install shadcn chat UI components",
         command:
-          "{{#if runtime=deno}}deno run -A npm:shadcn@latest add message-scroller message bubble attachment marker --yes --overwrite{{/if}}{{#if runtime=bun}}bunx shadcn@latest add message-scroller message bubble attachment marker --yes --overwrite{{/if}}{{#if runtime=node}}bunx shadcn@latest add message-scroller message bubble attachment marker --yes --overwrite{{/if}}",
+          "{{stack:#if runtime=deno}}deno run -A npm:shadcn@latest add message-scroller message bubble attachment marker --yes --overwrite{{stack:/if}}{{stack:#if runtime=bun}}bunx shadcn@latest add message-scroller message bubble attachment marker --yes --overwrite{{stack:/if}}{{stack:#if runtime=node}}bunx shadcn@latest add message-scroller message bubble attachment marker --yes --overwrite{{stack:/if}}",
       },
     ],
   },
@@ -282,35 +282,35 @@ export const clientModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/lib/web-socket-client.ts",
+        path: "{{stack:targetPath}}/src/lib/web-socket-client.ts",
         contents: template(
           "./client-react-ws-presence/src/lib/web-socket-client.ts",
         ),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/components/presence-panel.tsx",
+        path: "{{stack:targetPath}}/src/components/presence-panel.tsx",
         contents: template(
           "./client-react-ws-presence/src/components/presence-panel.tsx",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@effect/platform-browser",
         value: EFFECT_VERSION,
       },
       {
         _tag: "jsx-slot",
-        path: "{{targetPath}}/src/app.tsx",
+        path: "{{stack:targetPath}}/src/app.tsx",
         slotId: "components",
         content: `<PresencePanel className="h-full" />`,
         import: {
@@ -330,12 +330,12 @@ export const clientModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/lib/devtools.ts",
+        path: "{{stack:targetPath}}/src/lib/devtools.ts",
         contents: template("./client-react-devtools/src/lib/devtools.ts"),
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/lib/atom.ts",
+        path: "{{stack:targetPath}}/src/lib/atom.ts",
         targetVariable: "RuntimeLayer",
         functionName: "Layer.mergeAll",
         argument: "DevToolsLayer",

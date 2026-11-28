@@ -42,7 +42,7 @@ export const modules = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "api" }],
     dependencies: [],
     contributions: [
-      { _tag: "file", path: "{{targetPath}}/src/rest.ts", contents: template("./rest.ts") },
+      { _tag: "file", path: "{{stack:targetPath}}/src/rest.ts", contents: template("./rest.ts") },
     ],
   },
 ]);
@@ -89,7 +89,7 @@ await writeFile("dist/catalog.json", json);
 
 A failed build raises `CatalogBuildError`. Each issue names its `code`, the definition, and the source file. When a template is involved, the issue names the template too.
 
-Paths and contents can use tokens such as `targetPath` or `packageName` in double braces. Any other double-brace text, such as a JSX style object or a GitHub Actions expression, fails as an unsupported token, and v1 has no escape yet ([#304](https://github.com/lloydrichards/stack-effect/issues/304)).
+Use `{{stack:targetPath}}` or `{{stack:packageName}}` in templated paths and file contents. Ordinary double-brace text, such as a GitHub Actions expression, passes through unchanged. For an existing catalog, prefix its Stack Effect directives with `stack:` inside the opening braces and rebuild with the matching authoring release.
 
 ## Extend the official catalog
 

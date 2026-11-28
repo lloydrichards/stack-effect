@@ -82,6 +82,9 @@ Token-resolution context used when templating contribution contents.
 Invariants:
 
 - Includes target identity fields plus runtime, package manager, TypeScript version, and project name inputs.
+- Stack Effect reserves `{{stack:`. Interpolation uses `{{stack:name}}` and conditionals use `{{stack:#if field}}` or `{{stack:#if field=value}}` with `{{stack:/if}}`. Conditions cannot nest. Other braces stay literal.
+- Plan and Finalize render contribution paths, file contents, package JSON entry names and values, Finalize commands and working directories, and next steps. The registry checker inspects those fields and uses the same parser as rendering. It rejects unknown directives and malformed syntax before generation.
+- Inserted values are literal output. The interpreter does not parse them again.
 
 Connected terms:
 

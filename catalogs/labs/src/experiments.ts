@@ -26,21 +26,21 @@ export const experiments = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/rpc/ChatManaged.ts",
+        path: "{{stack:targetPath}}/src/rpc/ChatManaged.ts",
         contents: template(
           "./server-chat-runtime-managed/src/Rpc/ChatManaged.ts",
         ),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/runtime/ChatManagedRuntime.ts",
+        path: "{{stack:targetPath}}/src/runtime/ChatManagedRuntime.ts",
         contents: template(
           "./server-chat-runtime-managed/src/runtime/ChatManagedRuntime.ts",
         ),
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllRouters",
         functionName: "Layer.mergeAll",
         argument: "ChatManagedRpcRoutes",
@@ -62,42 +62,42 @@ export const experiments = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/workers/import-validation/domain.ts",
+        path: "{{stack:targetPath}}/src/workers/import-validation/domain.ts",
         contents: template(
           "./client-react-web-worker/src/workers/import-validation/domain.ts",
         ),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/workers/import-validation/import-validation.worker.ts",
+        path: "{{stack:targetPath}}/src/workers/import-validation/import-validation.worker.ts",
         contents: template(
           "./client-react-web-worker/src/workers/import-validation/import-validation.worker.ts",
         ),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/lib/import-validation-worker.ts",
+        path: "{{stack:targetPath}}/src/lib/import-validation-worker.ts",
         contents: template(
           "./client-react-web-worker/src/lib/import-validation-worker.ts",
         ),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/components/import-validation-card.tsx",
+        path: "{{stack:targetPath}}/src/components/import-validation-card.tsx",
         contents: template(
           "./client-react-web-worker/src/components/import-validation-card.tsx",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@effect/platform-browser",
         value: EFFECT_VERSION,
       },
       {
         _tag: "jsx-slot",
-        path: "{{targetPath}}/src/app.tsx",
+        path: "{{stack:targetPath}}/src/app.tsx",
         slotId: "components",
         content: "<ImportValidationCard />",
         import: {
@@ -132,21 +132,21 @@ export const experiments = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/toolkits/WebFetchToolkit.ts",
+        path: "{{stack:targetPath}}/src/toolkits/WebFetchToolkit.ts",
         contents: template(
           "./package-ai-toolkit-webfetch/src/toolkits/WebFetchToolkit.ts",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./WebFetchToolkit",
         value: "./src/toolkits/WebFetchToolkit.ts",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/services/AiChatService.ts",
+        path: "{{stack:targetPath}}/src/services/AiChatService.ts",
         targetVariable: "ChatToolkit",
         functionName: "Toolkit.merge",
         argument: "WebFetchToolkit",
@@ -157,7 +157,7 @@ export const experiments = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/services/AiChatService.ts",
+        path: "{{stack:targetPath}}/src/services/AiChatService.ts",
         targetVariable: "ChatToolkitHandlers",
         functionName: "Layer.mergeAll",
         argument: "WebFetchToolkitHandlers",
@@ -179,33 +179,33 @@ export const experiments = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/TaskPlan.ts",
+        path: "{{stack:targetPath}}/src/TaskPlan.ts",
         contents: template("./package-task-plan/src/TaskPlan.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/scratchpad.ts",
+        path: "{{stack:targetPath}}/scratchpad.ts",
         contents: template("./package-task-plan/scratchpad.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports",
         name: "./TaskPlan",
         value:
-          "{{#if module=package-library}}./dist/TaskPlan.js{{/if}}{{#if noModule=package-library}}./src/TaskPlan.ts{{/if}}",
+          "{{stack:#if module=package-library}}./dist/TaskPlan.js{{stack:/if}}{{stack:#if noModule=package-library}}./src/TaskPlan.ts{{stack:/if}}",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "scratch",
         value:
-          "{{#if runtime=bun}}bun scratchpad.ts{{/if}}{{#if runtime=node}}node scratchpad.ts{{/if}}{{#if runtime=deno}}deno run scratchpad.ts{{/if}}",
+          "{{stack:#if runtime=bun}}bun scratchpad.ts{{stack:/if}}{{stack:#if runtime=node}}node scratchpad.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run scratchpad.ts{{stack:/if}}",
       },
     ],
     nextSteps: [
-      "Task Planner: From `{{targetPath}}`, run `{{#if runtime=deno}}deno task{{/if}}{{#if runtime=bun}}{{packageManager}} run{{/if}}{{#if runtime=node}}{{packageManager}} run{{/if}} scratch` to see the task order.",
+      "Task Planner: From `{{stack:targetPath}}`, run `{{stack:#if runtime=deno}}deno task{{stack:/if}}{{stack:#if runtime=bun}}{{stack:packageManager}} run{{stack:/if}}{{stack:#if runtime=node}}{{stack:packageManager}} run{{stack:/if}} scratch` to see the task order.",
     ],
   },
 ]);

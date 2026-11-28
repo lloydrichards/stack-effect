@@ -51,12 +51,12 @@ const nixFlakeModule: ModuleInput = {
   contributions: [
     {
       _tag: "file",
-      path: "{{targetPath}}/flake.nix",
+      path: "{{stack:targetPath}}/flake.nix",
       contents: template("./workspace-devenv-nix-flake/flake.nix"),
     },
     {
       _tag: "file",
-      path: "{{targetPath}}/.envrc",
+      path: "{{stack:targetPath}}/.envrc",
       contents: template("./workspace-devenv-nix-flake/.envrc"),
     },
   ],
@@ -87,7 +87,7 @@ const devcontainerModule: ModuleInput = {
   contributions: [
     {
       _tag: "file",
-      path: "{{targetPath}}/.devcontainer/devcontainer.json",
+      path: "{{stack:targetPath}}/.devcontainer/devcontainer.json",
       contents: template(
         "./workspace-devenv-devcontainer/.devcontainer/devcontainer.json",
       ),
@@ -117,43 +117,43 @@ const huskyModule: ModuleInput = {
   contributions: [
     {
       _tag: "file",
-      path: "{{targetPath}}/.husky/pre-commit",
+      path: "{{stack:targetPath}}/.husky/pre-commit",
       contents: template("./workspace-devenv-husky/.husky/pre-commit"),
     },
     {
       _tag: "file",
-      path: "{{#if runtime=bun}}{{targetPath}}/.lintstagedrc.json{{/if}}{{#if runtime=node}}{{targetPath}}/.lintstagedrc.json{{/if}}",
+      path: "{{stack:#if runtime=bun}}{{stack:targetPath}}/.lintstagedrc.json{{stack:/if}}{{stack:#if runtime=node}}{{stack:targetPath}}/.lintstagedrc.json{{stack:/if}}",
       contents: template("./workspace-devenv-husky/.lintstagedrc.json"),
     },
     {
       _tag: "file",
-      path: "{{#if runtime=deno}}{{targetPath}}/.lintstagedrc.json{{/if}}",
+      path: "{{stack:#if runtime=deno}}{{stack:targetPath}}/.lintstagedrc.json{{stack:/if}}",
       contents: template("./workspace-devenv-husky/.lintstagedrc.deno.json"),
     },
     {
       _tag: "pkg-json-entry",
-      path: "{{targetPath}}/package.json",
+      path: "{{stack:targetPath}}/package.json",
       field: "devDependencies",
       name: "husky",
       value: "9.1.7",
     },
     {
       _tag: "pkg-json-entry",
-      path: "{{targetPath}}/package.json",
+      path: "{{stack:targetPath}}/package.json",
       field: "devDependencies",
       name: "lint-staged",
       value: "17.6.0",
     },
     {
       _tag: "pkg-json-entry",
-      path: "{{targetPath}}/package.json",
+      path: "{{stack:targetPath}}/package.json",
       field: "scripts",
       name: "postprepare",
       value: "husky",
     },
     {
       _tag: "pkg-json-entry",
-      path: "{{targetPath}}/package.json",
+      path: "{{stack:targetPath}}/package.json",
       field: "scripts",
       name: "lint-staged",
       value: "lint-staged",
@@ -163,7 +163,7 @@ const huskyModule: ModuleInput = {
     {
       label: "Install Git hooks",
       command:
-        "{{#if runtime=deno}}deno task postprepare{{/if}}{{#if runtime=bun}}bun run postprepare{{/if}}{{#if runtime=node}}{{packageManager}} run postprepare{{/if}}",
+        "{{stack:#if runtime=deno}}deno task postprepare{{stack:/if}}{{stack:#if runtime=bun}}bun run postprepare{{stack:/if}}{{stack:#if runtime=node}}{{stack:packageManager}} run postprepare{{stack:/if}}",
       phase: "post-finalize",
     },
   ],
@@ -190,21 +190,21 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "@effect/language-service",
         value: "^0.87.5",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "typescript",
         value: "6.0.3",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "prepare",
         value: "effect-language-service patch",
@@ -231,24 +231,25 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "@effect/tsgo",
         value: "0.68.1",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "typescript",
         value: "7.0.2",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "prepare",
-        value: "effect-tsgo patch{{#if effectOxlint}} --oxlint{{/if}}",
+        value:
+          "effect-tsgo patch{{stack:#if effectOxlint}} --oxlint{{stack:/if}}",
       },
     ],
     nextSteps: [
@@ -275,40 +276,40 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/turbo.json",
+        path: "{{stack:targetPath}}/turbo.json",
         contents: template("./workspace-monorepo-turbo/turbo.json"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "turbo",
         value: "^2.11.11",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "build",
         value: "turbo run build",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "dev",
         value: "turbo run dev",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "type-check",
         value: "turbo run type-check",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "clean",
         value:
@@ -343,17 +344,17 @@ export const initModules = defineModules(import.meta.url, [
       // manifests, so Nx can build the project graph without source analysis.
       {
         _tag: "file",
-        path: "{{targetPath}}/nx.json",
+        path: "{{stack:targetPath}}/nx.json",
         contents: template("./workspace-monorepo-nx/nx.json"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/scripts/hash-env.mjs",
+        path: "{{stack:targetPath}}/scripts/hash-env.mjs",
         contents: template("./workspace-monorepo-nx/scripts/hash-env.mjs"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "nx",
         // Nx 24.0.7 declares a peer range that excludes TypeScript 7.
@@ -361,28 +362,28 @@ export const initModules = defineModules(import.meta.url, [
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "build",
         value: "nx run-many -t build",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "dev",
         value: "nx run-many -t dev",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "type-check",
         value: "nx run-many -t type-check",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "clean",
         value:
@@ -411,40 +412,40 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/vite.config.ts",
+        path: "{{stack:targetPath}}/vite.config.ts",
         contents: template("./workspace-monorepo-vite-plus/vite.config.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "vite-plus",
         value: "1.6.0",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "build",
         value: "vp run -r build",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "dev",
         value: "vp run -r --parallel --no-cache dev",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "type-check",
         value: "vp run -r type-check",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "clean",
         value:
@@ -474,17 +475,17 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/biome.jsonc",
+        path: "{{stack:targetPath}}/biome.jsonc",
         contents: template("./workspace-quality-biome/biome.jsonc"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/.vscode/settings.json",
+        path: "{{stack:targetPath}}/.vscode/settings.json",
         contents: template("./workspace-quality-biome/.vscode/settings.json"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "@biomejs/biome",
         value: "2.6.7",
@@ -509,7 +510,7 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "lint",
         value: "biome lint",
@@ -535,14 +536,14 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "format",
         value: "biome check --write",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "format:check",
         value: "biome check",
@@ -573,36 +574,36 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/.oxfmtrc.jsonc",
+        path: "{{stack:targetPath}}/.oxfmtrc.jsonc",
         contents: template("./workspace-quality-oxfmt/_oxfmtrc.jsonc"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/.vscode/settings.json",
+        path: "{{stack:targetPath}}/.vscode/settings.json",
         contents: template("./workspace-quality-biome/.vscode/settings.json"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/.vscode/extensions.json",
+        path: "{{stack:targetPath}}/.vscode/extensions.json",
         contents: template("./workspace-quality-oxfmt/.vscode/extensions.json"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "oxfmt",
         value: "^0.78.0",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "format",
         value: "oxfmt",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "format:check",
         value: "oxfmt --check",
@@ -633,31 +634,31 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/dprint.json",
+        path: "{{stack:targetPath}}/dprint.json",
         contents: template("./workspace-quality-dprint/dprint.json"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/.vscode/settings.json",
+        path: "{{stack:targetPath}}/.vscode/settings.json",
         contents: template("./workspace-quality-biome/.vscode/settings.json"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "dprint",
         value: "^0.64.3",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "format",
         value: "dprint fmt",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "format:check",
         value: "dprint check",
@@ -684,38 +685,38 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{#if standaloneOxlint}}{{targetPath}}/.oxlintrc.json{{/if}}",
+        path: "{{stack:#if standaloneOxlint}}{{stack:targetPath}}/.oxlintrc.json{{stack:/if}}",
         contents: template("./workspace-quality-oxlint/_oxlintrc.json"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "oxlint",
         value: "1.93.0",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
-        name: "{{#if effectOxlint}}oxlint-tsgolint{{/if}}",
+        name: "{{stack:#if effectOxlint}}oxlint-tsgolint{{stack:/if}}",
         value: "7.0.2006",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "lint",
         value:
-          "{{#if monorepo=vite-plus}}vp lint{{/if}}{{#if standaloneOxlint}}oxlint{{/if}}",
+          "{{stack:#if monorepo=vite-plus}}vp lint{{stack:/if}}{{stack:#if standaloneOxlint}}oxlint{{stack:/if}}",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "lint:fix",
         value:
-          "{{#if monorepo=vite-plus}}vp lint --fix{{/if}}{{#if standaloneOxlint}}oxlint --fix{{/if}}",
+          "{{stack:#if monorepo=vite-plus}}vp lint --fix{{stack:/if}}{{stack:#if standaloneOxlint}}oxlint --fix{{stack:/if}}",
       },
     ],
   },
@@ -739,23 +740,23 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/vitest.config.ts",
+        path: "{{stack:targetPath}}/vitest.config.ts",
         contents: template("./workspace-test-vitest/vitest.config.ts"),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "vitest",
         value: "^5.1.0",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
-        name: "{{#if runtime=bun}}test{{/if}}{{#if runtime=node}}test{{/if}}",
+        name: "{{stack:#if runtime=bun}}test{{stack:/if}}{{stack:#if runtime=node}}test{{stack:/if}}",
         value:
-          "{{#if monorepo=turbo}}turbo run test{{/if}}{{#if monorepo=vite-plus}}vp run -r test{{/if}}{{#if monorepo=nx}}nx run-many -t test{{/if}}",
+          "{{stack:#if monorepo=turbo}}turbo run test{{stack:/if}}{{stack:#if monorepo=vite-plus}}vp run -r test{{stack:/if}}{{stack:#if monorepo=nx}}nx run-many -t test{{stack:/if}}",
       },
     ],
   },

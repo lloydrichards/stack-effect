@@ -2,6 +2,7 @@ import { compose } from "@repo/catalog/Catalog";
 import {
   hierarchicalNameCapabilities,
   templateCapabilities,
+  definitionTemplateStrings,
   V1_INTERPRETER_CAPABILITIES,
   validateCapabilities,
 } from "@repo/catalog/Protocol";
@@ -483,12 +484,18 @@ export const buildCatalog = Effect.fnUntraced(function* (
     origins: ReadonlyMap<string, string> | undefined,
     key: string,
   ) => origins === undefined || origins.get(key) === catalogId;
+  const usedTemplateCapabilities = new Set(
+    [...authored.targets, ...authored.modules]
+      .flatMap(definitionTemplateStrings)
+      .flatMap(templateCapabilities),
+  );
+  const usedTargetCapabilities = hierarchicalNameCapabilities(authored);
   const document: CatalogDocument = {
     formatVersion: 1,
     catalogId,
     requiredCapabilities: V1_INTERPRETER_CAPABILITIES.filter((capability) =>
       capability === "target:hierarchical-name"
-        ? hierarchicalNameCapabilities(authored).includes(capability)
+        ? usedTargetCapabilities.includes(capability)
         : [
               "condition:module",
               "condition:noModule",
@@ -499,9 +506,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
               "token:targetPathJson",
               "token:runCommand",
             ].includes(capability)
-          ? inlineStrings(authored)
-              .flatMap(templateCapabilities)
-              .includes(capability)
+          ? usedTemplateCapabilities.has(capability)
           : true,
     ),
     ...(official === undefined ? {} : { requires: ["official"] }),

@@ -1,4 +1,4 @@
-{{#if typescript=6}}{
+{{stack:#if typescript=6}}{
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "options": {
     "denyWarnings": true
@@ -13,7 +13,7 @@
     ],
     "unicorn/prefer-array-flat-map": "error"
   }
-}{{/if}}{{#if effectOxlint}}{
+}{{stack:/if}}{{stack:#if effectOxlint}}{
   "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
   "extends": [
     "./node_modules/@effect/tsgo/oxlint-presets/recommended.json",
@@ -47,4 +47,4 @@
       }
     }
   ]
-}{{/if}}
+}{{stack:/if}}

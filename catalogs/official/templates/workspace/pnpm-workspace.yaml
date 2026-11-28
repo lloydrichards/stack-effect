@@ -4,8 +4,8 @@ packages:
 
 allowBuilds:
   esbuild: true
-  msgpackr-extract: true{{#if monorepo=nx}}
-  nx: true{{/if}}
+  msgpackr-extract: true{{stack:#if monorepo=nx}}
+  nx: true{{stack:/if}}
 
 overrides:
   "@effect/platform-node-shared": "4.1.6"

@@ -9,11 +9,11 @@
     "parser": {
       "tailwindDirectives": true
     }
-  }{{#if format=biome}},
+  }{{stack:#if format=biome}},
   "formatter": {
     "enabled": true,
     "indentStyle": "space"
-  }{{/if}},
+  }{{stack:/if}},
   "linter": {
     "enabled": true,
     "rules": {
@@ -23,12 +23,12 @@
         "noUnknownAtRules": "off"
       }
     }
-  }{{#if format=biome}},
+  }{{stack:#if format=biome}},
   "javascript": {
     "formatter": {
       "quoteStyle": "double"
     }
-  }{{/if}},
+  }{{stack:/if}},
   "assist": {
     "enabled": true,
     "actions": {

@@ -1,7 +1,7 @@
 {
   "*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}": [
-    "{{packageManager}} run --if-present format --"{{#if lint=biome}},
-    "{{packageManager}} run lint --"{{/if}}{{#if lint=oxlint}},
-    "{{packageManager}} run lint:fix --"{{/if}}
+    "{{stack:packageManager}} run --if-present format --"{{stack:#if lint=biome}},
+    "{{stack:packageManager}} run lint --"{{stack:/if}}{{stack:#if lint=oxlint}},
+    "{{stack:packageManager}} run lint:fix --"{{stack:/if}}
   ]
 }

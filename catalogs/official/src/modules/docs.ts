@@ -20,33 +20,33 @@ export const docsModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/app/components/mermaid.tsx",
+        path: "{{stack:targetPath}}/app/components/mermaid.tsx",
         contents: template("./docs-mermaid/app/components/mermaid.tsx"),
         conflictOnModify: true,
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/app/content/diagrams.mdx",
+        path: "{{stack:targetPath}}/app/content/diagrams.mdx",
         contents: template("./docs-mermaid/app/content/diagrams.mdx"),
         conflictOnModify: true,
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "mermaid",
         value: "^12.3.0",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "mdx-mermaid",
         value: "^2.0.4",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/vite.config.ts",
+        path: "{{stack:targetPath}}/vite.config.ts",
         targetVariable: "docsMdx",
         functionName: "configureMdx",
         argument: "mdxMermaid",
@@ -57,7 +57,7 @@ export const docsModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/app/routes/docs.tsx",
+        path: "{{stack:targetPath}}/app/routes/docs.tsx",
         targetVariable: "components",
         functionName: "defineComponents",
         field: "mermaid",
@@ -69,7 +69,7 @@ export const docsModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/app/docs-pages.ts",
+        path: "{{stack:targetPath}}/app/docs-pages.ts",
         targetVariable: "docsPages",
         functionName: "defineDocsPages",
         field: "diagrams",
@@ -94,7 +94,7 @@ export const docsModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/app/content/reference/api.mdx",
+        path: "{{stack:targetPath}}/app/content/reference/api.mdx",
         contents: template(
           "./docs-api-reference/app/content/reference/api.mdx",
         ),
@@ -102,7 +102,7 @@ export const docsModules = defineModules(import.meta.url, [
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/app/components/api-exports.tsx",
+        path: "{{stack:targetPath}}/app/components/api-exports.tsx",
         contents: template(
           "./docs-api-reference/app/components/api-exports.tsx",
         ),
@@ -110,13 +110,13 @@ export const docsModules = defineModules(import.meta.url, [
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/app/lib/api-exports.json",
+        path: "{{stack:targetPath}}/app/lib/api-exports.json",
         contents: template("./docs-api-reference/app/lib/api-exports.json"),
         conflictOnModify: true,
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/scripts/generate-api-reference.ts",
+        path: "{{stack:targetPath}}/scripts/generate-api-reference.ts",
         contents: template(
           "./docs-api-reference/scripts/generate-api-reference.ts",
         ),
@@ -124,21 +124,21 @@ export const docsModules = defineModules(import.meta.url, [
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "ts-morph",
         value: "^28.0.0",
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "docs:api",
         value: "bun run scripts/generate-api-reference.ts",
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/app/docs-pages.ts",
+        path: "{{stack:targetPath}}/app/docs-pages.ts",
         targetVariable: "docsPages",
         functionName: "defineDocsPages",
         field: "apiReference",
@@ -163,19 +163,19 @@ export const docsModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/app/routes/product-home.tsx",
+        path: "{{stack:targetPath}}/app/routes/product-home.tsx",
         contents: template("./docs-header-pages/app/routes/product-home.tsx"),
         conflictOnModify: true,
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/app/routes/about.tsx",
+        path: "{{stack:targetPath}}/app/routes/about.tsx",
         contents: template("./docs-header-pages/app/routes/about.tsx"),
         conflictOnModify: true,
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/app/site-pages.ts",
+        path: "{{stack:targetPath}}/app/site-pages.ts",
         targetVariable: "sitePages",
         functionName: "defineSitePages",
         field: "home",
@@ -184,7 +184,7 @@ export const docsModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/app/site-pages.ts",
+        path: "{{stack:targetPath}}/app/site-pages.ts",
         targetVariable: "sitePages",
         functionName: "defineSitePages",
         field: "about",
@@ -209,13 +209,13 @@ export const docsModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/app/content/worker-demo.mdx",
+        path: "{{stack:targetPath}}/app/content/worker-demo.mdx",
         contents: template("./docs-worker-demo/app/content/worker-demo.mdx"),
         conflictOnModify: true,
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/app/components/import-validation-demo.tsx",
+        path: "{{stack:targetPath}}/app/components/import-validation-demo.tsx",
         contents: template(
           "./docs-worker-demo/app/components/import-validation-demo.tsx",
         ),
@@ -223,7 +223,7 @@ export const docsModules = defineModules(import.meta.url, [
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/app/lib/import-validation-worker.ts",
+        path: "{{stack:targetPath}}/app/lib/import-validation-worker.ts",
         contents: template(
           "./docs-worker-demo/app/lib/import-validation-worker.ts",
         ),
@@ -231,7 +231,7 @@ export const docsModules = defineModules(import.meta.url, [
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/app/workers/import-validation/domain.ts",
+        path: "{{stack:targetPath}}/app/workers/import-validation/domain.ts",
         contents: template(
           "./docs-worker-demo/app/workers/import-validation/domain.ts",
         ),
@@ -239,7 +239,7 @@ export const docsModules = defineModules(import.meta.url, [
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/app/workers/import-validation/import-validation.worker.ts",
+        path: "{{stack:targetPath}}/app/workers/import-validation/import-validation.worker.ts",
         contents: template(
           "./docs-worker-demo/app/workers/import-validation/import-validation.worker.ts",
         ),
@@ -247,28 +247,28 @@ export const docsModules = defineModules(import.meta.url, [
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "effect",
         value: EFFECT_VERSION,
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@effect/atom-react",
         value: EFFECT_VERSION,
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@effect/platform-browser",
         value: EFFECT_VERSION,
       },
       {
         _tag: "ts-object-field",
-        path: "{{targetPath}}/app/docs-pages.ts",
+        path: "{{stack:targetPath}}/app/docs-pages.ts",
         targetVariable: "docsPages",
         functionName: "defineDocsPages",
         field: "workerDemo",

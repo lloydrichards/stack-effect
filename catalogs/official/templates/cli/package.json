@@ -1,19 +1,19 @@
 {
-  "name": "{{packageName}}",
+  "name": "{{stack:packageName}}",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "bin": {
-    "{{packageName}}": "{{#if runtime=deno}}dist/{{packageName}}{{/if}}{{#if runtime=bun}}dist/index.js{{/if}}{{#if runtime=node}}dist/index.js{{/if}}"
+    "{{stack:packageName}}": "{{stack:#if runtime=deno}}dist/{{stack:packageName}}{{stack:/if}}{{stack:#if runtime=bun}}dist/index.js{{stack:/if}}{{stack:#if runtime=node}}dist/index.js{{stack:/if}}"
   },
   "scripts": {},
   "dependencies": {
-    "{{#if runtime=bun}}@effect/platform-bun{{/if}}{{#if runtime=node}}@effect/platform-node{{/if}}{{#if runtime=deno}}@effect/platform-deno{{/if}}": "4.1.6",
+    "{{stack:#if runtime=bun}}@effect/platform-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/platform-node{{stack:/if}}{{stack:#if runtime=deno}}@effect/platform-deno{{stack:/if}}": "4.1.6",
     "effect": "4.1.6"
   },
   "devDependencies": {
-    "@repo/config-typescript": "{{workspaceDependency}}",
-    {{#if runtime=bun}}"@types/bun": "^1.4.4",{{/if}}{{#if runtime=node}}"@types/node": "^24.0.0",{{/if}}
+    "@repo/config-typescript": "{{stack:workspaceDependency}}",
+    {{stack:#if runtime=bun}}"@types/bun": "^1.4.4",{{stack:/if}}{{stack:#if runtime=node}}"@types/node": "^24.0.0",{{stack:/if}}
     "vitest": "^5.1.0"
   }
 }

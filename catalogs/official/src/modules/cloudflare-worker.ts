@@ -24,7 +24,7 @@ export const cloudflareWorkerModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/Api.ts",
+        path: "{{stack:targetPath}}/src/Api.ts",
         contents: template("./src/Api.ts"),
       },
     ],

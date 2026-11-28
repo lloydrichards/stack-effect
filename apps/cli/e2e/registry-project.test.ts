@@ -118,7 +118,7 @@ describe("registry project", () => {
             if (created.exitCode !== 0)
               assert.match(
                 created.stdout + created.stderr,
-                /@stack-effect\/author@~0\.6\.0 failed to resolve/,
+                /@stack-effect\/author@~0\.7\.0 failed to resolve/,
               );
             yield* cli.expectFileExists(`${registry}/catalog/starter.ts`);
             yield* cli.expectFileContaining(
@@ -142,8 +142,8 @@ describe("registry project", () => {
 
               const manifest = yield* read(`${registry}/package.json`);
               const local = manifest
-                .replace('"~0.6.0"', `"file:${author}"`)
-                .replace('"~0.19.0"', `"file:${stackEffect}"`);
+                .replace('"~0.7.0"', `"file:${author}"`)
+                .replace('"~0.22.0"', `"file:${stackEffect}"`);
               assert.notInclude(local, '"~0.', "every pinned range replaced");
               yield* project.writeFile(
                 "apps/catalog-registry/package.json",
@@ -172,7 +172,7 @@ describe("registry project", () => {
               const greeting =
                 "apps/catalog-registry/templates/app-greeting/src/greeting.ts";
               const unformatted =
-                'export const greeting = "Hello from a Stack Effect catalog"\nconst  spacing = {a:1}\n';
+                'export const greeting = "Hello from a Stack Effect catalog"\nconst  spacing = {a:1}\n// ref: ${{ github.ref }}\n';
               yield* project.writeFile(greeting, unformatted);
               const first = yield* build;
               yield* project.expectCommandSucceeds("Format", "bun", "format");
@@ -195,8 +195,11 @@ describe("registry project", () => {
                 document.modules.map((module) => module.id),
                 ["app-greeting"],
               );
-              assert.include(first, `"path":"{{targetPath}}/src/greeting.ts"`);
-              assert.include(first, '\\"name\\": \\"{{packageName}}\\"');
+              assert.include(
+                first,
+                `"path":"{{stack:targetPath}}/src/greeting.ts"`,
+              );
+              assert.include(first, '\\"name\\": \\"{{stack:packageName}}\\"');
 
               const preview = yield* script(0, "preview", "app/:app-greeting");
               assert.include(preview.stdout, "apps/app-demo/src/greeting.ts");
@@ -205,6 +208,7 @@ describe("registry project", () => {
                 preview.stdout,
                 "Hello from a Stack Effect catalog",
               );
+              assert.include(preview.stdout, "${{ github.ref }}");
 
               // Editing a template changes the document and the preview.
               yield* project.writeFile(

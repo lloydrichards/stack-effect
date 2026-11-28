@@ -1,23 +1,23 @@
 {
-  "name": "{{packageName}}",
+  "name": "{{stack:packageName}}",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "build": "{{runtime}} scripts/build.ts",
-    "validate": "{{runtime}} scripts/validate.ts",
-    "preview": "{{runtime}} scripts/preview.ts",
+    "build": "{{stack:runtime}} scripts/build.ts",
+    "validate": "{{stack:runtime}} scripts/validate.ts",
+    "preview": "{{stack:runtime}} scripts/preview.ts",
     "type-check": "tsc --noEmit",
     "clean": "git clean -xdf .turbo dist node_modules tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "{{#if runtime=bun}}@effect/platform-bun{{/if}}{{#if runtime=node}}@effect/platform-node{{/if}}": "4.1.6",
-    "@stack-effect/author": "~0.6.0",
+    "{{stack:#if runtime=bun}}@effect/platform-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/platform-node{{stack:/if}}": "4.1.6",
+    "@stack-effect/author": "~0.7.0",
     "effect": "4.1.6"
   },
   "devDependencies": {
-    "@repo/config-typescript": "{{workspaceDependency}}",
-    {{#if runtime=bun}}"@types/bun": "^1.4.4",{{/if}}{{#if runtime=node}}"@types/node": "^24.0.0",{{/if}}
-    "stack-effect": "~0.19.0"
+    "@repo/config-typescript": "{{stack:workspaceDependency}}",
+    {{stack:#if runtime=bun}}"@types/bun": "^1.4.4",{{stack:/if}}{{stack:#if runtime=node}}"@types/node": "^24.0.0",{{stack:/if}}
+    "stack-effect": "~0.22.0"
   }
 }

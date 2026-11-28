@@ -1,4 +1,4 @@
-{{#if runtime=bun}}import { BunRuntime } from "@effect/platform-bun";{{/if}}{{#if runtime=node}}import { NodeRuntime } from "@effect/platform-node";{{/if}}{{#if runtime=deno}}import { DenoRuntime } from "@effect/platform-deno";{{/if}}
+{{stack:#if runtime=bun}}import { BunRuntime } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeRuntime } from "@effect/platform-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoRuntime } from "@effect/platform-deno";{{stack:/if}}
 import { Console, Effect } from "effect";
 import { checkDatabaseHealth } from "../src/HealthCheck";
 import { DatabaseLayer } from "../src/Migrations";
@@ -8,4 +8,4 @@ const main = Effect.gen(function* () {
   yield* Console.log(healthy ? "Database is healthy" : "Database is unhealthy");
 }).pipe(Effect.provide(DatabaseLayer));
 
-{{#if runtime=bun}}BunRuntime{{/if}}{{#if runtime=node}}NodeRuntime{{/if}}{{#if runtime=deno}}DenoRuntime{{/if}}.runMain(main);
+{{stack:#if runtime=bun}}BunRuntime{{stack:/if}}{{stack:#if runtime=node}}NodeRuntime{{stack:/if}}{{stack:#if runtime=deno}}DenoRuntime{{stack:/if}}.runMain(main);

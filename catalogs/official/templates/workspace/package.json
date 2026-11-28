@@ -1,17 +1,17 @@
 {
-  "name": "{{targetName}}",
+  "name": "{{stack:targetName}}",
   "private": true,
   "type": "module",
   "overrides": {
     "@effect/platform-node-shared": "4.1.6"
   },
-  {{#if runtime=bun}}"packageManager": "{{packageManagerSpec}}",{{/if}}{{#if runtime=node}}"packageManager": "{{packageManagerSpec}}",{{/if}}
+  {{stack:#if runtime=bun}}"packageManager": "{{stack:packageManagerSpec}}",{{stack:/if}}{{stack:#if runtime=node}}"packageManager": "{{stack:packageManagerSpec}}",{{stack:/if}}
   "scripts": {},
-  "devDependencies": { {{#if runtime=deno}}"@types/deno": "^2.7.0", "@types/node": "^26.6.6"{{/if}} },
-  {{#if runtime=bun}}"engines": {
+  "devDependencies": { {{stack:#if runtime=deno}}"@types/deno": "^2.7.0", "@types/node": "^26.6.6"{{stack:/if}} },
+  {{stack:#if runtime=bun}}"engines": {
     "node": ">=24"
-  },{{/if}}{{#if runtime=node}}"engines": {
+  },{{stack:/if}}{{stack:#if runtime=node}}"engines": {
     "node": ">=24"
-  },{{/if}}
+  },{{stack:/if}}
   "workspaces": []
 }

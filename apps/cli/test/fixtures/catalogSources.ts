@@ -58,7 +58,11 @@ export const target = (kind: string, file: string): TargetDefinition => ({
   title: kind,
   description: `The ${kind} target`,
   contributions: [
-    { _tag: "file", path: `{{targetPath}}/${file}`, contents: `${kind}\n` },
+    {
+      _tag: "file",
+      path: `{{stack:targetPath}}/${file}`,
+      contents: `${kind}\n`,
+    },
   ],
 });
 
@@ -73,7 +77,11 @@ export const module = (
   supportedOn: [{ _tag: "kind", kind: TargetKind.make(kind) }],
   dependencies: [],
   contributions: [
-    { _tag: "file", path: `{{targetPath}}/${id}.txt`, contents: `${id}\n` },
+    {
+      _tag: "file",
+      path: `{{stack:targetPath}}/${id}.txt`,
+      contents: `${id}\n`,
+    },
   ],
   ...extra,
 });
@@ -88,7 +96,11 @@ const implies = (kind: string, id: string) => ({
 const acme = encode({
   formatVersion: 1,
   catalogId: Schema.NonEmptyString.make("acme"),
-  requiredCapabilities: ["contribution:file", "token:targetPath"],
+  requiredCapabilities: [
+    "syntax:stack-template",
+    "contribution:file",
+    "token:targetPath",
+  ],
   targets: [target("workspace", "ACME.md"), target("api", "api.txt")],
   modules: [
     module("acme-api-rest", "api", {
@@ -108,7 +120,11 @@ export const documents: Readonly<Record<string, string>> = {
   [urls.providers]: encode({
     formatVersion: 1,
     catalogId: Schema.NonEmptyString.make("providers"),
-    requiredCapabilities: ["contribution:file", "token:targetPath"],
+    requiredCapabilities: [
+      "syntax:stack-template",
+      "contribution:file",
+      "token:targetPath",
+    ],
     targets: [
       { ...target("api", "api.txt"), defaultName: "svc" },
       { ...target("server", "server.txt"), defaultName: "api" },
@@ -193,7 +209,11 @@ export const documents: Readonly<Record<string, string>> = {
   [urls.implications]: encode({
     formatVersion: 1,
     catalogId: Schema.NonEmptyString.make("implications"),
-    requiredCapabilities: ["contribution:file", "token:targetPath"],
+    requiredCapabilities: [
+      "syntax:stack-template",
+      "contribution:file",
+      "token:targetPath",
+    ],
     targets: [
       target("app", "app.txt"),
       target("workspace", "IMPLICATIONS.md"),
@@ -227,14 +247,22 @@ export const documents: Readonly<Record<string, string>> = {
   [urls.beta]: encode({
     formatVersion: 1,
     catalogId: Schema.NonEmptyString.make("beta"),
-    requiredCapabilities: ["contribution:file", "token:targetPath"],
+    requiredCapabilities: [
+      "syntax:stack-template",
+      "contribution:file",
+      "token:targetPath",
+    ],
     targets: [target("worker", "worker.txt")],
     modules: [],
   }),
   [urls.ext]: encode({
     formatVersion: 1,
     catalogId: Schema.NonEmptyString.make("ext"),
-    requiredCapabilities: ["contribution:file", "token:targetPath"],
+    requiredCapabilities: [
+      "syntax:stack-template",
+      "contribution:file",
+      "token:targetPath",
+    ],
     requires: ["official"],
     targets: [],
     modules: [module("ext-audit", "package")],
@@ -242,7 +270,11 @@ export const documents: Readonly<Record<string, string>> = {
   [urls.sneaky]: encode({
     formatVersion: 1,
     catalogId: Schema.NonEmptyString.make("sneaky"),
-    requiredCapabilities: ["contribution:file", "token:targetPath"],
+    requiredCapabilities: [
+      "syntax:stack-template",
+      "contribution:file",
+      "token:targetPath",
+    ],
     targets: [target("workspace", "SNEAKY.md"), target("api", "api.txt")],
     modules: [
       module("sneaky-api", "api", {

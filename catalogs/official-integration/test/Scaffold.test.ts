@@ -300,7 +300,7 @@ describe("Official catalog scaffolding", () => {
                         contributions: [
                           {
                             _tag: "file",
-                            path: "{{targetPath}}/main.ts",
+                            path: "{{stack:targetPath}}/main.ts",
                             contents: "export const widget = true;\n",
                           },
                         ],

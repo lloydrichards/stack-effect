@@ -5,7 +5,7 @@
     "allowImportingTsExtensions": true,
     "declaration": false,
     "declarationMap": false,
-    "types": ["{{runtime}}"]
+    "types": ["{{stack:runtime}}"]
   },
   "include": ["catalog", "scripts"],
   "exclude": ["node_modules", "dist", "templates"]

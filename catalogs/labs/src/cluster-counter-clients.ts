@@ -19,24 +19,24 @@ const dependencies = [
 const browserContributions = [
   {
     _tag: "pkg-json-entry",
-    path: "{{targetPath}}/package.json",
+    path: "{{stack:targetPath}}/package.json",
     field: "dependencies",
     name: "@repo/domain",
-    value: "{{workspaceDependency}}",
+    value: "{{stack:workspaceDependency}}",
   },
   {
     _tag: "file",
-    path: "{{targetPath}}/src/lib/counter-client.ts",
+    path: "{{stack:targetPath}}/src/lib/counter-client.ts",
     contents: template("./cluster-counter-client/src/lib/counter-client.ts"),
   },
   {
     _tag: "file",
-    path: "{{targetPath}}/src/lib/counter-history.ts",
+    path: "{{stack:targetPath}}/src/lib/counter-history.ts",
     contents: template("./cluster-counter-client/src/lib/counter-history.ts"),
   },
 ] as const;
 
-const foldkitMain = "{{targetPath}}/src/main.ts";
+const foldkitMain = "{{stack:targetPath}}/src/main.ts";
 const foldkitImport = {
   moduleSpecifier: "./features/counter",
   namespaceImport: "Counter",
@@ -54,14 +54,14 @@ export const counterClients = defineModules(import.meta.url, [
       ...browserContributions,
       {
         _tag: "file",
-        path: "{{targetPath}}/src/components/counter-form.tsx",
+        path: "{{stack:targetPath}}/src/components/counter-form.tsx",
         contents: template(
           "./client-react-cluster-counter/src/components/counter-form.tsx",
         ),
       },
       {
         _tag: "jsx-slot",
-        path: "{{targetPath}}/src/app.tsx",
+        path: "{{stack:targetPath}}/src/app.tsx",
         slotId: "components",
         content: "<CounterForm />",
         import: {
@@ -83,7 +83,7 @@ export const counterClients = defineModules(import.meta.url, [
       ...browserContributions,
       {
         _tag: "file",
-        path: "{{targetPath}}/src/features/counter.ts",
+        path: "{{stack:targetPath}}/src/features/counter.ts",
         contents: template(
           "./client-foldkit-cluster-counter/src/features/counter.ts",
         ),

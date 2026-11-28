@@ -1,30 +1,30 @@
 {
-  "name": "{{projectName}}",
+  "name": "{{stack:projectName}}",
   "image": "mcr.microsoft.com/devcontainers/typescript-node",
 
   "features": {
-    {{#if runtime=bun}}"ghcr.io/shyim/devcontainers-features/bun:0": {}{{/if}}{{#if runtime=deno}}"ghcr.io/devcontainers-community/features/deno": {"version": "2.9.4"}{{/if}}
+    {{stack:#if runtime=bun}}"ghcr.io/shyim/devcontainers-features/bun:0": {}{{stack:/if}}{{stack:#if runtime=deno}}"ghcr.io/devcontainers-community/features/deno": {"version": "2.9.4"}{{stack:/if}}
   },
 
-  "postCreateCommand": "{{packageManager}} install",
+  "postCreateCommand": "{{stack:packageManager}} install",
 
   "customizations": {
     "vscode": {
       "settings": {
-        "editor.formatOnSave": true{{#if format=biome}},
-        "editor.defaultFormatter": "biomejs.biome"{{/if}}{{#if format=dprint}},
-        "editor.defaultFormatter": "dprint.dprint"{{/if}}{{#if format=oxfmt}},
-        "editor.defaultFormatter": "oxc.oxc-vscode"{{/if}}
+        "editor.formatOnSave": true{{stack:#if format=biome}},
+        "editor.defaultFormatter": "biomejs.biome"{{stack:/if}}{{stack:#if format=dprint}},
+        "editor.defaultFormatter": "dprint.dprint"{{stack:/if}}{{stack:#if format=oxfmt}},
+        "editor.defaultFormatter": "oxc.oxc-vscode"{{stack:/if}}
       },
       "extensions": [
-        {{#if lint=biome}}"biomejs.biome",
-        {{/if}}{{#if format=biome}}"biomejs.biome",
-        {{/if}}{{#if lint=oxlint}}"oxlint.oxlint-vscode",
-        {{/if}}{{#if format=dprint}}"dprint.dprint",
-        {{/if}}{{#if format=oxfmt}}"oxc.oxc-vscode",
-        {{/if}}{{#if runtime=bun}}"oven.bun-vscode",
-        {{/if}}{{#if runtime=deno}}"denoland.vscode-deno",
-        {{/if}}"effectful-tech.effect-vscode",
+        {{stack:#if lint=biome}}"biomejs.biome",
+        {{stack:/if}}{{stack:#if format=biome}}"biomejs.biome",
+        {{stack:/if}}{{stack:#if lint=oxlint}}"oxlint.oxlint-vscode",
+        {{stack:/if}}{{stack:#if format=dprint}}"dprint.dprint",
+        {{stack:/if}}{{stack:#if format=oxfmt}}"oxc.oxc-vscode",
+        {{stack:/if}}{{stack:#if runtime=bun}}"oven.bun-vscode",
+        {{stack:/if}}{{stack:#if runtime=deno}}"denoland.vscode-deno",
+        {{stack:/if}}"effectful-tech.effect-vscode",
         "YoavBls.pretty-ts-errors"
       ]
     }

@@ -1,1 +1,1 @@
-Unknown {{acmeToken}} token
+Unknown {{stack:acmeToken}} token

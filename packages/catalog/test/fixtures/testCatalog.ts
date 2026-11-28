@@ -24,7 +24,7 @@ export const testCatalog = {
         {
           _tag: "file",
           path: "package.json",
-          contents: '{ "name": "{{projectName}}" }\n',
+          contents: '{ "name": "{{stack:projectName}}" }\n',
         },
       ],
     },
@@ -35,8 +35,8 @@ export const testCatalog = {
       contributions: [
         {
           _tag: "file",
-          path: "{{targetPath}}/package.json",
-          contents: '{ "name": "{{packageName}}" }\n',
+          path: "{{stack:targetPath}}/package.json",
+          contents: '{ "name": "{{stack:packageName}}" }\n',
         },
       ],
     },
@@ -71,7 +71,7 @@ export const testCatalog = {
       contributions: [
         {
           _tag: "file",
-          path: "{{targetPath}}/src/Api.ts",
+          path: "{{stack:targetPath}}/src/Api.ts",
           contents: "export {};\n",
         },
       ],
@@ -92,7 +92,8 @@ export const testCatalog = {
         {
           _tag: "file",
           path: "docs/api.md",
-          contents: "# {{projectName}}{{#if runtime=bun}} on Bun{{/if}}\n",
+          contents:
+            "# {{stack:projectName}}{{stack:#if runtime=bun}} on Bun{{stack:/if}}\n",
         },
       ],
     },

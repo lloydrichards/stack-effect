@@ -31,7 +31,7 @@ Start with the [catalog authoring workflow](catalog-authoring.md "validates gene
   contributions: [
     {
       _tag: "file",
-      path: "{{targetPath}}/src/index.ts",
+      path: "{{stack:targetPath}}/src/index.ts",
       contents: template("./worker/src/index.ts"),
     },
   ],

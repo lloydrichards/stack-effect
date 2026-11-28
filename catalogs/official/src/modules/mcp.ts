@@ -46,14 +46,14 @@ export const mcpModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/ai",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "McpCapabilities",
         functionName: "Layer.mergeAll",
         argument:
@@ -81,14 +81,14 @@ export const mcpModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/ai",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "McpCapabilities",
         functionName: "Layer.mergeAll",
         argument:
@@ -132,19 +132,19 @@ export const mcpModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/prompts/HelloPrompt.ts",
+        path: "{{stack:targetPath}}/src/prompts/HelloPrompt.ts",
         contents: template("./mcp-prompt-hello/src/prompts/HelloPrompt.ts"),
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "McpCapabilities",
         functionName: "Layer.mergeAll",
         argument: "HelloPrompt",
@@ -182,21 +182,21 @@ export const mcpModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/prompts/BriefingPrompt.ts",
+        path: "{{stack:targetPath}}/src/prompts/BriefingPrompt.ts",
         contents: template(
           "./mcp-prompt-briefing/src/prompts/BriefingPrompt.ts",
         ),
       },
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "McpCapabilities",
         functionName: "Layer.mergeAll",
         argument: "BriefingPrompt",
@@ -232,14 +232,14 @@ export const mcpModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{targetPath}}/src/resources/PrimerResource.ts",
+        path: "{{stack:targetPath}}/src/resources/PrimerResource.ts",
         contents: template(
           "./mcp-resource-primer/src/resources/PrimerResource.ts",
         ),
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "McpCapabilities",
         functionName: "Layer.mergeAll",
         argument: "PrimerResource",
@@ -273,14 +273,14 @@ export const mcpModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "effect",
         value: EFFECT_VERSION,
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/skills/WorkshopChecklistSkill.ts",
+        path: "{{stack:targetPath}}/src/skills/WorkshopChecklistSkill.ts",
         contents: template(
           "./mcp-skill-workshop-checklist/src/skills/WorkshopChecklistSkill.ts",
         ),
@@ -288,7 +288,7 @@ export const mcpModules = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "McpCapabilities",
         functionName: "Layer.mergeAll",
         argument: "WorkshopChecklistSkill",

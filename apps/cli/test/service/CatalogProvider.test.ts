@@ -17,7 +17,7 @@ import {
 const document = Schema.encodeSync(Schema.fromJsonString(CatalogDocument))({
   formatVersion: 1,
   catalogId: Schema.NonEmptyString.make("fixture"),
-  requiredCapabilities: [],
+  requiredCapabilities: ["syntax:stack-template"],
   targets: [],
   modules: [],
 });
@@ -63,7 +63,7 @@ it.effect(
             target.kind === "client-react"
               ? target.contributions.map((contribution) =>
                   contribution._tag === "file" &&
-                  contribution.path === "{{targetPath}}/src/main.tsx"
+                  contribution.path === "{{stack:targetPath}}/src/main.tsx"
                     ? {
                         ...contribution,
                         contents: `${contribution.contents}\n// Registry revision marker.\n`,

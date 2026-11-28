@@ -1,6 +1,6 @@
-{{#if runtime=bun}}import { BunHttpServer, BunRuntime } from "@effect/platform-bun";{{/if}}{{#if runtime=deno}}import { DenoHttpServer, DenoRuntime } from "@effect/platform-deno";{{/if}}{{#if runtime=node}}import { NodeHttpServer, NodeRuntime } from "@effect/platform-node";
+{{stack:#if runtime=bun}}import { BunHttpServer, BunRuntime } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoHttpServer, DenoRuntime } from "@effect/platform-deno";{{stack:/if}}{{stack:#if runtime=node}}import { NodeHttpServer, NodeRuntime } from "@effect/platform-node";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layerConfig requires the Node server factory.
-import { createServer } from "node:http";{{/if}}
+import { createServer } from "node:http";{{stack:/if}}
 import { Api } from "@repo/domain/Api";
 import { Effect, Layer } from "effect";
 import { ServerConfig } from "./ServerConfig";
@@ -18,7 +18,7 @@ const RouterDependencies = Layer.mergeAll(Layer.empty);
 const AllRouters = Layer.mergeAll(ApiRouter);
 
 // NOTE: Modules append additional server layers through Layer.mergeAll.
-const ServerLayers = Layer.mergeAll({{#if runtime=bun}}BunHttpServer.layerConfig(ServerConfig){{/if}}{{#if runtime=node}}NodeHttpServer.layerConfig(createServer, ServerConfig){{/if}}{{#if runtime=deno}}DenoHttpServer.layerConfig(ServerConfig){{/if}});
+const ServerLayers = Layer.mergeAll({{stack:#if runtime=bun}}BunHttpServer.layerConfig(ServerConfig){{stack:/if}}{{stack:#if runtime=node}}NodeHttpServer.layerConfig(createServer, ServerConfig){{stack:/if}}{{stack:#if runtime=deno}}DenoHttpServer.layerConfig(ServerConfig){{stack:/if}});
 
 const main = Effect.gen(function* () {
   const config = yield* ServerConfig;
@@ -46,4 +46,4 @@ const main = Effect.gen(function* () {
   );
 }).pipe(Layer.unwrap, Layer.launch);
 
-{{#if runtime=bun}}BunRuntime{{/if}}{{#if runtime=node}}NodeRuntime{{/if}}{{#if runtime=deno}}DenoRuntime{{/if}}.runMain(main);
+{{stack:#if runtime=bun}}BunRuntime{{stack:/if}}{{stack:#if runtime=node}}NodeRuntime{{stack:/if}}{{stack:#if runtime=deno}}DenoRuntime{{stack:/if}}.runMain(main);

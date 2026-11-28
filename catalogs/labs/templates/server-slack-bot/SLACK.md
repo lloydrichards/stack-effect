@@ -14,7 +14,7 @@ The Slack integration turns a bot mention into a threaded reply. Change the repl
    set -a
    . ./.env
    set +a
-   {{runCommand}} dev
+   {{stack:runCommand}} dev
    ```
 
 5. In **Event Subscriptions**, verify the request URL and confirm that the app subscribes to the bot event `app_mention`. Invite the bot to a channel and send `@Stack Effect Chat Bot ping`. The bot replies `pong` in the thread.

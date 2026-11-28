@@ -6,7 +6,7 @@ import type {
 } from "@stack-effect/author/Define";
 
 /** The ID diagnostics name this catalog by. */
-export const catalogId = "{{projectName}}";
+export const catalogId = "{{stack:projectName}}";
 
 /** Every definition source and template file must live inside this directory. */
 export const root = new URL("../", import.meta.url);

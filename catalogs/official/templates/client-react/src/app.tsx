@@ -6,7 +6,7 @@ const App = () => {
       <ThemeToggle />
 
       <div className="text-center">
-        <h1 className="font-black text-5xl">{{targetName}}</h1>
+        <h1 className="font-black text-5xl">{{stack:targetName}}</h1>
         <p className="text-muted-foreground">A typesafe fullstack monorepo</p>
       </div>
 

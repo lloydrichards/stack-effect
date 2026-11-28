@@ -22,31 +22,31 @@ export const receiptWorkflow = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: "@repo/domain",
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/Receipt.ts",
+        path: "{{stack:targetPath}}/src/Receipt.ts",
         contents: template("./package-receipt-workflow/src/Receipt.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/ReceiptRuntime.ts",
+        path: "{{stack:targetPath}}/src/ReceiptRuntime.ts",
         contents: template("./package-receipt-workflow/src/ReceiptRuntime.ts"),
       },
       ...["Receipt", "ReceiptRuntime"].map((file) => ({
         _tag: "pkg-json-entry" as const,
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "exports" as const,
         name: `./${file}`,
-        value: `{{#if noModule=package-library}}./src/${file}.ts{{/if}}{{#if module=package-library}}./dist/${file}.js{{/if}}`,
+        value: `{{stack:#if noModule=package-library}}./src/${file}.ts{{stack:/if}}{{stack:#if module=package-library}}./dist/${file}.js{{stack:/if}}`,
       })),
     ],
     nextSteps: [
-      "{{#if module=package-library}}Run `{{runCommand}} build` in `{{targetPath}}` before running the receipt CLI.{{/if}}",
+      "{{stack:#if module=package-library}}Run `{{stack:runCommand}} build` in `{{stack:targetPath}}` before running the receipt CLI.{{stack:/if}}",
     ],
   },
   {
@@ -70,39 +70,39 @@ export const receiptWorkflow = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "pkg-json-entry",
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "scripts",
-        name: "{{#if runtime=deno}}workflow:run{{/if}}",
+        name: "{{stack:#if runtime=deno}}workflow:run{{stack:/if}}",
         value:
           "deno run --allow-env --allow-net --allow-read --allow-write --allow-ffi src/index.ts",
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/WORKFLOW.md",
+        path: "{{stack:targetPath}}/WORKFLOW.md",
         contents: template("./cli-workflow-receipt/WORKFLOW.md"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/commands/workflow.ts",
+        path: "{{stack:targetPath}}/src/commands/workflow.ts",
         contents: template("./cli-workflow-receipt/src/commands/workflow.ts"),
       },
       {
         _tag: "file",
-        path: "{{targetPath}}/src/workflows/ReceiptRuntime.ts",
+        path: "{{stack:targetPath}}/src/workflows/ReceiptRuntime.ts",
         contents: template(
           "./cli-workflow-receipt/src/workflows/ReceiptRuntime.ts",
         ),
       },
       ...["@repo/db", "@repo/domain", "@repo/workflow"].map((name) => ({
         _tag: "pkg-json-entry" as const,
-        path: "{{targetPath}}/package.json",
+        path: "{{stack:targetPath}}/package.json",
         field: "dependencies" as const,
         name,
-        value: "{{workspaceDependency}}",
+        value: "{{stack:workspaceDependency}}",
       })),
       {
         _tag: "ts-call-arg",
-        path: "{{targetPath}}/src/index.ts",
+        path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllCommands",
         functionName: "Command.withSubcommands",
         argument: "workflow",
@@ -113,7 +113,7 @@ export const receiptWorkflow = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "See `{{targetPath}}/WORKFLOW.md` to run the in-memory workflow and resume it through SQLite.",
+      "See `{{stack:targetPath}}/WORKFLOW.md` to run the in-memory workflow and resume it through SQLite.",
     ],
   },
 ]);

@@ -154,7 +154,7 @@ export const make = Effect.gen(function* () {
       FinalizeScript.make({
         label: script.label,
         command: context.resolve(script.command, quotePathArgument),
-        workdir: context.resolve(script.workdir ?? "{{targetPath}}"),
+        workdir: context.resolve(script.workdir ?? "{{stack:targetPath}}"),
         phase: script.phase,
         origin: `target: ${node.identity.kind}`,
         ...source,
@@ -182,7 +182,7 @@ export const make = Effect.gen(function* () {
       FinalizeScript.make({
         label: script.label,
         command: context.resolve(script.command, quotePathArgument),
-        workdir: context.resolve(script.workdir ?? "{{targetPath}}"),
+        workdir: context.resolve(script.workdir ?? "{{stack:targetPath}}"),
         phase: script.phase,
         origin: `module: ${moduleNode.moduleId}`,
         ...source,

@@ -3,7 +3,7 @@
 Selecting GraphQL Client also adds GraphQL Query Server to the API target. Start the generated server from this directory.
 
 ```bash
-{{runCommand}} dev
+{{stack:runCommand}} dev
 ```
 
 ```bash

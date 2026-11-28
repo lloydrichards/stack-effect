@@ -1,14 +1,14 @@
-{{#if runtime=node}}/// <reference types="node" />
-{{/if}}{{#if runtime=deno}}import "./DenoSqliteCompat";{{/if}}{{#if runtime=bun}}import { BunFileSystem, BunPath } from "@effect/platform-bun";
-import { SqliteClient } from "@effect/sql-sqlite-bun";{{/if}}{{#if runtime=node}}import { NodeFileSystem, NodePath } from "@effect/platform-node";
-import { SqliteClient } from "@effect/sql-sqlite-node";{{/if}}{{#if runtime=deno}}import { DenoFileSystem, DenoPath } from "@effect/platform-deno";
-import { SqliteClient } from "@effect/sql-sqlite-node";{{/if}}
+{{stack:#if runtime=node}}/// <reference types="node" />
+{{stack:/if}}{{stack:#if runtime=deno}}import "./DenoSqliteCompat";{{stack:/if}}{{stack:#if runtime=bun}}import { BunFileSystem, BunPath } from "@effect/platform-bun";
+import { SqliteClient } from "@effect/sql-sqlite-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeFileSystem, NodePath } from "@effect/platform-node";
+import { SqliteClient } from "@effect/sql-sqlite-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoFileSystem, DenoPath } from "@effect/platform-deno";
+import { SqliteClient } from "@effect/sql-sqlite-node";{{stack:/if}}
 import { Effect, FileSystem, Layer, Path, String } from "effect";
 import { makeDatabaseConfig } from "./RuntimePaths";
 
 export const DatabaseConfig = makeDatabaseConfig(
   new URL(import.meta.url),
-  Layer.mergeAll({{#if runtime=bun}}BunFileSystem.layer, BunPath.layer{{/if}}{{#if runtime=node}}NodeFileSystem.layer, NodePath.layer{{/if}}{{#if runtime=deno}}DenoFileSystem.layer, DenoPath.layer{{/if}}),
+  Layer.mergeAll({{stack:#if runtime=bun}}BunFileSystem.layer, BunPath.layer{{stack:/if}}{{stack:#if runtime=node}}NodeFileSystem.layer, NodePath.layer{{stack:/if}}{{stack:#if runtime=deno}}DenoFileSystem.layer, DenoPath.layer{{stack:/if}}),
 );
 
 const ensureDatabaseDirectory = (filename: string) =>
@@ -33,4 +33,4 @@ export const SqliteLayer = Layer.unwrap(
       transformResultNames: String.snakeToCamel,
     });
   }),
-).pipe(Layer.provide({{#if runtime=bun}}[BunFileSystem.layer, BunPath.layer]{{/if}}{{#if runtime=node}}[NodeFileSystem.layer, NodePath.layer]{{/if}}{{#if runtime=deno}}[DenoFileSystem.layer, DenoPath.layer]{{/if}}));
+).pipe(Layer.provide({{stack:#if runtime=bun}}[BunFileSystem.layer, BunPath.layer]{{stack:/if}}{{stack:#if runtime=node}}[NodeFileSystem.layer, NodePath.layer]{{stack:/if}}{{stack:#if runtime=deno}}[DenoFileSystem.layer, DenoPath.layer]{{stack:/if}}));
