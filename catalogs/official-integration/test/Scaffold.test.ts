@@ -801,15 +801,10 @@ describe("Official catalog scaffolding", () => {
               target(
                 "cloudflare-worker",
                 "services/backend",
-                "alchemy-worker-deployment",
-                "cloudflare-worker-http",
+                "cafe-app-binding",
               ),
-              target("cloudflare-worker", "other"),
-              target(
-                "client-foldkit",
-                "site",
-                "alchemy-client-foldkit-website",
-              ),
+              target("cloudflare-worker", "other", "alchemy-worker-deployment"),
+              target("client-foldkit", "site", "cafe-app-binding"),
             ],
           },
         });

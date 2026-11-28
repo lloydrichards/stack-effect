@@ -413,14 +413,14 @@ export const bindModuleDependencyTarget = <
 /** Module ID of the CAFE workspace preset. */
 export const CAFE_PRESET_MODULE = "workspace-alchemy-cafe";
 
-/** The module that identifies an explicit CAFE app binding. */
-export const cafeDeploymentModule = (kind: string): string | undefined => {
-  if (kind === "cloudflare-worker") return "alchemy-worker-deployment";
-  if (kind === "client-foldkit") return "alchemy-client-foldkit-website";
-  return undefined;
-};
+/** Internal catalog module that marks an explicitly bound CAFE app. */
+export const CAFE_APP_BINDING_MODULE = "cafe-app-binding";
 
-/** Binds a CAFE dependency to a uniquely selected app carrying its deployment module. */
+/** App kinds wired by the CAFE preset. */
+export const isCafeAppKind = (kind: string): boolean =>
+  kind === "cloudflare-worker" || kind === "client-foldkit";
+
+/** Binds a CAFE dependency only to a target explicitly marked for that role. */
 export const bindCafeTarget = (
   moduleId: ModuleId,
   reference: TargetIdentity,
@@ -429,12 +429,12 @@ export const bindCafeTarget = (
     readonly modules: ReadonlyArray<string>;
   }>,
 ): TargetIdentity => {
-  if (moduleId !== CAFE_PRESET_MODULE) return reference;
-  const deployment = cafeDeploymentModule(reference.kind);
-  if (deployment === undefined) return reference;
+  if (moduleId !== CAFE_PRESET_MODULE || !isCafeAppKind(reference.kind))
+    return reference;
   const candidates = selected.filter(
     ({ identity, modules }) =>
-      identity.kind === reference.kind && modules.includes(deployment),
+      identity.kind === reference.kind &&
+      modules.includes(CAFE_APP_BINDING_MODULE),
   );
   return candidates.length === 1
     ? (candidates[0]?.identity ?? reference)

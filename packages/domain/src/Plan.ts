@@ -1,7 +1,7 @@
 import { Order, Schema } from "effect";
 import {
   CAFE_PRESET_MODULE,
-  cafeDeploymentModule,
+  isCafeAppKind,
   Contribution,
   duplicates,
   ModuleId,
@@ -449,7 +449,7 @@ const parseDirective = (directive: string): TemplatePart | undefined => {
   if (
     dependency?.[1] === CAFE_PRESET_MODULE &&
     dependency[2] &&
-    cafeDeploymentModule(dependency[2])
+    isCafeAppKind(dependency[2])
   )
     return {
       kind: "dependency-package",

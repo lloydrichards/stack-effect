@@ -42,7 +42,7 @@ Catalog entity that describes attachable capability, compatibility, dependencies
 
 Invariants:
 
-- CAFE uses the declared Worker and Foldkit identities unless a unique explicit target of that kind selects its Alchemy deployment module. Other presets keep their declared dependency identities.
+- CAFE uses the declared Worker and Foldkit identities unless a unique explicit target of that kind selects the internal `cafe-app-binding` module. Other presets keep their declared dependency identities.
 - Workspace file contents and manifest entry names can resolve CAFE package names with `{{stack:dependencyPackage=workspace-alchemy-cafe/<target-kind>}}`. Plan resolves the package through Blueprint’s required-target edge.
 - Identity is `id: ModuleId`.
 - Compatibility is declared via `SupportedOn` rules.
