@@ -48,6 +48,11 @@ class DependencyConflict extends Schema.TaggedError<DependencyConflict>()(
   { message: Schema.String },
 ) {}
 
+class ApplyWriteError extends Schema.TaggedError<ApplyWriteError>()(
+  "ApplyWriteError",
+  { message: Schema.String },
+) {}
+
 class FinalizeScriptError extends Schema.TaggedError<FinalizeScriptError>()(
   "FinalizeScriptError",
   { message: Schema.String, failed: Schema.Number },
@@ -325,18 +330,16 @@ const finalizeScaffold = Effect.fnUntraced(function* (
     baseline: request.baseline,
   };
   const scripts = yield* finalizer.scripts(request.blueprint, repository);
-  if (scripts.length === 0) return;
-
-  const selectedKeys = new Set(
-    (yield* selectScripts(scripts, policy)).map(scriptKey),
-  );
+  const selected =
+    scripts.length === 0 ? [] : yield* selectScripts(scripts, policy);
+  const selectedKeys = new Set(selected.map(scriptKey));
   const isSelected = (script: FinalizeScript) =>
     selectedKeys.has(scriptKey(script));
 
-  if (selectedKeys.size === 0) {
-    yield* Console.log("\nNo finalize scripts selected. Skipping.");
-  } else {
+  if (selected.length > 0) {
     yield* runScripts(scripts.filter(isSelected), repository.repositoryRoot);
+  } else if (scripts.length > 0) {
+    yield* Console.log("\nNo finalize scripts selected. Skipping.");
   }
 
   const catalogSteps = yield* finalizer.collectNextSteps(
@@ -389,7 +392,17 @@ const writeScaffold = Effect.fnUntraced(function* (
   yield* Console.log(`Modified: ${result.modified.length} files`);
   yield* Console.log(`Skipped: ${result.skipped.length} files`);
   if (result.failed.length > 0) {
-    yield* Console.log(`Failed: ${result.failed.length} files`);
+    return yield* new ApplyWriteError({
+      message: [
+        `Apply failed to write ${result.failed.length} file(s). Finalize did not run.`,
+        ...result.created.map((path) => `  Created: ${path}`),
+        ...result.modified.map((path) => `  Modified: ${path}`),
+        ...result.failed.flatMap(({ path, reason, causes }) => [
+          `  Failed: ${path}: ${reason}`,
+          ...causes.map((cause) => `    Caused by: ${cause}`),
+        ]),
+      ].join("\n"),
+    });
   }
 
   yield* finalizeScaffold(
