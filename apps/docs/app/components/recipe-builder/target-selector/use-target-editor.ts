@@ -6,7 +6,12 @@ import { AsyncResult } from "effect/reactivity";
 import { useRef, useState } from "react";
 import { trackEvent } from "~/lib/analytics";
 import { CatalogModule } from "../../../workers/recipe-builder/domain";
-import { ownerKey, resolvedOwnerKey, type SupportConfiguration } from "../form";
+import {
+  ownerKey,
+  resolvedOwnerKey,
+  type SupportConfiguration,
+  type TargetInstance,
+} from "../form";
 import { usePresetTargets } from "../preset-targets";
 import {
   useRecipeBuilderCatalog,
@@ -38,9 +43,12 @@ export const useTargetEditor = () => {
     catalog?.targets.find((target) => target.kind === kind)?.defaultName;
   const keyFor = (target: Parameters<typeof ownerKey>[0]) =>
     resolvedOwnerKey(target, defaultNameFor(target.kind));
-  const presetNames = new Map(
+  const presetTargets = new Map(
     usePresetTargets().flatMap(({ preset, targets }) =>
-      targets.map(({ identity }) => [keyFor(identity), preset.title]),
+      targets.map(({ identity, modules }) => [
+        keyFor(identity),
+        { title: preset.title, modules: modules.map(({ id }) => id) },
+      ]),
     ),
   );
   const requiredModuleNodes = new Set(
@@ -67,10 +75,7 @@ export const useTargetEditor = () => {
     targets.push({
       id: `resolved:${id}`,
       kind: identity.kind,
-      name:
-        keyFor(identity) === keyFor({ kind: identity.kind, name: "" })
-          ? ""
-          : identity.name,
+      name: identity.name,
       modules: [],
       addedByDependency: true,
     });
@@ -172,6 +177,29 @@ export const useTargetEditor = () => {
     });
   };
 
+  const editTarget = (target: TargetInstance) => {
+    const preset = presetTargets.get(keyFor(target));
+    if (
+      target.kind !== "package" &&
+      preset &&
+      !explicitTargets.some(({ id }) => id === target.id)
+    ) {
+      const id = `${target.kind}-${nextId()}`;
+      form.setFieldValue("targets", (current) => [
+        ...current,
+        {
+          ...target,
+          id,
+          modules: preset.modules,
+          addedByDependency: undefined,
+        },
+      ]);
+      setActiveId(id);
+      return;
+    }
+    setActiveId(target.id);
+  };
+
   const removeTarget = (id: string) => {
     const index = explicitTargets.findIndex((target) => target.id === id);
     const remaining = removeTargetAndDependencies(explicitTargets, id);
@@ -201,8 +229,9 @@ export const useTargetEditor = () => {
     ),
     activeTargetIndex,
     presetNameFor: (target: Parameters<typeof ownerKey>[0]) =>
-      presetNames.get(keyFor(target)),
+      presetTargets.get(keyFor(target))?.title,
     addTarget,
+    editTarget,
     catalog,
     catalogFailed,
     catalogOwnersByTargetId,

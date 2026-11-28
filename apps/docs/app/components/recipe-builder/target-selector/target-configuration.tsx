@@ -42,7 +42,6 @@ import type { useTargetEditor } from "./use-target-editor";
 type TargetConfigurationProps = {
   readonly catalog: RecipeBuilderCatalog | undefined;
   readonly catalogFailed: boolean;
-  readonly presetName: string | undefined;
   readonly catalogOwner: TargetIdentity | undefined;
   readonly onRemoveTarget: (id: string) => void;
   readonly onToggleModule: (module: CatalogModule) => void;
@@ -94,7 +93,6 @@ const targetNameCopy = (
 const TargetConfiguration = ({
   catalog,
   catalogFailed,
-  presetName,
   catalogOwner,
   onRemoveTarget,
   onToggleModule,
@@ -284,7 +282,7 @@ const TargetConfiguration = ({
         </FieldSet>
       )}
 
-      {presetName === undefined && targetIndex >= 0 && (
+      {targetIndex >= 0 && (
         <details className="mt-3 border-t pt-2">
           <summary className="w-fit cursor-pointer py-2 text-xs font-medium text-muted-foreground">
             Target settings
@@ -317,7 +315,6 @@ export const ActiveTargetConfiguration = ({
       supportSelections={editor.supportSelections}
       target={target}
       targetIndex={editor.activeTargetIndex}
-      presetName={editor.presetNameFor(target)}
       targets={editor.targets}
     />
   );

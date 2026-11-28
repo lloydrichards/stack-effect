@@ -771,8 +771,8 @@ describe("Official catalog scaffolding", () => {
             "apps/web/alchemy.ts",
             "apps/web/src/devtools.ts",
             "apps/web/src/features/rest.ts",
-            "apps/cloudflare-worker-api/alchemy.ts",
-            "apps/cloudflare-worker-api/src/Api.ts",
+            "apps/api/alchemy.ts",
+            "apps/api/src/Api.ts",
             "packages/domain/src/Api.ts",
             "packages/config-typescript/vite.json",
           ]);
@@ -785,6 +785,57 @@ describe("Official catalog scaffolding", () => {
           );
           assert.include(stack, "return { api: api.url, web: web.url }");
         }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect("CAFE follows renamed Worker and Foldkit targets", () =>
+      Effect.gen(function* () {
+        const previews = yield* RecipePreviewer;
+        const result = yield* previews.preview({
+          config: new StackConfig({
+            name: "deployment",
+            runtime: { _tag: "bun" },
+          }),
+          recipe: {
+            targets: [
+              target("workspace", "root", "workspace-alchemy-cafe"),
+              target(
+                "cloudflare-worker",
+                "services/backend",
+                "alchemy-worker-deployment",
+                "cloudflare-worker-http",
+              ),
+              target("cloudflare-worker", "other"),
+              target("client-foldkit", "site"),
+            ],
+          },
+        });
+        const paths = result.files.map(({ path }) => path);
+        assert.includeMembers(paths, [
+          "apps/services/backend/alchemy.ts",
+          "apps/site/alchemy.ts",
+        ]);
+        assert.notInclude(paths, "apps/api/alchemy.ts");
+        assert.notInclude(paths, "apps/web/alchemy.ts");
+        const stack = fileAt(result)("alchemy.run.ts") ?? "";
+        assert.include(stack, '"cloudflare-worker-services-backend/alchemy"');
+        assert.include(stack, '"client-foldkit-site/alchemy"');
+        const manifest = decodePackageJson(fileAt(result)("package.json"));
+        assert.propertyVal(
+          manifest.devDependencies,
+          "cloudflare-worker-services-backend",
+          "workspace:*",
+        );
+        assert.propertyVal(
+          manifest.devDependencies,
+          "client-foldkit-site",
+          "workspace:*",
+        );
+        assert.include(
+          result.command,
+          "--target cloudflare-worker/services/backend",
+        );
+        assert.include(result.command, "--target client-foldkit/site");
+      }).pipe(Effect.provide(TestLayer)),
     );
 
     it.effect("renders a quoted SQLite package path as a source string", () =>
@@ -893,9 +944,7 @@ describe("Official catalog scaffolding", () => {
         assert.include(root, '"cloudflare-worker-api": "workspace:*"');
         assert.isFalse(yield* fs.exists(`${repositoryRoot}/apps/client`));
         assert.isFalse(yield* fs.exists(`${repositoryRoot}/apps/web`));
-        assert.isFalse(
-          yield* fs.exists(`${repositoryRoot}/apps/cloudflare-worker-api`),
-        );
+        assert.isFalse(yield* fs.exists(`${repositoryRoot}/apps/api`));
       }).pipe(Effect.provide(applyLayer)),
     );
   });

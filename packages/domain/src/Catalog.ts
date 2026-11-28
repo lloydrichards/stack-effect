@@ -410,6 +410,39 @@ export const bindModuleDependencyTarget = <
   reference: ModuleDependencyTarget,
 ): Owner | TargetIdentity => (reference === "self" ? requester : reference);
 
+/** Chooses the selected target for a preset dependency when there is a clear match. */
+export const bindPresetTarget = (
+  module: ModuleDefinition,
+  reference: TargetIdentity,
+  selected: ReadonlyArray<{
+    readonly identity: TargetIdentity;
+    readonly modules: ReadonlyArray<string>;
+  }>,
+): TargetIdentity => {
+  if (!module.categories?.some((category) => category === "preset"))
+    return reference;
+  const candidates = selected.filter(
+    ({ identity }) => identity.kind === reference.kind,
+  );
+  const required = module.dependencies
+    .filter(ModuleDependency.guards["required-module"])
+    .filter(
+      ({ target }) => target !== "self" && target.kind === reference.kind,
+    );
+  const configured = candidates.filter(
+    ({ modules }) =>
+      required.length > 0 &&
+      required.every(({ moduleId }) => modules.includes(moduleId)),
+  );
+  if (configured.length === 1) return configured[0]?.identity ?? reference;
+  return (
+    candidates.find(({ identity }) => identity.toKey() === reference.toKey())
+      ?.identity ??
+    (candidates.length === 1 ? candidates[0]?.identity : undefined) ??
+    reference
+  );
+};
+
 const Visibility = Schema.Literals(["public", "internal"]);
 
 export type Visibility = typeof Visibility.Type;

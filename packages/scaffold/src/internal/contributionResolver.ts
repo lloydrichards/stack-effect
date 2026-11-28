@@ -1,6 +1,10 @@
 import { CatalogReader } from "@repo/catalog/Catalog";
 import { type Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
-import { Contribution, type TargetKey } from "@repo/domain/Catalog";
+import {
+  Contribution,
+  type TargetIdentity,
+  type TargetKey,
+} from "@repo/domain/Catalog";
 import {
   ContributionTokenContext,
   ModuleContribution,
@@ -118,6 +122,28 @@ export const makeContributionResolver = Effect.gen(function* () {
       },
     });
 
+    const identities = new Map<string, TargetIdentity>(
+      definitions.map(({ node, definition }) => [
+        node.id,
+        node.identity.withDefaultName(definition.defaultName),
+      ]),
+    );
+    const workspaceModules = new Map<string, string>(
+      modules
+        .filter(({ targetId }) => targetId === ".")
+        .map(({ id, moduleId }) => [id, moduleId]),
+    );
+    const dependencyPackages = Object.fromEntries(
+      blueprint.edges.flatMap((edge) => {
+        if (edge.reason !== "required-target") return [];
+        const moduleId = workspaceModules.get(edge.from);
+        const identity = identities.get(edge.to);
+        return moduleId && identity
+          ? [[`${moduleId}/${identity.kind}`, identity.toPackageName()]]
+          : [];
+      }),
+    );
+
     const targetContexts = definitions.map(
       ({ node, definition, targetPath }) => ({
         node,
@@ -127,6 +153,7 @@ export const makeContributionResolver = Effect.gen(function* () {
           targetPath,
           config,
           projectTargets,
+          dependencyPackages,
           scaffoldRecipe,
           moduleIds: modules
             .filter((module) => module.targetId === node.id)

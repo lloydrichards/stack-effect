@@ -36,6 +36,7 @@ export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
   ...templateTokenNames.map((name) => `token:${name}`),
   ...templateConditionNames.map((name) => `condition:${name}`),
   "target:hierarchical-name",
+  "token:dependencyPackage",
 ];
 
 /** Interpreter capabilities one template string needs, including syntax faults. */
@@ -45,6 +46,8 @@ export const templateCapabilities = (text: string): ReadonlyArray<string> => {
     ? ["syntax:malformed-template"]
     : parts.flatMap((part) => {
         if (part.kind === "token") return [`token:${part.name}`];
+        if (part.kind === "dependency-package")
+          return ["token:dependencyPackage"];
         if (part.kind === "if") return [`condition:${part.field}`];
         return [];
       });

@@ -68,7 +68,7 @@ export const TargetWorkspace = ({
     target.kind;
   const edit = (target: TargetInstance) => {
     setAdding(false);
-    selectTarget(target.id);
+    editor.editTarget(target);
   };
   if (showChooser) {
     return (

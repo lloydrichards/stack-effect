@@ -1,6 +1,7 @@
 import { CatalogReader } from "@repo/catalog/Catalog";
 import {
   bindModuleDependencyTarget,
+  bindPresetTarget,
   defaultSupportedRuntimes,
   type ModuleCapability,
   type ModuleDefinition,
@@ -334,18 +335,13 @@ export const make = Effect.gen(function* () {
     const selectProvider = Effect.fnUntraced(function* (
       target: TargetIdentity,
       providerId: ModuleId,
-      defaultName: string | undefined,
+      requested: TargetIdentity,
     ) {
       const dependencyTarget = findSelected(target);
       if (dependencyTarget === undefined) {
         selected.push({
           target,
-          requested:
-            target.kind !== "package" &&
-            target.kind !== "workspace" &&
-            target.name === defaultName
-              ? new TargetIdentity({ kind: target.kind, name: "" })
-              : target,
+          requested,
           modules: [providerId],
         });
         yield* enqueueTarget(target, [providerId]);
@@ -374,13 +370,18 @@ export const make = Effect.gen(function* () {
 
         const requester = { ...next, target: placed };
         const { dependencies } = definition.value;
+        const selectedTargets = targets.map(({ target, modules }) => ({
+          identity: target,
+          modules,
+        }));
         pending.push(
           ...dependencies
             .filter(ModuleDependency.guards["required-module"])
             .map((dependency) => ({
-              target: bindModuleDependencyTarget(
-                requester.target,
-                dependency.target,
+              target: bindPresetTarget(
+                definition.value,
+                bindModuleDependencyTarget(requester.target, dependency.target),
+                selectedTargets,
               ),
               moduleId: dependency.moduleId,
             })),
@@ -390,9 +391,10 @@ export const make = Effect.gen(function* () {
             .filter(ModuleDependency.guards["required-capability"])
             .map((dependency) => ({
               requestingModuleId: requester.moduleId,
-              target: bindModuleDependencyTarget(
-                requester.target,
-                dependency.target,
+              target: bindPresetTarget(
+                definition.value,
+                bindModuleDependencyTarget(requester.target, dependency.target),
+                selectedTargets,
               ),
               capability: dependency.capability,
             })),
@@ -443,7 +445,11 @@ export const make = Effect.gen(function* () {
             defaultName,
           );
 
-      yield* selectProvider(target, providerId, defaultName);
+      yield* selectProvider(
+        target,
+        providerId,
+        requirement.target.withDefaultName(),
+      );
       yield* visitPending();
     }
 

@@ -12,6 +12,7 @@ import {
 } from "@repo/domain/Blueprint";
 import {
   bindModuleDependencyTarget,
+  bindPresetTarget,
   defaultSupportedRuntimes,
   type ModuleCapability,
   ModuleDependency,
@@ -146,20 +147,18 @@ const resolveSelection = Effect.fnUntraced(function* (
     edges: HashMap.empty(),
   });
 
-  const ensureTarget = Effect.fnUntraced(function* (identity: TargetIdentity) {
+  const ensureTarget = Effect.fnUntraced(function* (
+    identity: TargetIdentity,
+    requested = identity,
+  ) {
     const current = yield* Ref.get(stateRef).pipe(
       Effect.map((s) => HashMap.get(s.targets, identity.toKey())),
     );
 
     if (Option.isSome(current)) return current.value;
 
-    const { defaultName } = yield* catalog.getTarget(identity.kind);
-    const requested =
-      identity.kind !== "package" &&
-      identity.kind !== "workspace" &&
-      identity.name === defaultName
-        ? new TargetIdentity({ kind: identity.kind, name: "" })
-        : identity;
+    yield* catalog.getTarget(identity.kind);
+
     const next = BlueprintNode.cases.target.make({
       id: identity.toKey(),
       identity: requested,
@@ -256,13 +255,22 @@ const resolveSelection = Effect.fnUntraced(function* (
       return dependencyTarget.withDefaultName(definition.defaultName);
     });
 
+    const selectedTargets = selection.targets.map(({ identity, modules }) => ({
+      identity,
+      modules: modules.map(({ id }) => id),
+    }));
     const dependencyTargetOf = (reference: ModuleDependencyTarget) =>
-      placedReference(bindModuleDependencyTarget(target, reference));
+      bindPresetTarget(
+        definition,
+        bindModuleDependencyTarget(target, reference),
+        selectedTargets,
+      );
 
     const requireTarget = Effect.fnUntraced(function* (
-      identity: TargetIdentity,
+      requested: TargetIdentity,
     ) {
-      const requiredTarget = yield* ensureTarget(identity);
+      const identity = yield* placedReference(requested);
+      const requiredTarget = yield* ensureTarget(identity, requested);
 
       yield* appendEdge(
         stateRef,
@@ -272,6 +280,7 @@ const resolveSelection = Effect.fnUntraced(function* (
           requiredTarget.id,
         ),
       );
+      return identity;
     });
 
     const requireModule = Effect.fnUntraced(function* (
@@ -279,10 +288,10 @@ const resolveSelection = Effect.fnUntraced(function* (
       requiredModuleId: ModuleId,
     ) {
       // NOTE: Required modules emit both target and module edges so graph consumers can see the full closure.
-      yield* requireTarget(dependencyTarget);
+      const identity = yield* requireTarget(dependencyTarget);
 
       const requiredModule = yield* ensureAttachedModule(
-        dependencyTarget,
+        identity,
         requiredModuleId,
       );
 
@@ -300,9 +309,10 @@ const resolveSelection = Effect.fnUntraced(function* (
       dependencyTarget: TargetIdentity,
       capability: ModuleCapability,
     ) {
+      const key = (yield* placedReference(dependencyTarget)).toKey();
       const selectedTarget = Arr.findFirst(
         selection.targets,
-        ({ identity }) => identity.toKey() === dependencyTarget.toKey(),
+        ({ identity }) => identity.toKey() === key,
       );
       const providers = Option.isSome(selectedTarget)
         ? yield* Effect.filter(selectedTarget.value.modules, (selectedModule) =>
@@ -323,16 +333,11 @@ const resolveSelection = Effect.fnUntraced(function* (
     yield* Effect.forEach(
       definition.dependencies,
       ModuleDependency.match({
-        "required-target": (dep) =>
-          Effect.flatMap(placedReference(dep.identity), requireTarget),
+        "required-target": (dep) => requireTarget(dep.identity),
         "required-module": (dep) =>
-          Effect.flatMap(dependencyTargetOf(dep.target), (identity) =>
-            requireModule(identity, dep.moduleId),
-          ),
+          requireModule(dependencyTargetOf(dep.target), dep.moduleId),
         "required-capability": (dep) =>
-          Effect.flatMap(dependencyTargetOf(dep.target), (identity) =>
-            requireCapability(identity, dep.capability),
-          ),
+          requireCapability(dependencyTargetOf(dep.target), dep.capability),
       }),
       { discard: true },
     );

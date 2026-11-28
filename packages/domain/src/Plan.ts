@@ -435,11 +435,16 @@ export const templateConditionNames = [
 type TemplatePart =
   | { kind: "text"; text: string }
   | { kind: "token"; name: string }
+  | { kind: "dependency-package"; key: string }
   | { kind: "if"; field: string; value: string | undefined }
   | { kind: "end" };
 
 const parseDirective = (directive: string): TemplatePart | undefined => {
   if (directive === "/if") return { kind: "end" };
+  const dependency = /^dependencyPackage=([a-z0-9-]+\/[a-z0-9-]+)$/.exec(
+    directive,
+  )?.[1];
+  if (dependency) return { kind: "dependency-package", key: dependency };
   if (/^[A-Za-z][A-Za-z0-9]*$/.test(directive))
     return { kind: "token", name: directive };
   const match = /^#if[ \t]+([A-Za-z][A-Za-z0-9]*)(?:=([\w-]+))?$/.exec(
@@ -585,6 +590,12 @@ const renderTemplate = (
       omitSlash = false;
       continue;
     }
+    if (part.kind === "dependency-package") {
+      rendered +=
+        context.dependencyPackages?.[part.key] ??
+        `{{stack:dependencyPackage=${part.key}}}`;
+      continue;
+    }
     rendered += isTemplateToken(part.name)
       ? values[part.name]
       : `{{stack:${part.name}}}`;
@@ -604,6 +615,9 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
   config: StackConfig,
   moduleIds: Schema.optional(Schema.Array(Schema.String)),
   scaffoldRecipe: Schema.optional(Schema.String),
+  dependencyPackages: Schema.optional(
+    Schema.Record(Schema.String, Schema.String),
+  ),
   projectTargets: Schema.optional(
     Schema.Array(
       Schema.Struct({
