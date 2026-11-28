@@ -50,7 +50,6 @@ const config = new StackConfig({
   name: "pipeline-app",
   runtime: { _tag: "bun" },
 });
-const selection = { targets: [] };
 const script = {
   label: "Failing finalize",
   command: "exit 1",
@@ -60,7 +59,6 @@ const script = {
 };
 
 const request = {
-  selection,
   blueprint,
   repositoryRoot: "/tmp/pipeline-app",
   config,

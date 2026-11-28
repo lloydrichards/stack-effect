@@ -23,7 +23,7 @@ describe("scaffold preparation", () => {
     withNodeServices(
       Effect.gen(function* () {
         const { run, directory, fs, path } = yield* catalogSourcesFixture;
-        yield* run([
+        const create = yield* run([
           "create",
           "prepared",
           "--root",
@@ -35,6 +35,7 @@ describe("scaffold preparation", () => {
         ]);
 
         const root = path.join(directory, "prepared");
+        assert.include(create.stdout.join("\n"), "Open the project directory");
         const domain = path.join(root, "packages", "domain");
         const readme = path.join(domain, "README.md");
         const manifest = path.join(domain, "package.json");
@@ -77,7 +78,12 @@ describe("scaffold preparation", () => {
         assert.isEmpty(dryRun.executed);
         assert.isFalse(yield* fs.exists(manifest));
 
-        yield* run(add);
+        const applied = yield* run(add);
+        assert.include(applied.stdout.join("\n"), "bun run dev");
+        assert.notInclude(
+          applied.stdout.join("\n"),
+          `Open the project directory at ${root}`,
+        );
         const manifestBefore = yield* fs.readFileString(manifest);
         const repeat = yield* readPlan;
         assert.deepInclude(repeat.outcomes, {

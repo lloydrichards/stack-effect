@@ -208,7 +208,7 @@ export const create = Command.make(
       }
 
       yield* pipeline.run(
-        { selection, blueprint, repositoryRoot, config, createCommand },
+        { blueprint, repositoryRoot, config, createCommand },
         mode,
       );
     }),

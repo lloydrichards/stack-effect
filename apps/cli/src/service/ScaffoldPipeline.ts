@@ -1,9 +1,8 @@
-import { Apply } from "@repo/domain/Apply";
+import { Apply, type ApplyResult } from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
 import { isCustomCatalogSource } from "@repo/domain/Catalog";
 import { FinalizeReport, type FinalizeScript } from "@repo/domain/Finalize";
 import type { Plan, PlanConflict } from "@repo/domain/Plan";
-import type { Selection } from "@repo/domain/Selection";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import { Applier, ApplyWorkspaces } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
@@ -60,7 +59,6 @@ class FinalizeScriptError extends Schema.TaggedError<FinalizeScriptError>()(
 
 /** What to scaffold and where; the run mode says how. */
 type ScaffoldRequest = {
-  readonly selection: Selection;
   readonly blueprint: Blueprint;
   readonly repositoryRoot: string;
   readonly config: StackConfig;
@@ -292,36 +290,38 @@ const runScripts = Effect.fnUntraced(function* (
 });
 
 const nextStepsOf = (
-  { selection, config }: ScaffoldRequest,
+  { config, repositoryRoot }: ScaffoldRequest,
+  created: ApplyResult["created"],
   catalogSteps: ReadonlyArray<string>,
 ) => {
-  const isWorkspaceInit = selection.targets.some(
-    (target) => target.identity.kind === "workspace",
-  );
+  if (created.some((path) => path === "package.json")) {
+    return [
+      `Open the project directory at ${repositoryRoot}`,
+      `${config.packageManagerName} install`,
+      ...catalogSteps,
+    ];
+  }
+
   const devCommand =
     config.runtimeName === "deno"
       ? "deno task dev:all"
       : `${config.packageManagerName} run dev`;
 
-  return [
-    ...(isWorkspaceInit
-      ? [`cd ${config.name}`, `${config.packageManagerName} install`]
-      : []),
-    ...catalogSteps,
-    ...(isWorkspaceInit ? [] : [devCommand]),
-  ];
+  return [...catalogSteps, devCommand];
 };
 
 const finalizeScaffold = Effect.fnUntraced(function* (
-  request: ScaffoldRequest & { readonly baseline: Plan["baseline"] },
-  scripts: ReadonlyArray<FinalizeScript>,
+  request: ScaffoldRequest,
+  prepared: PreparedScaffold,
+  result: ApplyResult,
   policy: ScriptPolicy,
 ) {
   const finalizer = yield* Finalizer;
+  const { plan, scripts } = prepared;
   const repository = {
     config: request.config,
     repositoryRoot: request.repositoryRoot,
-    baseline: request.baseline,
+    baseline: plan.baseline,
   };
   const selected =
     scripts.length === 0 ? [] : yield* selectScripts(scripts, policy);
@@ -343,7 +343,7 @@ const finalizeScaffold = Effect.fnUntraced(function* (
         skippedScripts: scripts
           .filter((script) => !selectedScripts.has(script))
           .map(({ label, command }) => ({ label, command })),
-        steps: nextStepsOf(request, catalogSteps),
+        steps: nextStepsOf(request, result.created, catalogSteps),
       }),
     ),
   );
@@ -351,10 +351,11 @@ const finalizeScaffold = Effect.fnUntraced(function* (
 
 const writeScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest,
-  { plan, scripts }: PreparedScaffold,
+  prepared: PreparedScaffold,
   mode: WriteMode,
 ) {
   const applier = yield* Applier;
+  const { plan } = prepared;
   const planBox = planBoxOf(plan);
 
   const decisions = yield* Effect.forEach(conflictGroupsFrom(plan), (group) =>
@@ -404,11 +405,7 @@ const writeScaffold = Effect.fnUntraced(function* (
     });
   }
 
-  yield* finalizeScaffold(
-    { ...request, baseline: plan.baseline },
-    scripts,
-    mode.scripts,
-  );
+  yield* finalizeScaffold(request, prepared, result, mode.scripts);
 });
 
 export class ScaffoldPipeline extends Context.Service<ScaffoldPipeline>()(
