@@ -24,18 +24,35 @@ check_assets() {
   done
 }
 
-check_promotion_order() {
-  local live_commit
-  live_commit=$(curl -fsS --max-time 30 --get \
+vercel_api() {
+  local endpoint=$1
+  shift
+  curl -fsS --max-time 30 --get \
     --header "Authorization: Bearer $VERCEL_TOKEN" \
     --data-urlencode "teamId=$VERCEL_ORG_ID" \
-    --data-urlencode "projectId=$VERCEL_PROJECT_ID" \
-    "https://api.vercel.com/v4/aliases/${production_origin#https://}" |
+    "$@" "https://api.vercel.com/$endpoint"
+}
+
+check_promotion_order() {
+  local live_deployment live_commit
+  if ! live_deployment=$(vercel_api "v4/aliases/${production_origin#https://}" \
+    --data-urlencode "projectId=$VERCEL_PROJECT_ID" |
     jq -er --arg project "$VERCEL_PROJECT_ID" '
       select(.projectId == $project) |
-      (.deployment.meta.stackEffectReleaseSha // .deployment.meta.githubCommitSha) |
-      strings | select(test("^[0-9a-f]{40}$"))
-    ')
+      .deploymentId | strings | select(test("^dpl_[A-Za-z0-9]+$"))
+    '); then
+    echo "Could not resolve the production deployment for $production_origin" >&2
+    return 1
+  fi
+  if ! live_commit=$(vercel_api "v13/deployments/$live_deployment" \
+    --data-urlencode "withGitRepoInfo=true" |
+    jq -er '
+      [.meta.stackEffectReleaseSha, .gitSource.sha, .meta.githubCommitSha] |
+      map(strings | select(test("^[0-9a-f]{40}$"))) | first
+    '); then
+    echo "Production deployment $live_deployment has no valid Git commit SHA" >&2
+    return 1
+  fi
   if ! git merge-base --is-ancestor "$live_commit" "$GITHUB_SHA"; then
     echo "Release $GITHUB_SHA is not a descendant of production $live_commit" >&2
     return 1
