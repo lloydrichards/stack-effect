@@ -2,7 +2,6 @@
 
 import { useAtom } from "@effect/atom-react";
 import {
-  CAFE_APP_BINDING_MODULE,
   TargetIdentity,
   TargetKind,
   defaultCatalogSources,
@@ -52,14 +51,10 @@ const reconcileTargetsWithCatalog = (
   const reconciliation = targets.map((target) => {
     const supported = supportedModulesByOwner.get(ownerKey(target));
     // The worker only projects owners whose kind the selected catalogs define.
-    if (
-      supported === undefined &&
-      !target.modules.includes(CAFE_APP_BINDING_MODULE)
-    )
+    if (supported === undefined)
       return { target: undefined, removedTarget: target, removedModules: [] };
-    // An older catalog can reject a CAFE binding, but the shared recipe must keep it.
-    const filteredModules = target.modules.filter(
-      (module) => module === CAFE_APP_BINDING_MODULE || supported?.has(module),
+    const filteredModules = target.modules.filter((module) =>
+      supported.has(module),
     );
     return {
       target:
@@ -67,9 +62,7 @@ const reconcileTargetsWithCatalog = (
           ? target
           : { ...target, modules: filteredModules },
       removedTarget: undefined,
-      removedModules: target.modules.filter(
-        (module) => !filteredModules.includes(module),
-      ),
+      removedModules: target.modules.filter((module) => !supported.has(module)),
     };
   });
   const reconciled = reconciliation.flatMap(({ target }) =>
