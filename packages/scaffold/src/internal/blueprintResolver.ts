@@ -13,6 +13,7 @@ import {
 import {
   bindModuleDependencyTarget,
   bindCafeTarget,
+  CAFE_APP_BINDING_MODULE,
   defaultSupportedRuntimes,
   type ModuleCapability,
   ModuleDependency,
@@ -95,6 +96,7 @@ const validateSelection = Effect.fnUntraced(function* (
   catalog: CatalogReader["Service"],
 ) {
   const selected = new Set<string>();
+  const cafeBindings = new Set<string>();
   for (const target of selection.targets) {
     const targetKey = target.identity.toKey();
     if (selected.has(targetKey))
@@ -103,6 +105,14 @@ const validateSelection = Effect.fnUntraced(function* (
       });
     selected.add(targetKey);
     yield* validateTarget(catalog, target);
+    if (target.modules.some(({ id }) => id === CAFE_APP_BINDING_MODULE)) {
+      const { kind } = target.identity;
+      if (cafeBindings.has(kind))
+        return yield* new BlueprintError({
+          message: `Select only one ${kind} target for CAFE.`,
+        });
+      cafeBindings.add(kind);
+    }
   }
 });
 

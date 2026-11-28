@@ -2,7 +2,7 @@ import { CatalogReader } from "@repo/catalog/Catalog";
 import { type Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
 import {
   CAFE_PRESET_MODULE,
-  cafeDeploymentModule,
+  isCafeAppKind,
   Contribution,
   type TargetIdentity,
   type TargetKey,
@@ -139,12 +139,12 @@ export const makeContributionResolver = Effect.gen(function* () {
       if (edge.reason !== "required-target" || edge.from !== cafe?.id)
         return [];
       const identity = identities.get(edge.to);
-      return identity && cafeDeploymentModule(identity.kind)
+      return identity && isCafeAppKind(identity.kind)
         ? [{ kind: identity.kind, name: identity.toPackageName() }]
         : [];
     });
     const packageNamesByKind = Array.from(
-      Map.groupBy(cafePackages, ({ kind }) => kind),
+      Object.entries(Arr.groupBy(cafePackages, ({ kind }) => kind)),
       ([kind, packages]) =>
         [kind, Arr.dedupe(packages.map(({ name }) => name))] as const,
     );

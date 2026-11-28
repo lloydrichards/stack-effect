@@ -120,6 +120,19 @@ export const alchemyModules = defineModules(import.meta.url, [
     ],
   },
   {
+    id: "cafe-app-binding",
+    title: "CAFE App Binding",
+    description: "Selects this app for the CAFE stack",
+    visibility: "internal",
+    supportedOn: [
+      { _tag: "kind", kind: "cloudflare-worker" },
+      { _tag: "kind", kind: "client-foldkit" },
+    ],
+    supportedRuntimes: ["bun", "node"],
+    dependencies: [],
+    contributions: [],
+  },
+  {
     id: "alchemy-worker-deployment",
     title: "Alchemy Worker Deployment",
     description: "Deploy the target's Effect HTTP API through Cloudflare",

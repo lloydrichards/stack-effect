@@ -178,6 +178,7 @@ describe("moduleRegistry", () => {
         "client-foldkit-http-api-worker",
         "alchemy-cloudflare",
         "workspace-alchemy-cafe",
+        "cafe-app-binding",
         "alchemy-worker-deployment",
         "alchemy-client-foldkit-website",
         "alchemy-client-react-website",

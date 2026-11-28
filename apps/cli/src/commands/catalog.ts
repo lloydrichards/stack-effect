@@ -2,8 +2,7 @@ import { CatalogReader } from "@repo/catalog/Catalog";
 import { Apply } from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
 import {
-  CAFE_PRESET_MODULE,
-  cafeDeploymentModule,
+  CAFE_APP_BINDING_MODULE,
   ModuleId,
   type SupportedOn,
   TargetIdentity,
@@ -244,16 +243,12 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
           .map((supportedOn) => ({ module, supportedOn })),
       );
 
-    const includesCafe = placements.some(
-      ({ module }) => module.id === CAFE_PRESET_MODULE,
-    );
     // The first module to provide a capability on a target wins it.
     for (const { module, supportedOn } of placements) {
       const identity = targetIdentityFrom(supportedOn, module.id);
       if (!supportedTargetKinds.has(identity.kind)) continue;
-      // CAFE attaches these modules to its own apps. Selecting them here would bind the preset to the general samples.
-      if (includesCafe && module.id === cafeDeploymentModule(identity.kind))
-        continue;
+      // The preset's explicit binding is a recipe choice, never a sample module.
+      if (module.id === CAFE_APP_BINDING_MODULE) continue;
       const target = ensureTarget(identity);
       const provides = module.provides ?? [];
       if (provides.some((capability) => target.capabilities.has(capability))) {

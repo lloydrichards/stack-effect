@@ -45,7 +45,7 @@ const Applications = Website().pipe(Effect.map((web) => ({ web: web.url })));
 For a Worker alone:
 
 ```ts
-import Worker from "./apps/api/alchemy";
+import Worker from "./apps/cloudflare-worker-api/alchemy";
 
 const Applications = Worker.pipe(Effect.map((api) => ({ api: api.url })));
 ```
