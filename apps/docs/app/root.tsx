@@ -157,20 +157,16 @@ const pageToc = (matches: ReturnType<typeof useMatches>): TOCItem[] =>
   // React Router's useMatches handle is untyped.
   (matches.at(-1)?.handle as any)?.toc ?? [];
 
-const pageWidth = (pathname: string) => {
-  if (pathname === "/catalog-explorer") return undefined;
-  return pathname === "/" || isBuilderPath(pathname)
-    ? "max-w-[96rem]"
-    : "max-w-[72ch]";
-};
-
-export default function App() {
-  const { pathname } = useLocation();
-  const toc = pageToc(useMatches());
+const DocumentOutlet = ({
+  pathname,
+  toc,
+}: {
+  pathname: string;
+  toc: TOCItem[];
+}) => {
   const isLandingPage = pathname === "/";
-  const isCanvas = pathname === "/catalog-explorer";
   const isBuilderPage = isBuilderPath(pathname);
-  const isWidePage = pathname === "/" || isBuilderPage;
+  const isWidePage = isLandingPage || isBuilderPage;
   const showToc = !isWidePage && toc.length > 0;
   const docPage = findDocPage(pathname);
 
@@ -180,8 +176,7 @@ export default function App() {
       <div
         className={cn(
           "mx-auto w-full",
-          isCanvas && "h-full",
-          pageWidth(pathname),
+          isWidePage ? "max-w-[96rem]" : "max-w-[72ch]",
         )}
       >
         {docPage ? (
@@ -193,11 +188,24 @@ export default function App() {
           </div>
         ) : null}
         <Outlet />
-        {!isBuilderPage && !isCanvas ? <DocFooter /> : null}
+        {!isBuilderPage && <DocFooter />}
       </div>
       {showToc && <TableOfContents toc={toc} desktopOnly />}
     </MDXProvider>
   );
+};
+
+export default function App() {
+  const { pathname } = useLocation();
+  const matches = useMatches();
+  if (pathname === "/catalog-explorer") {
+    return (
+      <div className="h-full w-full">
+        <Outlet />
+      </div>
+    );
+  }
+  return <DocumentOutlet pathname={pathname} toc={pageToc(matches)} />;
 }
 
 export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {

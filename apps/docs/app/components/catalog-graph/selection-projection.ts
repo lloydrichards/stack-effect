@@ -13,34 +13,50 @@ export const indexSelectionEdges = (links: ReadonlyArray<GraphLink>) => {
   return adjacent;
 };
 
+type PathStep = { node: string; link: GraphLink };
+type SelectionEdges = ReadonlyMap<string, GraphLink[]>;
+
+const componentPaths = (
+  adjacent: SelectionEdges,
+  root: string,
+  visited: Set<string>,
+) => {
+  const queue = [root];
+  const previous = new Map<string, PathStep>();
+  visited.add(root);
+  for (const node of queue) {
+    for (const link of adjacent.get(node) ?? []) {
+      const next = link.source === node ? link.target : link.source;
+      if (visited.has(next)) continue;
+      visited.add(next);
+      previous.set(next, { node, link });
+      queue.push(next);
+    }
+  }
+  return previous;
+};
+
+const pathFromRoot = (previous: ReadonlyMap<string, PathStep>, id: string) => {
+  const path: GraphLink[] = [];
+  for (let step = previous.get(id); step; step = previous.get(step.node)) {
+    path.push(step.link);
+  }
+  return path.reverse();
+};
+
 export const selectionPaths = (
-  adjacent: ReadonlyMap<string, GraphLink[]>,
+  adjacent: SelectionEdges,
   ids: ReadonlySet<string>,
 ) => {
-  if (ids.size < 2) return new Set<GraphLink>();
+  const paths = new Set<GraphLink>();
+  if (ids.size < 2) return paths;
   const ordered = [...ids].sort();
   const visited = new Set<string>();
-  const paths = new Set<GraphLink>();
   for (const root of ordered) {
     if (visited.has(root)) continue;
-    const queue = [root];
-    const previous = new Map<string, { node: string; link: GraphLink }>();
-    visited.add(root);
-    for (const node of queue) {
-      for (const link of adjacent.get(node) ?? []) {
-        const next = link.source === node ? link.target : link.source;
-        if (visited.has(next)) continue;
-        visited.add(next);
-        previous.set(next, { node, link });
-        queue.push(next);
-      }
-    }
+    const previous = componentPaths(adjacent, root, visited);
     for (const id of ordered) {
-      const path = [];
-      for (let step = previous.get(id); step; step = previous.get(step.node)) {
-        path.push(step.link);
-      }
-      for (const link of path.reverse()) paths.add(link);
+      for (const link of pathFromRoot(previous, id)) paths.add(link);
     }
   }
   return paths;
