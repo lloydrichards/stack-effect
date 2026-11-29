@@ -2,7 +2,8 @@ import {
   Apply,
   ApplyError,
   ApplyResult,
-  type StalePlanChange,
+  StalePlanChange,
+  PublicationError,
   StalePlan,
 } from "@repo/domain/Apply";
 import {
@@ -10,16 +11,18 @@ import {
   type PlanBaseline,
   type PlanBaselinePath,
   type RepositoryPath,
+  repositoryRootPath,
   byPath,
 } from "@repo/domain/Plan";
-import { Array as Arr, Effect } from "effect";
+import { Array as Arr, Effect, Result } from "effect";
 import type { Applier } from "../Apply";
 import {
   AtomicWriter,
   type RepositoryFiles,
   WriteAttempt,
-  type WriteRequest,
+  WriteRequest,
 } from "./atomicWriter";
+import { publicationOf } from "./capturedPlan";
 import { prepareOwnerWrites } from "./packageOwnership";
 import { type Repository, RepositoryState } from "./repositoryState";
 import { PreparedApplyAction, resolveWrites } from "./resolveWrites";
@@ -128,6 +131,15 @@ const causeMessages = (error: Error): Array<string> =>
   error.cause instanceof Error
     ? [error.cause.message, ...causeMessages(error.cause)]
     : [];
+
+const failedLines = ({
+  path,
+  reason,
+  causes,
+}: ApplyResult["failed"][number]) => [
+  `  Failed: ${path}: ${reason}`,
+  ...causes.map((cause) => `    Caused by: ${cause}`),
+];
 
 /** @internal */
 export const makeApplier = Effect.gen(function* () {
@@ -281,5 +293,144 @@ export const makeApplier = Effect.gen(function* () {
     return toApplyResult(batch, attempts);
   });
 
-  return { apply } satisfies Applier["Service"];
+  const publish = Effect.fn("Applier.publish")(function* ({
+    resolved,
+    repositoryRoot,
+  }: Parameters<Applier["Service"]["publish"]>[0]) {
+    const publication = publicationOf(resolved);
+    if (publication === undefined) {
+      return yield* new ApplyError({
+        message: "Host publication requires the original resolved checkout",
+      });
+    }
+    const { baseline, identity, materialized } = publication;
+    const repository = repositoryState.at(repositoryRoot);
+    const files = atomicWriter.at(baseline.root);
+    const verify = Effect.fnUntraced(function* (expected: PlanBaseline) {
+      const changes = yield* repository.verify(expected);
+      const current = yield* repository.identity.pipe(
+        Effect.orElseSucceed(() => undefined),
+      );
+      if (
+        current?.inode !== identity.inode ||
+        current.device !== identity.device
+      ) {
+        return [
+          StalePlanChange.make({
+            path: repositoryRootPath,
+            kind: "rootChanged",
+          }),
+        ];
+      }
+      return changes;
+    });
+    const prepared = [
+      ...materialized.files.map(({ path, status, contents }) =>
+        PreparedApplyAction.write({
+          request:
+            status === "created"
+              ? WriteRequest.create({ path, contents })
+              : WriteRequest.replace({ path, contents, reason: "modify" }),
+        }),
+      ),
+      ...materialized.apply.skipped.map((path) =>
+        PreparedApplyAction.skip({ path }),
+      ),
+    ];
+    const owners = yield* validateOwnerWrites(repository, baseline, prepared);
+    const batch = makeWriteBatch(baseline, prepared, owners);
+    const attempts: Array<WriteAttempt> = [];
+    const directories = new Set<RepositoryPath>();
+    const stagingResidue = new Set<RepositoryPath>();
+    let expectedOwners = baseline.packageOwners;
+
+    const stopped = Effect.fnUntraced(function* (
+      changes: ReadonlyArray<StalePlanChange>,
+      unattempted: ReadonlyArray<WriteRequest>,
+    ) {
+      const partialResult = toApplyResult(batch, attempts);
+      const left = yield* repositoryState
+        .at(baseline.root)
+        .presentDirectories([...directories]);
+      const remaining = pathsOf(unattempted);
+      const reportedDirectories = [...left, ...stagingResidue];
+      return yield* new PublicationError({
+        changes,
+        partialResult,
+        unattempted: remaining,
+        directories: reportedDirectories,
+        message: [
+          "Publication stopped. Finalize did not run.",
+          ...partialResult.created.map((path) => `  Created: ${path}`),
+          ...partialResult.modified.map((path) => `  Modified: ${path}`),
+          ...changes.map(({ path, kind }) => `  Changed: ${path} (${kind})`),
+          ...partialResult.failed.flatMap(failedLines),
+          ...remaining.map((path) => `  Unattempted: ${path}`),
+          ...reportedDirectories.map((path) => `  Directory left: ${path}`),
+          "Replan and try again.",
+        ].join("\n"),
+      });
+    });
+
+    const preflight = yield* verify(baseline);
+    if (preflight.length > 0) return yield* stopped(preflight, batch.writes);
+    for (const [index, request] of batch.writes.entries()) {
+      const check = Effect.suspend(() =>
+        verify(
+          relevantBaseline(baseline, request.path, directories, expectedOwners),
+        ),
+      );
+      const remaining = batch.writes.slice(index + 1);
+      const before = yield* check;
+      if (before.length > 0)
+        return yield* stopped(before, batch.writes.slice(index));
+
+      const ancestors = missingAncestors(baseline, request.path);
+      const { outcome: result, residue } = yield* files.publish(request, {
+        parentsReady: Effect.sync(() =>
+          ancestors.forEach((path) => directories.add(path)),
+        ),
+        recheck: check,
+      });
+      if (residue !== undefined) stagingResidue.add(residue);
+      if (Result.isFailure(result)) {
+        const observed = yield* repositoryState
+          .at(baseline.root)
+          .presentDirectories(ancestors);
+        observed.forEach((path) => directories.add(path));
+        const changes = yield* check;
+        if (!changes.some(({ path }) => path === request.path)) {
+          attempts.push(
+            WriteAttempt.failed({
+              path: request.path,
+              reason: result.failure.message,
+              causes: causeMessages(result.failure),
+            }),
+          );
+        }
+        return yield* stopped(changes, remaining);
+      }
+      if (result.success.length > 0)
+        return yield* stopped(result.success, batch.writes.slice(index));
+
+      attempts.push(
+        request._tag === "create"
+          ? WriteAttempt.created({ path: request.path })
+          : WriteAttempt.modified({ path: request.path }),
+      );
+      if (residue !== undefined) return yield* stopped([], remaining);
+      const owner = owners.find(
+        (candidate) => manifestPathOf(candidate) === request.path,
+      );
+      if (owner !== undefined && expectedOwners !== undefined) {
+        expectedOwners = [
+          ...expectedOwners.filter((existing) => existing.path !== owner.path),
+          owner,
+        ].sort(byPath);
+      }
+    }
+    return toApplyResult(batch, attempts);
+  });
+
+  return { apply, publish } satisfies Applier["Service"];
 });

@@ -55,13 +55,17 @@ Without a repository baseline, Apply could read newer contents when composing a 
 ### Resolve captured state and check drift before publication
 
 - Planning rechecks its capture before returning a Plan. This detects a change observed during capture; it does not make the host filesystem transactional.
-- Dry run renders the captured state. Changes on disk after capture do not affect Resolve. When `add --dry-run` detects capture drift, it reloads project config and catalog sources and retries once with the same selection. Read or validation errors that prevent a drift comparison stop the attempt. Host Apply rejects a stale Plan and requires replanning. A Plan is stale after its successful Apply changes the repository.
+- Dry run renders the captured state. Changes on disk after capture do not affect Resolve. Host Apply rejects a stale Plan and requires replanning. A Plan is stale after its successful Apply changes the repository.
 - Before the first Apply write, compare every captured path with the current repository. Report every detected difference by path and change kind, without file contents. Detected preflight drift causes no Apply writes.
 - Recheck each path before its write. If a later check detects drift, stop remaining writes, preserve the changed file, and return a typed stale error with the partial Apply result. The CLI should state what was already written and tell the user to replan.
 
 ### Keep host publication guarded
 
-Apply's writer owns host publication and baseline checks. A private virtual workspace may hold the selected state during one workflow, while Plan keeps the serializable baseline. A broad tree export cannot replace the guarded writer. Shared workspace creation, seeding, and result capture are a separate design step described in the [staged workspace research](../research/staged-workspace.md "builds on this decision").
+For `add`, the user approves the resolved file list before host publication. Publication uses the exact resolved files and checks the captured checkout identity and full baseline, including skipped paths. It publishes owner manifests first and rechecks each destination and its ancestors before staging and again before publishing. Creates use an exclusive hard link. Replacements use rename and preserve the existing file's ordinary read, write, and execute bits.
+
+Publication stops at the first drift or write failure. The error lists landed writes, changed or failed paths, unattempted writes, and directories left behind. A cleanup failure reports the staging directory and any file that already landed. Finalize follows successful publication.
+
+Replacement checks and rename are separate operations. The filesystem API uses paths, so a concurrent ancestor rename can also move staging out of reach of cleanup.
 
 ## Limits
 

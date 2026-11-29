@@ -6,7 +6,7 @@ import type { Plan, PlanConflict } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import { Applier } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
-import { Planner } from "@repo/scaffold/Plan";
+import { Planner, type CapturedPlan } from "@repo/scaffold/Plan";
 import { Confirm, MultiSelect } from "@repo/tui";
 import {
   Array as Arr,
@@ -61,6 +61,7 @@ class FinalizeScriptError extends Schema.TaggedError<FinalizeScriptError>()(
 /** What to scaffold and where; the run mode says how. */
 type ScaffoldRequest = {
   readonly configContents?: string;
+  readonly guarded?: true;
   readonly blueprint: Blueprint;
   readonly repositoryRoot: string;
   readonly config: StackConfig;
@@ -340,9 +341,18 @@ const finalizeScaffold = Effect.fnUntraced(function* (
   );
 });
 
+const prepareAddPublication = Effect.fnUntraced(function* (
+  request: ScaffoldRequest,
+) {
+  const planner = yield* Planner;
+  const captured = yield* planner.capture({ ...request, guardCheckout: true });
+  const scripts = yield* prepareFinalize(request, captured.plan);
+  return { plan: captured.plan, scripts, captured };
+});
+
 const writeScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest,
-  prepared: PreparedScaffold,
+  prepared: PreparedScaffold & { readonly captured?: CapturedPlan },
   mode: WriteMode,
 ) {
   const applier = yield* Applier;
@@ -353,9 +363,29 @@ const writeScaffold = Effect.fnUntraced(function* (
     decideConflict(group, mode.confirm, planBox),
   );
 
+  const resolved = yield* (
+    prepared.captured?.resolve(decisions) ?? Effect.undefined
+  );
+  const confirmation =
+    resolved === undefined
+      ? planBox
+      : Box.text(
+          [
+            ...resolved.apply.created.map((path) => `Create ${path}`),
+            ...resolved.apply.modified.map((path) => `Modify ${path}`),
+            ...decisions
+              .filter(({ value }) => value === "skip")
+              .map(({ path }) => `Skip ${path}`),
+          ].join("\n") || "No file changes",
+        );
+
   const proceed = yield* askOr(
     mode.confirm,
-    Confirm({ message: "Apply changes?", children: planBox, initial: true }),
+    Confirm({
+      message: "Apply changes?",
+      children: confirmation,
+      initial: true,
+    }),
     true,
   );
   if (!proceed) {
@@ -365,10 +395,16 @@ const writeScaffold = Effect.fnUntraced(function* (
     });
   }
 
-  const result = yield* applier.apply({
-    apply: new Apply({ plan, decisions }),
-    repositoryRoot: request.repositoryRoot,
-  });
+  const result =
+    resolved === undefined
+      ? yield* applier.apply({
+          apply: new Apply({ plan, decisions }),
+          repositoryRoot: request.repositoryRoot,
+        })
+      : yield* applier.publish({
+          resolved,
+          repositoryRoot: request.repositoryRoot,
+        });
 
   yield* Console.log(`\nCreated: ${result.created.length} files`);
   yield* Console.log(`Modified: ${result.modified.length} files`);
@@ -407,7 +443,7 @@ export class ScaffoldPipeline extends Context.Service<ScaffoldPipeline>()(
         request: ScaffoldRequest,
         mode: RunMode,
       ) {
-        if (mode._tag === "write") {
+        if (mode._tag === "write" && request.guarded !== true) {
           const proceed = yield* askOr(
             mode.confirm,
             Confirm({
@@ -429,11 +465,13 @@ export class ScaffoldPipeline extends Context.Service<ScaffoldPipeline>()(
         return yield* RunMode.match(mode, {
           preview: (preview) => previewScaffold(request, preview),
           write: (write) =>
-            prepareScaffold(request).pipe(
-              Effect.flatMap((prepared) =>
-                writeScaffold(request, prepared, write),
-              ),
-            ),
+            Effect.gen(function* () {
+              const prepared =
+                request.guarded !== true
+                  ? yield* prepareScaffold(request)
+                  : yield* prepareAddPublication(request);
+              return yield* writeScaffold(request, prepared, write);
+            }),
         });
       });
 

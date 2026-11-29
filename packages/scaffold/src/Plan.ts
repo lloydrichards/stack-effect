@@ -71,6 +71,12 @@ export type CapturedPlan = {
   ) => Effect.Effect<MaterializedApply, ApplyError>;
 };
 
+/** Physical identity of the checkout directory captured for host publication. */
+export type CheckoutIdentity = {
+  readonly device: bigint;
+  readonly inode: bigint;
+};
+
 type PlanInput = {
   readonly blueprint: Blueprint;
   readonly repositoryRoot: string;
@@ -99,7 +105,10 @@ export class Planner extends Context.Service<
     ) => Effect.Effect<Plan, PlanError | CatalogNotFound>;
     /** Captures assessed files for Resolve without rereading them from the host. */
     readonly capture: (
-      input: PlanInput & { readonly configContents?: string },
+      input: PlanInput & {
+        readonly configContents?: string;
+        readonly guardCheckout?: boolean;
+      },
     ) => Effect.Effect<
       CapturedPlan,
       CaptureDrift | PlanError | CatalogNotFound

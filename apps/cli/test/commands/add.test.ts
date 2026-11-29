@@ -163,11 +163,8 @@ describe("add", () => {
             Effect.flip,
           );
 
-          assert.containSubset(failure, { _tag: "PlanError" });
-          assert.match(
-            String(failure),
-            /stack.effect.json changed during planning/i,
-          );
+          assert.containSubset(failure, { _tag: "BlueprintError" });
+          assert.match(String(failure), /deno.*support.*docs/i);
           assert.deepStrictEqual(yield* fs.readDirectory(root), [
             "stack.effect.json",
           ]);

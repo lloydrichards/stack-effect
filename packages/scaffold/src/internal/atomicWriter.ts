@@ -1,5 +1,5 @@
-import { ApplyError } from "@repo/domain/Apply";
-import type { RepositoryPath } from "@repo/domain/Plan";
+import { ApplyError, type StalePlanChange } from "@repo/domain/Apply";
+import { RepositoryPath } from "@repo/domain/Plan";
 import {
   Clock,
   Context,
@@ -11,6 +11,7 @@ import {
   Option,
   Path,
   Random,
+  Result,
 } from "effect";
 
 /** @internal */
@@ -58,6 +59,16 @@ export type RepositoryFiles = {
   readonly read: (
     path: RepositoryPath,
   ) => Effect.Effect<Option.Option<string>, ApplyError>;
+  readonly publish: (
+    request: WriteRequest,
+    guards: {
+      readonly parentsReady: Effect.Effect<void>;
+      readonly recheck: Effect.Effect<ReadonlyArray<StalePlanChange>>;
+    },
+  ) => Effect.Effect<{
+    readonly outcome: Result.Result<ReadonlyArray<StalePlanChange>, ApplyError>;
+    readonly residue: RepositoryPath | undefined;
+  }>;
   // `onParentDirectoryReady` runs once the parent directory exists, before the file is written.
   readonly write: (
     request: WriteRequest,
@@ -236,8 +247,70 @@ export class AtomicWriter extends Context.Service<
         return attempt;
       });
 
+      const publish = Effect.fn("AtomicWriter.publish")(function* (
+        root: string,
+        request: WriteRequest,
+        guards: Parameters<RepositoryFiles["publish"]>[1],
+      ) {
+        const destination = path.join(root, request.path);
+        const parent = path.dirname(destination);
+        let residue: RepositoryPath | undefined;
+
+        const useStage = Effect.fnUntraced(function* (stage: string) {
+          const file = path.join(stage, "contents");
+          yield* fileSystem.writeFileString(file, request.contents, {
+            flag: "wx",
+          });
+          if (request._tag === "replace") {
+            const current = yield* fileSystem.lstat(destination);
+            yield* fileSystem.chmod(file, current.mode & 0o777);
+          }
+          const changes = yield* guards.recheck;
+          if (changes.length > 0) return changes;
+          yield* request._tag === "create"
+            ? fileSystem.link(file, destination)
+            : fileSystem.rename(file, destination);
+          return changes;
+        });
+        const cleanStage = (stage: string) =>
+          fileSystem.remove(stage, { force: true, recursive: true }).pipe(
+            Effect.catch(() =>
+              Effect.sync(() => {
+                residue = RepositoryPath.make(
+                  path.relative(root, stage).split(path.sep).join("/"),
+                );
+              }),
+            ),
+          );
+
+        const outcome = yield* Effect.gen(function* () {
+          yield* fileSystem.makeDirectory(parent, { recursive: true });
+          yield* guards.parentsReady;
+          return yield* Effect.acquireUseRelease(
+            fileSystem.makeTempDirectory({
+              directory: parent,
+              prefix: ".stack-effect-",
+            }),
+            useStage,
+            cleanStage,
+          );
+        }).pipe(
+          Effect.mapError(
+            (cause) =>
+              new ApplyError({
+                message: `Could not publish ${request.path}`,
+                cause,
+              }),
+          ),
+          Effect.result,
+        );
+        return { outcome, residue };
+      });
+
       return AtomicWriter.of({
         at: (repositoryRoot) => ({
+          publish: (request, guards) =>
+            publish(repositoryRoot, request, guards),
           read: (filePath) => read(repositoryRoot, filePath),
           write: (request, onParentDirectoryReady) =>
             write(repositoryRoot, request, onParentDirectoryReady),

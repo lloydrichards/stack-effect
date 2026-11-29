@@ -123,11 +123,20 @@ export const makePlanner = (contribute: ContributionResolver["Service"]) =>
         repositoryRoot: string;
         config: StackConfig;
         configContents?: string;
+        guardCheckout?: boolean;
       },
       additionalPaths: ReadonlyArray<RepositoryPath>,
     ) {
       const { blueprint, repositoryRoot, config, configContents } = input;
       const repository = repositoryState.at(repositoryRoot);
+      const identity = input.guardCheckout
+        ? yield* repository.identity
+        : undefined;
+      if (input.guardCheckout && identity === undefined) {
+        return yield* new PlanError({
+          message: "Could not identify the checkout directory for publication",
+        });
+      }
       const owners = yield* repository.discoverOwners;
       const locations = yield* resolvePackagePaths(blueprint, owners, catalog);
       const normalizedContributions = yield* contribute.resolve(
@@ -225,7 +234,19 @@ export const makePlanner = (contribute: ContributionResolver["Service"]) =>
           message: `Repository changed during planning: ${changes.map((change) => `${change.path} (${change.kind})`).join(", ")}. Replan and try again.`,
         });
       }
-      return { ...projection, entries: captured.entries };
+      if (identity !== undefined) {
+        const currentIdentity = yield* repository.identity;
+        if (
+          currentIdentity?.device !== identity.device ||
+          currentIdentity.inode !== identity.inode
+        ) {
+          return yield* new CaptureDrift({
+            message:
+              "The checkout directory changed during planning. Replan and try again.",
+          });
+        }
+      }
+      return { ...projection, entries: captured.entries, identity };
     });
 
     return {
@@ -242,8 +263,8 @@ export const makePlanner = (contribute: ContributionResolver["Service"]) =>
         ),
       capture: (input: Parameters<typeof assess>[0]) =>
         assess(input, [configPath]).pipe(
-          Effect.flatMap(({ plan, entries, assessedOutcomes }) =>
-            capturePlan(plan, entries, assessedOutcomes),
+          Effect.flatMap(({ plan, entries, assessedOutcomes, identity }) =>
+            capturePlan(plan, entries, assessedOutcomes, identity),
           ),
           Effect.provideService(Digest.Digest, digest),
           Effect.provideService(SecureRandom.SecureRandom, random),
