@@ -656,16 +656,6 @@ export const CatalogCanvas = ({
     () => new Map(nodes.map((node) => [node.id, node])),
     [nodes],
   );
-  const frame = useCanvasMotion(layout);
-  const drawnPositions = new Map(
-    [...frame.nodes].map(([id, { item }]) => [id, item]),
-  );
-  const interactiveNodes = [...drawnPositions.values()].filter((node) =>
-    positions.has(node.id),
-  );
-  const edgeOpacity = new Map(
-    [...frame.edges.values()].map(({ item, opacity }) => [item, opacity]),
-  );
   const indexBySource = new Map(sources.map((name, index) => [name, index]));
   const catalogFocus = catalogNeighborhood(graph, highlightedCatalog);
   const {
@@ -677,6 +667,16 @@ export const CatalogCanvas = ({
     toggleSelection,
     setSelection,
   } = useCanvasSelection(layout, positions, initialSelection);
+  const frame = useCanvasMotion(layout, pathLinks, ids);
+  const drawnPositions = new Map(
+    [...frame.nodes].map(([id, { item }]) => [id, item]),
+  );
+  const interactiveNodes = [...drawnPositions.values()].filter((node) =>
+    positions.has(node.id),
+  );
+  const edgeOpacity = new Map(
+    [...frame.edges.values()].map(({ item, opacity }) => [item, opacity]),
+  );
   const [canvasHover, setCanvasHover] = useState<string>();
   const [rowHover, setRowHover] = useState<string>();
   const [focusedNode, setFocusedNode] = useState<string>();

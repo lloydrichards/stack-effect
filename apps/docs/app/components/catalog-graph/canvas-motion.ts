@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CatalogLayout } from "~/workers/catalog-layout.worker";
 import type { GraphLink } from "./data";
-import { center } from "./layout";
+import { center, nodeFootprint } from "./layout";
+import { indexSelectionEdges } from "./selection-projection";
 
 type Positioned = CatalogLayout["chains"]["nodes"][number];
 type Visible<T> = { item: T; opacity: number };
@@ -66,11 +67,72 @@ const blend = <T>(
   return result;
 };
 
-export const useCanvasMotion = (layout: CatalogLayout) => {
+const pullTowardSegment = (node: Positioned, a: Positioned, b: Positioned) => {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lengthSquared = dx ** 2 + dy ** 2;
+  if (lengthSquared === 0) return node;
+
+  const projection =
+    ((node.x - a.x) * dx + (node.y - a.y) * dy) / lengthSquared;
+  const t = Math.max(0, Math.min(1, projection));
+  const x = a.x + dx * t - node.x;
+  const y = a.y + dy * t - node.y;
+  const pull = Math.min(0.4, 12 / (Math.hypot(x, y) || 1));
+  return { ...node, x: node.x + x * pull, y: node.y + y * pull };
+};
+
+const selectionPositions = (
+  layout: CatalogLayout,
+  pathLinks: ReadonlySet<GraphLink>,
+  selected: ReadonlySet<string>,
+) => {
+  const nodes = layout.chains.nodes;
+  if (pathLinks.size === 0) return nodes;
+
+  const adjacent = indexSelectionEdges([...pathLinks]);
+  const original = new Map(nodes.map((node) => [node.id, node]));
+  const positions = new Map(original);
+  const footprint = (node: Positioned) =>
+    nodeFootprint(node, layout.bundles.has(node.id));
+
+  for (const node of nodes) {
+    if (node.kind === "target" || selected.has(node.id)) continue;
+    const links = adjacent.get(node.id);
+    if (links?.length !== 2) continue;
+
+    const [a, b] = links.map((link) =>
+      original.get(link.source === node.id ? link.target : link.source),
+    );
+    if (!a || !b) continue;
+    const next = pullTowardSegment(node, a, b);
+    const overlaps = [...positions.values()].some((other) => {
+      if (node.id === other.id) return false;
+      const previousGap = Math.hypot(node.x - other.x, node.y - other.y);
+      const clearance = Math.min(
+        previousGap,
+        footprint(node) + footprint(other),
+      );
+      return Math.hypot(next.x - other.x, next.y - other.y) < clearance;
+    });
+    if (!overlaps) positions.set(node.id, next);
+  }
+
+  return [...positions.values()];
+};
+
+export const useCanvasMotion = (
+  layout: CatalogLayout,
+  pathLinks: ReadonlySet<GraphLink>,
+  selected: ReadonlySet<string>,
+) => {
   const destination = useMemo<Frame>(
     () => ({
       nodes: new Map(
-        layout.chains.nodes.map((item) => [item.id, { item, opacity: 1 }]),
+        selectionPositions(layout, pathLinks, selected).map((item) => [
+          item.id,
+          { item, opacity: 1 },
+        ]),
       ),
       edges: new Map(
         layout.graph.links.map((item) => [edgeKey(item), { item, opacity: 1 }]),
@@ -78,7 +140,7 @@ export const useCanvasMotion = (layout: CatalogLayout) => {
       primary: layout.chains.primary,
       bundles: layout.bundles,
     }),
-    [layout],
+    [layout, pathLinks, selected],
   );
   const [frame, setFrame] = useState<Frame>(() => ({
     nodes: new Map(),
