@@ -14,7 +14,7 @@ import {
   type PlanOutcome,
   type RepositoryPath,
 } from "@repo/domain/Plan";
-import { Effect, Option, Schema } from "effect";
+import { Context, Effect, Option, Schema } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import type { CapturedPlan, CheckoutIdentity } from "../Plan";
@@ -56,8 +56,9 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
         : [],
     ),
   );
-  const digest = yield* Digest.Digest;
-  const random = yield* SecureRandom.SecureRandom;
+  const crypto = Context.make(Digest.Digest, yield* Digest.Digest).pipe(
+    Context.add(SecureRandom.SecureRandom, yield* SecureRandom.SecureRandom),
+  );
   const base = yield* Effect.gen(function* () {
     const volume = yield* VirtualFileSystem.make();
     const fs = yield* MemoryFileSystem.bind(volume);
@@ -181,8 +182,7 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
     },
     (effect) =>
       effect.pipe(
-        Effect.provideService(Digest.Digest, digest),
-        Effect.provideService(SecureRandom.SecureRandom, random),
+        Effect.provideContext(crypto),
         Effect.mapError((cause) =>
           Schema.is(ApplyError)(cause)
             ? cause

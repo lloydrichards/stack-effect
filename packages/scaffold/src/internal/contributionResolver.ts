@@ -2,20 +2,22 @@ import { CatalogReader } from "@repo/catalog/Catalog";
 import { type Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
 import {
   CAFE_PRESET_MODULE,
-  isCafeAppKind,
+  type CatalogNotFound,
   Contribution,
+  isCafeAppKind,
   type TargetIdentity,
   type TargetKey,
 } from "@repo/domain/Catalog";
 import {
   ContributionTokenContext,
   ModuleContribution,
+  type NormalizedContributions,
   PlanError,
   type RepositoryPath,
   TargetContribution,
 } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
-import { Array as Arr, Effect } from "effect";
+import { Array as Arr, Context, Effect, Layer } from "effect";
 import { RecipeResolver } from "../Recipe";
 
 const resolveContributionTokens = (
@@ -82,8 +84,7 @@ const resolveContributionTokens = (
   );
 };
 
-/** @internal */
-export const makeContributionResolver = Effect.gen(function* () {
+const makeContributionResolver = Effect.gen(function* () {
   const catalog = yield* CatalogReader;
   const recipes = yield* RecipeResolver;
 
@@ -215,3 +216,35 @@ export const makeContributionResolver = Effect.gen(function* () {
 
   return { resolve };
 });
+
+/**
+ * Resolves a Blueprint's contributions, grouped by target and module.
+ *
+ * **When to use**
+ *
+ * Inspect what a Blueprint would contribute without planning against a
+ * repository, such as when authoring catalog modules. `Planner` uses it
+ * to build Plans.
+ *
+ * **Gotchas**
+ *
+ * File contributions whose path resolves to an empty string are dropped.
+ */
+export class ContributionResolver extends Context.Service<
+  ContributionResolver,
+  {
+    readonly resolve: (
+      blueprint: Blueprint,
+      config: StackConfig,
+      locations?: ReadonlyMap<TargetKey, RepositoryPath>,
+    ) => Effect.Effect<NormalizedContributions, CatalogNotFound | PlanError>;
+  }
+>()("@repo/scaffold/ContributionResolver") {
+  static readonly layer: Layer.Layer<
+    ContributionResolver,
+    never,
+    CatalogReader
+  > = Layer.effect(ContributionResolver, makeContributionResolver).pipe(
+    Layer.provide(RecipeResolver.layer),
+  );
+}

@@ -55,7 +55,7 @@ import {
 import { selectionFromProject } from "../lib/catalogSources";
 import { decodeRunFlags, type RunMode } from "../lib/runMode";
 import { ConfigureService } from "../service/ConfigureService";
-import { ScaffoldAborted, ScaffoldPipeline } from "../service/ScaffoldPipeline";
+import { ScaffoldAborted, runScaffold } from "../service/ScaffoldPipeline";
 import { commandServicesLayer } from "../services";
 
 type CollectedTarget = {
@@ -713,7 +713,6 @@ const runAdd = Effect.fn("runAdd")(function* (
   mode: RunMode,
 ) {
   const { config, repositoryRoot, configContents } = project;
-  const pipeline = yield* ScaffoldPipeline;
   const recipes = yield* RecipeResolver;
   const selection = yield* recipes.resolve(
     {
@@ -737,7 +736,7 @@ const runAdd = Effect.fn("runAdd")(function* (
     selection,
   });
 
-  yield* pipeline.run(
+  yield* runScaffold(
     {
       blueprint,
       repositoryRoot,

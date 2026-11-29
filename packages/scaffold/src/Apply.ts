@@ -1,8 +1,7 @@
-import { MemoryFileSystem } from "@effect-vfs/memory";
 /**
  * Executes a decided Plan against a repository and previews a recipe in memory.
  */
-import { CatalogReader } from "@repo/catalog/Catalog";
+import type { CatalogReader } from "@repo/catalog/Catalog";
 import {
   type Apply,
   ApplyError,
@@ -22,9 +21,16 @@ import {
   RecipeResolveOptions,
 } from "@repo/domain/Recipe";
 import { StackConfig } from "@repo/domain/StackConfig";
-import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
-import * as Digest from "effect/crypto/Digest";
-import * as SecureRandom from "effect/crypto/SecureRandom";
+import {
+  Context,
+  Effect,
+  type FileSystem,
+  Layer,
+  type Path,
+  Schema,
+} from "effect";
+import type * as Digest from "effect/crypto/Digest";
+import type * as SecureRandom from "effect/crypto/SecureRandom";
 import { BlueprintResolver } from "./Blueprint";
 import * as applier from "./internal/applier";
 import { AtomicWriter } from "./internal/atomicWriter";
@@ -83,8 +89,7 @@ type RecipePreviewError =
   | BlueprintError
   | PlanError
   | CatalogNotFound
-  | ApplyError
-  | StalePlan;
+  | ApplyError;
 
 /**
  * Previews the files a recipe would generate in a new repository.
@@ -96,8 +101,7 @@ type RecipePreviewError =
  *
  * **Gotchas**
  *
- * The preview uses an empty in-memory repository. Provide `Digest` and
- * `SecureRandom`. Ambiguous capability providers fail.
+ * Provide an empty filesystem and its path and crypto services. Ambiguous capability providers fail.
  */
 export class RecipePreviewer extends Context.Service<
   RecipePreviewer,
@@ -110,15 +114,17 @@ export class RecipePreviewer extends Context.Service<
   static readonly layer: Layer.Layer<
     RecipePreviewer,
     never,
-    CatalogReader | Digest.Digest | SecureRandom.SecureRandom
+    | CatalogReader
+    | FileSystem.FileSystem
+    | Path.Path
+    | Digest.Digest
+    | SecureRandom.SecureRandom
   > = Layer.effect(
     RecipePreviewer,
     Effect.gen(function* () {
       const recipes = yield* RecipeResolver;
       const blueprints = yield* BlueprintResolver;
-      const catalog = yield* CatalogReader;
-      const digest = yield* Digest.Digest;
-      const random = yield* SecureRandom.SecureRandom;
+      const planner = yield* Planner;
 
       const preview = Effect.fn("RecipePreviewer.preview")(function* ({
         recipe,
@@ -133,36 +139,14 @@ export class RecipePreviewer extends Context.Service<
         );
         const blueprint = yield* blueprints.resolve(selection, config);
 
-        const captured = yield* Planner.use((planner) =>
-          planner.capture({ blueprint, config, repositoryRoot: "/" }),
-        ).pipe(
-          Effect.provide(
-            Planner.layer.pipe(
-              Layer.provide(Layer.succeed(CatalogReader, catalog)),
-              Layer.provide(Path.layer),
-              Layer.provide(
-                Layer.effect(
-                  FileSystem.FileSystem,
-                  MemoryFileSystem.make.pipe(
-                    Effect.mapError(
-                      (cause) =>
-                        new ApplyError({
-                          message: "Could not initialize the recipe preview",
-                          cause,
-                        }),
-                    ),
-                  ),
-                ),
-              ),
+        const captured = yield* planner
+          .capture({ blueprint, config, repositoryRoot: "/" })
+          .pipe(
+            Effect.catchTag(
+              "CaptureDrift",
+              ({ message }) => new PlanError({ message }),
             ),
-          ),
-          Effect.catchTag(
-            "CaptureDrift",
-            ({ message }) => new PlanError({ message }),
-          ),
-          Effect.provideService(Digest.Digest, digest),
-          Effect.provideService(SecureRandom.SecureRandom, random),
-        );
+          );
         const applied = yield* captured.resolve([]);
 
         const encodedConfig = yield* Schema.encodeEffect(
@@ -198,5 +182,6 @@ export class RecipePreviewer extends Context.Service<
   ).pipe(
     Layer.provide(RecipeResolver.layer),
     Layer.provide(BlueprintResolver.layer),
+    Layer.provide(Planner.layer),
   );
 }

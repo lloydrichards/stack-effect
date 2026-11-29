@@ -8,16 +8,7 @@ import { Applier } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
 import { Planner, type CapturedPlan } from "@repo/scaffold/Plan";
 import { Confirm, MultiSelect } from "@repo/tui";
-import {
-  Array as Arr,
-  Console,
-  Context,
-  Effect,
-  Layer,
-  Result,
-  Schema,
-  Stream,
-} from "effect";
+import { Array as Arr, Console, Effect, Result, Schema, Stream } from "effect";
 import { Ansi, Box } from "effect-boxes";
 import { DryRunPreview } from "../components/DryRunPreview";
 import { NextStepsPreview } from "../components/NextStepsPreview";
@@ -435,49 +426,38 @@ const writeScaffold = Effect.fnUntraced(function* (
   yield* finalizeScaffold(request, prepared, result, mode.scripts);
 });
 
-export class ScaffoldPipeline extends Context.Service<ScaffoldPipeline>()(
-  "ScaffoldPipeline",
-  {
-    make: Effect.gen(function* () {
-      const run = Effect.fn("ScaffoldPipeline.run")(function* (
-        request: ScaffoldRequest,
-        mode: RunMode,
-      ) {
-        if (mode._tag === "write" && request.guarded !== true) {
-          const proceed = yield* askOr(
-            mode.confirm,
-            Confirm({
-              message: "Continue with these changes?",
-              children: blueprintBoxOf(request.blueprint),
-              initial: true,
-            }),
-            true,
-          );
-          if (!proceed) {
-            yield* Console.log("Lets try again.\n\n");
-            return yield* new ScaffoldAborted({
-              message: "User aborted the scaffold process.",
-              retry: true,
-            });
-          }
-        }
-
-        return yield* RunMode.match(mode, {
-          preview: (preview) => previewScaffold(request, preview),
-          write: (write) =>
-            Effect.gen(function* () {
-              const prepared =
-                request.guarded !== true
-                  ? yield* prepareScaffold(request)
-                  : yield* prepareAddPublication(request);
-              return yield* writeScaffold(request, prepared, write);
-            }),
-        });
-      });
-
-      return { run } as const;
-    }),
-  },
+export const runScaffold = Effect.fn("ScaffoldPipeline.run")(function* (
+  request: ScaffoldRequest,
+  mode: RunMode,
 ) {
-  static layer = Layer.effect(ScaffoldPipeline, ScaffoldPipeline.make);
-}
+  if (mode._tag === "write" && request.guarded !== true) {
+    const proceed = yield* askOr(
+      mode.confirm,
+      Confirm({
+        message: "Continue with these changes?",
+        children: blueprintBoxOf(request.blueprint),
+        initial: true,
+      }),
+      true,
+    );
+    if (!proceed) {
+      yield* Console.log("Lets try again.\n\n");
+      return yield* new ScaffoldAborted({
+        message: "User aborted the scaffold process.",
+        retry: true,
+      });
+    }
+  }
+
+  return yield* RunMode.match(mode, {
+    preview: (preview) => previewScaffold(request, preview),
+    write: (write) =>
+      Effect.gen(function* () {
+        const prepared =
+          request.guarded !== true
+            ? yield* prepareScaffold(request)
+            : yield* prepareAddPublication(request);
+        return yield* writeScaffold(request, prepared, write);
+      }),
+  });
+});

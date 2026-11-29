@@ -12,8 +12,6 @@ import { RecipeResolver } from "@repo/scaffold/Recipe";
 import { Effect, Layer, type Option } from "effect";
 import { CatalogProvider } from "./service/CatalogProvider";
 import { CatalogSelection } from "./service/CatalogSelection";
-import { ConfigureService } from "./service/ConfigureService";
-import { ScaffoldPipeline } from "./service/ScaffoldPipeline";
 
 const StackEffectServicesLayer = Layer.mergeAll(
   Applier.layer,
@@ -21,9 +19,7 @@ const StackEffectServicesLayer = Layer.mergeAll(
   ContributionResolver.layer,
   Finalizer.layer,
   Planner.layer,
-  ConfigureService.layer,
   RecipeResolver.layer,
-  ScaffoldPipeline.layer,
 );
 
 /** Official tool defaults are official-catalog vocabulary; custom-only sets get none. */
