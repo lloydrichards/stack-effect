@@ -565,6 +565,7 @@
 
 .canvas-debug-overlays polygon {
   stroke-dasharray: 3 2;
+  stroke-opacity: 0.16;
 }
 
 .canvas-debug-overlays circle {
