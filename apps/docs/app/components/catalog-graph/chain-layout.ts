@@ -6,6 +6,7 @@ import {
   forceY,
 } from "d3-force";
 import type { GraphData, GraphLink } from "./data";
+import { forceDefaults, settle, type ForceSettings } from "./debug-forces";
 import { bendToward, interpolate } from "./dependency-path";
 import {
   catalogPositions,
@@ -252,6 +253,7 @@ const insideCanvas = (
 const hubSpacing = (
   links: GraphLink[],
   positions: ReadonlyMap<string, Positioned>,
+  settings: ForceSettings,
 ) => {
   const adjacent = new Map<string, Set<string>>();
   for (const { source, target } of links) {
@@ -270,9 +272,13 @@ const hubSpacing = (
     }
   }
   return forceManyBody<Positioned>()
-    .distanceMax(115)
+    .distanceMax(settings.hubRange)
     .strength(
-      ({ id }) => -35 * Math.min(5, adjacent.get(id)?.size ?? 0) * hubRepulsion,
+      ({ id }) =>
+        -35 *
+        Math.min(5, adjacent.get(id)?.size ?? 0) *
+        hubRepulsion *
+        settings.hubRepulsion,
     );
 };
 
@@ -280,7 +286,9 @@ export const catalogChainLayout = (
   graph: GraphData,
   baseline: Positioned[],
   bundles: ReadonlyMap<string, unknown>,
+  debug?: { settings: ForceSettings; vectors: boolean },
 ) => {
+  const settings = debug?.settings ?? forceDefaults;
   const positions = new Map(baseline.map((node) => [node.id, node]));
   const chains = primaryChains(graph);
   const primary = new Set(
@@ -313,22 +321,35 @@ export const catalogChainLayout = (
       : start;
     return { ...node, ...anchor, anchor, vx: 0, vy: 0 };
   });
-  forceSimulation(nodes)
+  const simulation = forceSimulation(nodes)
     .stop()
-    .force("x", forceX<Positioned>(({ anchor }) => anchor.x).strength(0.36))
-    .force("y", forceY<Positioned>(({ anchor }) => anchor.y).strength(0.36))
+    .force(
+      "x",
+      forceX<Positioned>(({ anchor }) => anchor.x).strength(
+        settings.layoutAnchor,
+      ),
+    )
+    .force(
+      "y",
+      forceY<Positioned>(({ anchor }) => anchor.y).strength(
+        settings.layoutAnchor,
+      ),
+    )
     .force(
       "collide",
       forceCollide<Positioned>((node) =>
         collisionRadius(node, { degrees, proposals, bundles }),
-      ).iterations(3),
+      )
+        .strength(settings.layoutCollision)
+        .iterations(3),
     )
-    .force("hub spacing", hubSpacing(graph.links, positions))
-    .tick(100);
+    .force("hub spacing", hubSpacing(graph.links, positions, settings));
+  const vectors = settle(simulation, 100, debug?.vectors ?? false);
 
   return {
     nodes,
     chains,
     primary,
+    vectors,
   };
 };

@@ -1,5 +1,6 @@
 import { catalogChainLayout } from "../components/catalog-graph/chain-layout";
 import type { GraphData } from "../components/catalog-graph/data";
+import type { ForceSettings } from "../components/catalog-graph/debug-forces";
 import { bundleInternalBranches } from "../components/catalog-graph/internal-bundles";
 import {
   catalogPositions,
@@ -9,9 +10,10 @@ import {
 export type LayoutRequest = {
   catalog: GraphData;
   sources: ReadonlyArray<string>;
+  debug?: { settings: ForceSettings; vectors: boolean } | undefined;
 };
 
-const layout = ({ catalog, sources }: LayoutRequest) => {
+const layout = ({ catalog, sources, debug }: LayoutRequest) => {
   const bundled = bundleInternalBranches(catalog);
   const { graph } = bundled;
   const domain = templateDomain(graph.nodes);
@@ -22,6 +24,7 @@ const layout = ({ catalog, sources }: LayoutRequest) => {
       graph,
       catalogPositions(graph, sources, domain),
       bundled.bundles,
+      debug,
     ),
   };
 };

@@ -52,6 +52,7 @@ export const catalogExplorerAtom = (
   sources: CatalogSources | undefined,
   officialUrl: string,
   order: ReadonlyArray<string>,
+  debug?: LayoutRequest["debug"],
 ) =>
   runtime.atom(
     Effect.gen(function* () {
@@ -60,6 +61,7 @@ export const catalogExplorerAtom = (
       const layout = yield* layoutCatalog({
         catalog: graph.catalog,
         sources: order,
+        debug,
       });
       return { ...graph, layout };
     }),

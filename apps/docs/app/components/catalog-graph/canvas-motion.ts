@@ -8,6 +8,7 @@ import {
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CatalogLayout } from "~/workers/catalog-layout.worker";
 import type { GraphLink } from "./data";
+import { forceDefaults, settle, type ForceSettings } from "./debug-forces";
 import { center, nodeFootprint } from "./layout";
 import { indexSelectionEdges } from "./selection-projection";
 
@@ -105,9 +106,12 @@ const selectionPositions = (
   layout: CatalogLayout,
   pathLinks: ReadonlySet<GraphLink>,
   selected: ReadonlySet<string>,
+  debug: { settings: ForceSettings; vectors: boolean } | undefined,
 ) => {
+  const settings = debug?.settings ?? forceDefaults;
   const baseline = layout.chains.nodes;
-  if (pathLinks.size === 0) return baseline;
+  if (pathLinks.size === 0)
+    return { nodes: baseline, vectors: layout.chains.vectors };
 
   const adjacent = indexSelectionEdges([...pathLinks]);
   const positions = new Map(baseline.map((node) => [node.id, node]));
@@ -135,38 +139,53 @@ const selectionPositions = (
   const linkForce = forceLink<Positioned, (typeof links)[number]>(links)
     .id(({ id }) => id)
     .distance(({ distance }) => distance)
-    .strength(0.12);
+    .strength(settings.selectionLink);
 
-  forceSimulation<Positioned>(nodes)
+  const simulation = forceSimulation<Positioned>(nodes)
     .stop()
     .force("links", linkForce)
-    .force("x", forceX<Positioned>(({ anchor }) => anchor.x).strength(0.18))
-    .force("y", forceY<Positioned>(({ anchor }) => anchor.y).strength(0.18))
+    .force(
+      "x",
+      forceX<Positioned>(({ anchor }) => anchor.x).strength(
+        settings.selectionAnchor,
+      ),
+    )
+    .force(
+      "y",
+      forceY<Positioned>(({ anchor }) => anchor.y).strength(
+        settings.selectionAnchor,
+      ),
+    )
     .force(
       "collide",
       forceCollide<Positioned>(
         (node) =>
           nodeFootprint(node, layout.bundles.has(node.id)) +
-          (adjacent.has(node.id) && node.kind === "module" ? 12 : 2),
-      ).iterations(2),
-    )
-    .tick(24);
-
-  return nodes;
+          (adjacent.has(node.id) && node.kind === "module"
+            ? settings.pathClearance
+            : 2),
+      )
+        .strength(settings.selectionCollision)
+        .iterations(2),
+    );
+  const vectors = settle(simulation, 24, debug?.vectors ?? false);
+  return { nodes, vectors };
 };
 
 export const useCanvasMotion = (
   layout: CatalogLayout,
   pathLinks: ReadonlySet<GraphLink>,
   selected: ReadonlySet<string>,
+  debug?: { settings: ForceSettings; vectors: boolean },
 ) => {
+  const placement = useMemo(
+    () => selectionPositions(layout, pathLinks, selected, debug),
+    [layout, pathLinks, selected, debug],
+  );
   const destination = useMemo<Frame>(
     () => ({
       nodes: new Map(
-        selectionPositions(layout, pathLinks, selected).map((item) => [
-          item.id,
-          { item, opacity: 1 },
-        ]),
+        placement.nodes.map((item) => [item.id, { item, opacity: 1 }]),
       ),
       edges: new Map(
         layout.graph.links.map((item) => [edgeKey(item), { item, opacity: 1 }]),
@@ -174,7 +193,7 @@ export const useCanvasMotion = (
       primary: layout.chains.primary,
       bundles: layout.bundles,
     }),
-    [layout, pathLinks, selected],
+    [layout, placement.nodes],
   );
   const [frame, setFrame] = useState<Frame>(() => ({
     nodes: new Map(),
@@ -235,5 +254,5 @@ export const useCanvasMotion = (
     };
   }, [destination]);
 
-  return frame;
+  return { frame, vectors: placement.vectors };
 };

@@ -1,0 +1,236 @@
+import { useId } from "react";
+import { Button } from "~/components/ui/button";
+import {
+  forceDefaults,
+  type ForceSettings,
+  type ForceVectors,
+} from "./debug-forces";
+
+export const PICK_RADIUS = 24;
+
+export type DebugOptions = {
+  settings: ForceSettings;
+  cells: boolean;
+  picking: boolean;
+  vectors: boolean;
+};
+
+export const debugDefaults: DebugOptions = {
+  settings: forceDefaults,
+  cells: false,
+  picking: false,
+  vectors: false,
+};
+
+const sliders = {
+  layoutAnchor: ["Anchor strength", 1, 0.01],
+  layoutCollision: ["Collision strength", 1, 0.01],
+  hubRepulsion: ["Hub repulsion multiplier", 3, 0.05],
+  hubRange: ["Hub repulsion range", 250, 1],
+  selectionAnchor: ["Anchor strength", 1, 0.01],
+  selectionLink: ["Link strength", 1, 0.01],
+  selectionCollision: ["Collision strength", 1, 0.01],
+  pathClearance: ["Path clearance", 30, 1],
+} satisfies Record<keyof ForceSettings, [string, number, number]>;
+
+export const GraphDebugPanel = ({
+  options,
+  change,
+}: {
+  options: DebugOptions;
+  change: (options: DebugOptions) => void;
+}) => {
+  const id = useId();
+  const slider = (key: keyof ForceSettings) => {
+    const [label, max, step] = sliders[key];
+    const value = options.settings[key];
+    return (
+      <label key={key} className="grid gap-1">
+        <span className="flex justify-between gap-2">
+          <span id={`${id}-${key}`}>{label}</span>
+          <span aria-hidden="true" className="font-mono text-muted-foreground">
+            {value}
+          </span>
+        </span>
+        <input
+          className="w-full accent-primary"
+          type="range"
+          aria-labelledby={`${id}-${key}`}
+          min={0}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(event) =>
+            change({
+              ...options,
+              settings: {
+                ...options.settings,
+                [key]: event.currentTarget.valueAsNumber,
+              },
+            })
+          }
+        />
+      </label>
+    );
+  };
+
+  return (
+    <aside
+      className="canvas-debug absolute z-10 grid gap-3 overflow-y-auto rounded-md border bg-card p-3 text-sm text-card-foreground shadow-sm"
+      aria-label="Graph debug"
+    >
+      <header className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">Graph debug</h2>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => change(debugDefaults)}
+        >
+          Reset defaults
+        </Button>
+      </header>
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 font-semibold">Catalog layout</legend>
+        {(
+          [
+            "layoutAnchor",
+            "layoutCollision",
+            "hubRepulsion",
+            "hubRange",
+          ] as const
+        ).map(slider)}
+      </fieldset>
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 font-semibold">Selection layout</legend>
+        {(
+          [
+            "selectionAnchor",
+            "selectionLink",
+            "selectionCollision",
+            "pathClearance",
+          ] as const
+        ).map(slider)}
+      </fieldset>
+      <fieldset className="grid gap-1">
+        <legend className="mb-1 font-semibold">Canvas overlays</legend>
+        {(
+          [
+            ["cells", "Voronoi pick and hover cells"],
+            ["picking", "Pick and hover radius"],
+            ["vectors", "Net first-tick motion (8×)"],
+          ] as const
+        ).map(([key, label]) => (
+          <label key={key} className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={options[key]}
+              onChange={(event) =>
+                change({ ...options, [key]: event.currentTarget.checked })
+              }
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+    </aside>
+  );
+};
+
+type Point = { x: number; y: number };
+type Site = Point & { id: string };
+
+const pickCell = (site: Site, sites: readonly Site[], index: number) => {
+  const r = PICK_RADIUS;
+  let polygon = [
+    { x: -r, y: -r },
+    { x: r, y: -r },
+    { x: r, y: r },
+    { x: -r, y: r },
+  ];
+  for (const [otherIndex, other] of sites.entries()) {
+    if (otherIndex === index) continue;
+    const dx = other.x - site.x;
+    const dy = other.y - site.y;
+    const distance = dx * dx + dy * dy;
+    if (distance === 0 && otherIndex < index) return "";
+    if (distance === 0 || distance >= (2 * r) ** 2) continue;
+
+    const side = (p: Point) => p.x * dx + p.y * dy - distance / 2;
+    polygon = polygon.flatMap((end, vertex) => {
+      const start = polygon[(vertex + polygon.length - 1) % polygon.length];
+      if (!start) return [];
+      const a = side(start);
+      const b = side(end);
+      if (a <= 0 === b <= 0) return b <= 0 ? [end] : [];
+      const t = a / (a - b);
+      const crossing = {
+        x: start.x + (end.x - start.x) * t,
+        y: start.y + (end.y - start.y) * t,
+      };
+      return b <= 0 ? [crossing, end] : [crossing];
+    });
+  }
+  return polygon.map(({ x, y }) => `${x},${y}`).join(" ");
+};
+
+export const GraphDebugOverlays = ({
+  options,
+  sites,
+  hovered,
+  vectors,
+}: {
+  options: DebugOptions;
+  sites: readonly Site[];
+  hovered: string | undefined;
+  vectors: ForceVectors | undefined;
+}) => {
+  const id = useId();
+  return (
+    <g
+      pointerEvents="none"
+      aria-hidden="true"
+      className="canvas-debug-overlays"
+    >
+      <defs>
+        <clipPath id={id}>
+          <circle r={PICK_RADIUS} />
+        </clipPath>
+        <marker
+          id={`${id}-arrow`}
+          viewBox="0 0 6 6"
+          refX="6"
+          refY="3"
+          markerWidth="5"
+          markerHeight="5"
+          orient="auto"
+        >
+          <path d="M0 0L6 3L0 6Z" fill="currentColor" />
+        </marker>
+      </defs>
+      {sites.map((site, index) => {
+        const vector = options.vectors ? vectors?.get(site.id) : undefined;
+        return (
+          <g key={site.id} transform={`translate(${site.x}, ${site.y})`}>
+            {options.picking && (
+              <circle r={PICK_RADIUS} data-hovered={site.id === hovered} />
+            )}
+            {options.cells && (
+              <polygon
+                points={pickCell(site, sites, index)}
+                clipPath={`url(#${id})`}
+                data-hovered={site.id === hovered}
+              />
+            )}
+            {vector && Math.hypot(vector.x, vector.y) > 0.05 && (
+              <line
+                x2={vector.x * 8}
+                y2={vector.y * 8}
+                markerEnd={`url(#${id}-arrow)`}
+              />
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+};
