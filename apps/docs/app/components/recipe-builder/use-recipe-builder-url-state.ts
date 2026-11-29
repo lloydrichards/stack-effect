@@ -174,6 +174,7 @@ export const useRecipeBuilderUrlState = () => {
   return {
     form,
     urlIssue: decoded.issue,
+    shareSearch: decoded.issue === undefined ? formSearch : undefined,
     unconfirmedCatalogs,
     confirmCatalogs,
     setCatalogs,
