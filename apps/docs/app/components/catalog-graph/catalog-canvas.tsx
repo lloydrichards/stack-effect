@@ -320,16 +320,16 @@ const CanvasLegend = () => {
         <i data-mark="module" /> Module
       </span>
       <span>
-        <i data-mark="internal" /> Internal module
+        <i data-mark="internal" /> Internal
       </span>
       <span>
-        <i data-mark="bundle" /> Module bundle
+        <i data-mark="bundle" /> Bundle
       </span>
       <span>
-        <i data-mark="support" /> Target support
+        <i data-mark="support" /> is supported
       </span>
       <span>
-        <i data-mark="relationship" /> Module relationship
+        <i data-mark="relationship" /> is required
       </span>
     </div>
   );
