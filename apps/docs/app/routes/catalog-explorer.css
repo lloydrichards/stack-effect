@@ -379,7 +379,7 @@
   top: 3.5rem;
   right: 1.15rem;
   width: min(18rem, 30%);
-  max-height: min(22vh, 12rem);
+  max-height: calc(100cqh - 4.65rem);
   overflow: hidden;
   overflow-wrap: anywhere;
   pointer-events: none;
@@ -393,6 +393,11 @@
 }
 
 @media (max-width: 800px) {
+  .catalog-board {
+    --preview-bottom: 6.25rem;
+    --preview-height: min(16rem, 45cqh);
+  }
+
   .canvas-inspectors {
     z-index: 1;
     inset: 0.55rem auto auto 0.55rem;
@@ -408,8 +413,8 @@
   }
 
   .canvas-hover-details {
-    inset: auto 0.55rem 6.25rem auto;
-    max-height: min(20%, 7rem);
+    inset: auto 0.55rem var(--preview-bottom) auto;
+    max-height: var(--preview-height);
     z-index: 2;
     width: min(18rem, calc(100% - 1.1rem));
   }
@@ -457,7 +462,8 @@
 @media (max-width: 800px) and (hover: none) {
   .catalog-board:has(.canvas-hover-details) .canvas-inspectors {
     --inspector-height: calc(
-      100cqh - 14.5rem - var(--builder-link-clearance, 0rem)
+      100cqh - var(--preview-bottom) - var(--preview-height) - 0.55rem -
+        var(--builder-link-clearance, 0rem)
     );
   }
 }
@@ -496,7 +502,8 @@
 
   .canvas-hover-details {
     z-index: 0;
-    max-height: 4rem;
+    bottom: 3.5rem;
+    max-height: calc(100cqh - 6.75rem);
   }
 }
 
