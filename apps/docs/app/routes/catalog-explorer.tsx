@@ -8,7 +8,14 @@ import {
 } from "@repo/domain/Catalog";
 import { Cause, Effect, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link, useLocation } from "react-router";
 import { catalogExplorerAtom } from "~/atom/catalog-explorer-atom";
 import { CatalogCanvas } from "~/components/catalog-graph/catalog-canvas";
@@ -311,6 +318,7 @@ const useCatalogHighlight = (rows: CatalogRow[]) => {
 
 const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
   const isMobile = useIsMobile();
+  const catalogTrigger = useRef<HTMLButtonElement>(null);
   const [catalogOpen, setCatalogOpen] = useState<boolean>();
   const [initial] = useState(() => initialExplorer(urls, search));
   const [rows, setRows] = useState(initial.rows);
@@ -355,6 +363,7 @@ const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
         Open in Builder
       </Link>
       <CatalogCanvas
+        catalogTrigger={catalogTrigger}
         initialSelection={initial.selection}
         layout={graph?.layout}
         sources={names}
@@ -362,6 +371,7 @@ const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
         clearCatalog={highlight.clear}
         controls={
           <DisclosurePanel
+            triggerRef={catalogTrigger}
             className="canvas-catalog-panel"
             title="Catalog explorer"
             headingLevel="h1"

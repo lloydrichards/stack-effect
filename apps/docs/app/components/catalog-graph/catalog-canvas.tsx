@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useId,
   useMemo,
   useRef,
@@ -8,15 +7,16 @@ import {
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
-import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { Button } from "~/components/ui/button";
 import type { CatalogLayout } from "~/workers/catalog-layout.worker";
+import { CanvasInspectors } from "./canvas-inspectors";
 import { CatalogBands } from "./catalog-bands";
 import { catalogColor } from "./catalog-marks";
 import type { GraphData, GraphLink, GraphNode } from "./data";
 import { catalogTargetOrder, center } from "./layout";
-import { SelectionBranches, selectionPaths } from "./selection-branches";
+import { indexSelectionEdges, selectionPaths } from "./selection-projection";
 
 type Positioned = CatalogLayout["chains"]["nodes"][number];
 const emptyLayout: CatalogLayout = {
@@ -260,164 +260,6 @@ const CanvasNode = ({
   );
 };
 
-const BundleContents = ({ nodes }: { nodes: GraphNode[] }) => (
-  <div className="canvas-bundle-members">
-    <p className="font-mono text-xs text-muted-foreground">
-      Internal modules in this bundle
-    </p>
-    <ul>
-      {nodes.map((node) => (
-        <li key={node.id}>{node.title}</li>
-      ))}
-    </ul>
-  </div>
-);
-
-const HoverDetails = ({
-  node,
-  bundled,
-}: {
-  node: GraphNode;
-  bundled: GraphNode[] | undefined;
-}) => (
-  <aside
-    className="canvas-hover-details absolute space-y-1 rounded-md border bg-popover p-4 text-sm text-popover-foreground shadow-md"
-    aria-label="Node preview"
-  >
-    <p className="font-mono text-xs text-muted-foreground">
-      {[node.internal ? "Internal module" : node.kind, node.source]
-        .filter(Boolean)
-        .join(" · ")}
-    </p>
-    <h2 className="font-heading text-base font-semibold">{node.title}</h2>
-    {node.description && <p className="leading-relaxed">{node.description}</p>}
-    {bundled && <BundleContents nodes={bundled} />}
-  </aside>
-);
-
-const SelectionTree = ({
-  ids,
-  graph,
-  pathLinks,
-  remove,
-  clear,
-  reset,
-  inspect,
-  focusNode,
-  hovered,
-}: {
-  ids: ReadonlySet<string>;
-  graph: GraphData;
-  pathLinks: ReadonlySet<GraphLink>;
-  remove: (id: string, trigger?: HTMLElement) => void;
-  clear: () => void;
-  reset: (() => void) | undefined;
-  focusNode: (id: string | undefined) => void;
-  inspect: (id: string | undefined) => void;
-  hovered: string | undefined;
-}) => {
-  const resetButton = useRef<HTMLButtonElement>(null);
-  return (
-    <DisclosurePanel
-      className="canvas-selection"
-      title="Selection"
-      meta={
-        <span className="font-mono text-xs text-muted-foreground">
-          ({ids.size})
-        </span>
-      }
-      defaultOpen
-    >
-      <SelectionBranches
-        graph={graph}
-        selected={ids}
-        remove={remove}
-        pathLinks={pathLinks}
-        inspect={inspect}
-        focusNode={focusNode}
-        hovered={hovered}
-      />
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t p-2">
-        <Button
-          ref={resetButton}
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={reset}
-          disabled={!reset}
-        >
-          Reset to recipe
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={(event) => {
-            if (event.detail === 0) {
-              if (reset) resetButton.current?.focus();
-              else
-                event.currentTarget
-                  .closest(".canvas-inspectors")
-                  ?.querySelector<HTMLElement>(
-                    '.canvas-catalog-panel [data-slot="collapsible-trigger"]',
-                  )
-                  ?.focus();
-            }
-            clear();
-          }}
-          disabled={ids.size === 0}
-        >
-          Clear all
-        </Button>
-      </div>
-    </DisclosurePanel>
-  );
-};
-
-const CanvasInspectors = ({
-  preview,
-  bundles,
-  controls,
-  reveal,
-  ...selection
-}: Parameters<typeof SelectionTree>[0] & {
-  preview: GraphNode | undefined;
-  reveal: string | undefined;
-  controls: ReactNode;
-  bundles: ReadonlyMap<string, GraphNode[]>;
-}) => {
-  const inspectors = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!reveal) return;
-    const viewport = inspectors.current?.querySelector<HTMLElement>(
-      ".canvas-selection .graph-selection-diagram",
-    );
-    const row = viewport?.querySelector(
-      `[data-node-id="${CSS.escape(reveal)}"]`,
-    );
-    if (!viewport?.clientHeight || !row) return;
-    const bounds = viewport.getBoundingClientRect();
-    const item = row.getBoundingClientRect();
-    if (item.top < bounds.top) viewport.scrollTop += item.top - bounds.top;
-    else if (item.bottom > bounds.bottom)
-      viewport.scrollTop += item.bottom - bounds.bottom;
-  }, [reveal, selection.pathLinks]);
-
-  return (
-    <>
-      <div ref={inspectors} className="canvas-inspectors">
-        {controls}
-        {(selection.ids.size > 0 || selection.reset) && (
-          <SelectionTree {...selection} />
-        )}
-      </div>
-      {preview && (
-        <HoverDetails node={preview} bundled={bundles.get(preview.id)} />
-      )}
-    </>
-  );
-};
-
 const neighborhood = (links: GraphLink[], focus: string | undefined) =>
   new Set([
     focus,
@@ -502,6 +344,7 @@ export const CatalogCanvas = ({
   highlightedCatalog,
   clearCatalog,
   controls,
+  catalogTrigger,
   initialSelection,
 }: {
   layout: CatalogLayout | undefined;
@@ -509,6 +352,7 @@ export const CatalogCanvas = ({
   highlightedCatalog: string | undefined;
   clearCatalog: () => void;
   controls: ReactNode;
+  catalogTrigger: RefObject<HTMLButtonElement | null>;
   initialSelection: ReadonlySet<string> | undefined;
 }) => {
   const { graph, bundles, representative, chains } = layout;
@@ -532,9 +376,13 @@ export const CatalogCanvas = ({
     [selection, positions, representative],
   );
   const picked = ids.size === 1 ? ids.values().next().value : undefined;
+  const adjacentEdges = useMemo(
+    () => indexSelectionEdges(graph.links),
+    [graph.links],
+  );
   const pathLinks = useMemo(
-    () => selectionPaths(graph.links, ids),
-    [graph.links, ids],
+    () => selectionPaths(adjacentEdges, ids),
+    [adjacentEdges, ids],
   );
   const pathNodes = new Set([
     ...ids,
@@ -583,15 +431,7 @@ export const CatalogCanvas = ({
     if (ids.has(id)) removeSelection(id);
     else setSelection((current) => new Set([...current, id]));
   };
-  const remove = (id: string, trigger?: HTMLElement) => {
-    const panel =
-      ids.size > 1 || initialSelection !== undefined
-        ? ".canvas-selection"
-        : ".canvas-catalog-panel";
-    trigger
-      ?.closest(".catalog-board")
-      ?.querySelector<HTMLElement>(`${panel} [data-slot="collapsible-trigger"]`)
-      ?.focus();
+  const remove = (id: string) => {
     if (rowHover === id) setRowHover(undefined);
     if (focusedNode === id) setFocusedNode(undefined);
     removeSelection(id);
@@ -651,6 +491,7 @@ export const CatalogCanvas = ({
     <>
       <CanvasInspectors
         controls={controls}
+        catalogTrigger={catalogTrigger}
         ids={ids}
         graph={graph}
         pathLinks={pathLinks}
@@ -671,6 +512,46 @@ export const CatalogCanvas = ({
         reveal={canvasHover ?? focusedNode}
         bundles={bundles}
       />
+      <div
+        className="canvas-zoom absolute rounded-md border bg-card p-1 text-card-foreground shadow-sm"
+        role="group"
+        aria-label="Canvas zoom"
+      >
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label="Zoom out"
+          disabled={zoom <= 0.75}
+          onClick={() => setZoom(Math.max(0.75, zoom - 0.25))}
+        >
+          −
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="tabular-nums"
+          aria-label="Reset canvas view"
+          title="Reset canvas view"
+          onClick={() => {
+            setZoom(1);
+            setPan({ x: 0, y: 0 });
+          }}
+        >
+          {Math.round(zoom * 100)}%
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label="Zoom in"
+          disabled={zoom >= 2}
+          onClick={() => setZoom(Math.min(2, zoom + 0.25))}
+        >
+          +
+        </Button>
+      </div>
       <svg
         className="canvas-graph"
         data-hovered={Boolean(canvasHover)}
@@ -751,46 +632,6 @@ export const CatalogCanvas = ({
         })}
       </svg>
       <CanvasLegend />
-      <div
-        className="canvas-zoom absolute rounded-md border bg-card p-1 text-card-foreground shadow-sm"
-        role="group"
-        aria-label="Canvas zoom"
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label="Zoom out"
-          disabled={zoom <= 0.75}
-          onClick={() => setZoom(Math.max(0.75, zoom - 0.25))}
-        >
-          −
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="tabular-nums"
-          aria-label="Reset canvas view"
-          title="Reset canvas view"
-          onClick={() => {
-            setZoom(1);
-            setPan({ x: 0, y: 0 });
-          }}
-        >
-          {Math.round(zoom * 100)}%
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label="Zoom in"
-          disabled={zoom >= 2}
-          onClick={() => setZoom(Math.min(2, zoom + 0.25))}
-        >
-          +
-        </Button>
-      </div>
     </>
   );
 };
