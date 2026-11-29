@@ -541,7 +541,7 @@ const NodeSizeLegend = ({
   const width = 68 + max.toLocaleString().length * 6;
 
   return (
-    <div className="rounded-md border bg-card px-2 py-1 text-xs text-card-foreground shadow-sm">
+    <div className="px-2 py-1 text-xs text-foreground">
       <span>Template lines</span>
       <svg
         width={width}
