@@ -214,13 +214,29 @@ const CatalogChoice = ({
 }) => {
   const title = catalogTitle(row.source.name);
   const id = useId();
+  const custom = "url" in row.source && !row.requiresOfficial;
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
-        <Checkbox id={id} checked={checked} onCheckedChange={toggle} />
-        <Label htmlFor={id} className="wrap-anywhere">
-          {title}
-        </Label>
+        <Checkbox
+          id={id}
+          checked={checked}
+          onCheckedChange={toggle}
+          aria-describedby={custom ? `${id}-registry` : undefined}
+        />
+        <div className="min-w-0">
+          <Label htmlFor={id} className="wrap-anywhere">
+            {title}
+          </Label>
+          {custom && (
+            <p
+              id={`${id}-registry`}
+              className="wrap-anywhere text-xs text-muted-foreground"
+            >
+              Custom registry · {row.source.url}
+            </p>
+          )}
+        </div>
       </div>
       <Toggle
         variant="outline"

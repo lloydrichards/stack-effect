@@ -33,6 +33,7 @@ import type { TOCItem } from "~/lib/remark-toc-export";
 import { cn } from "~/lib/utils";
 import {
   isBuilderPath,
+  isCatalogExplorerPath,
   isPrimaryNavigationActive,
   primaryNavigation,
 } from "~/nav.config";
@@ -87,7 +88,7 @@ const umamiWebsiteId = import.meta.env.VITE_UMAMI_WEBSITE_ID;
 export const Layout = ({ children }: { children: React.ReactNode }) => {
   const { pathname } = useLocation();
   const isLandingPage = pathname === "/";
-  const isCanvas = pathname === "/catalog-explorer";
+  const isCanvas = isCatalogExplorerPath(pathname);
   const isBuilderPage = isBuilderPath(pathname);
   const docPage = findDocPage(pathname);
 
@@ -198,7 +199,7 @@ const DocumentOutlet = ({
 export default function App() {
   const { pathname } = useLocation();
   const matches = useMatches();
-  if (pathname === "/catalog-explorer") {
+  if (isCatalogExplorerPath(pathname)) {
     return (
       <div className="h-full w-full">
         <Outlet />
