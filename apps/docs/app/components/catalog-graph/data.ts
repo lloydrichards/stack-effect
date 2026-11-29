@@ -1,0 +1,89 @@
+import * as BrowserCrypto from "@effect/platform-browser/BrowserCrypto";
+import type { CatalogSources } from "@repo/domain/Catalog";
+import { CatalogLoader } from "@repo/scaffold/Catalog";
+import { Effect, Graph, Layer, Option } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { IndexedDbCatalogCache } from "~/workers/recipe-builder/IndexedDbCatalogCache";
+import { registryUrl } from "~/workers/recipe-builder/registry-url";
+
+export type GraphNode = {
+  id: string;
+  title: string;
+  description?: string;
+  source?: string | undefined;
+  kind: "target" | "module";
+  internal?: boolean;
+};
+
+export type GraphLink = { source: string; target: string; kind: string };
+export type GraphData = { nodes: GraphNode[]; links: GraphLink[] };
+
+export const catalogUrls = (origin: string) => ({
+  official: registryUrl(origin, import.meta.env.BASE_URL),
+  labs: registryUrl(origin, import.meta.env.BASE_URL, "labs"),
+  author: registryUrl(origin, import.meta.env.BASE_URL, "author"),
+});
+
+export const catalogNodeId = (kind: GraphNode["kind"], id: string) =>
+  `${kind}:${id}`;
+
+const loaderLayer = CatalogLoader.layer.pipe(
+  Layer.provide(IndexedDbCatalogCache),
+  Layer.provide(FetchHttpClient.layer),
+  Layer.provide(BrowserCrypto.layer),
+);
+
+const readCatalogGraph = Effect.fnUntraced(function* (
+  sources: CatalogSources,
+  officialUrl: string,
+) {
+  const loader = yield* CatalogLoader;
+  const loaded = yield* loader.loadSources({
+    sources,
+    officialUrl,
+  });
+  const graph = loaded.catalog.toGraph;
+  const byIndex = new Map(
+    [...Graph.entries(Graph.nodes(graph))].map(([index, node]) => {
+      const { title, description } = node.definition;
+      const subject =
+        node._tag === "target"
+          ? { _tag: node._tag, kind: node.definition.kind }
+          : { _tag: node._tag, id: node.definition.id };
+      const key = subject._tag === "target" ? subject.kind : subject.id;
+      const id = catalogNodeId(node._tag, key);
+      return [
+        index,
+        {
+          id,
+          kind: node._tag,
+          title: title ?? key,
+          description,
+          internal: node.definition.visibility === "internal",
+          source: Option.getOrUndefined(loaded.catalog.getSource(subject)),
+        } satisfies GraphNode,
+      ] as const;
+    }),
+  );
+  const catalog: GraphData = {
+    nodes: [...byIndex.values()],
+    links: [...Graph.entries(Graph.edges(graph))].flatMap(([, edge]) => {
+      const source = byIndex.get(edge.source);
+      const target = byIndex.get(edge.target);
+      return source && target
+        ? [{ source: source.id, target: target.id, kind: edge.data }]
+        : [];
+    }),
+  };
+
+  return { loaded, catalog };
+});
+
+export const loadExplorerGraph = (
+  sources: CatalogSources,
+  officialUrl: string,
+) =>
+  readCatalogGraph(sources, officialUrl).pipe(
+    Effect.map(({ catalog, loaded }) => ({ catalog, sources: loaded.sources })),
+    Effect.provide(loaderLayer),
+  );
