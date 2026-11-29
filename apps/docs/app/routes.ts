@@ -9,7 +9,6 @@ export default [
   index("content/index.mdx"),
   route("builder/:concept?", "routes/builder.tsx"),
   route("explorer", "routes/catalog-explorer.tsx"),
-  route("catalog-explorer", "routes/legacy-catalog-explorer.tsx"),
   route("alchemy", "content/alchemy.mdx"),
   route("getting-started", "content/getting-started.mdx"),
   route("how-it-works", "content/how-it-works.mdx"),
