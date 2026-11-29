@@ -12,7 +12,7 @@ import {
 } from "@repo/domain/Apply";
 import type { BlueprintError } from "@repo/domain/Blueprint";
 import type { CatalogNotFound } from "@repo/domain/Catalog";
-import { type PlanError, RepositoryPath, byPath } from "@repo/domain/Plan";
+import { PlanError, RepositoryPath, byPath } from "@repo/domain/Plan";
 import {
   RecipePreview,
   type RecipePreviewInput,
@@ -148,6 +148,10 @@ export class RecipePreviewer extends Context.Service<
                 ),
               ),
             ),
+          ),
+          Effect.catchTag(
+            "CaptureDrift",
+            ({ message }) => new PlanError({ message }),
           ),
           Effect.provideService(Digest.Digest, digest),
           Effect.provideService(SecureRandom.SecureRandom, random),

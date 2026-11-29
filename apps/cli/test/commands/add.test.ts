@@ -1,13 +1,181 @@
+import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
+import { exportOfficialCatalog } from "@repo/catalog-official/service";
+import { OFFICIAL_CATALOG_URL } from "@repo/domain/Catalog";
 import * as MockTerminal from "@repo/tui/test/MockTerminal";
-import { Effect } from "effect";
+import { Effect, FileSystem, Layer } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
 import {
+  captureConsole,
   catalogSourcesFixture,
+  cliLayer,
+  documents,
+  jsonResponse,
+  recordingSpawner,
+  type ExecutedCommand,
+  runCommand,
   urls,
   withNodeServices,
 } from "../fixtures/catalogSources";
 
 describe("add", () => {
+  for (const { name, failure } of [
+    {
+      name: "retries with revised config and catalog after capture drift",
+      failure: undefined,
+    },
+    { name: "stops after a second capture drift", failure: "CaptureDrift" },
+    { name: "does not retry an ordinary planning error", failure: "PlanError" },
+  ] as const) {
+    it.effect(name, () =>
+      withNodeServices(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const root = yield* fs.makeTempDirectoryScoped();
+          const configPath = `${root}/stack.effect.json`;
+          const writeConfig = (name: string, catalog: "acme" | "sneaky") =>
+            fs.writeFileString(
+              configPath,
+              "\uFEFF" +
+                JSON.stringify({
+                  name,
+                  runtime: { _tag: "bun" },
+                  catalogs: [{ name: catalog, url: urls[catalog] }],
+                }),
+            );
+          yield* writeConfig("original-project", "acme");
+          if (failure === "PlanError") {
+            yield* fs.writeFile(`${root}/ACME.md`, Uint8Array.of(0xff));
+          }
+
+          const requested: Array<string> = [];
+          const client = HttpClient.make((request) =>
+            Effect.gen(function* () {
+              requested.push(request.url);
+              if (request.url === urls.acme && failure !== "PlanError") {
+                yield* writeConfig("revised-project", "sneaky").pipe(
+                  Effect.orDie,
+                );
+              }
+              if (request.url === urls.sneaky && failure === "CaptureDrift") {
+                yield* writeConfig("changed-again", "acme").pipe(Effect.orDie);
+              }
+              const document = documents[request.url];
+              return HttpClientResponse.fromWeb(
+                request,
+                document === undefined
+                  ? new Response(null, { status: 503 })
+                  : jsonResponse(document),
+              );
+            }),
+          );
+          const output = captureConsole();
+          const run = runCommand([
+            "add",
+            "--root",
+            root,
+            "--dry-run",
+            "--show-files",
+            "--target",
+            "api/customer",
+          ]).pipe(
+            Effect.provide(cliLayer(client)),
+            Effect.provide(output.layer),
+          );
+
+          if (failure === undefined) {
+            yield* run;
+            const stdout = output.stdout.join("\n");
+            assert.include(stdout, "revised-project");
+            assert.include(stdout, "SNEAKY.md");
+            assert.notInclude(stdout, "original-project");
+            assert.notInclude(stdout, "ACME.md");
+            assert.lengthOf(
+              output.stdout.filter((line) =>
+                line.includes("No changes written."),
+              ),
+              1,
+            );
+          } else {
+            const error = yield* Effect.flip(run);
+            assert.deepInclude(error, { _tag: failure });
+            assert.deepStrictEqual(output.stdout, []);
+          }
+          assert.deepStrictEqual(
+            requested,
+            failure === "PlanError" ? [urls.acme] : [urls.acme, urls.sneaky],
+          );
+        }),
+      ),
+    );
+  }
+
+  it.effect(
+    "does not publish a Bun-only target if config changes to Deno during catalog loading",
+    () =>
+      withNodeServices(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const root = yield* fs.makeTempDirectoryScoped();
+          const configPath = `${root}/stack.effect.json`;
+          yield* fs.writeFileString(
+            configPath,
+            '{"name":"project","runtime":{"_tag":"bun"}}',
+          );
+          const catalog = yield* exportOfficialCatalog;
+          const client = HttpClient.make((request) =>
+            fs
+              .writeFileString(
+                configPath,
+                '{"name":"project","runtime":{"_tag":"deno"}}',
+              )
+              .pipe(
+                Effect.orDie,
+                Effect.as(
+                  HttpClientResponse.fromWeb(
+                    request,
+                    request.url === OFFICIAL_CATALOG_URL
+                      ? jsonResponse(catalog)
+                      : new Response(null, { status: 503 }),
+                  ),
+                ),
+              ),
+          );
+          const executed: Array<ExecutedCommand> = [];
+          const failure = yield* runCommand([
+            "add",
+            "--root",
+            root,
+            "--target",
+            "docs/site",
+            "--yes",
+          ]).pipe(
+            Effect.provide(
+              cliLayer(
+                client,
+                Layer.mergeAll(
+                  NodeServices.layer,
+                  NodeCrypto.layer,
+                  recordingSpawner(executed),
+                ),
+              ),
+            ),
+            Effect.flip,
+          );
+
+          assert.containSubset(failure, { _tag: "PlanError" });
+          assert.match(
+            String(failure),
+            /stack.effect.json changed during planning/i,
+          );
+          assert.deepStrictEqual(yield* fs.readDirectory(root), [
+            "stack.effect.json",
+          ]);
+          assert.isEmpty(executed);
+        }),
+      ),
+  );
+
   it.effect("reuses a moved dependency without another target flag", () =>
     withNodeServices(
       Effect.gen(function* () {

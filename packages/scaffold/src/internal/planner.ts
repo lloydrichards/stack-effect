@@ -1,6 +1,7 @@
 import { CatalogReader } from "@repo/catalog/Catalog";
 import type { Blueprint } from "@repo/domain/Blueprint";
 import {
+  CaptureDrift,
   Plan,
   PlanError,
   RepositoryPath,
@@ -22,6 +23,8 @@ import {
   registerWorkspaceMembers,
   workspaceManifestPaths,
 } from "./workspaceMembership";
+
+const configPath = RepositoryPath.make("stack.effect.json");
 
 const formatSchemaIssue = SchemaIssue.makeFormatterDefault();
 
@@ -115,17 +118,15 @@ export const makePlanner = (contribute: ContributionResolver["Service"]) =>
     const repositoryState = yield* RepositoryState.RepositoryState;
 
     const assess = Effect.fn("Planner.assess")(function* (
-      {
-        blueprint,
-        repositoryRoot,
-        config,
-      }: {
+      input: {
         blueprint: Blueprint;
         repositoryRoot: string;
         config: StackConfig;
+        configContents?: string;
       },
       additionalPaths: ReadonlyArray<RepositoryPath>,
     ) {
+      const { blueprint, repositoryRoot, config, configContents } = input;
       const repository = repositoryState.at(repositoryRoot);
       const owners = yield* repository.discoverOwners;
       const locations = yield* resolvePackagePaths(blueprint, owners, catalog);
@@ -151,6 +152,23 @@ export const makePlanner = (contribute: ContributionResolver["Service"]) =>
         ].filter((path) => path !== undefined),
       );
       const initial = yield* repository.capture(paths);
+      if (
+        configContents !== undefined &&
+        additionalPaths.includes(configPath)
+      ) {
+        const configEntry = initial.entries.find(
+          ({ path }) => path === configPath,
+        );
+        if (
+          configEntry?._tag !== "file" ||
+          configEntry.contents !== configContents
+        ) {
+          return yield* new CaptureDrift({
+            message:
+              "stack.effect.json changed during planning. Replan and try again.",
+          });
+        }
+      }
       const initialPaths = new Map(
         initial.entries.map((entry) => [entry.path, entry] as const),
       );
@@ -185,7 +203,7 @@ export const makePlanner = (contribute: ContributionResolver["Service"]) =>
         captured.baseline,
       );
       if (layoutChanges.length > 0) {
-        return yield* new PlanError({
+        return yield* new CaptureDrift({
           message:
             "Repository changed while checking packed exports. Replan and try again.",
         });
@@ -203,7 +221,7 @@ export const makePlanner = (contribute: ContributionResolver["Service"]) =>
       );
       const changes = RepositoryState.compare(baseline, current.baseline);
       if (changes.length > 0) {
-        return yield* new PlanError({
+        return yield* new CaptureDrift({
           message: `Repository changed during planning: ${changes.map((change) => `${change.path} (${change.kind})`).join(", ")}. Replan and try again.`,
         });
       }
@@ -212,9 +230,18 @@ export const makePlanner = (contribute: ContributionResolver["Service"]) =>
 
     return {
       build: (input: Parameters<typeof assess>[0]) =>
-        assess(input, []).pipe(Effect.map(({ plan }) => plan)),
+        assess(
+          input,
+          input.configContents === undefined ? [] : [configPath],
+        ).pipe(
+          Effect.map(({ plan }) => plan),
+          Effect.catchTag(
+            "CaptureDrift",
+            ({ message }) => new PlanError({ message }),
+          ),
+        ),
       capture: (input: Parameters<typeof assess>[0]) =>
-        assess(input, [RepositoryPath.make("stack.effect.json")]).pipe(
+        assess(input, [configPath]).pipe(
           Effect.flatMap(({ plan, entries, assessedOutcomes }) =>
             capturePlan(plan, entries, assessedOutcomes),
           ),
