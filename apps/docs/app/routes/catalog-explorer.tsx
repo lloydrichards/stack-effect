@@ -116,16 +116,18 @@ const initialExplorer = (urls: RegistryUrls, search: string) => {
     decoded.initialValues.config.catalogs ?? defaultCatalogSources;
   const hasRecipe = params.has("name") || params.has("target");
   const valid = decoded.issue === undefined;
+  const recipe = toRecipePreviewInput(decoded.initialValues).recipe;
   const selection =
     valid && hasRecipe
-      ? new Set(
-          toRecipePreviewInput(decoded.initialValues).recipe.targets.flatMap(
-            ({ target, modules }) => [
-              catalogNodeId("target", target.kind),
-              ...modules.map((module) => catalogNodeId("module", module)),
-            ],
+      ? new Set([
+          ...recipe.targets.flatMap(({ target, modules }) => [
+            catalogNodeId("target", target.kind),
+            ...modules.map((module) => catalogNodeId("module", module)),
+          ]),
+          ...(recipe.bindings ?? []).map(({ target }) =>
+            catalogNodeId("target", target.kind),
           ),
-        )
+        ])
       : undefined;
 
   return {

@@ -837,15 +837,23 @@ describe("Official catalog scaffolding", () => {
             runtime: { _tag: "bun" },
           }),
           recipe: {
+            bindings: [
+              {
+                owner: target("workspace", "root").target,
+                moduleId: ModuleId.make("workspace-alchemy-cafe"),
+                role: "api",
+                target: target("cloudflare-worker", "services/backend").target,
+              },
+              {
+                owner: target("workspace", "root").target,
+                moduleId: ModuleId.make("workspace-alchemy-cafe"),
+                role: "website",
+                target: target("client-foldkit", "site").target,
+              },
+            ],
             targets: [
               target("workspace", "root", "workspace-alchemy-cafe"),
-              target(
-                "cloudflare-worker",
-                "services/backend",
-                "cafe-app-binding",
-              ),
               target("cloudflare-worker", "other", "alchemy-worker-deployment"),
-              target("client-foldkit", "site", "cafe-app-binding"),
             ],
           },
         });
@@ -870,12 +878,44 @@ describe("Official catalog scaffolding", () => {
           "client-foldkit-site",
           "workspace:*",
         );
-        assert.include(
-          result.command,
-          "--target cloudflare-worker/services/backend",
-        );
-        assert.include(result.command, "--target client-foldkit/site");
+        assert.include(result.command, "--bind-target");
+        assert.include(result.command, '"role":"api"');
+        assert.include(result.command, '"name":"services/backend"');
+        assert.include(result.command, '"role":"website"');
+        assert.include(result.command, '"name":"site"');
       }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect(
+      "rejects a binding that disagrees with an explicitly selected path",
+      () =>
+        Effect.gen(function* () {
+          const previews = yield* RecipePreviewer;
+          const error = yield* previews
+            .preview({
+              config: new StackConfig({
+                name: "deployment",
+                runtime: { _tag: "bun" },
+              }),
+              recipe: {
+                targets: [
+                  target("workspace", "root", "workspace-alchemy-cafe"),
+                  target("cloudflare-worker", "api"),
+                ],
+                bindings: [
+                  {
+                    owner: target("workspace", "root").target,
+                    moduleId: ModuleId.make("workspace-alchemy-cafe"),
+                    role: "api",
+                    target: target("cloudflare-worker", "").target,
+                  },
+                ],
+              },
+            })
+            .pipe(Effect.flip);
+          assert.include(error.message, "requests apps/cloudflare-worker-api");
+          assert.include(error.message, "already uses apps/api");
+        }).pipe(Effect.provide(TestLayer)),
     );
 
     it.effect("renders a quoted SQLite package path as a source string", () =>

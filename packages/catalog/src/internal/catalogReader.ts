@@ -282,6 +282,7 @@ export const makeCatalogReader = Effect.gen(function* () {
           title: target.title,
           description: target.description,
           defaultName: target.defaultName,
+          ...(target.placement ? { placement: target.placement } : {}),
           supportedRuntimes: target.supportedRuntimes,
           requiredModules: target.requiredModules ?? [],
         })),

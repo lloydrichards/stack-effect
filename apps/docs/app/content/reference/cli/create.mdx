@@ -21,6 +21,7 @@ stack-effect create [flags] [<project-name>]
 | Option | Description |
 | --- | --- |
 | `--target <targetKind>/<targetName>:<moduleId>[,...]` | Target spec as &lt;targetKind&gt;/&lt;targetName&gt;:&lt;moduleId&gt;[,&lt;moduleId&gt;...] |
+| `--bind-target <binding-json>` | Bind a module's named dependency role to a target |
 | `--catalog official\|<name>=<url>` | Catalog source to load; repeat for several. init and create save the set to stack.effect.json; other commands must match the saved set |
 | `--root, -r <dir>` | Root directory of the repository (defaults to cwd) |
 | `--runtime choice` | Runtime to use (choices: bun, deno, node) |

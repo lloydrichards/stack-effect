@@ -156,6 +156,19 @@ vi.mock("../../../app/atom/recipe-builder-atom", async (importOriginal) => {
         const catalog = {
           ...recipeCatalogFixture,
           sources: sourcesFor(request.sources),
+          configuration: request.sources.some(({ name }) => name === "official")
+            ? recipeCatalogFixture.configuration
+            : {
+                databases: [],
+                git: [],
+                typescript: [],
+                presets: [],
+                monorepo: [],
+                lint: [],
+                format: [],
+                test: [],
+                devenv: [],
+              },
           targetModules: workerCalls.reconcileModules
             ? request.targets.map(({ owner }) => ({
                 owner,
@@ -1127,8 +1140,8 @@ test("should load a shared link without the official catalog", async () => {
 
   await page.getByRole("button", { name: /^Tooling/u }).click();
   await expect
-    .element(page.getByText(/Tool and repository options come from/u))
-    .toBeVisible();
+    .element(page.getByRole("combobox", { name: "Monorepo" }))
+    .not.toBeInTheDocument();
   await expect
     .element(page.getByRole("button", { name: /^Database/u }))
     .not.toBeInTheDocument();

@@ -10,7 +10,7 @@ import {
   ModuleDependency,
   type ModuleDependencyTarget,
   type SupportedOn,
-  type TargetKind,
+  TargetKind,
   catalogIssueLabel,
   duplicates,
 } from "@repo/domain/Catalog";
@@ -335,9 +335,29 @@ const dependencyIssues = (
   owner: Owner,
   module: ModuleDefinition,
 ): ReadonlyArray<CatalogIssue> =>
-  module.dependencies.flatMap((dependency) => {
+  module.dependencies.flatMap((dependency, index) => {
     const reference = dependencyTarget(dependency);
+    const role = dependency.role;
+    const differentDefault =
+      role !== undefined &&
+      module.dependencies.slice(0, index).some((other) => {
+        if (other.role !== role) return false;
+        const previous = dependencyTarget(other);
+        return reference === "self" || previous === "self"
+          ? reference !== previous
+          : reference.kind !== previous.kind ||
+              reference.name !== previous.name;
+      });
     return [
+      ...(differentDefault
+        ? [
+            issue(
+              owner,
+              "invalid-shape",
+              `Module ${module.id} gives dependency role ${role} different default targets`,
+            ),
+          ]
+        : []),
       ...(reference === "self"
         ? []
         : targetReferenceIssues(context, owner, reference.kind)),
@@ -443,6 +463,64 @@ const conflictIssues = (
     ];
   });
 
+const projectDatabaseIssues = (
+  context: Composition,
+  owner: Owner,
+  module: ModuleDefinition,
+): ReadonlyArray<CatalogIssue> => {
+  const option = module.projectDatabase;
+  if (!option) return [];
+  const defaultName = defaultNameFor(context, option.target.kind);
+  return [
+    ...targetReferenceIssues(context, owner, option.target.kind),
+    ...(option.target.kind === "workspace" ||
+    !module.provides?.includes(option.capability) ||
+    !module.supportedOn.some((rule) => option.target.matches(rule, defaultName))
+      ? [
+          issue(
+            owner,
+            "invalid-shape",
+            `Module ${module.id} must provide its project database capability on the declared non-workspace target`,
+          ),
+        ]
+      : []),
+  ];
+};
+
+const toolingIssues = (
+  context: Composition,
+  owner: Owner,
+  module: ModuleDefinition,
+): ReadonlyArray<CatalogIssue> => {
+  if (
+    !module.configurationValue ||
+    !supportsKind(module, TargetKind.make("workspace"))
+  )
+    return [];
+  const duplicate = context.moduleEntries.find(
+    ({ module: other }) =>
+      other.id < module.id &&
+      other.configurationValue !== undefined &&
+      supportsKind(other, TargetKind.make("workspace")) &&
+      module.categories?.some((category) =>
+        other.categories?.includes(category),
+      ) &&
+      (other.configurationValue === module.configurationValue ||
+        module.configurationDefaults?.some((runtime) =>
+          other.configurationDefaults?.includes(runtime),
+        )),
+  );
+  return duplicate
+    ? [
+        issue(
+          owner,
+          "invalid-shape",
+          `Tooling choice ${module.id} overlaps with ${duplicate.module.id} for the same workspace category`,
+        ),
+      ]
+    : [];
+};
+
 const moduleIssues = (
   context: Composition,
   entry: Composition["moduleEntries"][number],
@@ -456,6 +534,8 @@ const moduleIssues = (
     ...module.supportedOn.flatMap((rule) =>
       targetReferenceIssues(context, owner, supportedOnTargetKind(rule)),
     ),
+    ...toolingIssues(context, owner, module),
+    ...projectDatabaseIssues(context, owner, module),
     ...dependencyIssues(context, owner, module),
     ...implicationIssues(context, owner, module),
     ...childIssues(context, owner, module),

@@ -36,7 +36,10 @@ export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
   ...templateTokenNames.map((name) => `token:${name}`),
   ...templateConditionNames.map((name) => `condition:${name}`),
   "target:hierarchical-name",
+  "target:placement",
+  "module:configuration",
   "token:dependencyPackage",
+  "dependency:role",
 ];
 
 /** Interpreter capabilities one template string needs, including syntax faults. */
@@ -135,6 +138,38 @@ export const hierarchicalNameCapabilities = (
     ),
   );
 
+const definitionDependencyRoleCapabilities = (definition: CatalogDefinition) =>
+  "supportedOn" in definition &&
+  definition.dependencies.some((dependency) => dependency.role !== undefined)
+    ? ["dependency:role"]
+    : [];
+
+/** Capabilities needed by named target dependencies. */
+export const dependencyRoleCapabilities = (
+  fragment: CatalogFragment,
+): ReadonlyArray<string> =>
+  Arr.dedupe(fragment.modules.flatMap(definitionDependencyRoleCapabilities));
+
+const definitionConfigurationCapabilities = (definition: CatalogDefinition) => {
+  if ("supportedOn" in definition)
+    return definition.projectDatabase ||
+      definition.configurationValue ||
+      definition.configurationDefaults
+      ? ["module:configuration"]
+      : [];
+  return definition.placement ? ["target:placement"] : [];
+};
+
+/** Capabilities required by catalog-defined placement and project choices. */
+export const configurationCapabilities = (
+  fragment: CatalogFragment,
+): ReadonlyArray<string> =>
+  Arr.dedupe(
+    [...fragment.targets, ...fragment.modules].flatMap(
+      definitionConfigurationCapabilities,
+    ),
+  );
+
 const definitionCapabilities = (
   definition: CatalogDefinition,
 ): ReadonlySet<string> =>
@@ -143,6 +178,8 @@ const definitionCapabilities = (
       (contribution) => `contribution:${contribution._tag}`,
     ),
     ...definitionHierarchicalNameCapabilities(definition),
+    ...definitionDependencyRoleCapabilities(definition),
+    ...definitionConfigurationCapabilities(definition),
     ...definitionTemplateStrings(definition).flatMap(templateCapabilities),
     ...(rejectsDependencyPackage(definition)
       ? ["token:dependencyPackage:workspace-output-only"]

@@ -1,7 +1,6 @@
 import { Order, Schema } from "effect";
+import { Blueprint } from "./Blueprint";
 import {
-  CAFE_PRESET_MODULE,
-  isCafeAppKind,
   Contribution,
   duplicates,
   ModuleId,
@@ -78,9 +77,22 @@ const PlanBaseline = Schema.Struct({
 
 export type PlanBaseline = typeof PlanBaseline.Type;
 
+const ConflictOwner = Schema.Struct({
+  ...PackageOwner.fields,
+  id: Schema.optionalKey(TargetKey),
+});
+
+/** Resolved package owners that claim overlapping directories or names. */
+const PackageOwnershipConflict = Schema.Struct({
+  owner: ConflictOwner,
+  other: ConflictOwner,
+});
+
 export class PlanError extends Schema.TaggedError<PlanError>()("PlanError", {
   message: Schema.String,
   cause: Schema.optional(Schema.Defect()),
+  ownershipConflict: Schema.optionalKey(PackageOwnershipConflict),
+  blueprint: Schema.optionalKey(Blueprint),
 }) {}
 
 /** The repository changed while a plan was being captured. */
@@ -439,11 +451,7 @@ const parseDirective = (directive: string): TemplatePart | undefined => {
   const dependency = /^dependencyPackage=([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(
     directive,
   );
-  if (
-    dependency?.[1] === CAFE_PRESET_MODULE &&
-    dependency[2] &&
-    isCafeAppKind(dependency[2])
-  )
+  if (dependency?.[1] && dependency[2])
     return {
       kind: "dependency-package",
       key: `${dependency[1]}/${dependency[2]}`,

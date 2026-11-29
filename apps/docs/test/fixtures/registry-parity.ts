@@ -1,4 +1,8 @@
-import type { RecipePreviewInput } from "@repo/domain/Recipe";
+import {
+  RecipeTargetString,
+  type RecipePreviewInput,
+} from "@repo/domain/Recipe";
+import { Schema } from "effect";
 import { toRecipePreviewInput } from "../../app/components/recipe-builder/form";
 import { fullStackRecipeFixture } from "../components/recipe-builder/recipe-fixtures";
 
@@ -24,7 +28,9 @@ export const registryParityCases = {
       format: undefined,
       test: "vitest",
     },
-    database: "sqlite",
+    databaseTarget: Schema.decodeSync(RecipeTargetString)(
+      "package-db/db:package-db-sqlite",
+    ),
     targets: [],
     supportSelections: [],
   }),

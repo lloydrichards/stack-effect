@@ -1,6 +1,10 @@
 import type { CatalogReader } from "@repo/catalog/Catalog";
 import { Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
-import { type TargetIdentity, targetPathsOverlap } from "@repo/domain/Catalog";
+import {
+  type TargetIdentity,
+  type TargetKey,
+  targetPathsOverlap,
+} from "@repo/domain/Catalog";
 import {
   type PackageOwner,
   PlanError,
@@ -44,7 +48,7 @@ export const parsePackageOwner = (manifestPath: string, contents: string) =>
 // Reject owners whose names or directories would collide.
 /** @internal */
 export const assertDistinctOwners = Effect.fnUntraced(function* (
-  owners: ReadonlyArray<PackageOwner>,
+  owners: ReadonlyArray<PackageOwner & { readonly id?: TargetKey }>,
 ) {
   const collision = Arr.findFirst(owners, (owner, index) =>
     Arr.findFirst(
@@ -58,6 +62,7 @@ export const assertDistinctOwners = Effect.fnUntraced(function* (
     const { owner, other } = collision.value;
     return yield* new PlanError({
       message: `Cannot inspect package ownership at ${owner.path}: ambiguous owners ${owner.name} at ${owner.path} and ${other.name} at ${other.path}`,
+      ownershipConflict: { owner, other },
     });
   }
 });
@@ -67,12 +72,13 @@ export const packagePath = (
   identity: TargetIdentity,
   defaultName: string | undefined,
   owners: ReadonlyArray<PackageOwner>,
+  placement?: import("@repo/domain/Catalog").TargetDefinition["placement"],
 ): RepositoryPath => {
   if (identity.kind === "workspace") return identity.toPath();
   const packageName = identity.withDefaultName(defaultName).toPackageName();
   return (
     owners.find(({ name }) => name === packageName)?.path ??
-    identity.toPath(defaultName)
+    identity.toPath(defaultName, placement)
   );
 };
 
@@ -84,12 +90,15 @@ export const resolvePackagePaths = Effect.fnUntraced(function* (
 ) {
   const targets = blueprint.nodes.filter(BlueprintNode.guards.target);
   const locations = yield* Effect.forEach(targets, ({ id, identity }) =>
-    Effect.map(catalog.getTarget(identity.kind), ({ defaultName }) => ({
-      id,
-      kind: identity.kind,
-      name: identity.withDefaultName(defaultName).toPackageName(),
-      path: packagePath(identity, defaultName, existing),
-    })),
+    Effect.map(
+      catalog.getTarget(identity.kind),
+      ({ defaultName, placement }) => ({
+        id,
+        kind: identity.kind,
+        name: identity.withDefaultName(defaultName).toPackageName(),
+        path: packagePath(identity, defaultName, existing, placement),
+      }),
+    ),
   );
   const proposed = locations.filter(({ kind }) => kind !== "workspace");
   yield* assertDistinctOwners(proposed);
@@ -105,6 +114,7 @@ export const resolvePackagePaths = Effect.fnUntraced(function* (
     const { owner, other } = conflict.value;
     return yield* new PlanError({
       message: `Cannot inspect package ownership at ${owner.path}: package ${owner.name} conflicts with ${other.name} at ${other.path}`,
+      ownershipConflict: { owner, other },
     });
   }
   return new Map(locations.map(({ id, path }) => [id, path]));

@@ -51,7 +51,7 @@ test("opens CAFE targets without editing the recipe and follows a rename", async
   await name.fill("backend");
   await expect
     .poll(command)
-    .toContain("--target cloudflare-worker/backend:cafe-app-binding");
+    .toMatch(/--bind-target .*"role":"api".*"name":"backend"/u);
   await expect
     .element(
       page.getByRole("button", {
@@ -94,11 +94,11 @@ test("can rename the CAFE Worker when another app occupies apps/api", async () =
       .textContent ?? "";
   await expect
     .poll(command, { timeout: 10_000 })
-    .toContain("--target cloudflare-worker/backend:cafe-app-binding");
+    .toMatch(/--bind-target .*"role":"api".*"name":"backend"/u);
   expect(command()).toContain("--target server/api");
 });
 
-test("keeps Cluster Counter selected while the CAFE Worker path is corrected", async () => {
+test("keeps Cluster Counter selected when the CAFE Worker moves", async () => {
   const labs = new URL("/registry/v1/labs.json", window.location.origin);
   const params = new URLSearchParams([
     ["name", "cafe-app"],
@@ -133,18 +133,9 @@ test("keeps Cluster Counter selected while the CAFE Worker path is corrected", a
         name: "Configure modules for api, cloudflare-worker",
       }),
     )
-    .toHaveAccessibleDescription(/Rename the CAFE Worker.*apps\/api/u);
-
-  await expect
-    .element(
-      page.getByRole("button", { name: "Configure modules for api, server" }),
-    )
-    .toHaveAccessibleDescription("apps/api Required by Cluster Counter Form");
-
+    .toHaveAccessibleDescription(/Directory conflicts with .*apps\/api/u);
   await page
-    .getByRole("button", {
-      name: "Use apps/cloudflare-worker-api for the CAFE Worker",
-    })
+    .getByRole("button", { name: "Move to apps/cloudflare-worker-api" })
     .click();
   await expect
     .element(
@@ -155,22 +146,7 @@ test("keeps Cluster Counter selected while the CAFE Worker path is corrected", a
     .toHaveAccessibleDescription(
       "apps/cloudflare-worker-api Included by CAFE Starter",
     );
-  const explorer = page.getByRole("link", { name: "View in Explorer" });
-  await expect
-    .poll(() =>
-      new URL(
-        explorer.element().getAttribute("href") ?? "",
-        location.origin,
-      ).searchParams.get("cafe-target"),
-    )
-    .toBe("cloudflare-worker/");
-
   await expect.element(counter).toBeChecked();
-  await expect
-    .element(
-      page.getByRole("button", { name: "Configure modules for api, server" }),
-    )
-    .toBeVisible();
   await expect.element(chat).toBeEnabled();
 });
 
@@ -208,7 +184,11 @@ test("keeps the CAFE Worker path when Cluster Counter reuses the Presence server
     )
     .toHaveAccessibleDescription("apps/api Included by CAFE Starter");
   await expect
-    .element(page.getByRole("button", { name: "Rename CAFE Worker" }))
+    .element(
+      page.getByRole("button", {
+        name: /Move to apps\/cloudflare-worker-api/u,
+      }),
+    )
     .not.toBeInTheDocument();
   await expect
     .poll(
@@ -219,4 +199,99 @@ test("keeps the CAFE Worker path when Cluster Counter reuses the Presence server
     .toMatch(
       /client-foldkit-cluster-counter.*--target server\/:server-ws-presence/u,
     );
+});
+
+test("edits a role on a preset from another catalog", async () => {
+  const catalog = new URL(
+    "/registry-test/custom/stack.json",
+    window.location.origin,
+  );
+  const params = new URLSearchParams([
+    ["name", "multi-api-demo"],
+    ["catalog", "official"],
+    ["catalog", `stack=${catalog.href}`],
+    ["target", "workspace/multi-api-demo:multi-api"],
+  ]);
+  await render(
+    <MemoryRouter initialEntries={[`/builder?${params}`]}>
+      <RecipeBuilder />
+    </MemoryRouter>,
+  );
+  await page.getByRole("button", { name: "Load these catalogs" }).click();
+
+  await page
+    .getByRole("button", { name: "Configure modules for orders, server" })
+    .click();
+  await page.getByText("Target settings", { exact: true }).click();
+  await page.getByLabelText("Target name").fill("renamed-orders");
+
+  await expect
+    .element(
+      page.getByRole("button", {
+        name: "Configure modules for billing, server",
+      }),
+    )
+    .toBeVisible();
+  await expect
+    .element(
+      page.getByRole("button", {
+        name: "Configure modules for renamed-orders, server",
+      }),
+    )
+    .toBeVisible();
+  await expect
+    .poll(
+      () =>
+        page.getByRole("complementary", { name: "CLI command" }).element()
+          .textContent ?? "",
+    )
+    .toMatch(
+      /--bind-target .*"role":"orders".*"name":"renamed-orders".*"role":"reporting".*"name":"renamed-orders"/u,
+    );
+});
+
+test("uses project choices and placement from a standalone catalog", async () => {
+  const url = new URL(
+    "/registry-test/custom/project.json",
+    window.location.origin,
+  );
+  const params = new URLSearchParams({
+    name: "project-demo",
+    catalog: `project=${url.href}`,
+    target: "data/:project-local-data",
+  });
+  await render(
+    <MemoryRouter initialEntries={[`/builder?${params}`]}>
+      <RecipeBuilder />
+    </MemoryRouter>,
+  );
+  await page.getByRole("button", { name: "Load these catalogs" }).click();
+  await page.getByRole("button", { name: /Project setup/u }).click();
+  await page.getByRole("button", { name: /^Tooling/u }).click();
+  await expect
+    .element(page.getByRole("combobox", { name: "Lint" }))
+    .toHaveTextContent("project-check module");
+  const database = page.getByRole("button", { name: /^Database/u });
+  await database.click();
+  await expect
+    .element(page.getByRole("button", { name: "Local records" }))
+    .toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "None" }).click();
+  await page.getByRole("button", { name: "Local records" }).click();
+  await page.getByRole("button", { name: /Next: Explore targets/u }).click();
+  await expect
+    .element(
+      page.getByRole("button", { name: "Configure modules for data, data" }),
+    )
+    .toHaveAccessibleDescription(/packages\/data-store/u);
+  await expect
+    .element(page.getByRole("button", { name: "Copy command" }))
+    .toBeEnabled();
+  await expect
+    .poll(
+      () =>
+        page.getByRole("complementary", { name: "CLI command" }).element()
+          .textContent,
+    )
+    .toContain("--lint check");
 });

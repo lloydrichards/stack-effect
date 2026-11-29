@@ -561,6 +561,11 @@ export const packageModules = defineModules(import.meta.url, [
   },
   {
     id: "package-db-sqlite",
+    projectDatabase: {
+      title: "SQLite",
+      capability: "db-sql",
+      target: { kind: "package-db", name: "db" },
+    },
     supportedRuntimes: ["bun", "node", "deno"],
     title: "SQLite Database",
     description: "Reusable Effect SQL SQLite package with migrations",
@@ -696,6 +701,11 @@ export const packageModules = defineModules(import.meta.url, [
   },
   {
     id: "package-db-postgres",
+    projectDatabase: {
+      title: "Postgres",
+      capability: "db-sql",
+      target: { kind: "package-db", name: "db" },
+    },
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Postgres Database",
     description: "Reusable Effect SQL Postgres package with migrations",
