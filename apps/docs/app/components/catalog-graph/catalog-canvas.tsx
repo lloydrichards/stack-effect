@@ -313,38 +313,32 @@ const neighborhood = (links: GraphLink[], focus: string | undefined) =>
       .flatMap(({ source, target }) => [source, target]),
   ]);
 
-const CanvasLegend = () => {
-  const titleId = useId();
-  return (
-    <div
-      className="canvas-legend absolute px-3 py-2 text-xs text-foreground"
-      role="group"
-      aria-labelledby={titleId}
-    >
-      <span id={titleId} className="font-semibold">
-        Lines of code
-      </span>
-      <span>
-        <i data-mark="target" /> Target
-      </span>
-      <span>
-        <i data-mark="module" /> Module
-      </span>
-      <span>
-        <i data-mark="internal" /> Internal
-      </span>
-      <span>
-        <i data-mark="bundle" /> Bundle
-      </span>
-      <span>
-        <i data-mark="support" /> is supported
-      </span>
-      <span>
-        <i data-mark="relationship" /> is required
-      </span>
-    </div>
-  );
-};
+const CanvasLegend = () => (
+  <div
+    className="canvas-legend absolute px-3 py-2 text-xs text-foreground"
+    role="group"
+    aria-label="Graph legend"
+  >
+    <span>
+      <i data-mark="target" /> Target
+    </span>
+    <span>
+      <i data-mark="module" /> Module
+    </span>
+    <span>
+      <i data-mark="internal" /> Internal
+    </span>
+    <span>
+      <i data-mark="bundle" /> Bundle
+    </span>
+    <span>
+      <i data-mark="support" /> is supported
+    </span>
+    <span>
+      <i data-mark="relationship" /> is required
+    </span>
+  </div>
+);
 
 const catalogNeighborhood = (graph: GraphData, catalog: string | undefined) => {
   if (!catalog) return undefined;
