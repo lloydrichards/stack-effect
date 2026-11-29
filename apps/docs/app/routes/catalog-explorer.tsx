@@ -1,3 +1,4 @@
+import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import {
   CatalogSources,
   CustomCatalogSource,
@@ -5,9 +6,11 @@ import {
   formatCatalogSource,
   type CatalogSource,
 } from "@repo/domain/Catalog";
-import { Effect, Option, Result, Schema } from "effect";
+import { Cause, Effect, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
+import { catalogExplorerAtom } from "~/atom/catalog-explorer-atom";
 import { CatalogCanvas } from "~/components/catalog-graph/catalog-canvas";
 import {
   catalogColorName,
@@ -17,7 +20,6 @@ import {
   catalogNodeId,
   catalogUrls,
   loadExplorerGraph,
-  type GraphData,
 } from "~/components/catalog-graph/data";
 import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { toRecipePreviewInput } from "~/components/recipe-builder/form";
@@ -29,9 +31,11 @@ import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Toggle } from "~/components/ui/toggle";
 import { useIsMobile } from "~/hooks/use-mobile";
+import type { CatalogLayout } from "~/workers/catalog-layout.worker";
 import "./catalog-explorer.css";
 
 type ExplorerGraph = Effect.Success<ReturnType<typeof loadExplorerGraph>>;
+type ExplorerGraphWithLayout = ExplorerGraph & { layout: CatalogLayout };
 type RegistryUrls = ReturnType<typeof catalogUrls>;
 type CatalogRow = {
   source: CatalogSource;
@@ -40,7 +44,6 @@ type CatalogRow = {
   awaitingApproval?: boolean;
 };
 
-const empty: GraphData = { nodes: [], links: [] };
 const decodeSources = Schema.decodeUnknownOption(CatalogSources);
 const decodeCustom = Schema.decodeUnknownOption(CustomCatalogSource);
 
@@ -121,39 +124,6 @@ const toggleSource = (
       return { ...row, enabled: false };
     return row;
   });
-
-const useExplorerGraph = (
-  sources: CatalogSources | undefined,
-  officialUrl: string,
-) => {
-  const [response, setResponse] = useState<{
-    sources: CatalogSources;
-    result: Result.Result<ExplorerGraph, string>;
-  }>();
-  useEffect(() => {
-    if (!sources) return;
-    const abort = new AbortController();
-    const load = loadExplorerGraph(sources, officialUrl).pipe(
-      Effect.mapError((error) =>
-        error._tag === "CatalogCompositionError"
-          ? error.issues.map(({ message }) => message).join(" ")
-          : error.message,
-      ),
-      Effect.result,
-    );
-    void Effect.runPromise(load, { signal: abort.signal }).then(
-      (result) => {
-        if (!abort.signal.aborted) setResponse({ sources, result });
-      },
-      (error: unknown) => {
-        if (!abort.signal.aborted)
-          setResponse({ sources, result: Result.fail(String(error)) });
-      },
-    );
-    return () => abort.abort();
-  }, [sources, officialUrl]);
-  return response?.sources === sources ? response?.result : undefined;
-};
 
 const AddCatalog = ({
   add,
@@ -355,11 +325,20 @@ const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
       ),
     [rows],
   );
-  const response = useExplorerGraph(sources, urls.official);
-  const graph =
-    response && Result.isSuccess(response) ? response.success : undefined;
-  const failure =
-    response && Result.isFailure(response) ? response.failure : undefined;
+  const request = useMemo(
+    () => catalogExplorerAtom(sources, urls.official, names),
+    [sources, urls.official, names],
+  );
+  const response = useAtomValue(request);
+  const retry = useAtomRefresh(request);
+  const [previous, setPrevious] = useState<ExplorerGraphWithLayout>();
+  const latest = AsyncResult.isSuccess(response) ? response.value : undefined;
+  if (latest && latest !== previous) setPrevious(latest);
+  const graph = sources ? (latest ?? previous) : undefined;
+  const failure = AsyncResult.isFailure(response)
+    ? Option.getOrUndefined(Cause.findErrorOption(response.cause))
+    : undefined;
+  const pending = sources !== undefined && response.waiting;
   const warnings = graph?.sources.flatMap(({ name, warning }) =>
     warning ? [`${name} · ${warning.message}`] : [],
   );
@@ -377,7 +356,7 @@ const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
       </Link>
       <CatalogCanvas
         initialSelection={initial.selection}
-        graph={graph?.catalog ?? empty}
+        layout={graph?.layout}
         sources={names}
         highlightedCatalog={highlight.active}
         clearCatalog={highlight.clear}
@@ -408,8 +387,21 @@ const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
       />
       <div className="canvas-notices">
         {initial.issue && <p role="alert">{initial.issue}</p>}
-        {failure && <p role="alert">{failure}</p>}
-        <ExplorerStatus selected={sources !== undefined} pending={!response} />
+        {AsyncResult.isFailure(response) && !pending && (
+          <div role="alert" className="flex items-center gap-3">
+            <span>
+              {failure &&
+              "_tag" in failure &&
+              failure._tag === "CatalogCompositionError"
+                ? failure.issues.map(({ message }) => message).join(" ")
+                : (failure?.message ?? "Could not load the catalog graph.")}
+            </span>
+            <Button size="sm" variant="outline" onClick={retry}>
+              Retry
+            </Button>
+          </div>
+        )}
+        <ExplorerStatus selected={sources !== undefined} pending={pending} />
         {warnings?.map((warning) => (
           <p key={warning} role="status">
             {warning}

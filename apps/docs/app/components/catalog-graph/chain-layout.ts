@@ -322,15 +322,5 @@ export const catalogChainLayout = (
     nodes,
     chains,
     primary,
-    memberships: new Map(
-      [...proposals].map(([id, points]) => [id, points.length]),
-    ),
   };
 };
-
-export const chainsThrough = (chains: Chain[], id: string | undefined) =>
-  chains
-    .filter(
-      ({ source, target }) => source.source === id || target.source === id,
-    )
-    .flatMap(({ source, span, target }) => [source, span, target]);

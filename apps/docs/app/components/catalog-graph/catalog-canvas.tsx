@@ -11,25 +11,20 @@ import {
 } from "react";
 import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { Button } from "~/components/ui/button";
+import type { CatalogLayout } from "~/workers/catalog-layout.worker";
 import { CatalogBands } from "./catalog-bands";
 import { catalogColor } from "./catalog-marks";
-import { catalogChainLayout, chainsThrough } from "./chain-layout";
 import type { GraphData, GraphLink, GraphNode } from "./data";
-import { bundleInternalBranches } from "./internal-bundles";
-import { catalogPositions, catalogTargetOrder, center } from "./layout";
+import { catalogTargetOrder, center } from "./layout";
 import { SelectionBranches, selectionPaths } from "./selection-branches";
 
-const layout = {
-  order: "name",
-  engine: "force",
-  charge: 19,
-  spring: 1,
-  outside: 55,
-  ticks: 220,
-  compactInternal: true,
-} as const;
-
-type Positioned = ReturnType<typeof catalogPositions>[number];
+type Positioned = CatalogLayout["chains"]["nodes"][number];
+const emptyLayout: CatalogLayout = {
+  graph: { nodes: [], links: [] },
+  bundles: new Map(),
+  representative: new Map(),
+  chains: { nodes: [], chains: [], primary: new Set() },
+};
 // A nearest-site query gives Voronoi picking without drawing the cells.
 const nearestCanvasNode = (
   { currentTarget, clientX, clientY }: MouseEvent<SVGSVGElement>,
@@ -206,7 +201,6 @@ const CanvasNode = ({
   hovered,
   hoverNeighbor,
   visible,
-  shared,
   bundled,
   color,
   outlined,
@@ -218,7 +212,6 @@ const CanvasNode = ({
   hovered: boolean;
   hoverNeighbor: boolean;
   visible: boolean;
-  shared: boolean;
   bundled: boolean;
   color: string | undefined;
   outlined: boolean;
@@ -233,11 +226,8 @@ const CanvasNode = ({
       data-catalog={node.source}
       data-node-id={node.id}
       data-internal={node.internal}
-      data-picked={picked}
       data-hovered={hovered}
       data-hover-neighbor={hoverNeighbor}
-      data-shared={shared}
-      data-bundle={bundled}
       data-muted={!visible}
       transform={`translate(${node.x}, ${node.y})`}
       role="button"
@@ -439,9 +429,16 @@ const neighborhood = (links: GraphLink[], focus: string | undefined) =>
 const canvasFocus = (
   links: GraphLink[],
   focus: string | undefined,
-  chains: ReturnType<typeof catalogChainLayout>,
+  chains: CatalogLayout["chains"],
 ) => {
-  const focusedChains = new Set(chainsThrough(chains.chains, focus));
+  const focusedChains = new Set(
+    chains.chains
+      .filter(
+        ({ source, target }) =>
+          source.source === focus || target.source === focus,
+      )
+      .flatMap(({ source, span, target }) => [source, span, target]),
+  );
   const adjacent = neighborhood(links, focus);
   for (const { source, target } of focusedChains) {
     adjacent.add(source);
@@ -451,7 +448,6 @@ const canvasFocus = (
     focusedChains,
     adjacent,
     primary: chains.primary,
-    memberships: chains.memberships,
   };
 };
 
@@ -501,30 +497,21 @@ const visibleInCanvas = (
 ) => (catalog ? catalog.visible.has(id) : !focus || adjacent.has(id));
 
 export const CatalogCanvas = ({
-  graph: catalog,
+  layout = emptyLayout,
   sources,
   highlightedCatalog,
   clearCatalog,
   controls,
   initialSelection,
 }: {
-  graph: GraphData;
+  layout: CatalogLayout | undefined;
   sources: readonly string[];
   highlightedCatalog: string | undefined;
   clearCatalog: () => void;
   controls: ReactNode;
   initialSelection: ReadonlySet<string> | undefined;
 }) => {
-  const bundled = useMemo(() => bundleInternalBranches(catalog), [catalog]);
-  const { graph, bundles, representative } = bundled;
-  const chains = useMemo(
-    () =>
-      catalogChainLayout(
-        graph,
-        catalogPositions(graph, { ...layout, catalogOrder: sources }),
-      ),
-    [graph, sources],
-  );
+  const { graph, bundles, representative, chains } = layout;
   const { nodes } = chains;
   const positions = useMemo(
     () => new Map(nodes.map((node) => [node.id, node])),
@@ -570,7 +557,7 @@ export const CatalogCanvas = ({
   } | null>(null);
   const suppressClick = useRef(false);
   const focus = catalogFocus ? undefined : picked;
-  const { focusedChains, adjacent, primary, memberships } = canvasFocus(
+  const { focusedChains, adjacent, primary } = canvasFocus(
     graph.links,
     focus,
     chains,
@@ -756,7 +743,6 @@ export const CatalogCanvas = ({
               }
               color={index === undefined ? undefined : catalogColor(index)}
               outlined={catalogFocus?.members.has(node.id) ?? false}
-              shared={(memberships.get(node.id) ?? 0) > 1}
               bundled={bundles.has(node.id)}
               inspect={setFocusedNode}
               pick={pickNode}

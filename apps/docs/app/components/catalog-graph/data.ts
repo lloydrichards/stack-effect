@@ -1,9 +1,6 @@
-import * as BrowserCrypto from "@effect/platform-browser/BrowserCrypto";
 import type { CatalogSources } from "@repo/domain/Catalog";
 import { CatalogLoader } from "@repo/scaffold/Catalog";
-import { Effect, Graph, Layer, Option } from "effect";
-import { FetchHttpClient } from "effect/http";
-import { IndexedDbCatalogCache } from "~/workers/recipe-builder/IndexedDbCatalogCache";
+import { Effect, Graph, Option } from "effect";
 import { registryUrl } from "~/workers/recipe-builder/registry-url";
 
 export type GraphNode = {
@@ -26,12 +23,6 @@ export const catalogUrls = (origin: string) => ({
 
 export const catalogNodeId = (kind: GraphNode["kind"], id: string) =>
   `${kind}:${id}`;
-
-const loaderLayer = CatalogLoader.layer.pipe(
-  Layer.provide(IndexedDbCatalogCache),
-  Layer.provide(FetchHttpClient.layer),
-  Layer.provide(BrowserCrypto.layer),
-);
 
 const readCatalogGraph = Effect.fnUntraced(function* (
   sources: CatalogSources,
@@ -85,5 +76,4 @@ export const loadExplorerGraph = (
 ) =>
   readCatalogGraph(sources, officialUrl).pipe(
     Effect.map(({ catalog, loaded }) => ({ catalog, sources: loaded.sources })),
-    Effect.provide(loaderLayer),
   );
