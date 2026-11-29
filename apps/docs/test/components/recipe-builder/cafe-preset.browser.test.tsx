@@ -295,3 +295,34 @@ test("uses project choices and placement from a standalone catalog", async () =>
     )
     .toContain("--lint check");
 });
+
+test("keeps a managed target editable if its setup metadata is missing", async () => {
+  const url = new URL(
+    "/registry-test/custom/acme.json",
+    window.location.origin,
+  );
+  const params = new URLSearchParams({
+    name: "acme-demo",
+    catalog: `acme=${url.href}`,
+    "database-target": "api/backend:acme-api-rest",
+  });
+  await render(
+    <MemoryRouter initialEntries={[`/builder?${params}`]}>
+      <RecipeBuilder />
+    </MemoryRouter>,
+  );
+  await page.getByRole("button", { name: "Load these catalogs" }).click();
+  await page.getByRole("button", { name: /Targets & files/u }).click();
+  await expect
+    .element(
+      page.getByRole("button", { name: "Configure modules for backend, api" }),
+    )
+    .toBeVisible();
+  await expect
+    .poll(
+      () =>
+        page.getByRole("complementary", { name: "CLI command" }).element()
+          .textContent,
+    )
+    .toContain("--target api/backend:acme-api-rest");
+});
