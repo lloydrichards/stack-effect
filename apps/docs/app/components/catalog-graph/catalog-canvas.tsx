@@ -12,6 +12,7 @@ import {
 import { Button } from "~/components/ui/button";
 import type { CatalogLayout } from "~/workers/catalog-layout.worker";
 import { CanvasInspectors } from "./canvas-inspectors";
+import { edgeKey, useCanvasMotion } from "./canvas-motion";
 import { CatalogBands } from "./catalog-bands";
 import { catalogColor } from "./catalog-marks";
 import type { GraphData, GraphLink } from "./data";
@@ -96,6 +97,7 @@ const edgePath = (
 const CanvasEdges = ({
   links,
   positions,
+  opacity,
   hovered,
   primary,
   requirements,
@@ -106,6 +108,7 @@ const CanvasEdges = ({
 }: {
   links: GraphLink[];
   positions: ReadonlyMap<string, Positioned>;
+  opacity: ReadonlyMap<GraphLink, number>;
   bundles: CatalogLayout["bundles"];
   hovered: string | undefined;
   primary: ReadonlySet<GraphLink>;
@@ -155,7 +158,7 @@ const CanvasEdges = ({
           <path d="M 0 0 L 8 4 L 0 8 Z" fill="context-stroke" />
         </marker>
       </defs>
-      {ordered.map((link, index) => {
+      {ordered.map((link) => {
         const source = positions.get(link.source);
         const target = positions.get(link.target);
         if (!source || !target) return null;
@@ -166,22 +169,23 @@ const CanvasEdges = ({
           ? nodeFootprint(target, bundles.has(target.id)) + 2
           : 0;
         return (
-          <path
-            key={index}
-            className="canvas-edge"
-            d={edgePath(source, target, primary.has(link), clearance)}
-            data-dependency={link.kind !== "supportedOn"}
-            data-chain={primary.has(link)}
-            data-emphasized={emphasized}
-            data-hovered={touches(link, hovered)}
-            data-catalog-link={isCatalogLink(link, catalogFocus)}
-            data-muted={isMuted(link)}
-            data-path={pathLinks.has(link)}
-            data-source={link.source}
-            data-target={link.target}
-            data-kind={link.kind}
-            markerEnd={arrow ? `url(#${markers})` : undefined}
-          />
+          <g key={edgeKey(link)} opacity={opacity.get(link)}>
+            <path
+              className="canvas-edge"
+              d={edgePath(source, target, primary.has(link), clearance)}
+              data-dependency={link.kind !== "supportedOn"}
+              data-chain={primary.has(link)}
+              data-emphasized={emphasized}
+              data-hovered={touches(link, hovered)}
+              data-catalog-link={isCatalogLink(link, catalogFocus)}
+              data-muted={isMuted(link)}
+              data-path={pathLinks.has(link)}
+              data-source={link.source}
+              data-target={link.target}
+              data-kind={link.kind}
+              markerEnd={arrow ? `url(#${markers})` : undefined}
+            />
+          </g>
         );
       })}
     </>
@@ -220,6 +224,8 @@ const CanvasGlyph = ({
 
 const CanvasNode = ({
   node,
+  opacity,
+  exiting,
   picked,
   hovered,
   hoverNeighbor,
@@ -232,6 +238,8 @@ const CanvasNode = ({
   pick,
 }: {
   node: Positioned;
+  opacity: number;
+  exiting: boolean;
   picked: boolean;
   hovered: boolean;
   hoverNeighbor: boolean;
@@ -255,19 +263,22 @@ const CanvasNode = ({
       data-hover-neighbor={hoverNeighbor}
       data-muted={!visible}
       transform={`translate(${node.x}, ${node.y})`}
-      role="button"
+      opacity={opacity}
+      role={exiting ? undefined : "button"}
+      aria-hidden={exiting || undefined}
+      pointerEvents={exiting ? "none" : undefined}
       aria-label={bundled ? `${node.title}, module bundle` : node.title}
       aria-pressed={picked}
-      tabIndex={0}
+      tabIndex={exiting ? undefined : 0}
       onFocus={({ currentTarget }) => {
         inspect(node.id);
         if (currentTarget.matches(":focus-visible"))
           revealOnFocus(currentTarget);
       }}
       onBlur={() => inspect(undefined)}
-      onClick={() => pick(node.id)}
+      onClick={exiting ? undefined : () => pick(node.id)}
       onKeyDown={(event) => {
-        if (["Enter", " "].includes(event.key)) {
+        if (!exiting && ["Enter", " "].includes(event.key)) {
           event.preventDefault();
           pick(node.id);
         }
@@ -645,6 +656,16 @@ export const CatalogCanvas = ({
     () => new Map(nodes.map((node) => [node.id, node])),
     [nodes],
   );
+  const frame = useCanvasMotion(layout);
+  const drawnPositions = new Map(
+    [...frame.nodes].map(([id, { item }]) => [id, item]),
+  );
+  const interactiveNodes = [...drawnPositions.values()].filter((node) =>
+    positions.has(node.id),
+  );
+  const edgeOpacity = new Map(
+    [...frame.edges.values()].map(({ item, opacity }) => [item, opacity]),
+  );
   const indexBySource = new Map(sources.map((name, index) => [name, index]));
   const catalogFocus = catalogNeighborhood(graph, highlightedCatalog);
   const {
@@ -659,7 +680,9 @@ export const CatalogCanvas = ({
   const [canvasHover, setCanvasHover] = useState<string>();
   const [rowHover, setRowHover] = useState<string>();
   const [focusedNode, setFocusedNode] = useState<string>();
-  const hovered = rowHover ?? canvasHover ?? focusedNode;
+  const hovered = [rowHover, canvasHover, focusedNode].find(
+    (id) => id !== undefined && positions.has(id),
+  );
   const [zoom, setZoom] = useState(1);
   const {
     pan,
@@ -670,7 +693,7 @@ export const CatalogCanvas = ({
     movePointer,
     endPan,
     revealOnFocus,
-  } = useCanvasPan(nodes, setCanvasHover);
+  } = useCanvasPan(interactiveNodes, setCanvasHover);
   const hasSelection = ids.size > 0;
   const hoverNeighbors = neighborhood(graph.links, hovered);
   hoverNeighbors.delete(hovered);
@@ -698,7 +721,7 @@ export const CatalogCanvas = ({
   const clear = () => replaceSelection(new Set());
   const pickCanvasPoint = (event: MouseEvent<SVGSVGElement>) => {
     if (event.target !== event.currentTarget || suppressClick.current) return;
-    const id = nearestCanvasNode(event, nodes);
+    const id = nearestCanvasNode(event, interactiveNodes);
     if (!id) {
       clear();
       return;
@@ -778,22 +801,25 @@ export const CatalogCanvas = ({
           highlighted={highlightedCatalog}
         />
         <CanvasEdges
-          links={graph.links}
-          positions={positions}
-          bundles={bundles}
+          links={[...edgeOpacity.keys()]}
+          positions={drawnPositions}
+          opacity={edgeOpacity}
+          bundles={frame.bundles}
           hovered={hovered}
-          primary={chains.primary}
+          primary={frame.primary}
           requirements={requirements}
           catalogFocus={catalogFocus?.members}
           pathLinks={pathLinks}
           hasSelection={hasSelection}
         />
-        {nodes.map((node) => {
+        {[...frame.nodes.values()].map(({ item: node, opacity }) => {
           const index = indexBySource.get(node.source ?? "");
           return (
             <CanvasNode
               key={node.id}
               node={node}
+              opacity={opacity}
+              exiting={!positions.has(node.id)}
               picked={ids.has(node.id)}
               hovered={hovered === node.id}
               hoverNeighbor={hoverNeighbors.has(node.id)}
@@ -805,7 +831,7 @@ export const CatalogCanvas = ({
               )}
               color={index === undefined ? undefined : catalogColor(index)}
               outlined={catalogFocus?.members.has(node.id) ?? false}
-              bundled={bundles.has(node.id)}
+              bundled={frame.bundles.has(node.id)}
               inspect={setFocusedNode}
               revealOnFocus={revealOnFocus}
               pick={pickNode}
