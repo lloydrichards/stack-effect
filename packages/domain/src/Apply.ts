@@ -129,6 +129,12 @@ export class PublicationError extends Schema.TaggedError<PublicationError>()(
     partialResult: ApplyResult,
     unattempted: Schema.Array(RepositoryPath),
     directories: Schema.Array(RepositoryPath),
+    cleanup: Schema.optional(
+      Schema.Struct({
+        path: RepositoryPath,
+        cause: Schema.Defect(),
+      }),
+    ),
   },
 ) {}
 

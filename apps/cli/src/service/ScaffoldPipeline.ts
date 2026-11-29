@@ -1,4 +1,8 @@
-import { Apply, type ApplyResult } from "@repo/domain/Apply";
+import {
+  Apply,
+  type ApplyResult,
+  type PublicationError,
+} from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
 import { isCustomCatalogSource } from "@repo/domain/Catalog";
 import { FinalizeReport, type FinalizeScript } from "@repo/domain/Finalize";
@@ -41,7 +45,7 @@ class DependencyConflict extends Schema.TaggedError<DependencyConflict>()(
 
 class ApplyWriteError extends Schema.TaggedError<ApplyWriteError>()(
   "ApplyWriteError",
-  { message: Schema.String },
+  { message: Schema.String, cause: Schema.optional(Schema.Defect()) },
 ) {}
 
 class FinalizeScriptError extends Schema.TaggedError<FinalizeScriptError>()(
@@ -341,6 +345,32 @@ const prepareAddPublication = Effect.fnUntraced(function* (
   return { plan: captured.plan, scripts, captured };
 });
 
+const landedLines = (result: ApplyResult) => [
+  ...result.created.map((path) => `  Created: ${path}`),
+  ...result.modified.map((path) => `  Modified: ${path}`),
+];
+
+const failedLines = (result: ApplyResult) =>
+  result.failed.flatMap(({ path, reason, causes }) => [
+    `  Failed: ${path}: ${reason}`,
+    ...causes.map((cause) => `    Caused by: ${cause}`),
+  ]);
+
+const formatPublication = (error: PublicationError) =>
+  [
+    `${error.message} Finalize did not run.`,
+    ...landedLines(error.partialResult),
+    ...error.changes.map(({ path, kind }) => `  Changed: ${path} (${kind})`),
+    ...failedLines(error.partialResult),
+    ...error.unattempted.map((path) => `  Unattempted: ${path}`),
+    ...error.directories.map((path) =>
+      error.cleanup?.path === path
+        ? `  Directory left: ${path} (staging cleanup failed)`
+        : `  Directory left: ${path}`,
+    ),
+    "Replan and try again.",
+  ].join("\n");
+
 const writeScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest,
   prepared: PreparedScaffold & { readonly captured?: CapturedPlan },
@@ -392,10 +422,23 @@ const writeScaffold = Effect.fnUntraced(function* (
           apply: new Apply({ plan, decisions }),
           repositoryRoot: request.repositoryRoot,
         })
-      : yield* applier.publish({
-          resolved,
-          repositoryRoot: request.repositoryRoot,
-        });
+      : yield* applier
+          .publish({
+            resolved,
+            repositoryRoot: request.repositoryRoot,
+          })
+          .pipe(
+            Effect.catchTag(
+              "PublicationError",
+              (error) =>
+                new ApplyWriteError({
+                  message: formatPublication(error),
+                  ...(error.cleanup === undefined
+                    ? {}
+                    : { cause: error.cleanup.cause }),
+                }),
+            ),
+          );
 
   yield* Console.log(`\nCreated: ${result.created.length} files`);
   yield* Console.log(`Modified: ${result.modified.length} files`);
@@ -413,12 +456,8 @@ const writeScaffold = Effect.fnUntraced(function* (
     return yield* new ApplyWriteError({
       message: [
         `Apply failed to write ${result.failed.length} file(s). Finalize did not run.`,
-        ...result.created.map((path) => `  Created: ${path}`),
-        ...result.modified.map((path) => `  Modified: ${path}`),
-        ...result.failed.flatMap(({ path, reason, causes }) => [
-          `  Failed: ${path}: ${reason}`,
-          ...causes.map((cause) => `    Caused by: ${cause}`),
-        ]),
+        ...landedLines(result),
+        ...failedLines(result),
       ].join("\n"),
     });
   }

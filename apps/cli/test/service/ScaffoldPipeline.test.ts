@@ -283,66 +283,88 @@ describe("ScaffoldPipeline", () => {
       ),
   );
 
-  it.effect("should report partial publication and withhold Finalize", () =>
-    Effect.gen(function* () {
-      const landed = RepositoryPath.make("package.json");
-      const pending = RepositoryPath.make("src/index.ts");
-      const resolved = {
-        apply: new ApplyResult({
-          ...applyResult,
-          created: [landed, pending],
-        }),
-        files: [
-          { path: landed, status: "created" as const, contents: "{}\n" },
-          { path: pending, status: "created" as const, contents: "" },
-        ],
-      };
-      const failure = new PublicationError({
-        message: "Publication stopped. Finalize did not run.",
-        changes: [],
-        partialResult: new ApplyResult({
-          ...applyResult,
-          created: [landed],
-        }),
-        unattempted: [pending],
-        directories: [],
-      });
-
-      const exit = yield* Effect.exit(
-        runScaffold(
-          { ...request, guarded: true, configContents: "{}" },
-          assumeYes,
-        ).pipe(
-          Effect.provide(
-            scenario({
-              planner: Layer.succeed(Planner, {
-                ...plannerFor(plan),
-                capture: () =>
-                  Effect.succeed({
-                    plan,
-                    resolve: () => Effect.succeed(resolved),
-                  }),
-              }),
-              applier: Layer.succeed(Applier, {
-                ...applier,
-                apply: () => Effect.die("Legacy Apply should not execute"),
-                publish: (input) => {
-                  assert.strictEqual(input.resolved, resolved);
-                  assert.strictEqual(
-                    input.repositoryRoot,
-                    request.repositoryRoot,
-                  );
-                  return Effect.fail(failure);
-                },
-              }),
+  for (const cleanupFailed of [true, false]) {
+    it.effect(
+      `should report partial publication and withhold Finalize ${cleanupFailed ? "with" : "without"} staging residue`,
+      () =>
+        Effect.gen(function* () {
+          const landed = RepositoryPath.make("package.json");
+          const pending = RepositoryPath.make("src/index.ts");
+          const resolved = {
+            apply: new ApplyResult({
+              ...applyResult,
+              created: [landed, pending],
             }),
-          ),
-        ),
-      );
+            files: [
+              { path: landed, status: "created" as const, contents: "{}\n" },
+              { path: pending, status: "created" as const, contents: "" },
+            ],
+          };
+          const changed = RepositoryPath.make("README.md");
+          const directory = RepositoryPath.make("src");
+          const stage = RepositoryPath.make(".stack-effect-temp");
+          const cause = new Error(
+            "Permission denied removing staging directory",
+          );
+          const failure = new PublicationError({
+            message: "Publication stopped.",
+            changes: [{ path: changed, kind: "modified" }],
+            partialResult: new ApplyResult({
+              ...applyResult,
+              created: [landed],
+            }),
+            unattempted: [pending],
+            directories: cleanupFailed ? [directory, stage] : [directory],
+            cleanup: cleanupFailed ? { path: stage, cause } : undefined,
+          });
 
-      assert.strictEqual(squashFailure(exit), failure);
-    }),
-  );
+          const exit = yield* Effect.exit(
+            runScaffold(
+              { ...request, guarded: true, configContents: "{}" },
+              assumeYes,
+            ).pipe(
+              Effect.provide(
+                scenario({
+                  planner: Layer.succeed(Planner, {
+                    ...plannerFor(plan),
+                    capture: () =>
+                      Effect.succeed({
+                        plan,
+                        resolve: () => Effect.succeed(resolved),
+                      }),
+                  }),
+                  applier: Layer.succeed(Applier, {
+                    ...applier,
+                    publish: () => Effect.fail(failure),
+                  }),
+                }),
+              ),
+            ),
+          );
+
+          const error = squashFailure(exit);
+          assert.instanceOf(error, Error);
+          const rows = error.message.split("\n").map((line) => line.trim());
+          assert.includeMembers(rows, [
+            "Publication stopped. Finalize did not run.",
+            `Created: ${landed}`,
+            `Changed: ${changed} (modified)`,
+            `Unattempted: ${pending}`,
+            `Directory left: ${directory}`,
+            "Replan and try again.",
+          ]);
+          assert.deepStrictEqual(
+            rows.filter((row) => row.includes(stage)),
+            cleanupFailed
+              ? [`Directory left: ${stage} (staging cleanup failed)`]
+              : [],
+          );
+
+          assert.isFalse(rows.some((row) => row.startsWith("Failed:")));
+          assert.strictEqual(error.cause, cleanupFailed ? cause : undefined);
+        }),
+    );
+  }
 
   it.effect("should show catalog next steps when there are no scripts", () =>
     Effect.gen(function* () {
