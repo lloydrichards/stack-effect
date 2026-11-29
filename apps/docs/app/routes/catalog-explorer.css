@@ -398,6 +398,12 @@
   pointer-events: none;
 }
 
+.canvas-hover-details[data-pinned="true"] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+}
+
 .canvas-graph .canvas-edge[data-path="true"] {
   opacity: 1;
   stroke: var(--graph-route);
@@ -543,6 +549,11 @@
   stroke-width: 1;
   stroke-opacity: 0.65;
   vector-effect: non-scaling-stroke;
+}
+
+.canvas-debug-overlays polygon {
+  fill: currentColor;
+  fill-opacity: 0.045;
 }
 
 .canvas-debug-overlays circle {

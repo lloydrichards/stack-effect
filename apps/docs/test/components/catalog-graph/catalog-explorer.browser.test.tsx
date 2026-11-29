@@ -77,3 +77,64 @@ test("shows automatic module requirements for a selected target", async () => {
     )
     .toHaveAttribute("aria-pressed", "false");
 });
+
+const toggleCatalog = (name: string) => {
+  const label = [...document.querySelectorAll("label")].find(
+    (candidate) => candidate.textContent?.trim() === name,
+  );
+  if (!label) throw new Error(`Missing catalog label: ${name}`);
+  label.click();
+};
+
+test("keeps departing route styling while removing all catalogs", async () => {
+  await render(
+    <MemoryRouter
+      initialEntries={[
+        "/catalog-explorer?name=sample&target=cli%2Ftools%3Acli-command-hello",
+      ]}
+    >
+      <div style={{ height: 720 }}>
+        <CatalogExplorerRoute />
+      </div>
+    </MemoryRouter>,
+  );
+  const react = page.getByRole("button", { name: "React Client", exact: true });
+  await expect.element(react).toHaveAttribute("data-muted", "true");
+  await expect.element(react).toHaveAttribute("opacity", "1");
+
+  toggleCatalog("Official");
+  const departing = () =>
+    document.querySelector('.canvas-node[aria-label="React Client"]');
+  await expect
+    .poll(() => departing()?.getAttribute("aria-hidden"), { interval: 10 })
+    .toBe("true");
+  expect(departing()?.getAttribute("data-muted")).toBe("true");
+  await expect.poll(departing).toBeNull();
+});
+
+test("does not restore disabled catalogs after a new source fails", async () => {
+  const customUrl = new URL(
+    "/registry-test/custom/missing.json",
+    window.location.origin,
+  );
+  const search = new URLSearchParams({ name: "sample" });
+  search.append("catalog", "official");
+  search.append("catalog", `constructor=${customUrl}`);
+  await render(
+    <MemoryRouter initialEntries={[`/catalog-explorer?${search}`]}>
+      <div style={{ height: 720 }}>
+        <CatalogExplorerRoute />
+      </div>
+    </MemoryRouter>,
+  );
+  const server = page.getByRole("button", { name: "Server", exact: true });
+  await expect.element(server).toBeInTheDocument();
+  toggleCatalog("Official");
+  await expect.element(server).not.toBeInTheDocument();
+
+  toggleCatalog("constructor");
+  await expect
+    .element(page.getByRole("button", { name: "Retry" }))
+    .toBeInTheDocument();
+  await expect.element(server).not.toBeInTheDocument();
+});

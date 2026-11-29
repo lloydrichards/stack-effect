@@ -1,43 +1,72 @@
 import { catalogColor } from "./catalog-marks";
-import type { GraphNode } from "./data";
 import { center, ringRadius } from "./layout";
+
+type RingTarget = {
+  id: string;
+  source?: string | undefined;
+  x: number;
+  y: number;
+  opacity: number;
+};
 
 export const CatalogBands = ({
   targets,
   sources,
   highlighted,
 }: {
-  targets: GraphNode[];
+  targets: RingTarget[];
   sources: readonly string[];
   highlighted: string | undefined;
 }) => {
-  const bands = new Map<string, { start: number; count: number }>();
-  for (const [index, target] of targets.entries()) {
-    if (!target.source) continue;
-    const band = bands.get(target.source) ?? { start: index, count: 0 };
-    band.count++;
-    bands.set(target.source, band);
-  }
-  const circumference = 2 * Math.PI * ringRadius;
-  const spacing = circumference / Math.max(1, targets.length);
+  const ring = targets
+    .map((target) => ({
+      ...target,
+      angle: Math.atan2(target.y - center.y, target.x - center.x),
+    }))
+    .sort((a, b) => a.angle - b.angle);
+  const turn = 2 * Math.PI;
+  const circumference = turn * ringRadius;
+
   return (
     <g aria-hidden="true" className="canvas-catalog-bands">
-      {sources.map((source, index) => {
-        const band = bands.get(source);
-        if (!band) return null;
-        const length = (band.count - 0.38) * spacing;
-        const angle = ((band.start - 0.31) / targets.length) * 360 - 90;
+      {ring.map((target, index) => {
+        const previous = ring[index - 1] ?? ring.at(-1);
+        const next = ring[index + 1] ?? ring[0];
+        if (!previous || !next) return null;
+        const before = target.angle - previous.angle + (index === 0 ? turn : 0);
+        const after =
+          next.angle - target.angle + (index === ring.length - 1 ? turn : 0);
+        const start =
+          target.angle -
+          before *
+            (previous.source === target.source && ring.length > 1 ? 0.5 : 0.31);
+        const end =
+          target.angle +
+          after *
+            (next.source === target.source && ring.length > 1 ? 0.5 : 0.31);
+        const length = (end - start) * ringRadius;
         return (
           <circle
-            key={source}
-            data-catalog={source}
-            data-muted={highlighted !== undefined && highlighted !== source}
+            key={target.id}
+            data-catalog={target.source}
+            data-muted={
+              highlighted !== undefined && highlighted !== target.source
+            }
+            style={{
+              opacity:
+                target.opacity *
+                (highlighted !== undefined && highlighted !== target.source
+                  ? 0.28
+                  : 1),
+            }}
             cx={center.x}
             cy={center.y}
             r={ringRadius}
-            stroke={catalogColor(index)}
+            stroke={catalogColor(
+              Math.max(0, sources.indexOf(target.source ?? "")),
+            )}
             strokeDasharray={`${length} ${circumference - length}`}
-            transform={`rotate(${angle}, ${center.x}, ${center.y})`}
+            transform={`rotate(${(start * 180) / Math.PI}, ${center.x}, ${center.y})`}
           />
         );
       })}
