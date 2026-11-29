@@ -126,10 +126,13 @@ const childrenByParent = (
 };
 
 // Reachability follows requirements only. Support and containment still appear in the induced graph.
-const withRequirements = (graph: GraphData, selected: ReadonlySet<string>) => {
+export const withRequirements = (
+  links: GraphData["links"],
+  selected: ReadonlySet<string>,
+) => {
   const ids = new Set(selected);
   for (const id of ids) {
-    for (const link of graph.links) {
+    for (const link of links) {
       if (link.source === id && link.kind === "requiredModule")
         ids.add(link.target);
     }
@@ -198,7 +201,7 @@ export const projectSelection = (
   selected: ReadonlySet<string>,
   pathLinks: ReadonlySet<GraphLink>,
 ) => {
-  const required = withRequirements(graph, selected);
+  const required = withRequirements(graph.links, selected);
   const included = new Set(required);
   for (const { source, target } of pathLinks) {
     included.add(source);
