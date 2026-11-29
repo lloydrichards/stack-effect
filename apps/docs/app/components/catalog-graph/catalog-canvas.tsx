@@ -82,6 +82,7 @@ const CanvasEdges = ({
   adjacent,
   catalogFocus,
   pathLinks,
+  hasSelection,
 }: {
   links: GraphLink[];
   positions: ReadonlyMap<string, Positioned>;
@@ -92,6 +93,7 @@ const CanvasEdges = ({
   adjacent: ReadonlySet<string | undefined>;
   catalogFocus: ReadonlySet<string> | undefined;
   pathLinks: ReadonlySet<GraphLink>;
+  hasSelection: boolean;
 }) => {
   const markers = useId();
   const emphasizedLink = (link: GraphLink) =>
@@ -101,7 +103,8 @@ const CanvasEdges = ({
   const ambientRelationship = (link: GraphLink) =>
     ["requiredModule", "childOf"].includes(link.kind) && !primary.has(link);
   const isMuted = (link: GraphLink) =>
-    Boolean(focus ?? catalogFocus) &&
+    (hasSelection || catalogFocus !== undefined) &&
+    !pathLinks.has(link) &&
     !emphasizedLink(link) &&
     !(
       ambientRelationship(link) &&
@@ -337,13 +340,6 @@ const catalogNeighborhood = (graph: GraphData, catalog: string | undefined) => {
   return { members, visible };
 };
 
-const visibleInCanvas = (
-  id: string,
-  catalog: ReturnType<typeof catalogNeighborhood>,
-  focus: string | undefined,
-  adjacent: ReadonlySet<string | undefined>,
-) => (catalog ? catalog.visible.has(id) : !focus || adjacent.has(id));
-
 const revealOffset = (start: number, end: number, min: number, max: number) =>
   start < min ? start - min : Math.max(0, end - max);
 
@@ -546,6 +542,13 @@ const CanvasZoom = ({
   </div>
 );
 
+const visibleInCanvas = (
+  id: string,
+  pathNodes: ReadonlySet<string>,
+  visibleNodes: ReadonlySet<string | undefined> | undefined,
+  hasSelection: boolean,
+) => pathNodes.has(id) || (visibleNodes?.has(id) ?? !hasSelection);
+
 export const CatalogCanvas = ({
   layout = emptyLayout,
   sources,
@@ -601,6 +604,8 @@ export const CatalogCanvas = ({
     focus,
     chains,
   );
+  const hasSelection = ids.size > 0;
+  const visibleNodes = catalogFocus?.visible ?? (focus ? adjacent : undefined);
   const hoverNeighbors = neighborhood(graph.links, hovered);
   hoverNeighbors.delete(hovered);
   const preview = positions.get(hovered ?? "");
@@ -675,6 +680,7 @@ export const CatalogCanvas = ({
         className="canvas-graph"
         data-hovered={Boolean(canvasHover)}
         data-panning={panning}
+        data-has-selection={hasSelection}
         aria-label="Catalog graph"
         role="group"
         style={
@@ -712,6 +718,7 @@ export const CatalogCanvas = ({
           adjacent={adjacent}
           catalogFocus={catalogFocus?.members}
           pathLinks={pathLinks}
+          hasSelection={hasSelection}
         />
         {nodes.map((node) => {
           const index = indexBySource.get(node.source ?? "");
@@ -722,10 +729,12 @@ export const CatalogCanvas = ({
               picked={ids.has(node.id)}
               hovered={hovered === node.id}
               hoverNeighbor={hoverNeighbors.has(node.id)}
-              visible={
-                pathNodes.has(node.id) ||
-                visibleInCanvas(node.id, catalogFocus, focus, adjacent)
-              }
+              visible={visibleInCanvas(
+                node.id,
+                pathNodes,
+                visibleNodes,
+                hasSelection,
+              )}
               color={index === undefined ? undefined : catalogColor(index)}
               outlined={catalogFocus?.members.has(node.id) ?? false}
               bundled={bundles.has(node.id)}

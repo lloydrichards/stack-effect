@@ -21,12 +21,18 @@ test("restores a shared recipe after clearing the worker-laid-out graph", async 
     .getByRole("button", { name: "Hello Command", exact: true });
   await expect.element(hello).toHaveAttribute("aria-pressed", "true");
 
+  const unrelated = page
+    .getByRole("group", { name: "Catalog graph" })
+    .getByRole("button", { name: "React Client", exact: true });
+  await expect.element(unrelated).toHaveAttribute("data-muted", "true");
+
   const clear = page.getByRole("button", { name: "Clear all" }).element();
   if (!(clear instanceof HTMLButtonElement))
     throw new Error("Missing clear button");
   clear.focus();
   await userEvent.keyboard("{Enter}");
   await expect.element(hello).toHaveAttribute("aria-pressed", "false");
+  await expect.element(unrelated).toHaveAttribute("data-muted", "false");
   const reset = page.getByRole("button", { name: "Reset to recipe" });
   await expect.element(reset).toHaveFocus();
   await userEvent.keyboard("{Enter}");
