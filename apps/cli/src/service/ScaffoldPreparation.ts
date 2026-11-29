@@ -1,24 +1,33 @@
 import type { Blueprint } from "@repo/domain/Blueprint";
+import type { Plan } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import { Finalizer } from "@repo/scaffold/Finalize";
 import { Planner } from "@repo/scaffold/Plan";
 import { Effect } from "effect";
 
-export const prepareScaffold = Effect.fn("prepareScaffold")(
-  function* (request: {
-    readonly blueprint: Blueprint;
-    readonly config: StackConfig;
-    readonly repositoryRoot: string;
-  }) {
-    const planner = yield* Planner;
-    const finalizer = yield* Finalizer;
-    const plan = yield* planner.build(request);
-    const scripts = yield* finalizer.scripts(request.blueprint, {
-      config: request.config,
-      repositoryRoot: request.repositoryRoot,
-      baseline: plan.baseline,
-    });
+type ScaffoldInput = {
+  readonly blueprint: Blueprint;
+  readonly config: StackConfig;
+  readonly repositoryRoot: string;
+};
 
-    return { plan, scripts };
-  },
-);
+export const prepareFinalize = Effect.fn("prepareFinalize")(function* (
+  request: ScaffoldInput,
+  plan: Plan,
+) {
+  const finalizer = yield* Finalizer;
+  return yield* finalizer.scripts(request.blueprint, {
+    config: request.config,
+    repositoryRoot: request.repositoryRoot,
+    baseline: plan.baseline,
+  });
+});
+
+export const prepareScaffold = Effect.fn("prepareScaffold")(function* (
+  request: ScaffoldInput,
+) {
+  const planner = yield* Planner;
+  const plan = yield* planner.build(request);
+  const scripts = yield* prepareFinalize(request, plan);
+  return { plan, scripts };
+});

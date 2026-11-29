@@ -18,7 +18,7 @@ generated: { by: codex, at: "2026-09-27T10:47:32+00:00" }
 
 # Staged workspace lifecycle
 
-The bounded workspace facility is now implemented in `ApplyWorkspaces`. It owns selective repository seeding, private Plan and Apply bindings, and capture of successful changed files. A host-seeded workspace accepts its matching host Plan after a freshness check; Plans built within the workspace use its private state. The session coordinator, decision experiments, host publication, and complete-tree artifact questions below remain proposals.
+The original workspace replay was implemented as `ApplyWorkspaces`. The [current scaffold lifecycle](../architecture/scaffold-lifecycle.md) describes its replacement, captured Plans and Resolve. The historical design below records the questions that motivated the change.
 
 The scaffold-owned workspace centralizes creation, seeding, filesystem binding, and capture. A future workflow coordinator would own the baseline, Plan, conflict decisions, and candidate lifetime. Keep that facility narrower than end-to-end orchestration.
 

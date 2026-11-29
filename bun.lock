@@ -52,7 +52,6 @@
       "version": "0.5.0",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
-        "@effect-vfs/memory": "^0.11.0",
         "@effect/atom-react": "4.1.6",
         "@effect/platform-browser": "4.1.6",
         "@fontsource-variable/jetbrains-mono": "^5.3.0",
@@ -248,6 +247,7 @@
       "name": "@repo/scaffold",
       "version": "0.0.0",
       "dependencies": {
+        "@effect-vfs/core": "^0.11.0",
         "@effect-vfs/memory": "^0.11.0",
         "@repo/catalog": "workspace:*",
         "@repo/domain": "workspace:*",

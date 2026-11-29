@@ -1,25 +1,18 @@
+import { MemoryFileSystem } from "@effect-vfs/memory";
 /**
- * Apply: executes a decided Plan against a repository, stages Plans in
- * isolated workspaces, and previews a recipe's files in memory.
+ * Executes a decided Plan against a repository and previews a recipe in memory.
  */
-import type { CatalogReader } from "@repo/catalog/Catalog";
+import { CatalogReader } from "@repo/catalog/Catalog";
 import {
-  Apply,
+  type Apply,
   ApplyError,
   type ApplyResult,
-  type MaterializedApply,
   MaterializedFile,
   type StalePlan,
 } from "@repo/domain/Apply";
-import type { Blueprint, BlueprintError } from "@repo/domain/Blueprint";
+import type { BlueprintError } from "@repo/domain/Blueprint";
 import type { CatalogNotFound } from "@repo/domain/Catalog";
-import {
-  type Plan,
-  type PlanBaseline,
-  type PlanError,
-  RepositoryPath,
-  byPath,
-} from "@repo/domain/Plan";
+import { type PlanError, RepositoryPath, byPath } from "@repo/domain/Plan";
 import {
   RecipePreview,
   type RecipePreviewInput,
@@ -27,21 +20,14 @@ import {
   RecipeResolveOptions,
 } from "@repo/domain/Recipe";
 import { StackConfig } from "@repo/domain/StackConfig";
-import {
-  Context,
-  Effect,
-  type FileSystem,
-  Layer,
-  type Path,
-  Schema,
-} from "effect";
-import type * as Digest from "effect/crypto/Digest";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
+import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
+import * as Digest from "effect/crypto/Digest";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import { BlueprintResolver } from "./Blueprint";
 import * as applier from "./internal/applier";
-import * as applyWorkspaces from "./internal/applyWorkspaces";
 import { AtomicWriter } from "./internal/atomicWriter";
 import { RepositoryState } from "./internal/repositoryState";
+import { Planner } from "./Plan";
 import { RecipeResolver } from "./Recipe";
 
 /**
@@ -51,7 +37,7 @@ import { RecipeResolver } from "./Recipe";
  * **When to use**
  *
  * Run it after the user has decided every conflict in a Plan. To preview the
- * result without touching the repository, use `ApplyWorkspaces` instead.
+ * result without touching the repository, use `Planner.capture` and resolve the captured Plan.
  *
  * **Gotchas**
  *
@@ -79,69 +65,6 @@ export class Applier extends Context.Service<
   );
 }
 
-/**
- * One staged workspace: plan inside it, then apply and read back the files.
- *
- * **When to use**
- *
- * Open one from `ApplyWorkspaces` for a preview or dry run.
- *
- * **Gotchas**
- *
- * `materialize` accepts a Plan built in this workspace, or a host Plan whose
- * baseline matches the paths the workspace was seeded from. Anything else
- * fails as stale.
- */
-export type ApplyWorkspace = {
-  readonly plan: (input: {
-    readonly blueprint: Blueprint;
-    readonly config: StackConfig;
-  }) => Effect.Effect<Plan, PlanError | CatalogNotFound>;
-  readonly materialize: (
-    apply: Apply,
-  ) => Effect.Effect<MaterializedApply, ApplyError | StalePlan>;
-};
-
-/**
- * Opens staged workspaces, empty or seeded from a host repository.
- *
- * **When to use**
- *
- * Preview what Apply would write: Recipe Builder previews and CLI dry runs.
- * Use `Applier` to write to the repository itself.
- *
- * **Gotchas**
- *
- * `fromRepository` copies only the paths the host Plan captured plus each
- * package owner's manifest, and fails with `StalePlan` when they
- * changed since planning.
- */
-export class ApplyWorkspaces extends Context.Service<
-  ApplyWorkspaces,
-  {
-    /** Opens a workspace with no repository files, for plans built inside it. */
-    readonly empty: Effect.Effect<ApplyWorkspace, ApplyError>;
-    /** Opens a workspace seeded with the repository paths a host Plan captured. */
-    readonly fromRepository: (input: {
-      readonly repositoryRoot: string;
-      readonly baseline: PlanBaseline;
-    }) => Effect.Effect<ApplyWorkspace, ApplyError | StalePlan>;
-  }
->()("@repo/scaffold/ApplyWorkspaces") {
-  static readonly layer: Layer.Layer<
-    ApplyWorkspaces,
-    never,
-    | FileSystem.FileSystem
-    | Path.Path
-    | Digest.Digest
-    | SecureRandom.SecureRandom
-    | CatalogReader
-  > = Layer.effect(
-    ApplyWorkspaces,
-    applyWorkspaces.makeApplyWorkspaces(Applier),
-  ).pipe(Layer.provide(RepositoryState.layer));
-}
-
 const stackConfigPath = RepositoryPath.make("stack.effect.json");
 
 const StackConfigFromJsonString = Schema.fromJsonString(StackConfig, {
@@ -166,10 +89,8 @@ type RecipePreviewError =
  *
  * **Gotchas**
  *
- * The layer leaves the platform to its caller: provide the host
- * `FileSystem` (an in-memory one in the browser), `Path`, `Digest`, and
- * `SecureRandom`. Ambiguous capability providers fail rather than being
- * chosen silently.
+ * The preview uses an empty in-memory repository. Provide `Digest` and
+ * `SecureRandom`. Ambiguous capability providers fail.
  */
 export class RecipePreviewer extends Context.Service<
   RecipePreviewer,
@@ -182,17 +103,15 @@ export class RecipePreviewer extends Context.Service<
   static readonly layer: Layer.Layer<
     RecipePreviewer,
     never,
-    | CatalogReader
-    | FileSystem.FileSystem
-    | Path.Path
-    | Digest.Digest
-    | SecureRandom.SecureRandom
+    CatalogReader | Digest.Digest | SecureRandom.SecureRandom
   > = Layer.effect(
     RecipePreviewer,
     Effect.gen(function* () {
       const recipes = yield* RecipeResolver;
       const blueprints = yield* BlueprintResolver;
-      const workspaces = yield* ApplyWorkspaces;
+      const catalog = yield* CatalogReader;
+      const digest = yield* Digest.Digest;
+      const random = yield* SecureRandom.SecureRandom;
 
       const preview = Effect.fn("RecipePreviewer.preview")(function* ({
         recipe,
@@ -207,10 +126,33 @@ export class RecipePreviewer extends Context.Service<
         );
         const blueprint = yield* blueprints.resolve(selection, config);
 
-        const workspace = yield* workspaces.empty;
-        const plan = yield* workspace.plan({ blueprint, config });
-        const apply = new Apply({ plan, decisions: [] });
-        const applied = yield* workspace.materialize(apply);
+        const captured = yield* Planner.use((planner) =>
+          planner.capture({ blueprint, config, repositoryRoot: "/" }),
+        ).pipe(
+          Effect.provide(
+            Planner.layer.pipe(
+              Layer.provide(Layer.succeed(CatalogReader, catalog)),
+              Layer.provide(Path.layer),
+              Layer.provide(
+                Layer.effect(
+                  FileSystem.FileSystem,
+                  MemoryFileSystem.make.pipe(
+                    Effect.mapError(
+                      (cause) =>
+                        new ApplyError({
+                          message: "Could not initialize the recipe preview",
+                          cause,
+                        }),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Effect.provideService(Digest.Digest, digest),
+          Effect.provideService(SecureRandom.SecureRandom, random),
+        );
+        const applied = yield* captured.resolve([]);
 
         const encodedConfig = yield* Schema.encodeEffect(
           StackConfigFromJsonString,
@@ -245,6 +187,5 @@ export class RecipePreviewer extends Context.Service<
   ).pipe(
     Layer.provide(RecipeResolver.layer),
     Layer.provide(BlueprintResolver.layer),
-    Layer.provide(ApplyWorkspaces.layer),
   );
 }

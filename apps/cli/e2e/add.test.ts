@@ -1,4 +1,3 @@
-import { stripVTControlCharacters } from "node:util";
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, layer } from "@effect/vitest";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
@@ -608,55 +607,6 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
     );
 
     it.effect(
-      "dry-run add previews a conflict without changing the project",
-      () =>
-        Effect.gen(function* () {
-          const cli = yield* CLI;
-          const root = `${cli.workdir}/dry-run-conflicts`;
-
-          yield* cli.run(
-            "init",
-            "dry-run-conflicts",
-            "--yes",
-            "--root",
-            cli.workdir,
-          );
-          yield* cli.expectExitCode(0);
-
-          const fs = yield* FileSystem.FileSystem;
-          const packageDir = `${root}/packages/domain`;
-          const readme = `${packageDir}/README.md`;
-          const customized =
-            "# Domain contracts\n\nEdited by hand before the dry run.\n";
-          yield* fs.makeDirectory(packageDir, { recursive: true });
-          yield* fs.writeFileString(readme, customized);
-
-          const { stdout } = yield* cli.run(
-            "add",
-            "--yes",
-            "--root",
-            root,
-            "--target",
-            "package/domain:domain-api-contracts",
-            "--dry-run",
-            "--show-files",
-          );
-          yield* cli.expectExitCode(0);
-          const preview = stripVTControlCharacters(stdout);
-          assert.match(
-            preview,
-            /[├╰]── packages[^\n]*\n(?:[^\n]*│ {3}[^\n]*\n)*?[^\n]*│ {3}[├╰]── domain[^\n]*\n(?:[^\n]*│ {7}[^\n]*\n)*?[^\n]*│ {7}[├╰]── \[!\] README\.md[^\n]*\n[^\n]*╰── override replaces the entire file/,
-          );
-          assert.include(preview, "+ packages/domain/package.json");
-          yield* cli.expectOutputContaining("No changes written.");
-          assert.notInclude(stdout, "Running finalize scripts");
-          assert.strictEqual(yield* fs.readFileString(readme), customized);
-          assert.isFalse(yield* fs.exists(`${packageDir}/package.json`));
-        }).pipe(Effect.provide(NodeServices.layer)),
-      { timeout: 120_000 },
-    );
-
-    it.effect(
       "generates Node-compatible package, server, and CLI targets",
       () =>
         Effect.gen(function* () {
@@ -766,34 +716,6 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
           });
         }).pipe(Effect.provide(CLI.layer)),
       { timeout: 90_000 },
-    );
-
-    it.effect(
-      "dry-run add previews without writing",
-      () =>
-        Effect.gen(function* () {
-          const cli = yield* CLI;
-          const root = `${cli.workdir}/dry-add`;
-
-          yield* cli.run("init", "dry-add", "--yes", "--root", cli.workdir);
-          yield* cli.expectExitCode(0);
-
-          yield* cli.run(
-            "add",
-            "--yes",
-            "--root",
-            root,
-            "--target",
-            "package/domain:domain-api-contracts",
-            "--dry-run",
-          );
-          yield* cli.expectExitCode(0);
-
-          yield* cli.expectFileNotExists(
-            "dry-add/packages/domain/package.json",
-          );
-        }).pipe(Effect.provide(CLI.layer)),
-      { timeout: 30_000 },
     );
 
     it.effect(

@@ -2,7 +2,6 @@ import {
   type PlanEntryClassification,
   PlanError,
   PlanOutcome,
-  type RepoSnapshot,
   RepositoryPath,
 } from "@repo/domain/Plan";
 import { Array as Arr, Effect, Equivalence, Order, Schema } from "effect";
@@ -184,7 +183,7 @@ const registerManifest = Effect.fnUntraced(function* (
 /** @internal */
 export const registerWorkspaceMembers = Effect.fnUntraced(function* (
   outcomes: ReadonlyArray<PlanOutcome>,
-  snapshot: RepoSnapshot,
+  existingFiles: ReadonlyMap<RepositoryPath, string>,
   existingOwners: ReadonlyArray<RepositoryPath>,
 ) {
   const candidates = [
@@ -203,12 +202,6 @@ export const registerWorkspaceMembers = Effect.fnUntraced(function* (
       ),
     ),
   ].sort(Order.String);
-  const existingFiles = new Map(
-    snapshot.paths
-      .filter((entry) => entry._tag === "file")
-      .map((entry) => [entry.path, entry.contents]),
-  );
-
   const registered = yield* Effect.forEach(workspaceManifestPaths, (path) =>
     registerManifest(
       path,

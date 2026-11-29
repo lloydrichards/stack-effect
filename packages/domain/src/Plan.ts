@@ -45,32 +45,18 @@ export const byPath = Order.mapInput(
 /** The repository root itself, as a repository path. */
 export const repositoryRootPath = RepositoryPath.make(".");
 
-const RepoSnapshotPath = Schema.TaggedUnion({
-  missing: {
-    path: RepositoryPath,
-  },
-  directory: {
-    path: RepositoryPath,
-  },
-  file: {
-    path: RepositoryPath,
-    contents: Schema.String,
-  },
-});
-
-export type RepoSnapshotPath = typeof RepoSnapshotPath.Type;
-
-const RepoSnapshot = Schema.Struct({
-  paths: Schema.Array(RepoSnapshotPath),
-});
-
-export type RepoSnapshot = typeof RepoSnapshot.Type;
-
 /** The repository state against which a Plan was computed. */
 const PlanBaselinePath = Schema.TaggedUnion({
-  missing: { path: RepositoryPath },
+  missing: {
+    path: RepositoryPath,
+    configLink: Schema.optional(Schema.Literal(true)),
+  },
   directory: { path: RepositoryPath },
-  file: { path: RepositoryPath, sha256: Schema.String },
+  file: {
+    path: RepositoryPath,
+    sha256: Schema.String,
+    configLink: Schema.optional(Schema.Literal(true)),
+  },
 });
 
 export type PlanBaselinePath = typeof PlanBaselinePath.Type;
@@ -193,7 +179,7 @@ export type JsonCompositionOperation = typeof JsonCompositionOperation.Type;
 export type TypeScriptCompositionOperation =
   typeof TypeScriptCompositionOperation.Type;
 
-export const CompositionOperation = Schema.Union([
+const CompositionOperation = Schema.Union([
   JsonCompositionOperation,
   TypeScriptCompositionOperation,
 ]);

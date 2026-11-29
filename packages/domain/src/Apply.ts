@@ -120,29 +120,14 @@ export class StalePlan extends Schema.TaggedError<StalePlan>()("StalePlan", {
   partialResult: ApplyResult,
 }) {}
 
-/**
- * A file an Apply created or modified, read back with its final contents.
- *
- * **When to use**
- *
- * Present the result of an Apply that ran in a staged workspace.
- */
+/** A created or modified file with its resolved contents. */
 export const MaterializedFile = Schema.Struct({
   path: RepositoryPath,
   status: Schema.Literals(["created", "modified"]),
   contents: Schema.String,
 });
 
-export type MaterializedFile = typeof MaterializedFile.Type;
-
-/**
- * The result of an Apply in a staged workspace, with the files it wrote.
- *
- * **When to use**
- *
- * Present or copy out what a staged Apply produced, without reading the
- * workspace filesystem.
- */
+/** The projected changes and file contents from an overlay Resolve. */
 export const MaterializedApply = Schema.Struct({
   apply: ApplyResult,
   files: Schema.Array(MaterializedFile),

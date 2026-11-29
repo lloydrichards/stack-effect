@@ -1,0 +1,62 @@
+import type { Apply } from "@repo/domain/Apply";
+import type { RepositoryPath } from "@repo/domain/Plan";
+import { Data, Effect, Option } from "effect";
+import { type RepositoryFiles, WriteRequest } from "./atomicWriter";
+import * as Composition from "./composition";
+
+/** @internal */
+export type PreparedApplyAction = Data.TaggedEnum<{
+  skip: { path: RepositoryPath };
+  write: { request: WriteRequest };
+}>;
+
+/** @internal */
+export const PreparedApplyAction = Data.taggedEnum<PreparedApplyAction>();
+
+const composeOutcome = Effect.fnUntraced(function* (
+  outcome: Extract<Apply["plan"]["outcomes"][number], { _tag: "composed" }>,
+  mode: "create" | "modify" | "override",
+  read: RepositoryFiles["read"],
+) {
+  const existing =
+    mode === "modify" ? yield* read(outcome.path) : Option.none();
+  const seed = Option.getOrUndefined(existing) ?? outcome.seedContents;
+  const base =
+    seed ??
+    Option.getOrElse(yield* read(outcome.path), () =>
+      outcome.path.endsWith(".json") ? "{}" : "",
+    );
+  return yield* Composition.compose(outcome.path, base, outcome.operations);
+});
+
+/** @internal */
+export const resolveWrites = (
+  outcomes: Apply["plan"]["outcomes"],
+  decisions: Apply["decisions"],
+  { read }: Pick<RepositoryFiles, "read">,
+) => {
+  const skipped = new Set(
+    decisions.filter(({ value }) => value === "skip").map(({ path }) => path),
+  );
+  return Effect.forEach(
+    outcomes,
+    Effect.fnUntraced(function* (outcome) {
+      const { path, classification } = outcome;
+      if (classification === "unchanged" || skipped.has(path)) {
+        return PreparedApplyAction.skip({ path });
+      }
+
+      const mode = classification === "conflict" ? "override" : classification;
+      const contents =
+        outcome._tag === "complete"
+          ? outcome.contents
+          : yield* composeOutcome(outcome, mode, read);
+      return PreparedApplyAction.write({
+        request:
+          mode === "create"
+            ? WriteRequest.create({ path, contents })
+            : WriteRequest.replace({ path, contents, reason: mode }),
+      });
+    }),
+  );
+};

@@ -4,8 +4,9 @@ import { isCustomCatalogSource } from "@repo/domain/Catalog";
 import { FinalizeReport, type FinalizeScript } from "@repo/domain/Finalize";
 import type { Plan, PlanConflict } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
-import { Applier, ApplyWorkspaces } from "@repo/scaffold/Apply";
+import { Applier } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
+import { Planner } from "@repo/scaffold/Plan";
 import { Confirm, MultiSelect } from "@repo/tui";
 import {
   Array as Arr,
@@ -35,7 +36,7 @@ import {
   sourceLabel,
   trustNotes,
 } from "./CatalogSelection";
-import { prepareScaffold } from "./ScaffoldPreparation";
+import { prepareFinalize, prepareScaffold } from "./ScaffoldPreparation";
 
 export class ScaffoldAborted extends Schema.TaggedError<ScaffoldAborted>()(
   "ScaffoldAborted",
@@ -139,23 +140,15 @@ const decideConflict = Effect.fnUntraced(function* (
 
 const previewScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest,
-  { plan, scripts }: PreparedScaffold,
   { showFiles }: PreviewMode,
 ) {
-  const workspaces = yield* ApplyWorkspaces;
+  const planner = yield* Planner;
+  const captured = yield* planner.capture(request);
+  const { plan } = captured;
+  const scripts = yield* prepareFinalize(request, plan);
   const { loaded } = yield* CatalogSelection;
-
-  const workspace = yield* workspaces.fromRepository({
-    repositoryRoot: request.repositoryRoot,
-    baseline: plan.baseline,
-  });
-  const preview = yield* workspace.materialize(
-    new Apply({
-      plan,
-      decisions: conflictGroupsFrom(plan).map(({ path }) =>
-        decisionFor(path, false),
-      ),
-    }),
+  const preview = yield* captured.resolve(
+    conflictGroupsFrom(plan).map(({ path }) => decisionFor(path, false)),
   );
   yield* Console.log(
     Box.renderPrettySync(
@@ -432,11 +425,14 @@ export class ScaffoldPipeline extends Context.Service<ScaffoldPipeline>()(
           }
         }
 
-        const prepared = yield* prepareScaffold(request);
-
         return yield* RunMode.match(mode, {
-          preview: (preview) => previewScaffold(request, prepared, preview),
-          write: (write) => writeScaffold(request, prepared, write),
+          preview: (preview) => previewScaffold(request, preview),
+          write: (write) =>
+            prepareScaffold(request).pipe(
+              Effect.flatMap((prepared) =>
+                writeScaffold(request, prepared, write),
+              ),
+            ),
         });
       });
 

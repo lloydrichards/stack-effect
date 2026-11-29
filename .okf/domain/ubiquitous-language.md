@@ -242,7 +242,7 @@ Avoid:
 
 See also:
 
-- `RepoSnapshot`, `CompositionOperations`, `Apply`
+- captured Plan, `CompositionOperations`, `Apply`
 
 ## Apply
 

@@ -13,22 +13,9 @@ generated: { by: claude, at: "2026-11-24T00:00:00+00:00" }
 
 # Planning and conflict terms
 
-## RepoSnapshot
+## Captured Plan
 
-Definition:
-Captured repository state used as planning input.
-
-Invariants:
-
-- Path entries are explicitly tagged as missing, directory, or file.
-
-Connected terms:
-
-- `Plan`
-
-In code:
-
-- `RepoSnapshot`
+A Plan paired with the invocation-local VFS snapshot used by Resolve. The serializable Plan retains the expected path types and fingerprints in its baseline. Resolve uses the captured file contents and one decision per conflict.
 
 ## CompositionOperations
 
