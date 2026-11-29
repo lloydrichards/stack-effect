@@ -542,13 +542,13 @@ const NodeSizeLegend = ({
 
   return (
     <div className="px-2 py-1 text-xs text-foreground">
-      <span>Template lines</span>
+      <span>Lines of Code</span>
       <svg
         width={width}
         height="59"
         viewBox={`0 -5 ${width} 59`}
         role="img"
-        aria-label={`Template line size references: ${labels.join(", ")}`}
+        aria-label={`Lines of Code size references: ${labels.join(", ")}`}
       >
         {values.map((lines) => {
           const radius = 2 * templateRadius(lines, domain);
