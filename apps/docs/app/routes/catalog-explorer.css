@@ -155,17 +155,23 @@
   fill: var(--canvas-internal);
 }
 
-.canvas-node[data-muted="true"] {
+.canvas-glyph-backing {
+  fill: var(--canvas-field);
+  pointer-events: none;
+}
+
+.canvas-node[data-muted="true"] > :is(.canvas-glyph, text) {
   opacity: 0.22;
   filter: grayscale(1);
 }
 
-.canvas-node[data-muted="true"][data-hover-neighbor="true"] {
+.canvas-node[data-muted="true"][data-hover-neighbor="true"]
+  > :is(.canvas-glyph, text) {
   opacity: 0.65;
 }
 
-.canvas-node:focus-visible,
-.canvas-node[data-hovered="true"] {
+.canvas-node:is(:focus-visible, [data-hovered="true"])
+  > :is(.canvas-glyph, text) {
   opacity: 1;
   filter: none;
 }

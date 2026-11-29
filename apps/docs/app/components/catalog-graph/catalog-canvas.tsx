@@ -22,7 +22,11 @@ import {
   targetHalfSide,
   templateRadius,
 } from "./layout";
-import { indexSelectionEdges, selectionPaths } from "./selection-projection";
+import {
+  indexSelectionEdges,
+  selectionPaths,
+  withRequirements,
+} from "./selection-projection";
 
 type Positioned = CatalogLayout["chains"]["nodes"][number];
 const emptyLayout: CatalogLayout = {
@@ -93,10 +97,8 @@ const CanvasEdges = ({
   links,
   positions,
   hovered,
-  focus,
   primary,
-  focusedChains,
-  adjacent,
+  requirements,
   catalogFocus,
   pathLinks,
   hasSelection,
@@ -106,30 +108,22 @@ const CanvasEdges = ({
   positions: ReadonlyMap<string, Positioned>;
   bundles: CatalogLayout["bundles"];
   hovered: string | undefined;
-  focus: string | undefined;
   primary: ReadonlySet<GraphLink>;
-  focusedChains: ReadonlySet<GraphLink>;
-  adjacent: ReadonlySet<string | undefined>;
+  requirements: ReadonlySet<string>;
   catalogFocus: ReadonlySet<string> | undefined;
   pathLinks: ReadonlySet<GraphLink>;
   hasSelection: boolean;
 }) => {
   const markers = useId();
   const emphasizedLink = (link: GraphLink) =>
-    touches(link, focus) ||
-    focusedChains.has(link) ||
+    (link.kind === "requiredModule" && requirements.has(link.source)) ||
     isCatalogLink(link, catalogFocus);
   const ambientRelationship = (link: GraphLink) =>
     ["requiredModule", "childOf"].includes(link.kind) && !primary.has(link);
   const isMuted = (link: GraphLink) =>
     (hasSelection || catalogFocus !== undefined) &&
     !pathLinks.has(link) &&
-    !emphasizedLink(link) &&
-    !(
-      ambientRelationship(link) &&
-      adjacent.has(link.source) &&
-      adjacent.has(link.target)
-    );
+    !emphasizedLink(link);
   const edgePriority = (link: GraphLink) =>
     pathLinks.has(link)
       ? 3
@@ -279,6 +273,11 @@ const CanvasNode = ({
         }
       }}
     >
+      {!visible && (
+        <g className="canvas-glyph-backing" aria-hidden="true">
+          <CanvasGlyph node={node} bundled={bundled} />
+        </g>
+      )}
       <g
         className={color ? "canvas-glyph canvas-catalog-color" : "canvas-glyph"}
         data-outlined={(outlined || picked) && !hovered}
@@ -302,31 +301,6 @@ const neighborhood = (links: GraphLink[], focus: string | undefined) =>
       .filter((link) => touches(link, focus))
       .flatMap(({ source, target }) => [source, target]),
   ]);
-
-const canvasFocus = (
-  links: GraphLink[],
-  focus: string | undefined,
-  chains: CatalogLayout["chains"],
-) => {
-  const focusedChains = new Set(
-    chains.chains
-      .filter(
-        ({ source, target }) =>
-          source.source === focus || target.source === focus,
-      )
-      .flatMap(({ source, span, target }) => [source, span, target]),
-  );
-  const adjacent = neighborhood(links, focus);
-  for (const { source, target } of focusedChains) {
-    adjacent.add(source);
-    adjacent.add(target);
-  }
-  return {
-    focusedChains,
-    adjacent,
-    primary: chains.primary,
-  };
-};
 
 const CanvasLegend = () => {
   const titleId = useId();
@@ -490,14 +464,17 @@ const useCanvasSelection = (
       ),
     [selection, representative, visibleIds],
   );
-  const picked = ids.size === 1 ? ids.values().next().value : undefined;
   const adjacentEdges = useMemo(() => indexSelectionEdges(links), [links]);
   const pathLinks = useMemo(
     () => selectionPaths(adjacentEdges, ids),
     [adjacentEdges, ids],
   );
+  const requirements = useMemo(
+    () => withRequirements(links, ids),
+    [links, ids],
+  );
   const pathNodes = new Set([
-    ...ids,
+    ...requirements,
     ...[...pathLinks].flatMap(({ source, target }) => [source, target]),
   ]);
   const removeSelection = (id: string) =>
@@ -515,7 +492,7 @@ const useCanvasSelection = (
   };
   return {
     ids,
-    picked,
+    requirements,
     pathLinks,
     pathNodes,
     removeSelection,
@@ -672,7 +649,7 @@ export const CatalogCanvas = ({
   const catalogFocus = catalogNeighborhood(graph, highlightedCatalog);
   const {
     ids,
-    picked,
+    requirements,
     pathLinks,
     pathNodes,
     removeSelection,
@@ -694,12 +671,6 @@ export const CatalogCanvas = ({
     endPan,
     revealOnFocus,
   } = useCanvasPan(nodes, setCanvasHover);
-  const focus = catalogFocus ? undefined : picked;
-  const { focusedChains, adjacent, primary } = canvasFocus(
-    graph.links,
-    focus,
-    chains,
-  );
   const hasSelection = ids.size > 0;
   const hoverNeighbors = neighborhood(graph.links, hovered);
   hoverNeighbors.delete(hovered);
@@ -811,10 +782,8 @@ export const CatalogCanvas = ({
           positions={positions}
           bundles={bundles}
           hovered={hovered}
-          focus={focus}
-          primary={primary}
-          focusedChains={focusedChains}
-          adjacent={adjacent}
+          primary={chains.primary}
+          requirements={requirements}
           catalogFocus={catalogFocus?.members}
           pathLinks={pathLinks}
           hasSelection={hasSelection}
