@@ -88,6 +88,12 @@ The browser worker, managed chat runtime, and Web Fetch keep their module IDs, b
 
 Keep `official` selected because Labs depends on it. Select Web Fetch directly on the AI package. It includes the official chat service as a dependency. A saved Builder link keeps its original source selection. When a link uses a moved module, choose **Add Labs** in the migration notice to keep the selection. Then copy the updated link. If Labs fails to load, you can retry or choose **Continue without Labs**.
 
+## Explore a catalog
+
+Open [Explorer](/explorer) to inspect targets, modules, and their dependencies. In Builder, use **View in Explorer** to highlight the catalog entries used by your recipe. **Back to Builder** opens the same editable recipe.
+
+When you enable a catalog that declares a dependency on another listed catalog, Explorer enables the dependency if it already has permission to load it. Turning off that source also turns off its dependents.
+
 ## Create a catalog project
 
 To publish a catalog of your own and select it with `--catalog`, follow [Publish your own catalog](/publish-catalog-registry). The [author catalog](/registry/v1/author.json) creates the project it starts from.
