@@ -13,7 +13,11 @@ const layout = ({ catalog, sources }: LayoutRequest) => {
   const { graph } = bundled;
   return {
     ...bundled,
-    chains: catalogChainLayout(graph, catalogPositions(graph, sources)),
+    chains: catalogChainLayout(
+      graph,
+      catalogPositions(graph, sources),
+      bundled.bundles,
+    ),
   };
 };
 

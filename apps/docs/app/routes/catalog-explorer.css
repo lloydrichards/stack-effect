@@ -73,8 +73,7 @@
   font-size: 0.85rem;
 }
 
-.canvas-legend,
-.canvas-zoom {
+.canvas-legend {
   bottom: 1.15rem;
   display: flex;
   align-items: center;
@@ -117,7 +116,7 @@
 
 .canvas-zoom {
   right: 1.15rem;
-  gap: 0.25rem;
+  bottom: 1.15rem;
 }
 
 .canvas-edge {
@@ -215,6 +214,14 @@
   .canvas-legend,
   .canvas-zoom {
     bottom: 0.55rem;
+  }
+
+  .canvas-legend span {
+    white-space: normal;
+  }
+
+  .canvas-legend i {
+    flex-shrink: 0;
   }
 
   .canvas-legend {

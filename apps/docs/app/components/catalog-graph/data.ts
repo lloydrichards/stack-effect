@@ -10,6 +10,7 @@ export type GraphNode = {
   source?: string | undefined;
   kind: "target" | "module";
   internal?: boolean;
+  templateLines: number;
 };
 
 export type GraphLink = { source: string; target: string; kind: string };
@@ -36,7 +37,15 @@ const readCatalogGraph = Effect.fnUntraced(function* (
   const graph = loaded.catalog.toGraph;
   const byIndex = new Map(
     [...Graph.entries(Graph.nodes(graph))].map(([index, node]) => {
-      const { title, description } = node.definition;
+      const { title, description, contributions } = node.definition;
+      const templateLines = contributions.reduce((total, contribution) => {
+        if (contribution._tag !== "file") return total;
+        const contents = contribution.contents.replace(/(?:\r\n|\r|\n)$/, "");
+        return (
+          total +
+          (contribution.contents ? contents.split(/\r\n|\r|\n/).length : 0)
+        );
+      }, 0);
       const subject =
         node._tag === "target"
           ? { _tag: node._tag, kind: node.definition.kind }
@@ -50,6 +59,7 @@ const readCatalogGraph = Effect.fnUntraced(function* (
           kind: node._tag,
           title: title ?? key,
           description,
+          templateLines,
           internal: node.definition.visibility === "internal",
           source: Option.getOrUndefined(loaded.catalog.getSource(subject)),
         } satisfies GraphNode,

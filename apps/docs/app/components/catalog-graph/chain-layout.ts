@@ -7,7 +7,12 @@ import {
 } from "d3-force";
 import type { GraphData, GraphLink } from "./data";
 import { bendToward, interpolate } from "./dependency-path";
-import { catalogPositions, center, supportedTargets } from "./layout";
+import {
+  catalogPositions,
+  center,
+  nodeFootprint,
+  supportedTargets,
+} from "./layout";
 
 type Positioned = ReturnType<typeof catalogPositions>[number];
 type Point = Pick<Positioned, "x" | "y">;
@@ -206,14 +211,16 @@ const collisionRadius = (
   context: {
     degrees: ReadonlyMap<string, number>;
     proposals: ReadonlyMap<string, Proposal[]>;
+    bundles: ReadonlyMap<string, unknown>;
   },
 ) => {
-  const { degrees, proposals } = context;
+  const { degrees, proposals, bundles } = context;
+  const footprint = nodeFootprint(node, bundles.has(node.id));
   if (node.kind === "target")
-    return 23 + 6 * Math.sqrt(degrees.get(node.id) ?? 0);
-  const radius = node.internal ? 5 : 8;
+    return footprint + 9 + 6 * Math.sqrt(degrees.get(node.id) ?? 0);
   const count = proposals.get(node.id)?.length ?? 0;
-  return count > 1 ? 11 + Math.min(4, count - 1) : radius;
+  const padding = count > 1 ? 6 + Math.min(4, count - 1) : 3;
+  return footprint + padding;
 };
 
 const favorReach = (
@@ -272,6 +279,7 @@ const hubSpacing = (
 export const catalogChainLayout = (
   graph: GraphData,
   baseline: Positioned[],
+  bundles: ReadonlyMap<string, unknown>,
 ) => {
   const positions = new Map(baseline.map((node) => [node.id, node]));
   const chains = primaryChains(graph);
@@ -312,7 +320,7 @@ export const catalogChainLayout = (
     .force(
       "collide",
       forceCollide<Positioned>((node) =>
-        collisionRadius(node, { degrees, proposals }),
+        collisionRadius(node, { degrees, proposals, bundles }),
       ).iterations(3),
     )
     .force("hub spacing", hubSpacing(graph.links, positions))
