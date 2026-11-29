@@ -16,6 +16,7 @@ node_modules
 coverage
 .vitest-attachments/
 **/__screenshots__/
+.vitest/
 
 # Playwright
 /test-results/
