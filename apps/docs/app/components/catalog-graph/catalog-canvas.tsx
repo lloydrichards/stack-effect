@@ -545,9 +545,9 @@ const CanvasZoom = ({
 const visibleInCanvas = (
   id: string,
   pathNodes: ReadonlySet<string>,
-  visibleNodes: ReadonlySet<string | undefined> | undefined,
+  catalogNodes: ReadonlySet<string> | undefined,
   hasSelection: boolean,
-) => pathNodes.has(id) || (visibleNodes?.has(id) ?? !hasSelection);
+) => pathNodes.has(id) || (catalogNodes?.has(id) ?? !hasSelection);
 
 export const CatalogCanvas = ({
   layout = emptyLayout,
@@ -605,7 +605,6 @@ export const CatalogCanvas = ({
     chains,
   );
   const hasSelection = ids.size > 0;
-  const visibleNodes = catalogFocus?.visible ?? (focus ? adjacent : undefined);
   const hoverNeighbors = neighborhood(graph.links, hovered);
   hoverNeighbors.delete(hovered);
   const preview = positions.get(hovered ?? "");
@@ -732,7 +731,7 @@ export const CatalogCanvas = ({
               visible={visibleInCanvas(
                 node.id,
                 pathNodes,
-                visibleNodes,
+                catalogFocus?.visible,
                 hasSelection,
               )}
               color={index === undefined ? undefined : catalogColor(index)}
