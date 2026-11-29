@@ -33,7 +33,7 @@ export const targetHalfSide = (node: ForceNode) =>
 
 export const nodeFootprint = (node: ForceNode, bundled: boolean) => {
   if (node.kind === "target") return Math.SQRT2 * targetHalfSide(node);
-  return bundled ? 10 : node.radius;
+  return bundled && node.internal ? 10 : node.radius;
 };
 
 type Point = { x: number; y: number };
@@ -53,7 +53,7 @@ export const supportedTargets = (links: GraphData["links"]) => {
   return supports;
 };
 
-export const catalogTargetOrder = (sources: readonly string[]) => {
+const catalogTargetOrder = (sources: readonly string[]) => {
   const ranks = new Map(sources.map((name, index) => [name, index]));
   const rank = (node: GraphNode) => ranks.get(node.source ?? "") ?? ranks.size;
   return (a: GraphNode, b: GraphNode) =>

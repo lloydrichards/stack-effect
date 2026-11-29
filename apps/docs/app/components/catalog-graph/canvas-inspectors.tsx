@@ -20,13 +20,17 @@ const BundleContents = ({ nodes }: { nodes: GraphNode[] }) => (
 const HoverDetails = ({
   node,
   bundled,
+  pinned,
 }: {
   node: GraphNode;
   bundled: GraphNode[] | undefined;
+  pinned: boolean;
 }) => (
   <aside
     className="canvas-hover-details absolute space-y-1 rounded-md border bg-popover p-4 text-sm text-popover-foreground shadow-md"
     aria-label="Node preview"
+    data-pinned={pinned}
+    tabIndex={pinned ? 0 : undefined}
   >
     <p className="font-mono text-xs text-muted-foreground">
       {[node.internal ? "Internal module" : node.kind, node.source]
@@ -34,13 +38,13 @@ const HoverDetails = ({
         .join(" · ")}
     </p>
     <h2 className="font-heading text-base font-semibold">{node.title}</h2>
-    {node.description && <p className="leading-relaxed">{node.description}</p>}
     {!node.internal && (
       <p className="text-xs text-muted-foreground">
         {node.templateLines.toLocaleString()} template{" "}
         {node.templateLines === 1 ? "line" : "lines"}
       </p>
     )}
+    {node.description && <p className="leading-relaxed">{node.description}</p>}
     {bundled && <BundleContents nodes={bundled} />}
   </aside>
 );
@@ -148,11 +152,13 @@ const SelectionTree = ({
 
 export const CanvasInspectors = ({
   preview,
+  pinnedPreview,
   bundles,
   controls,
   ...selection
 }: Parameters<typeof SelectionTree>[0] & {
   preview: GraphNode | undefined;
+  pinnedPreview: boolean;
   controls: ReactNode;
   bundles: ReadonlyMap<string, GraphNode[]>;
 }) => {
@@ -165,7 +171,11 @@ export const CanvasInspectors = ({
         )}
       </div>
       {preview && (
-        <HoverDetails node={preview} bundled={bundles.get(preview.id)} />
+        <HoverDetails
+          node={preview}
+          pinned={pinnedPreview}
+          bundled={bundles.get(preview.id)}
+        />
       )}
     </>
   );

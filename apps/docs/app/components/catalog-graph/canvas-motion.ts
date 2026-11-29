@@ -29,6 +29,7 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 const move = (from: Positioned, to: Positioned, t: number) => {
   const radius = mix(from.radius, to.radius, t);
+  if (from.x === to.x && from.y === to.y) return { ...to, radius };
   if (to.kind !== "target")
     return { ...to, radius, x: mix(from.x, to.x, t), y: mix(from.y, to.y, t) };
 
@@ -169,7 +170,11 @@ const selectionPositions = (
         .iterations(2),
     );
   const vectors = settle(simulation, 24, debug?.vectors ?? false);
-  return { nodes, vectors };
+  const moved = nodes.some((node, index) => {
+    const before = baseline[index];
+    return before && (before.x !== node.x || before.y !== node.y);
+  });
+  return { nodes: moved ? nodes : baseline, vectors };
 };
 
 export const useCanvasMotion = (
