@@ -8,7 +8,7 @@ test("restores a shared recipe after clearing the worker-laid-out graph", async 
   await render(
     <MemoryRouter
       initialEntries={[
-        "/catalog-explorer?name=sample&target=cli%2Ftools%3Acli-command-hello",
+        "/explorer?name=sample&target=cli%2Ftools%3Acli-command-hello",
       ]}
     >
       <div style={{ height: 720 }}>
@@ -49,9 +49,7 @@ test("restores a shared recipe after clearing the worker-laid-out graph", async 
 test("shows automatic module requirements for a selected target", async () => {
   await render(
     <MemoryRouter
-      initialEntries={[
-        "/catalog-explorer?name=sample&no-git=&target=cli%2Ftools",
-      ]}
+      initialEntries={["/explorer?name=sample&no-git=&target=cli%2Ftools"]}
     >
       <div style={{ height: 720 }}>
         <CatalogExplorerRoute />
@@ -90,7 +88,7 @@ test("keeps departing route styling while removing all catalogs", async () => {
   await render(
     <MemoryRouter
       initialEntries={[
-        "/catalog-explorer?name=sample&target=cli%2Ftools%3Acli-command-hello",
+        "/explorer?name=sample&target=cli%2Ftools%3Acli-command-hello",
       ]}
     >
       <div style={{ height: 720 }}>
@@ -121,7 +119,7 @@ test("does not restore disabled catalogs after a new source fails", async () => 
   search.append("catalog", "official");
   search.append("catalog", `constructor=${customUrl}`);
   await render(
-    <MemoryRouter initialEntries={[`/catalog-explorer?${search}`]}>
+    <MemoryRouter initialEntries={[`/explorer?${search}`]}>
       <div style={{ height: 720 }}>
         <CatalogExplorerRoute />
       </div>
@@ -141,7 +139,7 @@ test("does not restore disabled catalogs after a new source fails", async () => 
 
 test("hides the Builder return link when exploring catalogs without a recipe", async () => {
   await render(
-    <MemoryRouter initialEntries={["/catalog-explorer?catalog=official"]}>
+    <MemoryRouter initialEntries={["/explorer?catalog=official"]}>
       <div style={{ height: 720 }}>
         <CatalogExplorerRoute />
       </div>

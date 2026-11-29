@@ -545,7 +545,7 @@ const Explorer = ({
           <DisclosurePanel
             triggerRef={catalogTrigger}
             className="canvas-catalog-panel"
-            title="Catalog explorer"
+            title="Explorer"
             headingLevel="h1"
             open={
               catalogOpen ??
@@ -583,7 +583,7 @@ const ExplorerStatus = ({
   return pending ? <p role="status">Loading catalog graph…</p> : null;
 };
 
-export const meta = () => [{ title: "Catalog explorer | Stack Effect" }];
+export const meta = () => [{ title: "Explorer | Stack Effect" }];
 
 export default function CatalogExplorerRoute() {
   const { hash, search } = useLocation();
