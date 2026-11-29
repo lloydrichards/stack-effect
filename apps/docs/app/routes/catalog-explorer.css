@@ -455,15 +455,16 @@
   overflow: auto;
 }
 
-.canvas-selection [data-slot="collapsible-content"],
-.canvas-selection [data-slot="collapsible-content"] > div {
+:is(.canvas-selection, .canvas-debug) [data-slot="collapsible-content"],
+:is(.canvas-selection, .canvas-debug) [data-slot="collapsible-content"] > div {
   display: flex;
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
 }
 
-.canvas-selection [data-slot="collapsible-content"][hidden] {
+:is(.canvas-selection, .canvas-debug)
+  [data-slot="collapsible-content"][hidden] {
   display: none;
 }
 
@@ -536,7 +537,18 @@
   inset: 3.5rem 1.15rem auto auto;
   width: min(18rem, 48%);
   max-height: calc(100% - 8rem);
-  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+}
+
+.canvas-debug > [data-slot="collapsible"] {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.canvas-debug header {
+  flex: none;
 }
 
 .canvas-debug-overlays {
