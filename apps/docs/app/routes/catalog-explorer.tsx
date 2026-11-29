@@ -28,6 +28,10 @@ import {
   catalogUrls,
   loadExplorerGraph,
 } from "~/components/catalog-graph/data";
+import {
+  debugDefaults,
+  GraphDebugPanel,
+} from "~/components/catalog-graph/graph-debug";
 import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { toRecipePreviewInput } from "~/components/recipe-builder/form";
 import { decodeRecipeBuilderUrl } from "~/components/recipe-builder/recipe-builder-url";
@@ -38,6 +42,7 @@ import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Toggle } from "~/components/ui/toggle";
 import { useIsMobile } from "~/hooks/use-mobile";
+import type { LayoutRequest } from "~/workers/catalog-layout.worker";
 import type { CatalogLayout } from "~/workers/catalog-layout.worker";
 import "./catalog-explorer.css";
 
@@ -346,7 +351,11 @@ const useCatalogHighlight = (rows: CatalogRow[]) => {
   };
 };
 
-const useExplorerCatalog = (rows: CatalogRow[], officialUrl: string) => {
+const useExplorerCatalog = (
+  rows: CatalogRow[],
+  officialUrl: string,
+  debug: LayoutRequest["debug"],
+) => {
   const names = useMemo(() => rows.map(({ source }) => source.name), [rows]);
   const sources = useMemo(
     () =>
@@ -358,8 +367,8 @@ const useExplorerCatalog = (rows: CatalogRow[], officialUrl: string) => {
     [rows],
   );
   const request = useMemo(
-    () => catalogExplorerAtom(sources, officialUrl, names),
-    [sources, officialUrl, names],
+    () => catalogExplorerAtom(sources, officialUrl, names, debug),
+    [sources, officialUrl, names, debug],
   );
   const response = useAtomValue(request);
   const retry = useAtomRefresh(request);
@@ -424,14 +433,58 @@ const ExplorerNotices = ({
   );
 };
 
-const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
+const Explorer = ({
+  urls,
+  search,
+  debug,
+}: {
+  urls: RegistryUrls;
+  search: string;
+  debug: boolean;
+}) => {
   const isMobile = useIsMobile();
   const catalogTrigger = useRef<HTMLButtonElement>(null);
   const [catalogOpen, setCatalogOpen] = useState<boolean>();
   const [initial] = useState(() => initialExplorer(urls, search));
   const [rows, setRows] = useState(initial.rows);
   const highlight = useCatalogHighlight(rows);
-  const catalog = useExplorerCatalog(rows, urls.official);
+  const [options, setOptions] = useState(debugDefaults);
+  const [workerDebug, setWorkerDebug] = useState<LayoutRequest["debug"]>();
+  const { layoutAnchor, layoutCollision, hubRepulsion, hubRange } =
+    options.settings;
+  useEffect(() => {
+    if (!debug) {
+      setWorkerDebug(undefined);
+      return;
+    }
+    const timer = window.setTimeout(
+      () =>
+        setWorkerDebug({
+          settings: {
+            ...debugDefaults.settings,
+            layoutAnchor,
+            layoutCollision,
+            hubRepulsion,
+            hubRange,
+          },
+          vectors: options.vectors,
+        }),
+      120,
+    );
+    return () => window.clearTimeout(timer);
+  }, [
+    debug,
+    layoutAnchor,
+    layoutCollision,
+    hubRepulsion,
+    hubRange,
+    options.vectors,
+  ]);
+  const catalog = useExplorerCatalog(
+    rows,
+    urls.official,
+    debug ? workerDebug : undefined,
+  );
   const { graph, names } = catalog;
   return (
     <article className="catalog-board">
@@ -445,7 +498,9 @@ const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
       >
         Open in Builder
       </Link>
+      {debug && <GraphDebugPanel options={options} change={setOptions} />}
       <CatalogCanvas
+        debug={debug ? options : undefined}
         catalogTrigger={catalogTrigger}
         initialSelection={initial.selection}
         layout={graph?.layout}
@@ -497,8 +552,15 @@ const ExplorerStatus = ({
 export const meta = () => [{ title: "Catalog explorer | Stack Effect" }];
 
 export default function CatalogExplorerRoute() {
-  const { search } = useLocation();
+  const { hash, search } = useLocation();
   const [urls, setUrls] = useState<RegistryUrls>();
   useEffect(() => setUrls(catalogUrls(window.location.origin)), []);
-  return urls ? <Explorer key={search} urls={urls} search={search} /> : null;
+  return urls ? (
+    <Explorer
+      key={search}
+      urls={urls}
+      search={search}
+      debug={hash === "#debug"}
+    />
+  ) : null;
 }

@@ -17,6 +17,11 @@ import { CatalogBands } from "./catalog-bands";
 import { catalogColor } from "./catalog-marks";
 import type { GraphData, GraphLink } from "./data";
 import {
+  GraphDebugOverlays,
+  PICK_RADIUS,
+  type DebugOptions,
+} from "./graph-debug";
+import {
   catalogTargetOrder,
   center,
   nodeFootprint,
@@ -35,7 +40,7 @@ const emptyLayout: CatalogLayout = {
   domain: undefined,
   bundles: new Map(),
   representative: new Map(),
-  chains: { nodes: [], chains: [], primary: new Set() },
+  chains: { nodes: [], chains: [], primary: new Set(), vectors: undefined },
 };
 // A nearest-site query gives Voronoi picking without drawing the cells.
 const nearestCanvasNode = (
@@ -49,7 +54,7 @@ const nearestCanvasNode = (
   );
   let closest: Positioned | undefined;
   // Limit the cells so empty canvas can still clear the selection.
-  let distanceSquared = 24 ** 2;
+  let distanceSquared = PICK_RADIUS ** 2;
   for (const node of nodes) {
     const candidate = (node.x - point.x) ** 2 + (node.y - point.y) ** 2;
     if (candidate >= distanceSquared) continue;
@@ -629,6 +634,7 @@ const visibleInCanvas = (
 
 export const CatalogCanvas = ({
   layout = emptyLayout,
+  debug,
   sources,
   highlightedCatalog,
   clearCatalog,
@@ -637,6 +643,7 @@ export const CatalogCanvas = ({
   initialSelection,
 }: {
   layout: CatalogLayout | undefined;
+  debug?: DebugOptions | undefined;
   sources: readonly string[];
   highlightedCatalog: string | undefined;
   clearCatalog: () => void;
@@ -661,7 +668,21 @@ export const CatalogCanvas = ({
     toggleSelection,
     setSelection,
   } = useCanvasSelection(layout, positions, initialSelection);
-  const frame = useCanvasMotion(layout, pathLinks, ids);
+  const debugSettings = debug?.settings;
+  const debugVectors = debug?.vectors;
+  const motionDebug = useMemo(
+    () =>
+      debugSettings
+        ? { settings: debugSettings, vectors: debugVectors ?? false }
+        : undefined,
+    [debugSettings, debugVectors],
+  );
+  const { frame, vectors } = useCanvasMotion(
+    layout,
+    pathLinks,
+    ids,
+    motionDebug,
+  );
   const drawnPositions = new Map(
     [...frame.nodes].map(([id, { item }]) => [id, item]),
   );
@@ -744,7 +765,7 @@ export const CatalogCanvas = ({
             ? () => replaceSelection(initialSelection)
             : undefined
         }
-        preview={preview}
+        preview={debug ? undefined : preview}
         hovered={hovered}
         inspect={(id) => {
           if (id) setCanvasHover(undefined);
@@ -832,6 +853,14 @@ export const CatalogCanvas = ({
             />
           );
         })}
+        {debug && (debug.cells || debug.picking || debug.vectors) && (
+          <GraphDebugOverlays
+            options={debug}
+            sites={interactiveNodes}
+            hovered={hovered}
+            vectors={vectors}
+          />
+        )}
       </svg>
       <CanvasLegend />
     </>
