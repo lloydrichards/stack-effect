@@ -35,6 +35,12 @@ const HoverDetails = ({
     </p>
     <h2 className="font-heading text-base font-semibold">{node.title}</h2>
     {node.description && <p className="leading-relaxed">{node.description}</p>}
+    {!node.internal && (
+      <p className="text-xs text-muted-foreground">
+        {node.templateLines.toLocaleString()} template{" "}
+        {node.templateLines === 1 ? "line" : "lines"}
+      </p>
+    )}
     {bundled && <BundleContents nodes={bundled} />}
   </aside>
 );

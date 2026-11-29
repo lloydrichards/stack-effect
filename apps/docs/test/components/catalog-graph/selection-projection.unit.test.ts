@@ -21,6 +21,7 @@ test("projects the canvas paths and edge styles through shared branches and disc
   ].map((id): GraphNode => ({
     id,
     title: id,
+    templateLines: 0,
     kind: ["cli", "react", "foldkit", "island"].includes(id)
       ? "target"
       : "module",

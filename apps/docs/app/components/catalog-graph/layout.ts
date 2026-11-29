@@ -3,6 +3,24 @@ import type { GraphData, GraphNode } from "./data";
 
 export const center = { x: 360, y: 310 };
 export const ringRadius = 175;
+export const TEMPLATE_LINE_CAP = 750;
+const INTERNAL_RADIUS = 2.7;
+
+export const templateRadius = (lines: number) =>
+  Math.sqrt(
+    4 ** 2 + (12 ** 2 - 4 ** 2) * Math.min(lines / TEMPLATE_LINE_CAP, 1),
+  );
+
+export const targetHalfSide = (node: GraphNode) =>
+  ((node.internal ? INTERNAL_RADIUS : templateRadius(node.templateLines)) *
+    Math.sqrt(Math.PI)) /
+  2;
+
+export const nodeFootprint = (node: GraphNode, bundled: boolean) => {
+  if (node.kind === "target") return Math.SQRT2 * targetHalfSide(node);
+  if (bundled) return 10;
+  return node.internal ? INTERNAL_RADIUS : templateRadius(node.templateLines);
+};
 
 type Point = { x: number; y: number };
 type ForceNode = GraphNode & Point & SimulationNodeDatum & { anchor: Point };

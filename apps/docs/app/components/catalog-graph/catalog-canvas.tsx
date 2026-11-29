@@ -15,7 +15,14 @@ import { CanvasInspectors } from "./canvas-inspectors";
 import { CatalogBands } from "./catalog-bands";
 import { catalogColor } from "./catalog-marks";
 import type { GraphData, GraphLink, GraphNode } from "./data";
-import { catalogTargetOrder, center } from "./layout";
+import {
+  catalogTargetOrder,
+  center,
+  nodeFootprint,
+  targetHalfSide,
+  templateRadius,
+  TEMPLATE_LINE_CAP,
+} from "./layout";
 import { indexSelectionEdges, selectionPaths } from "./selection-projection";
 
 type Positioned = CatalogLayout["chains"]["nodes"][number];
@@ -60,16 +67,26 @@ const isCatalogLink = (
   );
 
 const edgePath = (
-  from: { x: number; y: number },
-  to: { x: number; y: number },
+  from: Positioned,
+  to: Positioned,
   straight: boolean,
+  clearance: number,
 ) => {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const control = straight
+    ? from
+    : {
+        x: (from.x + to.x) / 2 - dy * 0.16,
+        y: (from.y + to.y) / 2 + dx * 0.16,
+      };
+  const distance = Math.hypot(to.x - control.x, to.y - control.y);
+  const trim = Math.min(clearance / (distance || 1), 0.9);
+  const end = `${to.x + (control.x - to.x) * trim} ${to.y + (control.y - to.y) * trim}`;
   const start = `M ${from.x} ${from.y}`;
-  const end = `${to.x} ${to.y}`;
-  if (straight) return `${start} L ${end}`;
-  const x = (from.x + to.x) / 2 - (to.y - from.y) * 0.16;
-  const y = (from.y + to.y) / 2 + (to.x - from.x) * 0.16;
-  return `${start} Q ${x} ${y} ${end}`;
+  return straight
+    ? `${start} L ${end}`
+    : `${start} Q ${control.x} ${control.y} ${end}`;
 };
 
 const CanvasEdges = ({
@@ -83,9 +100,11 @@ const CanvasEdges = ({
   catalogFocus,
   pathLinks,
   hasSelection,
+  bundles,
 }: {
   links: GraphLink[];
   positions: ReadonlyMap<string, Positioned>;
+  bundles: CatalogLayout["bundles"];
   hovered: string | undefined;
   focus: string | undefined;
   primary: ReadonlySet<GraphLink>;
@@ -129,32 +148,34 @@ const CanvasEdges = ({
   return (
     <>
       <defs>
-        {(["target", "module"] as const).map((kind) => (
-          <marker
-            key={kind}
-            id={`${markers}-${kind}`}
-            viewBox="0 0 8 8"
-            refX={kind === "target" ? 22 : 15}
-            refY="4"
-            markerWidth="7"
-            markerHeight="7"
-            markerUnits="userSpaceOnUse"
-            orient="auto"
-          >
-            <path d="M 0 0 L 8 4 L 0 8 Z" fill="context-stroke" />
-          </marker>
-        ))}
+        <marker
+          id={markers}
+          viewBox="0 0 8 8"
+          refX="8"
+          refY="4"
+          markerWidth="7"
+          markerHeight="7"
+          markerUnits="userSpaceOnUse"
+          orient="auto"
+        >
+          <path d="M 0 0 L 8 4 L 0 8 Z" fill="context-stroke" />
+        </marker>
       </defs>
       {ordered.map((link, index) => {
         const source = positions.get(link.source);
         const target = positions.get(link.target);
         if (!source || !target) return null;
         const emphasized = emphasizedLink(link);
+        const arrow =
+          link.kind !== "supportedOn" && emphasized && !catalogFocus;
+        const clearance = arrow
+          ? nodeFootprint(target, bundles.has(target.id)) + 2
+          : 0;
         return (
           <path
             key={index}
             className="canvas-edge"
-            d={edgePath(source, target, primary.has(link))}
+            d={edgePath(source, target, primary.has(link), clearance)}
             data-dependency={link.kind !== "supportedOn"}
             data-chain={primary.has(link)}
             data-emphasized={emphasized}
@@ -165,11 +186,7 @@ const CanvasEdges = ({
             data-source={link.source}
             data-target={link.target}
             data-kind={link.kind}
-            markerEnd={
-              link.kind !== "supportedOn" && emphasized && !catalogFocus
-                ? `url(#${markers}-${target.kind})`
-                : undefined
-            }
+            markerEnd={arrow ? `url(#${markers})` : undefined}
           />
         );
       })}
@@ -192,10 +209,19 @@ const CanvasGlyph = ({
   bundled: boolean;
 }) => {
   if (node.kind === "target") {
-    return <rect x="-10" y="-10" width="20" height="20" rx="4" />;
+    const halfSide = targetHalfSide(node);
+    return (
+      <rect
+        x={-halfSide}
+        y={-halfSide}
+        width={2 * halfSide}
+        height={2 * halfSide}
+        rx={halfSide * 0.4}
+      />
+    );
   }
   if (bundled) return <BundleMark />;
-  return <circle r={node.internal ? 2.7 : 4.8} />;
+  return <circle r={nodeFootprint(node, false)} />;
 };
 
 const CanvasNode = ({
@@ -261,7 +287,7 @@ const CanvasNode = ({
         <CanvasGlyph node={node} bundled={bundled} />
       </g>
       {target && (
-        <text y="-20" textAnchor="middle">
+        <text y={-targetHalfSide(node) - 10} textAnchor="middle">
           {node.title}
         </text>
       )}
@@ -498,6 +524,53 @@ const useCanvasSelection = (
   };
 };
 
+const NodeSizeLegend = () => (
+  <div className="rounded-md border bg-card px-2 py-1 text-xs text-card-foreground shadow-sm">
+    <span>Template lines</span>
+    <svg
+      width="90"
+      height="59"
+      viewBox="0 -5 90 59"
+      role="img"
+      aria-label={`Size references at 0, ${TEMPLATE_LINE_CAP / 2}, and ${TEMPLATE_LINE_CAP} or more template lines`}
+    >
+      {[TEMPLATE_LINE_CAP, TEMPLATE_LINE_CAP / 2, 0].map((lines) => {
+        const radius = 2 * templateRadius(lines);
+        const top = 50 - 2 * radius;
+        return (
+          <g key={lines}>
+            <circle
+              cx="25"
+              cy={50 - radius}
+              r={radius}
+              fill="none"
+              stroke="var(--graph-module)"
+            />
+            <path
+              d={`M 25 ${top} H 61`}
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity="0.45"
+              strokeDasharray="2 3"
+            />
+            <text
+              x="65"
+              y={top + 1}
+              dominantBaseline="middle"
+              fill="currentColor"
+              fontSize="10"
+              className="tabular-nums"
+            >
+              {lines}
+              {lines === TEMPLATE_LINE_CAP && "+"}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  </div>
+);
+
 const CanvasZoom = ({
   zoom,
   setZoom,
@@ -508,7 +581,7 @@ const CanvasZoom = ({
   resetPan: () => void;
 }) => (
   <div
-    className="canvas-zoom absolute rounded-md border bg-card p-1 text-card-foreground shadow-sm"
+    className="flex items-center gap-1 rounded-md border bg-card p-1 text-card-foreground shadow-sm"
     role="group"
     aria-label="Canvas zoom"
   >
@@ -677,11 +750,14 @@ export const CatalogCanvas = ({
         reveal={canvasHover ?? focusedNode}
         bundles={bundles}
       />
-      <CanvasZoom
-        zoom={zoom}
-        setZoom={setZoom}
-        resetPan={() => setPan({ x: 0, y: 0 })}
-      />
+      <div className="canvas-zoom absolute flex flex-col items-end gap-2">
+        {graph.nodes.length > 0 && <NodeSizeLegend />}
+        <CanvasZoom
+          zoom={zoom}
+          setZoom={setZoom}
+          resetPan={() => setPan({ x: 0, y: 0 })}
+        />
+      </div>
       <svg
         className="canvas-graph"
         data-hovered={Boolean(canvasHover)}
@@ -717,6 +793,7 @@ export const CatalogCanvas = ({
         <CanvasEdges
           links={graph.links}
           positions={positions}
+          bundles={bundles}
           hovered={hovered}
           focus={focus}
           primary={primary}
