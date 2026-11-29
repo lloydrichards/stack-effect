@@ -560,7 +560,7 @@ const NodeSizeLegend = ({
                 cy={50 - radius}
                 r={radius}
                 fill="none"
-                stroke="var(--graph-module)"
+                stroke="currentColor"
               />
               <path
                 d={`M 25 ${top} H 61`}
