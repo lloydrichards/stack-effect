@@ -24,7 +24,7 @@ describe("add", () => {
           name,
           ...labsCatalogArgs,
           "--target",
-          "package/task-plan:package-task-plan",
+          "package-library/task-plan:package-task-plan",
           "--runtime",
           "bun",
           "--root",
@@ -164,7 +164,7 @@ assert.equal(typeof planTasks, "function");
               name,
               ...labsCatalogArgs,
               "--target",
-              "package/library:package-library",
+              "package-library/library:package-library-publish",
               "--runtime",
               "bun",
               "--root",
@@ -221,7 +221,7 @@ assert.equal(typeof planTasks, "function");
               "add",
               ...labsCatalogArgs,
               "--target",
-              "package/library:package-task-plan",
+              "package-library/library:package-task-plan",
               "--root",
               `${cli.workdir}/${name}`,
               "--yes",
@@ -806,7 +806,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
             "--root",
             root,
             "--target",
-            "package/ai:package-ai-core",
+            "package-ai/ai:package-ai-core",
           );
           yield* cli.expectExitCode(0);
 
@@ -835,7 +835,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
             "--root",
             root,
             "--target",
-            "package/ai:package-ai-toolkit-math",
+            "package-ai/ai:package-ai-toolkit-math",
           );
           yield* cli.expectExitCode(0);
 

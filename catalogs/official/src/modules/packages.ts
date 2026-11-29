@@ -7,8 +7,9 @@ const template = templates(new URL("../../templates/", import.meta.url));
 export const packageModules = defineModules(import.meta.url, [
   {
     id: "package-library",
+    visibility: "internal",
     supportedRuntimes: ["bun", "node"],
-    title: "Publishable Library",
+    title: "Legacy Shared Package Publishing",
     description:
       "A small ESM library with compiled JavaScript and TypeScript declarations",
     supportedOn: [{ _tag: "kind", kind: "package" }],
@@ -94,7 +95,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
       },
@@ -161,7 +162,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
       },
@@ -195,7 +196,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
       },
@@ -228,7 +229,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
       },
@@ -260,7 +261,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
       },
@@ -269,7 +270,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "required-module",
         target: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
         moduleId: "package-ai-chat-service",
@@ -277,7 +278,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "required-module",
         target: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
         moduleId: "package-ai-toolkit-datetime",
@@ -318,7 +319,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
       },
@@ -327,7 +328,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "required-module",
         target: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
         moduleId: "package-ai-chat-service",
@@ -335,7 +336,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "required-module",
         target: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
         moduleId: "package-ai-toolkit-math",
@@ -375,7 +376,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
       },
@@ -430,7 +431,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
       },
@@ -485,7 +486,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
       },
@@ -502,7 +503,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "required-module",
         target: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
         moduleId: "package-ai-core",
@@ -510,7 +511,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "required-module",
         target: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
         moduleId: "package-ai-toolkit-think",
@@ -568,7 +569,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-db",
           name: "db",
         },
       },
@@ -703,7 +704,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-db",
           name: "db",
         },
       },
@@ -837,7 +838,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-db",
           name: "db",
         },
       },
@@ -846,7 +847,7 @@ export const packageModules = defineModules(import.meta.url, [
       {
         _tag: "required-capability",
         target: {
-          kind: "package",
+          kind: "package-db",
           name: "db",
         },
         capability: "db-sql",

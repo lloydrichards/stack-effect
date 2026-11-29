@@ -20,6 +20,22 @@ test("opens CAFE targets without editing the recipe and follows a rename", async
       .textContent ?? "";
   await preset.click();
   await expect.poll(command).toContain("workspace-alchemy-cafe");
+  await expect
+    .element(
+      page.getByRole("button", {
+        name: "Configure modules for domain, package",
+      }),
+    )
+    .toHaveAccessibleDescription("packages/domain Included by CAFE Starter");
+  await page.getByRole("button", { name: "Add another target" }).click();
+  await expect
+    .element(page.getByRole("radio", { name: /Foldkit Client/u }))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("radio", { name: /Shared Package/u }))
+    .not.toBeInTheDocument();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+
   await page
     .getByRole("button", {
       name: "Configure modules for api, cloudflare-worker",
@@ -80,4 +96,80 @@ test("can rename the CAFE Worker when another app occupies apps/api", async () =
     .poll(command, { timeout: 10_000 })
     .toContain("--target cloudflare-worker/backend:cafe-app-binding");
   expect(command()).toContain("--target server/api");
+});
+
+test("keeps Cluster Counter selected while the CAFE Worker path is corrected", async () => {
+  const labs = new URL("/registry/v1/labs.json", window.location.origin);
+  const params = new URLSearchParams([
+    ["name", "cafe-app"],
+    ["catalog", "official"],
+    ["catalog", `labs=${labs.href}`],
+    ["target", "workspace/cafe-app:workspace-alchemy-cafe"],
+  ]);
+  await render(
+    <MemoryRouter initialEntries={[`/builder?${params}`]}>
+      <RecipeBuilder />
+    </MemoryRouter>,
+  );
+  await expect
+    .element(page.getByRole("button", { name: /Targets & files/u }))
+    .toHaveAttribute("aria-current", "step");
+  const web = page.getByRole("button", {
+    name: "Configure modules for web, client-foldkit",
+  });
+  await web.click();
+
+  const chat = page.getByRole("checkbox", { name: /^AI Chat/u });
+  const counter = page.getByRole("checkbox", {
+    name: /^Cluster Counter Form/u,
+  });
+  await expect.element(chat).toBeEnabled();
+  await expect.element(counter).toBeEnabled();
+  await page.getByText("Cluster Counter Form", { exact: true }).click();
+  await expect.element(counter).toBeChecked();
+  await expect
+    .element(
+      page.getByRole("button", {
+        name: "Configure modules for api, cloudflare-worker",
+      }),
+    )
+    .toHaveAccessibleDescription(/Rename the CAFE Worker.*apps\/api/u);
+
+  await expect
+    .element(
+      page.getByRole("button", { name: "Configure modules for api, server" }),
+    )
+    .toHaveAccessibleDescription("apps/api Required by Cluster Counter Form");
+
+  await page
+    .getByRole("button", {
+      name: "Use apps/cloudflare-worker-api for the CAFE Worker",
+    })
+    .click();
+  await expect
+    .element(
+      page.getByRole("button", {
+        name: "Configure modules for api, cloudflare-worker",
+      }),
+    )
+    .toHaveAccessibleDescription(
+      "apps/cloudflare-worker-api Included by CAFE Starter",
+    );
+  const explorer = page.getByRole("link", { name: "View in Explorer" });
+  await expect
+    .poll(() =>
+      new URL(
+        explorer.element().getAttribute("href") ?? "",
+        location.origin,
+      ).searchParams.get("cafe-target"),
+    )
+    .toBe("cloudflare-worker/");
+
+  await expect.element(counter).toBeChecked();
+  await expect
+    .element(
+      page.getByRole("button", { name: "Configure modules for api, server" }),
+    )
+    .toBeVisible();
+  await expect.element(chat).toBeEnabled();
 });

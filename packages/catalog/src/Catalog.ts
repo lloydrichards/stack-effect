@@ -64,6 +64,7 @@ export const compose: (
 ) => Effect.Effect<ComposedCatalog, CatalogValidationError> = internal.compose;
 
 export type BuilderCatalogTarget = {
+  readonly visibility?: Visibility | undefined;
   readonly kind: TargetKind;
   readonly title: string;
   readonly description: string;
@@ -89,7 +90,7 @@ export type BuilderCatalogTargetModules = {
   readonly modules: ReadonlyArray<BuilderCatalogModule>;
 };
 
-/** The public targets and the modules each selected owner can add, for Recipe Builder. */
+/** The targets and the modules each selected owner can add, for Recipe Builder. */
 export type BuilderCatalog = {
   readonly targets: ReadonlyArray<BuilderCatalogTarget>;
   readonly targetModules: ReadonlyArray<BuilderCatalogTargetModules>;

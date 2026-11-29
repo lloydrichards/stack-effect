@@ -59,7 +59,7 @@ test.each(["client-react", "client-foldkit"])(
     const command = page.getByLabelText("Command to run locally");
     await expect
       .poll(() => command.element().textContent)
-      .toContain("--target package/db:package-db-postgres");
+      .toContain("--target package-db/db:package-db-postgres");
     assert.notInclude(command.element().textContent, "package-db-sqlite");
   },
 );

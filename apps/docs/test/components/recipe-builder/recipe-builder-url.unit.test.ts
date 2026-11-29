@@ -279,11 +279,11 @@ describe("recipe builder URL", () => {
     assert.strictEqual(decoded.initialValues.database, "sqlite");
     assert.strictEqual(
       decoded.initialValues.targets.some(
-        (target) => target.kind === "package" && target.name === "db",
+        (target) => target.kind === "package-db" && target.name === "db",
       ),
       false,
     );
-    assert.include(encoded.getAll("target"), "package/db:package-db-sqlite");
+    assert.include(encoded.getAll("target"), "package-db/db:package-db-sqlite");
   });
 
   describe("catalog parameters", () => {

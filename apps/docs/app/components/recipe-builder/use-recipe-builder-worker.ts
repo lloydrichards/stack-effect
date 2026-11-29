@@ -196,7 +196,7 @@ export const useRecipeBuilderWorker = (
         {
           id: "database",
           owner: new TargetIdentity({
-            kind: TargetKind.make("package"),
+            kind: TargetKind.make("package-db"),
             name: "db",
           }),
         },

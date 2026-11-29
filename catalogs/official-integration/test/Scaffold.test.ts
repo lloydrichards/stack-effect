@@ -85,7 +85,7 @@ describe("Official catalog scaffolding", () => {
               targets: [
                 {
                   target: new TargetIdentity({
-                    kind: TargetKind.make("package"),
+                    kind: TargetKind.make("package-db"),
                     name: "db",
                   }),
                   modules: [ModuleId.make("package-db-sqlite")],
@@ -346,7 +346,7 @@ describe("Official catalog scaffolding", () => {
               targets: [
                 target("client-react", "web", "client-react-http-api-todos"),
                 target("server", "api", "server-http-api-todos"),
-                target("package", "db", "package-db-sqlite"),
+                target("package-db", "db", "package-db-sqlite"),
               ],
             },
           });
@@ -361,7 +361,7 @@ describe("Official catalog scaffolding", () => {
             readme(preview, `${path}/README.md`);
           }
           assert.include(root, "--target server/api:");
-          assert.include(root, "--target package/db:");
+          assert.include(root, "--target package-db/db:");
           assert.include(
             readme(preview, "apps/web/README.md"),
             "VITE_SERVER_URL",
@@ -412,7 +412,7 @@ describe("Official catalog scaffolding", () => {
               runtime: { _tag: "deno" },
             }),
             recipe: {
-              targets: [target("package", "db", "package-db-postgres")],
+              targets: [target("package-db", "db", "package-db-postgres")],
             },
           });
           const database = readme(preview, "packages/db/README.md");
@@ -590,7 +590,7 @@ describe("Official catalog scaffolding", () => {
             {
               targets: [
                 target("server", "api", "server-http-api-todos"),
-                target("package", "db", "package-db-sqlite"),
+                target("package-db", "db", "package-db-sqlite"),
               ],
             },
             { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
@@ -781,10 +781,51 @@ describe("Official catalog scaffolding", () => {
           assert.include(stack, '"cloudflare-worker-api/alchemy"');
           assert.include(
             stack,
-            "Website({ VITE_SERVER_URL: api.url.as<string>() })",
+            "Website({ VITE_HTTP_API_URL: api.url.as<string>() })",
           );
           assert.include(stack, "return { api: api.url, web: web.url }");
         }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect("CAFE composes with server-backed Presence and AI Chat", () =>
+      Effect.gen(function* () {
+        const previews = yield* RecipePreviewer;
+        const result = yield* previews.preview({
+          config: new StackConfig({
+            name: "deployment",
+            runtime: { _tag: "bun" },
+          }),
+          recipe: {
+            targets: [
+              target("workspace", "root", "workspace-alchemy-cafe"),
+              target(
+                "client-foldkit",
+                "web",
+                "client-foldkit-ws-presence",
+                "client-foldkit-chat",
+              ),
+              target("server", "", "server-ws-presence", "server-chat-rpc"),
+            ],
+          },
+        });
+        const contents = (file: string) =>
+          result.files.find(({ path }) => path === file)?.contents ?? "";
+        assert.include(contents("apps/api/src/Api.ts"), "HttpApi");
+        assert.include(contents("apps/server-api/src/index.ts"), "Presence");
+        assert.include(contents("apps/server-api/src/index.ts"), "Chat");
+        assert.include(
+          contents("apps/web/src/features/rest.ts"),
+          "VITE_HTTP_API_URL",
+        );
+        assert.include(
+          contents("apps/web/src/services/rpc-client.ts"),
+          "VITE_RPC_URL",
+        );
+        assert.include(
+          contents("apps/web/src/services/ws-client.ts"),
+          "VITE_WS_URL",
+        );
+      }).pipe(Effect.provide(TestLayer)),
     );
 
     it.effect("CAFE follows renamed Worker and Foldkit targets", () =>
@@ -861,7 +902,7 @@ describe("Official catalog scaffolding", () => {
             targets: [
               {
                 identity: new TargetIdentity({
-                  kind: TargetKind.make("package"),
+                  kind: TargetKind.make("package-db"),
                   name: "db",
                 }),
                 modules: [{ id: ModuleId.make("package-db-sqlite") }],

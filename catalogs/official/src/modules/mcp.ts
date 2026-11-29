@@ -6,7 +6,7 @@ const template = templates(new URL("../../templates/", import.meta.url));
 
 const mcpServerKind = "server-mcp";
 const aiTarget = {
-  kind: "package",
+  kind: "package-ai",
   name: "ai",
 };
 

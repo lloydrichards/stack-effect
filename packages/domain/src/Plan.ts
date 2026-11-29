@@ -5,6 +5,7 @@ import {
   Contribution,
   duplicates,
   ModuleId,
+  isPackageTargetKind,
   TargetIdentity,
   TargetKey,
 } from "./Catalog";
@@ -496,7 +497,7 @@ const CONFIG_FIELD_VALUES = {
     flag(
       projectTargets?.some(
         ({ identity }) =>
-          identity.kind !== "workspace" && identity.kind !== "package",
+          identity.kind !== "workspace" && !isPackageTargetKind(identity.kind),
       ) ?? false,
     ),
   runtime: ({ config }) => config.runtimeName,

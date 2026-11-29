@@ -7,6 +7,7 @@ import { experiments } from "./experiments";
 import { githubIssueWebhook } from "./github-issue-webhook";
 import { graphqlClient } from "./graphql-client";
 import { graphqlQuery } from "./graphql-query";
+import { libraryPublish, libraryTarget } from "./library";
 import { receiptApp } from "./receipt-app";
 import { receiptWorkflow } from "./receipt-workflow";
 import { slackBot } from "./slack-bot";
@@ -52,7 +53,7 @@ const persistedQueue = defineModules(import.meta.url, [
       },
       {
         _tag: "required-module",
-        target: { kind: "package", name: "db" },
+        target: { kind: "package-db", name: "db" },
         moduleId: "package-db-sqlite",
       },
     ],
@@ -93,10 +94,11 @@ const persistedQueue = defineModules(import.meta.url, [
 ]);
 
 export const labsCatalog: CatalogInput = {
-  targets: [],
+  targets: [libraryTarget],
   modules: [
     persistedQueue,
     experiments,
+    libraryPublish,
     graphqlQuery,
     graphqlClient,
     clusterCounter,

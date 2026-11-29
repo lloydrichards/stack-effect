@@ -152,3 +152,27 @@ test("hides the Builder return link when exploring catalogs without a recipe", a
     .element(page.getByRole("link", { name: "Back to Builder" }))
     .not.toBeInTheDocument();
 });
+
+
+test("selects named package targets from a shared recipe", async () => {
+  await render(
+    <MemoryRouter
+      initialEntries={[
+        "/catalog-explorer?name=sample&target=package-ai%2Fai%3Apackage-ai-toolkit-math&target=package-db%2Fdb%3Apackage-db-sqlite",
+      ]}
+    >
+      <div style={{ height: 720 }}>
+        <CatalogExplorerRoute />
+      </div>
+    </MemoryRouter>,
+  );
+  const graph = page.getByRole("group", { name: "Catalog graph" });
+  for (const name of ["AI Package", "Database Package"]) {
+    await expect
+      .element(graph.getByRole("button", { name, exact: true }))
+      .toHaveAttribute("aria-pressed", "true");
+  }
+  await expect
+    .element(graph.getByRole("button", { name: "Shared Package", exact: true }))
+    .toHaveAttribute("aria-pressed", "false");
+});

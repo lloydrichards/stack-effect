@@ -126,7 +126,6 @@ export const clientModules = defineModules(import.meta.url, [
   },
   {
     id: "client-react-http-rpc",
-    conflictsWith: ["client-react-http-api-worker"],
     supportedRuntimes: ["bun", "node", "deno"],
     title: "HTTP RPC Streaming",
     description: "RPC streaming client with tick atom and UI",
@@ -185,7 +184,6 @@ export const clientModules = defineModules(import.meta.url, [
   },
   {
     id: "client-react-chat",
-    conflictsWith: ["client-react-http-api-worker"],
     supportedRuntimes: ["bun", "node", "deno"],
     title: "AI Chat",
     description: "AI chat UI with streaming, tool calls, and state machine",
@@ -261,7 +259,6 @@ export const clientModules = defineModules(import.meta.url, [
   },
   {
     id: "client-react-ws-presence",
-    conflictsWith: ["client-react-http-api-worker"],
     supportedRuntimes: ["bun", "node", "deno"],
     title: "WebSocket Presence",
     description: "Real-time presence UI with WebSocket RPC",

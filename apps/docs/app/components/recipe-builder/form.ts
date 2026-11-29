@@ -213,7 +213,7 @@ export const toRecipePreviewInput = (
       : [
           {
             id: "database",
-            kind: "package",
+            kind: "package-db",
             name: "db",
             modules: [`package-db-${values.database}`],
           },
@@ -221,7 +221,10 @@ export const toRecipePreviewInput = (
   const targets = Arr.fromIterable(
     [...values.targets, ...supportTargets, ...databaseTargets]
       .reduce((merged, target) => {
-        const key = ownerKey(target);
+        const key =
+          target.kind === "package-db"
+            ? resolvedOwnerKey(target, "db")
+            : ownerKey(target);
         const existing = merged.get(key);
         merged.set(key, {
           ...target,

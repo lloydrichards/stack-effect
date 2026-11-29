@@ -17,7 +17,7 @@ layer(CLI.layer)("generated AI chat", (it) => {
           "--root",
           cli.workdir,
           "--target",
-          "package/ai:package-ai-chat-service,package-ai-toolkit-memory,package-ai-toolkit-plan,package-ai-chat-toolkit-datetime,package-ai-toolkit-webfetch",
+          "package-ai/ai:package-ai-chat-service,package-ai-toolkit-memory,package-ai-toolkit-plan,package-ai-chat-toolkit-datetime,package-ai-toolkit-webfetch",
           "--target",
           "server/:server-chat-runtime-managed",
           "--target",

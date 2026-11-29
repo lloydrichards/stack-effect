@@ -117,7 +117,7 @@ export const experiments = defineModules(import.meta.url, [
       {
         _tag: "identity",
         identity: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
       },
@@ -125,7 +125,7 @@ export const experiments = defineModules(import.meta.url, [
     dependencies: [
       {
         _tag: "required-module",
-        target: { kind: "package", name: "ai" },
+        target: { kind: "package-ai", name: "ai" },
         moduleId: "package-ai-chat-service",
       },
     ],
@@ -174,7 +174,7 @@ export const experiments = defineModules(import.meta.url, [
     description:
       "Order tasks by prerequisite and report missing prerequisites or cycles",
     supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "kind", kind: "package" }],
+    supportedOn: [{ _tag: "kind", kind: "package-library" }],
     dependencies: [],
     contributions: [
       {
@@ -193,7 +193,7 @@ export const experiments = defineModules(import.meta.url, [
         field: "exports",
         name: "./TaskPlan",
         value:
-          "{{stack:#if module=package-library}}./dist/TaskPlan.js{{stack:/if}}{{stack:#if noModule=package-library}}./src/TaskPlan.ts{{stack:/if}}",
+          "{{stack:#if module=package-library-publish}}./dist/TaskPlan.js{{stack:/if}}{{stack:#if noModule=package-library-publish}}./src/TaskPlan.ts{{stack:/if}}",
       },
       {
         _tag: "pkg-json-entry",

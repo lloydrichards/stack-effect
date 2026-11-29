@@ -75,7 +75,7 @@ describe("recipe builder state", () => {
       dependencies: [
         {
           _tag: "required-capability",
-          target: { kind: "package", name: "db" },
+          target: { kind: "package-db", name: "db" },
           capability: "db-sql",
         },
       ],
@@ -90,7 +90,7 @@ describe("recipe builder state", () => {
       dependencies: [
         {
           _tag: "required-module",
-          target: { kind: "package", name: "db" },
+          target: { kind: "package-db", name: "db" },
           moduleId: repository.id,
         },
       ],
@@ -118,7 +118,7 @@ describe("recipe builder state", () => {
           modules: [serverTodo],
         },
         {
-          owner: { kind: "package", name: "db" },
+          owner: { kind: "package-db", name: "db" },
           modules: [repository],
         },
       ],
@@ -450,7 +450,7 @@ describe("recipe builder state", () => {
     );
   });
 
-  it.each(["api-2", "API 2", "api-2/admin"])(
+  it.each(["server-api-2", "Server API 2", "server-api-2/admin"])(
     "skips a folder that overlaps another app named %s",
     (name) => {
       const definition = recipeCatalogFixture.targets.find(
@@ -468,9 +468,27 @@ describe("recipe builder state", () => {
         recipeCatalogFixture.targets,
       );
 
-      assert.strictEqual(next.name, "api-3");
+      assert.strictEqual(next.name, "server-api-3");
     },
   );
+
+  it("uses the default client folder as the base for a second client", () => {
+    const definition = recipeCatalogFixture.targets.find(
+      (target) => target.kind === "client-react",
+    );
+    assert.isDefined(definition);
+    const defaultClient = { ...definition, defaultName: "" };
+
+    assert.strictEqual(
+      makeTargetInstance(
+        "client-new",
+        defaultClient,
+        [{ ...clientTargetFixture, name: "" }],
+        [defaultClient],
+      ).name,
+      "client-2",
+    );
+  });
 
   it("should fill the first available suffix when default target names have a gap", () => {
     const definition = recipeCatalogFixture.targets.find(
@@ -484,12 +502,12 @@ describe("recipe builder state", () => {
         definition,
         [
           clientTargetFixture,
-          { ...clientTargetFixture, id: "client-2", name: "web-2" },
-          { ...clientTargetFixture, id: "client-4", name: "web-4" },
+          { ...clientTargetFixture, id: "client-2", name: "client-web-2" },
+          { ...clientTargetFixture, id: "client-4", name: "client-web-4" },
         ],
         recipeCatalogFixture.targets,
       ).name,
-      "web-3",
+      "client-web-3",
     );
   });
 });
