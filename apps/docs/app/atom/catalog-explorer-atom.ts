@@ -48,16 +48,25 @@ const layoutCatalog = (input: LayoutRequest) =>
     (worker) => Effect.sync(() => worker.terminate()),
   );
 
-export const catalogExplorerAtom = (
+export const explorerSourcesAtom = (
   sources: CatalogSources | undefined,
   officialUrl: string,
+) =>
+  runtime.atom(
+    sources
+      ? loadExplorerGraph(sources, officialUrl)
+      : Effect.succeed(undefined),
+  );
+
+export const catalogExplorerAtom = (
+  sources: ReturnType<typeof explorerSourcesAtom>,
   order: ReadonlyArray<string>,
   debug?: LayoutRequest["debug"],
 ) =>
-  runtime.atom(
+  runtime.atom((get) =>
     Effect.gen(function* () {
-      if (!sources) return undefined;
-      const graph = yield* loadExplorerGraph(sources, officialUrl);
+      const graph = yield* get.result(sources, { suspendOnWaiting: true });
+      if (!graph) return undefined;
       const layout = yield* layoutCatalog({
         catalog: graph.catalog,
         sources: order,

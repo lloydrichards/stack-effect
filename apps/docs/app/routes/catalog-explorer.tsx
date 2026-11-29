@@ -17,7 +17,10 @@ import {
   type FormEvent,
 } from "react";
 import { Link, useLocation } from "react-router";
-import { catalogExplorerAtom } from "~/atom/catalog-explorer-atom";
+import {
+  catalogExplorerAtom,
+  explorerSourcesAtom,
+} from "~/atom/catalog-explorer-atom";
 import { CatalogCanvas } from "~/components/catalog-graph/catalog-canvas";
 import {
   catalogColorName,
@@ -199,8 +202,13 @@ const AddCatalog = ({
   );
 };
 
-const catalogTitle = (name: string) =>
-  ({ official: "Official", labs: "Labs", author: "Author" })[name] ?? name;
+const catalogTitles = new Map([
+  ["official", "Official"],
+  ["labs", "Labs"],
+  ["author", "Author"],
+]);
+
+const catalogTitle = (name: string) => catalogTitles.get(name) ?? name;
 
 const CatalogChoice = ({
   row,
@@ -366,16 +374,27 @@ const useExplorerCatalog = (
       ),
     [rows],
   );
+  const sourceRequest = useMemo(
+    () => explorerSourcesAtom(sources, officialUrl),
+    [sources, officialUrl],
+  );
   const request = useMemo(
-    () => catalogExplorerAtom(sources, officialUrl, names, debug),
-    [sources, officialUrl, names, debug],
+    () => catalogExplorerAtom(sourceRequest, names, debug),
+    [sourceRequest, names, debug],
   );
   const response = useAtomValue(request);
-  const retry = useAtomRefresh(request);
+  const sourceResponse = useAtomValue(sourceRequest);
+  const retrySource = useAtomRefresh(sourceRequest);
+  const retryLayout = useAtomRefresh(request);
+  const retry = AsyncResult.isFailure(sourceResponse)
+    ? retrySource
+    : retryLayout;
   const [previous, setPrevious] = useState<ExplorerGraphWithLayout>();
   const latest = AsyncResult.isSuccess(response) ? response.value : undefined;
-  if (latest && latest !== previous) setPrevious(latest);
-  const graph = sources ? (latest ?? previous) : undefined;
+  const graph = sources
+    ? (latest ?? (response.waiting ? previous : undefined))
+    : undefined;
+  if (graph !== previous) setPrevious(graph);
   return {
     graph,
     names,
