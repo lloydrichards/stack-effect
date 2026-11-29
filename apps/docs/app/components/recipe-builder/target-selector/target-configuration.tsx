@@ -29,7 +29,6 @@ import { useRecipeBuilderFormContext } from "../recipe-builder-context";
 import { ModuleBranch } from "./module-branch";
 import {
   buildModuleRelationshipNodes,
-  cafeDependencyPathCollision,
   dependencySourceNames,
   moduleRequiresCapability,
   publicRootModules,
@@ -40,6 +39,9 @@ type TargetConfigurationProps = {
   readonly catalog: RecipeBuilderCatalog | undefined;
   readonly catalogFailed: boolean;
   readonly cafeWorker: TargetInstance | undefined;
+  readonly cafeCollisionFor: ReturnType<
+    typeof useTargetEditor
+  >["cafeCollisionFor"];
   readonly nameError: string | undefined;
   readonly onOpenTargetSettings: (id: string) => void;
   readonly showSettings: boolean;
@@ -249,6 +251,7 @@ const TargetConfiguration = ({
   catalog,
   catalogFailed,
   cafeWorker,
+  cafeCollisionFor,
   nameError,
   catalogOwner,
   onOpenTargetSettings,
@@ -389,7 +392,7 @@ const TargetConfiguration = ({
                 />
                 {cafeWorker &&
                   target.modules.includes(module.id) &&
-                  cafeDependencyPathCollision(module, cafeWorker, catalog) && (
+                  cafeCollisionFor(module) && (
                     <Button
                       type="button"
                       size="sm"
@@ -433,6 +436,7 @@ export const ActiveTargetConfiguration = ({
       catalog={editor.catalog}
       catalogFailed={editor.catalogFailed}
       cafeWorker={editor.cafeWorker}
+      cafeCollisionFor={editor.cafeCollisionFor}
       nameError={editor.nameErrorFor(target)}
       onOpenTargetSettings={editor.openTargetSettings}
       showSettings={editor.showActiveTargetSettings}

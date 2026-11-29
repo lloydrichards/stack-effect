@@ -128,6 +128,15 @@ export const useTargetEditor = () => {
   const cafeWorker = targets.find(
     (target) => target.kind === "cloudflare-worker" && isCafeApp(target),
   );
+  const cafeCollisionFor = (module: CatalogModule) =>
+    cafeWorker
+      ? cafeDependencyPathCollision(
+          module,
+          cafeWorker,
+          explicitTargets,
+          catalog,
+        )
+      : undefined;
   const cafeWorkerCollisions = cafeWorker
     ? explicitTargets.flatMap((target) => {
         const owner = catalogOwnersByTargetId.get(target.id) ?? target;
@@ -138,11 +147,7 @@ export const useTargetEditor = () => {
         return modules
           .filter((module) => target.modules.includes(module.id))
           .flatMap((module) => {
-            const collision = cafeDependencyPathCollision(
-              module,
-              cafeWorker,
-              catalog,
-            );
+            const collision = cafeCollisionFor(module);
             return collision ? [{ ...collision, source: module.title }] : [];
           });
       })
@@ -340,6 +345,7 @@ export const useTargetEditor = () => {
       (cafeApps.has(keyFor(target)) ? cafePreset?.title : undefined),
     addTarget,
     cafeWorker,
+    cafeCollisionFor,
     targetPathFor,
     requiredBy: (target: TargetInstance) => {
       const id = keyFor(target);
