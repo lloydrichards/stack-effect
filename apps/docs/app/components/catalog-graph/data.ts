@@ -56,15 +56,28 @@ const readCatalogGraph = Effect.fnUntraced(function* (
       ] as const;
     }),
   );
+  const targetRequirements = [...Graph.values(Graph.nodes(graph))].flatMap(
+    (node) =>
+      node._tag === "target"
+        ? (node.definition.requiredModules ?? []).map((id) => ({
+            source: catalogNodeId("target", node.definition.kind),
+            target: catalogNodeId("module", id),
+            kind: "requiredModule",
+          }))
+        : [],
+  );
   const catalog: GraphData = {
     nodes: [...byIndex.values()],
-    links: [...Graph.entries(Graph.edges(graph))].flatMap(([, edge]) => {
-      const source = byIndex.get(edge.source);
-      const target = byIndex.get(edge.target);
-      return source && target
-        ? [{ source: source.id, target: target.id, kind: edge.data }]
-        : [];
-    }),
+    links: [
+      ...[...Graph.entries(Graph.edges(graph))].flatMap(([, edge]) => {
+        const source = byIndex.get(edge.source);
+        const target = byIndex.get(edge.target);
+        return source && target
+          ? [{ source: source.id, target: target.id, kind: edge.data }]
+          : [];
+      }),
+      ...targetRequirements,
+    ],
   };
 
   return { loaded, catalog };

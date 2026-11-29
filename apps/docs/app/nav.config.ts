@@ -8,10 +8,15 @@ export type NavSection = {
   items: NavItem[];
 };
 
+const catalogExplorerPath = "/catalog-explorer";
+
+export const isCatalogExplorerPath = (pathname: string) =>
+  pathname.replace(/\/+$/, "").toLowerCase() === catalogExplorerPath;
+
 export const primaryNavigation: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "Builder", href: "/builder" },
-  { label: "Explore", href: "/catalog-explorer" },
+  { label: "Explore", href: catalogExplorerPath },
   { label: "Documentation", href: "/getting-started" },
 ];
 
@@ -23,10 +28,10 @@ export const isPrimaryNavigationActive = (pathname: string, href: string) =>
     ? pathname === "/"
     : href === "/builder"
       ? isBuilderPath(pathname)
-      : href === "/catalog-explorer"
-        ? pathname === href
+      : href === catalogExplorerPath
+        ? isCatalogExplorerPath(pathname)
         : pathname !== "/" &&
-          pathname !== "/catalog-explorer" &&
+          !isCatalogExplorerPath(pathname) &&
           !isBuilderPath(pathname);
 
 export const navigation: NavSection[] = [

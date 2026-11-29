@@ -205,6 +205,7 @@ const CanvasNode = ({
   color,
   outlined,
   inspect,
+  revealOnFocus,
   pick,
 }: {
   node: Positioned;
@@ -216,6 +217,7 @@ const CanvasNode = ({
   color: string | undefined;
   outlined: boolean;
   inspect: (id: string | undefined) => void;
+  revealOnFocus: (element: SVGGElement) => void;
   pick: (id: string) => void;
 }) => {
   const target = node.kind === "target";
@@ -234,7 +236,11 @@ const CanvasNode = ({
       aria-label={bundled ? `${node.title}, module bundle` : node.title}
       aria-pressed={picked}
       tabIndex={0}
-      onFocus={() => inspect(node.id)}
+      onFocus={({ currentTarget }) => {
+        inspect(node.id);
+        if (currentTarget.matches(":focus-visible"))
+          revealOnFocus(currentTarget);
+      }}
       onBlur={() => inspect(undefined)}
       onClick={() => pick(node.id)}
       onKeyDown={(event) => {
@@ -338,6 +344,9 @@ const visibleInCanvas = (
   adjacent: ReadonlySet<string | undefined>,
 ) => (catalog ? catalog.visible.has(id) : !focus || adjacent.has(id));
 
+const revealOffset = (start: number, end: number, min: number, max: number) =>
+  start < min ? start - min : Math.max(0, end - max);
+
 const useCanvasPan = (
   nodes: ReadonlyArray<Positioned>,
   setCanvasHover: (id: string | undefined) => void,
@@ -396,7 +405,43 @@ const useCanvasPan = (
     setPanning(false);
   };
 
-  return { pan, setPan, panning, suppressClick, startPan, movePointer, endPan };
+  const revealOnFocus = (element: SVGGElement) => {
+    const svg = element.ownerSVGElement;
+    const scale = svg?.getScreenCTM()?.a;
+    if (!svg || !scale) return;
+    const viewport = svg.getBoundingClientRect();
+    const node = element.getBoundingClientRect();
+    const margin = 12;
+    const x = revealOffset(
+      node.left,
+      node.right,
+      viewport.left + margin,
+      viewport.right - margin,
+    );
+    const y = revealOffset(
+      node.top,
+      node.bottom,
+      viewport.top + margin,
+      viewport.bottom - margin,
+    );
+    if (x !== 0 || y !== 0) {
+      setPan((current) => ({
+        x: current.x + x / scale,
+        y: current.y + y / scale,
+      }));
+    }
+  };
+
+  return {
+    pan,
+    setPan,
+    panning,
+    suppressClick,
+    startPan,
+    movePointer,
+    endPan,
+    revealOnFocus,
+  };
 };
 
 const useCanvasSelection = (
@@ -540,8 +585,16 @@ export const CatalogCanvas = ({
   const [focusedNode, setFocusedNode] = useState<string>();
   const hovered = rowHover ?? canvasHover ?? focusedNode;
   const [zoom, setZoom] = useState(1);
-  const { pan, setPan, panning, suppressClick, startPan, movePointer, endPan } =
-    useCanvasPan(nodes, setCanvasHover);
+  const {
+    pan,
+    setPan,
+    panning,
+    suppressClick,
+    startPan,
+    movePointer,
+    endPan,
+    revealOnFocus,
+  } = useCanvasPan(nodes, setCanvasHover);
   const focus = catalogFocus ? undefined : picked;
   const { focusedChains, adjacent, primary } = canvasFocus(
     graph.links,
@@ -677,6 +730,7 @@ export const CatalogCanvas = ({
               outlined={catalogFocus?.members.has(node.id) ?? false}
               bundled={bundles.has(node.id)}
               inspect={setFocusedNode}
+              revealOnFocus={revealOnFocus}
               pick={pickNode}
             />
           );

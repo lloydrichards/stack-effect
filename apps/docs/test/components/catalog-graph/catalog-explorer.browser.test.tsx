@@ -39,3 +39,35 @@ test("restores a shared recipe after clearing the worker-laid-out graph", async 
       "/builder?name=sample&target=cli%2Ftools%3Acli-command-hello",
     );
 });
+
+test("shows automatic module requirements for a selected target", async () => {
+  await render(
+    <MemoryRouter
+      initialEntries={[
+        "/catalog-explorer?name=sample&no-git=&target=cli%2Ftools",
+      ]}
+    >
+      <div style={{ height: 720 }}>
+        <CatalogExplorerRoute />
+      </div>
+    </MemoryRouter>,
+  );
+  const selection = page.getByRole("region", { name: "Selection" });
+  await expect
+    .element(selection.getByText("Hello Command", { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(
+      selection.getByRole("img", {
+        name: "Automatically included requirement",
+      }),
+    )
+    .toBeVisible();
+  await expect
+    .element(
+      page
+        .getByRole("group", { name: "Catalog graph" })
+        .getByRole("button", { name: "Hello Command", exact: true }),
+    )
+    .toHaveAttribute("aria-pressed", "false");
+});
