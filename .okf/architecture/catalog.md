@@ -20,6 +20,8 @@ sources:
     resource: ../../catalogs/official/src/service.ts
   - id: loader
     resource: ../../packages/scaffold/src/Catalog.ts
+  - id: explorer-projection
+    resource: ../../apps/docs/app/routes/catalog-explorer.tsx
   - id: preset-discovery
     resource: ../../apps/docs/app/workers/recipe-builder/recipe-builder.worker.ts
   - id: preset-projection
@@ -35,7 +37,7 @@ sources:
   - id: scaffold-integration
     resource: ../../catalogs/official-integration/test/Scaffold.test.ts
     title: Official catalog scaffolding integration tests
-generated: { by: claude, at: "2026-11-25T00:00:00+00:00" }
+generated: { by: codex, at: "2026-11-29T00:00:00+00:00" }
 ---
 
 # Catalog architecture
@@ -73,6 +75,9 @@ Recipe Builder discovers stack presets as public, workspace-compatible modules i
 `getSource` returns the selected source that supplied a target or module, when sources are named. `getTargetKinds` supports visibility filtering. `getImplications` and `isImpliedByAny` expose implication metadata. `getCapabilityProviders` finds modules that provide a capability on a concrete target. `toBuilderCatalog` projects definitions for selection, while `toGraph` exposes catalog relationships.
 
 Graph nodes are target and module definitions. Edge kinds are `supportedOn`, `requiredModule`, `implies`, and `childOf`. This graph is distinct from the resolved [Blueprint graph](../domain/blueprint-graph.md "instantiates selected definitions").
+
+
+The Catalog Explorer accepts Recipe Builder's shareable recipe query. It selects catalog nodes by target kind and module ID, so named instances of the same target kind share a node and a hidden module maps to its bundle. The return link carries the original recipe query, including target names and settings. Explorer interactions are local to the graph and leave the recipe query intact. Reset to recipe restores the URL-derived selection, including an empty one. External catalogs from the query require an explicit choice before the Explorer fetches them. If a requested source shares a name or URL with a built-in suggestion, the Explorer preserves the requested source. (Source `explorer-projection`.)
 
 ## Ownership and dependencies
 

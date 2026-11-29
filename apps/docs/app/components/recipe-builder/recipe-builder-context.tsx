@@ -28,6 +28,7 @@ type RecipeBuilderPreviewModel = Pick<
 type RecipeBuilderUrlModel = Pick<
   ReturnType<typeof useRecipeBuilderUrlState>,
   | "urlIssue"
+  | "shareSearch"
   | "unconfirmedCatalogs"
   | "confirmCatalogs"
   | "setCatalogs"
@@ -81,6 +82,7 @@ export const RecipeBuilderProvider = ({
   const url = useMemo<RecipeBuilderUrlModel>(
     () => ({
       urlIssue: urlState.urlIssue,
+      shareSearch: urlState.shareSearch,
       unconfirmedCatalogs: urlState.unconfirmedCatalogs,
       confirmCatalogs: urlState.confirmCatalogs,
       setCatalogs: urlState.setCatalogs,
@@ -88,6 +90,7 @@ export const RecipeBuilderProvider = ({
     }),
     [
       urlState.urlIssue,
+      urlState.shareSearch,
       urlState.unconfirmedCatalogs,
       urlState.confirmCatalogs,
       urlState.setCatalogs,

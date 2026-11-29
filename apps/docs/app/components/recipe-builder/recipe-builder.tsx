@@ -4,8 +4,9 @@ import { OFFICIAL_CATALOG_SOURCE } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { AsyncResult } from "effect/reactivity";
 import { AlertCircle } from "lucide-react";
+import { Link } from "react-router";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
-import { Button } from "~/components/ui/button";
+import { Button, buttonVariants } from "~/components/ui/button";
 import {
   recipeBuilderRpcErrorMessage,
   recipeBuilderRpcError,
@@ -25,16 +26,35 @@ export const RecipeBuilder = () => {
   return (
     <RecipeBuilderProvider>
       <article className="mx-auto flex w-full max-w-384 flex-col gap-5 pb-24 md:gap-6 md:pb-32">
-        <header className="flex items-center justify-between gap-4">
-          <h1 className="font-heading text-2xl font-semibold tracking-tight md:text-3xl">
-            Recipe builder
-          </h1>
-        </header>
+        <BuilderHeading />
 
         <RecipeNotices />
         <BuilderWorkspace />
       </article>
     </RecipeBuilderProvider>
+  );
+};
+
+const BuilderHeading = () => {
+  const { shareSearch } = useRecipeBuilderUrl();
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <h1 className="font-heading text-2xl font-semibold tracking-tight md:text-3xl">
+        Recipe builder
+      </h1>
+      {shareSearch !== undefined ? (
+        <Link
+          to={{ pathname: "/catalog-explorer", search: shareSearch }}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          View in Explorer
+        </Link>
+      ) : (
+        <Button variant="outline" size="sm" disabled>
+          View in Explorer
+        </Button>
+      )}
+    </header>
   );
 };
 
