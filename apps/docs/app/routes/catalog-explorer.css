@@ -407,7 +407,7 @@
 
 @media (max-width: 800px) {
   .catalog-board {
-    --preview-bottom: 6.25rem;
+    --preview-bottom: 10.25rem;
     --preview-height: min(16rem, 45cqh);
   }
 
