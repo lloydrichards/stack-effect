@@ -7,6 +7,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "~/components/ui/collapsible";
+import { cn } from "~/lib/utils";
 
 type DisclosurePanelProps = {
   readonly title: ReactNode;
@@ -14,9 +15,12 @@ type DisclosurePanelProps = {
   readonly meta?: ReactNode;
   readonly actions?: ReactNode;
   readonly defaultOpen?: boolean;
+  readonly open?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
   readonly keepMounted?: boolean;
   readonly children: ReactNode;
-  readonly headingLevel?: "h2" | "h3" | "h4";
+  readonly className?: string;
+  readonly headingLevel?: "h1" | "h2" | "h3" | "h4";
 };
 
 export const DisclosurePanel = ({
@@ -25,18 +29,28 @@ export const DisclosurePanel = ({
   meta,
   actions,
   defaultOpen = false,
+  open,
+  onOpenChange,
   keepMounted = false,
   children,
+  className,
   headingLevel: Heading = "h2",
 }: DisclosurePanelProps) => {
   const titleId = useId();
 
   return (
     <section
-      className="overflow-hidden rounded-md border bg-card"
+      className={cn(
+        "overflow-hidden rounded-md border bg-card text-card-foreground",
+        className,
+      )}
       aria-labelledby={titleId}
     >
-      <Collapsible defaultOpen={defaultOpen}>
+      <Collapsible
+        defaultOpen={defaultOpen}
+        {...(open === undefined ? {} : { open })}
+        {...(onOpenChange ? { onOpenChange } : {})}
+      >
         <header className="flex min-h-12 items-center">
           <Heading
             className="m-0 flex min-w-0 flex-1"
