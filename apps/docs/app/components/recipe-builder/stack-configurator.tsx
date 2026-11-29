@@ -234,7 +234,7 @@ export const ProjectFields = ({
             <>
               {(["monorepo", "lint", "format", "test"] as const).map(
                 (field) =>
-                  choices[field].length > 0 && (
+                  (choices[field].length > 0 || Boolean(config[field])) && (
                     <ConfigurationSelect
                       key={field}
                       id={`stack-${field}`}
@@ -254,7 +254,7 @@ export const ProjectFields = ({
                           disabled: !choice.supportedRuntimes.includes(runtime),
                         })) ?? []
                       }
-                      disabled={choices === undefined}
+                      allowClear
                       onChange={(value) => updateTool(field, value)}
                     />
                   ),
@@ -333,6 +333,7 @@ type ConfigurationSelectProps = {
     readonly disabled?: boolean;
   }>;
   readonly disabled?: boolean;
+  readonly allowClear?: boolean;
   readonly onChange: (value: string) => void;
 };
 
@@ -343,6 +344,7 @@ const ConfigurationSelect = ({
   value,
   options,
   disabled = false,
+  allowClear = false,
   onChange,
 }: ConfigurationSelectProps) => {
   const selectedOption = options.find((option) => option.value === value);
@@ -385,11 +387,12 @@ const ConfigurationSelect = ({
             {value.length === 0
               ? "None"
               : (options.find((option) => option.value === value)?.label ??
-                value)}
+                `${value} (unavailable)`)}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
+            {allowClear && <SelectItem value="__none__">None</SelectItem>}
             {options.map((option) => (
               <SelectItem
                 key={option.value}

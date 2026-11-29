@@ -1162,6 +1162,19 @@ test("should request the remaining catalogs when the official catalog is removed
   await expect.poll(lastRequestedSources).toEqual(["official", "ext"]);
 });
 
+test("keeps an unavailable lint choice clearable after removing its catalog", async () => {
+  await renderRecipeBuilder(`${sharedExtLink}&lint=biome`);
+  await page.getByRole("button", { name: "Load these catalogs" }).click();
+  await page.getByRole("button", { name: /^Catalogs/u }).click();
+  await page.getByRole("button", { name: "Remove catalog official" }).click();
+  await page.getByRole("button", { name: /^Tooling/u }).click();
+  const lint = page.getByRole("combobox", { name: "Lint" });
+  await expect.element(lint).toHaveAttribute("aria-invalid", "true");
+  await lint.click();
+  await page.getByRole("option", { name: "None" }).click();
+  await expect.element(lint).not.toBeInTheDocument();
+});
+
 test("should prevent removing the last catalog when only one remains", async () => {
   await renderRecipeBuilder(customOnlyLink);
   await page.getByRole("button", { name: "Load these catalogs" }).click();
