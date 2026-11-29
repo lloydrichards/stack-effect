@@ -135,20 +135,22 @@ const selectionPositions = (
   const linkForce = forceLink<Positioned, (typeof links)[number]>(links)
     .id(({ id }) => id)
     .distance(({ distance }) => distance)
-    .strength(0.06);
+    .strength(0.12);
 
   forceSimulation<Positioned>(nodes)
     .stop()
     .force("links", linkForce)
-    .force("x", forceX<Positioned>(({ anchor }) => anchor.x).strength(0.23))
-    .force("y", forceY<Positioned>(({ anchor }) => anchor.y).strength(0.23))
+    .force("x", forceX<Positioned>(({ anchor }) => anchor.x).strength(0.18))
+    .force("y", forceY<Positioned>(({ anchor }) => anchor.y).strength(0.18))
     .force(
       "collide",
       forceCollide<Positioned>(
-        (node) => nodeFootprint(node, layout.bundles.has(node.id)) + 2,
+        (node) =>
+          nodeFootprint(node, layout.bundles.has(node.id)) +
+          (adjacent.has(node.id) && node.kind === "module" ? 12 : 2),
       ).iterations(2),
     )
-    .tick(20);
+    .tick(24);
 
   return nodes;
 };
