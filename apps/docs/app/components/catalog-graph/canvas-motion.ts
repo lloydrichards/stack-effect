@@ -169,7 +169,12 @@ const selectionPositions = (
         .strength(settings.selectionCollision)
         .iterations(2),
     );
-  const vectors = settle(simulation, 24, debug?.vectors ?? false);
+  const vectors = settle(
+    simulation,
+    settings.selectionTicks,
+    debug?.vectors ?? false,
+    settings,
+  );
   const moved = nodes.some((node, index) => {
     const before = baseline[index];
     return before && (before.x !== node.x || before.y !== node.y);
