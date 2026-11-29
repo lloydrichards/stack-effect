@@ -563,8 +563,11 @@
   vector-effect: non-scaling-stroke;
 }
 
-.canvas-debug-overlays circle {
+.canvas-debug-overlays polygon {
   stroke-dasharray: 3 2;
+}
+
+.canvas-debug-overlays circle {
   stroke-opacity: 0.45;
 }
 
