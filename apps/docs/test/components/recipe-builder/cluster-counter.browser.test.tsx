@@ -93,6 +93,7 @@ test("keeps the database provider under Project setup control", async () => {
   const chooseDatabase = async (name: string) => {
     await page.getByRole("button", { name: /Project setup/u }).click();
     const database = page.getByRole("button", { name: /^Database/u });
+    await expect.element(database).toBeVisible();
     if (database.element().getAttribute("aria-expanded") === "false")
       await database.click();
     await page.getByRole("button", { name, exact: true }).click();
