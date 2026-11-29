@@ -3,6 +3,11 @@
  * references against one another, and read the composed definitions through
  * `CatalogReader`.
  */
+import {
+  ModuleCategory,
+  TargetIdentity,
+  TargetKind,
+} from "@repo/domain/Catalog";
 import type {
   CatalogFragment,
   CatalogGraph,
@@ -10,7 +15,6 @@ import type {
   CatalogTree,
   CatalogValidationError,
   ModuleCapability,
-  ModuleCategory,
   ModuleChild,
   ModuleDefinition,
   ModuleDependency,
@@ -18,10 +22,9 @@ import type {
   ModuleImplication,
   SupportedRuntime,
   TargetDefinition,
-  TargetIdentity,
-  TargetKind,
   Visibility,
 } from "@repo/domain/Catalog";
+import type { RuntimeDefaults, RuntimeName } from "@repo/domain/StackConfig";
 import { Context, type Effect, Layer, type Option } from "effect";
 import * as catalogReader from "./internal/catalogReader";
 import * as internal from "./internal/compose";
@@ -175,3 +178,30 @@ export class CatalogReader extends Context.Service<
       ),
     );
 }
+
+/** Resolve the default for one workspace tool, with a fallback for older catalogs. */
+export const workspaceToolDefault = (
+  catalog: CatalogReader["Service"],
+  runtime: RuntimeName,
+  field: keyof RuntimeDefaults,
+  fallback: string | undefined,
+): string | undefined => {
+  const workspace = new TargetIdentity({
+    kind: TargetKind.make("workspace"),
+    name: "",
+  });
+  const options = catalog
+    .getModules({ category: ModuleCategory.make(field) })
+    .filter((module) =>
+      module.supportedOn.some((rule) => workspace.matches(rule)),
+    );
+  if (
+    !options.some(
+      ({ configurationDefaults }) => configurationDefaults !== undefined,
+    )
+  )
+    return fallback;
+  return options.find(({ configurationDefaults }) =>
+    configurationDefaults?.includes(runtime),
+  )?.configurationValue;
+};

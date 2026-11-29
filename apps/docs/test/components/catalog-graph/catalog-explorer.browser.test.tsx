@@ -115,6 +115,10 @@ test("uses a custom catalog's declared dependency when toggling sources", async 
   const search = new URLSearchParams([
     ["catalog", "official"],
     ["catalog", `ext=${url}`],
+    [
+      "catalog",
+      `acme=${new URL("/registry-test/custom/acme.json", window.location.origin)}`,
+    ],
   ]);
   await render(
     <MemoryRouter initialEntries={[`/explorer?${search}`]}>
@@ -138,6 +142,10 @@ test("uses a custom catalog's declared dependency when toggling sources", async 
     .element(page.getByRole("button", { name: "ext-auth module" }))
     .toBeVisible();
 
+  toggleCatalog("acme");
+  await expect
+    .element(page.getByRole("alert").getByText(/Duplicate target kind/u))
+    .toBeVisible();
   toggleCatalog("Official");
   await expect.element(extension).not.toBeChecked();
   await expect.element(official).not.toBeChecked();

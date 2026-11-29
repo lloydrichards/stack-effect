@@ -183,6 +183,33 @@ for (const [name, input] of Object.entries(registryParityCases)) {
   );
 }
 
+it.live("preserves cleared catalog tooling in the copied CLI command", () =>
+  Effect.gen(function* () {
+    const session = yield* makeSession;
+    const sources = sourcesOf(customSource("project"));
+    yield* session.catalog({ sources });
+    const recipeInput = customOnlyInput("tool-clear", sources, [
+      {
+        target: new TargetIdentity({ kind: TargetKind.make("data"), name: "" }),
+        modules: [ModuleId.make("project-local-data")],
+      },
+    ]);
+    const input = {
+      ...recipeInput,
+      config: new StackConfig({ ...recipeInput.config, typescript: "6" }),
+    };
+    const result = yield* session.preview({
+      sessionId: 1,
+      targetIdentityKey: "tool-clear",
+      input,
+    });
+    assert.include(result.preview.command, "--lint ''");
+    const cli = yield* cliParity(input, result.preview.command);
+    assert.deepEqual(cli.files, result.preview.files);
+    assert.isFalse(cli.files.some(({ path }) => path === "check.txt"));
+  }).pipe(Effect.scoped),
+);
+
 it.live(
   "should match CLI files and the expected Blueprint when a target is added after create",
   () =>

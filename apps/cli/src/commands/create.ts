@@ -1,7 +1,6 @@
-import { CatalogReader } from "@repo/catalog/Catalog";
+import { CatalogReader, workspaceToolDefault } from "@repo/catalog/Catalog";
 import {
   ModuleId,
-  ModuleCategory,
   TargetIdentity,
   TargetKind,
   type CatalogSources,
@@ -65,28 +64,10 @@ const buildConfig = (
   defaults: StackConfig,
 ): StackConfig => {
   const legacy = defaultsForRuntime(defaults, runtime._tag);
-  const workspace = new TargetIdentity({
-    kind: TargetKind.make("workspace"),
-    name: projectName,
-  });
-  const catalogDefault = (
-    field: "typescript" | "monorepo" | "lint" | "format" | "test",
-  ) => {
-    const options = tools.catalog
-      .getModules({ category: ModuleCategory.make(field) })
-      .filter((module) =>
-        module.supportedOn.some((rule) => workspace.matches(rule)),
-      );
-    if (
-      !options.some(
-        ({ configurationDefaults }) => configurationDefaults !== undefined,
-      )
-    )
-      return legacy[field];
-    return options.find(({ configurationDefaults }) =>
-      configurationDefaults?.includes(runtime._tag),
-    )?.configurationValue;
-  };
+  const catalogDefault = (field: keyof typeof legacy) =>
+    workspaceToolDefault(tools.catalog, runtime._tag, field, legacy[field]);
+  const tool = (field: "monorepo" | "lint" | "format" | "test") =>
+    Option.getOrElse(tools[field], () => catalogDefault(field)) || undefined;
   const version = catalogDefault("typescript");
 
   return new StackConfig({
@@ -96,12 +77,10 @@ const buildConfig = (
     typescript: Option.getOrElse(tools.typescript, () =>
       version === "6" || version === "7" ? version : legacy.typescript,
     ),
-    monorepo: Option.getOrElse(tools.monorepo, () =>
-      catalogDefault("monorepo"),
-    ),
-    lint: Option.getOrElse(tools.lint, () => catalogDefault("lint")),
-    format: Option.getOrElse(tools.format, () => catalogDefault("format")),
-    test: Option.getOrElse(tools.test, () => catalogDefault("test")),
+    monorepo: tool("monorepo"),
+    lint: tool("lint"),
+    format: tool("format"),
+    test: tool("test"),
     ...Option.match(tools.catalogs, {
       onNone: () => ({}),
       onSome: (sources) => ({ catalogs: sources }),

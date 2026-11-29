@@ -1,4 +1,4 @@
-import { CatalogReader } from "@repo/catalog/Catalog";
+import { CatalogReader, workspaceToolDefault } from "@repo/catalog/Catalog";
 import {
   bindModuleDependencyTarget,
   defaultSupportedRuntimes,
@@ -522,16 +522,22 @@ export const make = Effect.gen(function* () {
   }) => {
     const packageManager = configPackageManager(config.runtime);
     const official = config.usesOfficialCatalog;
-    // Custom-only configs compare tools against no defaults, so every named tool renders.
-    const runtimeDefaults = official
-      ? defaultsForRuntime(defaults, config.runtime._tag)
-      : {
-          ...defaultsForRuntime(defaults, config.runtime._tag),
-          monorepo: undefined,
-          lint: undefined,
-          format: undefined,
-          test: undefined,
-        };
+    const legacy = defaultsForRuntime(defaults, config.runtime._tag);
+    const toolFlags = (field: "monorepo" | "lint" | "format" | "test") => {
+      const value = config[field];
+      const fallback = workspaceToolDefault(
+        catalog,
+        config.runtime._tag,
+        field,
+        official ? legacy[field] : undefined,
+      );
+      if (!value && fallback) return [`--${field}`, quoteShellArg("")];
+      return renderChangedFlag(
+        `--${field}`,
+        value,
+        official ? (legacy[field] ?? "") : "",
+      );
+    };
     const configModuleIds = new Set(configuredModules(config));
     const targetSpecs = selection.targets.flatMap(
       (target): Array<RecipeTargetSpec> => {
@@ -581,20 +587,12 @@ export const make = Effect.gen(function* () {
       ...renderChangedFlag(
         "--typescript",
         config.typescriptVersion,
-        runtimeDefaults.typescript,
+        legacy.typescript,
       ),
-      ...renderChangedFlag(
-        "--monorepo",
-        config.monorepo,
-        runtimeDefaults.monorepo ?? "",
-      ),
-      ...renderChangedFlag("--lint", config.lint, runtimeDefaults.lint ?? ""),
-      ...renderChangedFlag(
-        "--format",
-        config.format,
-        runtimeDefaults.format ?? "",
-      ),
-      ...renderChangedFlag("--test", config.test, runtimeDefaults.test ?? ""),
+      ...toolFlags("monorepo"),
+      ...toolFlags("lint"),
+      ...toolFlags("format"),
+      ...toolFlags("test"),
       ...(!official ||
       selectionIncludesWorkspaceModule(selection, "workspace-devenv-git")
         ? []
