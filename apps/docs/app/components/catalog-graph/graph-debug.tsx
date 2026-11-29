@@ -236,13 +236,23 @@ export const GraphDebugOverlays = ({
         const vector = options.vectors ? vectors?.get(site.id) : undefined;
         const magnitude = vector ? Math.hypot(vector.x, vector.y) : 0;
         const scale = Math.min(2, 18 / (magnitude || 1));
+        const cell = options.cells ? pickCell(site, sites, index, bounds) : "";
+        const active = cell && site.id === hovered;
+        const cellClip = `${id}-hover-cell`;
         return (
           <g key={site.id} transform={`translate(${site.x}, ${site.y})`}>
-            {options.cells && (
-              <polygon
-                points={pickCell(site, sites, index, bounds)}
-                data-hovered={site.id === hovered}
-              />
+            {cell && <polygon points={cell} />}
+            {active && (
+              <>
+                <clipPath id={cellClip}>
+                  <polygon points={cell} />
+                </clipPath>
+                <circle
+                  r={PICK_RADIUS}
+                  clipPath={`url(#${cellClip})`}
+                  data-hovered="true"
+                />
+              </>
             )}
             {vector && magnitude > 0.05 && (
               <line
