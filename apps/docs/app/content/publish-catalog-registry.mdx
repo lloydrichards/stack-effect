@@ -16,7 +16,7 @@ A catalog uses four terms. [How Stack Effect changes your repository](/how-it-wo
 You will need:
 
 - Bun, or Node 22.18 or later with npm or pnpm;
-- `stack-effect` 0.16.0 or later, the first release that reads `--catalog`;
+- a current version of `stack-effect`;
 - a static host that can serve a JSON file over HTTPS, such as GitHub Pages, Netlify, Vercel, or an object store.
 
 You write definitions in TypeScript. The build scripts use [Effect](https://effect.website), but you only edit them if you [extend the official catalog](#extend-the-official-catalog). The project pins `effect` to the exact release that `@stack-effect/author` needs. Keep that pin when you add dependencies so authoring schemas and platform services use the same Effect version.
@@ -78,7 +78,7 @@ apps/catalog-registry
 └── package.json
 ```
 
-The project depends only on published packages: [`@stack-effect/author`](https://www.npmjs.com/package/@stack-effect/author) builds the document, and `stack-effect` runs the preview. The catalog ID is your project name, `my-catalog`.
+The generated registry uses the workspace’s shared TypeScript configuration. The published packages [`@stack-effect/author`](https://www.npmjs.com/package/@stack-effect/author) and `stack-effect` build and preview the document. The catalog ID is your project name, `my-catalog`.
 
 Move into the project for steps 2 to 5:
 
@@ -313,7 +313,7 @@ bunx stack-effect@latest create my-app --catalog mine=https://catalog.example.de
 }
 ```
 
-Your catalog supplies the `workspace` target. Official tool defaults do not apply, so `stack.effect.json` has no `lint`, `format`, `test`, or `monorepo` fields, and the project contains only your catalog's files.
+Your catalog supplies the `workspace` target and the generated files. The starter supplies no tooling defaults. If your catalog declares defaults or you pass tool flags, the selected tools appear in `stack.effect.json`.
 
 ### Official plus custom
 
@@ -332,7 +332,7 @@ bunx stack-effect@latest create my-app --catalog official --catalog ext=https://
 }
 ```
 
-The project gets the official tool defaults for lint, format, test, and monorepo, and the official Finalize scripts.
+In this example, Official supplies the workspace tooling defaults and Finalize scripts.
 
 ### Two custom catalogs
 
@@ -383,7 +383,20 @@ An empty `catalogs` list is an error. It never falls back to the official catalo
 
 Open [Recipe Builder](/builder), expand **Catalogs**, and add a name and URL. The rendered command and shared link include every source. A shared link repeats a `catalog` parameter for each source. Before it loads a link that names a custom URL, the Builder asks the visitor to confirm.
 
-To try a standalone catalog on its own, add it and then remove the official catalog. Tool, database, and Git options come from official modules, so they are hidden until you add the official catalog back. While a selected catalog declares `requires: ["official"]`, the official catalog cannot be removed. A shared link that selects such a catalog without `official` fails to load, and offers **Add the official catalog**.
+To try a standalone catalog on its own, add it and then remove the official catalog. Builder shows the tooling, database, and Git choices supplied by the selected catalogs. If a tool becomes unavailable after you remove a catalog, choose **None** to clear it. While a selected catalog declares `requires: ["official"]`, the official catalog cannot be removed. A shared link that selects such a catalog without `official` fails to load, and offers **Add the official catalog**.
+
+### Configure project choices
+
+Use these fields in your target and module definitions to control how Builder and the CLI resolve recipes.
+
+| Field | Effect |
+| --- | --- |
+| Target `placement` | Sets the `apps` or `packages` root and the `defaultDirectory` used when the recipe leaves the name blank. Explicit names are relative to the root. |
+| Workspace module `configurationValue` | Gives the tool a value for its category, such as the value passed to `--lint`. Use `configurationDefaults` to list the runtimes that should select it by default. |
+| Module `projectDatabase` | Adds the module to Builder’s database choices. Supply a `title`, a `capability` the module provides, and the `target` it belongs to. |
+| Dependency `role` | Gives a preset dependency a name that a recipe can bind to another target of the same kind. See the [CAFE binding example](/alchemy#select-applications). |
+
+Upgrade pinned versions of Stack Effect and `@stack-effect/author` before publishing or consuming a catalog that uses the new fields.
 
 ### Finalize scripts from custom catalogs
 

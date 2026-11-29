@@ -30,13 +30,13 @@ The name `sdk/api` creates the server at `apps/sdk/api`, with `server-sdk-api` i
 
 Stack Effect looks for the target’s package name in `apps/` and `packages/` before choosing a directory. If `server-api` already lives at `apps/backend/api`, a later add uses that directory. The same rule applies to dependency targets.
 
-An unnamed React or Foldkit client suggests `apps/client`. If another package already owns that directory, name the new client. For example, `client-foldkit/admin` suggests `apps/admin`. If multiple installed packages share a name, resolve the conflict in the repository before running `add` again.
+Catalogs can set a default directory for unnamed targets. An unnamed React or Foldkit client suggests `apps/client`. If another package already owns that directory, name the new client. For example, `client-foldkit/admin` suggests `apps/admin`. If multiple installed packages share a name, resolve the conflict in the repository before running `add` again.
 
 To create a package with compiled JavaScript and declarations for npm, use the `package-library` module. See [Create a publishable library](/publish-library).
 
 For an existing React or Foldkit package named with the old `web` default, use `client-react/web` or `client-foldkit/web` to target it by its existing package name.
 
-Required dependencies keep the names declared by the catalog. Giving a server a grouped name does not move its dependencies into that group. A capability provider on an app whose catalog name differs from the target kind's default uses the named folder so the copied command can replay the provider choice.
+Required dependencies use the names declared by the catalog. To move a dependency with a named role, use a target binding. See the [CAFE example](/alchemy#select-applications). A capability provider on an app whose catalog name differs from the target kind's default uses the named folder so the copied command can replay the provider choice.
 
 ## First, Stack Effect resolves the project shape
 
