@@ -20,6 +20,7 @@ import {
   RecipeResolveOptions,
   type RecipeTargetSpec,
 } from "@repo/domain/Recipe";
+import type { StackConfig } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
 import {
@@ -51,9 +52,11 @@ import {
   trustFlag,
   yesFlag,
 } from "../flags";
-import { decodeRunFlags } from "../lib/runMode";
+import { selectionFromProject } from "../lib/catalogSources";
+import { decodeRunFlags, type RunMode } from "../lib/runMode";
 import { ConfigureService } from "../service/ConfigureService";
 import { ScaffoldAborted, ScaffoldPipeline } from "../service/ScaffoldPipeline";
+import { commandServicesLayer } from "../services";
 
 type CollectedTarget = {
   kind: TargetKind;
@@ -700,6 +703,52 @@ const collectTargetsInteractive = Effect.fnUntraced(function* (
   return targets;
 });
 
+const runAdd = Effect.fn("runAdd")(function* (
+  targets: ReadonlyArray<CollectedTarget>,
+  project: {
+    config: StackConfig;
+    repositoryRoot: string;
+    configContents: string;
+  },
+  mode: RunMode,
+) {
+  const { config, repositoryRoot, configContents } = project;
+  const pipeline = yield* ScaffoldPipeline;
+  const recipes = yield* RecipeResolver;
+  const selection = yield* recipes.resolve(
+    {
+      targets: Arr.map(targets, (target) => ({
+        target: new TargetIdentity({
+          kind: target.kind,
+          name: target.name,
+        }),
+        modules: target.modules,
+      })),
+    },
+    RecipeResolveOptions.make({
+      config,
+      providerStrategy: { _tag: "fail-on-ambiguous" },
+    }),
+  );
+  const blueprints = yield* BlueprintResolver;
+  const blueprint = yield* blueprints.resolve(selection, config);
+  const createCommand = recipes.renderCreateCommand({
+    config,
+    selection,
+  });
+
+  yield* pipeline.run(
+    {
+      blueprint,
+      repositoryRoot,
+      config,
+      createCommand,
+      configContents,
+    },
+    mode,
+  );
+});
+
 export const add = Command.make(
   "add",
   {
@@ -725,40 +774,38 @@ export const add = Command.make(
       }
 
       const configure = yield* ConfigureService;
-      const pipeline = yield* ScaffoldPipeline;
-      const recipes = yield* RecipeResolver;
-
       const repositoryRoot = Option.getOrElse(flags.root, () => process.cwd());
+      let interactiveTargets: Array<CollectedTarget> | undefined;
 
-      const config = yield* configure.requireConfig(repositoryRoot);
+      const attempt = Effect.gen(function* () {
+        const { config, contents } =
+          yield* configure.readConfigDocument(repositoryRoot);
+        yield* Effect.gen(function* () {
+          const collected = Option.isSome(flags.target)
+            ? yield* collectTargetsFromSpecs(flags.target.value)
+            : (interactiveTargets ??= yield* collectTargetsInteractive(
+                config.runtimeName,
+              ));
+          yield* runAdd(
+            collected,
+            { config, repositoryRoot, configContents: contents },
+            mode,
+          );
+        }).pipe(
+          Effect.provide(
+            commandServicesLayer(
+              selectionFromProject(
+                flags.catalog,
+                Effect.succeed(Option.some(config)),
+              ),
+            ),
+          ),
+        );
+      });
 
-      const collected = Option.isSome(flags.target)
-        ? yield* collectTargetsFromSpecs(flags.target.value)
-        : yield* collectTargetsInteractive(config.runtimeName);
-
-      const selection = yield* recipes.resolve(
-        {
-          targets: Arr.map(collected, (target) => ({
-            target: new TargetIdentity({
-              kind: target.kind,
-              name: target.name,
-            }),
-            modules: target.modules,
-          })),
-        },
-        RecipeResolveOptions.make({
-          config,
-          providerStrategy: { _tag: "fail-on-ambiguous" },
-        }),
-      );
-      const blueprints = yield* BlueprintResolver;
-      const blueprint = yield* blueprints.resolve(selection, config);
-      const createCommand = recipes.renderCreateCommand({ config, selection });
-
-      yield* pipeline.run(
-        { blueprint, repositoryRoot, config, createCommand },
-        mode,
-      );
+      yield* mode._tag === "preview"
+        ? attempt.pipe(Effect.catchTag("CaptureDrift", () => attempt))
+        : attempt;
     }).pipe(
       Effect.retry({
         while: (err) => isScaffoldAborted(err) && err.retry === true,

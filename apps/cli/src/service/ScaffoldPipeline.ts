@@ -60,6 +60,7 @@ class FinalizeScriptError extends Schema.TaggedError<FinalizeScriptError>()(
 
 /** What to scaffold and where; the run mode says how. */
 type ScaffoldRequest = {
+  readonly configContents?: string;
   readonly blueprint: Blueprint;
   readonly repositoryRoot: string;
   readonly config: StackConfig;

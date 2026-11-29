@@ -41,11 +41,11 @@ export class ConfigureService extends Context.Service<ConfigureService>()(
       const configPath = (repositoryRoot: string) =>
         `${repositoryRoot}/${CONFIG_FILENAME}`;
 
-      const readConfig = (repositoryRoot: string) =>
+      const readConfigDocument = (repositoryRoot: string) =>
         Effect.gen(function* () {
           const location = configPath(repositoryRoot);
           const raw = yield* fs
-            .readFileString(location)
+            .readFile(location)
             .pipe(
               Effect.mapError((error) =>
                 error.reason._tag === "NotFound"
@@ -53,15 +53,22 @@ export class ConfigureService extends Context.Service<ConfigureService>()(
                   : new ConfigFileError({ path: location, cause: error }),
               ),
             );
-          return yield* Schema.decodeEffect(Schema.fromJsonString(StackConfig))(
+          const contents = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
             raw,
-          ).pipe(
+          );
+          const config = yield* Schema.decodeEffect(
+            Schema.fromJsonString(StackConfig),
+          )(contents.replace(/^\uFEFF/u, "")).pipe(
             Effect.mapError(
               (error) =>
                 new MalformedConfigError({ path: location, cause: error }),
             ),
           );
+          return { config, contents };
         });
+
+      const readConfig = (root: string) =>
+        readConfigDocument(root).pipe(Effect.map(({ config }) => config));
 
       const writeConfig = (repositoryRoot: string, config: StackConfig) =>
         Effect.gen(function* () {
@@ -74,7 +81,13 @@ export class ConfigureService extends Context.Service<ConfigureService>()(
 
       const requireConfig = readConfig;
 
-      return { configPath, readConfig, writeConfig, requireConfig } as const;
+      return {
+        configPath,
+        readConfig,
+        readConfigDocument,
+        writeConfig,
+        requireConfig,
+      } as const;
     }),
   },
 ) {

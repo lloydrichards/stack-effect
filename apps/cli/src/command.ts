@@ -13,12 +13,6 @@ import { resolveNameAndRoot } from "./lib/project";
 import { ConfigureService } from "./service/ConfigureService";
 import { commandServicesLayer } from "./services";
 
-const requireExistingConfig = (root: Option.Option<string>) =>
-  Effect.gen(function* () {
-    const configure = yield* ConfigureService;
-    yield* configure.readConfig(Option.getOrElse(root, () => process.cwd()));
-  });
-
 const projectConfig = (root: Option.Option<string>) =>
   Effect.gen(function* () {
     const configure = yield* ConfigureService;
@@ -85,16 +79,7 @@ export const stackEffectCommand = Command.make("stack-effect").pipe(
         inspectProjectConfig(flags.name, flags.root),
       ),
     ),
-    add.pipe(
-      Command.provide((flags) =>
-        commandServicesLayer(
-          selectionFromProject(flags.catalog, projectConfig(flags.root)),
-        ),
-      ),
-      Command.provideEffectDiscard((flags) =>
-        requireExistingConfig(flags.root),
-      ),
-    ),
+    add,
     graph.pipe(
       Command.provide((flags) =>
         commandServicesLayer(

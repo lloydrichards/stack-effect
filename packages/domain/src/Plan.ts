@@ -82,6 +82,12 @@ export class PlanError extends Schema.TaggedError<PlanError>()("PlanError", {
   cause: Schema.optional(Schema.Defect()),
 }) {}
 
+/** The repository changed while a plan was being captured. */
+export class CaptureDrift extends Schema.TaggedError<CaptureDrift>()(
+  "CaptureDrift",
+  { message: Schema.String },
+) {}
+
 const JsonPkgExportsOp = Schema.TaggedStruct("json-pkg-exports", {
   fileType: Schema.tag("json"),
   entries: Schema.Array(

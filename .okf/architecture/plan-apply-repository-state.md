@@ -55,7 +55,7 @@ Without a repository baseline, Apply could read newer contents when composing a 
 ### Resolve captured state and check drift before publication
 
 - Planning rechecks its capture before returning a Plan. This detects a change observed during capture; it does not make the host filesystem transactional.
-- Dry run renders the captured state. Changes on disk after capture do not affect Resolve. Host Apply rejects a stale Plan and requires replanning. A Plan is stale after its successful Apply changes the repository.
+- Dry run renders the captured state. Changes on disk after capture do not affect Resolve. When `add --dry-run` detects capture drift, it reloads project config and catalog sources and retries once with the same selection. Read or validation errors that prevent a drift comparison stop the attempt. Host Apply rejects a stale Plan and requires replanning. A Plan is stale after its successful Apply changes the repository.
 - Before the first Apply write, compare every captured path with the current repository. Report every detected difference by path and change kind, without file contents. Detected preflight drift causes no Apply writes.
 - Recheck each path before its write. If a later check detects drift, stop remaining writes, preserve the changed file, and return a typed stale error with the partial Apply result. The CLI should state what was already written and tell the user to replan.
 

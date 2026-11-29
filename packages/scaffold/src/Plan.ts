@@ -8,6 +8,7 @@ import type { Blueprint } from "@repo/domain/Blueprint";
 import type { TargetKey } from "@repo/domain/Catalog";
 import type { CatalogNotFound } from "@repo/domain/Catalog";
 import type {
+  CaptureDrift,
   NormalizedContributions,
   Plan,
   PlanError,
@@ -98,8 +99,11 @@ export class Planner extends Context.Service<
     ) => Effect.Effect<Plan, PlanError | CatalogNotFound>;
     /** Captures assessed files for Resolve without rereading them from the host. */
     readonly capture: (
-      input: PlanInput,
-    ) => Effect.Effect<CapturedPlan, PlanError | CatalogNotFound>;
+      input: PlanInput & { readonly configContents?: string },
+    ) => Effect.Effect<
+      CapturedPlan,
+      CaptureDrift | PlanError | CatalogNotFound
+    >;
   }
 >()("@repo/scaffold/Planner") {
   static readonly layer: Layer.Layer<
