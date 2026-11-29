@@ -369,6 +369,33 @@ const useCatalogHighlight = (rows: CatalogRow[]) => {
   };
 };
 
+const catalogDependencies = (
+  sourceResponse: AsyncResult.AsyncResult<
+    ExplorerGraph | undefined,
+    Effect.Error<ReturnType<typeof loadExplorerGraph>>
+  >,
+) => {
+  const failure =
+    !sourceResponse.waiting && AsyncResult.isFailure(sourceResponse)
+      ? Option.getOrUndefined(Cause.findErrorOption(sourceResponse.cause))
+      : undefined;
+  const compositionError =
+    failure && "_tag" in failure && failure._tag === "CatalogCompositionError"
+      ? failure
+      : undefined;
+  const blockedSources = compositionError?.issues.some(
+    ({ code }) => code === "missing-source",
+  )
+    ? compositionError.sources
+    : undefined;
+  return {
+    loadedSources: AsyncResult.isSuccess(sourceResponse)
+      ? sourceResponse.value?.sources
+      : compositionError?.sources,
+    blockedSources,
+  };
+};
+
 const useExplorerCatalog = (
   rows: CatalogRow[],
   officialUrl: string,
@@ -394,17 +421,7 @@ const useExplorerCatalog = (
   );
   const response = useAtomValue(request);
   const sourceResponse = useAtomValue(sourceRequest);
-  const compositionError =
-    !sourceResponse.waiting && AsyncResult.isFailure(sourceResponse)
-      ? Option.getOrUndefined(Cause.findErrorOption(sourceResponse.cause))
-      : undefined;
-  const blockedSources =
-    compositionError &&
-    "_tag" in compositionError &&
-    compositionError._tag === "CatalogCompositionError" &&
-    compositionError.issues.some(({ code }) => code === "missing-source")
-      ? compositionError.sources
-      : undefined;
+  const dependencies = catalogDependencies(sourceResponse);
   const retrySource = useAtomRefresh(sourceRequest);
   const retryLayout = useAtomRefresh(request);
   const retry = AsyncResult.isFailure(sourceResponse)
@@ -418,10 +435,8 @@ const useExplorerCatalog = (
   if (graph !== previous) setPrevious(graph);
   return {
     graph,
-    loadedSources: AsyncResult.isSuccess(sourceResponse)
-      ? (sourceResponse.value?.sources ?? [])
-      : (blockedSources ?? graph?.sources ?? []),
-    blockedSources,
+    loadedSources: dependencies.loadedSources ?? graph?.sources ?? [],
+    blockedSources: dependencies.blockedSources,
     names,
     response,
     retry,
