@@ -81,7 +81,7 @@ A v1 `CatalogDocument` has an optional top-level `requires` field. In v1, the on
 - A document cannot reference definitions in another custom source. When custom sources A and B are selected together, the catalog is the union of two independent catalogs.
 - `conflictsWith` stays within one source. Conflicts must be symmetric, and one source cannot edit the other source's side, so a conflict with another source's module is a `cross-source-conflict` error.
 - A document cannot require its own source, including the official document declaring `requires: ["official"]`.
-- If a document declares `requires: ["official"]` and `official` is not selected, composition fails with `missing-source` before it checks any reference. The error names the source and suggests `--catalog official`. The official source is never added implicitly.
+- If a document declares `requires: ["official"]` and `official` is not selected, composition fails with `missing-source` before it checks any reference. The error names the source and suggests `--catalog official`. Composition only uses the sources supplied by the caller.
 - Nothing fetches a URL that a document mentions.
 
 Authoring validation and preview for a document that requires the official source load the official document, so references are checked the same way the CLI checks them. The build output never embeds official definitions.
@@ -136,6 +136,7 @@ Every project still has a `workspace` target at `.`.
 - When a custom source is selected, `graph` shows the source of each target and module. Official-only output is unchanged.
 - Recipe Builder shows which sources supplied the current choices and keeps stale and failed sources visible until generation.
 - Recipe Builder accepts all four source sets. Without `official`, it hides the tool, database, and Git controls, because they name official modules, and it omits their fields and flags from the preview, command, and link. It keeps `official` selected while a loaded source declares `requires: ["official"]`, and a selection that fails for want of it offers to add it.
+- Explorer uses the loaded documents’ `requires` fields to update its toggles. When composition reports a missing source, Explorer enables that dependency if it is listed and its URL already has approval. Turning off a loaded source also turns off its declared dependents.
 - Catalog fetches send no trace headers. They are not CORS-safelisted, so a browser would preflight each fetch and fail on hosts that allow only the cache validators.
 - A browser fetch failure may come from CORS or from transport, and the browser cannot tell which. Its message names the source and URL and does not claim either cause.
 

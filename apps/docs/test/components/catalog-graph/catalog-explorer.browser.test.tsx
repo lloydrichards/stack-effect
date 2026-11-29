@@ -110,6 +110,39 @@ test("keeps departing route styling while removing all catalogs", async () => {
   await expect.poll(departing).toBeNull();
 });
 
+test("uses a custom catalog's declared dependency when toggling sources", async () => {
+  const url = new URL("/registry-test/custom/ext.json", window.location.origin);
+  const search = new URLSearchParams([
+    ["catalog", "official"],
+    ["catalog", `ext=${url}`],
+  ]);
+  await render(
+    <MemoryRouter initialEntries={[`/explorer?${search}`]}>
+      <div style={{ height: 720 }}>
+        <CatalogExplorerRoute />
+      </div>
+    </MemoryRouter>,
+  );
+
+  const official = page.getByRole("checkbox", { name: "Official" });
+  const extension = page.getByRole("checkbox", { name: "ext", exact: true });
+  await expect
+    .element(page.getByRole("button", { name: "Server", exact: true }))
+    .toBeInTheDocument();
+  toggleCatalog("Official");
+  await expect.element(official).not.toBeChecked();
+  toggleCatalog("ext");
+  await expect.element(extension).toBeChecked();
+  await expect.element(official).toBeChecked();
+  await expect
+    .element(page.getByRole("button", { name: "ext-auth module" }))
+    .toBeVisible();
+
+  toggleCatalog("Official");
+  await expect.element(extension).not.toBeChecked();
+  await expect.element(official).not.toBeChecked();
+});
+
 test("does not restore disabled catalogs after a new source fails", async () => {
   const customUrl = new URL(
     "/registry-test/custom/missing.json",
