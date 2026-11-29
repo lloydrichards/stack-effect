@@ -29,7 +29,8 @@ export const AppSidebar = () => {
   // has to dismiss it; the menu button reopens it on demand.
   // Also close on same-article navigation (hash change) which doesn't change pathname.
   useEffect(() => {
-    if (renderedPathname.current === pathname && renderedHash.current === hash) return;
+    if (renderedPathname.current === pathname && renderedHash.current === hash)
+      return;
     renderedPathname.current = pathname;
     renderedHash.current = hash;
     if (isMobile) setOpenMobile(false);
