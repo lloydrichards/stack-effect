@@ -1,6 +1,8 @@
 import { compose } from "@repo/catalog/Catalog";
 import {
   hierarchicalNameCapabilities,
+  dependencyRoleCapabilities,
+  configurationCapabilities,
   templateCapabilities,
   definitionTemplateStrings,
   V1_INTERPRETER_CAPABILITIES,
@@ -489,12 +491,19 @@ export const buildCatalog = Effect.fnUntraced(function* (
       .flatMap(definitionTemplateStrings)
       .flatMap(templateCapabilities),
   );
-  const usedTargetCapabilities = hierarchicalNameCapabilities(authored);
+  const usedTargetCapabilities = [
+    ...hierarchicalNameCapabilities(authored),
+    ...dependencyRoleCapabilities(authored),
+    ...configurationCapabilities(authored),
+  ];
   const document: CatalogDocument = {
     formatVersion: 1,
     catalogId,
     requiredCapabilities: V1_INTERPRETER_CAPABILITIES.filter((capability) =>
-      capability === "target:hierarchical-name"
+      capability === "target:hierarchical-name" ||
+      capability === "dependency:role" ||
+      capability === "target:placement" ||
+      capability === "module:configuration"
         ? usedTargetCapabilities.includes(capability)
         : [
               "condition:module",

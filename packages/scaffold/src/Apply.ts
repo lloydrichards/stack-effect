@@ -146,6 +146,15 @@ export class RecipePreviewer extends Context.Service<
               "CaptureDrift",
               ({ message }) => new PlanError({ message }),
             ),
+            Effect.mapError((error) =>
+              error._tag === "PlanError" && error.ownershipConflict
+                ? new PlanError({
+                    message: error.message,
+                    ownershipConflict: error.ownershipConflict,
+                    blueprint,
+                  })
+                : error,
+            ),
           );
         const applied = yield* captured.resolve([]);
 

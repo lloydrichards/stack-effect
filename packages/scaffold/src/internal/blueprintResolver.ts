@@ -12,8 +12,6 @@ import {
 } from "@repo/domain/Blueprint";
 import {
   bindModuleDependencyTarget,
-  bindCafeTarget,
-  CAFE_APP_BINDING_MODULE,
   defaultSupportedRuntimes,
   type ModuleCapability,
   ModuleDependency,
@@ -22,7 +20,11 @@ import {
   type TargetDefinition,
   TargetIdentity,
 } from "@repo/domain/Catalog";
-import type { Selection } from "@repo/domain/Selection";
+import {
+  dependencyBindingFor,
+  type DependencyBinding,
+  type Selection,
+} from "@repo/domain/Selection";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import {
   Array as Arr,
@@ -96,7 +98,6 @@ const validateSelection = Effect.fnUntraced(function* (
   catalog: CatalogReader["Service"],
 ) {
   const selected = new Set<string>();
-  const cafeBindings = new Set<string>();
   for (const target of selection.targets) {
     const targetKey = target.identity.toKey();
     if (selected.has(targetKey))
@@ -105,14 +106,6 @@ const validateSelection = Effect.fnUntraced(function* (
       });
     selected.add(targetKey);
     yield* validateTarget(catalog, target);
-    if (target.modules.some(({ id }) => id === CAFE_APP_BINDING_MODULE)) {
-      const { kind } = target.identity;
-      if (cafeBindings.has(kind))
-        return yield* new BlueprintError({
-          message: `Select only one ${kind} target for CAFE.`,
-        });
-      cafeBindings.add(kind);
-    }
   }
 });
 
@@ -157,11 +150,7 @@ const resolveSelection = Effect.fnUntraced(function* (
     edges: HashMap.empty(),
   });
 
-  const selectedTargets = selection.targets.map(({ identity, modules }) => ({
-    identity,
-    modules: modules.map(({ id }) => id),
-  }));
-
+  const usedBindings = new Set<DependencyBinding>();
   const ensureTarget = Effect.fnUntraced(function* (
     identity: TargetIdentity,
     requested = identity,
@@ -270,18 +259,47 @@ const resolveSelection = Effect.fnUntraced(function* (
       return dependencyTarget.withDefaultName(definition.defaultName);
     });
 
-    const dependencyTargetOf = (reference: ModuleDependencyTarget) =>
-      bindCafeTarget(
-        definition.id,
-        bindModuleDependencyTarget(target, reference),
-        selectedTargets,
+    const dependencyTargetOf = (
+      reference: ModuleDependencyTarget,
+      role?: string,
+    ) => {
+      const fallback = bindModuleDependencyTarget(target, reference);
+      const binding = dependencyBindingFor(
+        selection.bindings ?? [],
+        { owner: target, moduleId: definition.id, role },
+        fallback,
       );
+      if (binding !== undefined) {
+        usedBindings.add(binding);
+        return binding.target;
+      }
+      return fallback;
+    };
 
     const requireTarget = Effect.fnUntraced(function* (
       requested: TargetIdentity,
+      role?: string,
     ) {
       const identity = yield* placedReference(requested);
       const requiredTarget = yield* ensureTarget(identity, requested);
+
+      const bound = [...usedBindings].some(
+        (binding) =>
+          binding.owner.toKey() === target.toKey() &&
+          binding.moduleId === definition.id &&
+          binding.role === role,
+      );
+      if (bound && identity.kind !== "workspace") {
+        const { defaultName, placement } = yield* catalog.getTarget(
+          identity.kind,
+        );
+        const path = requested.toPath(defaultName, placement);
+        const existing = requiredTarget.identity.toPath(defaultName, placement);
+        if (path !== existing)
+          return yield* new BlueprintError({
+            message: `Target binding for ${definition.id}/${role} requests ${path}, but ${identity.toKey()} already uses ${existing}.`,
+          });
+      }
 
       yield* appendEdge(
         stateRef,
@@ -289,6 +307,7 @@ const resolveSelection = Effect.fnUntraced(function* (
           "required-target",
           attachedModuleNodeId,
           requiredTarget.id,
+          role,
         ),
       );
       return identity;
@@ -297,9 +316,10 @@ const resolveSelection = Effect.fnUntraced(function* (
     const requireModule = Effect.fnUntraced(function* (
       dependencyTarget: TargetIdentity,
       requiredModuleId: ModuleId,
+      role?: string,
     ) {
       // NOTE: Required modules emit both target and module edges so graph consumers can see the full closure.
-      const identity = yield* requireTarget(dependencyTarget);
+      const identity = yield* requireTarget(dependencyTarget, role);
 
       const requiredModule = yield* ensureAttachedModule(
         identity,
@@ -319,6 +339,7 @@ const resolveSelection = Effect.fnUntraced(function* (
     const requireCapability = Effect.fnUntraced(function* (
       dependencyTarget: TargetIdentity,
       capability: ModuleCapability,
+      role?: string,
     ) {
       const key = (yield* placedReference(dependencyTarget)).toKey();
       const selectedTarget = Arr.findFirst(
@@ -338,19 +359,25 @@ const resolveSelection = Effect.fnUntraced(function* (
         });
       }
 
-      yield* requireModule(dependencyTarget, providerDefinition.id);
+      yield* requireModule(dependencyTarget, providerDefinition.id, role);
     });
 
     yield* Effect.forEach(
       definition.dependencies,
       ModuleDependency.match({
-        "required-target": (dep) => requireTarget(dep.identity),
+        "required-target": (dep) =>
+          requireTarget(dependencyTargetOf(dep.identity, dep.role), dep.role),
         "required-module": (dep) =>
-          requireModule(dependencyTargetOf(dep.target), dep.moduleId),
+          requireModule(
+            dependencyTargetOf(dep.target, dep.role),
+            dep.moduleId,
+            dep.role,
+          ),
         "required-capability": (dep) =>
           requireCapability(
-            bindModuleDependencyTarget(target, dep.target),
+            dependencyTargetOf(dep.target, dep.role),
             dep.capability,
+            dep.role,
           ),
       }),
       { discard: true },
@@ -374,6 +401,13 @@ const resolveSelection = Effect.fnUntraced(function* (
     discard: true,
   });
 
+  const unused = selection.bindings?.find(
+    (binding) => !usedBindings.has(binding),
+  );
+  if (unused !== undefined)
+    return yield* new BlueprintError({
+      message: `Invalid or duplicate target binding for ${unused.owner.toKey()}#${unused.moduleId}/${unused.role}.`,
+    });
   return yield* Ref.get(stateRef);
 });
 
@@ -397,7 +431,18 @@ export const make = Effect.gen(function* () {
           requested: identity,
         })),
     );
-    const selection = { targets: selected };
+    const bindings = yield* Effect.forEach(
+      requested.bindings ?? [],
+      (binding) =>
+        Effect.map(
+          catalog.getTarget(binding.owner.kind),
+          ({ defaultName }) => ({
+            ...binding,
+            owner: binding.owner.withDefaultName(defaultName),
+          }),
+        ),
+    );
+    const selection = { targets: selected, bindings };
     yield* validateSelection(selection, catalog);
 
     const selectedNodes = HashMap.fromIterable(
@@ -443,6 +488,7 @@ export const make = Effect.gen(function* () {
     const blueprint = yield* Blueprint.makeEffect({
       nodes: [...targets, ...HashMap.values(finalState.attachedModules)],
       edges: [...HashMap.values(finalState.edges)],
+      ...(bindings.length ? { bindings } : {}),
     }).pipe(
       Effect.mapError(
         (cause) =>

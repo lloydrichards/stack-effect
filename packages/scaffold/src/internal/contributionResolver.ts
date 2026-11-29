@@ -1,10 +1,8 @@
 import { CatalogReader } from "@repo/catalog/Catalog";
 import { type Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
 import {
-  CAFE_PRESET_MODULE,
   type CatalogNotFound,
   Contribution,
-  isCafeAppKind,
   type TargetIdentity,
   type TargetKey,
 } from "@repo/domain/Catalog";
@@ -17,7 +15,7 @@ import {
   TargetContribution,
 } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
-import { Array as Arr, Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { RecipeResolver } from "../Recipe";
 
 const resolveContributionTokens = (
@@ -103,7 +101,7 @@ const makeContributionResolver = Effect.gen(function* () {
         definition,
         targetPath:
           locations?.get(node.id) ??
-          node.identity.toPath(definition.defaultName),
+          node.identity.toPath(definition.defaultName, definition.placement),
       })),
     );
     const projectTargets = definitions.map(
@@ -117,6 +115,7 @@ const makeContributionResolver = Effect.gen(function* () {
     const scaffoldRecipe = recipes.renderCreateCommand({
       config,
       selection: {
+        ...(blueprint.bindings ? { bindings: blueprint.bindings } : {}),
         targets: targets.map((node) => ({
           identity: node.identity,
           modules: modules
@@ -132,33 +131,27 @@ const makeContributionResolver = Effect.gen(function* () {
         node.identity.withDefaultName(definition.defaultName),
       ]),
     );
-    const cafe = modules.find(
-      ({ targetId, moduleId }) =>
-        targetId === "." && moduleId === CAFE_PRESET_MODULE,
+    const modulesById = new Map<string, (typeof modules)[number]>(
+      modules.map((module) => [module.id, module]),
     );
-    const cafePackages = blueprint.edges.flatMap((edge) => {
-      if (edge.reason !== "required-target" || edge.from !== cafe?.id)
-        return [];
-      const identity = identities.get(edge.to);
-      return identity && isCafeAppKind(identity.kind)
-        ? [{ kind: identity.kind, name: identity.toPackageName() }]
-        : [];
-    });
-    const packageNamesByKind = Array.from(
-      Object.entries(Arr.groupBy(cafePackages, ({ kind }) => kind)),
-      ([kind, packages]) =>
-        [kind, Arr.dedupe(packages.map(({ name }) => name))] as const,
-    );
-    const ambiguous = packageNamesByKind.find(([, names]) => names.length > 1);
-    if (ambiguous)
-      return yield* new PlanError({
-        message: `CAFE has more than one ${ambiguous[0]} package`,
-      });
-    const dependencyPackages = Object.fromEntries(
-      packageNamesByKind.flatMap(([kind, [name]]) =>
-        name ? [[`${CAFE_PRESET_MODULE}/${kind}`, name]] : [],
-      ),
-    );
+    const packagesByOwner = new Map<string, Record<string, string>>();
+    for (const edge of blueprint.edges) {
+      if (edge.reason !== "required-target" || edge.role === undefined)
+        continue;
+      const requester = modulesById.get(edge.from);
+      const dependency = identities.get(edge.to);
+      if (requester === undefined || dependency === undefined) continue;
+
+      const packages = packagesByOwner.get(requester.targetId) ?? {};
+      const key = `${requester.moduleId}/${edge.role}`;
+      const packageName = dependency.toPackageName();
+      if (packages[key] !== undefined && packages[key] !== packageName)
+        return yield* new PlanError({
+          message: `Dependency role ${key} on ${requester.targetId} resolves to multiple targets.`,
+        });
+      packages[key] = packageName;
+      packagesByOwner.set(requester.targetId, packages);
+    }
 
     const targetContexts = definitions.map(
       ({ node, definition, targetPath }) => ({
@@ -169,7 +162,7 @@ const makeContributionResolver = Effect.gen(function* () {
           targetPath,
           config,
           projectTargets,
-          dependencyPackages,
+          dependencyPackages: packagesByOwner.get(node.id) ?? {},
           scaffoldRecipe,
           moduleIds: modules
             .filter((module) => module.targetId === node.id)

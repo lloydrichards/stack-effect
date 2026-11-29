@@ -6,6 +6,7 @@ import {
   TargetIdentity,
   CatalogSources,
 } from "@repo/domain/Catalog";
+import { PlanError } from "@repo/domain/Plan";
 import { RecipePreview, RecipePreviewInput } from "@repo/domain/Recipe";
 import { Cause, Option, Predicate, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -14,6 +15,9 @@ const CatalogChoice = Schema.Struct({
   title: ModuleDefinition.fields.title,
   description: ModuleDefinition.fields.description,
   value: Schema.String,
+  id: ModuleDefinition.fields.id,
+  dependencies: ModuleDefinition.fields.dependencies,
+  configurationDefaults: ModuleDefinition.fields.configurationDefaults,
   supportedRuntimes: Schema.Array(SupportedRuntime),
 });
 
@@ -61,6 +65,7 @@ export const RecipeBuilderCatalog = Schema.Struct({
       title: TargetDefinition.fields.title,
       description: TargetDefinition.fields.description,
       defaultName: TargetDefinition.fields.defaultName,
+      placement: TargetDefinition.fields.placement,
       supportedRuntimes: TargetDefinition.fields.supportedRuntimes,
       requiredModules: Schema.requiredKey(
         TargetDefinition.fields.requiredModules.schema,
@@ -76,6 +81,15 @@ export const RecipeBuilderCatalog = Schema.Struct({
     }),
   ),
   configuration: Schema.Struct({
+    databases: Schema.Array(
+      Schema.Struct({
+        ...ModuleDefinition.fields.projectDatabase.schema.fields,
+        moduleId: ModuleDefinition.fields.id,
+        supportedRuntimes: Schema.Array(SupportedRuntime),
+      }),
+    ),
+    git: Schema.Array(CatalogChoice),
+    typescript: Schema.Array(CatalogChoice),
     monorepo: Schema.Array(CatalogChoice),
     lint: Schema.Array(CatalogChoice),
     format: Schema.Array(CatalogChoice),
@@ -91,6 +105,8 @@ export class RecipeBuilderRpcError extends Schema.TaggedError<RecipeBuilderRpcEr
   "RecipeBuilderRpcError",
   {
     message: Schema.String,
+    ownershipConflict: PlanError.fields.ownershipConflict,
+    blueprint: PlanError.fields.blueprint,
     /** The selected source that failed to load, when one did. */
     failedSource: Schema.optional(
       Schema.Struct({ name: Schema.String, sourceUrl: Schema.String }),
@@ -125,6 +141,14 @@ export const causeMessages = (error: unknown): ReadonlyArray<string> =>
       .filter((message) => message.length > 0),
   );
 
+const isOwnershipFailure = Schema.is(
+  Schema.Struct({
+    _tag: Schema.Literal("PlanError"),
+    ownershipConflict: PlanError.fields.ownershipConflict,
+    blueprint: PlanError.fields.blueprint,
+  }),
+);
+
 export const makeRecipeBuilderRpcError = (
   operation: "preview" | "catalog",
   error?: unknown,
@@ -142,6 +166,12 @@ export const makeRecipeBuilderRpcError = (
       }),
     ),
     causes: causeMessages(error),
+    ...(isOwnershipFailure(error) && error.ownershipConflict
+      ? {
+          ownershipConflict: error.ownershipConflict,
+          ...(error.blueprint ? { blueprint: error.blueprint } : {}),
+        }
+      : {}),
   });
 
 export class RecipeBuilderRpc extends RpcGroup.make(

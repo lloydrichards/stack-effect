@@ -2,7 +2,6 @@ import { CatalogReader } from "@repo/catalog/Catalog";
 import { Apply } from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
 import {
-  CAFE_APP_BINDING_MODULE,
   ModuleId,
   type SupportedOn,
   TargetIdentity,
@@ -259,8 +258,6 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
         supportedTargetKinds,
       );
       if (!supportedTargetKinds.has(identity.kind)) continue;
-      // The preset's explicit binding is a recipe choice, never a sample module.
-      if (module.id === CAFE_APP_BINDING_MODULE) continue;
       const target = ensureTarget(identity);
       const provides = module.provides ?? [];
       if (provides.some((capability) => target.capabilities.has(capability))) {

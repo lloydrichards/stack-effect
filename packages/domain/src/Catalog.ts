@@ -120,9 +120,13 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
     return this.name.trim().length > 0;
   }
 
-  toPath(defaultName?: string): RepositoryPath {
+  toPath(defaultName?: string, placement?: TargetPlacement): RepositoryPath {
     const segments = targetNameSegments(this.name);
     if (this.kind === "workspace") return RepositoryPath.make(".");
+    if (placement) {
+      const folder = segments.join("/") || placement.defaultDirectory;
+      return RepositoryPath.make(`${placement.root}/${folder}`);
+    }
     if (isPackageTargetKind(this.kind))
       return RepositoryPath.make(`packages/${this.canonicalName(defaultName)}`);
 
@@ -357,6 +361,11 @@ export const Contribution = Schema.TaggedUnion({
 
 export type Contribution = typeof Contribution.Type;
 
+/** Names a target relationship within a single module. */
+export const DependencyRole = Schema.String.check(
+  Schema.isPattern(/^[a-z0-9][a-z0-9-]*$/),
+);
+
 const ModuleDependencyTarget = Schema.Union([
   Schema.Literal("self"),
   TargetIdentity,
@@ -383,6 +392,7 @@ export const ModuleDependency = Schema.TaggedUnion({
    */
   "required-target": {
     identity: TargetIdentity,
+    role: Schema.optionalKey(DependencyRole),
   },
 
   /**
@@ -393,6 +403,7 @@ export const ModuleDependency = Schema.TaggedUnion({
   "required-module": {
     target: ModuleDependencyTarget,
     moduleId: ModuleId,
+    role: Schema.optionalKey(DependencyRole),
   },
 
   /**
@@ -403,6 +414,7 @@ export const ModuleDependency = Schema.TaggedUnion({
   "required-capability": {
     target: ModuleDependencyTarget,
     capability: ModuleCapability,
+    role: Schema.optionalKey(DependencyRole),
   },
 });
 
@@ -415,37 +427,6 @@ export const bindModuleDependencyTarget = <
   requester: Owner,
   reference: ModuleDependencyTarget,
 ): Owner | TargetIdentity => (reference === "self" ? requester : reference);
-
-/** Module ID of the CAFE workspace preset. */
-export const CAFE_PRESET_MODULE = "workspace-alchemy-cafe";
-
-/** Internal catalog module that marks an explicitly bound CAFE app. */
-export const CAFE_APP_BINDING_MODULE = "cafe-app-binding";
-
-/** App kinds wired by the CAFE preset. */
-export const isCafeAppKind = (kind: string): boolean =>
-  kind === "cloudflare-worker" || kind === "client-foldkit";
-
-/** Binds a CAFE dependency only to a target explicitly marked for that role. */
-export const bindCafeTarget = (
-  moduleId: ModuleId,
-  reference: TargetIdentity,
-  selected: ReadonlyArray<{
-    readonly identity: TargetIdentity;
-    readonly modules: ReadonlyArray<string>;
-  }>,
-): TargetIdentity => {
-  if (moduleId !== CAFE_PRESET_MODULE || !isCafeAppKind(reference.kind))
-    return reference;
-  const candidates = selected.filter(
-    ({ identity, modules }) =>
-      identity.kind === reference.kind &&
-      modules.includes(CAFE_APP_BINDING_MODULE),
-  );
-  return candidates.length === 1
-    ? (candidates[0]?.identity ?? reference)
-    : reference;
-};
 
 const Visibility = Schema.Literals(["public", "internal"]);
 
@@ -503,6 +484,15 @@ export const ModuleDefinition = Schema.Struct({
     Schema.optionalKey,
     Schema.withConstructorDefault(Effect.succeed([])),
   ),
+  configurationValue: Schema.optionalKey(Schema.NonEmptyString),
+  configurationDefaults: Schema.optionalKey(Schema.Array(SupportedRuntime)),
+  projectDatabase: Schema.optionalKey(
+    Schema.Struct({
+      title: Schema.NonEmptyString,
+      capability: ModuleCapability,
+      target: TargetIdentity,
+    }),
+  ),
   supportedOn: Schema.Array(SupportedOn),
   supportedRuntimes: Schema.optional(Schema.Array(SupportedRuntime)),
   dependencies: Schema.Array(ModuleDependency),
@@ -535,6 +525,13 @@ export const ModuleDefinition = Schema.Struct({
 
 export type ModuleDefinition = typeof ModuleDefinition.Type;
 
+const TargetPlacement = Schema.Struct({
+  root: Schema.Literals(["apps", "packages"]),
+  defaultDirectory: TargetName.check(Schema.isMinLength(1)),
+});
+
+type TargetPlacement = typeof TargetPlacement.Type;
+
 export const TargetDefinition = Schema.Struct({
   kind: TargetKind,
   title: Schema.String,
@@ -548,6 +545,7 @@ export const TargetDefinition = Schema.Struct({
    * modules should remain explicit.
    */
   defaultName: Schema.optional(TargetName),
+  placement: Schema.optionalKey(TargetPlacement),
   visibility: Visibility.pipe(
     Schema.optionalKey,
     Schema.withConstructorDefault(Effect.succeed("public" as const)),

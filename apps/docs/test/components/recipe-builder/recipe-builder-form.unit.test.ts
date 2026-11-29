@@ -4,6 +4,7 @@ import {
   TargetKind,
   CustomCatalogSource,
 } from "@repo/domain/Catalog";
+import { RecipeTargetString } from "@repo/domain/Recipe";
 import { Option, Schema } from "effect";
 import {
   initialRecipeBuilderValues,
@@ -88,7 +89,9 @@ describe("recipe preview input", () => {
         ...fullStackRecipeFixture.config,
         catalogs: [{ name: "official" }, ext],
       },
-      database: "sqlite",
+      databaseTarget: Schema.decodeSync(RecipeTargetString)(
+        "package-db/db:package-db-sqlite",
+      ),
       gitEnabled: true,
     });
     const targets = input.recipe.targets.map(({ target }) => target.kind);
@@ -100,22 +103,23 @@ describe("recipe preview input", () => {
     assert.include(modules, ModuleId.make("workspace-devenv-git"));
   });
 
-  it("should drop official tool, database, and Git choices when the official catalog is not selected", () => {
+  it("preserves explicitly named tools and modules in a custom-only recipe", () => {
     const input = toRecipePreviewInput({
       ...fullStackRecipeFixture,
       config: { ...fullStackRecipeFixture.config, catalogs: [ext] },
-      database: "sqlite",
+      databaseTarget: Schema.decodeSync(RecipeTargetString)(
+        "package-db/db:package-db-sqlite",
+      ),
       gitEnabled: true,
       developerExperienceModules: ["workspace-devenv-husky"],
     });
     const modules = input.recipe.targets.flatMap(({ modules }) => modules);
 
-    assert.isUndefined(input.config.monorepo);
-    assert.isUndefined(input.config.lint);
-    assert.isUndefined(input.config.format);
-    assert.isUndefined(input.config.test);
+    assert.strictEqual(input.config.monorepo, "turbo");
+    assert.strictEqual(input.config.lint, "biome");
+    assert.strictEqual(input.config.format, "biome");
     assert.notInclude(modules, ModuleId.make("workspace-devenv-git"));
-    assert.notInclude(modules, ModuleId.make("workspace-devenv-husky"));
-    assert.notInclude(modules, ModuleId.make("package-db-sqlite"));
+    assert.include(modules, ModuleId.make("workspace-devenv-husky"));
+    assert.include(modules, ModuleId.make("package-db-sqlite"));
   });
 });

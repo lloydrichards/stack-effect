@@ -83,54 +83,46 @@ export const alchemyModules = defineModules(import.meta.url, [
       {
         _tag: "required-module",
         target: { kind: "client-foldkit", name: "web" },
+        role: "website",
         moduleId: "client-foldkit-http-api-worker",
       },
       {
         _tag: "required-module",
         target: { kind: "client-foldkit", name: "web" },
+        role: "website",
         moduleId: "alchemy-client-foldkit-website",
       },
       {
         _tag: "required-module",
         target: { kind: "client-foldkit", name: "web" },
+        role: "website",
         moduleId: "config-typescript-vite",
       },
       {
         _tag: "required-module",
         target: { kind: "cloudflare-worker", name: "api" },
+        role: "api",
         moduleId: "alchemy-worker-deployment",
       },
       {
         _tag: "required-module",
         target: { kind: "cloudflare-worker", name: "api" },
+        role: "api",
         moduleId: "cloudflare-worker-http",
       },
     ],
     contributions: [
       entry(
         "devDependencies",
-        "{{stack:dependencyPackage=workspace-alchemy-cafe/client-foldkit}}",
+        "{{stack:dependencyPackage=workspace-alchemy-cafe/website}}",
         "{{stack:workspaceDependency}}",
       ),
       entry(
         "devDependencies",
-        "{{stack:dependencyPackage=workspace-alchemy-cafe/cloudflare-worker}}",
+        "{{stack:dependencyPackage=workspace-alchemy-cafe/api}}",
         "{{stack:workspaceDependency}}",
       ),
     ],
-  },
-  {
-    id: "cafe-app-binding",
-    title: "CAFE App Binding",
-    description: "Selects this app for the CAFE stack",
-    visibility: "internal",
-    supportedOn: [
-      { _tag: "kind", kind: "cloudflare-worker" },
-      { _tag: "kind", kind: "client-foldkit" },
-    ],
-    supportedRuntimes: ["bun", "node"],
-    dependencies: [],
-    contributions: [],
   },
   {
     id: "alchemy-worker-deployment",

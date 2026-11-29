@@ -3,6 +3,9 @@ import {
   CatalogDocument,
   type ModuleDefinition,
   ModuleId,
+  ModuleCategory,
+  ModuleCapability,
+  TargetIdentity,
   type TargetDefinition,
   TargetKind,
 } from "@repo/domain/Catalog";
@@ -73,6 +76,69 @@ export const customCatalogDocuments = {
           "export const extAuth = true;\n",
         ),
       ]),
+    ],
+  }),
+  stack: document("stack", {
+    requires: ["official"],
+    modules: [
+      module(
+        "multi-api",
+        "workspace",
+        [
+          file(
+            "roles.txt",
+            "{{stack:dependencyPackage=multi-api/orders}} {{stack:dependencyPackage=multi-api/billing}}",
+          ),
+        ],
+        {
+          categories: [ModuleCategory.make("preset")],
+          dependencies: ["orders", "billing", "reporting"].map((role) => ({
+            _tag: "required-target" as const,
+            identity: new TargetIdentity({
+              kind: TargetKind.make("server"),
+              name: role === "reporting" ? "orders" : role,
+            }),
+            role,
+          })),
+        },
+      ),
+    ],
+  }),
+  project: document("project", {
+    targets: [
+      target("workspace"),
+      {
+        ...target("data", [
+          file(
+            "{{stack:targetPath}}/package.json",
+            '{"name":"{{stack:packageName}}"}',
+          ),
+        ]),
+        placement: { root: "packages", defaultDirectory: "data-store" },
+      },
+    ],
+    modules: [
+      module(
+        "project-local-data",
+        "data",
+        [file("{{stack:targetPath}}/records.txt", "records")],
+        {
+          provides: [ModuleCapability.make("records")],
+          projectDatabase: {
+            title: "Local records",
+            capability: ModuleCapability.make("records"),
+            target: new TargetIdentity({
+              kind: TargetKind.make("data"),
+              name: "",
+            }),
+          },
+        },
+      ),
+      module("project-check", "workspace", [file("check.txt", "lint")], {
+        categories: [ModuleCategory.make("lint")],
+        configurationValue: "check",
+        configurationDefaults: ["bun", "node", "deno"],
+      }),
     ],
   }),
   acme: document("acme", {

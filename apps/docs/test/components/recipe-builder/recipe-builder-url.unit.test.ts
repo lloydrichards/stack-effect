@@ -1,5 +1,6 @@
 import { assert, describe, expect, it } from "@effect/vitest";
 import { CustomCatalogSource } from "@repo/domain/Catalog";
+import { RecipeTargetString } from "@repo/domain/Recipe";
 import { Schema } from "effect";
 import {
   decodeRecipeBuilderUrl,
@@ -29,7 +30,7 @@ describe("recipe builder URL", () => {
     ).toEqual(params.getAll("target").sort());
   });
 
-  it("retains a renamed preset target's provenance in a shared link", () => {
+  it("migrates an old preset override into a portable binding", () => {
     const params = new URLSearchParams([
       ["name", "my-app"],
       ["target", "workspace/my-app:workspace-alchemy-cafe"],
@@ -39,12 +40,18 @@ describe("recipe builder URL", () => {
     const decoded = decodeRecipeBuilderUrl(params);
 
     assert.isUndefined(decoded.issue);
-    expect(decoded.initialValues.targets).toContainEqual(
-      expect.objectContaining({ name: "services/api", cafeAddedTarget: true }),
-    );
-    assert.deepStrictEqual(
-      encodeRecipeBuilderUrl(decoded.initialValues).getAll("cafe-target"),
-      params.getAll("cafe-target"),
+    assert.deepEqual(decoded.initialValues.targets, []);
+    const encoded = encodeRecipeBuilderUrl(decoded.initialValues);
+    assert.isFalse(encoded.has("cafe-target"));
+    assert.deepEqual(JSON.parse(encoded.get("bind-target") ?? "null"), {
+      owner: { kind: "workspace", name: "" },
+      moduleId: "workspace-alchemy-cafe",
+      role: "api",
+      target: { kind: "cloudflare-worker", name: "services/api" },
+    });
+    assert.deepEqual(
+      decodeRecipeBuilderUrl(encoded).initialValues,
+      decoded.initialValues,
     );
   });
 
@@ -214,7 +221,6 @@ describe("recipe builder URL", () => {
       "?runtime=bun&package-manager=pnpm",
       "?runtime=deno&package-manager=npm",
       "?runtime=node&package-manager=deno",
-      "?runtime=deno&package-manager=deno&monorepo=turbo",
       "?runtime=node&runtime=bun&package-manager=pnpm",
       "?target=server/api:server-http-api,server-http-api",
       "?name=demo&utm_source=newsletter",
@@ -271,12 +277,17 @@ describe("recipe builder URL", () => {
   it("round trips the database provider outside editable targets", () => {
     const encoded = encodeRecipeBuilderUrl({
       ...fullStackRecipeFixture,
-      database: "sqlite",
+      databaseTarget: Schema.decodeSync(RecipeTargetString)(
+        "package-db/db:package-db-sqlite",
+      ),
     });
     const decoded = decodeRecipeBuilderUrl(encoded);
 
     assert.isUndefined(decoded.issue);
-    assert.strictEqual(decoded.initialValues.database, "sqlite");
+    assert.deepEqual(
+      decoded.initialValues.databaseTarget?.modules.map(String),
+      ["package-db-sqlite"],
+    );
     assert.strictEqual(
       decoded.initialValues.targets.some(
         (target) => target.kind === "package-db" && target.name === "db",
@@ -294,7 +305,10 @@ describe("recipe builder URL", () => {
     );
 
     assert.isUndefined(decoded.issue);
-    assert.strictEqual(decoded.initialValues.database, "postgres");
+    assert.deepEqual(
+      decoded.initialValues.databaseTarget?.modules.map(String),
+      ["package-db-postgres"],
+    );
     assert.deepEqual(decoded.initialValues.targets, []);
     assert.deepEqual(
       encodeRecipeBuilderUrl(decoded.initialValues).getAll("target"),
@@ -310,7 +324,10 @@ describe("recipe builder URL", () => {
     );
 
     assert.isUndefined(decoded.issue);
-    assert.strictEqual(decoded.initialValues.database, "postgres");
+    assert.deepEqual(
+      decoded.initialValues.databaseTarget?.modules.map(String),
+      ["package-db-postgres"],
+    );
     assert.deepEqual(
       encodeRecipeBuilderUrl(decoded.initialValues).getAll("target"),
       ["package-db/db:package-db-todo-repository,package-db-postgres"],
@@ -325,7 +342,7 @@ describe("recipe builder URL", () => {
     );
 
     assert.isUndefined(decoded.issue);
-    assert.strictEqual(decoded.initialValues.database, "none");
+    assert.isUndefined(decoded.initialValues.databaseTarget);
     assert.deepEqual(
       encodeRecipeBuilderUrl(decoded.initialValues).getAll("target"),
       ["package-db/other:package-db-postgres"],
@@ -403,7 +420,7 @@ describe("recipe builder URL", () => {
       );
     });
 
-    it("leaves official tool and Git choices out of a custom-only link", () => {
+    it("keeps explicit configuration in a custom-only link", () => {
       const decoded = decode(`ext=${ext}`);
       const encoded = encodeRecipeBuilderUrl({
         ...decoded.initialValues,
@@ -411,8 +428,8 @@ describe("recipe builder URL", () => {
         gitEnabled: false,
       });
 
-      assert.strictEqual(encoded.has("lint"), false);
-      assert.strictEqual(encoded.has("no-git"), false);
+      assert.strictEqual(encoded.get("lint"), "biome");
+      assert.strictEqual(encoded.has("no-git"), true);
     });
 
     it.each([

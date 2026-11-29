@@ -172,6 +172,8 @@ const huskyModule: ModuleInput = {
 export const initModules = defineModules(import.meta.url, [
   {
     id: "workspace-typescript-6",
+    configurationValue: "6",
+    configurationDefaults: ["deno"],
     supportedRuntimes: ["bun", "node", "deno"],
     title: "TypeScript 6",
     description: "TypeScript 6 with the Effect language-service plugin",
@@ -213,6 +215,8 @@ export const initModules = defineModules(import.meta.url, [
   },
   {
     id: "workspace-typescript-7",
+    configurationValue: "7",
+    configurationDefaults: ["bun", "node"],
     supportedRuntimes: ["bun", "node", "deno"],
     title: "TypeScript 7",
     description: "TypeScript 7 with the native Effect TypeScript-Go server",
@@ -258,6 +262,7 @@ export const initModules = defineModules(import.meta.url, [
   },
   {
     id: "workspace-monorepo-turbo",
+    configurationValue: "turbo",
     title: "Turborepo",
     description: "Monorepo build orchestration with caching",
     visibility: "internal",
@@ -319,6 +324,7 @@ export const initModules = defineModules(import.meta.url, [
   },
   {
     id: "workspace-monorepo-nx",
+    configurationValue: "nx",
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Nx",
     description:
@@ -393,6 +399,8 @@ export const initModules = defineModules(import.meta.url, [
   },
   {
     id: "workspace-monorepo-vite-plus",
+    configurationValue: "vite-plus",
+    configurationDefaults: ["bun", "node"],
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Vite+",
     description: "Monorepo task orchestration and caching with Vite+",
@@ -494,6 +502,7 @@ export const initModules = defineModules(import.meta.url, [
   },
   {
     id: "workspace-quality-biome-lint",
+    configurationValue: "biome",
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Biome Linting",
     description: "Fast linter with recommended defaults",
@@ -519,6 +528,7 @@ export const initModules = defineModules(import.meta.url, [
   },
   {
     id: "workspace-quality-biome-format",
+    configurationValue: "biome",
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Biome Formatting",
     description: "Fast formatter with recommended defaults",
@@ -552,6 +562,8 @@ export const initModules = defineModules(import.meta.url, [
   },
   {
     id: "workspace-quality-oxfmt",
+    configurationValue: "oxfmt",
+    configurationDefaults: ["bun", "node"],
     supportedRuntimes: ["bun", "node", "deno"],
     title: "oxfmt",
     description: "High-performance formatter for the JavaScript ecosystem",
@@ -612,6 +624,7 @@ export const initModules = defineModules(import.meta.url, [
   },
   {
     id: "workspace-quality-dprint",
+    configurationValue: "dprint",
     supportedRuntimes: ["bun", "node", "deno"],
     title: "dprint",
     description: "Fast pluggable formatter used by the Effect team",
@@ -667,6 +680,8 @@ export const initModules = defineModules(import.meta.url, [
   },
   {
     id: "workspace-quality-oxlint",
+    configurationValue: "oxlint",
+    configurationDefaults: ["bun", "node"],
     supportedRuntimes: ["bun", "node", "deno"],
     title: "oxlint",
     description: "Fast Rust-based linter used by the Effect team",
@@ -722,6 +737,8 @@ export const initModules = defineModules(import.meta.url, [
   },
   {
     id: "workspace-test-vitest",
+    configurationValue: "vitest",
+    configurationDefaults: ["bun", "node", "deno"],
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Vitest",
     description: "Unit and integration testing framework",

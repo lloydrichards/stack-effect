@@ -1,12 +1,14 @@
 import { Order, Schema } from "effect";
 import {
   CatalogNotFound,
+  DependencyRole,
   duplicates,
   ModuleId,
   TargetIdentity,
   TargetKey,
   TargetName,
 } from "./Catalog";
+import { DependencyBinding } from "./Selection";
 
 /** Orders Blueprint edges by their `id`. */
 export const edgeOrder = Order.mapInput(
@@ -116,6 +118,7 @@ const BlueprintEdge = Schema.Struct({
   from: BlueprintNodeId,
   to: BlueprintNodeId,
   reason: BlueprintEdgeReason,
+  role: Schema.optionalKey(DependencyRole),
 });
 
 export type BlueprintEdge = typeof BlueprintEdge.Type;
@@ -124,16 +127,21 @@ export const makeBlueprintEdge = (
   reason: BlueprintEdgeReason,
   from: BlueprintNodeId,
   to: BlueprintNodeId,
+  role?: string,
 ): BlueprintEdge => ({
-  id: BlueprintEdgeId.make(`${reason}=>${from}=>${to}`),
+  id: BlueprintEdgeId.make(
+    `${reason}=>${from}=>${to}${role ? `=>${role}` : ""}`,
+  ),
   from,
   to,
   reason,
+  ...(role === undefined ? {} : { role }),
 });
 
 const BlueprintFields = Schema.Struct({
   nodes: Schema.Array(BlueprintNode),
   edges: Schema.Array(BlueprintEdge),
+  bindings: Schema.optionalKey(Schema.Array(DependencyBinding)),
 }).check(
   Schema.makeFilter((blueprint) => {
     const duplicateNodeIds = duplicates(

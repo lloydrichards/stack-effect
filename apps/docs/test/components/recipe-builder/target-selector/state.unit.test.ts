@@ -128,7 +128,7 @@ describe("recipe builder state", () => {
       moduleRequiresCapability(
         clientTodo,
         { kind: "client-react", name: "web" },
-        "db-sql",
+        { capability: "db-sql", target: { kind: "package-db", name: "db" } },
         catalog,
       ),
       true,

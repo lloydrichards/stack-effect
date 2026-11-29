@@ -6,6 +6,7 @@ import * as BrowserWorkerRunner from "@effect/platform-browser/BrowserWorkerRunn
 import { CatalogReader } from "@repo/catalog/Catalog";
 import {
   ModuleCategory,
+  defaultSupportedRuntimes,
   TargetIdentity,
   TargetKind,
   type CatalogCompositionError,
@@ -157,17 +158,21 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
         .getModules({ category: ModuleCategory.make(category) })
         .filter(
           (module) =>
-            category !== "preset" ||
-            ((module.visibility ?? "public") === "public" &&
-              module.supportedOn.some((selector) =>
-                workspace.matches(selector),
-              )),
+            module.supportedOn.some((selector) =>
+              workspace.matches(selector),
+            ) &&
+            (category !== "preset" ||
+              (module.visibility ?? "public") === "public"),
         )
         .map((module) => ({
           ...module,
-          value: toWorkspaceToolValue(module.id),
+          value:
+            module.configurationValue ??
+            (category === "typescript"
+              ? module.id.replace(/^workspace-typescript-/u, "")
+              : toWorkspaceToolValue(module.id)),
           supportedRuntimes:
-            module.supportedRuntimes ?? (["bun", "node"] as const),
+            module.supportedRuntimes ?? defaultSupportedRuntimes,
         }));
 
     return RecipeBuilderRpc.of({
@@ -208,10 +213,26 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
         );
         const catalogs = loaded.catalog;
         const knownKinds = new Set<string>(catalogs.getTargetKinds());
+        const databases = catalogs.getModules().flatMap((module) =>
+          module.projectDatabase
+            ? [
+                {
+                  ...module.projectDatabase,
+                  moduleId: module.id,
+                  supportedRuntimes:
+                    module.supportedRuntimes ?? defaultSupportedRuntimes,
+                },
+              ]
+            : [],
+        );
         const projection = yield* catalogs
           // Targets from a source no longer selected have nothing to project.
           .toBuilderCatalog(
-            [...owners, workspace].filter(({ kind }) => knownKinds.has(kind)),
+            [
+              ...owners,
+              workspace,
+              ...databases.map(({ target }) => target),
+            ].filter(({ kind }) => knownKinds.has(kind)),
           )
           .pipe(
             Effect.mapError((error) =>
@@ -239,6 +260,9 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
             ),
           })),
           configuration: {
+            databases,
+            git: configurationChoices(catalogs, "git"),
+            typescript: configurationChoices(catalogs, "typescript"),
             monorepo: configurationChoices(catalogs, "monorepo"),
             lint: configurationChoices(catalogs, "lint"),
             format: configurationChoices(catalogs, "format"),

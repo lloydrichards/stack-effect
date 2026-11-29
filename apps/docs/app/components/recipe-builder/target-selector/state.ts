@@ -22,56 +22,18 @@ type Owner = SupportConfiguration["owner"];
 const moduleKey = (owner: Owner, moduleId: string) =>
   `${ownerKey(owner)}#${moduleId}`;
 
-export const cafeDependencyPathCollision = (
-  module: CatalogModule,
-  worker: TargetInstance,
-  selectedTargets: ReadonlyArray<TargetInstance>,
-  catalog: RecipeBuilderCatalog | undefined,
-) => {
-  const identity = Schema.decodeOption(TargetIdentity)(worker);
-  if (Option.isNone(identity)) return undefined;
-  const defaultNameFor = (kind: string) =>
-    catalog?.targets.find((target) => target.kind === kind)?.defaultName;
-  const workerPath = identity.value.toPath(defaultNameFor(worker.kind));
-  return module.dependencies
-    .flatMap((dependency) => {
-      const target =
-        dependency._tag === "required-target"
-          ? dependency.identity
-          : dependency.target;
-      if (target === "self" || target.kind === worker.kind) return [];
-      const defaultName = defaultNameFor(target.kind);
-      const key = target.withDefaultName(defaultName).toKey();
-      const selected = selectedTargets.find(
-        (candidate) => resolvedOwnerKey(candidate, defaultName) === key,
-      );
-      const owner = selected
-        ? Option.getOrElse(
-            Schema.decodeOption(TargetIdentity)(selected),
-            () => target,
-          )
-        : target;
-      return [
-        {
-          target: target.withDefaultName(defaultName),
-          path: owner.toPath(defaultName),
-          moduleId:
-            dependency._tag === "required-module"
-              ? dependency.moduleId
-              : undefined,
-        },
-      ];
-    })
-    .find(({ path }) => targetPathsOverlap(path, workerPath));
-};
-
 export const moduleRequiresCapability = (
   root: CatalogModule,
   rootOwner: Owner,
-  capability: string,
+  provider: { capability: string; target: Owner },
   catalog: RecipeBuilderCatalog | undefined,
 ): boolean => {
   if (catalog === undefined) return false;
+  const keyFor = (target: Owner) =>
+    resolvedOwnerKey(
+      target,
+      catalog.targets.find(({ kind }) => kind === target.kind)?.defaultName,
+    );
   const modulesByOwner = new Map(
     catalog.targetModules.map(({ owner, modules }) => [
       ownerKey(owner),
@@ -87,7 +49,9 @@ export const moduleRequiresCapability = (
       module.dependencies.some(
         (dependency) =>
           dependency._tag === "required-capability" &&
-          dependency.capability === capability,
+          dependency.capability === provider.capability &&
+          keyFor(bindModuleDependencyTarget(owner, dependency.target)) ===
+            keyFor(provider.target),
       )
     ) {
       return true;
@@ -259,7 +223,7 @@ export const buildModuleRelationshipNodes = (
 
 type TargetNameDefinition = Pick<
   RecipeBuilderCatalog["targets"][number],
-  "kind" | "defaultName"
+  "kind" | "defaultName" | "placement"
 >;
 
 const decodeTargetIdentity = Schema.decodeUnknownOption(TargetIdentity);
@@ -269,7 +233,7 @@ export const nextTargetName = (
   targets: ReadonlyArray<Pick<TargetInstance, "kind" | "name">>,
   definitions: ReadonlyArray<TargetNameDefinition>,
 ): string => {
-  const { kind, defaultName } = definition;
+  const { kind, defaultName, placement } = definition;
   const baseName = defaultName ?? kind;
   const owners = targets.flatMap((target) => {
     if (target.kind === "workspace") return [];
@@ -278,11 +242,16 @@ export const nextTargetName = (
     const identity = decoded.value;
     const targetDefault = definitions.find(
       ({ kind }) => kind === identity.kind,
-    )?.defaultName;
+    );
     return [
       {
-        packageName: identity.withDefaultName(targetDefault).toPackageName(),
-        path: identity.toPath(targetDefault),
+        packageName: identity
+          .withDefaultName(targetDefault?.defaultName)
+          .toPackageName(),
+        path: identity.toPath(
+          targetDefault?.defaultName,
+          targetDefault?.placement,
+        ),
       },
     ];
   });
@@ -291,7 +260,10 @@ export const nextTargetName = (
       (owner) =>
         owner.packageName !==
           identity.withDefaultName(defaultName).toPackageName() &&
-        !targetPathsOverlap(owner.path, identity.toPath(defaultName)),
+        !targetPathsOverlap(
+          owner.path,
+          identity.toPath(defaultName, placement),
+        ),
     );
   if (
     kind !== "package" &&
@@ -307,13 +279,14 @@ export const nextTargetName = (
 
   // A conflicting parent directory can block all suffixes of a nested name.
   const defaultFolder =
-    kind === "package"
+    placement?.defaultDirectory ??
+    (kind === "package"
       ? baseName
       : new TargetIdentity({ kind, name: "" })
-          .toPath(defaultName)
+          .toPath(defaultName, placement)
           .split("/")
           .slice(1)
-          .join("/");
+          .join("/"));
   const suffixBase = (defaultFolder || baseName || kind).replaceAll("/", "-");
   const withSuffix = (suffix: number) => `${suffixBase}-${suffix}`;
   let suffix = 2;

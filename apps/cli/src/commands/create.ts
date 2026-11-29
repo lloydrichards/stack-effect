@@ -1,5 +1,7 @@
+import { CatalogReader } from "@repo/catalog/Catalog";
 import {
   ModuleId,
+  ModuleCategory,
   TargetIdentity,
   TargetKind,
   type CatalogSources,
@@ -32,6 +34,7 @@ import {
   packageManagerFlag,
   projectNameArg,
   recipeTargetFlag,
+  dependencyBindingFlag,
   rootFlag,
   runtimeFlag,
   runtimeFromFlags,
@@ -57,23 +60,48 @@ const buildConfig = (
     format: Option.Option<string>;
     test: Option.Option<string>;
     catalogs: Option.Option<CatalogSources>;
+    catalog: CatalogReader["Service"];
   },
   defaults: StackConfig,
 ): StackConfig => {
-  const runtimeDefaults = defaultsForRuntime(defaults, runtime._tag);
+  const legacy = defaultsForRuntime(defaults, runtime._tag);
+  const workspace = new TargetIdentity({
+    kind: TargetKind.make("workspace"),
+    name: projectName,
+  });
+  const catalogDefault = (
+    field: "typescript" | "monorepo" | "lint" | "format" | "test",
+  ) => {
+    const options = tools.catalog
+      .getModules({ category: ModuleCategory.make(field) })
+      .filter((module) =>
+        module.supportedOn.some((rule) => workspace.matches(rule)),
+      );
+    if (
+      !options.some(
+        ({ configurationDefaults }) => configurationDefaults !== undefined,
+      )
+    )
+      return legacy[field];
+    return options.find(({ configurationDefaults }) =>
+      configurationDefaults?.includes(runtime._tag),
+    )?.configurationValue;
+  };
+  const version = catalogDefault("typescript");
 
   return new StackConfig({
     $schema: STACK_CONFIG_SCHEMA_URL,
     name: projectName,
     runtime,
-    typescript: Option.getOrElse(
-      tools.typescript,
-      () => runtimeDefaults.typescript,
+    typescript: Option.getOrElse(tools.typescript, () =>
+      version === "6" || version === "7" ? version : legacy.typescript,
     ),
-    monorepo: Option.getOrElse(tools.monorepo, () => runtimeDefaults.monorepo),
-    lint: Option.getOrElse(tools.lint, () => runtimeDefaults.lint),
-    format: Option.getOrElse(tools.format, () => runtimeDefaults.format),
-    test: Option.getOrElse(tools.test, () => runtimeDefaults.test),
+    monorepo: Option.getOrElse(tools.monorepo, () =>
+      catalogDefault("monorepo"),
+    ),
+    lint: Option.getOrElse(tools.lint, () => catalogDefault("lint")),
+    format: Option.getOrElse(tools.format, () => catalogDefault("format")),
+    test: Option.getOrElse(tools.test, () => catalogDefault("test")),
     ...Option.match(tools.catalogs, {
       onNone: () => ({}),
       onSome: (sources) => ({ catalogs: sources }),
@@ -107,6 +135,7 @@ export const create = Command.make(
   {
     name: projectNameArg,
     target: recipeTargetFlag,
+    bindings: dependencyBindingFlag,
     catalog: catalogFlag,
     root: rootFlag,
     runtime: runtimeFlag,
@@ -129,6 +158,7 @@ export const create = Command.make(
       const recipes = yield* RecipeResolver;
       const defaults = yield* StackConfigDefaults;
       const catalogSelection = yield* CatalogSelection;
+      const catalog = yield* CatalogReader;
 
       if (Option.isNone(flags.name)) {
         return yield* Effect.fail(
@@ -168,7 +198,7 @@ export const create = Command.make(
       const config = buildConfig(
         projectName,
         runtime,
-        { ...flags, catalogs: catalogSelection.explicit },
+        { ...flags, catalogs: catalogSelection.explicit, catalog },
         defaults,
       );
       // workspace-devenv-git is an official module; custom-only sets bring their own.
@@ -177,7 +207,12 @@ export const create = Command.make(
         !flags.noGit && selectsOfficialCatalog(catalogSelection.sources),
       );
       const selection = yield* recipes.resolve(
-        recipeSpec,
+        {
+          ...recipeSpec,
+          ...(Option.isSome(flags.bindings)
+            ? { bindings: flags.bindings.value }
+            : {}),
+        },
         RecipeResolveOptions.make({
           config,
           providerStrategy: { _tag: "fail-on-ambiguous" },

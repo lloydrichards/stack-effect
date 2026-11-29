@@ -423,7 +423,7 @@ describe("ContributionTokenContext.resolve", () => {
     );
   });
 
-  it("keeps the separator after a CAFE dependency package token", () => {
+  it("keeps the separator after a named dependency package token", () => {
     const context = new ContributionTokenContext({
       targetPath: RepositoryPath.make("."),
       identity: new TargetIdentity({
@@ -432,13 +432,13 @@ describe("ContributionTokenContext.resolve", () => {
       }),
       config: new StackConfig({ name: "sdk", runtime: { _tag: "bun" } }),
       dependencyPackages: {
-        "workspace-alchemy-cafe/cloudflare-worker": "cloudflare-worker-api",
+        "demo-preset/api": "cloudflare-worker-api",
       },
     });
 
     assert.strictEqual(
       context.resolve(
-        "{{stack:targetPath}}{{stack:dependencyPackage=workspace-alchemy-cafe/cloudflare-worker}}/alchemy",
+        "{{stack:targetPath}}{{stack:dependencyPackage=demo-preset/api}}/alchemy",
       ),
       "cloudflare-worker-api/alchemy",
     );

@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { OfficialCatalogLayer } from "@repo/catalog-official/service";
 import { CatalogReader } from "@repo/catalog/Catalog";
-import type { Contribution } from "@repo/domain/Catalog";
+import { ModuleId, type Contribution } from "@repo/domain/Catalog";
 import { type Plan, type PlanOutcome, RepositoryPath } from "@repo/domain/Plan";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { ContributionResolver } from "@repo/scaffold/Plan";
@@ -44,6 +44,28 @@ describe("ContributionResolver", () => {
         target("package"),
       ],
       modules: [
+        module("demo-preset", "workspace", {
+          dependencies: [
+            {
+              _tag: "required-target",
+              identity: selected("package", "backend").identity,
+              role: "backend",
+            },
+            {
+              _tag: "required-target",
+              identity: selected("package", "frontend").identity,
+              role: "frontend",
+            },
+          ],
+          contributions: [
+            {
+              _tag: "file",
+              path: "{{stack:targetPath}}/roles.txt",
+              contents:
+                "{{stack:dependencyPackage=demo-preset/backend}} {{stack:dependencyPackage=demo-preset/frontend}}",
+            },
+          ],
+        }),
         module("marker", "package", {
           contributions: [
             {
@@ -67,6 +89,50 @@ describe("ContributionResolver", () => {
     BlueprintResolver.layer,
     ContributionResolver.layer,
   ).pipe(Layer.provide(catalog));
+
+  it.effect("binds two roles of the same kind independently", () =>
+    Effect.gen(function* () {
+      const blueprints = yield* BlueprintResolver;
+      const resolver = yield* ContributionResolver;
+      const workspace = selected("workspace", "demo", "demo-preset");
+      const backend = selected("package", "new-backend").identity;
+      const blueprint = yield* blueprints.resolve(
+        {
+          ...selection(workspace),
+          bindings: [
+            {
+              owner: workspace.identity,
+              moduleId: ModuleId.make("demo-preset"),
+              role: "backend",
+              target: backend,
+            },
+          ],
+        },
+        config,
+      );
+      const result = yield* resolver.resolve(blueprint, config);
+      const preset = result.modules.find(
+        ({ moduleId }) => moduleId === "demo-preset",
+      );
+      assert.includeDeepMembers(
+        [...(preset?.contributions ?? [])],
+        [
+          {
+            _tag: "file",
+            path: "roles.txt",
+            contents: "@repo/new-backend @repo/frontend",
+            conflictOnModify: undefined,
+          },
+        ],
+      );
+      assert.includeMembers(
+        blueprint.edges
+          .filter(({ role }) => role !== undefined)
+          .map(({ to }) => to),
+        ["package/new-backend", "package/frontend"],
+      );
+    }).pipe(Effect.provide(layer)),
+  );
 
   it.effect(
     "should resolve paths in the owning target and omit empty file paths",
