@@ -12,18 +12,20 @@ export const PICK_RADIUS = 24;
 export type DebugOptions = {
   settings: ForceSettings;
   cells: boolean;
-  picking: boolean;
   vectors: boolean;
 };
 
 export const debugDefaults: DebugOptions = {
   settings: forceDefaults,
   cells: false,
-  picking: false,
   vectors: false,
 };
 
 const sliders = {
+  alphaDecay: ["Alpha decay", 0.15, 0.001],
+  velocityDecay: ["Velocity decay", 1, 0.01],
+  layoutTicks: ["Catalog ticks", 200, 1],
+  selectionTicks: ["Selection ticks", 100, 1],
   layoutAnchor: ["Anchor strength", 1, 0.01],
   layoutCollision: ["Collision strength", 1, 0.01],
   hubRepulsion: ["Hub repulsion multiplier", 3, 0.05],
@@ -50,7 +52,7 @@ export const GraphDebugPanel = ({
         <span className="flex justify-between gap-2">
           <span id={`${id}-${key}`}>{label}</span>
           <span aria-hidden="true" className="font-mono text-muted-foreground">
-            {value}
+            {key === "alphaDecay" ? value.toFixed(4) : value}
           </span>
         </span>
         <input
@@ -60,7 +62,7 @@ export const GraphDebugPanel = ({
           min={0}
           max={max}
           step={step}
-          value={value}
+          value={key === "alphaDecay" ? value.toFixed(4) : value}
           onChange={(event) =>
             change({
               ...options,
@@ -82,6 +84,17 @@ export const GraphDebugPanel = ({
       defaultOpen
     >
       <div className="canvas-debug-controls grid min-h-0 gap-3 overflow-y-auto overscroll-contain p-3 text-sm">
+        <fieldset className="grid gap-2">
+          <legend className="mb-1 font-semibold">Simulation</legend>
+          {(
+            [
+              "alphaDecay",
+              "velocityDecay",
+              "layoutTicks",
+              "selectionTicks",
+            ] as const
+          ).map(slider)}
+        </fieldset>
         <fieldset className="grid gap-2">
           <legend className="mb-1 font-semibold">Catalog layout</legend>
           {(
@@ -109,8 +122,7 @@ export const GraphDebugPanel = ({
           {(
             [
               ["cells", "Voronoi pick and hover cells"],
-              ["picking", "Pick and hover radius"],
-              ["vectors", "Net first-tick motion (8×)"],
+              ["vectors", "First-tick motion"],
             ] as const
           ).map(([key, label]) => (
             <label key={key} className="flex items-center gap-2">
@@ -143,13 +155,23 @@ export const GraphDebugPanel = ({
 type Point = { x: number; y: number };
 type Site = Point & { id: string };
 
-const pickCell = (site: Site, sites: readonly Site[], index: number) => {
-  const r = PICK_RADIUS;
+type CanvasBounds = { x: number; y: number; width: number; height: number };
+
+const pickCell = (
+  site: Site,
+  sites: readonly Site[],
+  index: number,
+  bounds: CanvasBounds,
+) => {
+  const left = bounds.x - site.x;
+  const top = bounds.y - site.y;
+  const right = left + bounds.width;
+  const bottom = top + bounds.height;
   let polygon = [
-    { x: -r, y: -r },
-    { x: r, y: -r },
-    { x: r, y: r },
-    { x: -r, y: r },
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: right, y: bottom },
+    { x: left, y: bottom },
   ];
   for (const [otherIndex, other] of sites.entries()) {
     if (otherIndex === index) continue;
@@ -157,7 +179,7 @@ const pickCell = (site: Site, sites: readonly Site[], index: number) => {
     const dy = other.y - site.y;
     const distance = dx * dx + dy * dy;
     if (distance === 0 && otherIndex < index) return "";
-    if (distance === 0 || distance >= (2 * r) ** 2) continue;
+    if (distance === 0) continue;
 
     const side = (p: Point) => p.x * dx + p.y * dy - distance / 2;
     polygon = polygon.flatMap((end, vertex) => {
@@ -182,11 +204,13 @@ export const GraphDebugOverlays = ({
   sites,
   hovered,
   vectors,
+  bounds,
 }: {
   options: DebugOptions;
   sites: readonly Site[];
   hovered: string | undefined;
   vectors: ForceVectors | undefined;
+  bounds: CanvasBounds;
 }) => {
   const id = useId();
   return (
@@ -196,16 +220,13 @@ export const GraphDebugOverlays = ({
       className="canvas-debug-overlays"
     >
       <defs>
-        <clipPath id={id}>
-          <circle r={PICK_RADIUS} />
-        </clipPath>
         <marker
           id={`${id}-arrow`}
           viewBox="0 0 6 6"
           refX="6"
           refY="3"
-          markerWidth="5"
-          markerHeight="5"
+          markerWidth="3"
+          markerHeight="3"
           orient="auto"
         >
           <path d="M0 0L6 3L0 6Z" fill="currentColor" />
@@ -213,22 +234,20 @@ export const GraphDebugOverlays = ({
       </defs>
       {sites.map((site, index) => {
         const vector = options.vectors ? vectors?.get(site.id) : undefined;
+        const magnitude = vector ? Math.hypot(vector.x, vector.y) : 0;
+        const scale = Math.min(2, 18 / (magnitude || 1));
         return (
           <g key={site.id} transform={`translate(${site.x}, ${site.y})`}>
-            {options.picking && (
-              <circle r={PICK_RADIUS} data-hovered={site.id === hovered} />
-            )}
             {options.cells && (
               <polygon
-                points={pickCell(site, sites, index)}
-                clipPath={`url(#${id})`}
+                points={pickCell(site, sites, index, bounds)}
                 data-hovered={site.id === hovered}
               />
             )}
-            {vector && Math.hypot(vector.x, vector.y) > 0.05 && (
+            {vector && magnitude > 0.05 && (
               <line
-                x2={vector.x * 8}
-                y2={vector.y * 8}
+                x2={vector.x * scale}
+                y2={vector.y * scale}
                 markerEnd={`url(#${id}-arrow)`}
               />
             )}

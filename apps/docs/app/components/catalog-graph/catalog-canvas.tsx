@@ -831,6 +831,12 @@ export const CatalogCanvas = ({
 
   const width = 720 / zoom;
   const height = 620 / zoom;
+  const bounds = {
+    x: center.x + pan.x - width / 2,
+    y: center.y + pan.y - height / 2,
+    width,
+    height,
+  };
   const pickNode = (id: string) => {
     clearCatalog();
     toggleSelection(id);
@@ -913,7 +919,7 @@ export const CatalogCanvas = ({
             "--pan-y": pan.y,
           } as CSSProperties
         }
-        viewBox={`${center.x + pan.x - width / 2} ${center.y + pan.y - height / 2} ${width} ${height}`}
+        viewBox={`${bounds.x} ${bounds.y} ${width} ${height}`}
         onPointerDown={startPan}
         onPointerMove={movePointer}
         onPointerUp={endPan}
@@ -960,12 +966,13 @@ export const CatalogCanvas = ({
             />
           );
         })}
-        {debug && (debug.cells || debug.picking || debug.vectors) && (
+        {debug && (debug.cells || debug.vectors) && (
           <GraphDebugOverlays
             options={debug}
             sites={interactiveNodes}
             hovered={hovered}
             vectors={vectors}
+            bounds={bounds}
           />
         )}
       </svg>

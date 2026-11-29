@@ -469,8 +469,15 @@ const Explorer = ({
   const highlight = useCatalogHighlight(rows);
   const [options, setOptions] = useState(debugDefaults);
   const [workerDebug, setWorkerDebug] = useState<LayoutRequest["debug"]>();
-  const { layoutAnchor, layoutCollision, hubRepulsion, hubRange } =
-    options.settings;
+  const {
+    alphaDecay,
+    velocityDecay,
+    layoutTicks,
+    layoutAnchor,
+    layoutCollision,
+    hubRepulsion,
+    hubRange,
+  } = options.settings;
   useEffect(() => {
     if (!debug) {
       setWorkerDebug(undefined);
@@ -481,6 +488,9 @@ const Explorer = ({
         setWorkerDebug({
           settings: {
             ...debugDefaults.settings,
+            alphaDecay,
+            velocityDecay,
+            layoutTicks,
             layoutAnchor,
             layoutCollision,
             hubRepulsion,
@@ -493,6 +503,9 @@ const Explorer = ({
     return () => window.clearTimeout(timer);
   }, [
     debug,
+    alphaDecay,
+    velocityDecay,
+    layoutTicks,
     layoutAnchor,
     layoutCollision,
     hubRepulsion,

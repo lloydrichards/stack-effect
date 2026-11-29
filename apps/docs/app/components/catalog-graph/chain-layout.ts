@@ -344,7 +344,12 @@ export const catalogChainLayout = (
         .iterations(3),
     )
     .force("hub spacing", hubSpacing(graph.links, positions, settings));
-  const vectors = settle(simulation, 100, debug?.vectors ?? false);
+  const vectors = settle(
+    simulation,
+    settings.layoutTicks,
+    debug?.vectors ?? false,
+    settings,
+  );
 
   return {
     nodes,

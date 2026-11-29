@@ -555,7 +555,7 @@
   color: var(--foreground);
 }
 
-.canvas-debug-overlays :is(polygon, circle, line) {
+.canvas-debug-overlays :is(polygon, line) {
   fill: none;
   stroke: currentColor;
   stroke-width: 1;
@@ -566,11 +566,6 @@
 .canvas-debug-overlays polygon {
   fill: currentColor;
   fill-opacity: 0.045;
-}
-
-.canvas-debug-overlays circle {
-  stroke-dasharray: 3 2;
-  stroke-opacity: 0.35;
 }
 
 .canvas-debug-overlays [data-hovered="true"] {

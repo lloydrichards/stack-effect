@@ -1,6 +1,10 @@
 import type { Simulation, SimulationNodeDatum } from "d3-force";
 
 export const forceDefaults = {
+  alphaDecay: 1 - 0.001 ** (1 / 300),
+  velocityDecay: 0.4,
+  layoutTicks: 100,
+  selectionTicks: 24,
   layoutAnchor: 0.36,
   layoutCollision: 1,
   hubRepulsion: 1,
@@ -18,8 +22,12 @@ export const settle = <Node extends SimulationNodeDatum & { id: string }>(
   simulation: Simulation<Node, undefined>,
   ticks: number,
   capture: boolean,
+  settings: ForceSettings,
 ) => {
-  if (!capture) {
+  simulation
+    .alphaDecay(settings.alphaDecay)
+    .velocityDecay(settings.velocityDecay);
+  if (!capture || ticks === 0) {
     simulation.tick(ticks);
     return undefined;
   }
