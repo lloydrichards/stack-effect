@@ -54,23 +54,11 @@ type CatalogRow = {
 const decodeSources = Schema.decodeUnknownOption(CatalogSources);
 const decodeCustom = Schema.decodeUnknownOption(CustomCatalogSource);
 
-const initialExplorer = (urls: RegistryUrls, search: string) => {
-  const params = new URLSearchParams(search);
-  const decoded = decodeRecipeBuilderUrl(params);
-  const requested =
-    decoded.initialValues.config.catalogs ?? defaultCatalogSources;
-  const hasRecipe = params.has("name") || params.has("target");
-  const explicit = (hasRecipe || params.has("catalog")) && !decoded.issue;
-  const selection = hasRecipe && !decoded.issue ? new Set<string>() : undefined;
-  if (selection) {
-    for (const { target, modules } of toRecipePreviewInput(
-      decoded.initialValues,
-    ).recipe.targets) {
-      selection.add(catalogNodeId("target", target.kind));
-      for (const module of modules)
-        selection.add(catalogNodeId("module", module));
-    }
-  }
+const catalogRows = (
+  urls: RegistryUrls,
+  requested: ReadonlyArray<CatalogSource>,
+  useRequestedSources: boolean,
+): CatalogRow[] => {
   const builtIns = decodeSources([
     ...defaultCatalogSources,
     { name: "labs", url: urls.labs },
@@ -86,7 +74,7 @@ const initialExplorer = (urls: RegistryUrls, search: string) => {
   const custom = requested.filter(
     (source) => !builtInKeys.has(formatCatalogSource(source)),
   );
-  const rows: CatalogRow[] = builtInSources
+  const builtInRows: CatalogRow[] = builtInSources
     .filter(
       (source) =>
         !custom.some(
@@ -97,23 +85,49 @@ const initialExplorer = (urls: RegistryUrls, search: string) => {
     )
     .map((source) => ({
       source,
-      enabled: explicit
+      enabled: useRequestedSources
         ? requestedKeys.has(formatCatalogSource(source))
         : source.name !== "author",
       requiresOfficial: source.name !== "official",
     }));
-  rows.push(
+  return [
+    ...builtInRows,
     ...custom.map((source) => ({
       source,
       enabled: false,
       requiresOfficial: false,
       awaitingApproval: true,
     })),
-  );
+  ];
+};
+
+const initialExplorer = (urls: RegistryUrls, search: string) => {
+  const params = new URLSearchParams(search);
+  const decoded = decodeRecipeBuilderUrl(params);
+  const requested =
+    decoded.initialValues.config.catalogs ?? defaultCatalogSources;
+  const hasRecipe = params.has("name") || params.has("target");
+  const valid = decoded.issue === undefined;
+  const selection =
+    valid && hasRecipe
+      ? new Set(
+          toRecipePreviewInput(decoded.initialValues).recipe.targets.flatMap(
+            ({ target, modules }) => [
+              catalogNodeId("target", target.kind),
+              ...modules.map((module) => catalogNodeId("module", module)),
+            ],
+          ),
+        )
+      : undefined;
+
   return {
-    rows,
+    rows: catalogRows(
+      urls,
+      requested,
+      valid && (hasRecipe || params.has("catalog")),
+    ),
     selection,
-    builderSearch: decoded.issue ? "" : search,
+    builderSearch: valid ? search : "",
     issue: decoded.issue,
   };
 };
@@ -316,13 +330,7 @@ const useCatalogHighlight = (rows: CatalogRow[]) => {
   };
 };
 
-const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
-  const isMobile = useIsMobile();
-  const catalogTrigger = useRef<HTMLButtonElement>(null);
-  const [catalogOpen, setCatalogOpen] = useState<boolean>();
-  const [initial] = useState(() => initialExplorer(urls, search));
-  const [rows, setRows] = useState(initial.rows);
-  const highlight = useCatalogHighlight(rows);
+const useExplorerCatalog = (rows: CatalogRow[], officialUrl: string) => {
   const names = useMemo(() => rows.map(({ source }) => source.name), [rows]);
   const sources = useMemo(
     () =>
@@ -334,8 +342,8 @@ const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
     [rows],
   );
   const request = useMemo(
-    () => catalogExplorerAtom(sources, urls.official, names),
-    [sources, urls.official, names],
+    () => catalogExplorerAtom(sources, officialUrl, names),
+    [sources, officialUrl, names],
   );
   const response = useAtomValue(request);
   const retry = useAtomRefresh(request);
@@ -343,13 +351,72 @@ const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
   const latest = AsyncResult.isSuccess(response) ? response.value : undefined;
   if (latest && latest !== previous) setPrevious(latest);
   const graph = sources ? (latest ?? previous) : undefined;
-  const failure = AsyncResult.isFailure(response)
-    ? Option.getOrUndefined(Cause.findErrorOption(response.cause))
-    : undefined;
-  const pending = sources !== undefined && response.waiting;
+  return {
+    graph,
+    names,
+    response,
+    retry,
+    selected: sources !== undefined,
+  };
+};
+
+const catalogFailureMessage = (
+  response: ReturnType<typeof useExplorerCatalog>["response"],
+) => {
+  if (!AsyncResult.isFailure(response) || response.waiting) return undefined;
+  const failure = Option.getOrUndefined(Cause.findErrorOption(response.cause));
+  if (
+    failure &&
+    "_tag" in failure &&
+    failure._tag === "CatalogCompositionError"
+  )
+    return failure.issues.map(({ message }) => message).join(" ");
+  return failure?.message ?? "Could not load the catalog graph.";
+};
+
+const ExplorerNotices = ({
+  issue,
+  catalog,
+}: {
+  issue: string | undefined;
+  catalog: ReturnType<typeof useExplorerCatalog>;
+}) => {
+  const { response, retry, selected, graph } = catalog;
+  const failure = catalogFailureMessage(response);
+  const pending = selected && response.waiting;
   const warnings = graph?.sources.flatMap(({ name, warning }) =>
     warning ? [`${name} · ${warning.message}`] : [],
   );
+  return (
+    <div className="canvas-notices">
+      {issue && <p role="alert">{issue}</p>}
+      {failure !== undefined && (
+        <div role="alert" className="flex items-center gap-3">
+          <span>{failure}</span>
+          <Button size="sm" variant="outline" onClick={retry}>
+            Retry
+          </Button>
+        </div>
+      )}
+      <ExplorerStatus selected={selected} pending={pending} />
+      {warnings?.map((warning) => (
+        <p key={warning} role="status">
+          {warning}
+        </p>
+      ))}
+    </div>
+  );
+};
+
+const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
+  const isMobile = useIsMobile();
+  const catalogTrigger = useRef<HTMLButtonElement>(null);
+  const [catalogOpen, setCatalogOpen] = useState<boolean>();
+  const [initial] = useState(() => initialExplorer(urls, search));
+  const [rows, setRows] = useState(initial.rows);
+  const highlight = useCatalogHighlight(rows);
+  const catalog = useExplorerCatalog(rows, urls.official);
+  const { graph, names } = catalog;
   return (
     <article className="catalog-board">
       <Link
@@ -395,29 +462,7 @@ const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
           </DisclosurePanel>
         }
       />
-      <div className="canvas-notices">
-        {initial.issue && <p role="alert">{initial.issue}</p>}
-        {AsyncResult.isFailure(response) && !pending && (
-          <div role="alert" className="flex items-center gap-3">
-            <span>
-              {failure &&
-              "_tag" in failure &&
-              failure._tag === "CatalogCompositionError"
-                ? failure.issues.map(({ message }) => message).join(" ")
-                : (failure?.message ?? "Could not load the catalog graph.")}
-            </span>
-            <Button size="sm" variant="outline" onClick={retry}>
-              Retry
-            </Button>
-          </div>
-        )}
-        <ExplorerStatus selected={sources !== undefined} pending={pending} />
-        {warnings?.map((warning) => (
-          <p key={warning} role="status">
-            {warning}
-          </p>
-        ))}
-      </div>
+      <ExplorerNotices issue={initial.issue} catalog={catalog} />
     </article>
   );
 };

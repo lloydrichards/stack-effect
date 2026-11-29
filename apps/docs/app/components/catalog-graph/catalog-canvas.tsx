@@ -338,61 +338,10 @@ const visibleInCanvas = (
   adjacent: ReadonlySet<string | undefined>,
 ) => (catalog ? catalog.visible.has(id) : !focus || adjacent.has(id));
 
-export const CatalogCanvas = ({
-  layout = emptyLayout,
-  sources,
-  highlightedCatalog,
-  clearCatalog,
-  controls,
-  catalogTrigger,
-  initialSelection,
-}: {
-  layout: CatalogLayout | undefined;
-  sources: readonly string[];
-  highlightedCatalog: string | undefined;
-  clearCatalog: () => void;
-  controls: ReactNode;
-  catalogTrigger: RefObject<HTMLButtonElement | null>;
-  initialSelection: ReadonlySet<string> | undefined;
-}) => {
-  const { graph, bundles, representative, chains } = layout;
-  const { nodes } = chains;
-  const positions = useMemo(
-    () => new Map(nodes.map((node) => [node.id, node])),
-    [nodes],
-  );
-  const indexBySource = new Map(sources.map((name, index) => [name, index]));
-  const catalogFocus = catalogNeighborhood(graph, highlightedCatalog);
-  const [selection, setSelection] = useState<ReadonlySet<string>>(
-    () => initialSelection ?? new Set(),
-  );
-  const ids = useMemo(
-    () =>
-      new Set(
-        [...selection]
-          .map((id) => representative.get(id) ?? id)
-          .filter((id) => positions.has(id)),
-      ),
-    [selection, positions, representative],
-  );
-  const picked = ids.size === 1 ? ids.values().next().value : undefined;
-  const adjacentEdges = useMemo(
-    () => indexSelectionEdges(graph.links),
-    [graph.links],
-  );
-  const pathLinks = useMemo(
-    () => selectionPaths(adjacentEdges, ids),
-    [adjacentEdges, ids],
-  );
-  const pathNodes = new Set([
-    ...ids,
-    ...[...pathLinks].flatMap(({ source, target }) => [source, target]),
-  ]);
-  const [canvasHover, setCanvasHover] = useState<string>();
-  const [rowHover, setRowHover] = useState<string>();
-  const [focusedNode, setFocusedNode] = useState<string>();
-  const hovered = rowHover ?? canvasHover ?? focusedNode;
-  const [zoom, setZoom] = useState(1);
+const useCanvasPan = (
+  nodes: ReadonlyArray<Positioned>,
+  setCanvasHover: (id: string | undefined) => void,
+) => {
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [panning, setPanning] = useState(false);
   const drag = useRef<{
@@ -404,46 +353,6 @@ export const CatalogCanvas = ({
     moved: boolean;
   } | null>(null);
   const suppressClick = useRef(false);
-  const focus = catalogFocus ? undefined : picked;
-  const { focusedChains, adjacent, primary } = canvasFocus(
-    graph.links,
-    focus,
-    chains,
-  );
-  const hoverNeighbors = neighborhood(graph.links, hovered);
-  hoverNeighbors.delete(hovered);
-  const preview = positions.get(hovered ?? "");
-  const targets = nodes.filter((node) => node.kind === "target");
-  const ringTargets = [...targets].sort(catalogTargetOrder(sources));
-  const width = 720 / zoom;
-  const height = 620 / zoom;
-  const removeSelection = (id: string) =>
-    setSelection(
-      (current) =>
-        new Set(
-          [...current].filter(
-            (item) => (representative.get(item) ?? item) !== id,
-          ),
-        ),
-    );
-  const pickNode = (id: string) => {
-    clearCatalog();
-    if (ids.has(id)) removeSelection(id);
-    else setSelection((current) => new Set([...current, id]));
-  };
-  const remove = (id: string) => {
-    if (rowHover === id) setRowHover(undefined);
-    if (focusedNode === id) setFocusedNode(undefined);
-    removeSelection(id);
-  };
-  const replaceSelection = (next: ReadonlySet<string>) => {
-    clearCatalog();
-    setCanvasHover(undefined);
-    setRowHover(undefined);
-    setFocusedNode(undefined);
-    setSelection(next);
-  };
-  const clear = () => replaceSelection(new Set());
   const startPan = (event: PointerEvent<SVGSVGElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
     const scale = event.currentTarget.getScreenCTM()?.a;
@@ -487,6 +396,198 @@ export const CatalogCanvas = ({
     setPanning(false);
   };
 
+  return { pan, setPan, panning, suppressClick, startPan, movePointer, endPan };
+};
+
+const useCanvasSelection = (
+  { graph: { links }, representative }: CatalogLayout,
+  visibleIds: ReadonlyMap<string, Positioned>,
+  initialSelection: ReadonlySet<string> | undefined,
+) => {
+  const [selection, setSelection] = useState<ReadonlySet<string>>(
+    () => initialSelection ?? new Set(),
+  );
+  const ids = useMemo(
+    () =>
+      new Set(
+        [...selection]
+          .map((id) => representative.get(id) ?? id)
+          .filter((id) => visibleIds.has(id)),
+      ),
+    [selection, representative, visibleIds],
+  );
+  const picked = ids.size === 1 ? ids.values().next().value : undefined;
+  const adjacentEdges = useMemo(() => indexSelectionEdges(links), [links]);
+  const pathLinks = useMemo(
+    () => selectionPaths(adjacentEdges, ids),
+    [adjacentEdges, ids],
+  );
+  const pathNodes = new Set([
+    ...ids,
+    ...[...pathLinks].flatMap(({ source, target }) => [source, target]),
+  ]);
+  const removeSelection = (id: string) =>
+    setSelection(
+      (current) =>
+        new Set(
+          [...current].filter(
+            (item) => (representative.get(item) ?? item) !== id,
+          ),
+        ),
+    );
+  const toggleSelection = (id: string) => {
+    if (ids.has(id)) removeSelection(id);
+    else setSelection((current) => new Set([...current, id]));
+  };
+  return {
+    ids,
+    picked,
+    pathLinks,
+    pathNodes,
+    removeSelection,
+    toggleSelection,
+    setSelection,
+  };
+};
+
+const CanvasZoom = ({
+  zoom,
+  setZoom,
+  resetPan,
+}: {
+  zoom: number;
+  setZoom: (zoom: number) => void;
+  resetPan: () => void;
+}) => (
+  <div
+    className="canvas-zoom absolute rounded-md border bg-card p-1 text-card-foreground shadow-sm"
+    role="group"
+    aria-label="Canvas zoom"
+  >
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      aria-label="Zoom out"
+      disabled={zoom <= 0.75}
+      onClick={() => setZoom(Math.max(0.75, zoom - 0.25))}
+    >
+      −
+    </Button>
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="tabular-nums"
+      aria-label="Reset canvas view"
+      title="Reset canvas view"
+      onClick={() => {
+        setZoom(1);
+        resetPan();
+      }}
+    >
+      {Math.round(zoom * 100)}%
+    </Button>
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      aria-label="Zoom in"
+      disabled={zoom >= 2}
+      onClick={() => setZoom(Math.min(2, zoom + 0.25))}
+    >
+      +
+    </Button>
+  </div>
+);
+
+export const CatalogCanvas = ({
+  layout = emptyLayout,
+  sources,
+  highlightedCatalog,
+  clearCatalog,
+  controls,
+  catalogTrigger,
+  initialSelection,
+}: {
+  layout: CatalogLayout | undefined;
+  sources: readonly string[];
+  highlightedCatalog: string | undefined;
+  clearCatalog: () => void;
+  controls: ReactNode;
+  catalogTrigger: RefObject<HTMLButtonElement | null>;
+  initialSelection: ReadonlySet<string> | undefined;
+}) => {
+  const { graph, bundles, chains } = layout;
+  const { nodes } = chains;
+  const positions = useMemo(
+    () => new Map(nodes.map((node) => [node.id, node])),
+    [nodes],
+  );
+  const indexBySource = new Map(sources.map((name, index) => [name, index]));
+  const catalogFocus = catalogNeighborhood(graph, highlightedCatalog);
+  const {
+    ids,
+    picked,
+    pathLinks,
+    pathNodes,
+    removeSelection,
+    toggleSelection,
+    setSelection,
+  } = useCanvasSelection(layout, positions, initialSelection);
+  const [canvasHover, setCanvasHover] = useState<string>();
+  const [rowHover, setRowHover] = useState<string>();
+  const [focusedNode, setFocusedNode] = useState<string>();
+  const hovered = rowHover ?? canvasHover ?? focusedNode;
+  const [zoom, setZoom] = useState(1);
+  const { pan, setPan, panning, suppressClick, startPan, movePointer, endPan } =
+    useCanvasPan(nodes, setCanvasHover);
+  const focus = catalogFocus ? undefined : picked;
+  const { focusedChains, adjacent, primary } = canvasFocus(
+    graph.links,
+    focus,
+    chains,
+  );
+  const hoverNeighbors = neighborhood(graph.links, hovered);
+  hoverNeighbors.delete(hovered);
+  const preview = positions.get(hovered ?? "");
+  const targets = nodes.filter((node) => node.kind === "target");
+  const ringTargets = [...targets].sort(catalogTargetOrder(sources));
+  const width = 720 / zoom;
+  const height = 620 / zoom;
+  const pickNode = (id: string) => {
+    clearCatalog();
+    toggleSelection(id);
+  };
+  const remove = (id: string) => {
+    if (rowHover === id) setRowHover(undefined);
+    if (focusedNode === id) setFocusedNode(undefined);
+    removeSelection(id);
+  };
+  const replaceSelection = (next: ReadonlySet<string>) => {
+    clearCatalog();
+    setCanvasHover(undefined);
+    setRowHover(undefined);
+    setFocusedNode(undefined);
+    setSelection(next);
+  };
+  const clear = () => replaceSelection(new Set());
+  const pickCanvasPoint = (event: MouseEvent<SVGSVGElement>) => {
+    if (event.target !== event.currentTarget || suppressClick.current) return;
+    const id = nearestCanvasNode(event, nodes);
+    if (!id) {
+      clear();
+      return;
+    }
+    pickNode(id);
+    setRowHover(undefined);
+    if (
+      event.nativeEvent instanceof window.PointerEvent &&
+      event.nativeEvent.pointerType === "touch"
+    )
+      setCanvasHover(id);
+  };
+
   return (
     <>
       <CanvasInspectors
@@ -512,46 +613,11 @@ export const CatalogCanvas = ({
         reveal={canvasHover ?? focusedNode}
         bundles={bundles}
       />
-      <div
-        className="canvas-zoom absolute rounded-md border bg-card p-1 text-card-foreground shadow-sm"
-        role="group"
-        aria-label="Canvas zoom"
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label="Zoom out"
-          disabled={zoom <= 0.75}
-          onClick={() => setZoom(Math.max(0.75, zoom - 0.25))}
-        >
-          −
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="tabular-nums"
-          aria-label="Reset canvas view"
-          title="Reset canvas view"
-          onClick={() => {
-            setZoom(1);
-            setPan({ x: 0, y: 0 });
-          }}
-        >
-          {Math.round(zoom * 100)}%
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label="Zoom in"
-          disabled={zoom >= 2}
-          onClick={() => setZoom(Math.min(2, zoom + 0.25))}
-        >
-          +
-        </Button>
-      </div>
+      <CanvasZoom
+        zoom={zoom}
+        setZoom={setZoom}
+        resetPan={() => setPan({ x: 0, y: 0 })}
+      />
       <svg
         className="canvas-graph"
         data-hovered={Boolean(canvasHover)}
@@ -573,22 +639,7 @@ export const CatalogCanvas = ({
         onPointerCancel={endPan}
         onLostPointerCapture={endPan}
         onPointerLeave={() => setCanvasHover(undefined)}
-        onClick={(event) => {
-          if (event.target !== event.currentTarget || suppressClick.current)
-            return;
-          const id = nearestCanvasNode(event, nodes);
-          if (!id) {
-            clear();
-            return;
-          }
-          pickNode(id);
-          setRowHover(undefined);
-          if (
-            event.nativeEvent instanceof window.PointerEvent &&
-            event.nativeEvent.pointerType === "touch"
-          )
-            setCanvasHover(id);
-        }}
+        onClick={pickCanvasPoint}
         onKeyDown={(event) => {
           if (event.key === "Escape") clear();
         }}
