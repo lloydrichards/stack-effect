@@ -2,7 +2,7 @@ import { TargetIdentity } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { Result, Schema, SchemaIssue } from "effect";
 import { LockKeyhole, Square, SquareX, Trash2 } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import {
   Field,
@@ -38,15 +38,10 @@ import type { useTargetEditor } from "./use-target-editor";
 type TargetConfigurationProps = {
   readonly catalog: RecipeBuilderCatalog | undefined;
   readonly catalogFailed: boolean;
-  readonly cafeWorker: TargetInstance | undefined;
-  readonly cafeCollisionFor: ReturnType<
-    typeof useTargetEditor
-  >["cafeCollisionFor"];
   readonly nameError: string | undefined;
-  readonly onOpenTargetSettings: (id: string) => void;
   readonly showSettings: boolean;
   readonly catalogOwner: TargetIdentity | undefined;
-  readonly onRenameCafeApp: ((name: string) => void) | undefined;
+  readonly onRenamePresetTarget: ((name: string) => void) | undefined;
   readonly onRemoveTarget: (id: string) => void;
   readonly onToggleModule: (module: CatalogModule) => void;
   readonly onToggleSupportModule: (
@@ -87,6 +82,7 @@ const targetNameCopy = (
     return { description: "Enter a target name, such as admin or sdk/web." };
   const path = new TargetIdentity({ kind: definition.kind, name: "" }).toPath(
     definition.defaultName,
+    definition.placement,
   );
   return {
     placeholder: "Default",
@@ -97,7 +93,7 @@ const targetNameCopy = (
 const decodeTargetName = Schema.decodeUnknownResult(KebabTargetName);
 const formatTargetNameIssues = SchemaIssue.makeFormatterStandardSchemaV1();
 
-const cafeNameErrors = (
+const presetNameErrors = (
   target: TargetInstance,
   targets: ReadonlyArray<TargetInstance>,
   defaultName: string | undefined,
@@ -119,7 +115,7 @@ const TargetSettings = ({
   catalog,
   nameError,
   onRemoveTarget,
-  onRenameCafeApp,
+  onRenamePresetTarget,
   showSettings,
   target,
   targetIndex,
@@ -129,7 +125,7 @@ const TargetSettings = ({
   | "catalog"
   | "nameError"
   | "onRemoveTarget"
-  | "onRenameCafeApp"
+  | "onRenamePresetTarget"
   | "showSettings"
   | "target"
   | "targetIndex"
@@ -137,12 +133,13 @@ const TargetSettings = ({
 >) => {
   const form = useRecipeBuilderFormContext();
   const details = useRef<HTMLDetailsElement>(null);
+  const [draftName, setDraftName] = useState<string>();
   useLayoutEffect(() => {
     if (!showSettings || !details.current) return;
     details.current.open = true;
     details.current.querySelector("input")?.focus();
   }, [showSettings]);
-  if (!onRenameCafeApp && targetIndex < 0) return null;
+  if (!onRenamePresetTarget && targetIndex < 0) return null;
   const targetNameDescriptionId = `target-name-description-${target.id}`;
   const nameLocked = (target.requirements?.length ?? 0) > 0;
   const nameCopy = targetNameCopy(catalog, target.kind);
@@ -152,33 +149,49 @@ const TargetSettings = ({
   const defaultName = catalog?.targets.find(
     ({ kind }) => kind === target.kind,
   )?.defaultName;
-  const cafeErrors = onRenameCafeApp
+  const presetErrors = onRenamePresetTarget
     ? [
-        ...cafeNameErrors(target, form.state.values.targets, defaultName),
+        ...presetNameErrors(
+          { ...target, name: draftName ?? target.name },
+          form.state.values.targets,
+          defaultName,
+        ),
         ...(nameError ? [{ message: nameError }] : []),
       ]
     : [];
-  const cafeNameField = onRenameCafeApp && (
-    <Field data-invalid={cafeErrors.length > 0}>
+  const presetNameField = onRenamePresetTarget && (
+    <Field data-invalid={presetErrors.length > 0}>
       <FieldLabel htmlFor={`target-name-${target.id}`}>Target name</FieldLabel>
       <Input
         id={`target-name-${target.id}`}
-        value={target.name}
+        value={draftName ?? target.name}
         placeholder={nameCopy.placeholder}
         disabled={nameLocked}
         spellCheck={false}
-        onChange={(event) => onRenameCafeApp(event.target.value)}
+        onChange={(event) => {
+          const name = event.target.value;
+          const errors = presetNameErrors(
+            { ...target, name },
+            form.state.values.targets,
+            defaultName,
+          );
+          setDraftName(errors.length ? name : undefined);
+          if (errors.length === 0) onRenamePresetTarget(name);
+        }}
         aria-describedby={
-          cafeErrors.length > 0
+          presetErrors.length > 0
             ? `${targetNameDescriptionId} ${targetNameDescriptionId}-error`
             : targetNameDescriptionId
         }
-        aria-invalid={cafeErrors.length > 0}
+        aria-invalid={presetErrors.length > 0}
       />
       <FieldDescription id={targetNameDescriptionId}>
         {targetNameDescription}
       </FieldDescription>
-      <FieldError id={`${targetNameDescriptionId}-error`} errors={cafeErrors} />
+      <FieldError
+        id={`${targetNameDescriptionId}-error`}
+        errors={presetErrors}
+      />
     </Field>
   );
   const nameField = (
@@ -241,7 +254,7 @@ const TargetSettings = ({
       <summary className="w-fit cursor-pointer py-2 text-xs font-medium text-muted-foreground">
         Target settings
       </summary>
-      {cafeNameField ?? nameField}
+      {presetNameField ?? nameField}
       {targetIndex >= 0 && removeButton}
     </details>
   );
@@ -250,14 +263,11 @@ const TargetSettings = ({
 const TargetConfiguration = ({
   catalog,
   catalogFailed,
-  cafeWorker,
-  cafeCollisionFor,
   nameError,
   catalogOwner,
-  onOpenTargetSettings,
   showSettings,
   onRemoveTarget,
-  onRenameCafeApp,
+  onRenamePresetTarget,
   onToggleModule,
   onToggleSupportModule,
   requiredModules,
@@ -271,7 +281,14 @@ const TargetConfiguration = ({
     form.store,
     (state) => state.values.config.runtime._tag,
   );
-  const database = useSelector(form.store, (state) => state.values.database);
+  const databaseTarget = useSelector(
+    form.store,
+    (state) => state.values.databaseTarget,
+  );
+  const databaseChoices = catalog?.configuration.databases ?? [];
+  const selectedDatabase = databaseChoices.find(({ moduleId }) =>
+    databaseTarget?.modules.includes(moduleId),
+  );
   const modules =
     catalog?.targetModules.find(
       (entry) => ownerKey(entry.owner) === ownerKey(catalogOwner ?? target),
@@ -287,18 +304,20 @@ const TargetConfiguration = ({
       target.modules.includes(id),
   );
   if (legacyPublishing) roots.push(legacyPublishing);
-  const isDatabaseTarget =
-    target.kind === "package-db" &&
-    (target.name === "db" || target.name === "");
+  const targetDefinition = catalog?.targets.find(
+    ({ kind }) => kind === target.kind,
+  );
+  const isProviderOwner = (owner: TargetIdentity) =>
+    resolvedOwnerKey(owner, targetDefinition?.defaultName) ===
+    resolvedOwnerKey(target, targetDefinition?.defaultName);
   const requiredModuleIds = new Set([
     ...presetModules,
-    ...(isDatabaseTarget && database !== "none"
-      ? [`package-db-${database}`]
+    ...(selectedDatabase && isProviderOwner(selectedDatabase.target)
+      ? [selectedDatabase.moduleId]
       : []),
     ...(requiredModules ?? []),
     ...(target.requirements?.map((requirement) => requirement.moduleId) ?? []),
-    ...(catalog?.targets.find((definition) => definition.kind === target.kind)
-      ?.requiredModules ?? []),
+    ...(targetDefinition?.requiredModules ?? []),
   ]);
   const moduleOwner = catalogOwner ?? {
     kind: target.kind,
@@ -306,12 +325,13 @@ const TargetConfiguration = ({
   };
   const getDisabledReason = (module: CatalogModule) => {
     if (
-      isDatabaseTarget &&
-      (module.id === "package-db-sqlite" ||
-        module.id === "package-db-postgres") &&
-      module.id !== `package-db-${database}`
+      databaseChoices.some(
+        ({ target, moduleId }) =>
+          isProviderOwner(target) && moduleId === module.id,
+      ) &&
+      module.id !== selectedDatabase?.moduleId
     ) {
-      return "Choose the SQL provider in Project setup.";
+      return "Choose the database provider in Project setup.";
     }
     if (
       module.supportedRuntimes &&
@@ -327,8 +347,17 @@ const TargetConfiguration = ({
     );
     if (conflict) return `Conflicts with ${conflict.title}.`;
     if (
-      database === "none" &&
-      moduleRequiresCapability(module, moduleOwner, "db-sql", catalog)
+      databaseChoices.some(
+        (provider) =>
+          !(
+            selectedDatabase?.capability === provider.capability &&
+            selectedDatabase.target.matchesReference(
+              provider.target,
+              catalog?.targets.find(({ kind }) => kind === provider.target.kind)
+                ?.defaultName,
+            )
+          ) && moduleRequiresCapability(module, moduleOwner, provider, catalog),
+      )
     )
       return "Select a database to enable this module.";
     return undefined;
@@ -390,19 +419,6 @@ const TargetConfiguration = ({
                     ? { requirement: "required" as const }
                     : {})}
                 />
-                {cafeWorker &&
-                  target.modules.includes(module.id) &&
-                  cafeCollisionFor(module) && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="link"
-                      className="mb-1 h-auto px-0 py-1"
-                      onClick={() => onOpenTargetSettings(cafeWorker.id)}
-                    >
-                      Rename CAFE Worker
-                    </Button>
-                  )}
               </div>
             ))}
           </FieldGroup>
@@ -413,7 +429,7 @@ const TargetConfiguration = ({
         catalog={catalog}
         nameError={nameError}
         onRemoveTarget={onRemoveTarget}
-        onRenameCafeApp={onRenameCafeApp}
+        onRenamePresetTarget={onRenamePresetTarget}
         showSettings={showSettings}
         target={target}
         targetIndex={targetIndex}
@@ -435,16 +451,13 @@ export const ActiveTargetConfiguration = ({
       key={target.id}
       catalog={editor.catalog}
       catalogFailed={editor.catalogFailed}
-      cafeWorker={editor.cafeWorker}
-      cafeCollisionFor={editor.cafeCollisionFor}
       nameError={editor.nameErrorFor(target)}
-      onOpenTargetSettings={editor.openTargetSettings}
       showSettings={editor.showActiveTargetSettings}
       catalogOwner={editor.catalogOwnersByTargetId.get(target.id)}
       onRemoveTarget={editor.removeTarget}
-      onRenameCafeApp={
-        editor.isCafeApp(target)
-          ? (name) => editor.renameCafeApp(target, name)
+      onRenamePresetTarget={
+        editor.isPresetTarget(target)
+          ? (name) => editor.renamePresetTarget(target, name)
           : undefined
       }
       onToggleModule={editor.toggleModule}

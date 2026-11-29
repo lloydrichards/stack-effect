@@ -20,6 +20,7 @@ import {
   RecipeResolveOptions,
   type RecipeTargetSpec,
 } from "@repo/domain/Recipe";
+import type { DependencyBinding } from "@repo/domain/Selection";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
@@ -47,6 +48,7 @@ import {
   catalogFlag,
   dryRunFlag,
   recipeTargetFlag,
+  dependencyBindingFlag,
   rootFlag,
   showFilesFlag,
   trustFlag,
@@ -711,11 +713,13 @@ const runAdd = Effect.fn("runAdd")(function* (
     configContents: string;
   },
   mode: RunMode,
+  bindings: ReadonlyArray<DependencyBinding>,
 ) {
   const { config, repositoryRoot, configContents } = project;
   const recipes = yield* RecipeResolver;
   const selection = yield* recipes.resolve(
     {
+      ...(bindings.length ? { bindings } : {}),
       targets: Arr.map(targets, (target) => ({
         target: new TargetIdentity({
           kind: target.kind,
@@ -754,6 +758,7 @@ export const add = Command.make(
   {
     root: rootFlag,
     target: recipeTargetFlag,
+    bindings: dependencyBindingFlag,
     catalog: catalogFlag,
     yes: yesFlag,
     dryRun: dryRunFlag,
@@ -773,6 +778,7 @@ export const add = Command.make(
         );
       }
 
+      const bindings = Option.getOrElse(flags.bindings, () => []);
       const configure = yield* ConfigureService;
       const repositoryRoot = Option.getOrElse(flags.root, () => process.cwd());
       let interactiveTargets: Array<CollectedTarget> | undefined;
@@ -790,6 +796,7 @@ export const add = Command.make(
             collected,
             { config, repositoryRoot, configContents: contents },
             mode,
+            bindings,
           );
         }).pipe(
           Effect.provide(

@@ -7,7 +7,7 @@ import {
   TargetIdentity,
   TargetKind,
 } from "./Catalog";
-import { Selection } from "./Selection";
+import { DependencyBinding, Selection } from "./Selection";
 import { StackConfig } from "./StackConfig";
 
 /**
@@ -27,6 +27,7 @@ export type RecipeTargetSpec = typeof RecipeTargetSpec.Type;
  * targets with their requested modules.
  */
 export const RecipeSpec = Schema.Struct({
+  bindings: Schema.optionalKey(Schema.Array(DependencyBinding)),
   targets: Schema.Array(RecipeTargetSpec),
 });
 

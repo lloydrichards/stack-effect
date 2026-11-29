@@ -1,11 +1,8 @@
 import { BlueprintNode } from "@repo/domain/Blueprint";
 import {
-  CAFE_APP_BINDING_MODULE,
-  CAFE_PRESET_MODULE,
   TargetIdentity,
   TargetKind,
   targetPathsOverlap,
-  isCafeAppKind,
 } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { batch } from "@tanstack/store";
@@ -13,6 +10,7 @@ import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useRef, useState } from "react";
 import { trackEvent } from "~/lib/analytics";
+import { recipeBuilderRpcError } from "../../../atom/recipe-builder-atom";
 import { CatalogModule } from "../../../workers/recipe-builder/domain";
 import {
   ownerKey,
@@ -27,7 +25,6 @@ import {
   useRecipeBuilderPreview,
 } from "../recipe-builder-context";
 import {
-  cafeDependencyPathCollision,
   makeTargetInstance,
   removeModuleSupportSelections,
   removeTargetAndDependencies,
@@ -45,46 +42,57 @@ export const useTargetEditor = () => {
     (state) => state.values.targets,
   );
   const { previewResult } = useRecipeBuilderPreview();
-  const blueprint = Option.getOrUndefined(
-    AsyncResult.value(previewResult),
-  )?.blueprint;
-  const defaultNameFor = (kind: string) =>
-    catalog?.targets.find((target) => target.kind === kind)?.defaultName;
+  const failure = AsyncResult.isFailure(previewResult)
+    ? recipeBuilderRpcError(previewResult.cause)
+    : undefined;
+  const blueprint =
+    failure?.blueprint ??
+    Option.getOrUndefined(AsyncResult.value(previewResult))?.blueprint;
+  const definitionFor = (kind: string) =>
+    catalog?.targets.find((target) => target.kind === kind);
+  const defaultNameFor = (kind: string) => definitionFor(kind)?.defaultName;
   const keyFor = (target: Parameters<typeof ownerKey>[0]) =>
     resolvedOwnerKey(target, defaultNameFor(target.kind));
-  const cafeSelected = useSelector(form.store, (state) =>
-    state.values.developerExperienceModules.includes(CAFE_PRESET_MODULE),
+  const selectedPresets = useSelector(
+    form.store,
+    (state) => state.values.developerExperienceModules,
   );
+  const bindings = useSelector(form.store, (state) => state.values.bindings);
   const presetTargets = new Map(
     usePresetTargets().flatMap(({ preset, targets }) =>
       targets.map(({ identity }) => [keyFor(identity), preset]),
     ),
   );
-  const cafePreset = cafeSelected
-    ? catalog?.targetModules
-        .find(({ owner }) => owner.kind === "workspace")
-        ?.modules.find(({ id }) => id === CAFE_PRESET_MODULE)
-    : undefined;
-  const boundCafeKinds = new Set(
-    explicitTargets
-      .filter(({ modules }) => modules.includes(CAFE_APP_BINDING_MODULE))
-      .map(({ kind }) => kind),
+  const presetModules =
+    catalog?.targetModules
+      .find(({ owner }) => owner.kind === "workspace")
+      ?.modules.filter(
+        ({ id }) =>
+          selectedPresets.includes(id) &&
+          catalog.configuration.presets.some(({ value }) => value === id),
+      ) ?? [];
+  const roles = Map.groupBy(
+    presetModules.flatMap((preset) =>
+      preset.dependencies.flatMap((dependency) => {
+        const fallback =
+          dependency._tag === "required-target"
+            ? dependency.identity
+            : dependency.target;
+        const { role } = dependency;
+        if (role === undefined || fallback === "self") return [];
+        const explicit = bindings?.find(
+          (binding) =>
+            binding.moduleId === preset.id &&
+            binding.role === role &&
+            binding.owner.kind === "workspace",
+        )?.target;
+        const identity = explicit ?? fallback;
+        return [{ preset, role, identity }];
+      }),
+    ),
+    ({ identity }) => keyFor(identity),
   );
-  const cafeApps = new Map(
-    cafePreset?.dependencies.flatMap((dependency) => {
-      if (dependency._tag !== "required-module" || dependency.target === "self")
-        return [];
-      const { target } = dependency;
-      return isCafeAppKind(target.kind) && !boundCafeKinds.has(target.kind)
-        ? [[keyFor(target), target] as const]
-        : [];
-    }),
-  );
-  const isCafeApp = (target: TargetInstance) =>
-    cafeSelected &&
-    isCafeAppKind(target.kind) &&
-    (target.modules.includes(CAFE_APP_BINDING_MODULE) ||
-      cafeApps.has(keyFor(target)));
+  const isPresetTarget = (target: TargetInstance) => roles.has(keyFor(target));
   const requiredModuleNodes = new Set(
     blueprint?.edges
       .filter(({ reason }) => reason === "required-module")
@@ -106,8 +114,9 @@ export const useTargetEditor = () => {
   const visibleTargets = new Map<string, TargetIdentity>(
     resolvedTargets.map(({ id, identity }) => [id, identity]),
   );
-  for (const [id, identity] of cafeApps) {
-    if (!visibleTargets.has(id)) visibleTargets.set(id, identity);
+  for (const [id, entries] of roles) {
+    const identity = entries[0]?.identity;
+    if (identity && !visibleTargets.has(id)) visibleTargets.set(id, identity);
   }
   for (const [id, identity] of visibleTargets) {
     const rowId = `resolved:${id}`;
@@ -125,55 +134,13 @@ export const useTargetEditor = () => {
       addedByDependency: true,
     });
   }
-  const cafeWorker = targets.find(
-    (target) => target.kind === "cloudflare-worker" && isCafeApp(target),
-  );
-  const cafeCollisionFor = (module: CatalogModule) =>
-    cafeWorker
-      ? cafeDependencyPathCollision(
-          module,
-          cafeWorker,
-          explicitTargets,
-          catalog,
-        )
-      : undefined;
-  const cafeWorkerCollisions = cafeWorker
-    ? explicitTargets.flatMap((target) => {
-        const owner = catalogOwnersByTargetId.get(target.id) ?? target;
-        const modules =
-          catalog?.targetModules.find(
-            (entry) => ownerKey(entry.owner) === ownerKey(owner),
-          )?.modules ?? [];
-        return modules
-          .filter((module) => target.modules.includes(module.id))
-          .flatMap((module) => {
-            const collision = cafeCollisionFor(module);
-            return collision ? [{ ...collision, source: module.title }] : [];
-          });
-      })
-    : [];
-  const pendingRequirements = new Map<string, string>();
-  for (const { target, moduleId, source } of cafeWorkerCollisions) {
+  const conflict = failure?.ownershipConflict;
+  const conflictingOwner = (target: TargetInstance) => {
     const id = keyFor(target);
-    pendingRequirements.set(id, source);
-    if (!explicitOwners.has(id) && !visibleTargets.has(id)) {
-      targets.push({
-        id: `resolved:${id}`,
-        kind: target.kind,
-        name: target.name,
-        modules: [],
-        addedByDependency: true,
-      });
-      visibleTargets.set(id, target);
-    }
-    if (moduleId) {
-      const modules = requiredModulesByTarget.get(id) ?? [];
-      requiredModulesByTarget.set(id, [...new Set([...modules, moduleId])]);
-    }
-  }
-  const cafeWorkerNameError = cafeWorkerCollisions[0]
-    ? `Rename the CAFE Worker. A selected module requires ${cafeWorkerCollisions[0].path}.`
-    : undefined;
+    if (conflict?.owner.id === id) return conflict.other;
+    if (conflict?.other.id === id) return conflict.owner;
+    return undefined;
+  };
 
   const supportSelections = useSelector(
     form.store,
@@ -206,24 +173,41 @@ export const useTargetEditor = () => {
 
   const targetPathFor = (target: TargetInstance) =>
     Option.map(Schema.decodeOption(TargetIdentity)(target), (identity) =>
-      identity.toPath(defaultNameFor(target.kind)),
+      identity.toPath(
+        defaultNameFor(target.kind),
+        definitionFor(target.kind)?.placement,
+      ),
     ).pipe(Option.getOrUndefined);
-  const defaultWorkerPath = new TargetIdentity({
-    kind: TargetKind.make("cloudflare-worker"),
-    name: "",
-  }).toPath(defaultNameFor("cloudflare-worker"));
-  const canMoveCafeWorker = (target: TargetInstance) =>
-    target.id === cafeWorker?.id &&
-    cafeWorkerNameError !== undefined &&
-    !target.requirements?.length &&
-    !targets.some((other) => {
-      const path = targetPathFor(other);
-      return (
-        other.id !== target.id &&
-        path !== undefined &&
-        targetPathsOverlap(path, defaultWorkerPath)
-      );
-    });
+  const movePathFor = (target: TargetInstance) => {
+    if (
+      target.kind === "package" ||
+      !isPresetTarget(target) ||
+      !conflictingOwner(target) ||
+      target.requirements?.length
+    )
+      return undefined;
+
+    const path = new TargetIdentity({
+      kind: TargetKind.make(target.kind),
+      name: "",
+    }).toPath(
+      defaultNameFor(target.kind),
+      definitionFor(target.kind)?.placement,
+    );
+    if (
+      targetPathFor(target) === path ||
+      targets.some((other) => {
+        const otherPath = targetPathFor(other);
+        return (
+          other.id !== target.id &&
+          otherPath !== undefined &&
+          targetPathsOverlap(otherPath, path)
+        );
+      })
+    )
+      return undefined;
+    return path;
+  };
 
   const toggleModule = (module: CatalogModule) => {
     if (activeTarget === undefined || catalog === undefined) return;
@@ -295,21 +279,50 @@ export const useTargetEditor = () => {
     });
   };
 
-  const renameCafeApp = (target: TargetInstance, name: string) => {
-    if (name === target.name) return;
-    const existing = explicitTargets.some(({ id }) => id === target.id);
-    const renamed: TargetInstance = {
-      ...target,
+  const renamePresetTarget = (target: TargetInstance, name: string) => {
+    const entries = roles.get(keyFor(target));
+    if (entries === undefined || name === target.name) return;
+    const next = Schema.decodeOption(TargetIdentity)({
+      kind: target.kind,
       name,
-      modules: [...new Set([...target.modules, CAFE_APP_BINDING_MODULE])],
-      addedByDependency: undefined,
-      cafeAddedTarget: existing ? target.cafeAddedTarget : true,
-    };
-    form.setFieldValue("targets", (current) =>
-      existing
-        ? current.map((item) => (item.id === target.id ? renamed : item))
-        : [...current, renamed],
+    });
+    if (Option.isNone(next)) return;
+
+    const changed = new Map(
+      entries.map((entry) => [`${entry.preset.id}/${entry.role}`, entry]),
     );
+    const existing = explicitTargets.some(({ id }) => id === target.id);
+    batch(() => {
+      form.setFieldValue("bindings", (current) => [
+        ...(current ?? []).filter(
+          (binding) =>
+            binding.owner.kind !== "workspace" ||
+            !changed.has(`${binding.moduleId}/${binding.role}`),
+        ),
+        ...Array.from(changed.values(), ({ preset, role }) => ({
+          owner: new TargetIdentity({
+            kind: TargetKind.make("workspace"),
+            name: "",
+          }),
+          moduleId: preset.id,
+          role,
+          target: next.value,
+        })),
+      ]);
+      if (existing)
+        form.setFieldValue("targets", (current) =>
+          current.map((item) =>
+            item.id === target.id
+              ? {
+                  ...item,
+                  name,
+                }
+              : item,
+          ),
+        );
+    });
+    if (!existing && activeId === target.id)
+      setActiveId(`resolved:${keyFor(next.value)}`);
   };
 
   const removeTarget = (id: string) => {
@@ -338,14 +351,13 @@ export const useTargetEditor = () => {
     activeTarget,
     activeTargetPath: resolvedActiveTarget?.identity.toPath(
       defaultNameFor(resolvedActiveTarget.identity.kind),
+      definitionFor(resolvedActiveTarget.identity.kind)?.placement,
     ),
     activeTargetIndex,
     presetNameFor: (target: Parameters<typeof ownerKey>[0]) =>
       presetTargets.get(keyFor(target))?.title ??
-      (cafeApps.has(keyFor(target)) ? cafePreset?.title : undefined),
+      roles.get(keyFor(target))?.[0]?.preset.title,
     addTarget,
-    cafeWorker,
-    cafeCollisionFor,
     targetPathFor,
     requiredBy: (target: TargetInstance) => {
       const id = keyFor(target);
@@ -360,7 +372,7 @@ export const useTargetEditor = () => {
             if (
               source?._tag !== "attached-module" ||
               source.targetId === id ||
-              source.moduleId === CAFE_PRESET_MODULE
+              selectedPresets.includes(source.moduleId)
             )
               return [];
             const title = catalog?.targetModules
@@ -375,21 +387,22 @@ export const useTargetEditor = () => {
         ),
       ];
     },
-    pendingRequirementFor: (target: TargetInstance) =>
-      pendingRequirements.get(keyFor(target)),
-    defaultWorkerPath,
-    canMoveCafeWorker,
-    moveCafeWorker: (target: TargetInstance) => {
-      if (!canMoveCafeWorker(target)) return;
-      renameCafeApp(target, "");
+    movePathFor,
+    movePresetTarget: (target: TargetInstance) => {
+      if (movePathFor(target) === undefined) return;
+      renamePresetTarget(target, "");
       window.requestAnimationFrame(() =>
         targetButtons.current.get(target.id)?.focus(),
       );
     },
-    nameErrorFor: (target: TargetInstance) =>
-      target.id === cafeWorker?.id ? cafeWorkerNameError : undefined,
-    isCafeApp,
-    renameCafeApp,
+    nameErrorFor: (target: TargetInstance) => {
+      const other = conflictingOwner(target);
+      return other
+        ? `Directory conflicts with ${other.name} at ${other.path}.`
+        : undefined;
+    },
+    isPresetTarget,
+    renamePresetTarget,
     catalog,
     catalogFailed,
     catalogOwnersByTargetId,

@@ -1,4 +1,5 @@
 import { RecipeTargetString } from "@repo/domain/Recipe";
+import { DependencyBinding } from "@repo/domain/Selection";
 import {
   type PackageManagerName,
   Runtime,
@@ -22,6 +23,14 @@ export const recipeTargetFlag = Flag.String("target").pipe(
   Flag.withDescription(
     "Target spec as <targetKind>/<targetName>:<moduleId>[,<moduleId>...]",
   ),
+);
+
+export const dependencyBindingFlag = Flag.String("bind-target").pipe(
+  Flag.withSchema(Schema.fromJsonString(DependencyBinding)),
+  Flag.atLeast(1),
+  Flag.optional,
+  Flag.withMetavar("<binding-json>"),
+  Flag.withDescription("Bind a module's named dependency role to a target"),
 );
 
 export const catalogFlag = Flag.String("catalog").pipe(

@@ -2,8 +2,8 @@ import * as Alchemy from "alchemy";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Effect, Layer } from "effect";
 {{stack:#if module=workspace-alchemy-cafe}}
-import Website from "{{stack:dependencyPackage=workspace-alchemy-cafe/client-foldkit}}/alchemy";
-import Worker from "{{stack:dependencyPackage=workspace-alchemy-cafe/cloudflare-worker}}/alchemy";
+import Website from "{{stack:dependencyPackage=workspace-alchemy-cafe/website}}/alchemy";
+import Worker from "{{stack:dependencyPackage=workspace-alchemy-cafe/api}}/alchemy";
 
 const Applications = Effect.gen(function* () {
   const api = yield* Worker;

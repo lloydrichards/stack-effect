@@ -1,9 +1,9 @@
 import { CatalogReader } from "@repo/catalog/Catalog";
 import {
   bindModuleDependencyTarget,
-  bindCafeTarget,
   defaultSupportedRuntimes,
   type ModuleCapability,
+  ModuleCategory,
   type ModuleDefinition,
   ModuleDependency,
   ModuleId,
@@ -23,7 +23,11 @@ import {
   type RecipeSpec,
   type RecipeTargetSpec,
 } from "@repo/domain/Recipe";
-import type { Selection } from "@repo/domain/Selection";
+import {
+  dependencyBindingFor,
+  DependencyBinding,
+  type Selection,
+} from "@repo/domain/Selection";
 import {
   defaultsForRuntime,
   type RuntimeName,
@@ -32,7 +36,11 @@ import {
   toTypeScriptModuleId,
   toWorkspaceModuleId,
 } from "@repo/domain/StackConfig";
-import { Array as Arr, Effect, Option } from "effect";
+import { Array as Arr, Effect, Option, Schema } from "effect";
+
+const encodeBinding = Schema.encodeSync(
+  Schema.fromJsonString(DependencyBinding),
+);
 
 const CREATE_COMMAND = {
   bun: "bunx stack-effect@latest",
@@ -49,56 +57,6 @@ const configPackageManager = (
   runtime: StackConfig["runtime"],
 ): "bun" | "deno" | "pnpm" | "npm" =>
   runtime._tag === "node" ? runtime.packageManager : runtime._tag;
-
-const customWorkspaceModules = (config: StackConfig) =>
-  Arr.dedupe(
-    [
-      ["tool", config.monorepo],
-      ["lint", config.lint],
-      ["format", config.format],
-      ["tool", config.test],
-    ].flatMap(([category, tool]) =>
-      tool === undefined || tool === ""
-        ? []
-        : [
-            ModuleId.make(
-              toWorkspaceModuleId(category as "lint" | "format" | "tool", tool),
-            ),
-          ],
-    ),
-  );
-
-const officialWorkspaceModules = (
-  config: StackConfig,
-): ReadonlyArray<ModuleId> =>
-  Arr.dedupe(
-    [
-      toWorkspaceModuleId(
-        "tool",
-        toTypeScriptModuleId(config.typescriptVersion),
-      ),
-      config.monorepo === undefined
-        ? undefined
-        : toWorkspaceModuleId("tool", config.monorepo),
-      config.lint === undefined
-        ? undefined
-        : toWorkspaceModuleId("lint", config.lint),
-      config.format === undefined
-        ? undefined
-        : toWorkspaceModuleId("format", config.format),
-      config.test === undefined
-        ? undefined
-        : toWorkspaceModuleId("tool", config.test),
-    ].flatMap((moduleId) =>
-      moduleId === undefined ? [] : [ModuleId.make(moduleId)],
-    ),
-  );
-
-// Without the official source, only tools the user named become modules.
-const configWorkspaceModules = (config: StackConfig): ReadonlyArray<ModuleId> =>
-  config.usesOfficialCatalog
-    ? officialWorkspaceModules(config)
-    : customWorkspaceModules(config);
 
 const resolveTargetIdentity = Effect.fnUntraced(function* (
   catalog: CatalogReader["Service"],
@@ -229,6 +187,39 @@ export const make = Effect.gen(function* () {
   const catalog = yield* CatalogReader;
   const defaults = yield* StackConfigDefaults;
 
+  const configuredModules = (config: StackConfig) => {
+    const workspace = new TargetIdentity({
+      kind: TargetKind.make("workspace"),
+      name: config.name,
+    });
+    const options = [
+      ["typescript", config.typescriptVersion, "tool"],
+      ["monorepo", config.monorepo, "tool"],
+      ["lint", config.lint, "lint"],
+      ["format", config.format, "format"],
+      ["test", config.test, "tool"],
+    ] as const;
+    return Arr.dedupe(
+      options.flatMap(([category, value, legacyCategory]) => {
+        if (!value) return [];
+        const choice = catalog
+          .getModules({ category: ModuleCategory.make(category) })
+          .find(
+            (module) =>
+              module.configurationValue === value &&
+              module.supportedOn.some((rule) => workspace.matches(rule)),
+          );
+        if (choice) return [choice.id];
+        if (category === "typescript") {
+          return config.usesOfficialCatalog
+            ? [ModuleId.make(toTypeScriptModuleId(config.typescriptVersion))]
+            : [];
+        }
+        return [ModuleId.make(toWorkspaceModuleId(legacyCategory, value))];
+      }),
+    );
+  };
+
   const requireCustomWorkspace = Effect.fnUntraced(function* (
     config: StackConfig,
   ) {
@@ -240,7 +231,7 @@ export const make = Effect.gen(function* () {
         Effect.orElseSucceed(() => false),
       );
     const missingModules = yield* Effect.filter(
-      customWorkspaceModules(config),
+      configuredModules(config),
       (id) =>
         catalog.getModule(id).pipe(
           Effect.as(false),
@@ -292,15 +283,12 @@ export const make = Effect.gen(function* () {
     targets: ReadonlyArray<ParsedRecipeTarget>,
     options: RecipeResolveOptions,
     requestedIdentities: ReadonlyMap<string, TargetIdentity>,
+    bindings: ReadonlyArray<DependencyBinding>,
   ) {
     const selected = targets.map(({ target, modules }) => ({
       target,
       requested: requestedIdentities.get(target.toKey()) ?? target,
       modules: [...modules],
-    }));
-    const selectedTargets = targets.map(({ target, modules }) => ({
-      identity: target,
-      modules,
     }));
     const findSelected = (identity: TargetIdentity) =>
       selected.find(({ target }) => target.toKey() === identity.toKey());
@@ -374,15 +362,30 @@ export const make = Effect.gen(function* () {
 
         const requester = { ...next, target: placed };
         const { dependencies } = definition.value;
+        const targetFor = (reference: (typeof dependencies)[number]) => {
+          const fallback = bindModuleDependencyTarget(
+            requester.target,
+            reference._tag === "required-target"
+              ? reference.identity
+              : reference.target,
+          );
+          return (
+            dependencyBindingFor(
+              bindings,
+              {
+                owner: requester.target,
+                moduleId: requester.moduleId,
+                role: reference.role,
+              },
+              fallback,
+            )?.target ?? fallback
+          );
+        };
         pending.push(
           ...dependencies
             .filter(ModuleDependency.guards["required-module"])
             .map((dependency) => ({
-              target: bindCafeTarget(
-                definition.value.id,
-                bindModuleDependencyTarget(requester.target, dependency.target),
-                selectedTargets,
-              ),
+              target: targetFor(dependency),
               moduleId: dependency.moduleId,
             })),
         );
@@ -391,10 +394,7 @@ export const make = Effect.gen(function* () {
             .filter(ModuleDependency.guards["required-capability"])
             .map((dependency) => ({
               requestingModuleId: requester.moduleId,
-              target: bindModuleDependencyTarget(
-                requester.target,
-                dependency.target,
-              ),
+              target: targetFor(dependency),
               capability: dependency.capability,
             })),
         );
@@ -479,7 +479,7 @@ export const make = Effect.gen(function* () {
           kind: TargetKind.make("workspace"),
           name: options.config.name,
         }),
-        modules: configWorkspaceModules(options.config),
+        modules: configuredModules(options.config),
       },
       ...recipeTargets,
     ];
@@ -489,12 +489,23 @@ export const make = Effect.gen(function* () {
         .filter(({ target }) => target.kind !== "workspace")
         .map(({ target, requested }) => [target.toKey(), requested]),
     );
+    const bindings = yield* Effect.forEach(recipe.bindings ?? [], (binding) =>
+      Effect.map(
+        resolveTargetIdentity(catalog, options.config, binding.owner),
+        (owner) => ({
+          ...binding,
+          owner,
+        }),
+      ),
+    );
     const resolved = yield* addCapabilityProviders(
       mergeRecipeTargets(targets),
       options,
       requestedIdentities,
+      bindings,
     );
     return {
+      ...(bindings.length ? { bindings } : {}),
       targets: resolved.map(({ requested, modules }) => ({
         identity: requested,
         modules: modules.map((id) => ({ id })),
@@ -521,7 +532,7 @@ export const make = Effect.gen(function* () {
           format: undefined,
           test: undefined,
         };
-    const configModuleIds = new Set(configWorkspaceModules(config));
+    const configModuleIds = new Set(configuredModules(config));
     const targetSpecs = selection.targets.flatMap(
       (target): Array<RecipeTargetSpec> => {
         if (target.identity.kind !== "workspace") {
@@ -557,6 +568,10 @@ export const make = Effect.gen(function* () {
         ),
       ]),
       ...targetFlags,
+      ...(selection.bindings ?? []).flatMap((binding) => [
+        "--bind-target",
+        quoteShellArg(encodeBinding(binding)),
+      ]),
       ...(config.runtime._tag === defaults.runtime._tag
         ? []
         : ["--runtime", config.runtime._tag]),

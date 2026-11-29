@@ -239,11 +239,46 @@ export const recipeCatalogFixture = Schema.decodeUnknownSync(
     },
   ],
   configuration: {
+    databases: [
+      {
+        title: "SQLite",
+        capability: "db-sql",
+        moduleId: "package-db-sqlite",
+        target: { kind: "package-db", name: "db" },
+        supportedRuntimes: ["bun", "node", "deno"],
+      },
+      {
+        title: "Postgres",
+        capability: "db-sql",
+        moduleId: "package-db-postgres",
+        target: { kind: "package-db", name: "db" },
+        supportedRuntimes: ["bun", "node", "deno"],
+      },
+    ],
+    git: [
+      {
+        id: "workspace-devenv-git",
+        value: "workspace-devenv-git",
+        title: "Git",
+        description: "Initialize a Git repository",
+        dependencies: [],
+        supportedRuntimes: ["bun", "node", "deno"],
+      },
+    ],
+    typescript: ["6", "7"].map((value) => ({
+      id: `workspace-typescript-${value}`,
+      value,
+      title: `TypeScript ${value}`,
+      description: "TypeScript",
+      dependencies: [],
+      supportedRuntimes: ["bun", "node", "deno"],
+    })),
     presets: [
       {
         id: "workspace-alchemy-cafe",
         title: "CAFE Starter",
         description: "Foldkit Website and Effect API Worker",
+        dependencies: [],
         value: "workspace-alchemy-cafe",
         supportedRuntimes: ["bun", "node"],
       },
@@ -253,6 +288,7 @@ export const recipeCatalogFixture = Schema.decodeUnknownSync(
         id: "workspace-monorepo-turbo",
         title: "Turborepo",
         description: "Monorepo build orchestration with caching",
+        dependencies: [],
         value: "turbo",
         supportedRuntimes: ["bun", "node"],
       },
@@ -262,6 +298,7 @@ export const recipeCatalogFixture = Schema.decodeUnknownSync(
         id: "workspace-quality-biome-lint",
         title: "Biome",
         description: "Fast linter with recommended defaults",
+        dependencies: [],
         value: "biome",
         supportedRuntimes: ["bun", "node", "deno"],
       },
@@ -271,6 +308,7 @@ export const recipeCatalogFixture = Schema.decodeUnknownSync(
         id: "workspace-quality-biome-format",
         title: "Biome",
         description: "Fast formatter with recommended defaults",
+        dependencies: [],
         value: "biome",
         supportedRuntimes: ["bun", "node", "deno"],
       },
@@ -280,6 +318,7 @@ export const recipeCatalogFixture = Schema.decodeUnknownSync(
         id: "workspace-test-vitest",
         title: "Vitest",
         description: "Unit and integration testing framework",
+        dependencies: [],
         value: "vitest",
         supportedRuntimes: ["bun", "node", "deno"],
       },
@@ -289,6 +328,13 @@ export const recipeCatalogFixture = Schema.decodeUnknownSync(
         id: "workspace-devenv-husky",
         title: "Husky + lint-staged",
         description: "Run staged-file format and lint tasks before each commit",
+        dependencies: [
+          {
+            _tag: "required-module",
+            target: "self",
+            moduleId: "workspace-devenv-git",
+          },
+        ],
         value: "workspace-devenv-husky",
         supportedRuntimes: ["bun", "node", "deno"],
       },
@@ -307,7 +353,6 @@ export const fullStackRecipeFixture: RecipeBuilderFormValues = {
     test: "vitest",
   },
   gitEnabled: true,
-  database: "none",
   developerExperienceModules: [],
   targets: [
     {

@@ -108,7 +108,7 @@ export const AddTargetPicker = ({
           aria-live="polite"
           className="break-all font-mono text-xs text-muted-foreground"
         >
-          {owner?.toPath(choice?.defaultName)}
+          {owner?.toPath(choice?.defaultName, choice?.placement)}
         </span>
       </div>
     </form>

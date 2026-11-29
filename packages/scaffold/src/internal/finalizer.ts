@@ -52,7 +52,13 @@ const attachedModules = (blueprint: Blueprint) => {
 const createTokenContext = (
   config: FinalizeConfig,
   target: BlueprintTargetNode,
-  defaultName: string | undefined,
+  {
+    defaultName,
+    placement,
+  }: Pick<
+    import("@repo/domain/Catalog").TargetDefinition,
+    "defaultName" | "placement"
+  >,
 ) =>
   new ContributionTokenContext({
     identity: target.identity.withDefaultName(defaultName),
@@ -60,6 +66,7 @@ const createTokenContext = (
       target.identity,
       defaultName,
       config.baseline?.packageOwners ?? [],
+      placement,
     ),
     config: config.config,
   });
@@ -137,14 +144,12 @@ export const make = Effect.gen(function* () {
     config: FinalizeConfig,
     node: BlueprintTargetNode,
   ) {
-    const { scripts, defaultName } = yield* catalog.getTarget(
-      node.identity.kind,
-    );
-    const context = createTokenContext(config, node, defaultName);
+    const definition = yield* catalog.getTarget(node.identity.kind);
+    const context = createTokenContext(config, node, definition);
     const source = sourceField(
       catalog.getSource({ _tag: "target", kind: node.identity.kind }),
     );
-    return (scripts ?? []).map((script) =>
+    return (definition.scripts ?? []).map((script) =>
       FinalizeScript.make({
         label: script.label,
         command: context.resolve(script.command, quotePathArgument),
@@ -167,8 +172,8 @@ export const make = Effect.gen(function* () {
     },
   ) {
     const { scripts } = yield* catalog.getModule(moduleNode.moduleId);
-    const { defaultName } = yield* catalog.getTarget(targetNode.identity.kind);
-    const context = createTokenContext(config, targetNode, defaultName);
+    const targetDefinition = yield* catalog.getTarget(targetNode.identity.kind);
+    const context = createTokenContext(config, targetNode, targetDefinition);
     const source = sourceField(
       catalog.getSource({ _tag: "module", id: moduleNode.moduleId }),
     );
@@ -261,7 +266,7 @@ export const make = Effect.gen(function* () {
       Effect.map(catalog.getTarget(node.identity.kind), (definition) =>
         resolveNextSteps(
           definition.nextSteps,
-          createTokenContext(config, node, definition.defaultName),
+          createTokenContext(config, node, definition),
         ),
       ),
     );
@@ -271,12 +276,12 @@ export const make = Effect.gen(function* () {
       ({ moduleNode, targetNode }) =>
         Effect.gen(function* () {
           const definition = yield* catalog.getModule(moduleNode.moduleId);
-          const { defaultName } = yield* catalog.getTarget(
+          const targetDefinition = yield* catalog.getTarget(
             targetNode.identity.kind,
           );
           return resolveNextSteps(
             definition.nextSteps,
-            createTokenContext(config, targetNode, defaultName),
+            createTokenContext(config, targetNode, targetDefinition),
           );
         }),
     );

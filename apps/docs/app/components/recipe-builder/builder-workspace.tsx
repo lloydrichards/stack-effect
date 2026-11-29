@@ -1,7 +1,3 @@
-import {
-  CAFE_APP_BINDING_MODULE,
-  CAFE_PRESET_MODULE,
-} from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { batch } from "@tanstack/store";
 import { Schema } from "effect";
@@ -12,7 +8,7 @@ import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import { CatalogSourcesPanel } from "./catalog-sources";
 import { DatabaseSelector } from "./database-selector";
-import { ProjectName, usesOfficialCatalog } from "./form";
+import { ProjectName } from "./form";
 import { usePresetTargets } from "./preset-targets";
 import {
   useRecipeBuilderCatalog,
@@ -36,8 +32,10 @@ const ToolSettings = () => {
     (state) => state.values.developerExperienceModules,
   );
   const { catalog } = useRecipeBuilderCatalog();
-  const summary = [`TS ${config.typescript ?? "6"}`];
-  if (usesOfficialCatalog(config.catalogs)) {
+  const summary = catalog?.configuration.typescript.length
+    ? [`TS ${config.typescript ?? "6"}`]
+    : [];
+  if (catalog) {
     for (const field of ["monorepo", "lint", "format", "test"] as const) {
       const value = config[field];
       if (value)
@@ -46,7 +44,8 @@ const ToolSettings = () => {
             ?.title ?? value,
         );
     }
-    if (gitEnabled) summary.push("Git");
+    if (gitEnabled && catalog.configuration.git[0])
+      summary.push(catalog.configuration.git[0].title);
     summary.push(
       ...(catalog?.configuration.devenv ?? [])
         .filter((choice) => extras.includes(choice.value))
@@ -128,24 +127,11 @@ const StackPresets = () => {
                           ? [...current, preset.value]
                           : current.filter((id) => id !== preset.value),
                     );
-                    if (!enabled && preset.value === CAFE_PRESET_MODULE) {
-                      form.setFieldValue("targets", (current) =>
-                        current.flatMap((target) => {
-                          if (!target.modules.includes(CAFE_APP_BINDING_MODULE))
-                            return [target];
-                          const modules = target.modules.filter(
-                            (id) => id !== CAFE_APP_BINDING_MODULE,
-                          );
-                          return target.cafeAddedTarget && modules.length === 0
-                            ? []
-                            : [
-                                {
-                                  ...target,
-                                  modules,
-                                  cafeAddedTarget: undefined,
-                                },
-                              ];
-                        }),
+                    if (!enabled) {
+                      form.setFieldValue("bindings", (current) =>
+                        (current ?? []).filter(
+                          (binding) => binding.moduleId !== preset.value,
+                        ),
                       );
                     }
                   });
@@ -198,13 +184,17 @@ type Step = (typeof steps)[number][0];
 export const BuilderWorkspace = () => {
   const form = useRecipeBuilderFormContext();
   const config = useSelector(form.store, (state) => state.values.config);
-  const [step, setStep] = useState<Step>(() => {
-    const { targets, developerExperienceModules } = form.store.state.values;
-    return targets.length > 0 ||
-      developerExperienceModules.includes(CAFE_PRESET_MODULE)
+  const { catalog } = useRecipeBuilderCatalog();
+  const [chosenStep, setStep] = useState<Step>();
+  const [initial] = useState(() => form.store.state.values);
+  const step =
+    chosenStep ??
+    (initial.targets.length > 0 ||
+    catalog?.configuration.presets.some(({ value }) =>
+      initial.developerExperienceModules.includes(value),
+    )
       ? "targets"
-      : "project";
-  });
+      : "project");
   const editor = useTargetEditor();
   const heading = useRef<HTMLHeadingElement>(null);
   const working = step === "targets";

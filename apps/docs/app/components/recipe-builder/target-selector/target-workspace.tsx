@@ -52,8 +52,6 @@ const getTargetOrigin = (
   presetName: string | undefined,
 ) => {
   if (presetName) return `Included by ${presetName}`;
-  const pendingRequirement = editor.pendingRequirementFor(target);
-  if (pendingRequirement) return `Required by ${pendingRequirement}`;
   const requiredBy = editor.requiredBy(target);
   if (requiredBy.length) return `Required by ${requiredBy.join(", ")}`;
   return (
@@ -62,24 +60,33 @@ const getTargetOrigin = (
   );
 };
 
-const CafeWorkerMoveAction = ({
+const PresetTargetMoveAction = ({
   target,
   editor,
 }: {
   target: TargetInstance;
   editor: ReturnType<typeof useTargetEditor>;
-}) =>
-  editor.canMoveCafeWorker(target) && (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      className="mb-3"
-      onClick={() => editor.moveCafeWorker(target)}
-    >
-      Use {editor.defaultWorkerPath} for the CAFE Worker
-    </Button>
+}) => {
+  const path = editor.movePathFor(target);
+  return (
+    (path !== undefined ||
+      (editor.isPresetTarget(target) && editor.nameErrorFor(target))) && (
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="mb-3"
+        onClick={() =>
+          path
+            ? editor.movePresetTarget(target)
+            : editor.openTargetSettings(target.id)
+        }
+      >
+        {path ? `Move to ${path}` : "Change target"}
+      </Button>
+    )
   );
+};
 
 export const TargetWorkspace = ({
   editor,
@@ -235,7 +242,7 @@ export const TargetWorkspace = ({
                     />
                   </span>
                 </button>
-                <CafeWorkerMoveAction target={target} editor={editor} />
+                <PresetTargetMoveAction target={target} editor={editor} />
                 {expanded && (
                   <div className="mb-4 border-l-2 border-primary/40 pl-4">
                     <ActiveTargetConfiguration editor={editor} />

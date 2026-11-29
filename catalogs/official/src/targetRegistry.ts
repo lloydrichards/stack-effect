@@ -128,6 +128,7 @@ export const targetGroup = defineTargets(import.meta.url, [
 
   {
     kind: "cloudflare-worker",
+    placement: { root: "apps", defaultDirectory: "cloudflare-worker-api" },
     title: "Cloudflare HTTP Worker",
     description: "Effect HTTP API with optional Alchemy deployment",
     defaultName: "api",
@@ -155,6 +156,7 @@ export const targetGroup = defineTargets(import.meta.url, [
 
   {
     kind: "client-react",
+    placement: { root: "apps", defaultDirectory: "client" },
     supportedRuntimes: ["bun", "node", "deno"],
     title: "React Client",
     description: "A frontend application built with React",
@@ -280,6 +282,7 @@ export const targetGroup = defineTargets(import.meta.url, [
 
   {
     kind: "docs",
+    placement: { root: "apps", defaultDirectory: "docs" },
     title: "Documentation Site",
     description: "A static MDX documentation site with React and shadcn",
     defaultName: "",
@@ -432,6 +435,7 @@ export const targetGroup = defineTargets(import.meta.url, [
 
   {
     kind: "client-foldkit",
+    placement: { root: "apps", defaultDirectory: "client" },
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Foldkit Client",
     description: "A frontend application built with Foldkit (Elm Architecture)",
@@ -540,6 +544,7 @@ export const targetGroup = defineTargets(import.meta.url, [
 
   {
     kind: "server",
+    placement: { root: "apps", defaultDirectory: "server-api" },
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Server",
     description: "An Effect HTTP API server",
@@ -646,6 +651,7 @@ export const targetGroup = defineTargets(import.meta.url, [
 
   {
     kind: "server-mcp",
+    placement: { root: "apps", defaultDirectory: "server-mcp" },
     supportedRuntimes: ["bun", "node", "deno"],
     title: "MCP Server",
     description:
@@ -742,6 +748,7 @@ export const targetGroup = defineTargets(import.meta.url, [
 
   {
     kind: "cli",
+    placement: { root: "apps", defaultDirectory: "cli-app" },
     supportedRuntimes: ["bun", "node", "deno"],
     title: "CLI",
     description: "A command-line interface application",
@@ -816,6 +823,7 @@ export const targetGroup = defineTargets(import.meta.url, [
 
   {
     kind: "package",
+    placement: { root: "packages", defaultDirectory: "library" },
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Shared Package",
     visibility: "internal",
@@ -826,6 +834,7 @@ export const targetGroup = defineTargets(import.meta.url, [
   },
   {
     kind: "package-ai",
+    placement: { root: "packages", defaultDirectory: "ai" },
     supportedRuntimes: ["bun", "node", "deno"],
     title: "AI Package",
     description: "Shared model setup, AI services, and toolkits",
@@ -834,6 +843,7 @@ export const targetGroup = defineTargets(import.meta.url, [
   },
   {
     kind: "package-db",
+    placement: { root: "packages", defaultDirectory: "db" },
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Database Package",
     description: "Shared database providers, migrations, and repositories",

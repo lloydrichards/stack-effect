@@ -69,6 +69,7 @@ export type BuilderCatalogTarget = {
   readonly title: string;
   readonly description: string;
   readonly defaultName?: string | undefined;
+  readonly placement?: NonNullable<TargetDefinition["placement"]>;
   readonly supportedRuntimes?: ReadonlyArray<SupportedRuntime> | undefined;
   readonly requiredModules: ReadonlyArray<ModuleId>;
 };
