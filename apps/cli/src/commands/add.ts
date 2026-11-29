@@ -744,6 +744,7 @@ const runAdd = Effect.fn("runAdd")(function* (
       config,
       createCommand,
       configContents,
+      guarded: true,
     },
     mode,
   );
@@ -803,9 +804,7 @@ export const add = Command.make(
         );
       });
 
-      yield* mode._tag === "preview"
-        ? attempt.pipe(Effect.catchTag("CaptureDrift", () => attempt))
-        : attempt;
+      yield* attempt.pipe(Effect.catchTag("CaptureDrift", () => attempt));
     }).pipe(
       Effect.retry({
         while: (err) => isScaffoldAborted(err) && err.retry === true,

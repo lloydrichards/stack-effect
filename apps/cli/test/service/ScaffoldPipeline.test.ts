@@ -1,6 +1,11 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Apply, ApplyError, ApplyResult } from "@repo/domain/Apply";
+import {
+  Apply,
+  ApplyError,
+  ApplyResult,
+  PublicationError,
+} from "@repo/domain/Apply";
 import type { MaterializedApply } from "@repo/domain/Apply";
 import { Blueprint } from "@repo/domain/Blueprint";
 import type { FinalizeScript } from "@repo/domain/Finalize";
@@ -90,6 +95,7 @@ const layerWithServices = ({
   scripts = [script],
   materialize = () => Effect.succeed({ apply: applyResult, files: [] }),
   apply = () => Effect.succeed(applyResult),
+  publish = () => Effect.die("Unexpected publication"),
   executeScoped,
   nextSteps = [],
 }: {
@@ -97,6 +103,7 @@ const layerWithServices = ({
   scripts?: ReadonlyArray<FinalizeScript>;
   materialize?: (apply: Apply) => Effect.Effect<MaterializedApply, ApplyError>;
   apply?: (typeof Applier.Service)["apply"];
+  publish?: (typeof Applier.Service)["publish"];
   executeScoped: (typeof Finalizer.Service)["executeScoped"];
   nextSteps?: ReadonlyArray<string>;
 }) =>
@@ -111,7 +118,10 @@ const layerWithServices = ({
             materialize(new Apply({ plan: planned, decisions })),
         }),
     }),
-    Layer.succeed(Applier, { apply }),
+    Layer.succeed(Applier, {
+      apply,
+      publish,
+    }),
     Layer.succeed(Finalizer, {
       scripts: () => Effect.succeed(scripts),
       executeScoped,
@@ -270,6 +280,60 @@ describe("ScaffoldPipeline", () => {
           }),
         ),
       ),
+  );
+
+  it.effect("should report partial publication and withhold Finalize", () =>
+    Effect.gen(function* () {
+      const landed = RepositoryPath.make("package.json");
+      const pending = RepositoryPath.make("src/index.ts");
+      const resolved = {
+        apply: new ApplyResult({
+          ...applyResult,
+          created: [landed, pending],
+        }),
+        files: [
+          { path: landed, status: "created" as const, contents: "{}\n" },
+          { path: pending, status: "created" as const, contents: "" },
+        ],
+      };
+      const failure = new PublicationError({
+        message: "Publication stopped. Finalize did not run.",
+        changes: [],
+        partialResult: new ApplyResult({
+          ...applyResult,
+          created: [landed],
+        }),
+        unattempted: [pending],
+        directories: [],
+      });
+
+      const exit = yield* Effect.exit(
+        ScaffoldPipeline.use((pipeline) =>
+          pipeline.run(
+            { ...request, guarded: true, configContents: "{}" },
+            assumeYes,
+          ),
+        ).pipe(
+          Effect.provide(
+            layerWithServices({
+              materialize: () => Effect.succeed(resolved),
+              apply: () => Effect.die("Legacy Apply should not execute"),
+              publish: (input) => {
+                assert.strictEqual(input.resolved, resolved);
+                assert.strictEqual(
+                  input.repositoryRoot,
+                  request.repositoryRoot,
+                );
+                return Effect.fail(failure);
+              },
+              executeScoped: unexpectedFinalizeExecution,
+            }),
+          ),
+        ),
+      );
+
+      assert.strictEqual(squashFailure(exit), failure);
+    }),
   );
 
   it.effect("should show catalog next steps when there are no scripts", () =>

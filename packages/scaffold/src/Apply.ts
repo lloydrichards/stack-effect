@@ -8,6 +8,8 @@ import {
   ApplyError,
   type ApplyResult,
   MaterializedFile,
+  type MaterializedApply,
+  type PublicationError,
   type StalePlan,
 } from "@repo/domain/Apply";
 import type { BlueprintError } from "@repo/domain/Blueprint";
@@ -49,6 +51,11 @@ import { RecipeResolver } from "./Recipe";
 export class Applier extends Context.Service<
   Applier,
   {
+    /** Publish already resolved files against their captured checkout and baseline. */
+    readonly publish: (input: {
+      readonly resolved: MaterializedApply;
+      readonly repositoryRoot: string;
+    }) => Effect.Effect<ApplyResult, ApplyError | PublicationError>;
     readonly apply: (input: {
       readonly apply: Apply;
       readonly repositoryRoot: string;

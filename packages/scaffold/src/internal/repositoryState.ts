@@ -20,6 +20,7 @@ import {
   Path,
 } from "effect";
 import * as Digest from "effect/crypto/Digest";
+import type { CheckoutIdentity } from "../Plan";
 import {
   CaseInsensitive,
   assertDistinctOwners,
@@ -111,6 +112,10 @@ export const compare = (
  * @internal
  */
 export type Repository = {
+  readonly identity: Effect.Effect<CheckoutIdentity | undefined, PlanError>;
+  readonly presentDirectories: (
+    paths: ReadonlyArray<RepositoryPath>,
+  ) => Effect.Effect<ReadonlyArray<RepositoryPath>>;
   readonly capture: (
     paths: ReadonlyArray<RepositoryPath>,
   ) => Effect.Effect<RepositoryCapture, PlanError>;
@@ -466,14 +471,6 @@ export class RepositoryState extends Context.Service<
         const currentRoot = yield* canonicalRoot(repositoryRoot).pipe(
           Effect.orElseSucceed(() => ""),
         );
-        const changes = yield* Effect.forEach(baseline.paths, (entry) =>
-          verifyEntry(repositoryRoot, baseline.root, entry).pipe(
-            Effect.orElseSucceed(() => [
-              StalePlanChange.make({ path: entry.path, kind: "typeChanged" }),
-            ]),
-          ),
-        );
-
         const expectedOwners = baseline.packageOwners;
         const ownershipChanged =
           expectedOwners !== undefined &&
@@ -481,6 +478,14 @@ export class RepositoryState extends Context.Service<
             Effect.map((owners) => !sameOwners(expectedOwners, owners)),
             Effect.orElseSucceed(() => true),
           ));
+
+        const changes = yield* Effect.forEach(baseline.paths, (entry) =>
+          verifyEntry(repositoryRoot, baseline.root, entry).pipe(
+            Effect.orElseSucceed(() => [
+              StalePlanChange.make({ path: entry.path, kind: "typeChanged" }),
+            ]),
+          ),
+        );
 
         return [
           ...(ownershipChanged
@@ -505,6 +510,30 @@ export class RepositoryState extends Context.Service<
 
       return RepositoryState.of({
         at: (repositoryRoot) => ({
+          identity: statOption(repositoryRoot).pipe(
+            Effect.map((entry) => {
+              const stat = Option.getOrUndefined(entry);
+              if (stat?.type !== "Directory" || Option.isNone(stat.ino))
+                return undefined;
+              return { device: stat.dev, inode: stat.ino.value };
+            }),
+            Effect.mapError(
+              (cause) =>
+                new PlanError({
+                  message: "Could not identify the checkout directory",
+                  cause,
+                }),
+            ),
+          ),
+          presentDirectories: (paths) =>
+            Effect.filter(paths, (entry) =>
+              lstatOption(path.join(repositoryRoot, entry)).pipe(
+                Effect.map(
+                  (entry) => Option.getOrUndefined(entry)?.type === "Directory",
+                ),
+                Effect.orElseSucceed(() => false),
+              ),
+            ),
           capture: (paths) => capture(repositoryRoot, paths),
           verify: (baseline) => verify(repositoryRoot, baseline),
           discoverOwners: discoverOwners(repositoryRoot),

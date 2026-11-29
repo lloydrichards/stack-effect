@@ -17,7 +17,7 @@ import {
 import { Effect, Option, Schema } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import type { CapturedPlan } from "../Plan";
+import type { CapturedPlan, CheckoutIdentity } from "../Plan";
 import { prepareOwnerWrites } from "./packageOwnership";
 import type { RepositoryEntry } from "./repositoryState";
 import { PreparedApplyAction, resolveWrites } from "./resolveWrites";
@@ -25,6 +25,19 @@ import {
   registerWorkspaceMembers,
   workspaceManifestPaths,
 } from "./workspaceMembership";
+
+const publications = new WeakMap<
+  MaterializedApply,
+  {
+    readonly baseline: Plan["baseline"];
+    readonly identity: CheckoutIdentity;
+    readonly materialized: MaterializedApply;
+  }
+>();
+
+/** @internal */
+export const publicationOf = (result: MaterializedApply) =>
+  publications.get(result);
 
 const capturedRoot = "/workspace";
 const capturedPath = (path: string) => `${capturedRoot}/${path}`;
@@ -34,6 +47,7 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
   plan: Plan,
   captured: ReadonlyArray<RepositoryEntry>,
   assessedOutcomes: ReadonlyArray<PlanOutcome>,
+  checkoutIdentity?: CheckoutIdentity,
 ) {
   const manifests = new Map(
     captured.flatMap((entry) =>
@@ -68,6 +82,7 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
     ),
   );
 
+  const publicationBaseline = structuredClone(plan.baseline);
   const resolve = Effect.fn("Resolve")(
     function* (decisions: Apply["decisions"]) {
       const input = yield* Apply.makeEffect({ plan, decisions });
@@ -140,7 +155,7 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
       );
       const files = resolved.flatMap(Option.toArray).sort(byPath);
       const changed = new Set(files.map(({ path }) => path));
-      return MaterializedApply.make({
+      const materialized = MaterializedApply.make({
         apply: new ApplyResult({
           created: files
             .filter(({ status }) => status === "created")
@@ -155,6 +170,14 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
         }),
         files,
       });
+      if (checkoutIdentity !== undefined) {
+        publications.set(materialized, {
+          baseline: publicationBaseline,
+          identity: checkoutIdentity,
+          materialized: structuredClone(materialized),
+        });
+      }
+      return materialized;
     },
     (effect) =>
       effect.pipe(

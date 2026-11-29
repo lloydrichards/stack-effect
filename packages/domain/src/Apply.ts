@@ -120,6 +120,18 @@ export class StalePlan extends Schema.TaggedError<StalePlan>()("StalePlan", {
   partialResult: ApplyResult,
 }) {}
 
+/** Guarded publication stopped before completing the approved writes. */
+export class PublicationError extends Schema.TaggedError<PublicationError>()(
+  "PublicationError",
+  {
+    message: Schema.String,
+    changes: Schema.Array(StalePlanChange),
+    partialResult: ApplyResult,
+    unattempted: Schema.Array(RepositoryPath),
+    directories: Schema.Array(RepositoryPath),
+  },
+) {}
+
 /** A created or modified file with its resolved contents. */
 export const MaterializedFile = Schema.Struct({
   path: RepositoryPath,

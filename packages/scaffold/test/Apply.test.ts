@@ -22,7 +22,7 @@ import { StackConfig } from "@repo/domain/StackConfig";
 import { Applier, RecipePreviewer } from "@repo/scaffold/Apply";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { Planner } from "@repo/scaffold/Plan";
-import { Effect, FileSystem, Layer, Path, Schema } from "effect";
+import { Effect, FileSystem, Layer, Path, PlatformError, Schema } from "effect";
 import {
   app,
   apply,
@@ -1422,6 +1422,341 @@ describe("Applier", () => {
         }).pipe(Effect.provide(testPipeline)),
     );
   });
+});
+
+describe("Guarded checkout publication", () => {
+  const first = "packages/app/src/a.txt";
+  const second = "packages/app/src/b.txt";
+  const manifest = "packages/app/package.json";
+
+  const resolve = Effect.fnUntraced(function* (
+    modules: ReadonlyArray<string>,
+    decision: "skip" | "override" = "skip",
+  ) {
+    const blueprints = yield* BlueprintResolver;
+    const planner = yield* Planner;
+    const blueprint = yield* blueprints.resolve(app(...modules), config);
+    const captured = yield* planner.capture({
+      blueprint,
+      config,
+      repositoryRoot,
+      guardCheckout: true,
+    });
+    return yield* captured.resolve(decideAll(captured.plan, decision));
+  });
+
+  const publish = Effect.fnUntraced(function* (
+    resolved: Effect.Success<ReturnType<typeof resolve>>,
+  ) {
+    const applier = yield* Applier;
+    return yield* applier.publish({ resolved, repositoryRoot });
+  });
+
+  const withPublicationFault = (
+    base: FileSystem.FileSystem,
+    overrides: Partial<
+      Pick<
+        FileSystem.FileSystem,
+        "link" | "remove" | "readDirectory" | "writeFileString"
+      >
+    >,
+  ) =>
+    Layer.fresh(Applier.layer).pipe(
+      Layer.provide(
+        Layer.succeed(
+          FileSystem.FileSystem,
+          FileSystem.FileSystem.of({ ...base, ...overrides }),
+        ),
+      ),
+    );
+
+  it.effect("refuses a copied resolved value without writing either file", () =>
+    Effect.gen(function* () {
+      yield* writeFiles({});
+      const resolved = yield* resolve(["pair"]);
+
+      const failure = yield* Effect.flip(publish({ ...resolved }));
+
+      assert.strictEqual(failure._tag, "ApplyError");
+      assert.isFalse(yield* exists(first));
+      assert.isFalse(yield* exists(second));
+    }).pipe(Effect.provide(testPipeline)),
+  );
+
+  it.effect(
+    "reports owned staging residue separately from the landed write",
+    () =>
+      Effect.gen(function* () {
+        yield* writeFiles({});
+        const resolved = yield* resolve(["pair"]);
+        const files = yield* FileSystem.FileSystem;
+        let stage: string | undefined;
+        const link: FileSystem.FileSystem["link"] = (from, to) =>
+          files.link(from, to).pipe(
+            Effect.tap(() =>
+              Effect.sync(() => {
+                if (to === `${repositoryRoot}/${first}`)
+                  stage = nodePath.posix.dirname(from);
+              }),
+            ),
+          );
+        const remove: FileSystem.FileSystem["remove"] = (path, options) =>
+          path === stage
+            ? Effect.fail(
+                PlatformError.systemError({
+                  _tag: "PermissionDenied",
+                  module: "FileSystem",
+                  method: "remove",
+                  description: "injected staging cleanup failure",
+                  pathOrDescriptor: path,
+                }),
+              )
+            : files.remove(path, options);
+
+        const failure = yield* publish(resolved).pipe(
+          Effect.provide(withPublicationFault(files, { link, remove })),
+          Effect.flip,
+        );
+
+        assert(failure._tag === "PublicationError");
+        assert(stage !== undefined);
+        assert.include(
+          failure.directories,
+          RepositoryPath.make(nodePath.posix.relative(repositoryRoot, stage)),
+        );
+        assert.deepStrictEqual(failure.partialResult.created, paths(first));
+        assert.deepStrictEqual(failure.partialResult.failed, []);
+        assert.deepStrictEqual(failure.unattempted, paths(second));
+        assert.strictEqual(
+          yield* files.readFileString(`${stage}/contents`),
+          "A\n",
+        );
+        assert.strictEqual(yield* readFile(first), "A\n");
+        assert.isFalse(yield* exists(second));
+      }).pipe(Effect.provide(testPipeline)),
+  );
+
+  it.effect("preserves a competing create at the publication boundary", () =>
+    Effect.gen(function* () {
+      yield* writeFiles({});
+      const resolved = yield* resolve(["pair"]);
+      const files = yield* FileSystem.FileSystem;
+      const destination = `${repositoryRoot}/${first}`;
+      const link: FileSystem.FileSystem["link"] = (from, to) => {
+        const compete =
+          to === destination
+            ? files.writeFileString(destination, "competing content")
+            : Effect.void;
+        return compete.pipe(Effect.andThen(files.link(from, to)));
+      };
+
+      const failure = yield* publish(resolved).pipe(
+        Effect.provide(withPublicationFault(files, { link })),
+        Effect.flip,
+      );
+
+      assert(failure._tag === "PublicationError");
+      assert.deepStrictEqual(failure.partialResult.created, []);
+      assert.isEmpty(failure.partialResult.failed);
+      assert.deepInclude(failure.changes, { path: first, kind: "created" });
+      assert.deepStrictEqual(failure.unattempted, paths(second));
+      assert.strictEqual(yield* readFile(first), "competing content");
+      assert.isFalse(yield* exists(second));
+      assert.deepStrictEqual(
+        yield* files.readDirectory(`${repositoryRoot}/packages/app/src`),
+        ["a.txt"],
+      );
+    }).pipe(Effect.provide(testPipeline)),
+  );
+
+  it.effect(
+    "rejects drift on a skipped conflict before publishing anything",
+    () =>
+      Effect.gen(function* () {
+        const skipped = "packages/app/tsconfig.json";
+        yield* writeFiles({ [skipped]: "{}\n" });
+        const resolved = yield* resolve(["tsconfig", "pair"]);
+        assert.include(resolved.apply.skipped, RepositoryPath.make(skipped));
+        yield* writeFiles({ [skipped]: '{ "edited": true }\n' });
+
+        const failure = yield* Effect.flip(publish(resolved));
+
+        assert(failure._tag === "PublicationError");
+        assert.deepInclude(failure.changes, {
+          path: skipped,
+          kind: "modified",
+        });
+        assert.deepStrictEqual(failure.unattempted, paths(first, second));
+        assert.deepStrictEqual(failure.partialResult.created, []);
+        assert.isFalse(yield* exists(first));
+      }).pipe(Effect.provide(testPipeline)),
+  );
+
+  it.effect("rejects a replacement checkout with identical contents", () =>
+    Effect.gen(function* () {
+      yield* writeFiles({ [first]: "A\n" });
+      const resolved = yield* resolve(["pair"]);
+      const files = yield* FileSystem.FileSystem;
+      yield* files.rename(repositoryRoot, `${repositoryRoot}-original`);
+      yield* writeFiles({ [first]: "A\n" });
+
+      const failure = yield* Effect.flip(publish(resolved));
+
+      assert(failure._tag === "PublicationError");
+      assert.deepInclude(failure.changes, { path: ".", kind: "rootChanged" });
+      assert.deepStrictEqual(failure.partialResult.created, []);
+      assert.deepStrictEqual(failure.unattempted, paths(second));
+      assert.strictEqual(yield* readFile(first), "A\n");
+      assert.isFalse(yield* exists(second));
+    }).pipe(Effect.provide(testPipeline)),
+  );
+
+  it.effect(
+    "stops after the first write failure and reports the remaining writes",
+    () =>
+      Effect.gen(function* () {
+        yield* writeFiles({});
+        const resolved = yield* resolve(["manifest", "pair"]);
+        const files = yield* FileSystem.FileSystem;
+        const link: FileSystem.FileSystem["link"] = (from, to) =>
+          to === `${repositoryRoot}/${first}`
+            ? Effect.fail(
+                PlatformError.systemError({
+                  _tag: "PermissionDenied",
+                  module: "FileSystem",
+                  method: "link",
+                  description: "injected publication failure",
+                  pathOrDescriptor: to,
+                }),
+              )
+            : files.link(from, to);
+
+        const failure = yield* publish(resolved).pipe(
+          Effect.provide(withPublicationFault(files, { link })),
+          Effect.flip,
+        );
+
+        assert(failure._tag === "PublicationError");
+        assert.deepStrictEqual(failure.partialResult.created, paths(manifest));
+        assert.deepStrictEqual(
+          failure.partialResult.failed.map(({ path }) => path),
+          paths(first),
+        );
+        assert.include(failure.partialResult.failed[0]?.reason ?? "", first);
+        assert.deepStrictEqual(failure.unattempted, paths(second));
+        assert.sameMembers(
+          [...failure.directories],
+          paths("packages", "packages/app", "packages/app/src"),
+        );
+        assert.isTrue(yield* exists(manifest));
+        assert.isFalse(yield* exists(first));
+        assert.isFalse(yield* exists(second));
+        assert.deepStrictEqual(
+          yield* files.readDirectory(`${repositoryRoot}/packages/app/src`),
+          [],
+        );
+      }).pipe(Effect.provide(testPipeline)),
+  );
+
+  it.effect("reports the next destination as unattempted when it drifts", () =>
+    Effect.gen(function* () {
+      yield* writeFiles({});
+      const resolved = yield* resolve(["manifest", "pair"]);
+      const files = yield* FileSystem.FileSystem;
+      const link: FileSystem.FileSystem["link"] = (from, to) => {
+        const commit = files.link(from, to);
+        if (to !== `${repositoryRoot}/${manifest}`) return commit;
+
+        return commit.pipe(
+          Effect.andThen(
+            writeFiles({ [first]: "external edit" }).pipe(
+              Effect.provideService(FileSystem.FileSystem, files),
+            ),
+          ),
+        );
+      };
+
+      const failure = yield* publish(resolved).pipe(
+        Effect.provide(withPublicationFault(files, { link })),
+        Effect.flip,
+      );
+
+      assert(failure._tag === "PublicationError");
+      assert.deepStrictEqual(failure.partialResult.created, paths(manifest));
+      assert.deepStrictEqual(failure.partialResult.failed, []);
+      assert.deepInclude(failure.changes, { path: first, kind: "created" });
+      assert.deepStrictEqual(failure.unattempted, paths(first, second));
+      assert.isTrue(yield* exists(manifest));
+      assert.strictEqual(yield* readFile(first), "external edit");
+      assert.isFalse(yield* exists(second));
+    }).pipe(Effect.provide(testPipeline)),
+  );
+
+  it.effect(
+    "preserves a late replacement edit and reports only pending paths",
+    () =>
+      Effect.gen(function* () {
+        yield* writeFiles({ [first]: "local content\n" });
+        const resolved = yield* resolve(["manifest", "pair"], "override");
+        const files = yield* FileSystem.FileSystem;
+        const destination = `${repositoryRoot}/${first}`;
+        let staged = false;
+        const writeFileString: FileSystem.FileSystem["writeFileString"] = (
+          path,
+          value,
+          options,
+        ) =>
+          files.writeFileString(path, value, options).pipe(
+            Effect.tap(() =>
+              Effect.sync(() => {
+                if (value === "A\n") staged = true;
+              }),
+            ),
+          );
+        const readDirectory: FileSystem.FileSystem["readDirectory"] = (
+          path,
+          options,
+        ) =>
+          Effect.gen(function* () {
+            if (staged && path === `${repositoryRoot}/packages`) {
+              staged = false;
+              yield* files.writeFileString(destination, "concurrent edit");
+            }
+            return yield* files.readDirectory(path, options);
+          });
+
+        const failure = yield* publish(resolved).pipe(
+          Effect.provide(
+            withPublicationFault(files, { writeFileString, readDirectory }),
+          ),
+          Effect.flip,
+        );
+
+        assert(failure._tag === "PublicationError");
+        assert.deepStrictEqual(failure.partialResult.created, paths(manifest));
+        assert.isEmpty(failure.partialResult.failed);
+        assert.deepInclude(failure.changes, { path: first, kind: "modified" });
+        assert.deepStrictEqual(failure.unattempted, paths(first, second));
+        assert.strictEqual(yield* readFile(first), "concurrent edit");
+        assert.isFalse(yield* exists(second));
+      }).pipe(Effect.provide(testPipeline)),
+  );
+
+  it.effect("preserves the current file permissions during replacement", () =>
+    Effect.gen(function* () {
+      yield* writeFiles({ [first]: "local content\n" });
+      const resolved = yield* resolve(["pair"], "override");
+      const files = yield* FileSystem.FileSystem;
+      const destination = `${repositoryRoot}/${first}`;
+      yield* files.chmod(destination, 0o751);
+
+      const result = yield* publish(resolved);
+
+      assert.deepStrictEqual(result.modified, paths(first));
+      assert.strictEqual(yield* readFile(first), "A\n");
+      assert.strictEqual((yield* files.stat(destination)).mode & 0o777, 0o751);
+    }).pipe(Effect.provide(testPipeline)),
+  );
 });
 
 describe("Captured Plan", () => {
