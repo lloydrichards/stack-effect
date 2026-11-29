@@ -19,17 +19,31 @@ import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import { ContributionResolver } from "./internal/contributionResolver";
 import * as planner from "./internal/planner";
+import type { PublicationCandidate } from "./internal/publicationCandidate";
 import { RepositoryState } from "./internal/repositoryState";
 
 export { ContributionResolver };
 
 /** A Plan and its invocation-local VFS snapshot for resolving conflict decisions. */
-export type CapturedPlan = {
+type CapturedPlan = {
   readonly plan: Plan;
   /** Materializes changes on a fresh overlay of the captured state. */
   readonly resolve: (
     decisions: Apply["decisions"],
   ) => Effect.Effect<MaterializedApply, ApplyError>;
+};
+
+/** A captured checkout whose resolved changes can be published to disk. */
+export type CapturedPublication = {
+  readonly plan: Plan;
+  /** Resolves the overlay and prepares the guarded write batch for publication. */
+  readonly resolve: (decisions: Apply["decisions"]) => Effect.Effect<
+    {
+      readonly preview: MaterializedApply;
+      readonly candidate: PublicationCandidate;
+    },
+    ApplyError
+  >;
 };
 
 /** Physical identity of the checkout directory captured for host publication. */
@@ -42,6 +56,7 @@ type PlanInput = {
   readonly blueprint: Blueprint;
   readonly repositoryRoot: string;
   readonly config: StackConfig;
+  readonly configContents?: string;
 };
 
 /**
@@ -66,12 +81,16 @@ export class Planner extends Context.Service<
     ) => Effect.Effect<Plan, PlanError | CatalogNotFound>;
     /** Captures assessed files for Resolve without rereading them from the host. */
     readonly capture: (
-      input: PlanInput & {
-        readonly configContents?: string;
-        readonly guardCheckout?: boolean;
-      },
+      input: PlanInput,
     ) => Effect.Effect<
       CapturedPlan,
+      CaptureDrift | PlanError | CatalogNotFound
+    >;
+    /** Captures the checkout identity and VFS state for guarded publication. */
+    readonly capturePublication: (
+      input: PlanInput,
+    ) => Effect.Effect<
+      CapturedPublication,
       CaptureDrift | PlanError | CatalogNotFound
     >;
   }

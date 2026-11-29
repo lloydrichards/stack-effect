@@ -10,7 +10,7 @@ import type { Plan, PlanConflict } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import { Applier } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
-import { Planner, type CapturedPlan } from "@repo/scaffold/Plan";
+import { Planner, type CapturedPublication } from "@repo/scaffold/Plan";
 import { Confirm, MultiSelect } from "@repo/tui";
 import { Array as Arr, Console, Effect, Result, Schema, Stream } from "effect";
 import { Ansi, Box } from "effect-boxes";
@@ -340,7 +340,7 @@ const prepareAddPublication = Effect.fnUntraced(function* (
   request: ScaffoldRequest,
 ) {
   const planner = yield* Planner;
-  const captured = yield* planner.capture({ ...request, guardCheckout: true });
+  const captured = yield* planner.capturePublication(request);
   const scripts = yield* prepareFinalize(request, captured.plan);
   return { plan: captured.plan, scripts, captured };
 });
@@ -373,7 +373,7 @@ const formatPublication = (error: PublicationError) =>
 
 const writeScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest,
-  prepared: PreparedScaffold & { readonly captured?: CapturedPlan },
+  prepared: PreparedScaffold & { readonly captured?: CapturedPublication },
   mode: WriteMode,
 ) {
   const applier = yield* Applier;
@@ -392,8 +392,8 @@ const writeScaffold = Effect.fnUntraced(function* (
       ? planBox
       : Box.text(
           [
-            ...resolved.apply.created.map((path) => `Create ${path}`),
-            ...resolved.apply.modified.map((path) => `Modify ${path}`),
+            ...resolved.preview.apply.created.map((path) => `Create ${path}`),
+            ...resolved.preview.apply.modified.map((path) => `Modify ${path}`),
             ...decisions
               .filter(({ value }) => value === "skip")
               .map(({ path }) => `Skip ${path}`),
@@ -424,7 +424,7 @@ const writeScaffold = Effect.fnUntraced(function* (
         })
       : yield* applier
           .publish({
-            resolved,
+            candidate: resolved.candidate,
             repositoryRoot: request.repositoryRoot,
           })
           .pipe(

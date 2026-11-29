@@ -20,21 +20,17 @@ import {
   AtomicWriter,
   type RepositoryFiles,
   WriteAttempt,
-  WriteRequest,
+  type WriteRequest,
 } from "./atomicWriter";
-import { publicationOf } from "./capturedPlan";
 import { prepareOwnerWrites } from "./packageOwnership";
+import {
+  manifestPathOf,
+  orderWrites,
+  PublicationCandidate,
+  type WriteBatch,
+} from "./publicationCandidate";
 import { type Repository, RepositoryState } from "./repositoryState";
 import { PreparedApplyAction, resolveWrites } from "./resolveWrites";
-
-// Writes in execution order: owner manifests first, so package boundaries exist before
-// files inside them are published.
-type WriteBatch = {
-  baseline: PlanBaseline;
-  writes: ReadonlyArray<WriteRequest>;
-  skipped: ReadonlyArray<RepositoryPath>;
-  owners: ReadonlyArray<PackageOwner>;
-};
 
 const emptyResult = new ApplyResult({
   created: [],
@@ -42,8 +38,6 @@ const emptyResult = new ApplyResult({
   skipped: [],
   failed: [],
 });
-
-const manifestPathOf = (owner: PackageOwner) => `${owner.path}/package.json`;
 
 const stalePlanMessage = (
   changes: ReadonlyArray<StalePlanChange>,
@@ -61,13 +55,9 @@ const makeWriteBatch = (
   const writes = prepared
     .filter(PreparedApplyAction.$is("write"))
     .map(({ request }) => request);
-  const ownerManifestPaths = new Set(owners.map(manifestPathOf));
   return {
     baseline,
-    writes: [
-      ...writes.filter((write) => ownerManifestPaths.has(write.path)),
-      ...writes.filter((write) => !ownerManifestPaths.has(write.path)),
-    ],
+    writes: orderWrites(writes, owners),
     skipped: prepared
       .filter(PreparedApplyAction.$is("skip"))
       .map(({ path }) => path),
@@ -273,16 +263,17 @@ export const makeApplier = Effect.gen(function* () {
   });
 
   const publish = Effect.fn("Applier.publish")(function* ({
-    resolved,
+    candidate,
     repositoryRoot,
   }: Parameters<Applier["Service"]["publish"]>[0]) {
-    const publication = publicationOf(resolved);
+    const publication = PublicationCandidate.read(candidate);
     if (publication === undefined) {
       return yield* new ApplyError({
         message: "Host publication requires the original resolved checkout",
       });
     }
-    const { baseline, identity, materialized } = publication;
+    const { batch, identity } = publication;
+    const { baseline, owners } = batch;
     const repository = repositoryState.at(repositoryRoot);
     const files = atomicWriter.at(baseline.root);
     const verify = Effect.fnUntraced(function* (expected: PlanBaseline) {
@@ -303,21 +294,6 @@ export const makeApplier = Effect.gen(function* () {
       }
       return changes;
     });
-    const prepared = [
-      ...materialized.files.map(({ path, status, contents }) =>
-        PreparedApplyAction.write({
-          request:
-            status === "created"
-              ? WriteRequest.create({ path, contents })
-              : WriteRequest.replace({ path, contents, reason: "modify" }),
-        }),
-      ),
-      ...materialized.apply.skipped.map((path) =>
-        PreparedApplyAction.skip({ path }),
-      ),
-    ];
-    const owners = yield* validateOwnerWrites(repository, baseline, prepared);
-    const batch = makeWriteBatch(baseline, prepared, owners);
     const attempts: Array<WriteAttempt> = [];
     const directories = new Set<RepositoryPath>();
     let cleanup: PublicationError["cleanup"];

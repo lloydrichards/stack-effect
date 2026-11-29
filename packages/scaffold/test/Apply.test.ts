@@ -1436,11 +1436,10 @@ describe("Guarded checkout publication", () => {
     const blueprints = yield* BlueprintResolver;
     const planner = yield* Planner;
     const blueprint = yield* blueprints.resolve(app(...modules), config);
-    const captured = yield* planner.capture({
+    const captured = yield* planner.capturePublication({
       blueprint,
       config,
       repositoryRoot,
-      guardCheckout: true,
     });
     return yield* captured.resolve(decideAll(captured.plan, decision));
   });
@@ -1449,7 +1448,10 @@ describe("Guarded checkout publication", () => {
     resolved: Effect.Success<ReturnType<typeof resolve>>,
   ) {
     const applier = yield* Applier;
-    return yield* applier.publish({ resolved, repositoryRoot });
+    return yield* applier.publish({
+      candidate: resolved.candidate,
+      repositoryRoot,
+    });
   });
 
   const withPublicationFault = (
@@ -1469,19 +1471,6 @@ describe("Guarded checkout publication", () => {
         ),
       ),
     );
-
-  it.effect("refuses a copied resolved value without writing either file", () =>
-    Effect.gen(function* () {
-      yield* writeFiles({});
-      const resolved = yield* resolve(["pair"]);
-
-      const failure = yield* Effect.flip(publish({ ...resolved }));
-
-      assert.strictEqual(failure._tag, "ApplyError");
-      assert.isFalse(yield* exists(first));
-      assert.isFalse(yield* exists(second));
-    }).pipe(Effect.provide(testPipeline)),
-  );
 
   it.effect(
     "reports owned staging residue separately from the landed write",
@@ -1583,7 +1572,10 @@ describe("Guarded checkout publication", () => {
         const skipped = "packages/app/tsconfig.json";
         yield* writeFiles({ [skipped]: "{}\n" });
         const resolved = yield* resolve(["tsconfig", "pair"]);
-        assert.include(resolved.apply.skipped, RepositoryPath.make(skipped));
+        assert.include(
+          resolved.preview.apply.skipped,
+          RepositoryPath.make(skipped),
+        );
         yield* writeFiles({ [skipped]: '{ "edited": true }\n' });
 
         const failure = yield* Effect.flip(publish(resolved));

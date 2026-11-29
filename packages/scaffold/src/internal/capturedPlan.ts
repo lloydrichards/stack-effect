@@ -11,13 +11,14 @@ import {
   byPath,
   PlanError,
   type Plan,
+  type PlanBaseline,
   type PlanOutcome,
   type RepositoryPath,
 } from "@repo/domain/Plan";
 import { Context, Effect, Option, Schema } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import type { CapturedPlan, CheckoutIdentity } from "../Plan";
+import { WriteRequest } from "./atomicWriter";
 import { prepareOwnerWrites } from "./packageOwnership";
 import type { RepositoryEntry } from "./repositoryState";
 import { PreparedApplyAction, resolveWrites } from "./resolveWrites";
@@ -26,28 +27,15 @@ import {
   workspaceManifestPaths,
 } from "./workspaceMembership";
 
-const publications = new WeakMap<
-  MaterializedApply,
-  {
-    readonly baseline: Plan["baseline"];
-    readonly identity: CheckoutIdentity;
-    readonly materialized: MaterializedApply;
-  }
->();
-
-/** @internal */
-export const publicationOf = (result: MaterializedApply) =>
-  publications.get(result);
-
 const capturedRoot = "/workspace";
 const capturedPath = (path: string) => `${capturedRoot}/${path}`;
 
 /** @internal */
-export const capturePlan = Effect.fn("Planner.capture")(function* (
+export const capturePlan = Effect.fnUntraced(function* (
   plan: Plan,
   captured: ReadonlyArray<RepositoryEntry>,
   assessedOutcomes: ReadonlyArray<PlanOutcome>,
-  checkoutIdentity?: CheckoutIdentity,
+  baseline: PlanBaseline,
 ) {
   const manifests = new Map(
     captured.flatMap((entry) =>
@@ -83,7 +71,6 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
     ),
   );
 
-  const publicationBaseline = structuredClone(plan.baseline);
   const resolve = Effect.fn("Resolve")(
     function* (decisions: Apply["decisions"]) {
       const input = yield* Apply.makeEffect({ plan, decisions });
@@ -98,7 +85,7 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
             () => Effect.succeedNone,
           ),
         );
-      const owners = plan.baseline.packageOwners ?? [];
+      const owners = baseline.packageOwners ?? [];
       const skippedManifests = new Set(
         decisions
           .filter(
@@ -126,27 +113,37 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
       const writes = prepared
         .filter(PreparedApplyAction.$is("write"))
         .map(({ request }) => request);
-      yield* prepareOwnerWrites(owners, writes);
+      const ownerWrites = yield* prepareOwnerWrites(owners, writes);
 
-      const resolved = yield* Effect.forEach(writes, (write) =>
+      const resolved = yield* Effect.forEach(writes, ({ path, contents }) =>
         Effect.gen(function* () {
-          const previous = yield* read(write.path);
-          if (Option.contains(previous, write.contents)) return Option.none();
-          const path = capturedPath(write.path);
-          yield* fs.makeDirectory(path.slice(0, path.lastIndexOf("/")), {
-            recursive: true,
-          });
-          yield* fs.writeFileString(path, write.contents);
+          const previous = yield* read(path);
+          if (Option.contains(previous, contents)) return Option.none();
+          const absolutePath = capturedPath(path);
+          yield* fs.makeDirectory(
+            absolutePath.slice(0, absolutePath.lastIndexOf("/")),
+            {
+              recursive: true,
+            },
+          );
+          yield* fs.writeFileString(absolutePath, contents);
           return Option.some(
-            MaterializedFile.make({
-              path: write.path,
-              status: Option.isSome(previous) ? "modified" : "created",
-              contents: write.contents,
-            }),
+            Option.isSome(previous)
+              ? WriteRequest.replace({ path, contents, reason: "modify" })
+              : WriteRequest.create({ path, contents }),
           );
         }),
       );
-      const files = resolved.flatMap(Option.toArray).sort(byPath);
+      const changes = resolved.flatMap(Option.toArray);
+      const files = changes
+        .map(({ path, contents, _tag }) =>
+          MaterializedFile.make({
+            path,
+            contents,
+            status: _tag === "create" ? "created" : "modified",
+          }),
+        )
+        .sort(byPath);
       const changed = new Set(files.map(({ path }) => path));
       const materialized = MaterializedApply.make({
         apply: new ApplyResult({
@@ -163,14 +160,11 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
         }),
         files,
       });
-      if (checkoutIdentity !== undefined) {
-        publications.set(materialized, {
-          baseline: publicationBaseline,
-          identity: checkoutIdentity,
-          materialized: structuredClone(materialized),
-        });
-      }
-      return materialized;
+      return {
+        preview: materialized,
+        writes: changes,
+        owners: ownerWrites,
+      };
     },
     (effect) =>
       effect.pipe(
@@ -186,5 +180,5 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
       ),
   );
 
-  return { plan, resolve } satisfies CapturedPlan;
+  return resolve;
 });
