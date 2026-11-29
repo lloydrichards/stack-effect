@@ -302,31 +302,38 @@ const canvasFocus = (
   };
 };
 
-const CanvasLegend = () => (
-  <div
-    className="canvas-legend absolute rounded-md border bg-card px-3 py-2 text-xs text-card-foreground shadow-sm"
-    aria-label="Graph legend"
-  >
-    <span>
-      <i data-mark="target" /> Target
-    </span>
-    <span>
-      <i data-mark="module" /> Module
-    </span>
-    <span>
-      <i data-mark="internal" /> Internal module
-    </span>
-    <span>
-      <i data-mark="bundle" /> Module bundle
-    </span>
-    <span>
-      <i data-mark="support" /> Target support
-    </span>
-    <span>
-      <i data-mark="relationship" /> Module relationship
-    </span>
-  </div>
-);
+const CanvasLegend = () => {
+  const titleId = useId();
+  return (
+    <div
+      className="canvas-legend absolute px-3 py-2 text-xs text-foreground"
+      role="group"
+      aria-labelledby={titleId}
+    >
+      <span id={titleId} className="font-semibold">
+        Lines of code
+      </span>
+      <span>
+        <i data-mark="target" /> Target
+      </span>
+      <span>
+        <i data-mark="module" /> Module
+      </span>
+      <span>
+        <i data-mark="internal" /> Internal module
+      </span>
+      <span>
+        <i data-mark="bundle" /> Module bundle
+      </span>
+      <span>
+        <i data-mark="support" /> Target support
+      </span>
+      <span>
+        <i data-mark="relationship" /> Module relationship
+      </span>
+    </div>
+  );
+};
 
 const catalogNeighborhood = (graph: GraphData, catalog: string | undefined) => {
   if (!catalog) return undefined;
