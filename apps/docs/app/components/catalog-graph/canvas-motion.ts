@@ -1,3 +1,10 @@
+import {
+  forceCollide,
+  forceLink,
+  forceSimulation,
+  forceX,
+  forceY,
+} from "d3-force";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CatalogLayout } from "~/workers/catalog-layout.worker";
 import type { GraphLink } from "./data";
@@ -82,43 +89,68 @@ const pullTowardSegment = (node: Positioned, a: Positioned, b: Positioned) => {
   return { ...node, x: node.x + x * pull, y: node.y + y * pull };
 };
 
+const pathAnchor = (
+  node: Positioned,
+  links: GraphLink[] | undefined,
+  positions: ReadonlyMap<string, Positioned>,
+) => {
+  if (links?.length !== 2) return node;
+  const [a, b] = links.map((link) =>
+    positions.get(link.source === node.id ? link.target : link.source),
+  );
+  return a && b ? pullTowardSegment(node, a, b) : node;
+};
+
 const selectionPositions = (
   layout: CatalogLayout,
   pathLinks: ReadonlySet<GraphLink>,
   selected: ReadonlySet<string>,
 ) => {
-  const nodes = layout.chains.nodes;
-  if (pathLinks.size === 0) return nodes;
+  const baseline = layout.chains.nodes;
+  if (pathLinks.size === 0) return baseline;
 
   const adjacent = indexSelectionEdges([...pathLinks]);
-  const original = new Map(nodes.map((node) => [node.id, node]));
-  const positions = new Map(original);
-  const footprint = (node: Positioned) =>
-    nodeFootprint(node, layout.bundles.has(node.id));
+  const positions = new Map(baseline.map((node) => [node.id, node]));
+  const nodes = baseline.map((node) => {
+    const pinned = node.kind === "target" || selected.has(node.id);
+    return {
+      ...node,
+      vx: 0,
+      vy: 0,
+      fx: pinned ? node.x : undefined,
+      fy: pinned ? node.y : undefined,
+      anchor: pinned
+        ? node
+        : pathAnchor(node, adjacent.get(node.id), positions),
+    };
+  });
 
-  for (const node of nodes) {
-    if (node.kind === "target" || selected.has(node.id)) continue;
-    const links = adjacent.get(node.id);
-    if (links?.length !== 2) continue;
+  const links = layout.graph.links.flatMap(({ source, target }) => {
+    const a = positions.get(source);
+    const b = positions.get(target);
+    return a && b
+      ? [{ source, target, distance: Math.hypot(a.x - b.x, a.y - b.y) }]
+      : [];
+  });
+  const linkForce = forceLink<Positioned, (typeof links)[number]>(links)
+    .id(({ id }) => id)
+    .distance(({ distance }) => distance)
+    .strength(0.06);
 
-    const [a, b] = links.map((link) =>
-      original.get(link.source === node.id ? link.target : link.source),
-    );
-    if (!a || !b) continue;
-    const next = pullTowardSegment(node, a, b);
-    const overlaps = [...positions.values()].some((other) => {
-      if (node.id === other.id) return false;
-      const previousGap = Math.hypot(node.x - other.x, node.y - other.y);
-      const clearance = Math.min(
-        previousGap,
-        footprint(node) + footprint(other),
-      );
-      return Math.hypot(next.x - other.x, next.y - other.y) < clearance;
-    });
-    if (!overlaps) positions.set(node.id, next);
-  }
+  forceSimulation<Positioned>(nodes)
+    .stop()
+    .force("links", linkForce)
+    .force("x", forceX<Positioned>(({ anchor }) => anchor.x).strength(0.23))
+    .force("y", forceY<Positioned>(({ anchor }) => anchor.y).strength(0.23))
+    .force(
+      "collide",
+      forceCollide<Positioned>(
+        (node) => nodeFootprint(node, layout.bundles.has(node.id)) + 2,
+      ).iterations(2),
+    )
+    .tick(20);
 
-  return [...positions.values()];
+  return nodes;
 };
 
 export const useCanvasMotion = (
