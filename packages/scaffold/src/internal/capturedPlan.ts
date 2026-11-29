@@ -97,10 +97,6 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
             "NotFound",
             () => Effect.succeedNone,
           ),
-          Effect.mapError(
-            (cause) =>
-              new ApplyError({ message: `Could not read ${path}`, cause }),
-          ),
         );
       const owners = plan.baseline.packageOwners ?? [];
       const skippedManifests = new Set(
@@ -130,11 +126,7 @@ export const capturePlan = Effect.fn("Planner.capture")(function* (
       const writes = prepared
         .filter(PreparedApplyAction.$is("write"))
         .map(({ request }) => request);
-      yield* prepareOwnerWrites(owners, writes).pipe(
-        Effect.mapError(
-          (cause) => new ApplyError({ message: cause.message, cause }),
-        ),
-      );
+      yield* prepareOwnerWrites(owners, writes);
 
       const resolved = yield* Effect.forEach(writes, (write) =>
         Effect.gen(function* () {

@@ -1,7 +1,7 @@
 import type { Apply } from "@repo/domain/Apply";
 import type { RepositoryPath } from "@repo/domain/Plan";
 import { Data, Effect, Option } from "effect";
-import { type RepositoryFiles, WriteRequest } from "./atomicWriter";
+import { WriteRequest } from "./atomicWriter";
 import * as Composition from "./composition";
 
 /** @internal */
@@ -13,10 +13,14 @@ export type PreparedApplyAction = Data.TaggedEnum<{
 /** @internal */
 export const PreparedApplyAction = Data.taggedEnum<PreparedApplyAction>();
 
-const composeOutcome = Effect.fnUntraced(function* (
+type ReadContents<E> = (
+  path: RepositoryPath,
+) => Effect.Effect<Option.Option<string>, E>;
+
+const composeOutcome = Effect.fnUntraced(function* <E>(
   outcome: Extract<Apply["plan"]["outcomes"][number], { _tag: "composed" }>,
   mode: "create" | "modify" | "override",
-  read: RepositoryFiles["read"],
+  read: ReadContents<E>,
 ) {
   const existing =
     mode === "modify" ? yield* read(outcome.path) : Option.none();
@@ -30,10 +34,10 @@ const composeOutcome = Effect.fnUntraced(function* (
 });
 
 /** @internal */
-export const resolveWrites = (
+export const resolveWrites = <E>(
   outcomes: Apply["plan"]["outcomes"],
   decisions: Apply["decisions"],
-  { read }: Pick<RepositoryFiles, "read">,
+  { read }: { read: ReadContents<E> },
 ) => {
   const skipped = new Set(
     decisions.filter(({ value }) => value === "skip").map(({ path }) => path),

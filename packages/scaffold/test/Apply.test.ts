@@ -1520,6 +1520,16 @@ describe("Guarded checkout publication", () => {
 
         assert(failure._tag === "PublicationError");
         assert(stage !== undefined);
+        assert(failure.cleanup !== undefined);
+        assert.equal(
+          failure.cleanup.path,
+          nodePath.posix.relative(repositoryRoot, stage),
+        );
+        assert(failure.cleanup.cause instanceof Error);
+        assert.include(
+          failure.cleanup.cause.message,
+          "injected staging cleanup failure",
+        );
         assert.include(
           failure.directories,
           RepositoryPath.make(nodePath.posix.relative(repositoryRoot, stage)),
@@ -1527,10 +1537,7 @@ describe("Guarded checkout publication", () => {
         assert.deepStrictEqual(failure.partialResult.created, paths(first));
         assert.deepStrictEqual(failure.partialResult.failed, []);
         assert.deepStrictEqual(failure.unattempted, paths(second));
-        assert.strictEqual(
-          yield* files.readFileString(`${stage}/contents`),
-          "A\n",
-        );
+        assert.strictEqual((yield* files.stat(stage)).type, "Directory");
         assert.strictEqual(yield* readFile(first), "A\n");
         assert.isFalse(yield* exists(second));
       }).pipe(Effect.provide(testPipeline)),
@@ -1839,9 +1846,10 @@ describe("Captured Plan", () => {
         const previewed = yield* Effect.flip(captured.resolve([]));
         const applied = yield* Effect.flip(apply(planned));
 
-        assert.strictEqual(previewed._tag, "ApplyError");
+        assert(previewed._tag === "ApplyError");
         assert.strictEqual(applied._tag, "ApplyError");
-        assert.include(previewed.message, "@repo/helper");
+        assert(previewed.cause instanceof Error);
+        assert.include(previewed.cause.message, "@repo/helper");
         assert.include(applied.message, "@repo/helper");
         assert.isFalse(yield* exists(manifest));
       }).pipe(Effect.provide(foreignNamePipeline)),

@@ -10,6 +10,7 @@ import {
   Match,
   Option,
   Path,
+  type PlatformError,
   Random,
   Result,
 } from "effect";
@@ -67,7 +68,9 @@ export type RepositoryFiles = {
     },
   ) => Effect.Effect<{
     readonly outcome: Result.Result<ReadonlyArray<StalePlanChange>, ApplyError>;
-    readonly residue: RepositoryPath | undefined;
+    readonly cleanup:
+      | { path: RepositoryPath; cause: PlatformError.PlatformError }
+      | undefined;
   }>;
   // `onParentDirectoryReady` runs once the parent directory exists, before the file is written.
   readonly write: (
@@ -254,7 +257,9 @@ export class AtomicWriter extends Context.Service<
       ) {
         const destination = path.join(root, request.path);
         const parent = path.dirname(destination);
-        let residue: RepositoryPath | undefined;
+        let cleanup:
+          | { path: RepositoryPath; cause: PlatformError.PlatformError }
+          | undefined;
 
         const useStage = Effect.fnUntraced(function* (stage: string) {
           const file = path.join(stage, "contents");
@@ -274,11 +279,14 @@ export class AtomicWriter extends Context.Service<
         });
         const cleanStage = (stage: string) =>
           fileSystem.remove(stage, { force: true, recursive: true }).pipe(
-            Effect.catch(() =>
+            Effect.catch((cause) =>
               Effect.sync(() => {
-                residue = RepositoryPath.make(
-                  path.relative(root, stage).split(path.sep).join("/"),
-                );
+                cleanup = {
+                  path: RepositoryPath.make(
+                    path.relative(root, stage).split(path.sep).join("/"),
+                  ),
+                  cause,
+                };
               }),
             ),
           );
@@ -304,7 +312,7 @@ export class AtomicWriter extends Context.Service<
           ),
           Effect.result,
         );
-        return { outcome, residue };
+        return { outcome, cleanup };
       });
 
       return AtomicWriter.of({

@@ -132,15 +132,6 @@ const causeMessages = (error: Error): Array<string> =>
     ? [error.cause.message, ...causeMessages(error.cause)]
     : [];
 
-const failedLines = ({
-  path,
-  reason,
-  causes,
-}: ApplyResult["failed"][number]) => [
-  `  Failed: ${path}: ${reason}`,
-  ...causes.map((cause) => `    Caused by: ${cause}`),
-];
-
 /** @internal */
 export const makeApplier = Effect.gen(function* () {
   const atomicWriter = yield* AtomicWriter;
@@ -160,37 +151,25 @@ export const makeApplier = Effect.gen(function* () {
     }
   });
 
-  const validateOwnerWrites = Effect.fnUntraced(function* (
-    repository: Repository,
-    baseline: PlanBaseline,
-    prepared: ReadonlyArray<PreparedApplyAction>,
-  ) {
-    const existing =
-      baseline.packageOwners ??
-      (yield* repository.discoverOwners.pipe(
-        Effect.mapError(
-          (error) =>
-            new ApplyError({
-              message: error.message,
-              cause: error,
-            }),
-        ),
-      ));
-    return yield* prepareOwnerWrites(
-      existing,
-      prepared
-        .filter(PreparedApplyAction.$is("write"))
-        .map(({ request }) => request),
-    ).pipe(
-      Effect.mapError(
-        (error) =>
-          new ApplyError({
-            message: error.message,
-            cause: error,
-          }),
-      ),
-    );
-  });
+  const validateOwnerWrites = Effect.fnUntraced(
+    function* (
+      repository: Repository,
+      baseline: PlanBaseline,
+      prepared: ReadonlyArray<PreparedApplyAction>,
+    ) {
+      const existing =
+        baseline.packageOwners ?? (yield* repository.discoverOwners);
+      return yield* prepareOwnerWrites(
+        existing,
+        prepared
+          .filter(PreparedApplyAction.$is("write"))
+          .map(({ request }) => request),
+      );
+    },
+    Effect.mapError(
+      (cause) => new ApplyError({ message: cause.message, cause }),
+    ),
+  );
 
   const executeWrites = Effect.fnUntraced(function* (
     batch: WriteBatch,
@@ -341,7 +320,7 @@ export const makeApplier = Effect.gen(function* () {
     const batch = makeWriteBatch(baseline, prepared, owners);
     const attempts: Array<WriteAttempt> = [];
     const directories = new Set<RepositoryPath>();
-    const stagingResidue = new Set<RepositoryPath>();
+    let cleanup: PublicationError["cleanup"];
     let expectedOwners = baseline.packageOwners;
 
     const stopped = Effect.fnUntraced(function* (
@@ -353,22 +332,15 @@ export const makeApplier = Effect.gen(function* () {
         .at(baseline.root)
         .presentDirectories([...directories]);
       const remaining = pathsOf(unattempted);
-      const reportedDirectories = [...left, ...stagingResidue];
+      const reportedDirectories =
+        cleanup === undefined ? left : [...left, cleanup.path];
       return yield* new PublicationError({
         changes,
         partialResult,
         unattempted: remaining,
         directories: reportedDirectories,
-        message: [
-          "Publication stopped. Finalize did not run.",
-          ...partialResult.created.map((path) => `  Created: ${path}`),
-          ...partialResult.modified.map((path) => `  Modified: ${path}`),
-          ...changes.map(({ path, kind }) => `  Changed: ${path} (${kind})`),
-          ...partialResult.failed.flatMap(failedLines),
-          ...remaining.map((path) => `  Unattempted: ${path}`),
-          ...reportedDirectories.map((path) => `  Directory left: ${path}`),
-          "Replan and try again.",
-        ].join("\n"),
+        message: "Publication stopped.",
+        ...(cleanup === undefined ? {} : { cleanup }),
       });
     });
 
@@ -386,13 +358,14 @@ export const makeApplier = Effect.gen(function* () {
         return yield* stopped(before, batch.writes.slice(index));
 
       const ancestors = missingAncestors(baseline, request.path);
-      const { outcome: result, residue } = yield* files.publish(request, {
+      const published = yield* files.publish(request, {
         parentsReady: Effect.sync(() =>
           ancestors.forEach((path) => directories.add(path)),
         ),
         recheck: check,
       });
-      if (residue !== undefined) stagingResidue.add(residue);
+      const { outcome: result } = published;
+      cleanup = published.cleanup;
       if (Result.isFailure(result)) {
         const observed = yield* repositoryState
           .at(baseline.root)
@@ -418,7 +391,7 @@ export const makeApplier = Effect.gen(function* () {
           ? WriteAttempt.created({ path: request.path })
           : WriteAttempt.modified({ path: request.path }),
       );
-      if (residue !== undefined) return yield* stopped([], remaining);
+      if (cleanup !== undefined) return yield* stopped([], remaining);
       const owner = owners.find(
         (candidate) => manifestPathOf(candidate) === request.path,
       );
