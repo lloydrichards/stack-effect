@@ -563,9 +563,9 @@
   vector-effect: non-scaling-stroke;
 }
 
-.canvas-debug-overlays polygon {
-  fill: currentColor;
-  fill-opacity: 0.045;
+.canvas-debug-overlays circle {
+  stroke-dasharray: 3 2;
+  stroke-opacity: 0.45;
 }
 
 .canvas-debug-overlays circle[data-hovered="true"] {
