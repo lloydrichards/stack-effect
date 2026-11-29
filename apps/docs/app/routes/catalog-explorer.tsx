@@ -55,7 +55,7 @@ type RegistryUrls = ReturnType<typeof catalogUrls>;
 type CatalogRow = {
   source: CatalogSource;
   enabled: boolean;
-  requiresOfficial: boolean;
+  builtIn?: boolean;
   awaitingApproval?: boolean;
 };
 
@@ -96,14 +96,13 @@ const catalogRows = (
       enabled: useRequestedSources
         ? requestedKeys.has(formatCatalogSource(source))
         : source.name !== "author",
-      requiresOfficial: source.name !== "official",
+      builtIn: true,
     }));
   return [
     ...builtInRows,
     ...custom.map((source) => ({
       source,
       enabled: false,
-      requiresOfficial: false,
       awaitingApproval: true,
     })),
   ];
@@ -146,15 +145,23 @@ const toggleSource = (
   rows: CatalogRow[],
   source: CatalogRow,
   enabled: boolean,
-): CatalogRow[] =>
-  rows.map((row) => {
+  loaded: ExplorerGraph["sources"],
+): CatalogRow[] => {
+  const name = source.source.name;
+  const dependents = new Set(
+    loaded
+      .filter(({ requires }) =>
+        requires.some((dependency) => dependency === name),
+      )
+      .map(({ name }) => name),
+  );
+  return rows.map((row) => {
     if (row === source) return { ...row, enabled, awaitingApproval: false };
-    if (enabled && source.requiresOfficial && row.source.name === "official")
-      return { ...row, enabled: true };
-    if (!enabled && source.source.name === "official" && row.requiresOfficial)
+    if (!enabled && dependents.has(row.source.name))
       return { ...row, enabled: false };
     return row;
   });
+};
 
 const AddCatalog = ({
   add,
@@ -229,7 +236,7 @@ const CatalogChoice = ({
 }) => {
   const title = catalogTitle(row.source.name);
   const id = useId();
-  const custom = "url" in row.source && !row.requiresOfficial;
+  const custom = "url" in row.source && !row.builtIn;
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
@@ -274,12 +281,14 @@ const CatalogControls = ({
   rows,
   setRows,
   graph,
+  loadedSources,
   highlighted,
   highlight,
 }: {
   rows: CatalogRow[];
   setRows: (rows: CatalogRow[]) => void;
   graph: ExplorerGraph | undefined;
+  loadedSources: ExplorerGraph["sources"];
   highlighted: string | undefined;
   highlight: (name: string) => void;
 }) => {
@@ -296,10 +305,7 @@ const CatalogControls = ({
     ]);
     if (Option.isNone(sources))
       return "A catalog with this name or URL is already listed.";
-    setRows([
-      ...rows,
-      { source: custom.value, enabled: true, requiresOfficial: false },
-    ]);
+    setRows([...rows, { source: custom.value, enabled: true }]);
     return undefined;
   };
   return (
@@ -337,7 +343,9 @@ const CatalogControls = ({
           index={index}
           checked={row.enabled}
           highlighted={highlighted === row.source.name}
-          toggle={(enabled) => setRows(toggleSource(rows, row, enabled))}
+          toggle={(enabled) =>
+            setRows(toggleSource(rows, row, enabled, loadedSources))
+          }
           highlight={() => highlight(row.source.name)}
         />
       ))}
@@ -386,6 +394,17 @@ const useExplorerCatalog = (
   );
   const response = useAtomValue(request);
   const sourceResponse = useAtomValue(sourceRequest);
+  const compositionError =
+    !sourceResponse.waiting && AsyncResult.isFailure(sourceResponse)
+      ? Option.getOrUndefined(Cause.findErrorOption(sourceResponse.cause))
+      : undefined;
+  const blockedSources =
+    compositionError &&
+    "_tag" in compositionError &&
+    compositionError._tag === "CatalogCompositionError" &&
+    compositionError.issues.some(({ code }) => code === "missing-source")
+      ? compositionError.sources
+      : undefined;
   const retrySource = useAtomRefresh(sourceRequest);
   const retryLayout = useAtomRefresh(request);
   const retry = AsyncResult.isFailure(sourceResponse)
@@ -399,6 +418,10 @@ const useExplorerCatalog = (
   if (graph !== previous) setPrevious(graph);
   return {
     graph,
+    loadedSources: AsyncResult.isSuccess(sourceResponse)
+      ? (sourceResponse.value?.sources ?? [])
+      : (blockedSources ?? graph?.sources ?? []),
+    blockedSources,
     names,
     response,
     retry,
@@ -519,7 +542,21 @@ const Explorer = ({
     urls.official,
     debug ? workerDebug : undefined,
   );
-  const { graph, names } = catalog;
+  const { graph, names, blockedSources } = catalog;
+  useEffect(() => {
+    if (!blockedSources) return;
+    const required = new Set<string>(
+      blockedSources.flatMap(({ requires }) => requires),
+    );
+    setRows((current) => {
+      const next = current.map((row) =>
+        !row.enabled && !row.awaitingApproval && required.has(row.source.name)
+          ? { ...row, enabled: true }
+          : row,
+      );
+      return next.some((row, index) => row !== current[index]) ? next : current;
+    });
+  }, [blockedSources]);
   return (
     <article className="catalog-board">
       {initial.builderSearch !== undefined && (
@@ -562,6 +599,7 @@ const Explorer = ({
                 rows={rows}
                 setRows={setRows}
                 graph={graph}
+                loadedSources={catalog.loadedSources}
                 highlighted={highlight.active}
                 highlight={highlight.toggle}
               />
