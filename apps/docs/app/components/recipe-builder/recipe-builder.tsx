@@ -44,7 +44,7 @@ const BuilderHeading = () => {
       </h1>
       {shareSearch !== undefined ? (
         <Link
-          to={{ pathname: "/catalog-explorer", search: shareSearch }}
+          to={{ pathname: "/explorer", search: shareSearch }}
           className={buttonVariants({ variant: "outline", size: "sm" })}
         >
           View in Explorer
