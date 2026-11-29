@@ -543,7 +543,7 @@ it.live(
         },
         {
           target: new TargetIdentity({
-            kind: TargetKind.make("package"),
+            kind: TargetKind.make("package-ai"),
             name: "ai",
           }),
           modules: [ModuleId.make("package-ai-toolkit-webfetch")],
@@ -591,14 +591,14 @@ it.live("includes Graph Task Planner in a publishable library", () =>
     const session = yield* makeSession;
     const sources = sourcesOf(official, customSource("labs"));
     const owner = new TargetIdentity({
-      kind: TargetKind.make("package"),
+      kind: TargetKind.make("package-library"),
       name: "library",
     });
     const input = customOnlyInput("planner-library", sources, [
       {
         target: owner,
         modules: [
-          ModuleId.make("package-library"),
+          ModuleId.make("package-library-publish"),
           ModuleId.make("package-task-plan"),
         ],
       },

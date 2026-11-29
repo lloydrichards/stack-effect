@@ -17,7 +17,7 @@ describe("Deno generated project", () => {
           "--runtime",
           "deno",
           "--target",
-          "package/db:package-db-sqlite",
+          "package-db/db:package-db-sqlite",
           "--root",
           cli.workdir,
         );
@@ -78,7 +78,7 @@ describe("Deno generated project", () => {
             "--target",
             "server/:server-http-api,server-http-api-todos",
             "--target",
-            "package/db:package-db-sqlite",
+            "package-db/db:package-db-sqlite",
             "--target",
             "server-mcp/mcp:mcp-tools",
             "--target",

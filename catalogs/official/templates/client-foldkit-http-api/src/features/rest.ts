@@ -8,6 +8,7 @@ import { taggedStruct as ts } from "foldkit/schema";
 import { modifyFields as evo } from "foldkit/struct";
 
 const SERVER_URL =
+  import.meta.env["VITE_HTTP_API_URL"] ||
   import.meta.env["VITE_SERVER_URL"] || "http://localhost:9000";
 
 const ApiInit = ts("ApiInit");

@@ -683,20 +683,22 @@ test("should require a database before selecting a database-backed module", asyn
     new URLSearchParams(
       page.getByLabelText("Recipe URL search").element().textContent ?? "",
     ).getAll("target");
-  await expect.poll(selectedTargets).toContain("package/db:package-db-sqlite");
+  await expect
+    .poll(selectedTargets)
+    .toContain("package-db/db:package-db-sqlite");
 
   await page.getByRole("button", { name: "Postgres" }).click();
   await expect
     .poll(selectedTargets)
-    .toContain("package/db:package-db-postgres");
+    .toContain("package-db/db:package-db-postgres");
   await expect
     .poll(selectedTargets)
-    .not.toContain("package/db:package-db-sqlite");
+    .not.toContain("package-db/db:package-db-sqlite");
 });
 
 test("should name only the source module after restoring an implied database recipe", async () => {
   await renderRecipeBuilder(
-    "/builder?name=shared&target=client-react%2Fweb%3Aconfig-typescript-vite%2Cclient-react-http-api-todos&target=package%2Fdb%3Apackage-db-sqlite&target=server%2Fapi%3Aserver-http-api-todos",
+    "/builder?name=shared&target=client-react%2Fweb%3Aconfig-typescript-vite%2Cclient-react-http-api-todos&target=package-db%2Fdb%3Apackage-db-sqlite&target=server%2Fapi%3Aserver-http-api-todos",
   );
   await setupStep();
   await page.getByRole("button", { name: /^Database/u }).click();
@@ -810,7 +812,7 @@ test("should reconcile a rename after its delayed catalog request completes", as
     .element(page.getByText("Loading options…"))
     .not.toBeInTheDocument();
   await expect
-    .element(page.getByText("No modules support this target identity"))
+    .element(page.getByText("No optional modules for this target."))
     .not.toBeInTheDocument();
 
   const pendingIdentity = workerCalls.pendingIdentityCatalogs[0];
@@ -840,7 +842,7 @@ test("should retain modules when a duplicate target name becomes unique", async 
 
   const requestCount = workerCalls.catalogRequests.length;
   await page.getByText("Target settings", { exact: true }).click();
-  await page.getByLabelText("Target name").fill("web-2");
+  await page.getByLabelText("Target name").fill("client-web-2");
   await expect
     .poll(() => workerCalls.catalogRequests.length)
     .toBeGreaterThan(requestCount);
@@ -857,7 +859,7 @@ test("should retain modules when a duplicate target name becomes unique", async 
     .element(page.getByText("HTTP API Client", { exact: true }))
     .toBeVisible();
   await expect
-    .element(page.getByText("No modules support this target identity"))
+    .element(page.getByText("No optional modules for this target."))
     .not.toBeInTheDocument();
 });
 

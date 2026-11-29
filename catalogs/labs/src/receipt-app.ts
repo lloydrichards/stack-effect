@@ -4,7 +4,7 @@ import { templates } from "@repo/authoring/Template";
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
 const server = { kind: "server", name: "api" };
-const database = { kind: "package", name: "db" };
+const database = { kind: "package-db", name: "db" };
 const contracts = {
   _tag: "required-module",
   target: domain,

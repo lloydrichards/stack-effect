@@ -294,7 +294,7 @@ describe("Planner", () => {
 
     const ai = selection(
       selected(
-        "package",
+        "package-ai",
         "ai",
         "package-ai-core",
         "package-ai-toolkit-datetime",

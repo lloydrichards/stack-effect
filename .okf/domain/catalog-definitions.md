@@ -10,7 +10,11 @@ sources:
     resource: ../../packages/scaffold/src/internal/recipeResolver.ts
   - id: source-3
     resource: ../../packages/catalog/src/internal/compose.ts
-generated: { by: codex, at: "2026-11-28T19:01:52Z" }
+  - id: source-4
+    resource: ../../apps/docs/app/content/alchemy.mdx
+  - id: source-5
+    resource: ../../catalogs/official/src/targetRegistry.ts
+generated: { by: codex, at: "2026-11-29T16:09:44Z" }
 ---
 
 # Catalog definitions
@@ -35,6 +39,8 @@ In code:
 
 - `TargetDefinition`
 
+The official Shared Package target (`package`) is internal. [^source-5] Modules use it to supply packages such as `packages/domain`. Interactive target pickers omit it. Explicit recipes can still resolve it for compatibility.
+
 ## ModuleDefinition
 
 Definition:
@@ -43,6 +49,7 @@ Catalog entity that describes attachable capability, compatibility, dependencies
 Invariants:
 
 - CAFE uses the declared Worker and Foldkit identities unless a unique explicit target of that kind selects the internal `cafe-app-binding` module. Other presets keep their declared dependency identities.
+- CAFE supplies the Worker URL as `VITE_HTTP_API_URL`. WebSocket Presence and HTTP RPC or AI Chat use the separate Effect server through `VITE_WS_URL` or `VITE_RPC_URL`. See the Alchemy guide [^source-4].
 - Workspace file contents and manifest entry names can resolve CAFE package names with `{{stack:dependencyPackage=workspace-alchemy-cafe/<target-kind>}}`. Plan resolves the package through Blueprint’s required-target edge.
 - Identity is `id: ModuleId`.
 - Compatibility is declared via `SupportedOn` rules.

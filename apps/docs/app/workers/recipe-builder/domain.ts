@@ -57,6 +57,7 @@ export const RecipeBuilderCatalog = Schema.Struct({
   targets: Schema.Array(
     Schema.Struct({
       kind: TargetDefinition.fields.kind,
+      visibility: Schema.optional(TargetDefinition.fields.visibility.schema),
       title: TargetDefinition.fields.title,
       description: TargetDefinition.fields.description,
       defaultName: TargetDefinition.fields.defaultName,

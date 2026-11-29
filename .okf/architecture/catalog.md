@@ -10,6 +10,8 @@ sources:
     resource: ../../catalogs/official/src/targetRegistry.ts
   - id: source-3
     resource: ../../catalogs/official/src/moduleRegistry.ts
+  - id: labs-library
+    resource: ../../catalogs/labs/src/library.ts
   - id: source-4
     resource: ../../packages/domain/src/Catalog.ts
   - id: compose
@@ -63,6 +65,10 @@ The official target and module definitions live in `catalogs/official` and are b
 - `packages/catalog/src/internal/catalogReader.ts` indexes target kinds, module IDs, and capability providers.
 
 Targets include workspace, package, server, CLI, React, and Foldkit destinations. Treat `targetRegistry.ts` as the complete list, rather than copying an exhaustive inventory into documentation. The `Registry` in these file names is naming only; it is not the hosted registry.
+
+The official `package-ai` and `package-db` kinds use the shared package base and default to `packages/ai` and `packages/db`. Their base files set up a private TypeScript package. Model providers, toolkits, database providers, and repositories remain module contributions. SQLite and Postgres are alternatives for `db-sql`. Modules that require SQLite explicitly, such as the Labs Persisted Queue, keep that dependency. (Sources `source-2`, `source-4`.)
+
+Labs defines the `package-library` target, which defaults to `packages/sdk`. Publishable Library adds a compiled npm entry point on Bun and Node. Graph Task Planner exports source for a private library and compiled output when Publishable Library is selected. The Official publishing module is internal so existing named Shared Package recipes can still resolve it. New publishing selections use the Labs Library target. (Source `labs-library`.)
 
 ## Official catalog integration tests
 

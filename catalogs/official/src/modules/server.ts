@@ -11,7 +11,7 @@ const domainTarget = {
   name: "domain",
 };
 const aiTarget = {
-  kind: packageKind,
+  kind: "package-ai",
   name: "ai",
 };
 const presenceTarget = {
@@ -19,7 +19,7 @@ const presenceTarget = {
   name: "presence",
 };
 const dbTarget = {
-  kind: packageKind,
+  kind: "package-db",
   name: "db",
 };
 

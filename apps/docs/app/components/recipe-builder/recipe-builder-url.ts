@@ -154,9 +154,9 @@ const isDatabaseModule = (
   Object.hasOwn(DATABASE_BY_MODULE, module);
 
 const isDatabaseTarget = ({ target }: RecipeTargetString) =>
-  target.kind === "package" && target.name === "db";
+  target.kind === "package-db" && (target.name === "db" || target.name === "");
 
-// The database the `package/db` target selects, or undefined when it selects several.
+// The database the `package-db/db` target selects, or undefined when it selects several.
 const selectedDatabase = (
   targets: ReadonlyArray<RecipeTargetString>,
 ): RecipeBuilderFormValues["database"] | undefined => {
@@ -181,7 +181,9 @@ const toFormTargets = (
       const modules = target.modules
         .map(String)
         .filter((module) => !isDatabaseModule(module));
-      return modules.length === 0 && isDatabaseTarget(target)
+      return modules.length === 0 &&
+        target.modules.length > 0 &&
+        isDatabaseTarget(target)
         ? []
         : [
             {

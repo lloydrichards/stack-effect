@@ -19,23 +19,9 @@ export const workerHttpClientModules = defineModules(
         { targetKind: "cloudflare-worker", moduleId: "cloudflare-worker-http" },
       ],
       supportedRuntimes: ["bun", "node"],
-      conflictsWith: [
-        ...clientModules.definitions,
-        ...clientFoldkitModules.definitions,
-      ]
-        .filter(
-          (candidate) =>
-            candidate.supportedOn.some(
-              (target) =>
-                target._tag === "kind" &&
-                target.kind ===
-                  module.supportedOn.find((target) => target._tag === "kind")
-                    ?.kind,
-            ) &&
-            candidate.implies?.some(
-              (dependency) => dependency.targetKind === "server",
-            ),
-        )
-        .map((candidate) => candidate.id),
+      conflictsWith:
+        module.id === "client-react-http-api"
+          ? [module.id, "client-react-http-api-todos"]
+          : [module.id],
     })),
 );

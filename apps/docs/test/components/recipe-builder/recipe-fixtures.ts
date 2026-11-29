@@ -93,7 +93,7 @@ const todoRepositoryModuleFixture = makeCatalogModule({
   dependencies: [
     {
       _tag: "required-capability",
-      target: { kind: "package", name: "db" },
+      target: { kind: "package-db", name: "db" },
       capability: "db-sql",
     },
   ],
@@ -129,7 +129,7 @@ const serverTodoModuleFixture = makeCatalogModule({
   dependencies: [
     {
       _tag: "required-module",
-      target: { kind: "package", name: "db" },
+      target: { kind: "package-db", name: "db" },
       moduleId: todoRepositoryModuleFixture.id,
     },
   ],
@@ -226,7 +226,7 @@ export const recipeCatalogFixture = Schema.decodeUnknownSync(
       modules: [domainApiModuleFixture],
     },
     {
-      owner: { kind: "package", name: "db" },
+      owner: { kind: "package-db", name: "db" },
       modules: [
         sqliteModuleFixture,
         postgresModuleFixture,

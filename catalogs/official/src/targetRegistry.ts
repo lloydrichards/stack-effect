@@ -21,6 +21,50 @@ const denoFfiScript = (moduleId: string, name: string, value: string) =>
     },
   ] as const;
 
+const packageContributions = [
+  {
+    _tag: "file",
+    path: "{{stack:#if noModule=package-library}}{{stack:targetPath}}/README.md{{stack:/if}}",
+    contents: template("./package/README.md"),
+    conflictOnModify: true,
+  },
+  {
+    _tag: "file",
+    path: "{{stack:targetPath}}/package.json",
+    contents: template("./package/package.json"),
+  },
+  {
+    _tag: "file",
+    path: "{{stack:targetPath}}/tsconfig.json",
+    contents: template("./package/tsconfig.json"),
+    conflictOnModify: true,
+  },
+  {
+    _tag: "pkg-json-entry",
+    path: "{{stack:targetPath}}/package.json",
+    field: "scripts",
+    name: "type-check",
+    value: "tsc --noEmit",
+  },
+  {
+    _tag: "pkg-json-entry",
+    path: "{{stack:targetPath}}/package.json",
+    field: "scripts",
+    name: "clean",
+    value:
+      "git clean -xdf .cache .turbo dist node_modules tsconfig.tsbuildinfo",
+  },
+] as const;
+
+const specializedPackageContributions = [
+  ...packageContributions,
+  {
+    _tag: "file",
+    path: "{{stack:targetPath}}/src/package.d.ts",
+    contents: template("./package/src/package.d.ts"),
+  },
+] as const;
+
 export const targetGroup = defineTargets(import.meta.url, [
   {
     kind: "workspace",
@@ -774,42 +818,26 @@ export const targetGroup = defineTargets(import.meta.url, [
     kind: "package",
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Shared Package",
+    visibility: "internal",
     description: "A shared library package for code reuse across targets",
     defaultName: "library",
     requiredModules: [],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:#if noModule=package-library}}{{stack:targetPath}}/README.md{{stack:/if}}",
-        contents: template("./package/README.md"),
-        conflictOnModify: true,
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/package.json",
-        contents: template("./package/package.json"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/tsconfig.json",
-        contents: template("./package/tsconfig.json"),
-        conflictOnModify: true,
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "type-check",
-        value: "tsc --noEmit",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "clean",
-        value:
-          "git clean -xdf .cache .turbo dist node_modules tsconfig.tsbuildinfo",
-      },
-    ],
+    contributions: packageContributions,
+  },
+  {
+    kind: "package-ai",
+    supportedRuntimes: ["bun", "node", "deno"],
+    title: "AI Package",
+    description: "Shared model setup, AI services, and toolkits",
+    defaultName: "ai",
+    contributions: specializedPackageContributions,
+  },
+  {
+    kind: "package-db",
+    supportedRuntimes: ["bun", "node", "deno"],
+    title: "Database Package",
+    description: "Shared database providers, migrations, and repositories",
+    defaultName: "db",
+    contributions: specializedPackageContributions,
   },
 ]);

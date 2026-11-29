@@ -7,7 +7,9 @@ import {
   RpcSerialization,
 } from "effect/rpc";
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || "http://localhost:9000";
+const SERVER_URL =
+  import.meta.env.VITE_RPC_URL ||
+  import.meta.env.VITE_SERVER_URL || "http://localhost:9000";
 
 const HttpProtocolLayer = EffectRpcClient.layerProtocolHttp({
   url: `${SERVER_URL}/rpc`,

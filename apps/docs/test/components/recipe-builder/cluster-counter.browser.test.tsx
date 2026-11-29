@@ -37,7 +37,7 @@ test("shows the API target and dependencies required by Cluster Counter Form", a
   await expect.element(api).toBeVisible();
   await expect
     .element(api)
-    .toHaveAccessibleDescription("Included automatically");
+    .toHaveAccessibleDescription("apps/api Required by Cluster Counter Form");
 
   const dependencies = page.getByRole("list", {
     name: "Dependencies of Cluster Counter Form",
@@ -98,7 +98,7 @@ test("keeps the database provider under Project setup control", async () => {
     await page.getByRole("button", { name, exact: true }).click();
     await page.getByRole("button", { name: /Targets & files/u }).click();
     await page
-      .getByRole("button", { name: "Configure modules for db, package" })
+      .getByRole("button", { name: "Configure modules for db, package-db" })
       .click();
   };
 
@@ -114,7 +114,7 @@ test("keeps the database provider under Project setup control", async () => {
     .toBeDisabled();
 
   await page
-    .getByRole("button", { name: "Configure modules for db, package" })
+    .getByRole("button", { name: "Configure modules for db, package-db" })
     .click();
   await chooseDatabase("Postgres");
   await expect

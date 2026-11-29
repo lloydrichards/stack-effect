@@ -276,19 +276,15 @@ export const makeCatalogReader = Effect.gen(function* () {
       });
 
       return {
-        targets: Arr.map(
-          Arr.filter(Arr.fromIterable(targetIndex.values()), (target) =>
-            hasVisibility(target, "public"),
-          ),
-          (target) => ({
-            kind: target.kind,
-            title: target.title,
-            description: target.description,
-            defaultName: target.defaultName,
-            supportedRuntimes: target.supportedRuntimes,
-            requiredModules: target.requiredModules ?? [],
-          }),
-        ),
+        targets: Arr.map(Arr.fromIterable(targetIndex.values()), (target) => ({
+          kind: target.kind,
+          visibility: target.visibility,
+          title: target.title,
+          description: target.description,
+          defaultName: target.defaultName,
+          supportedRuntimes: target.supportedRuntimes,
+          requiredModules: target.requiredModules ?? [],
+        })),
         targetModules: Arr.map(expandedOwners, (owner) => ({
           owner,
           modules: projectModules(owner),

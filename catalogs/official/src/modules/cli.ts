@@ -50,7 +50,7 @@ export const cliModules = defineModules(import.meta.url, [
       {
         _tag: "required-module",
         target: {
-          kind: "package",
+          kind: "package-ai",
           name: "ai",
         },
         moduleId: "package-ai-chat-service",

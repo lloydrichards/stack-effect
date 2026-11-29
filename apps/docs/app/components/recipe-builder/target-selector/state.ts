@@ -21,6 +21,38 @@ type Owner = SupportConfiguration["owner"];
 const moduleKey = (owner: Owner, moduleId: string) =>
   `${ownerKey(owner)}#${moduleId}`;
 
+export const cafeDependencyPathCollision = (
+  module: CatalogModule,
+  worker: TargetInstance,
+  catalog: RecipeBuilderCatalog | undefined,
+) => {
+  const identity = Schema.decodeOption(TargetIdentity)(worker);
+  if (Option.isNone(identity)) return undefined;
+  const defaultNameFor = (kind: string) =>
+    catalog?.targets.find((target) => target.kind === kind)?.defaultName;
+  const workerPath = identity.value.toPath(defaultNameFor(worker.kind));
+  return module.dependencies
+    .flatMap((dependency) => {
+      const target =
+        dependency._tag === "required-target"
+          ? dependency.identity
+          : dependency.target;
+      return target === "self" || target.kind === worker.kind
+        ? []
+        : [
+            {
+              target: target.withDefaultName(defaultNameFor(target.kind)),
+              path: target.toPath(defaultNameFor(target.kind)),
+              moduleId:
+                dependency._tag === "required-module"
+                  ? dependency.moduleId
+                  : undefined,
+            },
+          ];
+    })
+    .find(({ path }) => targetPathsOverlap(path, workerPath));
+};
+
 export const moduleRequiresCapability = (
   root: CatalogModule,
   rootOwner: Owner,
@@ -262,9 +294,16 @@ export const nextTargetName = (
   if (baseName && availableName(baseName)) return baseName;
 
   // A conflicting parent directory can block all suffixes of a nested name.
-  const suffixBase = baseName.replaceAll("/", "-");
-  const withSuffix = (suffix: number) =>
-    suffixBase ? `${suffixBase}-${suffix}` : String(suffix);
+  const defaultFolder =
+    kind === "package"
+      ? baseName
+      : new TargetIdentity({ kind, name: "" })
+          .toPath(defaultName)
+          .split("/")
+          .slice(1)
+          .join("/");
+  const suffixBase = (defaultFolder || baseName || kind).replaceAll("/", "-");
+  const withSuffix = (suffix: number) => `${suffixBase}-${suffix}`;
   let suffix = 2;
   while (!availableName(withSuffix(suffix))) suffix += 1;
   return withSuffix(suffix);

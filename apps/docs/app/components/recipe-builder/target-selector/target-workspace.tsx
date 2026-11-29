@@ -46,6 +46,41 @@ const targetOrigin = (
     : undefined;
 };
 
+const getTargetOrigin = (
+  target: Parameters<typeof targetOrigin>[0],
+  editor: ReturnType<typeof useTargetEditor>,
+  presetName: string | undefined,
+) => {
+  if (presetName) return `Included by ${presetName}`;
+  const pendingRequirement = editor.pendingRequirementFor(target);
+  if (pendingRequirement) return `Required by ${pendingRequirement}`;
+  const requiredBy = editor.requiredBy(target);
+  if (requiredBy.length) return `Required by ${requiredBy.join(", ")}`;
+  return (
+    targetOrigin(target, editor) ??
+    (target.addedByDependency ? "Included automatically" : undefined)
+  );
+};
+
+const CafeWorkerMoveAction = ({
+  target,
+  editor,
+}: {
+  target: TargetInstance;
+  editor: ReturnType<typeof useTargetEditor>;
+}) =>
+  editor.canMoveCafeWorker(target) && (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="mb-3"
+      onClick={() => editor.moveCafeWorker(target)}
+    >
+      Use {editor.defaultWorkerPath} for the CAFE Worker
+    </Button>
+  );
+
 export const TargetWorkspace = ({
   editor,
 }: {
@@ -89,7 +124,10 @@ export const TargetWorkspace = ({
           )}
         </div>
         <AddTargetPicker
-          targets={catalog?.targets.filter(({ kind }) => kind !== "workspace")}
+          targets={catalog?.targets.filter(
+            ({ kind, visibility }) =>
+              kind !== "workspace" && visibility !== "internal",
+          )}
           instances={targets}
           catalogFailed={editor.catalogFailed}
           onAddTarget={(kind) => {
@@ -100,6 +138,9 @@ export const TargetWorkspace = ({
       </section>
     );
   }
+  const sortedTargets = targets
+    .map((target) => ({ target, path: editor.targetPathFor(target) }))
+    .sort((left, right) => (left.path ?? "").localeCompare(right.path ?? ""));
   return (
     <section aria-labelledby="workspace-targets-heading" className="space-y-4">
       <h2
@@ -116,7 +157,7 @@ export const TargetWorkspace = ({
       </p>
       {targets.length > 0 && (
         <ul aria-label="Selected targets" className="divide-y border-y">
-          {targets.map((target) => {
+          {sortedTargets.map(({ target, path }) => {
             const name =
               target.name ||
               catalog?.targets.find(({ kind }) => kind === target.kind)
@@ -124,12 +165,10 @@ export const TargetWorkspace = ({
               target.kind;
             const expanded = activeTarget?.id === target.id;
             const presetName = editor.presetNameFor(target);
-            const origin = presetName
-              ? `Included by ${presetName}`
-              : (targetOrigin(target, editor) ??
-                (target.addedByDependency
-                  ? "Included automatically"
-                  : undefined));
+            const origin = getTargetOrigin(target, editor, presetName);
+            const nameError = editor.nameErrorFor(target);
+            const pathId = `target-path-${target.id}`;
+            const errorId = `target-error-${target.id}`;
             const originId = `target-origin-${target.id}`;
             const identity = (
               <span className="flex min-w-0 flex-col gap-1 text-left">
@@ -144,6 +183,12 @@ export const TargetWorkspace = ({
                     targets.some((item) => item.addedByDependency) &&
                     " · Selected directly"}
                 </span>
+                <code
+                  id={pathId}
+                  className="break-all text-xs text-muted-foreground"
+                >
+                  {path}
+                </code>
                 {origin && (
                   <span
                     id={originId}
@@ -156,6 +201,11 @@ export const TargetWorkspace = ({
                     {origin}
                   </span>
                 )}
+                {nameError && (
+                  <span id={errorId} className="text-xs text-destructive">
+                    {nameError}
+                  </span>
+                )}
               </span>
             );
             return (
@@ -166,7 +216,13 @@ export const TargetWorkspace = ({
                   }
                   type="button"
                   aria-expanded={expanded}
-                  aria-describedby={origin ? originId : undefined}
+                  aria-describedby={[
+                    pathId,
+                    origin && originId,
+                    nameError && errorId,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                   aria-label={`Configure modules for ${name}, ${target.kind}`}
                   onClick={() => (expanded ? showOverview() : edit(target))}
                   className="flex min-h-14 w-full items-center justify-between gap-4 py-3 text-left"
@@ -179,6 +235,7 @@ export const TargetWorkspace = ({
                     />
                   </span>
                 </button>
+                <CafeWorkerMoveAction target={target} editor={editor} />
                 {expanded && (
                   <div className="mb-4 border-l-2 border-primary/40 pl-4">
                     <ActiveTargetConfiguration editor={editor} />

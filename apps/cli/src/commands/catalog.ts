@@ -123,7 +123,11 @@ const byManifestPath = Order.mapInput(
   (file: ManifestFile) => file.path,
 );
 
-const targetIdentityFrom = (supportedOn: SupportedOn, moduleId: string) =>
+const targetIdentityFrom = (
+  supportedOn: SupportedOn,
+  moduleId: string,
+  targetDefaults: ReadonlyMap<TargetKind, string | undefined>,
+) =>
   supportedOn._tag === "identity"
     ? supportedOn.identity
     : new TargetIdentity({
@@ -132,7 +136,9 @@ const targetIdentityFrom = (supportedOn: SupportedOn, moduleId: string) =>
         name:
           supportedOn.kind === "package"
             ? moduleId.replace(/^package-/, "")
-            : (defaultTargetNames.get(supportedOn.kind) ?? supportedOn.kind),
+            : (defaultTargetNames.get(supportedOn.kind) ??
+              targetDefaults.get(supportedOn.kind) ??
+              supportedOn.kind),
       });
 
 const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
@@ -196,7 +202,9 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
           name:
             targetKind === "workspace"
               ? "catalog-built"
-              : (defaultTargetNames.get(targetKind) ?? targetKind),
+              : (defaultTargetNames.get(targetKind) ??
+                definition.defaultName ??
+                targetKind),
         }),
       );
     }
@@ -245,7 +253,11 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
 
     // The first module to provide a capability on a target wins it.
     for (const { module, supportedOn } of placements) {
-      const identity = targetIdentityFrom(supportedOn, module.id);
+      const identity = targetIdentityFrom(
+        supportedOn,
+        module.id,
+        supportedTargetKinds,
+      );
       if (!supportedTargetKinds.has(identity.kind)) continue;
       // The preset's explicit binding is a recipe choice, never a sample module.
       if (module.id === CAFE_APP_BINDING_MODULE) continue;

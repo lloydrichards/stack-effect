@@ -731,7 +731,7 @@ describe("RecipeResolver with the official catalog", () => {
                 },
                 {
                   target: new TargetIdentity({
-                    kind: TargetKind.make("package"),
+                    kind: TargetKind.make("package-db"),
                     name: "db",
                   }),
                   modules: [ModuleId.make("package-db-postgres")],
@@ -747,7 +747,7 @@ describe("RecipeResolver with the official catalog", () => {
           assertTargetModules(selection, "server/api", [
             ModuleId.make("server-http-api"),
           ]);
-          assertTargetModules(selection, "package/db", [
+          assertTargetModules(selection, "package-db/db", [
             ModuleId.make("package-db-postgres"),
           ]);
         }).pipe(Effect.provide(TestLayer)),
@@ -770,7 +770,7 @@ describe("RecipeResolver with the official catalog", () => {
                 },
                 {
                   target: new TargetIdentity({
-                    kind: TargetKind.make("package"),
+                    kind: TargetKind.make("package-db"),
                     name: "db",
                   }),
                   modules: [ModuleId.make("package-db-postgres")],
@@ -1295,7 +1295,7 @@ describe("RecipeResolver with the official catalog", () => {
             undefined,
           );
           assert.strictEqual(
-            modulesForTarget(selection.targets, "package/db"),
+            modulesForTarget(selection.targets, "package-db/db"),
             undefined,
           );
         }).pipe(Effect.provide(TestLayer)),

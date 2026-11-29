@@ -148,7 +148,6 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
   },
   {
     id: "client-foldkit-http-rpc",
-    conflictsWith: ["client-foldkit-http-api-worker"],
     supportedRuntimes: ["bun", "node", "deno"],
     title: "HTTP RPC Streaming",
     description: "RPC streaming client with Subscription pattern for Foldkit",
@@ -262,7 +261,6 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
   },
   {
     id: "client-foldkit-ws-presence",
-    conflictsWith: ["client-foldkit-http-api-worker"],
     supportedRuntimes: ["bun", "node", "deno"],
     title: "WebSocket Presence",
     description: "Real-time presence UI with WebSocket RPC for Foldkit",
@@ -378,7 +376,6 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
   },
   {
     id: "client-foldkit-chat",
-    conflictsWith: ["client-foldkit-http-api-worker"],
     supportedRuntimes: ["bun", "node", "deno"],
     title: "AI Chat",
     description: "AI chat UI with streaming and tool calls for Foldkit",

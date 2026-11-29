@@ -7,7 +7,7 @@ import Worker from "{{stack:dependencyPackage=workspace-alchemy-cafe/cloudflare-
 
 const Applications = Effect.gen(function* () {
   const api = yield* Worker;
-  const web = yield* Website({ VITE_SERVER_URL: api.url.as<string>() });
+  const web = yield* Website({ VITE_HTTP_API_URL: api.url.as<string>() });
   return { api: api.url, web: web.url };
 });
 {{stack:/if}}{{stack:#if noModule=workspace-alchemy-cafe}}

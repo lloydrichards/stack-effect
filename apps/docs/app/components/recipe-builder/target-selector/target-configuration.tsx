@@ -1,14 +1,9 @@
 import { TargetIdentity } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { Result, Schema, SchemaIssue } from "effect";
-import { LockKeyhole, Square, Trash2 } from "lucide-react";
+import { LockKeyhole, Square, SquareX, Trash2 } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
 import { Button } from "~/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "~/components/ui/empty";
 import {
   Field,
   FieldDescription,
@@ -34,6 +29,7 @@ import { useRecipeBuilderFormContext } from "../recipe-builder-context";
 import { ModuleBranch } from "./module-branch";
 import {
   buildModuleRelationshipNodes,
+  cafeDependencyPathCollision,
   dependencySourceNames,
   moduleRequiresCapability,
   publicRootModules,
@@ -43,6 +39,10 @@ import type { useTargetEditor } from "./use-target-editor";
 type TargetConfigurationProps = {
   readonly catalog: RecipeBuilderCatalog | undefined;
   readonly catalogFailed: boolean;
+  readonly cafeWorker: TargetInstance | undefined;
+  readonly nameError: string | undefined;
+  readonly onOpenTargetSettings: (id: string) => void;
+  readonly showSettings: boolean;
   readonly catalogOwner: TargetIdentity | undefined;
   readonly onRenameCafeApp: ((name: string) => void) | undefined;
   readonly onRemoveTarget: (id: string) => void;
@@ -115,21 +115,31 @@ const cafeNameErrors = (
 
 const TargetSettings = ({
   catalog,
+  nameError,
   onRemoveTarget,
   onRenameCafeApp,
+  showSettings,
   target,
   targetIndex,
   targets,
 }: Pick<
   TargetConfigurationProps,
   | "catalog"
+  | "nameError"
   | "onRemoveTarget"
   | "onRenameCafeApp"
+  | "showSettings"
   | "target"
   | "targetIndex"
   | "targets"
 >) => {
   const form = useRecipeBuilderFormContext();
+  const details = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    if (!showSettings || !details.current) return;
+    details.current.open = true;
+    details.current.querySelector("input")?.focus();
+  }, [showSettings]);
   if (!onRenameCafeApp && targetIndex < 0) return null;
   const targetNameDescriptionId = `target-name-description-${target.id}`;
   const nameLocked = (target.requirements?.length ?? 0) > 0;
@@ -141,7 +151,10 @@ const TargetSettings = ({
     ({ kind }) => kind === target.kind,
   )?.defaultName;
   const cafeErrors = onRenameCafeApp
-    ? cafeNameErrors(target, form.state.values.targets, defaultName)
+    ? [
+        ...cafeNameErrors(target, form.state.values.targets, defaultName),
+        ...(nameError ? [{ message: nameError }] : []),
+      ]
     : [];
   const cafeNameField = onRenameCafeApp && (
     <Field data-invalid={cafeErrors.length > 0}>
@@ -153,13 +166,17 @@ const TargetSettings = ({
         disabled={nameLocked}
         spellCheck={false}
         onChange={(event) => onRenameCafeApp(event.target.value)}
-        aria-describedby={targetNameDescriptionId}
+        aria-describedby={
+          cafeErrors.length > 0
+            ? `${targetNameDescriptionId} ${targetNameDescriptionId}-error`
+            : targetNameDescriptionId
+        }
         aria-invalid={cafeErrors.length > 0}
       />
       <FieldDescription id={targetNameDescriptionId}>
         {targetNameDescription}
       </FieldDescription>
-      <FieldError errors={[...cafeErrors]} />
+      <FieldError id={`${targetNameDescriptionId}-error`} errors={cafeErrors} />
     </Field>
   );
   const nameField = (
@@ -218,7 +235,7 @@ const TargetSettings = ({
     </div>
   );
   return (
-    <details className="mt-3 border-t pt-2">
+    <details ref={details} className="mt-3 border-t pt-2">
       <summary className="w-fit cursor-pointer py-2 text-xs font-medium text-muted-foreground">
         Target settings
       </summary>
@@ -231,7 +248,11 @@ const TargetSettings = ({
 const TargetConfiguration = ({
   catalog,
   catalogFailed,
+  cafeWorker,
+  nameError,
   catalogOwner,
+  onOpenTargetSettings,
+  showSettings,
   onRemoveTarget,
   onRenameCafeApp,
   onToggleModule,
@@ -255,7 +276,17 @@ const TargetConfiguration = ({
   const presetTargets = usePresetTargets();
   const presetModules = modulesFromPresets(presetTargets, target, catalog);
   const roots = publicRootModules(modules);
-  const isDatabaseTarget = ownerKey(target) === "package/db";
+  // Existing shared-package recipes can still remove their publishing module.
+  const legacyPublishing = modules.find(
+    ({ id, visibility }) =>
+      id === "package-library" &&
+      visibility === "internal" &&
+      target.modules.includes(id),
+  );
+  if (legacyPublishing) roots.push(legacyPublishing);
+  const isDatabaseTarget =
+    target.kind === "package-db" &&
+    (target.name === "db" || target.name === "");
   const requiredModuleIds = new Set([
     ...presetModules,
     ...(isDatabaseTarget && database !== "none"
@@ -285,28 +316,26 @@ const TargetConfiguration = ({
     ) {
       return `Supported runtimes: ${module.supportedRuntimes.join(", ")}.`;
     }
-    const conflict = presetTargets.find(({ targets }) =>
-      targets.some(({ modules }) =>
-        modules.some(({ id }) => module.conflictsWith?.includes(id)),
-      ),
+    const conflict = modules.find(
+      ({ id, conflictsWith }) =>
+        requiredModuleIds.has(id) &&
+        (module.conflictsWith?.includes(id) ||
+          conflictsWith?.includes(module.id)),
     );
-    if (conflict) return `Conflicts with ${conflict.preset.title}.`;
-    return database === "none" &&
+    if (conflict) return `Conflicts with ${conflict.title}.`;
+    if (
+      database === "none" &&
       moduleRequiresCapability(module, moduleOwner, "db-sql", catalog)
-      ? "Select a database to enable this module."
-      : undefined;
+    )
+      return "Select a database to enable this module.";
+    return undefined;
   };
   return (
     <section className="pt-1">
       {roots.length === 0 ? (
-        <Empty className="min-h-48">
-          <EmptyHeader>
-            <EmptyTitle>No modules support this target identity</EmptyTitle>
-            <EmptyDescription>
-              Some package modules require a canonical name such as package/ai.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <p className="py-2 text-sm text-muted-foreground">
+          No optional modules for this target.
+        </p>
       ) : (
         <FieldSet className="gap-1" disabled={catalogFailed}>
           <FieldLegend
@@ -322,6 +351,10 @@ const TargetConfiguration = ({
               <span className="inline-flex items-center gap-1">
                 <Square aria-hidden="true" className="size-3" />
                 Optional
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <SquareX aria-hidden="true" className="size-3" />
+                Blocked
               </span>
             </span>
           </FieldLegend>
@@ -354,6 +387,19 @@ const TargetConfiguration = ({
                     ? { requirement: "required" as const }
                     : {})}
                 />
+                {cafeWorker &&
+                  target.modules.includes(module.id) &&
+                  cafeDependencyPathCollision(module, cafeWorker, catalog) && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="link"
+                      className="mb-1 h-auto px-0 py-1"
+                      onClick={() => onOpenTargetSettings(cafeWorker.id)}
+                    >
+                      Rename CAFE Worker
+                    </Button>
+                  )}
               </div>
             ))}
           </FieldGroup>
@@ -362,8 +408,10 @@ const TargetConfiguration = ({
 
       <TargetSettings
         catalog={catalog}
+        nameError={nameError}
         onRemoveTarget={onRemoveTarget}
         onRenameCafeApp={onRenameCafeApp}
+        showSettings={showSettings}
         target={target}
         targetIndex={targetIndex}
         targets={targets}
@@ -384,6 +432,10 @@ export const ActiveTargetConfiguration = ({
       key={target.id}
       catalog={editor.catalog}
       catalogFailed={editor.catalogFailed}
+      cafeWorker={editor.cafeWorker}
+      nameError={editor.nameErrorFor(target)}
+      onOpenTargetSettings={editor.openTargetSettings}
+      showSettings={editor.showActiveTargetSettings}
       catalogOwner={editor.catalogOwnersByTargetId.get(target.id)}
       onRemoveTarget={editor.removeTarget}
       onRenameCafeApp={

@@ -145,7 +145,7 @@ describe("moduleRegistry", () => {
     ]);
   });
 
-  it("offers a publishable library on named package targets without child modules", () => {
+  it("retains the legacy publishing module for existing shared package recipes", () => {
     const library = moduleRegistry.find(
       (module) => module.id === "package-library",
     );
@@ -155,9 +155,10 @@ describe("moduleRegistry", () => {
     assert.deepStrictEqual(library?.supportedOn, [
       { _tag: "kind", kind: TargetKind.make("package") },
     ]);
+    assert.strictEqual(library?.visibility, "internal");
     assert.deepStrictEqual(library?.children ?? [], []);
     assert.deepStrictEqual(library?.dependencies, []);
-    assert.strictEqual(packageTarget?.visibility ?? "public", "public");
+    assert.strictEqual(packageTarget?.visibility, "internal");
     assert.strictEqual(packageTarget?.defaultName, "library");
   });
   it("should expose every compatible catalog target and module for Deno", () => {

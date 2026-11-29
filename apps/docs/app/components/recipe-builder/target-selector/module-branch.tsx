@@ -16,7 +16,7 @@ type ModuleBranchProps = {
   readonly selected: ReadonlyArray<string>;
   readonly relationships?: ReadonlyArray<ModuleRelationshipNode>;
   readonly disabled?: boolean;
-  readonly getDisabledReason?:
+  readonly getDisabledReason:
     | ((module: CatalogModule) => string | undefined)
     | undefined;
   readonly onToggleModule: (module: CatalogModule) => void;
@@ -43,8 +43,8 @@ export const ModuleBranch = ({
   const parentSelected = selected.includes(module.id);
   const required = requirement === "required";
   const checked = required || parentSelected;
-  const disabledReason = getDisabledReason?.(module);
-  const unavailable = disabled || (!checked && disabledReason !== undefined);
+  const reason = getDisabledReason?.(module);
+  const unavailable = disabled || (!checked && reason !== undefined);
   return (
     <>
       <ModuleRow
@@ -52,7 +52,7 @@ export const ModuleBranch = ({
         checked={checked}
         disabled={unavailable}
         onToggle={() => onToggleModule(module)}
-        reason={disabledReason}
+        reason={reason}
         details={
           <ModuleDetails
             title={module.title}

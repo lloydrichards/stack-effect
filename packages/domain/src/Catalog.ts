@@ -84,6 +84,13 @@ export const TargetKind = Schema.String.check(
 
 export type TargetKind = typeof TargetKind.Type;
 
+/** Whether targets of this kind use the workspace package directory and scope. */
+export const isPackageTargetKind = (kind: string): boolean =>
+  kind === "package" ||
+  kind === "package-ai" ||
+  kind === "package-db" ||
+  kind === "package-library";
+
 /** Directory ownership overlaps only at complete segment boundaries. */
 export const targetPathsOverlap = (left: string, right: string): boolean => {
   const a = left.toLowerCase();
@@ -116,8 +123,8 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
   toPath(defaultName?: string): RepositoryPath {
     const segments = targetNameSegments(this.name);
     if (this.kind === "workspace") return RepositoryPath.make(".");
-    if (this.kind === "package")
-      return RepositoryPath.make(`packages/${segments.join("/")}`);
+    if (isPackageTargetKind(this.kind))
+      return RepositoryPath.make(`packages/${this.canonicalName(defaultName)}`);
 
     if (segments.length > 0)
       return RepositoryPath.make(`apps/${segments.join("/")}`);
@@ -173,11 +180,10 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
   toPackageName(): string {
     const slug = targetNameSlug(this);
     const resolvedName = slug || this.kind;
+    if (isPackageTargetKind(this.kind)) return `@repo/${resolvedName}`;
     switch (this.kind) {
       case "workspace":
         return resolvedName;
-      case "package":
-        return `@repo/${resolvedName}`;
       default:
         return slug ? `${this.kind}-${slug}` : this.kind;
     }

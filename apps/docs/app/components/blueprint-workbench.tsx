@@ -78,20 +78,20 @@ const recipes = [
 
 ${bold}- server/api (server)${reset}
   ├╌> server/api#server-chat-rpc
-  │   ├─> package/ai#package-ai-chat-service ${dim}[required-module]${reset}
+  │   ├─> package-ai/ai#package-ai-chat-service ${dim}[required-module]${reset}
   │   ├─> package/domain#domain-chat-contracts ${dim}[required-module]${reset}
-  │   ├─> package/ai ${dim}[required-target]${reset}
+  │   ├─> package-ai/ai ${dim}[required-target]${reset}
   │   ╰─> package/domain ${dim}[required-target]${reset}
   ╰╌> server/api#server-http-api
       ├─> package/domain#domain-api-contracts ${dim}[required-module]${reset}
       ╰─> package/domain ${dim}[required-target]${reset}
 
-${bold}- package/ai (package)${reset}
-  ├╌> package/ai#package-ai-chat-service
-  │   ├─> package/ai#package-ai-core ${dim}[required-module]${reset}
-  │   ╰─> package/ai#package-ai-toolkit-think ${dim}[required-module]${reset}
-  ├╌> package/ai#package-ai-core
-  ╰╌> package/ai#package-ai-toolkit-think
+${bold}- package-ai/ai (package-ai)${reset}
+  ├╌> package-ai/ai#package-ai-chat-service
+  │   ├─> package-ai/ai#package-ai-core ${dim}[required-module]${reset}
+  │   ╰─> package-ai/ai#package-ai-toolkit-think ${dim}[required-module]${reset}
+  ├╌> package-ai/ai#package-ai-core
+  ╰╌> package-ai/ai#package-ai-toolkit-think
 
 ${bold}- package/domain (package)${reset}
   ├╌> package/domain#domain-api-contracts
@@ -140,18 +140,18 @@ ${bold}- package/domain (package)${reset}
     blueprint:
       blueprintSection(`${workspaceBlueprint}\n\n${bold}- cli/app (cli)${reset}
   ├╌> cli/app#cli-chat-driver
-  │   ├─> package/ai#package-ai-chat-service ${dim}[required-module]${reset}
+  │   ├─> package-ai/ai#package-ai-chat-service ${dim}[required-module]${reset}
   │   ├─> package/domain#domain-chat-contracts ${dim}[required-module]${reset}
-  │   ├─> package/ai ${dim}[required-target]${reset}
+  │   ├─> package-ai/ai ${dim}[required-target]${reset}
   │   ╰─> package/domain ${dim}[required-target]${reset}
   ├╌> cli/app#cli-command-chat-ask
   │   ╰─> cli/app#cli-chat-driver ${dim}[required-module]${reset}
   ╰╌> cli/app#cli-command-hello
 
-${bold}- package/ai (package)${reset}
-  ├╌> package/ai#package-ai-chat-service
-  ├╌> package/ai#package-ai-core
-  ╰╌> package/ai#package-ai-toolkit-think
+${bold}- package-ai/ai (package-ai)${reset}
+  ├╌> package-ai/ai#package-ai-chat-service
+  ├╌> package-ai/ai#package-ai-core
+  ╰╌> package-ai/ai#package-ai-toolkit-think
 
 ${bold}- package/domain (package)${reset}
   ╰╌> package/domain#domain-chat-contracts`),

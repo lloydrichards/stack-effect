@@ -1,4 +1,4 @@
-import { LockKeyhole } from "lucide-react";
+import { LockKeyhole, X } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { Checkbox } from "~/components/ui/checkbox";
 import { cn } from "~/lib/utils";
@@ -37,14 +37,21 @@ export const ModuleRow = ({
           </>
         ) : (
           <>
-            <Checkbox
-              className="me-1"
-              id={id}
-              checked={checked}
-              disabled={disabled}
-              aria-describedby={reason ? id + "-reason" : undefined}
-              onCheckedChange={onToggle}
-            />
+            <span className="relative me-1 inline-flex shrink-0">
+              <Checkbox
+                id={id}
+                checked={checked}
+                disabled={disabled}
+                aria-describedby={reason ? id + "-reason" : undefined}
+                onCheckedChange={onToggle}
+              />
+              {disabled && !checked && reason && (
+                <X
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0.5 size-3 text-muted-foreground"
+                />
+              )}
+            </span>
             <label
               htmlFor={id}
               className={cn(

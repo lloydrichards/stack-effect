@@ -32,7 +32,7 @@ describe("BlueprintResolver", () => {
     name: "api",
   });
   const dbIdentity = new TargetIdentity({
-    kind: TargetKind.make("package"),
+    kind: TargetKind.make("package-db"),
     name: "db",
   });
 

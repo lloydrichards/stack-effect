@@ -96,7 +96,7 @@ describe("recipe preview input", () => {
 
     assert.strictEqual(input.config.lint, fullStackRecipeFixture.config.lint);
     assert.include(targets, TargetKind.make("workspace"));
-    assert.include(targets, TargetKind.make("package"));
+    assert.include(targets, TargetKind.make("package-db"));
     assert.include(modules, ModuleId.make("workspace-devenv-git"));
   });
 

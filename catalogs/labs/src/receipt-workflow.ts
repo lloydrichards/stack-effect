@@ -63,7 +63,7 @@ export const receiptWorkflow = defineModules(import.meta.url, [
       },
       {
         _tag: "required-module",
-        target: { kind: "package", name: "db" },
+        target: { kind: "package-db", name: "db" },
         moduleId: "package-db-sqlite",
       },
     ],

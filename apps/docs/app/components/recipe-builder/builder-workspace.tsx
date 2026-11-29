@@ -198,9 +198,13 @@ type Step = (typeof steps)[number][0];
 export const BuilderWorkspace = () => {
   const form = useRecipeBuilderFormContext();
   const config = useSelector(form.store, (state) => state.values.config);
-  const [step, setStep] = useState<Step>(() =>
-    form.store.state.values.targets.length ? "targets" : "project",
-  );
+  const [step, setStep] = useState<Step>(() => {
+    const { targets, developerExperienceModules } = form.store.state.values;
+    return targets.length > 0 ||
+      developerExperienceModules.includes(CAFE_PRESET_MODULE)
+      ? "targets"
+      : "project";
+  });
   const editor = useTargetEditor();
   const heading = useRef<HTMLHeadingElement>(null);
   const working = step === "targets";
