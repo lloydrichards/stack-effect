@@ -173,3 +173,50 @@ test("keeps Cluster Counter selected while the CAFE Worker path is corrected", a
     .toBeVisible();
   await expect.element(chat).toBeEnabled();
 });
+
+test("keeps the CAFE Worker path when Cluster Counter reuses the Presence server", async () => {
+  const labs = new URL("/registry/v1/labs.json", window.location.origin);
+  const params = new URLSearchParams([
+    ["name", "cafe-app"],
+    ["catalog", "official"],
+    ["catalog", `labs=${labs.href}`],
+    ["target", "workspace/cafe-app:workspace-alchemy-cafe"],
+  ]);
+  await render(
+    <MemoryRouter initialEntries={[`/builder?${params}`]}>
+      <RecipeBuilder />
+    </MemoryRouter>,
+  );
+  await page
+    .getByRole("button", { name: "Configure modules for web, client-foldkit" })
+    .click();
+  await page.getByText("WebSocket Presence", { exact: true }).click();
+  const server = page.getByRole("button", {
+    name: "Configure modules for api, server",
+  });
+  await expect.element(server).toHaveAccessibleDescription(/apps\/server-api/u);
+
+  await page.getByText("Cluster Counter Form", { exact: true }).click();
+  await expect
+    .element(page.getByRole("checkbox", { name: /^Cluster Counter Form/u }))
+    .toBeChecked();
+  await expect
+    .element(
+      page.getByRole("button", {
+        name: "Configure modules for api, cloudflare-worker",
+      }),
+    )
+    .toHaveAccessibleDescription("apps/api Included by CAFE Starter");
+  await expect
+    .element(page.getByRole("button", { name: "Rename CAFE Worker" }))
+    .not.toBeInTheDocument();
+  await expect
+    .poll(
+      () =>
+        page.getByRole("complementary", { name: "CLI command" }).element()
+          .textContent ?? "",
+    )
+    .toMatch(
+      /client-foldkit-cluster-counter.*--target server\/:server-ws-presence/u,
+    );
+});

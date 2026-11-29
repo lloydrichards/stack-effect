@@ -4,6 +4,8 @@ import {
   CatalogSources,
   formatCatalogSource,
   OFFICIAL_CATALOG_SOURCE,
+  TargetIdentity,
+  TargetKind,
 } from "@repo/domain/Catalog";
 import {
   encodeRecipeTargetSpecs,
@@ -180,7 +182,9 @@ const toFormTargets = (
     .flatMap((target, index) => {
       const modules = target.modules
         .map(String)
-        .filter((module) => !isDatabaseModule(module));
+        .filter(
+          (module) => !isDatabaseTarget(target) || !isDatabaseModule(module),
+        );
       return modules.length === 0 &&
         target.modules.length > 0 &&
         isDatabaseTarget(target)
@@ -273,7 +277,21 @@ const toInitialValues = (
     test: recipe.test ?? runtimeDefaults.test,
     catalogs,
   };
-  const targets = mergeRecipeTargets(recipe.target);
+  const targets = mergeRecipeTargets(
+    recipe.target.map((spec) =>
+      spec.target.kind === "package" &&
+      spec.target.name === "db" &&
+      spec.modules.some(isDatabaseModule)
+        ? {
+            ...spec,
+            target: new TargetIdentity({
+              kind: TargetKind.make("package-db"),
+              name: "db",
+            }),
+          }
+        : spec,
+    ),
+  );
   const workspaceTargets = targets.filter(
     (target) => target.target.kind === "workspace",
   );

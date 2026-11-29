@@ -153,7 +153,6 @@ test("hides the Builder return link when exploring catalogs without a recipe", a
     .not.toBeInTheDocument();
 });
 
-
 test("selects named package targets from a shared recipe", async () => {
   await render(
     <MemoryRouter

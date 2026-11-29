@@ -286,6 +286,52 @@ describe("recipe builder URL", () => {
     assert.include(encoded.getAll("target"), "package-db/db:package-db-sqlite");
   });
 
+  it("upgrades a legacy Postgres link without leaving a duplicate database target", () => {
+    const decoded = decodeRecipeBuilderUrl(
+      new URLSearchParams(
+        "?name=shared-recipe&target=package%2Fdb%3Apackage-db-postgres",
+      ),
+    );
+
+    assert.isUndefined(decoded.issue);
+    assert.strictEqual(decoded.initialValues.database, "postgres");
+    assert.deepEqual(decoded.initialValues.targets, []);
+    assert.deepEqual(
+      encodeRecipeBuilderUrl(decoded.initialValues).getAll("target"),
+      ["package-db/db:package-db-postgres"],
+    );
+  });
+
+  it("merges the legacy database provider with additional modules on the new target", () => {
+    const decoded = decodeRecipeBuilderUrl(
+      new URLSearchParams(
+        "?name=shared-recipe&target=package/db:package-db-postgres&target=package-db/db:package-db-postgres,package-db-todo-repository",
+      ),
+    );
+
+    assert.isUndefined(decoded.issue);
+    assert.strictEqual(decoded.initialValues.database, "postgres");
+    assert.deepEqual(
+      encodeRecipeBuilderUrl(decoded.initialValues).getAll("target"),
+      ["package-db/db:package-db-todo-repository,package-db-postgres"],
+    );
+  });
+
+  it("keeps provider modules on targets outside the database selector", () => {
+    const decoded = decodeRecipeBuilderUrl(
+      new URLSearchParams(
+        "?name=shared-recipe&target=package-db%2Fother%3Apackage-db-postgres",
+      ),
+    );
+
+    assert.isUndefined(decoded.issue);
+    assert.strictEqual(decoded.initialValues.database, "none");
+    assert.deepEqual(
+      encodeRecipeBuilderUrl(decoded.initialValues).getAll("target"),
+      ["package-db/other:package-db-postgres"],
+    );
+  });
+
   describe("catalog parameters", () => {
     const ext = "https://ext.example.test/v1.json";
     const extSource = Schema.decodeSync(CustomCatalogSource)({

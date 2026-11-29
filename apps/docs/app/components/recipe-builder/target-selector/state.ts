@@ -10,6 +10,7 @@ import {
 } from "../../../workers/recipe-builder/domain";
 import {
   ownerKey,
+  resolvedOwnerKey,
   type SupportConfiguration,
   type SupportSelection,
   type TargetInstance,
@@ -24,6 +25,7 @@ const moduleKey = (owner: Owner, moduleId: string) =>
 export const cafeDependencyPathCollision = (
   module: CatalogModule,
   worker: TargetInstance,
+  selectedTargets: ReadonlyArray<TargetInstance>,
   catalog: RecipeBuilderCatalog | undefined,
 ) => {
   const identity = Schema.decodeOption(TargetIdentity)(worker);
@@ -37,18 +39,28 @@ export const cafeDependencyPathCollision = (
         dependency._tag === "required-target"
           ? dependency.identity
           : dependency.target;
-      return target === "self" || target.kind === worker.kind
-        ? []
-        : [
-            {
-              target: target.withDefaultName(defaultNameFor(target.kind)),
-              path: target.toPath(defaultNameFor(target.kind)),
-              moduleId:
-                dependency._tag === "required-module"
-                  ? dependency.moduleId
-                  : undefined,
-            },
-          ];
+      if (target === "self" || target.kind === worker.kind) return [];
+      const defaultName = defaultNameFor(target.kind);
+      const key = target.withDefaultName(defaultName).toKey();
+      const selected = selectedTargets.find(
+        (candidate) => resolvedOwnerKey(candidate, defaultName) === key,
+      );
+      const owner = selected
+        ? Option.getOrElse(
+            Schema.decodeOption(TargetIdentity)(selected),
+            () => target,
+          )
+        : target;
+      return [
+        {
+          target: target.withDefaultName(defaultName),
+          path: owner.toPath(defaultName),
+          moduleId:
+            dependency._tag === "required-module"
+              ? dependency.moduleId
+              : undefined,
+        },
+      ];
     })
     .find(({ path }) => targetPathsOverlap(path, workerPath));
 };
