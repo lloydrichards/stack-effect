@@ -45,7 +45,7 @@ import { resolveNameAndRoot } from "../lib/project";
 import { decodeRunFlags } from "../lib/runMode";
 import { CatalogSelection } from "../service/CatalogSelection";
 import { CONFIG_FILENAME, ConfigureService } from "../service/ConfigureService";
-import { ScaffoldPipeline } from "../service/ScaffoldPipeline";
+import { runScaffold } from "../service/ScaffoldPipeline";
 
 const buildConfig = (
   projectName: string,
@@ -126,7 +126,6 @@ export const create = Command.make(
     Effect.gen(function* () {
       const { mode } = yield* decodeRunFlags(flags);
       const configure = yield* ConfigureService;
-      const pipeline = yield* ScaffoldPipeline;
       const recipes = yield* RecipeResolver;
       const defaults = yield* StackConfigDefaults;
       const catalogSelection = yield* CatalogSelection;
@@ -207,7 +206,7 @@ export const create = Command.make(
         yield* Console.log(`\nWritten ${CONFIG_FILENAME}`);
       }
 
-      yield* pipeline.run(
+      yield* runScaffold(
         { blueprint, repositoryRoot, config, createCommand },
         mode,
       );

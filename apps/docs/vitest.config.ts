@@ -14,6 +14,7 @@ export default defineConfig({
       "@base-ui/react/popover",
       "@effect/platform-browser/BrowserCrypto",
       "@effect/platform-browser/BrowserWorkerRunner",
+      "@effect-vfs/memory",
       "@repo/scaffold/Apply",
       "@repo/scaffold/Catalog",
       "shiki/langs/dockerfile.mjs",

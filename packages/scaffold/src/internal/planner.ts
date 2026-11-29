@@ -8,11 +8,11 @@ import {
   repositoryRootPath,
 } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
-import { Array as Arr, Effect, SchemaIssue } from "effect";
+import { Array as Arr, Context, Effect, SchemaIssue } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import type { ContributionResolver } from "../Plan";
 import { capturePlan } from "./capturedPlan";
+import { ContributionResolver } from "./contributionResolver";
 import { resolvePackagePaths } from "./packageOwnership";
 import * as PlanAssessment from "./planAssessment";
 import type { PlanningIntentPath } from "./planAssessment";
@@ -110,164 +110,161 @@ const projectPlan = Effect.fnUntraced(function* ({
 });
 
 /** @internal */
-export const makePlanner = (contribute: ContributionResolver["Service"]) =>
-  Effect.gen(function* () {
-    const catalog = yield* CatalogReader;
-    const digest = yield* Digest.Digest;
-    const random = yield* SecureRandom.SecureRandom;
-    const repositoryState = yield* RepositoryState.RepositoryState;
+export const makePlanner = Effect.gen(function* () {
+  const contribute = yield* ContributionResolver;
+  const catalog = yield* CatalogReader;
+  const crypto = Context.make(Digest.Digest, yield* Digest.Digest).pipe(
+    Context.add(SecureRandom.SecureRandom, yield* SecureRandom.SecureRandom),
+  );
+  const repositoryState = yield* RepositoryState.RepositoryState;
 
-    const assess = Effect.fn("Planner.assess")(function* (
-      input: {
-        blueprint: Blueprint;
-        repositoryRoot: string;
-        config: StackConfig;
-        configContents?: string;
-        guardCheckout?: boolean;
-      },
-      additionalPaths: ReadonlyArray<RepositoryPath>,
-    ) {
-      const { blueprint, repositoryRoot, config, configContents } = input;
-      const repository = repositoryState.at(repositoryRoot);
-      const identity = input.guardCheckout
-        ? yield* repository.identity
-        : undefined;
-      if (input.guardCheckout && identity === undefined) {
-        return yield* new PlanError({
-          message: "Could not identify the checkout directory for publication",
-        });
-      }
-      const owners = yield* repository.discoverOwners;
-      const locations = yield* resolvePackagePaths(blueprint, owners, catalog);
-      const normalizedContributions = yield* contribute.resolve(
-        blueprint,
-        config,
-        locations,
-      );
-      const planningPaths = yield* PlanningIntent.compile(
-        normalizedContributions,
-      );
+  const assess = Effect.fn("Planner.assess")(function* (
+    input: {
+      blueprint: Blueprint;
+      repositoryRoot: string;
+      config: StackConfig;
+      configContents?: string;
+      guardCheckout?: boolean;
+    },
+    additionalPaths: ReadonlyArray<RepositoryPath>,
+  ) {
+    const { blueprint, repositoryRoot, config, configContents } = input;
+    const repository = repositoryState.at(repositoryRoot);
+    const identity = input.guardCheckout
+      ? yield* repository.identity
+      : undefined;
+    if (input.guardCheckout && identity === undefined) {
+      return yield* new PlanError({
+        message: "Could not identify the checkout directory for publication",
+      });
+    }
+    const owners = yield* repository.discoverOwners;
+    const locations = yield* resolvePackagePaths(blueprint, owners, catalog);
+    const normalizedContributions = yield* contribute.resolve(
+      blueprint,
+      config,
+      locations,
+    );
+    const planningPaths = yield* PlanningIntent.compile(
+      normalizedContributions,
+    );
 
-      const paths = Arr.dedupe(
-        [
-          repositoryRootPath,
-          ...additionalPaths,
-          ...workspaceManifestPaths,
-          ...planningPaths.flatMap((planningPath) => [
-            planningPath.path,
-            ...PlanAssessment.collectAncestorPaths(planningPath.path),
-            PlanAssessment.compiledExportConfigPath(planningPath),
-          ]),
-        ].filter((path) => path !== undefined),
+    const paths = Arr.dedupe(
+      [
+        repositoryRootPath,
+        ...additionalPaths,
+        ...workspaceManifestPaths,
+        ...planningPaths.flatMap((planningPath) => [
+          planningPath.path,
+          ...PlanAssessment.collectAncestorPaths(planningPath.path),
+          PlanAssessment.compiledExportConfigPath(planningPath),
+        ]),
+      ].filter((path) => path !== undefined),
+    );
+    const initial = yield* repository.capture(paths);
+    if (configContents !== undefined && additionalPaths.includes(configPath)) {
+      const configEntry = initial.entries.find(
+        ({ path }) => path === configPath,
       );
-      const initial = yield* repository.capture(paths);
       if (
-        configContents !== undefined &&
-        additionalPaths.includes(configPath)
+        configEntry?._tag !== "file" ||
+        configEntry.contents !== configContents
       ) {
-        const configEntry = initial.entries.find(
-          ({ path }) => path === configPath,
-        );
-        if (
-          configEntry?._tag !== "file" ||
-          configEntry.contents !== configContents
-        ) {
-          return yield* new CaptureDrift({
-            message:
-              "stack.effect.json changed during planning. Replan and try again.",
-          });
-        }
-      }
-      const initialPaths = new Map(
-        initial.entries.map((entry) => [entry.path, entry] as const),
-      );
-      const ignorePaths = Arr.dedupe(
-        planningPaths.flatMap((intent) =>
-          PlanAssessment.compiledExportIgnorePaths(intent, initialPaths),
-        ),
-      );
-      const plannedIgnore = planningPaths.find((intent) =>
-        ignorePaths.includes(intent.path),
-      );
-      if (plannedIgnore !== undefined) {
-        return yield* new PlanError({
-          message: `Cannot infer packed exports while changing ${plannedIgnore.path}. Apply the pack ignore rules first, then add the export manually if needed.`,
-        });
-      }
-      const captured =
-        ignorePaths.length === 0
-          ? initial
-          : yield* repository.capture(
-              Arr.dedupe([
-                ...paths,
-                ...ignorePaths.flatMap((path) => [
-                  ...PlanAssessment.collectAncestorPaths(path),
-                  path,
-                ]),
-              ]),
-            );
-
-      const layoutChanges = RepositoryState.compare(
-        initial.baseline,
-        captured.baseline,
-      );
-      if (layoutChanges.length > 0) {
         return yield* new CaptureDrift({
           message:
-            "Repository changed while checking packed exports. Replan and try again.",
+            "stack.effect.json changed during planning. Replan and try again.",
         });
       }
-      // Keep the owners validated above so drift since validation fails the recheck below.
-      const baseline = { ...captured.baseline, packageOwners: owners };
-      const projection = yield* projectPlan({
-        planningPaths,
-        repositoryEntries: captured.entries,
-        baseline,
+    }
+    const initialPaths = new Map(
+      initial.entries.map((entry) => [entry.path, entry] as const),
+    );
+    const ignorePaths = Arr.dedupe(
+      planningPaths.flatMap((intent) =>
+        PlanAssessment.compiledExportIgnorePaths(intent, initialPaths),
+      ),
+    );
+    const plannedIgnore = planningPaths.find((intent) =>
+      ignorePaths.includes(intent.path),
+    );
+    if (plannedIgnore !== undefined) {
+      return yield* new PlanError({
+        message: `Cannot infer packed exports while changing ${plannedIgnore.path}. Apply the pack ignore rules first, then add the export manually if needed.`,
       });
+    }
+    const captured =
+      ignorePaths.length === 0
+        ? initial
+        : yield* repository.capture(
+            Arr.dedupe([
+              ...paths,
+              ...ignorePaths.flatMap((path) => [
+                ...PlanAssessment.collectAncestorPaths(path),
+                path,
+              ]),
+            ]),
+          );
 
-      const current = yield* repository.capture(
-        baseline.paths.map((entry) => entry.path),
-      );
-      const changes = RepositoryState.compare(baseline, current.baseline);
-      if (changes.length > 0) {
-        return yield* new CaptureDrift({
-          message: `Repository changed during planning: ${changes.map((change) => `${change.path} (${change.kind})`).join(", ")}. Replan and try again.`,
-        });
-      }
-      if (identity !== undefined) {
-        const currentIdentity = yield* repository.identity;
-        if (
-          currentIdentity?.device !== identity.device ||
-          currentIdentity.inode !== identity.inode
-        ) {
-          return yield* new CaptureDrift({
-            message:
-              "The checkout directory changed during planning. Replan and try again.",
-          });
-        }
-      }
-      return { ...projection, entries: captured.entries, identity };
+    const layoutChanges = RepositoryState.compare(
+      initial.baseline,
+      captured.baseline,
+    );
+    if (layoutChanges.length > 0) {
+      return yield* new CaptureDrift({
+        message:
+          "Repository changed while checking packed exports. Replan and try again.",
+      });
+    }
+    // Keep the owners validated above so drift since validation fails the recheck below.
+    const baseline = { ...captured.baseline, packageOwners: owners };
+    const projection = yield* projectPlan({
+      planningPaths,
+      repositoryEntries: captured.entries,
+      baseline,
     });
 
-    return {
-      build: (input: Parameters<typeof assess>[0]) =>
-        assess(
-          input,
-          input.configContents === undefined ? [] : [configPath],
-        ).pipe(
-          Effect.map(({ plan }) => plan),
-          Effect.catchTag(
-            "CaptureDrift",
-            ({ message }) => new PlanError({ message }),
-          ),
-        ),
-      capture: (input: Parameters<typeof assess>[0]) =>
-        assess(input, [configPath]).pipe(
-          Effect.flatMap(({ plan, entries, assessedOutcomes, identity }) =>
-            capturePlan(plan, entries, assessedOutcomes, identity),
-          ),
-          Effect.provideService(Digest.Digest, digest),
-          Effect.provideService(SecureRandom.SecureRandom, random),
-        ),
-    };
+    const current = yield* repository.capture(
+      baseline.paths.map((entry) => entry.path),
+    );
+    const changes = RepositoryState.compare(baseline, current.baseline);
+    if (changes.length > 0) {
+      return yield* new CaptureDrift({
+        message: `Repository changed during planning: ${changes.map((change) => `${change.path} (${change.kind})`).join(", ")}. Replan and try again.`,
+      });
+    }
+    if (identity !== undefined) {
+      const currentIdentity = yield* repository.identity;
+      if (
+        currentIdentity?.device !== identity.device ||
+        currentIdentity.inode !== identity.inode
+      ) {
+        return yield* new CaptureDrift({
+          message:
+            "The checkout directory changed during planning. Replan and try again.",
+        });
+      }
+    }
+    return { ...projection, entries: captured.entries, identity };
   });
+
+  return {
+    build: (input: Parameters<typeof assess>[0]) =>
+      assess(
+        input,
+        input.configContents === undefined ? [] : [configPath],
+      ).pipe(
+        Effect.map(({ plan }) => plan),
+        Effect.catchTag(
+          "CaptureDrift",
+          ({ message }) => new PlanError({ message }),
+        ),
+      ),
+    capture: (input: Parameters<typeof assess>[0]) =>
+      assess(input, [configPath]).pipe(
+        Effect.flatMap(({ plan, entries, assessedOutcomes, identity }) =>
+          capturePlan(plan, entries, assessedOutcomes, identity),
+        ),
+        Effect.provideContext(crypto),
+      ),
+  };
+});

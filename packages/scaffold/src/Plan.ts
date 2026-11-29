@@ -5,15 +5,8 @@
 import type { CatalogReader } from "@repo/catalog/Catalog";
 import type { Apply, ApplyError, MaterializedApply } from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
-import type { TargetKey } from "@repo/domain/Catalog";
 import type { CatalogNotFound } from "@repo/domain/Catalog";
-import type {
-  CaptureDrift,
-  NormalizedContributions,
-  Plan,
-  PlanError,
-  RepositoryPath,
-} from "@repo/domain/Plan";
+import type { CaptureDrift, Plan, PlanError } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import {
   Context,
@@ -24,43 +17,11 @@ import {
 } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as contributionResolver from "./internal/contributionResolver";
+import { ContributionResolver } from "./internal/contributionResolver";
 import * as planner from "./internal/planner";
 import { RepositoryState } from "./internal/repositoryState";
-import { RecipeResolver } from "./Recipe";
 
-/**
- * Resolves a Blueprint's contributions, grouped by target and module.
- *
- * **When to use**
- *
- * Inspect what a Blueprint would contribute without planning against a
- * repository, such as when authoring catalog modules. `Planner` uses it
- * to build Plans.
- *
- * **Gotchas**
- *
- * File contributions whose path resolves to an empty string are dropped.
- */
-export class ContributionResolver extends Context.Service<
-  ContributionResolver,
-  {
-    readonly resolve: (
-      blueprint: Blueprint,
-      config: StackConfig,
-      locations?: ReadonlyMap<TargetKey, RepositoryPath>,
-    ) => Effect.Effect<NormalizedContributions, CatalogNotFound | PlanError>;
-  }
->()("@repo/scaffold/ContributionResolver") {
-  static readonly layer: Layer.Layer<
-    ContributionResolver,
-    never,
-    CatalogReader
-  > = Layer.effect(
-    ContributionResolver,
-    contributionResolver.makeContributionResolver,
-  ).pipe(Layer.provide(RecipeResolver.layer));
-}
+export { ContributionResolver };
 
 /** A Plan and its invocation-local VFS snapshot for resolving conflict decisions. */
 export type CapturedPlan = {
@@ -123,7 +84,7 @@ export class Planner extends Context.Service<
     | Path.Path
     | Digest.Digest
     | SecureRandom.SecureRandom
-  > = Layer.effect(Planner, ContributionResolver.use(planner.makePlanner)).pipe(
+  > = Layer.effect(Planner, planner.makePlanner).pipe(
     Layer.provide(ContributionResolver.layer),
     Layer.provide(RepositoryState.layer),
   );

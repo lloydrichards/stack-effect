@@ -41,7 +41,7 @@ import {
   ConfigureService,
   StackConfig,
 } from "../service/ConfigureService";
-import { ScaffoldPipeline } from "../service/ScaffoldPipeline";
+import { runScaffold } from "../service/ScaffoldPipeline";
 
 const optionalSelect = <A extends string>(
   message: string,
@@ -367,7 +367,6 @@ export const init = Command.make(
         }
       }
 
-      const pipeline = yield* ScaffoldPipeline;
       const recipe = yield* RecipeResolver;
       const explicitWorkspaceModules = [
         ...(git ? [ModuleId.make("workspace-devenv-git")] : []),
@@ -402,7 +401,7 @@ export const init = Command.make(
         yield* Console.log(`\nWritten ${CONFIG_FILENAME}`);
       }
 
-      yield* pipeline.run({ blueprint, repositoryRoot, config }, mode);
+      yield* runScaffold({ blueprint, repositoryRoot, config }, mode);
     }),
 ).pipe(
   Command.withDescription(
