@@ -1,4 +1,5 @@
 import { CatalogReader } from "@repo/catalog/Catalog";
+import type { Apply } from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
 import {
   CaptureDrift,
@@ -11,12 +12,18 @@ import type { StackConfig } from "@repo/domain/StackConfig";
 import { Array as Arr, Context, Effect, SchemaIssue } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
+import type { CheckoutIdentity } from "../Plan";
 import { capturePlan } from "./capturedPlan";
 import { ContributionResolver } from "./contributionResolver";
 import { resolvePackagePaths } from "./packageOwnership";
 import * as PlanAssessment from "./planAssessment";
 import type { PlanningIntentPath } from "./planAssessment";
 import * as PlanningIntent from "./planningIntent";
+import {
+  manifestPathOf,
+  orderWrites,
+  PublicationCandidate,
+} from "./publicationCandidate";
 import type { RepositoryEntry } from "./repositoryState";
 import * as RepositoryState from "./repositoryState";
 import {
@@ -124,20 +131,12 @@ export const makePlanner = Effect.gen(function* () {
       repositoryRoot: string;
       config: StackConfig;
       configContents?: string;
-      guardCheckout?: boolean;
     },
     additionalPaths: ReadonlyArray<RepositoryPath>,
+    identity?: CheckoutIdentity,
   ) {
     const { blueprint, repositoryRoot, config, configContents } = input;
     const repository = repositoryState.at(repositoryRoot);
-    const identity = input.guardCheckout
-      ? yield* repository.identity
-      : undefined;
-    if (input.guardCheckout && identity === undefined) {
-      return yield* new PlanError({
-        message: "Could not identify the checkout directory for publication",
-      });
-    }
     const owners = yield* repository.discoverOwners;
     const locations = yield* resolvePackagePaths(blueprint, owners, catalog);
     const normalizedContributions = yield* contribute.resolve(
@@ -244,8 +243,28 @@ export const makePlanner = Effect.gen(function* () {
         });
       }
     }
-    return { ...projection, entries: captured.entries, identity };
+    return { ...projection, entries: captured.entries };
   });
+
+  const capture = Effect.fnUntraced(function* (
+    input: Parameters<typeof assess>[0],
+    identity?: CheckoutIdentity,
+  ) {
+    const { plan, entries, assessedOutcomes } = yield* assess(
+      input,
+      [configPath],
+      identity,
+    );
+    const baseline =
+      identity === undefined ? plan.baseline : structuredClone(plan.baseline);
+    const resolve = yield* capturePlan(
+      plan,
+      entries,
+      assessedOutcomes,
+      baseline,
+    );
+    return { plan, baseline, resolve };
+  }, Effect.provideContext(crypto));
 
   return {
     build: (input: Parameters<typeof assess>[0]) =>
@@ -259,12 +278,48 @@ export const makePlanner = Effect.gen(function* () {
           ({ message }) => new PlanError({ message }),
         ),
       ),
-    capture: (input: Parameters<typeof assess>[0]) =>
-      assess(input, [configPath]).pipe(
-        Effect.flatMap(({ plan, entries, assessedOutcomes, identity }) =>
-          capturePlan(plan, entries, assessedOutcomes, identity),
-        ),
-        Effect.provideContext(crypto),
-      ),
+    capture: Effect.fn("Planner.capture")(function* (
+      input: Parameters<typeof assess>[0],
+    ) {
+      const { plan, resolve } = yield* capture(input);
+      return {
+        plan,
+        resolve: (decisions: Apply["decisions"]) =>
+          resolve(decisions).pipe(Effect.map(({ preview }) => preview)),
+      };
+    }),
+    capturePublication: Effect.fn("Planner.capturePublication")(function* (
+      input: Parameters<typeof assess>[0],
+    ) {
+      const identity = yield* repositoryState.at(input.repositoryRoot).identity;
+      if (identity === undefined) {
+        return yield* new PlanError({
+          message: "Could not identify the checkout directory for publication",
+        });
+      }
+      const { plan, baseline, resolve } = yield* capture(input, identity);
+      return {
+        plan,
+        resolve: (decisions: Apply["decisions"]) =>
+          resolve(decisions).pipe(
+            Effect.map(({ preview, writes, owners }) => {
+              const changed = new Set(writes.map(({ path }) => path));
+              const changedOwners = owners.filter((owner) =>
+                changed.has(manifestPathOf(owner)),
+              );
+              const candidate = new PublicationCandidate(
+                {
+                  baseline,
+                  writes: orderWrites(writes, changedOwners),
+                  skipped: [...preview.apply.skipped],
+                  owners: changedOwners,
+                },
+                identity,
+              );
+              return { preview, candidate };
+            }),
+          ),
+      };
+    }),
   };
 });

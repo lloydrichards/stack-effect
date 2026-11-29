@@ -1,5 +1,6 @@
-import { NodeServices } from "@effect/platform-node";
+import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
+import { CatalogReader } from "@repo/catalog/Catalog";
 import {
   Apply,
   ApplyError,
@@ -14,7 +15,7 @@ import { Applier } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
 import { Planner } from "@repo/scaffold/Plan";
 import * as MockTerminal from "@repo/tui/test/MockTerminal";
-import { Cause, Effect, Exit, Layer, Result, Stream } from "effect";
+import { Cause, Effect, Exit, FileSystem, Layer, Result, Stream } from "effect";
 import { TestConsole } from "effect/testing";
 import { RunMode } from "../../src/lib/runMode";
 import { runScaffold } from "../../src/service/ScaffoldPipeline";
@@ -92,6 +93,7 @@ const unexpectedFinalizeExecution = () =>
 const plannerFor = (planned: Plan) =>
   Planner.of({
     build: () => Effect.succeed(planned),
+    capturePublication: () => Effect.die("Unexpected guarded capture"),
     capture: () =>
       Effect.succeed({
         plan: planned,
@@ -290,16 +292,13 @@ describe("ScaffoldPipeline", () => {
         Effect.gen(function* () {
           const landed = RepositoryPath.make("package.json");
           const pending = RepositoryPath.make("src/index.ts");
-          const resolved = {
-            apply: new ApplyResult({
-              ...applyResult,
-              created: [landed, pending],
-            }),
-            files: [
-              { path: landed, status: "created" as const, contents: "{}\n" },
-              { path: pending, status: "created" as const, contents: "" },
-            ],
-          };
+          const fs = yield* FileSystem.FileSystem;
+          const repositoryRoot = yield* fs.makeTempDirectoryScoped();
+          const guardedRequest = {
+            ...request,
+            repositoryRoot,
+            guarded: true,
+          } as const;
           const changed = RepositoryPath.make("README.md");
           const directory = RepositoryPath.make("src");
           const stage = RepositoryPath.make(".stack-effect-temp");
@@ -319,20 +318,19 @@ describe("ScaffoldPipeline", () => {
           });
 
           const exit = yield* Effect.exit(
-            runScaffold(
-              { ...request, guarded: true, configContents: "{}" },
-              assumeYes,
-            ).pipe(
+            runScaffold(guardedRequest, assumeYes).pipe(
               Effect.provide(
                 scenario({
-                  planner: Layer.succeed(Planner, {
-                    ...plannerFor(plan),
-                    capture: () =>
-                      Effect.succeed({
-                        plan,
-                        resolve: () => Effect.succeed(resolved),
-                      }),
-                  }),
+                  planner: Planner.layer.pipe(
+                    Layer.provide(
+                      Layer.mergeAll(
+                        CatalogReader.fromFragments([]),
+                        NodeServices.layer,
+                        NodeCrypto.layer,
+                      ),
+                    ),
+                    Layer.orDie,
+                  ),
                   applier: Layer.succeed(Applier, {
                     ...applier,
                     publish: () => Effect.fail(failure),
@@ -362,7 +360,7 @@ describe("ScaffoldPipeline", () => {
 
           assert.isFalse(rows.some((row) => row.startsWith("Failed:")));
           assert.strictEqual(error.cause, cleanupFailed ? cause : undefined);
-        }),
+        }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
     );
   }
 

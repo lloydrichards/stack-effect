@@ -7,7 +7,6 @@ import {
   ApplyError,
   type ApplyResult,
   MaterializedFile,
-  type MaterializedApply,
   type PublicationError,
   type StalePlan,
 } from "@repo/domain/Apply";
@@ -34,6 +33,7 @@ import type * as SecureRandom from "effect/crypto/SecureRandom";
 import { BlueprintResolver } from "./Blueprint";
 import * as applier from "./internal/applier";
 import { AtomicWriter } from "./internal/atomicWriter";
+import type { PublicationCandidate } from "./internal/publicationCandidate";
 import { RepositoryState } from "./internal/repositoryState";
 import { Planner } from "./Plan";
 import { RecipeResolver } from "./Recipe";
@@ -59,7 +59,7 @@ export class Applier extends Context.Service<
   {
     /** Publish already resolved files against their captured checkout and baseline. */
     readonly publish: (input: {
-      readonly resolved: MaterializedApply;
+      readonly candidate: PublicationCandidate;
       readonly repositoryRoot: string;
     }) => Effect.Effect<ApplyResult, ApplyError | PublicationError>;
     readonly apply: (input: {
