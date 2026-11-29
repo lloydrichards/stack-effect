@@ -489,7 +489,7 @@
 }
 
 @media (max-width: 435px) {
-  .canvas-inspectors {
+  .catalog-board:has(.canvas-builder-link) .canvas-inspectors {
     --builder-link-clearance: 3.25rem;
     margin-top: var(--builder-link-clearance);
   }

@@ -135,7 +135,7 @@ const initialExplorer = (urls: RegistryUrls, search: string) => {
       valid && (hasRecipe || params.has("catalog")),
     ),
     selection,
-    builderSearch: valid ? search : "",
+    builderSearch: valid && hasRecipe ? search : undefined,
     issue: decoded.issue,
   };
 };
@@ -520,16 +520,18 @@ const Explorer = ({
   const { graph, names } = catalog;
   return (
     <article className="catalog-board">
-      <Link
-        to={{ pathname: "/builder", search: initial.builderSearch }}
-        className={buttonVariants({
-          variant: "outline",
-          size: "sm",
-          className: "canvas-builder-link absolute z-10 bg-card",
-        })}
-      >
-        Open in Builder
-      </Link>
+      {initial.builderSearch !== undefined && (
+        <Link
+          to={{ pathname: "/builder", search: initial.builderSearch }}
+          className={buttonVariants({
+            variant: "outline",
+            size: "sm",
+            className: "canvas-builder-link absolute z-10 bg-card",
+          })}
+        >
+          Back to Builder
+        </Link>
+      )}
       {debug && <GraphDebugPanel options={options} change={setOptions} />}
       <CatalogCanvas
         debug={debug ? options : undefined}

@@ -39,7 +39,7 @@ test("restores a shared recipe after clearing the worker-laid-out graph", async 
 
   await expect.element(hello).toHaveAttribute("aria-pressed", "true");
   await expect
-    .element(page.getByRole("link", { name: "Open in Builder" }))
+    .element(page.getByRole("link", { name: "Back to Builder" }))
     .toHaveAttribute(
       "href",
       "/builder?name=sample&target=cli%2Ftools%3Acli-command-hello",
@@ -137,4 +137,20 @@ test("does not restore disabled catalogs after a new source fails", async () => 
     .element(page.getByRole("button", { name: "Retry" }))
     .toBeInTheDocument();
   await expect.element(server).not.toBeInTheDocument();
+});
+
+test("hides the Builder return link when exploring catalogs without a recipe", async () => {
+  await render(
+    <MemoryRouter initialEntries={["/catalog-explorer?catalog=official"]}>
+      <div style={{ height: 720 }}>
+        <CatalogExplorerRoute />
+      </div>
+    </MemoryRouter>,
+  );
+  await expect
+    .element(page.getByRole("button", { name: "Server", exact: true }))
+    .toBeInTheDocument();
+  await expect
+    .element(page.getByRole("link", { name: "Back to Builder" }))
+    .not.toBeInTheDocument();
 });
