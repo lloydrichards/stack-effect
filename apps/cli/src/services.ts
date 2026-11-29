@@ -4,7 +4,7 @@ import {
   selectsOfficialCatalog,
 } from "@repo/domain/Catalog";
 import { StackConfig, StackConfigDefaults } from "@repo/domain/StackConfig";
-import { Applier, ApplyWorkspaces } from "@repo/scaffold/Apply";
+import { Applier } from "@repo/scaffold/Apply";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { Finalizer } from "@repo/scaffold/Finalize";
 import { ContributionResolver, Planner } from "@repo/scaffold/Plan";
@@ -17,7 +17,6 @@ import { ScaffoldPipeline } from "./service/ScaffoldPipeline";
 
 const StackEffectServicesLayer = Layer.mergeAll(
   Applier.layer,
-  ApplyWorkspaces.layer,
   BlueprintResolver.layer,
   ContributionResolver.layer,
   Finalizer.layer,

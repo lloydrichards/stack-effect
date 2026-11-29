@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from "node:util";
 import { assert, describe, it } from "@effect/vitest";
 import * as MockTerminal from "@repo/tui/test/MockTerminal";
 import { Effect, Schema } from "effect";
@@ -19,6 +20,76 @@ const decodePlan = Schema.decodeEffect(
 );
 
 describe("scaffold preparation", () => {
+  it.effect("previews create when the config link has no target yet", () =>
+    withNodeServices(
+      Effect.gen(function* () {
+        const { run, directory, fs, path } = yield* catalogSourcesFixture;
+        const root = path.join(directory, "preview");
+        const link = path.join(root, "stack.effect.json");
+        yield* fs.makeDirectory(root);
+        yield* fs.symlink("settings.json", link);
+
+        const { stdout } = yield* run([
+          "create",
+          "preview",
+          "--root",
+          directory,
+          "--target",
+          "package/domain:domain-api-contracts",
+          "--dry-run",
+          "--show-files",
+          "--no-git",
+        ]);
+
+        assert.include(
+          stripVTControlCharacters(stdout.join("\n")),
+          "+ packages/domain/package.json",
+        );
+        assert.strictEqual(yield* fs.readLink(link), "settings.json");
+        assert.deepStrictEqual(yield* fs.readDirectory(root), [
+          "stack.effect.json",
+        ]);
+        assert.strictEqual((yield* fs.lstat(link)).type, "SymbolicLink");
+      }),
+    ),
+  );
+
+  it.effect("previews add through a readable configuration symlink", () =>
+    withNodeServices(
+      Effect.gen(function* () {
+        const { run, directory, fs, path } = yield* catalogSourcesFixture;
+        const config = '{"name":"preview","runtime":{"_tag":"bun"}}\n';
+        const settings = path.join(directory, "settings.json");
+        const link = path.join(directory, "stack.effect.json");
+        yield* fs.writeFileString(settings, config);
+        yield* fs.symlink("settings.json", link);
+
+        const { stdout, executed } = yield* run([
+          "add",
+          "--root",
+          directory,
+          "--yes",
+          "--target",
+          "package/domain:domain-api-contracts",
+          "--dry-run",
+          "--show-files",
+        ]);
+
+        assert.include(
+          stripVTControlCharacters(stdout.join("\n")),
+          "+ packages/domain/package.json",
+        );
+        assert.isEmpty(executed);
+        assert.sameMembers(yield* fs.readDirectory(directory), [
+          "settings.json",
+          "stack.effect.json",
+        ]);
+        assert.strictEqual(yield* fs.readFileString(settings), config);
+        assert.strictEqual(yield* fs.readLink(link), "settings.json");
+      }),
+    ),
+  );
+
   it.effect("uses the same candidate commands for plan and dry-run", () =>
     withNodeServices(
       Effect.gen(function* () {
@@ -74,7 +145,7 @@ describe("scaffold preparation", () => {
 
         const plan = yield* readPlan;
         const dryRun = yield* run([...add, "--dry-run", "--show-files"]);
-        const preview = dryRun.stdout.join("\n");
+        const preview = stripVTControlCharacters(dryRun.stdout.join("\n"));
         assert.include(
           plan.conflicts.map(({ path }) => path),
           "packages/domain/README.md",
@@ -83,6 +154,9 @@ describe("scaffold preparation", () => {
         assert.isNotEmpty(plan.finalize);
         for (const { command } of plan.finalize)
           assert.include(preview, command);
+        assert.include(preview, "+ packages/domain/package.json");
+        assert.notInclude(preview, "~ packages/domain/README.md");
+        assert.strictEqual(yield* fs.readFileString(readme), custom);
         assert.isEmpty(dryRun.executed);
         assert.isFalse(yield* fs.exists(manifest));
 

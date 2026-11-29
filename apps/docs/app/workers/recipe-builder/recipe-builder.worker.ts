@@ -1,6 +1,5 @@
 /// <reference lib="webworker" />
 
-import { MemoryFileSystem } from "@effect-vfs/memory";
 import * as BrowserCrypto from "@effect/platform-browser/BrowserCrypto";
 import * as BrowserWorkerRunner from "@effect/platform-browser/BrowserWorkerRunner";
 import { CatalogReader } from "@repo/catalog/Catalog";
@@ -17,15 +16,7 @@ import {
 import { toWorkspaceToolValue } from "@repo/domain/StackConfig";
 import { RecipePreviewer } from "@repo/scaffold/Apply";
 import { CatalogLoader, type LoadedCatalogSet } from "@repo/scaffold/Catalog";
-import {
-  Effect,
-  Fiber,
-  Layer,
-  Option,
-  Path,
-  Schema,
-  SynchronizedRef,
-} from "effect";
+import { Effect, Fiber, Layer, Option, Schema, SynchronizedRef } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { RpcServer } from "effect/rpc";
 import {
@@ -37,12 +28,6 @@ import {
   RecipeBuilderRpcError,
 } from "./domain";
 import { IndexedDbCatalogCache } from "./IndexedDbCatalogCache";
-
-// The browser has no host repository: each preview gets its own in-memory one.
-const PreviewPlatformLive = Layer.merge(
-  Layer.provideMerge(MemoryFileSystem.layer, BrowserCrypto.layer),
-  Path.layer,
-);
 
 type CatalogSession = {
   readonly id: number;
@@ -188,7 +173,7 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
             Effect.provide(
               RecipePreviewer.layer.pipe(
                 Layer.provide(Layer.succeed(CatalogReader, catalog)),
-                Layer.provide(PreviewPlatformLive),
+                Layer.provide(BrowserCrypto.layer),
               ),
             ),
           );

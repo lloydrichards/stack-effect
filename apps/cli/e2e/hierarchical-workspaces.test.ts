@@ -2,7 +2,6 @@ import { pathToFileURL } from "node:url";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert, it } from "@effect/vitest";
 import { officialCatalogLayerWith } from "@repo/catalog-official/service";
-import { Apply } from "@repo/domain/Apply";
 import {
   type Contribution,
   type ModuleDefinition,
@@ -11,8 +10,8 @@ import {
   TargetKind,
 } from "@repo/domain/Catalog";
 import { StackConfig } from "@repo/domain/StackConfig";
-import { ApplyWorkspaces } from "@repo/scaffold/Apply";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
+import { Planner } from "@repo/scaffold/Plan";
 import { Effect, FileSystem, Layer, Path, Schema, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
@@ -108,7 +107,7 @@ for (const mode of modes) {
     });
     const services = Layer.mergeAll(
       BlueprintResolver.layer,
-      ApplyWorkspaces.layer,
+      Planner.layer,
     ).pipe(
       Layer.provideMerge(officialCatalogLayerWith([{ targets: [], modules }])),
       Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
@@ -121,7 +120,7 @@ for (const mode of modes) {
           const path = yield* Path.Path;
           const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
           const resolver = yield* BlueprintResolver;
-          const workspaces = yield* ApplyWorkspaces;
+          const planner = yield* Planner;
           const blueprint = yield* resolver.resolve(
             {
               targets: [
@@ -146,15 +145,16 @@ for (const mode of modes) {
             },
             config,
           );
-          const workspace = yield* workspaces.empty;
-          const plan = yield* workspace.plan({ blueprint, config });
-          const materialized = yield* workspace.materialize(
-            new Apply({ plan, decisions: [] }),
-          );
           const temporary = yield* fs.makeTempDirectoryScoped({
             prefix: "hierarchical-workspace-",
           });
           const root = yield* fs.realPath(temporary);
+          const captured = yield* planner.capture({
+            blueprint,
+            config,
+            repositoryRoot: root,
+          });
+          const materialized = yield* captured.resolve([]);
           yield* Effect.forEach(materialized.files, (item) =>
             Effect.gen(function* () {
               const destination = path.join(root, item.path);

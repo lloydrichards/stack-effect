@@ -3,6 +3,7 @@
  * against the repository to produce a Plan of per-path outcomes.
  */
 import type { CatalogReader } from "@repo/catalog/Catalog";
+import type { Apply, ApplyError, MaterializedApply } from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
 import type { TargetKey } from "@repo/domain/Catalog";
 import type { CatalogNotFound } from "@repo/domain/Catalog";
@@ -20,7 +21,8 @@ import {
   Layer,
   type Path,
 } from "effect";
-import type * as Digest from "effect/crypto/Digest";
+import * as Digest from "effect/crypto/Digest";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as contributionResolver from "./internal/contributionResolver";
 import * as planner from "./internal/planner";
 import { RepositoryState } from "./internal/repositoryState";
@@ -59,6 +61,21 @@ export class ContributionResolver extends Context.Service<
   ).pipe(Layer.provide(RecipeResolver.layer));
 }
 
+/** A Plan and its invocation-local VFS snapshot for resolving conflict decisions. */
+export type CapturedPlan = {
+  readonly plan: Plan;
+  /** Materializes changes on a fresh overlay of the captured state. */
+  readonly resolve: (
+    decisions: Apply["decisions"],
+  ) => Effect.Effect<MaterializedApply, ApplyError>;
+};
+
+type PlanInput = {
+  readonly blueprint: Blueprint;
+  readonly repositoryRoot: string;
+  readonly config: StackConfig;
+};
+
 /**
  * Builds a repository-aware Plan for a Blueprint.
  *
@@ -76,17 +93,23 @@ export class ContributionResolver extends Context.Service<
 export class Planner extends Context.Service<
   Planner,
   {
-    readonly build: (input: {
-      readonly blueprint: Blueprint;
-      readonly repositoryRoot: string;
-      readonly config: StackConfig;
-    }) => Effect.Effect<Plan, PlanError | CatalogNotFound>;
+    readonly build: (
+      input: PlanInput,
+    ) => Effect.Effect<Plan, PlanError | CatalogNotFound>;
+    /** Captures assessed files for Resolve without rereading them from the host. */
+    readonly capture: (
+      input: PlanInput,
+    ) => Effect.Effect<CapturedPlan, PlanError | CatalogNotFound>;
   }
 >()("@repo/scaffold/Planner") {
   static readonly layer: Layer.Layer<
     Planner,
     never,
-    CatalogReader | FileSystem.FileSystem | Path.Path | Digest.Digest
+    | CatalogReader
+    | FileSystem.FileSystem
+    | Path.Path
+    | Digest.Digest
+    | SecureRandom.SecureRandom
   > = Layer.effect(Planner, ContributionResolver.use(planner.makePlanner)).pipe(
     Layer.provide(ContributionResolver.layer),
     Layer.provide(RepositoryState.layer),

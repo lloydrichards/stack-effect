@@ -33,7 +33,7 @@ Status: Implemented for Plan, preview, and Apply.
 
 Without a repository baseline, Apply could read newer contents when composing a file or overwrite a file that changed after planning. Preview could show a different host state from the one Plan classified. See the [scaffold lifecycle](scaffold-lifecycle.md "describes implemented behavior").
 
-`Plan.baseline` now stores the canonical root and the state of inspected paths. `RepositoryState` captures the relevant paths as text, fingerprints existing text files, and verifies their current state against the baseline. `Planner` checks the capture again before returning. Apply and preview check the baseline before reading or writing. Apply checks each target and its ancestors again before writing. A stale error reports changed paths and, after partial publication, the paths already written. Preview runs the same Apply in a private memory filesystem after checking the source repository.
+`Plan.baseline` now stores the canonical root and the state of inspected paths. `RepositoryState` captures the relevant paths as text, fingerprints existing text files, and verifies their current state against the baseline. `Planner` checks the capture again before returning. Apply checks the baseline before preparing writes. Apply checks each target and its ancestors again before writing. A stale error reports changed paths and, after partial publication, the paths already written. Preview resolves against an invocation-local VFS snapshot seeded from the contents Plan assessed.
 
 ## Decision
 
@@ -52,10 +52,10 @@ Without a repository baseline, Apply could read newer contents when composing a 
 - Name-based placement applies to Blueprint targets. The TypeScript config package is currently emitted by workspace contributions at `packages/config-typescript`.
 - Record the discovered roots in `Plan.baseline.packageOwners` and recheck them during Apply. Validate final root manifest writes together before any file is written; ignore owner-internal fixture manifests using the same boundary rule.
 
-### Reject drift before preview or publication
+### Resolve captured state and check drift before publication
 
 - Planning rechecks its capture before returning a Plan. This detects a change observed during capture; it does not make the host filesystem transactional.
-- Dry run and Apply reject a stale Plan and require replanning. They must not silently recompose from changed host contents. A Plan is stale after its successful Apply changes the repository.
+- Dry run renders the captured state. Changes on disk after capture do not affect Resolve. Host Apply rejects a stale Plan and requires replanning. A Plan is stale after its successful Apply changes the repository.
 - Before the first Apply write, compare every captured path with the current repository. Report every detected difference by path and change kind, without file contents. Detected preflight drift causes no Apply writes.
 - Recheck each path before its write. If a later check detects drift, stop remaining writes, preserve the changed file, and return a typed stale error with the partial Apply result. The CLI should state what was already written and tell the user to replan.
 
@@ -71,7 +71,7 @@ Configuration written before Plan and commands run after Apply have their own li
 
 ## Evidence required for implementation
 
-- Modify, delete, or create a relevant path after planning. Preview and Apply must reject the stale Plan; preflight must leave the host unchanged. Cover composed and authoritative outcomes, missing paths, ancestors, unchanged paths, and skipped conflicts.
+- Modify, delete, or create a relevant path after planning. Preview must render the captured state. Apply must reject stale input and leave the host unchanged. Cover composed and authoritative outcomes, missing paths, ancestors, unchanged paths, and skipped conflicts.
 - Apply the same Plan through a canonical alias and try it against an unrelated root with identical relevant contents. Preserve greenfield planning for a root that does not exist yet.
 - Preview an incremental add, edit a host file, then attempt Apply. The host edit must survive. A file restored to its captured state must be accepted.
 - Change a later path after preflight but before its write. Apply must stop, preserve that path, report previous writes, and avoid subsequent writes.

@@ -1,12 +1,12 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { type Apply, ApplyResult } from "@repo/domain/Apply";
+import { Apply, ApplyError, ApplyResult } from "@repo/domain/Apply";
 import type { MaterializedApply } from "@repo/domain/Apply";
 import { Blueprint } from "@repo/domain/Blueprint";
 import type { FinalizeScript } from "@repo/domain/Finalize";
 import { Plan, RepositoryPath } from "@repo/domain/Plan";
 import { StackConfig } from "@repo/domain/StackConfig";
-import { Applier, ApplyWorkspaces } from "@repo/scaffold/Apply";
+import { Applier } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
 import { Planner } from "@repo/scaffold/Plan";
 import * as MockTerminal from "@repo/tui/test/MockTerminal";
@@ -95,7 +95,7 @@ const layerWithServices = ({
 }: {
   plan?: Plan;
   scripts?: ReadonlyArray<FinalizeScript>;
-  materialize?: (apply: Apply) => Effect.Effect<MaterializedApply>;
+  materialize?: (apply: Apply) => Effect.Effect<MaterializedApply, ApplyError>;
   apply?: (typeof Applier.Service)["apply"];
   executeScoped: (typeof Finalizer.Service)["executeScoped"];
   nextSteps?: ReadonlyArray<string>;
@@ -104,16 +104,14 @@ const layerWithServices = ({
     ScaffoldPipeline.layer,
     Layer.succeed(Planner, {
       build: () => Effect.succeed(planned),
-    }),
-    Layer.succeed(Applier, { apply }),
-    Layer.succeed(ApplyWorkspaces, {
-      empty: Effect.die(new Error("dry run should seed the workspace")),
-      fromRepository: () =>
+      capture: () =>
         Effect.succeed({
-          plan: () => Effect.die(new Error("dry run should not replan")),
-          materialize,
+          plan: planned,
+          resolve: (decisions) =>
+            materialize(new Apply({ plan: planned, decisions })),
         }),
     }),
+    Layer.succeed(Applier, { apply }),
     Layer.succeed(Finalizer, {
       scripts: () => Effect.succeed(scripts),
       executeScoped,
@@ -423,123 +421,27 @@ describe("ScaffoldPipeline", () => {
       }).pipe(Effect.provide(TestConsole.layer)),
   );
 
-  it.effect("should not execute finalize scripts when running a dry run", () =>
+  it.effect("should fail before rendering a preview when Resolve fails", () =>
     Effect.gen(function* () {
-      const pipeline = yield* ScaffoldPipeline;
-      const exit = yield* Effect.exit(pipeline.run(request, preview));
-
-      assert.strictEqual(Exit.isSuccess(exit), true);
-      assert.include((yield* TestConsole.logLines).join("\n"), script.command);
-    }).pipe(
-      Effect.provide(
-        layerWithServices({
-          executeScoped: unexpectedFinalizeExecution,
-        }),
-      ),
-      Effect.provide(TestConsole.layer),
-    ),
-  );
-
-  it.effect(
-    "should use memory-backed Apply when generated files are requested",
-    () =>
-      Effect.gen(function* () {
-        const exit = yield* Effect.gen(function* () {
-          const pipeline = yield* ScaffoldPipeline;
-          return yield* Effect.exit(
-            pipeline.run(
-              request,
-              RunMode.cases.preview.make({ showFiles: true }),
-            ),
-          );
-        }).pipe(
-          Effect.provide(
-            layerWithServices({
-              materialize: () =>
-                Effect.succeed({
-                  apply: applyResult,
-                  files: [
-                    {
-                      path: RepositoryPath.make("package.json"),
-                      status: "created",
-                      contents: "{}\n",
-                    },
-                  ],
-                }),
-              executeScoped: unexpectedFinalizeExecution,
-            }),
-          ),
-        );
-
-        assert.strictEqual(Exit.isSuccess(exit), true);
-      }),
-  );
-
-  it.effect(
-    "should preview one skipped decision per conflicted path during a dry run",
-    () =>
-      Effect.gen(function* () {
+      const failure = new ApplyError({
+        message: "Could not resolve the captured Plan",
+      });
+      const exit = yield* Effect.gen(function* () {
         const pipeline = yield* ScaffoldPipeline;
-        const exit = yield* Effect.exit(pipeline.run(request, preview));
-
-        assert.strictEqual(Exit.isSuccess(exit), true);
+        return yield* Effect.exit(pipeline.run(request, preview));
       }).pipe(
         Effect.provide(
           layerWithServices({
-            plan: conflictPlan,
-            materialize: (apply) => {
-              assert.deepStrictEqual(apply.decisions, [
-                { path: RepositoryPath.make("package.json"), value: "skip" },
-              ]);
-              return Effect.succeed({ apply: applyResult, files: [] });
-            },
+            materialize: () => Effect.fail(failure),
             executeScoped: unexpectedFinalizeExecution,
           }),
         ),
-      ),
-  );
-
-  it.effect(
-    "should report each failed virtual write during a dry run without generated files",
-    () =>
-      Effect.gen(function* () {
-        const exit = yield* Effect.gen(function* () {
-          const pipeline = yield* ScaffoldPipeline;
-          return yield* Effect.exit(pipeline.run(request, preview));
-        }).pipe(
-          Effect.provide(
-            layerWithServices({
-              materialize: () =>
-                Effect.succeed({
-                  apply: new ApplyResult({
-                    created: [],
-                    modified: [],
-                    skipped: [],
-                    failed: [
-                      {
-                        path: RepositoryPath.make("packages/app/package.json"),
-                        reason: "Permission denied",
-                        causes: [],
-                      },
-                    ],
-                  }),
-                  files: [],
-                }),
-              executeScoped: unexpectedFinalizeExecution,
-            }),
-          ),
-        );
-        const output = (yield* TestConsole.logLines)
-          .map(String)
-          .join("\n")
-          // oxlint-disable-next-line no-control-regex -- strips ANSI styling
-          .replace(/\u001b\[[0-9;]*m/g, "");
-
-        // Matches the real Apply, which reports failed writes without failing the command.
-        assert.isTrue(Exit.isSuccess(exit));
-        assert.include(output, "1 fail");
-        assert.include(output, "x packages/app/package.json");
-        assert.include(output, "Permission denied");
-      }).pipe(Effect.provide(TestConsole.layer)),
+      );
+      assert.containSubset(squashFailure(exit), { _tag: "ApplyError" });
+      assert.notInclude(
+        (yield* TestConsole.logLines).join("\n"),
+        "No changes written.",
+      );
+    }).pipe(Effect.provide(TestConsole.layer)),
   );
 });

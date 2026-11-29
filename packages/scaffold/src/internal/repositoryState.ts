@@ -4,8 +4,6 @@ import {
   type PlanBaseline,
   type PlanBaselinePath,
   PlanError,
-  type RepoSnapshot,
-  type RepoSnapshotPath,
   RepositoryPath,
   repositoryRootPath,
   byPath,
@@ -28,6 +26,17 @@ import {
   parsePackageOwner,
 } from "./packageOwnership";
 
+/** @internal */
+export type RepositoryEntry = { readonly configLink?: true } & (
+  | { readonly _tag: "missing"; readonly path: RepositoryPath }
+  | { readonly _tag: "directory"; readonly path: RepositoryPath }
+  | {
+      readonly _tag: "file";
+      readonly path: RepositoryPath;
+      readonly contents: string;
+    }
+);
+
 /**
  * The fingerprinted baseline of a capture and the text contents it was taken from.
  *
@@ -35,7 +44,7 @@ import {
  */
 export type RepositoryCapture = {
   readonly baseline: PlanBaseline;
-  readonly snapshot: RepoSnapshot;
+  readonly entries: ReadonlyArray<RepositoryEntry>;
 };
 
 const sameOwners = Arr.makeEquivalence(
@@ -75,6 +84,12 @@ export const compare = (
       const current = actualByPath.get(entry.path);
       if (current === undefined) return [{ path: entry.path, kind: "deleted" }];
       if (entry._tag === current._tag) {
+        if (
+          ("configLink" in entry ? entry.configLink : undefined) !==
+          ("configLink" in current ? current.configLink : undefined)
+        ) {
+          return [{ path: entry.path, kind: "typeChanged" }];
+        }
         return entry._tag === "file" &&
           current._tag === "file" &&
           entry.sha256 !== current.sha256
@@ -182,7 +197,7 @@ export class RepositoryState extends Context.Service<
       const readEntry = Effect.fnUntraced(function* (
         repositoryRoot: string,
         snapshotPath: RepositoryPath,
-      ): Effect.fn.Return<RepoSnapshotPath, PlanError> {
+      ): Effect.fn.Return<RepositoryEntry, PlanError> {
         const absolutePath = path.join(repositoryRoot, snapshotPath);
         const symbolicLink = new PlanError({
           message: `Symbolic link in repository path ${snapshotPath} is unsupported.`,
@@ -203,8 +218,10 @@ export class RepositoryState extends Context.Service<
 
         let info = entry.value;
         if (info.type === "SymbolicLink") {
-          // A link may only alias the repository root itself, and it must resolve.
-          if (snapshotPath !== ".") return yield* symbolicLink;
+          // The CLI loads project config through a link. Capture its contents as an input.
+          if (snapshotPath !== "." && snapshotPath !== "stack.effect.json") {
+            return yield* symbolicLink;
+          }
           const target = yield* statOption(absolutePath).pipe(
             Effect.mapError(
               (cause) =>
@@ -214,7 +231,15 @@ export class RepositoryState extends Context.Service<
                 }),
             ),
           );
-          if (Option.isNone(target)) return yield* symbolicLink;
+          if (Option.isNone(target) && snapshotPath === "stack.effect.json") {
+            return { _tag: "missing", path: snapshotPath, configLink: true };
+          }
+          if (
+            Option.isNone(target) ||
+            (snapshotPath !== "." && target.value.type !== "File")
+          ) {
+            return yield* symbolicLink;
+          }
           info = target.value;
         }
 
@@ -256,22 +281,23 @@ export class RepositoryState extends Context.Service<
             }),
         });
 
-        return { _tag: "file", path: snapshotPath, contents };
+        return entry.value.type === "SymbolicLink"
+          ? { _tag: "file", path: snapshotPath, contents, configLink: true }
+          : { _tag: "file", path: snapshotPath, contents };
       });
 
-      const readSnapshot = Effect.fnUntraced(function* (
+      const readEntries = Effect.fnUntraced(function* (
         repositoryRoot: string,
         paths: ReadonlyArray<RepositoryPath>,
       ) {
         const snapshotPaths = [...new Set(paths)].sort(Order.String);
-        const entries = yield* Effect.forEach(snapshotPaths, (snapshotPath) =>
+        return yield* Effect.forEach(snapshotPaths, (snapshotPath) =>
           readEntry(repositoryRoot, snapshotPath),
         );
-        return { paths: entries };
       });
 
       const fingerprintEntry = (
-        entry: RepoSnapshotPath,
+        entry: RepositoryEntry,
       ): Effect.Effect<PlanBaselinePath> =>
         entry._tag === "file"
           ? crypto
@@ -284,12 +310,13 @@ export class RepositoryState extends Context.Service<
                   _tag: "file",
                   path: entry.path,
                   sha256,
+                  ...(entry.configLink ? { configLink: true as const } : {}),
                 })),
               )
           : Effect.succeed(entry);
 
-      const fingerprint = (snapshot: RepoSnapshot) =>
-        Effect.forEach(snapshot.paths, fingerprintEntry);
+      const fingerprint = (entries: ReadonlyArray<RepositoryEntry>) =>
+        Effect.forEach(entries, fingerprintEntry);
 
       const inspectOwnerEntry = Effect.fnUntraced(function* (
         repositoryRoot: string,
@@ -413,13 +440,13 @@ export class RepositoryState extends Context.Service<
         repositoryRoot: string,
         paths: ReadonlyArray<RepositoryPath>,
       ) {
-        const snapshot = yield* readSnapshot(repositoryRoot, paths);
+        const entries = yield* readEntries(repositoryRoot, paths);
         const baseline = {
           root: yield* canonicalRoot(repositoryRoot),
-          paths: yield* fingerprint(snapshot),
+          paths: yield* fingerprint(entries),
           packageOwners: yield* discoverOwners(repositoryRoot),
         };
-        return { baseline, snapshot };
+        return { baseline, entries };
       });
 
       const verifyEntry = Effect.fnUntraced(function* (
@@ -427,8 +454,8 @@ export class RepositoryState extends Context.Service<
         root: string,
         entry: PlanBaselinePath,
       ) {
-        const snapshot = yield* readSnapshot(repositoryRoot, [entry.path]);
-        const actual = yield* fingerprint(snapshot);
+        const entries = yield* readEntries(repositoryRoot, [entry.path]);
+        const actual = yield* fingerprint(entries);
         return compare({ root, paths: [entry] }, { root, paths: actual });
       });
 

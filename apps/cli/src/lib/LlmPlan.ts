@@ -1,5 +1,5 @@
 import {
-  CompositionOperation,
+  type CompositionOperation,
   type PlanConflict,
   type PlanOutcome,
 } from "@repo/domain/Plan";

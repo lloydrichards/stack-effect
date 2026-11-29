@@ -17,7 +17,7 @@ import {
 import { type Plan, RepositoryPath } from "@repo/domain/Plan";
 import type { Selection } from "@repo/domain/Selection";
 import { StackConfig } from "@repo/domain/StackConfig";
-import { Applier, ApplyWorkspaces } from "@repo/scaffold/Apply";
+import { Applier } from "@repo/scaffold/Apply";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { CatalogCache, CatalogLoader } from "@repo/scaffold/Catalog";
 import { Planner } from "@repo/scaffold/Plan";
@@ -355,20 +355,14 @@ export const app = (...modules: ReadonlyArray<string>) =>
 /** Plan, Apply, and preview services over the platform and a catalog. */
 export const pipelineLayer = <E>(catalog: Layer.Layer<CatalogReader, E>) =>
   Layer.provideMerge(
-    Layer.mergeAll(
-      BlueprintResolver.layer,
-      Planner.layer,
-      Applier.layer,
-      ApplyWorkspaces.layer,
-    ),
+    Layer.mergeAll(BlueprintResolver.layer, Planner.layer, Applier.layer),
     Layer.mergeAll(platform, catalog),
   );
 
 /** The pipeline over the test catalog. */
 export const testPipeline = pipelineLayer(TestCatalogLayer);
 
-/** Resolves a selection and plans it against a repository. */
-export const plan = (
+const planInput = (
   input: Selection,
   options: {
     readonly repositoryRoot?: string;
@@ -377,15 +371,32 @@ export const plan = (
 ) =>
   Effect.gen(function* () {
     const blueprints = yield* BlueprintResolver;
-    const plans = yield* Planner;
     const stackConfig = options.config ?? config;
     const blueprint = yield* blueprints.resolve(input, stackConfig);
-    return yield* plans.build({
+    return {
       blueprint,
       config: stackConfig,
       repositoryRoot: options.repositoryRoot ?? repositoryRoot,
-    });
+    };
   });
+
+/** Resolves a selection and plans it against a repository. */
+export const plan = (
+  input: Selection,
+  options: Parameters<typeof planInput>[1] = {},
+) =>
+  Effect.flatMap(planInput(input, options), (request) =>
+    Planner.use((planner) => planner.build(request)),
+  );
+
+/** Captures a Plan and its VFS base for preview. */
+export const capture = (
+  input: Selection,
+  options: Parameters<typeof planInput>[1] = {},
+) =>
+  Effect.flatMap(planInput(input, options), (request) =>
+    Planner.use((planner) => planner.capture(request)),
+  );
 
 type ApplyDecision = Apply["decisions"][number];
 
@@ -411,23 +422,6 @@ export const decideAll = (
   planned.outcomes
     .filter((outcome) => outcome.classification === "conflict")
     .map((outcome) => ({ path: outcome.path, value }));
-
-/** Previews an Apply the way the CLI dry run does: seed from its baseline, then materialize. */
-export const preview = (
-  planned: Plan,
-  decisions: ReadonlyArray<ApplyDecision> = [],
-  root = repositoryRoot,
-) =>
-  Effect.gen(function* () {
-    const workspaces = yield* ApplyWorkspaces;
-    const workspace = yield* workspaces.fromRepository({
-      repositoryRoot: root,
-      baseline: planned.baseline,
-    });
-    return yield* workspace.materialize(
-      new Apply({ plan: planned, decisions }),
-    );
-  });
 
 // Repository files
 
@@ -526,7 +520,6 @@ export const withFault = Effect.fnUntraced(function* (fault: Fault) {
       Layer.fresh(BlueprintResolver.layer),
       Layer.fresh(Planner.layer),
       Layer.fresh(Applier.layer),
-      Layer.fresh(ApplyWorkspaces.layer),
     ),
     Layer.mergeAll(
       Layer.succeed(FileSystem.FileSystem, fileSystem),

@@ -89,7 +89,7 @@ A repository-aware change model for one snapshot, with concrete outcomes and exp
 
 Invariants:
 
-- Plan is bound to repository reality (`RepoSnapshot`).
+- Plan is bound to repository state through its baseline.
 - Outcomes are typed as `complete` or `composed`.
 - Conflicts are first-class entries, not side notes.
 - Outcome paths are unique.
@@ -100,7 +100,7 @@ Invariants:
 
 Connected terms:
 
-- `RepoSnapshot`, `CompositionOperations`, `Apply`, `ApplyDecision`
+- captured Plan, `CompositionOperations`, `Apply`, `ApplyDecision`
 
 In code:
 

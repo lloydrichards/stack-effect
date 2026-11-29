@@ -6,58 +6,23 @@ import {
   StalePlan,
 } from "@repo/domain/Apply";
 import {
-  CompositionOperation,
   type PackageOwner,
   type PlanBaseline,
   type PlanBaselinePath,
-  RepositoryPath,
+  type RepositoryPath,
   byPath,
 } from "@repo/domain/Plan";
-import { Array as Arr, Data, Effect, Match, Option, Schema } from "effect";
+import { Array as Arr, Effect } from "effect";
 import type { Applier } from "../Apply";
 import {
   AtomicWriter,
   type RepositoryFiles,
   WriteAttempt,
-  WriteMode,
-  WriteRequest,
+  type WriteRequest,
 } from "./atomicWriter";
-import * as Composition from "./composition";
 import { prepareOwnerWrites } from "./packageOwnership";
 import { type Repository, RepositoryState } from "./repositoryState";
-
-const MaterializedPlannedOutcomeAction = Schema.TaggedUnion({
-  skip: {
-    path: RepositoryPath,
-    reason: Schema.Literals(["unchanged", "decision"]),
-  },
-  "write-authoritative": {
-    path: RepositoryPath,
-    contents: Schema.String,
-    writeMode: WriteMode,
-  },
-  "write-composed": {
-    path: RepositoryPath,
-    seedContents: Schema.Union([Schema.String, Schema.Undefined]),
-    operations: Schema.Array(CompositionOperation),
-    writeMode: WriteMode,
-  },
-});
-
-type MaterializedPlannedOutcomeAction =
-  typeof MaterializedPlannedOutcomeAction.Type;
-
-type WriteComposedAction = Extract<
-  MaterializedPlannedOutcomeAction,
-  { readonly _tag: "write-composed" }
->;
-
-type PreparedApplyAction = Data.TaggedEnum<{
-  skip: { path: RepositoryPath };
-  write: { request: WriteRequest };
-}>;
-
-const PreparedApplyAction = Data.taggedEnum<PreparedApplyAction>();
+import { PreparedApplyAction, resolveWrites } from "./resolveWrites";
 
 // Writes in execution order: owner manifests first, so package boundaries exist before
 // files inside them are published.
@@ -76,15 +41,6 @@ const emptyResult = new ApplyResult({
 });
 
 const manifestPathOf = (owner: PackageOwner) => `${owner.path}/package.json`;
-
-const toWriteRequest = (
-  writeMode: WriteMode,
-  path: RepositoryPath,
-  contents: string,
-) =>
-  writeMode === "create"
-    ? WriteRequest.create({ path, contents })
-    : WriteRequest.replace({ path, contents, reason: writeMode });
 
 const stalePlanMessage = (
   changes: ReadonlyArray<StalePlanChange>,
@@ -173,128 +129,10 @@ const causeMessages = (error: Error): Array<string> =>
     ? [error.cause.message, ...causeMessages(error.cause)]
     : [];
 
-const materializeFrom = (apply: Apply) => {
-  const decisionsByPath = new Map(
-    apply.decisions.map((decision) => [decision.path, decision.value] as const),
-  );
-  return apply.plan.outcomes.map((outcome): MaterializedPlannedOutcomeAction =>
-    Match.value(outcome).pipe(
-      Match.withReturnType<MaterializedPlannedOutcomeAction>(),
-      Match.when({ classification: "unchanged" }, (o) =>
-        MaterializedPlannedOutcomeAction.cases.skip.make({
-          path: o.path,
-          reason: o.classification,
-        }),
-      ),
-      Match.whenOr(
-        { classification: "create" },
-        { classification: "modify" },
-        (o) =>
-          Match.valueTags(o, {
-            complete: (n) =>
-              MaterializedPlannedOutcomeAction.cases[
-                "write-authoritative"
-              ].make({
-                path: n.path,
-                contents: n.contents,
-                writeMode: n.classification,
-              }),
-            composed: (n) =>
-              MaterializedPlannedOutcomeAction.cases["write-composed"].make({
-                path: n.path,
-                seedContents: n.seedContents,
-                operations: n.operations,
-                writeMode: n.classification,
-              }),
-          }),
-      ),
-      Match.when({ classification: "conflict" }, (o) => {
-        if (decisionsByPath.get(outcome.path) === "skip") {
-          return MaterializedPlannedOutcomeAction.cases.skip.make({
-            path: o.path,
-            reason: "decision",
-          });
-        }
-        return Match.valueTags(o, {
-          complete: (n) =>
-            MaterializedPlannedOutcomeAction.cases["write-authoritative"].make({
-              path: n.path,
-              contents: n.contents,
-              writeMode: "override",
-            }),
-          composed: (n) =>
-            MaterializedPlannedOutcomeAction.cases["write-composed"].make({
-              path: n.path,
-              seedContents: n.seedContents,
-              operations: n.operations,
-              writeMode: "override",
-            }),
-        });
-      }),
-      Match.exhaustive,
-    ),
-  );
-};
-
 /** @internal */
 export const makeApplier = Effect.gen(function* () {
   const atomicWriter = yield* AtomicWriter;
   const repositoryState = yield* RepositoryState;
-
-  const loadComposedBaseContents = Effect.fnUntraced(function* (
-    action: WriteComposedAction,
-    files: RepositoryFiles,
-  ) {
-    const existingContents =
-      action.writeMode === "modify"
-        ? yield* files.read(action.path)
-        : Option.none<string>();
-
-    if (Option.isSome(existingContents)) {
-      return existingContents.value;
-    }
-
-    if (action.seedContents !== undefined) {
-      return action.seedContents;
-    }
-
-    const fallbackContents = yield* files.read(action.path);
-    return Option.getOrElse(fallbackContents, () =>
-      action.path.endsWith(".json") ? "{}" : "",
-    );
-  });
-
-  const prepareComposedWrite = Effect.fnUntraced(function* (
-    action: WriteComposedAction,
-    files: RepositoryFiles,
-  ) {
-    // NOTE: Modify composes from disk first so repeat applies preserve unrelated fields.
-    const baseContents = yield* loadComposedBaseContents(action, files);
-    const composedContents = yield* Composition.compose(
-      action.path,
-      baseContents,
-      action.operations,
-    );
-
-    return PreparedApplyAction.write({
-      request: toWriteRequest(action.writeMode, action.path, composedContents),
-    });
-  });
-
-  const prepare = (
-    action: MaterializedPlannedOutcomeAction,
-    files: RepositoryFiles,
-  ): Effect.Effect<PreparedApplyAction, ApplyError> =>
-    Match.valueTags(action, {
-      skip: ({ path }) => Effect.succeed(PreparedApplyAction.skip({ path })),
-      "write-authoritative": ({ path, contents, writeMode }) =>
-        Effect.succeed(
-          PreparedApplyAction.write({
-            request: toWriteRequest(writeMode, path, contents),
-          }),
-        ),
-      "write-composed": (composed) => prepareComposedWrite(composed, files),
-    });
 
   const verifyBaseline = Effect.fnUntraced(function* (
     repository: Repository,
@@ -427,11 +265,12 @@ export const makeApplier = Effect.gen(function* () {
     const files = atomicWriter.at(repositoryRoot);
     const { baseline } = applyIntent.plan;
 
-    const actions = materializeFrom(applyIntent);
     yield* verifyBaseline(repository, baseline);
 
-    const prepared = yield* Effect.forEach(actions, (action) =>
-      prepare(action, files),
+    const prepared = yield* resolveWrites(
+      applyIntent.plan.outcomes,
+      applyIntent.decisions,
+      files,
     );
     yield* verifyBaseline(repository, baseline);
 

@@ -11,14 +11,7 @@ import {
   Option,
   Path,
   Random,
-  Schema,
 } from "effect";
-
-/** @internal */
-export const WriteMode = Schema.Literals(["create", "modify", "override"]);
-
-/** @internal */
-export type WriteMode = typeof WriteMode.Type;
 
 /** @internal */
 export type WriteRequest = Data.TaggedEnum<{
@@ -26,7 +19,7 @@ export type WriteRequest = Data.TaggedEnum<{
   replace: {
     path: RepositoryPath;
     contents: string;
-    reason: Exclude<WriteMode, "create">;
+    reason: "modify" | "override";
   };
 }>;
 

@@ -4,13 +4,13 @@ import {
   type PlanEntryClassification,
   PlanError,
   PlanOutcome,
-  type RepoSnapshotPath,
   RepositoryPath,
 } from "@repo/domain/Plan";
 import { Array as Arr, Effect, Match, Option, Predicate, Schema } from "effect";
 import { minimatch } from "minimatch";
 import { ts } from "ts-morph";
 import { findJsxSlotMarker, makeJsxSourceFile } from "./jsxSlot";
+import type { RepositoryEntry } from "./repositoryState";
 
 /** @internal */
 export const PlanningIntentImport = Schema.Struct({
@@ -138,7 +138,7 @@ const generatedDenoTask =
 /** @internal */
 export const preserveDenoSqlitePermissions = (
   planningPath: PlanningIntentPath,
-  snapshotPath: RepoSnapshotPath | undefined,
+  snapshotPath: RepositoryEntry | undefined,
 ): PlanningIntentPath => {
   if (
     planningPath._tag !== "packageJson" ||
@@ -228,7 +228,7 @@ const isPacked = (files: ReadonlyArray<string>, value: string) => {
   return !rule.excludes && caseDependentExclusion ? undefined : !rule.excludes;
 };
 
-const readBuildConfig = (buildConfig: RepoSnapshotPath | undefined) => {
+const readBuildConfig = (buildConfig: RepositoryEntry | undefined) => {
   if (buildConfig?._tag !== "file") return undefined;
   const parsed = ts.parseConfigFileTextToJson(
     buildConfig.path,
@@ -287,7 +287,7 @@ export const compiledExportConfigPath = (intent: PlanningIntentPath) =>
 
 const packageExportCandidates = (
   intent: PlanningIntentPath,
-  snapshotPaths: ReadonlyMap<string, RepoSnapshotPath>,
+  snapshotPaths: ReadonlyMap<string, RepositoryEntry>,
 ) => {
   const manifestFile = snapshotPaths.get(intent.path);
   const configPath = compiledExportConfigPath(intent);
@@ -339,7 +339,7 @@ const nestedPackIgnorePaths = (
 /** @internal */
 export const compiledExportIgnorePaths = (
   intent: PlanningIntentPath,
-  snapshotPaths: ReadonlyMap<string, RepoSnapshotPath>,
+  snapshotPaths: ReadonlyMap<string, RepositoryEntry>,
 ): ReadonlyArray<RepositoryPath> =>
   packageExportCandidates(intent, snapshotPaths)?.candidates.flatMap(
     ({ entry, matchesSource, compiled }) =>
@@ -356,7 +356,7 @@ export const compiledExportIgnorePaths = (
 /** @internal */
 export const useCompiledPackageExports = Effect.fnUntraced(function* (
   planningPath: PlanningIntentPath,
-  snapshotPaths: ReadonlyMap<string, RepoSnapshotPath>,
+  snapshotPaths: ReadonlyMap<string, RepositoryEntry>,
 ) {
   const layout = packageExportCandidates(planningPath, snapshotPaths);
   if (layout === undefined) return planningPath;
@@ -533,7 +533,7 @@ export const assess = Effect.fnUntraced(function* ({
   snapshotPath,
 }: {
   planningPath: PlanningIntentPath;
-  snapshotPath: RepoSnapshotPath | undefined;
+  snapshotPath: RepositoryEntry | undefined;
 }) {
   const existingContents = yield* getExistingFileContents(
     planningPath.path,
@@ -876,7 +876,7 @@ const parseJsonRecord = (
 
 const getExistingFileContents = (
   path: RepositoryPath,
-  snapshotPath: RepoSnapshotPath | undefined,
+  snapshotPath: RepositoryEntry | undefined,
 ) =>
   snapshotPath === undefined
     ? Effect.undefined

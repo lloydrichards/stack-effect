@@ -1,4 +1,4 @@
-// The ApplyWorkspaces tests construct a Windows Path service from Node's win32 implementation.
+// The capture tests construct a Windows Path service from Node's win32 implementation.
 // @effect-diagnostics nodeBuiltinImport:off
 
 import nodePath from "node:path";
@@ -19,17 +19,14 @@ import {
 } from "@repo/domain/Catalog";
 import { Plan, RepositoryPath } from "@repo/domain/Plan";
 import { StackConfig } from "@repo/domain/StackConfig";
-import {
-  Applier,
-  ApplyWorkspaces,
-  RecipePreviewer,
-} from "@repo/scaffold/Apply";
+import { Applier, RecipePreviewer } from "@repo/scaffold/Apply";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { Planner } from "@repo/scaffold/Plan";
 import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 import {
   app,
   apply,
+  capture,
   config,
   decideAll,
   exists,
@@ -39,7 +36,6 @@ import {
   pipelineLayer,
   plan,
   platform,
-  preview,
   ProviderCatalogLayer,
   readFile,
   repositoryRoot,
@@ -1042,13 +1038,23 @@ describe("Applier", () => {
         const planned = yield* plan(app("pair"), { repositoryRoot: root });
         assert.strictEqual(planned.baseline.root, root);
 
-        const previewed = yield* preview(planned, [], root);
-        assert.isAbove(previewed.files.length, 0);
+        const captured = yield* capture(app("pair"), { repositoryRoot: root });
+        const previewed = yield* captured.resolve([]);
+        assert.include(
+          previewed.apply.created,
+          RepositoryPath.make("packages/app/src/a.txt"),
+        );
         assert.isFalse(yield* exists(".", root));
 
         const result = yield* apply(planned, [], root);
-        assert.isAbove(result.created.length, 0);
-        assert.isTrue(yield* exists(".", root));
+        assert.include(
+          result.created,
+          RepositoryPath.make("packages/app/src/a.txt"),
+        );
+        assert.strictEqual(
+          yield* readFile("packages/app/src/a.txt", root),
+          "A\n",
+        );
       }).pipe(Effect.provide(testPipeline)),
     );
 
@@ -1059,9 +1065,10 @@ describe("Applier", () => {
         yield* files.symlink(repositoryRoot, "/alias");
         const planned = yield* plan(app("pair"));
 
-        const result = yield* preview(planned, [], "/alias");
+        const result = yield* apply(planned, [], "/alias");
 
-        assert.deepStrictEqual(result.apply.failed, []);
+        assert.deepStrictEqual(result.failed, []);
+        assert.strictEqual(yield* readFile("packages/app/src/a.txt"), "A\n");
       }).pipe(Effect.provide(testPipeline)),
     );
 
@@ -1102,32 +1109,28 @@ describe("Applier", () => {
       }).pipe(Effect.provide(testPipeline)),
     );
 
-    it.effect(
-      "should reject a newly created planned path before preview or Apply",
-      () =>
-        Effect.gen(function* () {
-          yield* writeFiles({});
-          const planned = yield* plan(app("pair"));
-          yield* writeFiles({
-            "packages/app/src/a.txt": "private new content",
-          });
+    it.effect("should reject a newly created planned path before Apply", () =>
+      Effect.gen(function* () {
+        yield* writeFiles({});
+        const planned = yield* plan(app("pair"));
+        yield* writeFiles({
+          "packages/app/src/a.txt": "private new content",
+        });
 
-          const previewFailure = yield* Effect.flip(preview(planned));
-          const applyFailure = yield* Effect.flip(apply(planned));
+        const applyFailure = yield* Effect.flip(apply(planned));
 
-          assert(previewFailure._tag === "StalePlan");
-          assert.deepInclude(previewFailure.changes, {
-            path: "packages/app/src/a.txt",
-            kind: "created",
-          });
-          assert.notInclude(previewFailure.message, "private new content");
-          assert(applyFailure._tag === "StalePlan");
-          assert.deepStrictEqual(applyFailure.partialResult.created, []);
-          assert.strictEqual(
-            yield* readFile("packages/app/src/a.txt"),
-            "private new content",
-          );
-        }).pipe(Effect.provide(testPipeline)),
+        assert(applyFailure._tag === "StalePlan");
+        assert.deepInclude(applyFailure.changes, {
+          path: "packages/app/src/a.txt",
+          kind: "created",
+        });
+        assert.notInclude(applyFailure.message, "private new content");
+        assert.deepStrictEqual(applyFailure.partialResult.created, []);
+        assert.strictEqual(
+          yield* readFile("packages/app/src/a.txt"),
+          "private new content",
+        );
+      }).pipe(Effect.provide(testPipeline)),
     );
 
     it.effect(
@@ -1138,7 +1141,7 @@ describe("Applier", () => {
           yield* writeFiles({}, "/other");
           const planned = yield* plan(app("pair"));
 
-          const failure = yield* Effect.flip(preview(planned, [], "/other"));
+          const failure = yield* Effect.flip(apply(planned, [], "/other"));
 
           assert(failure._tag === "StalePlan");
           assert.deepInclude(failure.changes, {
@@ -1185,9 +1188,9 @@ describe("Applier", () => {
             const original = yield* readFile(path);
             yield* writeFiles({ [path]: change(original) });
 
-            const failure = yield* Effect.flip(preview(planned));
+            const failure = yield* Effect.flip(apply(planned));
             yield* writeFiles({ [path]: original });
-            const restored = yield* preview(planned);
+            const restored = yield* apply(planned);
 
             assert(failure._tag === "StalePlan");
             assert.deepInclude(failure.changes, {
@@ -1195,7 +1198,7 @@ describe("Applier", () => {
               kind,
             });
             assert.notInclude(failure.message, "private changed");
-            assert.deepStrictEqual(restored.apply.failed, []);
+            assert.deepStrictEqual(restored.failed, []);
           }).pipe(Effect.provide(testPipeline)),
       );
     }
@@ -1208,7 +1211,7 @@ describe("Applier", () => {
         const planned = yield* plan(app("pair"));
         yield* files.remove(`${repositoryRoot}/packages/app/src/a.txt`);
 
-        const failure = yield* Effect.flip(preview(planned));
+        const failure = yield* Effect.flip(apply(planned));
 
         assert(failure._tag === "StalePlan");
         assert.deepInclude(failure.changes, {
@@ -1421,7 +1424,7 @@ describe("Applier", () => {
   });
 });
 
-describe("ApplyWorkspaces", () => {
+describe("Captured Plan", () => {
   const decodeJson = Schema.decodeUnknownSync(
     Schema.fromJsonString(Schema.Json),
   );
@@ -1457,11 +1460,13 @@ describe("ApplyWorkspaces", () => {
         yield* writeFiles({
           [manifest]: original,
           [tsconfig]: "{}\n",
-          "packages/app/notes.txt": "user notes",
         });
-        const planned = yield* plan(app("scripts", "tsconfig", "pair"));
+        const captured = yield* capture(app("scripts", "tsconfig", "pair"));
+        const planned = captured.plan;
+        const edited = '{"name":"@repo/app","private":false}';
+        yield* writeFiles({ [manifest]: edited });
 
-        const result = yield* preview(planned, decideAll(planned, "skip"));
+        const result = yield* captured.resolve(decideAll(planned, "skip"));
 
         assert.deepStrictEqual(
           result.apply.created,
@@ -1471,24 +1476,17 @@ describe("ApplyWorkspaces", () => {
         assert.deepStrictEqual(result.apply.skipped, paths(tsconfig));
         assert.deepStrictEqual(result.apply.failed, []);
         assert.deepStrictEqual(
-          result.files.map((file) => [file.path, file.status]),
-          [
-            [manifest, "modified"],
-            ["packages/app/src/a.txt", "created"],
-            ["packages/app/src/b.txt", "created"],
-          ],
+          decodeJson(
+            result.files.find(({ path }) => path === manifest)?.contents,
+          ),
+          {
+            name: "@repo/app",
+            private: true,
+            scripts: { dev: "vite" },
+          },
         );
-        assert.deepStrictEqual(decodeJson(result.files[0]?.contents), {
-          name: "@repo/app",
-          private: true,
-          scripts: { dev: "vite" },
-        });
-        assert.strictEqual(yield* readFile(manifest), original);
+        assert.strictEqual(yield* readFile(manifest), edited);
         assert.strictEqual(yield* readFile(tsconfig), "{}\n");
-        assert.strictEqual(
-          yield* readFile("packages/app/notes.txt"),
-          "user notes",
-        );
         assert.isFalse(yield* exists("packages/app/src"));
       }).pipe(Effect.provide(testPipeline)),
   );
@@ -1500,14 +1498,10 @@ describe("ApplyWorkspaces", () => {
         yield* writeFiles({
           "packages/helper/package.json": '{"name":"@repo/helper"}',
         });
-        const planned = yield* plan(app("helper-manifest"));
-        assert.isFalse(
-          planned.baseline.paths.some(
-            (entry) => entry.path === "packages/helper/package.json",
-          ),
-        );
+        const captured = yield* capture(app("helper-manifest"));
+        const planned = captured.plan;
 
-        const previewed = yield* Effect.flip(preview(planned));
+        const previewed = yield* Effect.flip(captured.resolve([]));
         const applied = yield* Effect.flip(apply(planned));
 
         assert.strictEqual(previewed._tag, "ApplyError");
@@ -1524,10 +1518,11 @@ describe("ApplyWorkspaces", () => {
       Effect.gen(function* () {
         const original = '{"name":"@repo/app"}';
         yield* writeFiles({ [manifest]: original });
-        const planned = yield* plan(app("helper-manifest"));
+        const captured = yield* capture(app("helper-manifest"));
+        const planned = captured.plan;
         const decisions = decideAll(planned, "override");
 
-        const previewed = yield* Effect.flip(preview(planned, decisions));
+        const previewed = yield* Effect.flip(captured.resolve(decisions));
         const applied = yield* Effect.flip(apply(planned, decisions));
 
         assert.strictEqual(previewed._tag, "ApplyError");
@@ -1536,24 +1531,95 @@ describe("ApplyWorkspaces", () => {
       }).pipe(Effect.provide(foreignNamePipeline)),
   );
 
-  it.effect("should seed byte-order-marked files with their exact bytes", () =>
+  it.effect("ignores an unused workspace manifest directory after a skip", () =>
     Effect.gen(function* () {
-      const original = "\uFEFFA\n";
-      yield* writeFiles({ "packages/app/src/a.txt": original });
-      const planned = yield* plan(app("pair"));
-
-      const result = yield* preview(planned, decideAll(planned, "skip"));
-
-      assert.deepStrictEqual(
-        result.apply.created,
-        paths("packages/app/src/b.txt"),
-      );
+      yield* writeFiles({ [manifest]: '{"name":"@repo/app"}' });
       const files = yield* FileSystem.FileSystem;
+      yield* files.makeDirectory(`${repositoryRoot}/deno.json`);
+      const captured = yield* capture(app("helper-manifest", "pair"));
+      const decisions = decideAll(captured.plan, "skip");
       assert.deepStrictEqual(
-        yield* files.readFile(`${repositoryRoot}/packages/app/src/a.txt`),
-        new TextEncoder().encode(original),
+        decisions.map(({ path }) => path),
+        paths(manifest),
       );
-    }).pipe(Effect.provide(testPipeline)),
+
+      const preview = yield* captured.resolve(decisions);
+      assert.deepInclude(preview.files, {
+        path: "packages/app/a.txt",
+        status: "created",
+        contents: "A",
+      });
+      assert.include(preview.apply.skipped, RepositoryPath.make(manifest));
+    }).pipe(
+      Effect.provide(
+        pipelineLayer(
+          CatalogReader.fromFragments([
+            {
+              targets: [target("package")],
+              modules: [
+                module("pair", "package", {
+                  contributions: [
+                    {
+                      _tag: "file",
+                      path: "{{stack:targetPath}}/a.txt",
+                      contents: "A",
+                    },
+                  ],
+                }),
+                module("helper-manifest", "package", {
+                  contributions: [
+                    {
+                      _tag: "file",
+                      path: "{{stack:targetPath}}/package.json",
+                      contents: '{"name":"@repo/helper"}',
+                      conflictOnModify: true,
+                    },
+                  ],
+                }),
+              ],
+            },
+          ]),
+        ),
+      ),
+    ),
+  );
+
+  it.effect("rejects a linked config when the catalog plans to write it", () =>
+    Effect.gen(function* () {
+      yield* writeFiles({ "settings.json": "{}" });
+      const files = yield* FileSystem.FileSystem;
+      yield* files.symlink(
+        "settings.json",
+        `${repositoryRoot}/stack.effect.json`,
+      );
+
+      const failure = yield* Effect.flip(
+        capture(selection(selected("workspace", "project"))),
+      );
+
+      assert.include(
+        failure.message,
+        "Symbolic link in repository path stack.effect.json",
+      );
+      assert.strictEqual(yield* readFile("settings.json"), "{}");
+    }).pipe(
+      Effect.provide(
+        pipelineLayer(
+          CatalogReader.fromFragments([
+            {
+              targets: [
+                target("workspace", {
+                  contributions: [
+                    { _tag: "file", path: "stack.effect.json", contents: "{}" },
+                  ],
+                }),
+              ],
+              modules: [],
+            },
+          ]),
+        ),
+      ),
+    ),
   );
 
   it.effect("should use POSIX paths when the host uses Windows", () =>
@@ -1590,21 +1656,17 @@ describe("ApplyWorkspaces", () => {
       yield* hostFileSystem.writeFileString(hostManifest, original);
 
       const result = yield* Effect.gen(function* () {
-        const planned = yield* plan(
+        const captured = yield* capture(
           selection(selected("workspace", "windows-app", "root-scripts")),
           {
             repositoryRoot: windowsRoot,
           },
         );
-        return yield* preview(planned, [], windowsRoot);
+        return yield* captured.resolve([]);
       }).pipe(
         Effect.provide(
           Layer.provideMerge(
-            Layer.mergeAll(
-              BlueprintResolver.layer,
-              Planner.layer,
-              ApplyWorkspaces.layer,
-            ),
+            Layer.mergeAll(BlueprintResolver.layer, Planner.layer),
             hostLayer,
           ),
         ),
@@ -1628,138 +1690,32 @@ describe("ApplyWorkspaces", () => {
     }),
   );
 
-  it.effect("should recheck the host repository before materializing", () =>
+  it.effect("should still apply a Plan without an ownership inventory", () =>
     Effect.gen(function* () {
-      yield* writeFiles({});
-      const planned = yield* plan(app("pair"));
-      const workspaces = yield* ApplyWorkspaces;
-      const workspace = yield* workspaces.fromRepository({
-        repositoryRoot,
-        baseline: planned.baseline,
+      yield* writeFiles({ [manifest]: '{"name":"@repo/app"}' });
+      const planned = yield* plan(app("scripts", "pair"));
+      const legacyPlan = new Plan({
+        outcomes: planned.outcomes,
+        conflicts: planned.conflicts,
+        baseline: {
+          root: planned.baseline.root,
+          paths: planned.baseline.paths,
+        },
       });
-      yield* writeFiles({ "packages/app/src/a.txt": "user content" });
 
-      const failure = yield* Effect.flip(
-        workspace.materialize(new Apply({ plan: planned, decisions: [] })),
+      const applied = yield* apply(legacyPlan);
+
+      assert.deepStrictEqual(applied.failed, []);
+      assert.deepStrictEqual(
+        applied.created,
+        paths("packages/app/src/a.txt", "packages/app/src/b.txt"),
       );
-
-      assert(failure._tag === "StalePlan");
-      assert.deepInclude(failure.changes, {
-        path: "packages/app/src/a.txt",
-        kind: "created",
+      assert.deepStrictEqual(applied.modified, paths(manifest));
+      assert.deepStrictEqual(decodeJson(yield* readFile(manifest)), {
+        name: "@repo/app",
+        scripts: { dev: "vite" },
       });
-      assert.strictEqual(
-        yield* readFile("packages/app/src/a.txt"),
-        "user content",
-      );
     }).pipe(Effect.provide(testPipeline)),
-  );
-
-  it.effect(
-    "should reject an equally sized baseline captured for different paths",
-    () =>
-      Effect.gen(function* () {
-        yield* writeFiles({});
-        const build = (name: string) =>
-          plan(selection(selected("package", name, "pair")));
-        const seeded = yield* build("first");
-        const other = yield* build("second");
-        const workspaces = yield* ApplyWorkspaces;
-        const workspace = yield* workspaces.fromRepository({
-          repositoryRoot,
-          baseline: seeded.baseline,
-        });
-
-        const failure = yield* Effect.flip(
-          workspace.materialize(new Apply({ plan: other, decisions: [] })),
-        );
-
-        assert.strictEqual(failure._tag, "ApplyError");
-        assert.isFalse(yield* exists("packages/second/src/a.txt"));
-      }).pipe(Effect.provide(testPipeline)),
-  );
-
-  it.effect("should reject a Plan that adds paths to the seeded baseline", () =>
-    Effect.gen(function* () {
-      yield* writeFiles({});
-      const seeded = yield* plan(app("pair"));
-      const expanded = yield* plan(app("pair", "tsconfig"));
-      const workspaces = yield* ApplyWorkspaces;
-      const workspace = yield* workspaces.fromRepository({
-        repositoryRoot,
-        baseline: seeded.baseline,
-      });
-
-      const failure = yield* Effect.flip(
-        workspace.materialize(new Apply({ plan: expanded, decisions: [] })),
-      );
-
-      assert.strictEqual(failure._tag, "ApplyError");
-      assert.isFalse(yield* exists(tsconfig));
-    }).pipe(Effect.provide(testPipeline)),
-  );
-
-  it.effect(
-    "should still preview and apply a Plan without an ownership inventory",
-    () =>
-      Effect.gen(function* () {
-        yield* writeFiles({ [manifest]: '{"name":"@repo/app"}' });
-        const planned = yield* plan(app("scripts", "pair"));
-        const legacyPlan = new Plan({
-          outcomes: planned.outcomes,
-          conflicts: planned.conflicts,
-          baseline: {
-            root: planned.baseline.root,
-            paths: planned.baseline.paths,
-          },
-        });
-
-        const previewed = yield* preview(legacyPlan);
-        const applied = yield* apply(legacyPlan);
-
-        assert.deepStrictEqual(previewed.apply, applied);
-        assert.deepStrictEqual(applied.failed, []);
-        assert.deepStrictEqual(
-          applied.created,
-          paths("packages/app/src/a.txt", "packages/app/src/b.txt"),
-        );
-        assert.deepStrictEqual(applied.modified, paths(manifest));
-        assert.deepStrictEqual(decodeJson(yield* readFile(manifest)), {
-          name: "@repo/app",
-          scripts: { dev: "vite" },
-        });
-      }).pipe(Effect.provide(testPipeline)),
-  );
-
-  it.effect(
-    "should materialize a Plan built in a seeded workspace without writing to the host",
-    () =>
-      Effect.gen(function* () {
-        yield* writeFiles({});
-        const seeded = yield* plan(app("pair"));
-        const workspaces = yield* ApplyWorkspaces;
-        const blueprints = yield* BlueprintResolver;
-        const workspace = yield* workspaces.fromRepository({
-          repositoryRoot,
-          baseline: seeded.baseline,
-        });
-
-        const planned = yield* workspace.plan({
-          blueprint: yield* blueprints.resolve(app("pair"), config),
-          config,
-        });
-        const result = yield* workspace.materialize(
-          new Apply({ plan: planned, decisions: [] }),
-        );
-
-        assert.notStrictEqual(planned.baseline.root, repositoryRoot);
-        assert.deepStrictEqual(result.apply.failed, []);
-        assert.deepStrictEqual(
-          result.files.map((file) => file.contents),
-          ["A\n", "B\n"],
-        );
-        assert.isFalse(yield* exists("packages/app"));
-      }).pipe(Effect.provide(testPipeline)),
   );
 });
 

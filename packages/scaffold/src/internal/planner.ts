@@ -3,17 +3,20 @@ import type { Blueprint } from "@repo/domain/Blueprint";
 import {
   Plan,
   PlanError,
-  type RepoSnapshot,
-  type RepoSnapshotPath,
+  RepositoryPath,
   repositoryRootPath,
 } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import { Array as Arr, Effect, SchemaIssue } from "effect";
+import * as Digest from "effect/crypto/Digest";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import type { ContributionResolver } from "../Plan";
+import { capturePlan } from "./capturedPlan";
 import { resolvePackagePaths } from "./packageOwnership";
 import * as PlanAssessment from "./planAssessment";
 import type { PlanningIntentPath } from "./planAssessment";
 import * as PlanningIntent from "./planningIntent";
+import type { RepositoryEntry } from "./repositoryState";
 import * as RepositoryState from "./repositoryState";
 import {
   registerWorkspaceMembers,
@@ -23,10 +26,19 @@ import {
 const formatSchemaIssue = SchemaIssue.makeFormatterDefault();
 
 const assessPlanningPath = Effect.fnUntraced(function* (
-  snapshotPaths: ReadonlyMap<string, RepoSnapshotPath>,
+  snapshotPaths: ReadonlyMap<string, RepositoryEntry>,
   intent: PlanningIntentPath,
 ) {
   const snapshotPath = snapshotPaths.get(intent.path);
+  const configPath = "stack.effect.json";
+  if (
+    (intent.path === configPath || intent.path.startsWith(`${configPath}/`)) &&
+    snapshotPaths.get(configPath)?.configLink
+  ) {
+    return yield* new PlanError({
+      message: `Symbolic link in repository path ${configPath} is unsupported.`,
+    });
+  }
   const compiled = yield* PlanAssessment.useCompiledPackageExports(
     intent,
     snapshotPaths,
@@ -44,15 +56,15 @@ const assessPlanningPath = Effect.fnUntraced(function* (
 
 const projectPlan = Effect.fnUntraced(function* ({
   planningPaths,
-  repositorySnapshot,
+  repositoryEntries,
   baseline,
 }: {
   planningPaths: ReadonlyArray<PlanningIntentPath>;
-  repositorySnapshot: RepoSnapshot;
+  repositoryEntries: ReadonlyArray<RepositoryEntry>;
   baseline: Plan["baseline"];
 }) {
   const snapshotPaths = new Map(
-    repositorySnapshot.paths.map(
+    repositoryEntries.map(
       (snapshotPath) => [snapshotPath.path, snapshotPath] as const,
     ),
   );
@@ -61,14 +73,20 @@ const projectPlan = Effect.fnUntraced(function* ({
     assessPlanningPath(snapshotPaths, intent),
   );
 
-  const outcomes = yield* registerWorkspaceMembers(
-    assessedPaths.map(({ planningPath, assessment }) =>
-      PlanAssessment.toPlannedFileOutcome({
-        planningPath,
-        classification: assessment.classification,
-      }),
+  const assessedOutcomes = assessedPaths.map(({ planningPath, assessment }) =>
+    PlanAssessment.toPlannedFileOutcome({
+      planningPath,
+      classification: assessment.classification,
+    }),
+  );
+  const existingFiles = new Map(
+    repositoryEntries.flatMap((entry) =>
+      entry._tag === "file" ? [[entry.path, entry.contents] as const] : [],
     ),
-    repositorySnapshot,
+  );
+  const outcomes = yield* registerWorkspaceMembers(
+    assessedOutcomes,
+    existingFiles,
     (baseline.packageOwners ?? []).map((owner) => owner.path),
   );
   const plan = yield* Plan.makeEffect({
@@ -85,24 +103,29 @@ const projectPlan = Effect.fnUntraced(function* ({
     ),
   );
 
-  return plan.toSorted();
+  return { plan: plan.toSorted(), assessedOutcomes };
 });
 
 /** @internal */
 export const makePlanner = (contribute: ContributionResolver["Service"]) =>
   Effect.gen(function* () {
     const catalog = yield* CatalogReader;
+    const digest = yield* Digest.Digest;
+    const random = yield* SecureRandom.SecureRandom;
     const repositoryState = yield* RepositoryState.RepositoryState;
 
-    const build = Effect.fn("Planner.build")(function* ({
-      blueprint,
-      repositoryRoot,
-      config,
-    }: {
-      blueprint: Blueprint;
-      repositoryRoot: string;
-      config: StackConfig;
-    }) {
+    const assess = Effect.fn("Planner.assess")(function* (
+      {
+        blueprint,
+        repositoryRoot,
+        config,
+      }: {
+        blueprint: Blueprint;
+        repositoryRoot: string;
+        config: StackConfig;
+      },
+      additionalPaths: ReadonlyArray<RepositoryPath>,
+    ) {
       const repository = repositoryState.at(repositoryRoot);
       const owners = yield* repository.discoverOwners;
       const locations = yield* resolvePackagePaths(blueprint, owners, catalog);
@@ -118,6 +141,7 @@ export const makePlanner = (contribute: ContributionResolver["Service"]) =>
       const paths = Arr.dedupe(
         [
           repositoryRootPath,
+          ...additionalPaths,
           ...workspaceManifestPaths,
           ...planningPaths.flatMap((planningPath) => [
             planningPath.path,
@@ -128,7 +152,7 @@ export const makePlanner = (contribute: ContributionResolver["Service"]) =>
       );
       const initial = yield* repository.capture(paths);
       const initialPaths = new Map(
-        initial.snapshot.paths.map((entry) => [entry.path, entry] as const),
+        initial.entries.map((entry) => [entry.path, entry] as const),
       );
       const ignorePaths = Arr.dedupe(
         planningPaths.flatMap((intent) =>
@@ -168,9 +192,9 @@ export const makePlanner = (contribute: ContributionResolver["Service"]) =>
       }
       // Keep the owners validated above so drift since validation fails the recheck below.
       const baseline = { ...captured.baseline, packageOwners: owners };
-      const plan = yield* projectPlan({
+      const projection = yield* projectPlan({
         planningPaths,
-        repositorySnapshot: captured.snapshot,
+        repositoryEntries: captured.entries,
         baseline,
       });
 
@@ -183,8 +207,19 @@ export const makePlanner = (contribute: ContributionResolver["Service"]) =>
           message: `Repository changed during planning: ${changes.map((change) => `${change.path} (${change.kind})`).join(", ")}. Replan and try again.`,
         });
       }
-      return plan;
+      return { ...projection, entries: captured.entries };
     });
 
-    return { build };
+    return {
+      build: (input: Parameters<typeof assess>[0]) =>
+        assess(input, []).pipe(Effect.map(({ plan }) => plan)),
+      capture: (input: Parameters<typeof assess>[0]) =>
+        assess(input, [RepositoryPath.make("stack.effect.json")]).pipe(
+          Effect.flatMap(({ plan, entries, assessedOutcomes }) =>
+            capturePlan(plan, entries, assessedOutcomes),
+          ),
+          Effect.provideService(Digest.Digest, digest),
+          Effect.provideService(SecureRandom.SecureRandom, random),
+        ),
+    };
   });
