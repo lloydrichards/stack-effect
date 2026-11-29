@@ -1,179 +1,9 @@
 import { LockKeyhole, X } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, type Ref } from "react";
 import { Button } from "~/components/ui/button";
 import type { GraphData, GraphLink, GraphNode } from "./data";
 import "./selection-branches.css";
-
-const shortestPath = (links: GraphLink[], from: string, to: string) => {
-  const queue = [from];
-  const previous = new Map<string, { node: string; link: GraphLink }>();
-  const visited = new Set(queue);
-  for (const node of queue) {
-    if (node === to) {
-      const path: GraphLink[] = [];
-      for (let step = previous.get(to); step; step = previous.get(step.node)) {
-        path.push(step.link);
-      }
-      return path.reverse();
-    }
-    for (const link of links) {
-      if (link.source !== node && link.target !== node) continue;
-      const next = link.source === node ? link.target : link.source;
-      if (visited.has(next)) continue;
-      visited.add(next);
-      previous.set(next, { node, link });
-      queue.push(next);
-    }
-  }
-  return undefined;
-};
-
-export const selectionPaths = (
-  links: GraphLink[],
-  ids: ReadonlySet<string>,
-) => {
-  const roots: string[] = [];
-  const result = new Set<GraphLink>();
-  for (const id of [...ids].sort()) {
-    const path = roots
-      .map((root) => shortestPath(links, root, id))
-      .find((candidate) => candidate !== undefined);
-    if (!path) roots.push(id);
-    else for (const link of path) result.add(link);
-  }
-  return result;
-};
-
-const orientRoutes = (
-  pathLinks: ReadonlySet<GraphLink>,
-  selected: ReadonlySet<string>,
-  connect: (parent: string, child: string, link: GraphLink) => void,
-) => {
-  // Canvas routes can cross support links in either direction. Orient those
-  // links from a selected endpoint before attaching the dependency branches.
-  const route = new Map<string, GraphLink[]>();
-  for (const link of pathLinks) {
-    const { source, target } = link;
-    route.set(source, [...(route.get(source) ?? []), link]);
-    route.set(target, [...(route.get(target) ?? []), link]);
-  }
-  const visited = new Set<string>();
-  const visit = (root: string) => {
-    const queue = [root];
-    visited.add(root);
-    for (const parent of queue) {
-      for (const link of route.get(parent) ?? []) {
-        const child = link.source === parent ? link.target : link.source;
-        if (visited.has(child)) continue;
-        visited.add(child);
-        connect(parent, child, link);
-        queue.push(child);
-      }
-    }
-  };
-
-  for (const root of [...selected].sort()) {
-    if (route.has(root) && !visited.has(root)) visit(root);
-  }
-
-  return visited;
-};
-
-const childrenByParent = (
-  graph: GraphData,
-  pathLinks: ReadonlySet<GraphLink>,
-  selected: ReadonlySet<string>,
-) => {
-  const children = new Map<string, Map<string, GraphLink>>();
-  const add = (parent: string, child: string, link: GraphLink) => {
-    const siblings = children.get(parent) ?? new Map<string, GraphLink>();
-    if (!siblings.has(child) || link.kind === "supportedOn")
-      siblings.set(child, link);
-    children.set(parent, siblings);
-  };
-
-  const visited = orientRoutes(pathLinks, selected, add);
-
-  for (const link of graph.links) {
-    if (pathLinks.has(link)) continue;
-    const { source, target, kind } = link;
-    if (pathLinks.size > 0 && kind !== "requiredModule") continue;
-    const [parent, child] =
-      kind === "supportedOn" || kind === "childOf"
-        ? [target, source]
-        : [source, target];
-    if (!visited.has(child)) add(parent, child, link);
-  }
-  return children;
-};
-
-// Reachability follows requirements only. Support and containment still appear in the induced graph.
-const withRequirements = (graph: GraphData, selected: ReadonlySet<string>) => {
-  const ids = new Set(selected);
-  for (const id of ids) {
-    for (const link of graph.links) {
-      if (link.source === id && link.kind === "requiredModule")
-        ids.add(link.target);
-    }
-  }
-  return ids;
-};
-
-const isolate = (graph: GraphData, ids: ReadonlySet<string>): GraphData => ({
-  nodes: graph.nodes.filter(({ id }) => ids.has(id)),
-  links: graph.links.filter(
-    ({ source, target }) => ids.has(source) && ids.has(target),
-  ),
-});
-
-type Branch = {
-  node: GraphNode;
-  onPath: boolean;
-  dependency: boolean;
-  incoming: GraphLink | undefined;
-  children: Branch[];
-};
-
-const projectTree = (
-  graph: GraphData,
-  pathLinks: ReadonlySet<GraphLink>,
-  selected: ReadonlySet<string>,
-) => {
-  const children = childrenByParent(graph, pathLinks, selected);
-  const hasParent = new Set(
-    [...children.values()].flatMap((ids) => [...ids.keys()]),
-  );
-  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
-  const expanded = new Set<string>();
-  const visit = (node: GraphNode, incoming?: GraphLink): Branch => {
-    expanded.add(node.id);
-    return {
-      node,
-      incoming,
-      onPath: incoming !== undefined && pathLinks.has(incoming),
-      dependency: incoming !== undefined && incoming.kind !== "supportedOn",
-      children: [...(children.get(node.id) ?? [])]
-        .sort(
-          ([a, onA], [b, onB]) =>
-            Number(pathLinks.has(onB)) - Number(pathLinks.has(onA)) ||
-            a.localeCompare(b),
-        )
-        .flatMap(([id, highlighted]) => {
-          const child = nodes.get(id);
-          return child && !expanded.has(id) ? [visit(child, highlighted)] : [];
-        }),
-    };
-  };
-
-  const ordered = [...graph.nodes].sort((a, b) => a.id.localeCompare(b.id));
-  const roots = ordered
-    .filter(({ id }) => !hasParent.has(id))
-    .flatMap((node) => (expanded.has(node.id) ? [] : [visit(node)]));
-  for (const node of ordered) {
-    if (!expanded.has(node.id)) roots.push(visit(node));
-  }
-  return roots;
-};
+import { projectSelection, type Branch } from "./selection-projection";
 
 const BranchLabel = ({
   node,
@@ -184,7 +14,7 @@ const BranchLabel = ({
   node: GraphNode;
   selected: boolean;
   required: boolean;
-  remove: (id: string, trigger?: HTMLElement) => void;
+  remove: (id: string, keyboard: boolean) => void;
 }) => (
   <div className="graph-tree-node" data-selected={selected}>
     <span>{node.title}</span>
@@ -195,9 +25,7 @@ const BranchLabel = ({
         size="icon-xs"
         className="h-7 min-h-0 w-8 min-w-0 rounded-md"
         aria-label={`Remove ${node.title}`}
-        onClick={(event) =>
-          remove(node.id, event.detail === 0 ? event.currentTarget : undefined)
-        }
+        onClick={(event) => remove(node.id, event.detail === 0)}
       >
         <X size={14} aria-hidden="true" />
       </Button>
@@ -275,7 +103,7 @@ const Trunk = ({
   branches: Branch[];
   selected: ReadonlySet<string>;
   required: ReadonlySet<string>;
-  remove: (id: string, trigger?: HTMLElement) => void;
+  remove: (id: string, keyboard: boolean) => void;
   focusNode?: ((id: string | undefined) => void) | undefined;
   inspect?: ((id: string | undefined) => void) | undefined;
   hovered?: string | undefined;
@@ -363,6 +191,7 @@ const Trunk = ({
 
 export const SelectionBranches = ({
   graph,
+  diagramRef,
   selected,
   remove,
   pathLinks,
@@ -371,27 +200,20 @@ export const SelectionBranches = ({
   hovered,
 }: {
   graph: GraphData;
+  diagramRef: Ref<HTMLDivElement>;
   selected: ReadonlySet<string>;
-  remove: (id: string, trigger?: HTMLElement) => void;
+  remove: (id: string, keyboard: boolean) => void;
   pathLinks: ReadonlySet<GraphLink>;
   focusNode?: ((id: string | undefined) => void) | undefined;
   inspect?: ((id: string | undefined) => void) | undefined;
   hovered?: string | undefined;
 }) => {
-  const { branches, required } = useMemo(() => {
-    const required = withRequirements(graph, selected);
-    const included = new Set(required);
-    for (const { source, target } of pathLinks) {
-      included.add(source);
-      included.add(target);
-    }
-    return {
-      branches: projectTree(isolate(graph, included), pathLinks, selected),
-      required,
-    };
-  }, [graph, selected, pathLinks]);
+  const { branches, required } = useMemo(
+    () => projectSelection(graph, selected, pathLinks),
+    [graph, selected, pathLinks],
+  );
   return (
-    <div className="graph-selection-diagram">
+    <div ref={diagramRef} className="graph-selection-diagram">
       <Trunk
         branches={branches}
         selected={selected}
