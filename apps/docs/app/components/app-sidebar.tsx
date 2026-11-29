@@ -21,15 +21,19 @@ export const AppSidebar = () => {
   const location = useLocation();
   const { isMobile, setOpenMobile } = useSidebar();
   const pathname = location.pathname;
+  const hash = location.hash;
   const renderedPathname = useRef(pathname);
+  const renderedHash = useRef(hash);
 
   // On a phone the drawer covers the article, so following one of its links
   // has to dismiss it; the menu button reopens it on demand.
+  // Also close on same-article navigation (hash change) which doesn't change pathname.
   useEffect(() => {
-    if (renderedPathname.current === pathname) return;
+    if (renderedPathname.current === pathname && renderedHash.current === hash) return;
     renderedPathname.current = pathname;
+    renderedHash.current = hash;
     if (isMobile) setOpenMobile(false);
-  }, [isMobile, pathname, setOpenMobile]);
+  }, [isMobile, pathname, hash, setOpenMobile]);
 
   return (
     <Sidebar>
