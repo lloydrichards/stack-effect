@@ -12,7 +12,7 @@ export const forceDefaults = {
   selectionAnchor: 0.18,
   selectionLink: 0.12,
   selectionCollision: 1,
-  pathClearance: 12,
+  pathClearance: 30,
 };
 
 export type ForceSettings = typeof forceDefaults;

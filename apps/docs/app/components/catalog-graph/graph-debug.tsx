@@ -33,7 +33,7 @@ const sliders = {
   selectionAnchor: ["Anchor strength", 1, 0.01],
   selectionLink: ["Link strength", 1, 0.01],
   selectionCollision: ["Collision strength", 1, 0.01],
-  pathClearance: ["Path clearance", 30, 1],
+  pathClearance: ["Path clearance", 60, 1],
 } satisfies Record<keyof ForceSettings, [string, number, number]>;
 
 export const GraphDebugPanel = ({
