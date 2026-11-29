@@ -1,0 +1,441 @@
+import {
+  CatalogSources,
+  CustomCatalogSource,
+  defaultCatalogSources,
+  formatCatalogSource,
+  type CatalogSource,
+} from "@repo/domain/Catalog";
+import { Effect, Option, Result, Schema } from "effect";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { Link, useLocation } from "react-router";
+import { CatalogCanvas } from "~/components/catalog-graph/catalog-canvas";
+import {
+  catalogColorName,
+  CatalogSwatch,
+} from "~/components/catalog-graph/catalog-marks";
+import {
+  catalogNodeId,
+  catalogUrls,
+  loadExplorerGraph,
+  type GraphData,
+} from "~/components/catalog-graph/data";
+import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
+import { toRecipePreviewInput } from "~/components/recipe-builder/form";
+import { decodeRecipeBuilderUrl } from "~/components/recipe-builder/recipe-builder-url";
+import { Button, buttonVariants } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
+import { Field, FieldError, FieldLabel } from "~/components/ui/field";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import { Toggle } from "~/components/ui/toggle";
+import { useIsMobile } from "~/hooks/use-mobile";
+import "./catalog-explorer.css";
+
+type ExplorerGraph = Effect.Success<ReturnType<typeof loadExplorerGraph>>;
+type RegistryUrls = ReturnType<typeof catalogUrls>;
+type CatalogRow = {
+  source: CatalogSource;
+  enabled: boolean;
+  requiresOfficial: boolean;
+  awaitingApproval?: boolean;
+};
+
+const empty: GraphData = { nodes: [], links: [] };
+const decodeSources = Schema.decodeUnknownOption(CatalogSources);
+const decodeCustom = Schema.decodeUnknownOption(CustomCatalogSource);
+
+const initialExplorer = (urls: RegistryUrls, search: string) => {
+  const params = new URLSearchParams(search);
+  const decoded = decodeRecipeBuilderUrl(params);
+  const requested =
+    decoded.initialValues.config.catalogs ?? defaultCatalogSources;
+  const hasRecipe = params.has("name") || params.has("target");
+  const explicit = (hasRecipe || params.has("catalog")) && !decoded.issue;
+  const selection = hasRecipe && !decoded.issue ? new Set<string>() : undefined;
+  if (selection) {
+    for (const { target, modules } of toRecipePreviewInput(
+      decoded.initialValues,
+    ).recipe.targets) {
+      selection.add(catalogNodeId("target", target.kind));
+      for (const module of modules)
+        selection.add(catalogNodeId("module", module));
+    }
+  }
+  const builtIns = decodeSources([
+    ...defaultCatalogSources,
+    { name: "labs", url: urls.labs },
+    { name: "author", url: urls.author },
+  ]);
+  const builtInSources = Option.getOrElse(
+    builtIns,
+    () => defaultCatalogSources,
+  );
+  const builtInKeys = new Set(builtInSources.map(formatCatalogSource));
+  const requestedKeys = new Set(requested.map(formatCatalogSource));
+
+  const custom = requested.filter(
+    (source) => !builtInKeys.has(formatCatalogSource(source)),
+  );
+  const rows: CatalogRow[] = builtInSources
+    .filter(
+      (source) =>
+        !custom.some(
+          (item) =>
+            item.name === source.name ||
+            ("url" in item && "url" in source && item.url === source.url),
+        ),
+    )
+    .map((source) => ({
+      source,
+      enabled: explicit
+        ? requestedKeys.has(formatCatalogSource(source))
+        : source.name !== "author",
+      requiresOfficial: source.name !== "official",
+    }));
+  rows.push(
+    ...custom.map((source) => ({
+      source,
+      enabled: false,
+      requiresOfficial: false,
+      awaitingApproval: true,
+    })),
+  );
+  return {
+    rows,
+    selection,
+    builderSearch: decoded.issue ? "" : search,
+    issue: decoded.issue,
+  };
+};
+
+const toggleSource = (
+  rows: CatalogRow[],
+  source: CatalogRow,
+  enabled: boolean,
+): CatalogRow[] =>
+  rows.map((row) => {
+    if (row === source) return { ...row, enabled, awaitingApproval: false };
+    if (enabled && source.requiresOfficial && row.source.name === "official")
+      return { ...row, enabled: true };
+    if (!enabled && source.source.name === "official" && row.requiresOfficial)
+      return { ...row, enabled: false };
+    return row;
+  });
+
+const useExplorerGraph = (
+  sources: CatalogSources | undefined,
+  officialUrl: string,
+) => {
+  const [response, setResponse] = useState<{
+    sources: CatalogSources;
+    result: Result.Result<ExplorerGraph, string>;
+  }>();
+  useEffect(() => {
+    if (!sources) return;
+    const abort = new AbortController();
+    const load = loadExplorerGraph(sources, officialUrl).pipe(
+      Effect.mapError((error) =>
+        error._tag === "CatalogCompositionError"
+          ? error.issues.map(({ message }) => message).join(" ")
+          : error.message,
+      ),
+      Effect.result,
+    );
+    void Effect.runPromise(load, { signal: abort.signal }).then(
+      (result) => {
+        if (!abort.signal.aborted) setResponse({ sources, result });
+      },
+      (error: unknown) => {
+        if (!abort.signal.aborted)
+          setResponse({ sources, result: Result.fail(String(error)) });
+      },
+    );
+    return () => abort.abort();
+  }, [sources, officialUrl]);
+  return response?.sources === sources ? response?.result : undefined;
+};
+
+const AddCatalog = ({
+  add,
+}: {
+  add: (input: FormData) => string | undefined;
+}) => {
+  const formId = useId();
+  const [error, setError] = useState<string>();
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const issue = add(new FormData(form));
+    setError(issue);
+    if (!issue) form.reset();
+  };
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer rounded-sm py-1 font-medium focus-visible:outline-ring">
+        Add catalog by URL
+      </summary>
+      <form className="mt-1 grid gap-1 sm:mt-2 sm:gap-2" onSubmit={submit}>
+        <Field className="gap-1 sm:gap-2">
+          <FieldLabel htmlFor={`${formId}-name`}>Catalog name</FieldLabel>
+          <Input
+            id={`${formId}-name`}
+            name="name"
+            placeholder="my-catalog"
+            required
+          />
+        </Field>
+        <Field className="gap-1 sm:gap-2">
+          <FieldLabel htmlFor={`${formId}-url`}>Registry JSON URL</FieldLabel>
+          <Input
+            id={`${formId}-url`}
+            name="url"
+            type="url"
+            placeholder="https://…"
+            required
+          />
+        </Field>
+        <Button variant="outline" size="sm" type="submit">
+          Add catalog
+        </Button>
+        {error && <FieldError>{error}</FieldError>}
+      </form>
+    </details>
+  );
+};
+
+const catalogTitle = (name: string) =>
+  ({ official: "Official", labs: "Labs", author: "Author" })[name] ?? name;
+
+const CatalogChoice = ({
+  row,
+  index,
+  checked,
+  highlighted,
+  toggle,
+  highlight,
+}: {
+  row: CatalogRow;
+  index: number;
+  checked: boolean;
+  highlighted: boolean;
+  toggle: (enabled: boolean) => void;
+  highlight: () => void;
+}) => {
+  const title = catalogTitle(row.source.name);
+  const id = useId();
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-2">
+        <Checkbox id={id} checked={checked} onCheckedChange={toggle} />
+        <Label htmlFor={id} className="wrap-anywhere">
+          {title}
+        </Label>
+      </div>
+      <Toggle
+        variant="outline"
+        size="sm"
+        className="canvas-swatch h-9 shrink-0 rounded-md px-0 sm:h-11 lg:h-7"
+        aria-label={`Highlight ${title}`}
+        aria-description={catalogColorName(index)}
+        title={`${title} · ${catalogColorName(index)}`}
+        pressed={highlighted}
+        disabled={!checked}
+        onPressedChange={highlight}
+      >
+        <CatalogSwatch index={index} outlined={highlighted} />
+      </Toggle>
+    </div>
+  );
+};
+
+const CatalogControls = ({
+  rows,
+  setRows,
+  graph,
+  highlighted,
+  highlight,
+}: {
+  rows: CatalogRow[];
+  setRows: (rows: CatalogRow[]) => void;
+  graph: ExplorerGraph | undefined;
+  highlighted: string | undefined;
+  highlight: (name: string) => void;
+}) => {
+  const add = (input: FormData) => {
+    const custom = decodeCustom({
+      name: String(input.get("name") ?? "").trim(),
+      url: String(input.get("url") ?? "").trim(),
+    });
+    if (Option.isNone(custom))
+      return "Enter a lowercase catalog name and a valid registry URL.";
+    const sources = decodeSources([
+      ...rows.map(({ source }) => source),
+      custom.value,
+    ]);
+    if (Option.isNone(sources))
+      return "A catalog with this name or URL is already listed.";
+    setRows([
+      ...rows,
+      { source: custom.value, enabled: true, requiresOfficial: false },
+    ]);
+    return undefined;
+  };
+  return (
+    <fieldset className="grid min-w-0 gap-1 sm:gap-2">
+      <legend className="mb-1 w-full">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <span className="text-sm font-semibold">Catalogs</span>
+          <span className="font-mono text-xs text-muted-foreground">
+            {graph && (
+              <>
+                {
+                  graph.catalog.nodes.filter(({ kind }) => kind === "target")
+                    .length
+                }{" "}
+                targets ·{" "}
+                {
+                  graph.catalog.nodes.filter(({ kind }) => kind === "module")
+                    .length
+                }{" "}
+                modules
+              </>
+            )}
+          </span>
+        </span>
+      </legend>
+      {rows.some(({ awaitingApproval }) => awaitingApproval) && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Enable the custom catalogs from this link to see their nodes.
+        </p>
+      )}
+      {rows.map((row, index) => (
+        <CatalogChoice
+          key={row.source.name}
+          row={row}
+          index={index}
+          checked={row.enabled}
+          highlighted={highlighted === row.source.name}
+          toggle={(enabled) => setRows(toggleSource(rows, row, enabled))}
+          highlight={() => highlight(row.source.name)}
+        />
+      ))}
+      <AddCatalog add={add} />
+    </fieldset>
+  );
+};
+
+const useCatalogHighlight = (rows: CatalogRow[]) => {
+  const [highlighted, setHighlighted] = useState<string>();
+  const active = rows.some(
+    (row) => row.enabled && row.source.name === highlighted,
+  )
+    ? highlighted
+    : undefined;
+  return {
+    active,
+    clear: () => setHighlighted(undefined),
+    toggle: (name: string) =>
+      setHighlighted((previous) => (previous === name ? undefined : name)),
+  };
+};
+
+const Explorer = ({ urls, search }: { urls: RegistryUrls; search: string }) => {
+  const isMobile = useIsMobile();
+  const [catalogOpen, setCatalogOpen] = useState<boolean>();
+  const [initial] = useState(() => initialExplorer(urls, search));
+  const [rows, setRows] = useState(initial.rows);
+  const highlight = useCatalogHighlight(rows);
+  const names = useMemo(() => rows.map(({ source }) => source.name), [rows]);
+  const sources = useMemo(
+    () =>
+      Option.getOrUndefined(
+        decodeSources(
+          rows.filter(({ enabled }) => enabled).map(({ source }) => source),
+        ),
+      ),
+    [rows],
+  );
+  const response = useExplorerGraph(sources, urls.official);
+  const graph =
+    response && Result.isSuccess(response) ? response.success : undefined;
+  const failure =
+    response && Result.isFailure(response) ? response.failure : undefined;
+  const warnings = graph?.sources.flatMap(({ name, warning }) =>
+    warning ? [`${name} · ${warning.message}`] : [],
+  );
+  return (
+    <article className="catalog-board">
+      <Link
+        to={{ pathname: "/builder", search: initial.builderSearch }}
+        className={buttonVariants({
+          variant: "outline",
+          size: "sm",
+          className: "canvas-builder-link absolute z-10 bg-card",
+        })}
+      >
+        Open in Builder
+      </Link>
+      <CatalogCanvas
+        initialSelection={initial.selection}
+        graph={graph?.catalog ?? empty}
+        sources={names}
+        highlightedCatalog={highlight.active}
+        clearCatalog={highlight.clear}
+        controls={
+          <DisclosurePanel
+            className="canvas-catalog-panel"
+            title="Catalog explorer"
+            headingLevel="h1"
+            open={
+              catalogOpen ??
+              (!isMobile ||
+                initial.rows.some(({ awaitingApproval }) => awaitingApproval))
+            }
+            onOpenChange={setCatalogOpen}
+            keepMounted
+          >
+            <div className="p-3 text-sm sm:p-4">
+              <CatalogControls
+                rows={rows}
+                setRows={setRows}
+                graph={graph}
+                highlighted={highlight.active}
+                highlight={highlight.toggle}
+              />
+            </div>
+          </DisclosurePanel>
+        }
+      />
+      <div className="canvas-notices">
+        {initial.issue && <p role="alert">{initial.issue}</p>}
+        {failure && <p role="alert">{failure}</p>}
+        <ExplorerStatus selected={sources !== undefined} pending={!response} />
+        {warnings?.map((warning) => (
+          <p key={warning} role="status">
+            {warning}
+          </p>
+        ))}
+      </div>
+    </article>
+  );
+};
+
+const ExplorerStatus = ({
+  selected,
+  pending,
+}: {
+  selected: boolean;
+  pending: boolean;
+}) => {
+  if (!selected) return <p role="status">Select a catalog to see its graph.</p>;
+  return pending ? <p role="status">Loading catalog graph…</p> : null;
+};
+
+export const meta = () => [{ title: "Catalog explorer | Stack Effect" }];
+
+export default function CatalogExplorerRoute() {
+  const { search } = useLocation();
+  const [urls, setUrls] = useState<RegistryUrls>();
+  useEffect(() => setUrls(catalogUrls(window.location.origin)), []);
+  return urls ? <Explorer key={search} urls={urls} search={search} /> : null;
+}

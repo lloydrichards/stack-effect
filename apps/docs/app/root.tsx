@@ -87,6 +87,7 @@ const umamiWebsiteId = import.meta.env.VITE_UMAMI_WEBSITE_ID;
 export const Layout = ({ children }: { children: React.ReactNode }) => {
   const { pathname } = useLocation();
   const isLandingPage = pathname === "/";
+  const isCanvas = pathname === "/catalog-explorer";
   const isBuilderPage = isBuilderPath(pathname);
   const docPage = findDocPage(pathname);
 
@@ -115,10 +116,22 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
         ) : null}
       </head>
       <body>
-        {isLandingPage || isBuilderPage ? (
-          <div className="flex min-h-screen flex-col">
+        {isLandingPage || isBuilderPage || isCanvas ? (
+          <div
+            className={cn(
+              "flex flex-col",
+              isCanvas ? "h-dvh overflow-hidden" : "min-h-screen",
+            )}
+          >
             <LandingHeader />
-            <main className="w-full min-w-0 flex-1 overflow-x-clip px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
+            <main
+              className={cn(
+                "w-full min-w-0 flex-1 overflow-x-clip",
+                isCanvas
+                  ? "min-h-0 overflow-hidden"
+                  : "px-5 py-8 sm:px-8 lg:px-12 lg:py-10",
+              )}
+            >
               {children}
             </main>
           </div>
@@ -127,7 +140,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
             <AppSidebar />
             <div className="flex-1 flex flex-col min-w-0">
               <SiteHeader />
-              <main className="flex-1 w-full px-6 xl:px-12 xl:pr-[14rem] py-10">
+              <main className="w-full flex-1 px-6 py-10 xl:pr-[14rem] xl:pl-12">
                 {children}
               </main>
             </div>
@@ -144,12 +157,20 @@ const pageToc = (matches: ReturnType<typeof useMatches>): TOCItem[] =>
   // React Router's useMatches handle is untyped.
   (matches.at(-1)?.handle as any)?.toc ?? [];
 
+const pageWidth = (pathname: string) => {
+  if (pathname === "/catalog-explorer") return undefined;
+  return pathname === "/" || isBuilderPath(pathname)
+    ? "max-w-[96rem]"
+    : "max-w-[72ch]";
+};
+
 export default function App() {
   const { pathname } = useLocation();
   const toc = pageToc(useMatches());
   const isLandingPage = pathname === "/";
+  const isCanvas = pathname === "/catalog-explorer";
   const isBuilderPage = isBuilderPath(pathname);
-  const isWidePage = isLandingPage || isBuilderPage;
+  const isWidePage = pathname === "/" || isBuilderPage;
   const showToc = !isWidePage && toc.length > 0;
   const docPage = findDocPage(pathname);
 
@@ -159,7 +180,8 @@ export default function App() {
       <div
         className={cn(
           "mx-auto w-full",
-          isWidePage ? "max-w-[96rem]" : "max-w-[72ch]",
+          isCanvas && "h-full",
+          pageWidth(pathname),
         )}
       >
         {docPage ? (
@@ -171,7 +193,7 @@ export default function App() {
           </div>
         ) : null}
         <Outlet />
-        {!isBuilderPage ? <DocFooter /> : null}
+        {!isBuilderPage && !isCanvas ? <DocFooter /> : null}
       </div>
       {showToc && <TableOfContents toc={toc} desktopOnly />}
     </MDXProvider>
@@ -212,7 +234,7 @@ const SiteHeader = () => {
   const sidebarVisible = state === "expanded" && !isMobile;
 
   return (
-    <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border/50 bg-background/80 backdrop-blur-sm px-6 py-3">
+    <header className="sticky top-0 z-10 flex items-center gap-1 border-b border-border/50 bg-background/80 backdrop-blur-sm px-2 py-3 sm:gap-3 sm:px-6">
       <SidebarTrigger />
       {!sidebarVisible && (
         <Link
@@ -239,8 +261,8 @@ const SiteHeader = () => {
 
 const LandingHeader = () => {
   return (
-    <header className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur-sm">
-      <div className="mx-auto flex h-14 w-full max-w-[90rem] items-center gap-4 px-5 sm:px-8 lg:px-12">
+    <header className="sticky top-0 z-10 shrink-0 border-b bg-background/90 backdrop-blur-sm">
+      <div className="mx-auto flex h-14 w-full max-w-[90rem] items-center gap-4 px-2 sm:px-8 lg:px-12">
         <Link
           to="/"
           className="hidden h-11 items-center font-heading text-base font-bold tracking-[-0.02em] min-[30rem]:flex lg:h-9"
@@ -253,7 +275,7 @@ const LandingHeader = () => {
             href="https://github.com/lloydrichards/stack-effect"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden size-11 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground min-[23rem]:flex lg:size-9"
+            className="hidden size-11 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground min-[26rem]:flex lg:size-9"
             aria-label="GitHub"
           >
             <GithubIcon className="size-5" />
@@ -276,6 +298,7 @@ const PrimaryNavigation = ({ className }: { className?: string }) => {
             <NavigationMenuLink
               render={<Link to={item.href} />}
               size="header"
+              className="max-[360px]:px-1"
               data-active={
                 isPrimaryNavigationActive(pathname, item.href) || undefined
               }

@@ -11,6 +11,7 @@ export type NavSection = {
 export const primaryNavigation: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "Builder", href: "/builder" },
+  { label: "Explore", href: "/catalog-explorer" },
   { label: "Documentation", href: "/getting-started" },
 ];
 
@@ -22,7 +23,11 @@ export const isPrimaryNavigationActive = (pathname: string, href: string) =>
     ? pathname === "/"
     : href === "/builder"
       ? isBuilderPath(pathname)
-      : pathname !== "/" && !isBuilderPath(pathname);
+      : href === "/catalog-explorer"
+        ? pathname === href
+        : pathname !== "/" &&
+          pathname !== "/catalog-explorer" &&
+          !isBuilderPath(pathname);
 
 export const navigation: NavSection[] = [
   {
