@@ -1,5 +1,19 @@
 # stack-effect
 
+## 0.23.0
+
+### Minor Changes
+
+- a915718: Catalogs define target directories, tooling defaults, database providers, and named target dependencies. Builder and the CLI use those definitions to generate projects.
+  
+  CAFE supports a separate Effect server for WebSocket Presence and AI Chat. Rename CAFE apps or resolve a Worker directory conflict in Builder. Alchemy follows the chosen names. AI, database, and Labs library targets have their own target kinds.
+  
+  Upgrade pinned CLI and authoring tools before using the updated official registry.
+
+### Patch Changes
+
+- bfb7557: Dry runs use the repository state captured during planning, and `add --dry-run` retries once if that state changes. Apply protects competing files and reports partial writes and cleanup failures. A write failure skips Finalize. Planning surfaces Finalize preparation errors, and scaffold output shows the next steps that apply.
+
 ## 0.22.0
 
 ### Minor Changes

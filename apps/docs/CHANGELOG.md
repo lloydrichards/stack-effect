@@ -1,5 +1,20 @@
 # @stack-effect/docs
 
+## 0.7.0
+
+### Minor Changes
+
+- a915718: Catalogs define target directories, tooling defaults, database providers, and named target dependencies. Builder and the CLI use those definitions to generate projects.
+  
+  CAFE supports a separate Effect server for WebSocket Presence and AI Chat. Rename CAFE apps or resolve a Worker directory conflict in Builder. Alchemy follows the chosen names. AI, database, and Labs library targets have their own target kinds.
+  
+  Upgrade pinned CLI and authoring tools before using the updated official registry.
+- 22e4b4a: Explore catalog targets and modules at `/explorer`, then return to the same recipe in Builder. Node sizes reflect contributed template lines. The graph stays visible while catalogs load and respects reduced motion.
+
+### Patch Changes
+
+- ddaad7f: Open documentation links directly without a page rendering error.
+
 ## 0.6.0
 
 ### Minor Changes
