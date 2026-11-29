@@ -26,8 +26,8 @@ import {
   Schema,
   SynchronizedRef,
 } from "effect";
-import { FetchHttpClient } from "effect/http";
 import { RpcServer } from "effect/rpc";
+import { browserCatalogLoader } from "../browser-catalog-loader";
 import {
   CatalogModule,
   causeMessages,
@@ -36,7 +36,6 @@ import {
   RecipeBuilderRpc,
   RecipeBuilderRpcError,
 } from "./domain";
-import { IndexedDbCatalogCache } from "./IndexedDbCatalogCache";
 
 type CatalogSession = {
   readonly id: number;
@@ -251,15 +250,7 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
       }),
     });
   }),
-).pipe(
-  Layer.provide(
-    CatalogLoader.layer.pipe(
-      Layer.provide(IndexedDbCatalogCache),
-      Layer.provide(FetchHttpClient.layer),
-      Layer.provide(BrowserCrypto.layer),
-    ),
-  ),
-);
+).pipe(Layer.provide(browserCatalogLoader));
 
 const WorkerLive = RpcServer.layer(RecipeBuilderRpc, {
   concurrency: 2,

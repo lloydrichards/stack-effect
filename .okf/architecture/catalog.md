@@ -20,6 +20,8 @@ sources:
     resource: ../../catalogs/official/src/service.ts
   - id: loader
     resource: ../../packages/scaffold/src/Catalog.ts
+  - id: explorer-loading
+    resource: ../../apps/docs/app/atom/catalog-explorer-atom.ts
   - id: explorer-projection
     resource: ../../apps/docs/app/routes/catalog-explorer.tsx
   - id: preset-discovery
@@ -78,6 +80,8 @@ Graph nodes are target and module definitions. Edge kinds are `supportedOn`, `re
 
 
 The Catalog Explorer accepts Recipe Builder's shareable recipe query. It selects catalog nodes by target kind and module ID, so named instances of the same target kind share a node and a hidden module maps to its bundle. The return link carries the original recipe query, including target names and settings. Explorer interactions are local to the graph and leave the recipe query intact. Reset to recipe restores the URL-derived selection, including an empty one. External catalogs from the query require an explicit choice before the Explorer fetches them. If a requested source shares a name or URL with a built-in suggestion, the Explorer preserves the requested source. (Source `explorer-projection`.)
+
+Explorer loads catalog data through an Effect atom using the same browser catalog loader Layer as the Builder worker. A failed load can be retried with the current sources. The last successful graph remains visible while a replacement loads. The layout worker owns graph bundling and positioning. React owns rendering, focus, and gestures. Superseding a request releases its layout worker. (Source `explorer-loading`.)
 
 ## Ownership and dependencies
 
