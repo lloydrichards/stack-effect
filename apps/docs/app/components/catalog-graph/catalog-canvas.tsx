@@ -14,20 +14,20 @@ import type { CatalogLayout } from "~/workers/catalog-layout.worker";
 import { CanvasInspectors } from "./canvas-inspectors";
 import { CatalogBands } from "./catalog-bands";
 import { catalogColor } from "./catalog-marks";
-import type { GraphData, GraphLink, GraphNode } from "./data";
+import type { GraphData, GraphLink } from "./data";
 import {
   catalogTargetOrder,
   center,
   nodeFootprint,
   targetHalfSide,
   templateRadius,
-  TEMPLATE_LINE_CAP,
 } from "./layout";
 import { indexSelectionEdges, selectionPaths } from "./selection-projection";
 
 type Positioned = CatalogLayout["chains"]["nodes"][number];
 const emptyLayout: CatalogLayout = {
   graph: { nodes: [], links: [] },
+  domain: undefined,
   bundles: new Map(),
   representative: new Map(),
   chains: { nodes: [], chains: [], primary: new Set() },
@@ -205,7 +205,7 @@ const CanvasGlyph = ({
   node,
   bundled,
 }: {
-  node: GraphNode;
+  node: Positioned;
   bundled: boolean;
 }) => {
   if (node.kind === "target") {
@@ -524,52 +524,68 @@ const useCanvasSelection = (
   };
 };
 
-const NodeSizeLegend = () => (
-  <div className="rounded-md border bg-card px-2 py-1 text-xs text-card-foreground shadow-sm">
-    <span>Template lines</span>
-    <svg
-      width="90"
-      height="59"
-      viewBox="0 -5 90 59"
-      role="img"
-      aria-label={`Size references at 0, ${TEMPLATE_LINE_CAP / 2}, and ${TEMPLATE_LINE_CAP} or more template lines`}
-    >
-      {[TEMPLATE_LINE_CAP, TEMPLATE_LINE_CAP / 2, 0].map((lines) => {
-        const radius = 2 * templateRadius(lines);
-        const top = 50 - 2 * radius;
-        return (
-          <g key={lines}>
-            <circle
-              cx="25"
-              cy={50 - radius}
-              r={radius}
-              fill="none"
-              stroke="var(--graph-module)"
-            />
-            <path
-              d={`M 25 ${top} H 61`}
-              fill="none"
-              stroke="currentColor"
-              strokeOpacity="0.45"
-              strokeDasharray="2 3"
-            />
-            <text
-              x="65"
-              y={top + 1}
-              dominantBaseline="middle"
-              fill="currentColor"
-              fontSize="10"
-              className="tabular-nums"
-            >
-              {lines}
-              {lines === TEMPLATE_LINE_CAP && "+"}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  </div>
-);
+const NodeSizeLegend = ({
+  domain,
+}: {
+  domain: NonNullable<CatalogLayout["domain"]>;
+}) => {
+  const { min, max } = domain;
+  const midpoint = Math.round((min + max) / 2);
+  const values =
+    min === max
+      ? [min]
+      : midpoint > min && midpoint < max
+        ? [max, midpoint, min]
+        : [max, min];
+  const labels = values.map((lines) => lines.toLocaleString());
+  const width = 68 + max.toLocaleString().length * 6;
+
+  return (
+    <div className="rounded-md border bg-card px-2 py-1 text-xs text-card-foreground shadow-sm">
+      <span>Template lines</span>
+      <svg
+        width={width}
+        height="59"
+        viewBox={`0 -5 ${width} 59`}
+        role="img"
+        aria-label={`Template line size references: ${labels.join(", ")}`}
+      >
+        {values.map((lines) => {
+          const radius = 2 * templateRadius(lines, domain);
+          const top = 50 - 2 * radius;
+          return (
+            <g key={lines}>
+              <circle
+                cx="25"
+                cy={50 - radius}
+                r={radius}
+                fill="none"
+                stroke="var(--graph-module)"
+              />
+              <path
+                d={`M 25 ${top} H 61`}
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.45"
+                strokeDasharray="2 3"
+              />
+              <text
+                x="65"
+                y={top + 1}
+                dominantBaseline="middle"
+                fill="currentColor"
+                fontSize="10"
+                className="tabular-nums"
+              >
+                {lines.toLocaleString()}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+};
 
 const CanvasZoom = ({
   zoom,
@@ -751,7 +767,7 @@ export const CatalogCanvas = ({
         bundles={bundles}
       />
       <div className="canvas-zoom absolute flex flex-col items-end gap-2">
-        {graph.nodes.length > 0 && <NodeSizeLegend />}
+        {layout.domain && <NodeSizeLegend domain={layout.domain} />}
         <CanvasZoom
           zoom={zoom}
           setZoom={setZoom}

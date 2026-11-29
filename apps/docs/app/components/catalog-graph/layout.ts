@@ -3,27 +3,43 @@ import type { GraphData, GraphNode } from "./data";
 
 export const center = { x: 360, y: 310 };
 export const ringRadius = 175;
-export const TEMPLATE_LINE_CAP = 750;
 const INTERNAL_RADIUS = 2.7;
 
-export const templateRadius = (lines: number) =>
-  Math.sqrt(
-    4 ** 2 + (12 ** 2 - 4 ** 2) * Math.min(lines / TEMPLATE_LINE_CAP, 1),
-  );
+type TemplateDomain = { min: number; max: number };
 
-export const targetHalfSide = (node: GraphNode) =>
-  ((node.internal ? INTERNAL_RADIUS : templateRadius(node.templateLines)) *
-    Math.sqrt(Math.PI)) /
-  2;
+export const templateDomain = (
+  nodes: GraphData["nodes"],
+): TemplateDomain | undefined => {
+  let domain: TemplateDomain | undefined;
+  for (const { internal, templateLines } of nodes) {
+    if (internal) continue;
+    domain = domain
+      ? {
+          min: Math.min(domain.min, templateLines),
+          max: Math.max(domain.max, templateLines),
+        }
+      : { min: templateLines, max: templateLines };
+  }
+  return domain;
+};
 
-export const nodeFootprint = (node: GraphNode, bundled: boolean) => {
+export const templateRadius = (lines: number, { min, max }: TemplateDomain) => {
+  const fraction = max === min ? 0.5 : (lines - min) / (max - min);
+  return Math.sqrt(4 ** 2 + (12 ** 2 - 4 ** 2) * fraction);
+};
+
+export const targetHalfSide = (node: ForceNode) =>
+  (node.radius * Math.sqrt(Math.PI)) / 2;
+
+export const nodeFootprint = (node: ForceNode, bundled: boolean) => {
   if (node.kind === "target") return Math.SQRT2 * targetHalfSide(node);
-  if (bundled) return 10;
-  return node.internal ? INTERNAL_RADIUS : templateRadius(node.templateLines);
+  return bundled ? 10 : node.radius;
 };
 
 type Point = { x: number; y: number };
-type ForceNode = GraphNode & Point & SimulationNodeDatum & { anchor: Point };
+type ForceNode = GraphNode &
+  Point &
+  SimulationNodeDatum & { anchor: Point; radius: number };
 
 export const supportedTargets = (links: GraphData["links"]) => {
   const supports = new Map<string, Set<string>>();
@@ -47,6 +63,7 @@ export const catalogTargetOrder = (sources: readonly string[]) => {
 export const catalogPositions = (
   graph: GraphData,
   sources: ReadonlyArray<string>,
+  domain: TemplateDomain | undefined,
 ) => {
   const neighbors = new Map<string, Set<string>>();
   for (const { source, target } of graph.links) {
@@ -78,9 +95,20 @@ export const catalogPositions = (
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const moduleSlots = new Map<string, number>();
   return graph.nodes.map((node): ForceNode => {
+    const radius =
+      node.internal || !domain
+        ? INTERNAL_RADIUS
+        : templateRadius(node.templateLines, domain);
     const fixed = anchors.get(node.id);
     if (fixed)
-      return { ...node, ...fixed, fx: fixed.x, fy: fixed.y, anchor: fixed };
+      return {
+        ...node,
+        radius,
+        ...fixed,
+        fx: fixed.x,
+        fy: fixed.y,
+        anchor: fixed,
+      };
 
     const linked = new Set(
       [...(neighbors.get(node.id) ?? [])].flatMap((id) => [
@@ -117,6 +145,6 @@ export const catalogPositions = (
       y:
         average.y + (average.y - center.y) * outward + Math.sin(angle) * spread,
     };
-    return { ...node, ...anchor, anchor };
+    return { ...node, radius, ...anchor, anchor };
   });
 };

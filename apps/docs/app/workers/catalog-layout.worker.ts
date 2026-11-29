@@ -1,7 +1,10 @@
 import { catalogChainLayout } from "../components/catalog-graph/chain-layout";
 import type { GraphData } from "../components/catalog-graph/data";
 import { bundleInternalBranches } from "../components/catalog-graph/internal-bundles";
-import { catalogPositions } from "../components/catalog-graph/layout";
+import {
+  catalogPositions,
+  templateDomain,
+} from "../components/catalog-graph/layout";
 
 export type LayoutRequest = {
   catalog: GraphData;
@@ -11,11 +14,13 @@ export type LayoutRequest = {
 const layout = ({ catalog, sources }: LayoutRequest) => {
   const bundled = bundleInternalBranches(catalog);
   const { graph } = bundled;
+  const domain = templateDomain(graph.nodes);
   return {
     ...bundled,
+    domain,
     chains: catalogChainLayout(
       graph,
-      catalogPositions(graph, sources),
+      catalogPositions(graph, sources, domain),
       bundled.bundles,
     ),
   };
