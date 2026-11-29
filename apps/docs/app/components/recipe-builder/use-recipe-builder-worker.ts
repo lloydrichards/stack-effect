@@ -106,7 +106,32 @@ const reconcileDatabase = (
         keyFor(target) === keyFor(selected.target) &&
         selected.modules.includes(moduleId),
     );
-    return { targets, selected: supported ? selected : undefined };
+    if (supported) return { targets, selected };
+    const existing = targets.find(
+      (target) => keyFor(target) === keyFor(selected.target),
+    );
+    return {
+      targets: existing
+        ? targets.map((target) =>
+            target === existing
+              ? {
+                  ...target,
+                  modules: [
+                    ...new Set([...target.modules, ...selected.modules]),
+                  ],
+                }
+              : target,
+          )
+        : [
+            ...targets,
+            {
+              id: `restored:${ownerKey(selected.target)}`,
+              ...selected.target,
+              modules: selected.modules,
+            },
+          ],
+      selected: undefined,
+    };
   }
   const candidates = providers.flatMap(({ moduleId, target }) => {
     const owner = targets.find(
