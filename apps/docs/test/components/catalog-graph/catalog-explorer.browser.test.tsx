@@ -216,3 +216,49 @@ test("selects named package targets from a shared recipe", async () => {
     .element(graph.getByRole("button", { name: "Shared Package", exact: true }))
     .toHaveAttribute("aria-pressed", "false");
 });
+
+test("keeps the Lines of Code legend to scale when zooming and resizing", async () => {
+  await render(
+    <MemoryRouter initialEntries={["/explorer?catalog=official"]}>
+      <div data-testid="explorer-viewport" style={{ width: 720, height: 620 }}>
+        <CatalogExplorerRoute />
+      </div>
+    </MemoryRouter>,
+  );
+
+  const graph = page.getByRole("group", { name: "Catalog graph" });
+  const legend = page.getByRole("img", {
+    name: /^Lines of Code size references/,
+  });
+  await expect.element(legend).toBeVisible();
+
+  const expectScaledLegend = () =>
+    expect
+      .poll(() => {
+        const svg = graph.element();
+        const circle = legend.element().querySelector("circle");
+        if (!(svg instanceof SVGSVGElement) || !circle) return 0;
+        const graphScale = svg.getScreenCTM()?.a ?? 0;
+        return circle.getBoundingClientRect().width / graphScale;
+      })
+      .toBeCloseTo(24);
+
+  await expectScaledLegend();
+  const zoomIn = page.getByRole("button", { name: "Zoom in" }).element();
+  if (!(zoomIn instanceof HTMLButtonElement))
+    throw new Error("Missing zoom button");
+  zoomIn.focus();
+  await userEvent.keyboard("{Enter}");
+  await expect
+    .element(page.getByRole("button", { name: "Reset canvas view" }))
+    .toHaveTextContent("125%");
+  await expectScaledLegend();
+
+  const viewport = page.getByTestId("explorer-viewport").element();
+  if (!(viewport instanceof HTMLElement)) throw new Error("Missing viewport");
+  viewport.style.width = "360px";
+  await expect
+    .poll(() => graph.element().getBoundingClientRect().width)
+    .toBe(360);
+  await expectScaledLegend();
+});
