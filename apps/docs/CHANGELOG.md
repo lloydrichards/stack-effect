@@ -1,5 +1,11 @@
 # @stack-effect/docs
 
+## 0.7.1
+
+### Patch Changes
+
+- d8a683b: Keep the Explorer's Lines of Code legend in sync with graph zoom and viewport size.
+
 ## 0.7.0
 
 ### Minor Changes
