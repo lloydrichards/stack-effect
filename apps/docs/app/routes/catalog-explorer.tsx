@@ -651,5 +651,11 @@ export default function CatalogExplorerRoute() {
       search={search}
       debug={hash === "#debug"}
     />
-  ) : null;
+  ) : (
+    <article className="catalog-board">
+      <div className="canvas-notices">
+        <ExplorerStatus selected pending />
+      </div>
+    </article>
+  );
 }
