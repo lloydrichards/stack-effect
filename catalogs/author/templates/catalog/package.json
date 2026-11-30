@@ -11,9 +11,9 @@
     "clean": "git clean -xdf .turbo dist node_modules tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "{{stack:#if runtime=bun}}@effect/platform-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/platform-node{{stack:/if}}": "4.1.6",
+    "{{stack:#if runtime=bun}}@effect/platform-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/platform-node{{stack:/if}}": "4.1.7",
     "@stack-effect/author": "~0.7.0",
-    "effect": "4.1.6"
+    "effect": "4.1.7"
   },
   "devDependencies": {
     "@repo/config-typescript": "{{stack:workspaceDependency}}",

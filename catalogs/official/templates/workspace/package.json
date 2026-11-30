@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "overrides": {
-    "@effect/platform-node-shared": "4.1.6"
+    "@effect/platform-node-shared": "4.1.7"
   },
   {{stack:#if runtime=bun}}"packageManager": "{{stack:packageManagerSpec}}",{{stack:/if}}{{stack:#if runtime=node}}"packageManager": "{{stack:packageManagerSpec}}",{{stack:/if}}
   "scripts": {},

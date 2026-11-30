@@ -20,10 +20,10 @@
     "clean": "git clean -xdf .cache .turbo dist node_modules tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "effect": "4.1.6"
+    "effect": "4.1.7"
   },
   "devDependencies": {
-    "@effect/vitest": "4.1.6",
+    "@effect/vitest": "4.1.7",
     "@repo/config-typescript": "workspace:*",
     "vitest": "^5.1.0"
   }
