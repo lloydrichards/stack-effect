@@ -1,5 +1,12 @@
 # @stack-effect/docs
 
+## 0.7.2
+
+### Patch Changes
+
+- 08b910b: Move Explorer node details to the top right on mobile and animate zoom while keeping the size legend in sync.
+- 991b5f8: Explorer shows a loading message immediately on direct visits and refreshes.
+
 ## 0.7.1
 
 ### Patch Changes
