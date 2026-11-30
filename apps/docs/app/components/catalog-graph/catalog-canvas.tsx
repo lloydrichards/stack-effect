@@ -35,6 +35,9 @@ import {
 } from "./selection-projection";
 
 type Positioned = CatalogLayout["chains"]["nodes"][number];
+const VIEW_WIDTH = 720;
+const VIEW_HEIGHT = 620;
+
 const emptyLayout: CatalogLayout = {
   graph: { nodes: [], links: [] },
   domain: undefined,
@@ -776,6 +779,43 @@ export const CatalogCanvas = ({
     (id) => id !== undefined && positions.has(id),
   );
   const [zoom, setZoom] = useState(1);
+  const [displayZoom, setDisplayZoom] = useState(1);
+  const currentZoom = useRef(1);
+  useLayoutEffect(() => {
+    const from = currentZoom.current;
+    if (from === zoom) return;
+
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const started = performance.now();
+    let request = 0;
+    const draw = (value: number) => {
+      currentZoom.current = value;
+      setDisplayZoom(value);
+    };
+    const finish = () => {
+      cancelAnimationFrame(request);
+      draw(zoom);
+    };
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - started) / 220);
+      if (progress === 1) {
+        finish();
+        return;
+      }
+      draw(from + (zoom - from) * (1 - (1 - progress) ** 3));
+      request = requestAnimationFrame(tick);
+    };
+    const onPreferenceChange = () => {
+      if (preference.matches) finish();
+    };
+    if (preference.matches) finish();
+    else request = requestAnimationFrame(tick);
+    preference.addEventListener("change", onPreferenceChange);
+    return () => {
+      cancelAnimationFrame(request);
+      preference.removeEventListener("change", onPreferenceChange);
+    };
+  }, [zoom]);
   const {
     pan,
     setPan,
@@ -838,19 +878,22 @@ export const CatalogCanvas = ({
     priorNodeStyles.current = nodeStyles;
   });
 
-  const width = 720 / zoom;
-  const height = 620 / zoom;
+  const width = VIEW_WIDTH / displayZoom;
+  const height = VIEW_HEIGHT / displayZoom;
   const graphRef = useRef<SVGSVGElement>(null);
   const [graphScale, setGraphScale] = useState(0);
   useLayoutEffect(() => {
     const svg = graphRef.current;
     if (!svg) return;
-    const measure = () => setGraphScale(svg.getScreenCTM()?.a ?? 0);
+    const measure = () => {
+      const { width, height } = svg.getBoundingClientRect();
+      setGraphScale(Math.min(width / VIEW_WIDTH, height / VIEW_HEIGHT));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(svg);
     return () => observer.disconnect();
-  }, [zoom]);
+  }, []);
   const bounds = {
     x: center.x + pan.x - width / 2,
     y: center.y + pan.y - height / 2,
@@ -918,7 +961,10 @@ export const CatalogCanvas = ({
       />
       <div className="canvas-zoom absolute flex flex-col items-end gap-2">
         {layout.domain && graphScale > 0 && (
-          <NodeSizeLegend domain={layout.domain} scale={graphScale} />
+          <NodeSizeLegend
+            domain={layout.domain}
+            scale={graphScale * displayZoom}
+          />
         )}
         <CanvasZoom
           zoom={zoom}
