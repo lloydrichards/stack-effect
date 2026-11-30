@@ -3,10 +3,13 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type PluginOption } from "vite";
+
+// NOTE: Modules append their Vite plugins here.
+const plugins = Array.of<PluginOption>(react(), tailwindcss());
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins,
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
