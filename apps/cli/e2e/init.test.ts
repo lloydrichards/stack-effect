@@ -579,7 +579,7 @@ describe("init", () => {
             );
             yield* project.expectFileContaining(
               `${web}/package.json`,
-              '"@effect/platform-browser": "4.1.6"',
+              '"@effect/platform-browser": "4.1.7"',
             );
             yield* project.expectFileNotExists("apps/server-api/package.json");
             yield* project.expectFileNotExists("packages/domain/package.json");
