@@ -16,7 +16,7 @@ const dependencies = [
   },
 ] as const;
 
-const browserContributions = [
+export const browserContributions = [
   {
     _tag: "pkg-json-entry",
     path: "{{stack:targetPath}}/package.json",
@@ -36,6 +36,17 @@ const browserContributions = [
   },
 ] as const;
 
+// The MCP App view reuses the form and supplies its own `counter-atom`.
+export const reactFormContributions = [
+  {
+    _tag: "file",
+    path: "{{stack:targetPath}}/src/components/counter-form.tsx",
+    contents: template(
+      "./client-react-cluster-counter/src/components/counter-form.tsx",
+    ),
+  },
+] as const;
+
 const foldkitMain = "{{stack:targetPath}}/src/main.ts";
 const foldkitImport = {
   moduleSpecifier: "./features/counter",
@@ -52,11 +63,12 @@ export const counterClients = defineModules(import.meta.url, [
     dependencies,
     contributions: [
       ...browserContributions,
+      ...reactFormContributions,
       {
         _tag: "file",
-        path: "{{stack:targetPath}}/src/components/counter-form.tsx",
+        path: "{{stack:targetPath}}/src/lib/atoms/counter-atom.ts",
         contents: template(
-          "./client-react-cluster-counter/src/components/counter-form.tsx",
+          "./client-react-cluster-counter/src/lib/atoms/counter-atom.ts",
         ),
       },
       {

@@ -2,12 +2,14 @@ import { defineModules, type CatalogInput } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { clusterCounter } from "./cluster-counter";
 import { counterClients } from "./cluster-counter-clients";
+import { counterMcpApp } from "./counter-mcp-app";
 import { discordInteractions } from "./discord-interactions";
 import { experiments } from "./experiments";
 import { githubIssueWebhook } from "./github-issue-webhook";
 import { graphqlClient } from "./graphql-client";
 import { graphqlQuery } from "./graphql-query";
 import { libraryPublish, libraryTarget } from "./library";
+import { mcpApp } from "./mcp-app";
 import { receiptApp } from "./receipt-app";
 import { receiptWorkflow } from "./receipt-workflow";
 import { slackBot } from "./slack-bot";
@@ -103,6 +105,8 @@ export const labsCatalog: CatalogInput = {
     graphqlClient,
     clusterCounter,
     counterClients,
+    mcpApp,
+    counterMcpApp,
     receiptWorkflow,
     receiptApp,
     discordInteractions,

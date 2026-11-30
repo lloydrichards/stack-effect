@@ -1,10 +1,12 @@
+import { useAtomSet } from "@effect/atom-react";
 import type { CounterHistory, CounterState } from "@repo/domain/Counter";
-import { Effect } from "effect";
+import { Cause, Exit, Option } from "effect";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { counterError, incrementCounter } from "../lib/counter-client";
+import { incrementCounterAtom } from "../lib/atoms/counter-atom";
+import { counterError } from "../lib/counter-client";
 import {
   loadCounters,
   saveCounter,
@@ -17,6 +19,8 @@ export const CounterForm = () => {
   const [result, setResult] = useState<CounterState>();
   const [error, setError] = useState("");
   const [counters, setCounters] = useState(loadCounters);
+  // Each target provides the atom, so the form works over HTTP or through an MCP host.
+  const increment = useAtomSet(incrementCounterAtom, { mode: "promiseExit" });
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -25,21 +29,27 @@ export const CounterForm = () => {
     setPending(true);
     setError("");
 
-    void Effect.runPromise(
-      incrementCounter(id).pipe(
-        Effect.match({
+    void increment(id)
+      .then(
+        Exit.match({
           onSuccess: (counter) => {
             saveCounter(counter);
             setCounters((current) => upsertCounter(current, counter));
             setResult(counter);
           },
-          onFailure: (failure) => {
+          onFailure: (cause) => {
             setResult(undefined);
-            setError(counterError(failure));
+            setError(
+              counterError(
+                Cause.findErrorOption(cause).pipe(
+                  Option.getOrElse(() => ({ _tag: "Defect" })),
+                ),
+              ),
+            );
           },
         }),
-      ),
-    ).finally(() => setPending(false));
+      )
+      .finally(() => setPending(false));
   };
 
   return (
