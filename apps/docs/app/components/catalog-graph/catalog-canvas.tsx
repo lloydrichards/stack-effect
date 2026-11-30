@@ -577,8 +577,10 @@ const useCanvasSelection = (
 
 const NodeSizeLegend = ({
   domain,
+  scale,
 }: {
   domain: NonNullable<CatalogLayout["domain"]>;
+  scale: number;
 }) => {
   const { min, max } = domain;
   const midpoint = Math.round((min + max) / 2);
@@ -589,50 +591,57 @@ const NodeSizeLegend = ({
         ? [max, midpoint, min]
         : [max, min];
   const labels = values.map((lines) => lines.toLocaleString());
-  const width = 68 + max.toLocaleString().length * 6;
+  const maxRadius = templateRadius(max, domain) * scale;
+  const centerX = maxRadius + 1;
+  const baseline = 2 * maxRadius + 6;
+  const labelX = 2 * maxRadius + 17;
+  const width = labelX + max.toLocaleString().length * 6 + 3;
+  let labelY = -7;
+  const marks = values.map((lines) => {
+    const radius = templateRadius(lines, domain) * scale;
+    const top = baseline - 2 * radius;
+    labelY = Math.max(top, labelY + 13);
+    return { lines, radius, top, labelY };
+  });
+  const height = Math.max(baseline + 1, labelY + 7);
 
   return (
     <div className="px-2 py-1 text-xs text-foreground">
       <span>Lines of Code</span>
       <svg
         width={width}
-        height="59"
-        viewBox={`0 -5 ${width} 59`}
+        height={height}
         role="img"
         aria-label={`Lines of Code size references: ${labels.join(", ")}`}
       >
-        {values.map((lines) => {
-          const radius = 2 * templateRadius(lines, domain);
-          const top = 50 - 2 * radius;
-          return (
-            <g key={lines}>
-              <circle
-                cx="25"
-                cy={50 - radius}
-                r={radius}
-                fill="none"
-                stroke="currentColor"
-              />
-              <path
-                d={`M 25 ${top} H 61`}
-                fill="none"
-                stroke="currentColor"
-                strokeOpacity="0.45"
-                strokeDasharray="2 3"
-              />
-              <text
-                x="65"
-                y={top + 1}
-                dominantBaseline="middle"
-                fill="currentColor"
-                fontSize="10"
-                className="tabular-nums"
-              >
-                {lines.toLocaleString()}
-              </text>
-            </g>
-          );
-        })}
+        {marks.map(({ lines, radius, top, labelY }) => (
+          <g key={lines}>
+            <circle
+              cx={centerX}
+              cy={baseline - radius}
+              r={radius}
+              fill="none"
+              stroke="currentColor"
+            />
+            <path
+              d={`M ${centerX} ${top} H ${2 * centerX} L ${labelX - 4} ${labelY}`}
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity="0.45"
+              strokeDasharray="2 3"
+            />
+            <text
+              x={labelX}
+              y={labelY}
+              dominantBaseline="middle"
+              fill="currentColor"
+              fontSize="10"
+              className="tabular-nums"
+            >
+              {lines.toLocaleString()}
+            </text>
+          </g>
+        ))}
       </svg>
     </div>
   );
@@ -831,6 +840,17 @@ export const CatalogCanvas = ({
 
   const width = 720 / zoom;
   const height = 620 / zoom;
+  const graphRef = useRef<SVGSVGElement>(null);
+  const [graphScale, setGraphScale] = useState(0);
+  useLayoutEffect(() => {
+    const svg = graphRef.current;
+    if (!svg) return;
+    const measure = () => setGraphScale(svg.getScreenCTM()?.a ?? 0);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [zoom]);
   const bounds = {
     x: center.x + pan.x - width / 2,
     y: center.y + pan.y - height / 2,
@@ -897,7 +917,9 @@ export const CatalogCanvas = ({
         bundles={bundles}
       />
       <div className="canvas-zoom absolute flex flex-col items-end gap-2">
-        {layout.domain && <NodeSizeLegend domain={layout.domain} />}
+        {layout.domain && graphScale > 0 && (
+          <NodeSizeLegend domain={layout.domain} scale={graphScale} />
+        )}
         <CanvasZoom
           zoom={zoom}
           setZoom={setZoom}
@@ -905,6 +927,7 @@ export const CatalogCanvas = ({
         />
       </div>
       <svg
+        ref={graphRef}
         className="canvas-graph"
         data-hovered={Boolean(canvasHover)}
         data-panning={panning}
