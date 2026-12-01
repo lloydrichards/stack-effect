@@ -9,6 +9,12 @@ import { mcpServer } from "./mcp-app";
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
 
+const foldkitMain = "{{stack:targetPath}}/src/main.ts";
+const foldkitCounter = {
+  moduleSpecifier: "./features/counter",
+  namespaceImport: "Counter",
+};
+
 const counterMcpContract = {
   _tag: "required-module",
   target: domain,
@@ -140,6 +146,159 @@ export const counterMcpApp = defineModules(import.meta.url, [
           moduleSpecifier: "./components/counter-view",
           namedImports: ["CounterView"],
         },
+      },
+    ],
+  },
+  {
+    id: "mcp-ui-lit-counter",
+    title: "Cluster Counter Form",
+    description:
+      "Show the cluster counter form when an MCP host renders the increment tool",
+    supportedRuntimes: ["bun", "node"],
+    supportedOn: [{ _tag: "kind", kind: "mcp-ui" }],
+    dependencies: [
+      {
+        _tag: "required-module",
+        target: "self",
+        moduleId: "mcp-ui-lit",
+      },
+      {
+        _tag: "required-module",
+        target: "self",
+        moduleId: "mcp-ui-connect",
+      },
+      {
+        _tag: "required-module",
+        target: mcpServer,
+        role: "server",
+        bindingModule: "mcp-ui-connect",
+        moduleId: "server-mcp-counter-app",
+      },
+      counterMcpContract,
+    ],
+    contributions: [
+      ...browserContributions,
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/src/lib/atoms/counter-atom.ts",
+        contents: template(
+          "./mcp-ui-react-counter/src/lib/atoms/counter-atom.ts",
+        ),
+      },
+      ...[
+        "src/components/counter-form.ts",
+        "src/components/counter-view.ts",
+        "src/mcp-app/tool-view.ts",
+      ].map((file) => ({
+        _tag: "file" as const,
+        path: `{{stack:targetPath}}/${file}`,
+        contents: template(`./mcp-ui-lit-counter/${file}`),
+      })),
+      // Lit templates have no JSX, so the view joins the `views` list in `app.ts`.
+      {
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/src/app.ts",
+        targetVariable: "view",
+        functionName: "Array.of",
+        argument: "counterView",
+        import: {
+          moduleSpecifier: "./components/counter-view",
+          namedImports: ["counterView"],
+        },
+      },
+    ],
+  },
+  {
+    id: "mcp-ui-foldkit-counter",
+    title: "Cluster Counter Form",
+    description:
+      "Show the cluster counter form when an MCP host renders the increment tool",
+    supportedRuntimes: ["bun", "node"],
+    supportedOn: [{ _tag: "kind", kind: "mcp-ui" }],
+    dependencies: [
+      {
+        _tag: "required-module",
+        target: "self",
+        moduleId: "mcp-ui-foldkit",
+      },
+      {
+        _tag: "required-module",
+        target: "self",
+        moduleId: "mcp-ui-connect",
+      },
+      {
+        _tag: "required-module",
+        target: mcpServer,
+        role: "server",
+        bindingModule: "mcp-ui-connect",
+        moduleId: "server-mcp-counter-app",
+      },
+      counterMcpContract,
+    ],
+    contributions: [
+      ...browserContributions,
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/src/features/counter.ts",
+        contents: template("./mcp-ui-foldkit-counter/src/features/counter.ts"),
+      },
+      {
+        _tag: "ts-object-field",
+        path: foldkitMain,
+        targetVariable: "Model",
+        functionName: "S.Struct",
+        field: "counter",
+        value: "Counter.Model",
+        import: foldkitCounter,
+      },
+      {
+        _tag: "ts-call-arg",
+        path: foldkitMain,
+        targetVariable: "Message",
+        functionName: "S.Union",
+        argument: "Counter.GotMessage",
+        import: foldkitCounter,
+      },
+      {
+        _tag: "ts-object-field",
+        path: foldkitMain,
+        targetVariable: "init",
+        functionName: "Model.make",
+        field: "counter",
+        value: "Counter.init()",
+        import: foldkitCounter,
+      },
+      {
+        _tag: "ts-object-field",
+        path: foldkitMain,
+        targetVariable: "update",
+        functionName: "M.tagsExhaustive",
+        field: "GotCounterMessage",
+        value: `({ message }) => {
+          const [counter, commands] = Counter.update(model.counter, message);
+          return {
+            model: { ...model, counter },
+            commands: Command.mapMessages(commands, (message) => Counter.GotMessage({ message })),
+          };
+        }`,
+        import: foldkitCounter,
+      },
+      {
+        _tag: "ts-call-arg",
+        path: foldkitMain,
+        targetVariable: "subscriptions",
+        functionName: "Subscription.aggregate",
+        argument: "Counter.subscriptions",
+        import: foldkitCounter,
+      },
+      {
+        _tag: "ts-call-arg",
+        path: foldkitMain,
+        targetVariable: "view",
+        functionName: "Array.of",
+        argument:
+          "Counter.view(model.counter, (message) => Counter.GotMessage({ message }), h)",
+        import: foldkitCounter,
       },
     ],
   },
