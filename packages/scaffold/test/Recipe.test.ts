@@ -375,9 +375,10 @@ describe("RecipeResolver", () => {
   );
 
   /**
-   * A custom source, listed first, that contributes another `sql` provider and
-   * a consumer that can use either provider to the official package target.
-   * Official modules cannot reference `sql-custom`.
+   * A custom source, listed first, that contributes another `sql` provider, a
+   * consumer that can use either provider, and a module that hard-requires
+   * `sql-custom`, all to the official package target. Official modules cannot
+   * reference `sql-custom`.
    */
   const SourcesCatalogLayer = CatalogReader.fromFragments(
     [
@@ -387,6 +388,15 @@ describe("RecipeResolver", () => {
           sqlProvider("sql-custom", "package"),
           module("custom-repository", "package", {
             dependencies: [requiresSql("package", "db")],
+          }),
+          module("custom-sql-pin", "package", {
+            dependencies: [
+              {
+                _tag: "required-module",
+                target: "self",
+                moduleId: ModuleId.make("sql-custom"),
+              },
+            ],
           }),
         ],
       },
@@ -718,6 +728,37 @@ describe("RecipeResolver", () => {
         }),
     );
   });
+
+  layer(resolveLayer(SourcesCatalogLayer))(
+    "resolve a hard provider across sources",
+    (it) => {
+      it.effect(
+        "should leave a hard provider a requester cannot reference for Blueprint to name",
+        () =>
+          Effect.gen(function* () {
+            const blueprints = yield* BlueprintResolver;
+            const selection = yield* resolve([
+              recipeTarget(
+                "package",
+                "db",
+                "official-repository",
+                "custom-sql-pin",
+              ),
+            ]);
+            const error = yield* Effect.flip(blueprints.resolve(selection));
+
+            assert.notInclude(
+              modulesOn(selection, "package/db") ?? [],
+              ModuleId.make("sql-official"),
+            );
+            assert.include(
+              error.message,
+              "Ignored sql-custom from catalog custom, which official-repository cannot reference.",
+            );
+          }),
+      );
+    },
+  );
 
   layer(resolveLayer(HardDependencyCatalogLayer))(
     "resolve with hard dependencies",
