@@ -355,7 +355,7 @@ describe("ContributionResolver forEach", () => {
         view?.contributions
           .filter(({ _tag }) => _tag === "file")
           .map(({ path }) => path),
-        ["apps/server/views/$Page.ts", "apps/server/views/Page.ts"],
+        ["apps/server/views/_Page.ts", "apps/server/views/Page.ts"],
       );
     }).pipe(Effect.provide(layer)),
   );
@@ -370,8 +370,17 @@ describe("ContributionResolver forEach", () => {
         view?.contributions.flatMap((contribution) =>
           contribution._tag === "ts-call-arg" ? [contribution.argument] : [],
         ),
-        ["A_$b2$View"],
+        ["A__xb2_View"],
       );
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("rejects connected targets named alike ignoring case", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(serverView(["a-b-c", "abc"]));
+      assert.strictEqual(error._tag, "PlanError");
+      assert.include(error.message, "page/a-b-c and page/abc");
+      assert.include(error.message, "ABC and Abc");
     }).pipe(Effect.provide(layer)),
   );
 

@@ -14,8 +14,17 @@ import {
   type RepositoryPath,
 } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
-import { Context, Effect, Layer, Schema, String as Str } from "effect";
+import {
+  Array as Arr,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Schema,
+  String as Str,
+} from "effect";
 import { RecipeResolver } from "../Recipe";
+import { CaseInsensitive } from "./packageOwnership";
 
 const TargetContribution = Schema.Struct({
   targetKey: TargetKey,
@@ -150,23 +159,23 @@ const markWord = (word: string): string => {
     : `_${word}`;
 };
 
-// `$` never survives kebabCase, so an encoded character cannot match a name's own text.
+// Only letters, digits and `_`, so the name stays inert in shell commands too.
 const encodeIdentifier = (text: string): string =>
   text.replace(
     /[^\p{ID_Continue}]/gu,
-    (char) => `$${char.codePointAt(0)?.toString(16)}$`,
+    (char) => `_x${char.codePointAt(0)?.toString(16)}_`,
   );
 
 /**
- * A name for a connected target, usable in paths and TypeScript identifiers.
- * Each word of a named target's kebab-case slug is capitalized, or marked with
- * `_` when it has no capital, such as a number: `admin` is `Admin`, `2-shop` is
- * `_2Shop`, and `target-2-shop` is `Target_2Shop`. A character that cannot
- * continue an identifier becomes `$<hex code point>$`, so `a²` is `A_$b2$`.
- * Every word starts at a capital or `_`, so distinct slugs get distinct names,
- * and Plan rejects connected targets whose slugs match because their package
- * names collide. An unnamed target uses its kind behind a `$`, such as
- * `$ClientReact`, which no named target can produce, even ignoring case.
+ * A name for a connected target, usable in paths, shell commands, and
+ * TypeScript identifiers. Each word of a named target's kebab-case slug is
+ * capitalized, or marked with `_` when it has no capital, such as a number:
+ * `admin` is `Admin`, `2-shop` is `_2Shop`, and `target-2-shop` is
+ * `Target_2Shop`. A character that cannot continue an identifier becomes
+ * `_x<hex code point>_`, so `a²` is `A__xb2_`. An unnamed target uses its kind
+ * behind a `_`, such as `_ClientReact`; a name only puts `_` before a word
+ * without a capital, so it never matches a sibling named after that kind.
+ * Names can still match ignoring case (`a-b-c` and `abc`), which Plan rejects.
  */
 const connectionIdentifier = (identity: TargetIdentity): string => {
   const name = encodeIdentifier(
@@ -174,8 +183,29 @@ const connectionIdentifier = (identity: TargetIdentity): string => {
       .map(markWord)
       .join(""),
   );
-  return identity.hasExplicitName() ? name : `$${name}`;
+  return identity.hasExplicitName() ? name : `_${name}`;
 };
+
+// Repetitions often name files, which collide on case-insensitive filesystems.
+const assertDistinctConnections = Effect.fnUntraced(function* (
+  role: string,
+  connections: ReadonlyArray<TargetIdentity>,
+) {
+  const collision = Arr.findFirst(connections, (connection, index) =>
+    Arr.findFirst(connections.slice(index + 1), (other) =>
+      CaseInsensitive(
+        connectionIdentifier(connection),
+        connectionIdentifier(other),
+      ),
+    ).pipe(Option.map((other) => [connection, other] as const)),
+  );
+  if (Option.isSome(collision)) {
+    const [connection, other] = collision.value;
+    return yield* new PlanError({
+      message: `Dependency role ${role} connects ${connection.toKey()} and ${other.toKey()}, whose connection identifiers ${connectionIdentifier(connection)} and ${connectionIdentifier(other)} match ignoring case.`,
+    });
+  }
+});
 
 /** Resolves a module's contributions, repeating `forEach` ones per connected target. */
 const resolveModuleContributions = (
@@ -289,9 +319,15 @@ const makeContributionResolver = Effect.gen(function* () {
       const requester = modulesById.get(moduleNodeId);
       if (requester === undefined) continue;
       for (const [role, dependencies] of roles) {
-        // A many-target role resolves its package once per `forEach` repetition.
-        if (repeatsFor(moduleNodeId, role)) continue;
         const key = `${requester.moduleId}/${role}`;
+        // A many-target role resolves its package once per `forEach` repetition.
+        if (repeatsFor(moduleNodeId, role)) {
+          yield* assertDistinctConnections(
+            `${key} on ${requester.targetId}`,
+            dependencies,
+          );
+          continue;
+        }
         const [dependency, ...others] = dependencies;
         if (dependency === undefined) continue;
         if (others.length > 0)
