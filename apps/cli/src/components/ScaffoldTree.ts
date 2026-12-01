@@ -5,6 +5,7 @@ import {
   edgeOrder,
 } from "@repo/domain/Blueprint";
 import {
+  type Contributor,
   type Plan,
   type PlanConflict,
   type PlanEntryClassification,
@@ -327,6 +328,32 @@ export const describeDependencyConflict = ({
     : `${name} (declared ${quoteVersion(currentVersion)}, ${requirement})`;
 };
 
+/** Names a contributor as the `--target` flag does: `<kind>/<name>:<moduleId>`. */
+const formatContributor = ({ targetKey, moduleId }: Contributor) => {
+  const target = targetKey === "." ? "workspace" : targetKey;
+  return moduleId === undefined ? target : `${target}:${moduleId}`;
+};
+
+/** The contributors of some conflicts, each named once. */
+export const contributorNames = (
+  conflicts: ReadonlyArray<Pick<PlanConflict, "contributors">>,
+): ReadonlyArray<string> =>
+  Arr.dedupe(
+    conflicts.flatMap(({ contributors }) =>
+      contributors.map(formatContributor),
+    ),
+  );
+
+/** The contributors of some conflicts as one line, or an empty string when none are known. */
+export const describeContributors = (
+  conflicts: ReadonlyArray<Pick<PlanConflict, "contributors">>,
+) => contributorNames(conflicts).join(", ");
+
+const fromContributors = (conflict: PlanConflict) => {
+  const contributors = describeContributors([conflict]);
+  return contributors === "" ? "" : ` (from ${contributors})`;
+};
+
 const formatConflictLine = (conflict: PlanConflict) =>
   Box.text(
     Match.value(conflict).pipe(
@@ -343,5 +370,5 @@ const formatConflictLine = (conflict: PlanConflict) =>
           `missing anchor: {/* @slot:${c.slotId} */}`,
       }),
       Match.exhaustive,
-    ),
+    ) + fromContributors(conflict),
   ).pipe(Box.annotate(Ansi.dim));

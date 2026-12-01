@@ -4,6 +4,7 @@ import {
   type PlanOutcome,
 } from "@repo/domain/Plan";
 import { Array, Match, pipe } from "effect";
+import { contributorNames } from "../components/ScaffoldTree";
 
 /**
  * A file outcome fully resolved for LLM consumption.
@@ -37,6 +38,8 @@ type LlmPlanOutput = {
     path: string;
     kind: string;
     description: string;
+    /** The targets and modules whose contributions raised the conflict, such as `server/api:server-http-api`. */
+    contributors: ReadonlyArray<string>;
   }>;
   finalize: ReadonlyArray<{
     label: string;
@@ -87,7 +90,7 @@ const renderOperation = (path: string, op: CompositionOperation): string =>
     Match.exhaustive,
   );
 
-const renderConflict = (
+const describeConflict = (
   conflict: PlanConflict,
 ): { path: string; kind: string; description: string } =>
   Match.value(conflict).pipe(
@@ -128,6 +131,11 @@ const renderConflict = (
     })),
     Match.exhaustive,
   );
+
+const renderConflict = (conflict: PlanConflict) => ({
+  ...describeConflict(conflict),
+  contributors: contributorNames([conflict]),
+});
 
 /**
  * Render a Plan into LLM-consumable output.

@@ -1,7 +1,6 @@
 import { Order, Schema } from "effect";
 import { Blueprint } from "./Blueprint";
 import {
-  Contribution,
   duplicates,
   ModuleId,
   isPackageTargetKind,
@@ -230,10 +229,49 @@ export const PlanOutcome = Schema.TaggedUnion({
 
 export type PlanOutcome = typeof PlanOutcome.Type;
 
+/**
+ * A target, or one module on it, whose contribution raised a Plan conflict.
+ * A target's own contribution has no `moduleId`.
+ */
+export const Contributor = Schema.Struct({
+  targetKey: TargetKey,
+  moduleId: Schema.optionalKey(ModuleId),
+});
+
+export type Contributor = typeof Contributor.Type;
+
+/** Orders contributors by target, with a target's own contribution before its modules. */
+const contributorOrder = Order.combine(
+  Order.mapInput(
+    Order.String,
+    (contributor: Contributor) => contributor.targetKey,
+  ),
+  Order.mapInput(
+    Order.String,
+    (contributor: Contributor) => contributor.moduleId ?? "",
+  ),
+);
+
+/** The distinct contributors, in `contributorOrder`, so identical inputs produce identical Plans. */
+export const sortedContributors = (
+  contributors: Iterable<Contributor>,
+): ReadonlyArray<Contributor> =>
+  Array.from(
+    new Map(
+      Array.from(contributors, (contributor) => [
+        `${contributor.targetKey}\u0000${contributor.moduleId ?? ""}`,
+        contributor,
+      ]),
+    ).values(),
+  ).sort(contributorOrder);
+
+const Contributors = Schema.Array(Contributor);
+
 export const PlanConflict = Schema.TaggedUnion({
   exports: {
     path: RepositoryPath,
     name: Schema.String,
+    contributors: Contributors,
   },
   dependencies: {
     path: RepositoryPath,
@@ -241,25 +279,31 @@ export const PlanConflict = Schema.TaggedUnion({
     name: Schema.String,
     currentVersion: Schema.optionalKey(Schema.String),
     requiredVersion: Schema.optionalKey(Schema.String),
+    contributors: Contributors,
   },
   scripts: {
     path: RepositoryPath,
     name: Schema.String,
+    contributors: Contributors,
   },
   tsconfig: {
     path: RepositoryPath,
+    contributors: Contributors,
   },
   completeFile: {
     path: RepositoryPath,
+    contributors: Contributors,
   },
   compositionTargetNotFound: {
     path: RepositoryPath,
     targetVariable: Schema.String,
     functionName: Schema.String,
+    contributors: Contributors,
   },
   jsxSlotTargetNotFound: {
     path: RepositoryPath,
     slotId: Schema.String,
+    contributors: Contributors,
   },
 });
 
@@ -367,24 +411,6 @@ export class Plan extends Schema.Class<Plan>("Plan")(PlanFields) {
     });
   }
 }
-
-export const TargetContribution = Schema.Struct({
-  targetKey: TargetKey,
-  contributions: Schema.Array(Contribution),
-});
-
-export const ModuleContribution = Schema.Struct({
-  targetKey: TargetKey,
-  moduleId: ModuleId,
-  contributions: Schema.Array(Contribution),
-});
-
-const NormalizedContributions = Schema.Struct({
-  targets: Schema.Array(TargetContribution),
-  modules: Schema.Array(ModuleContribution),
-});
-
-export type NormalizedContributions = typeof NormalizedContributions.Type;
 
 const ConfigField = Schema.Literals([
   "hasApps",

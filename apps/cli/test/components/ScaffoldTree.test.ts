@@ -4,7 +4,12 @@ import {
   makeBlueprintEdge,
   toAttachedModuleNodeId,
 } from "@repo/domain/Blueprint";
-import { ModuleId, TargetIdentity, TargetKind } from "@repo/domain/Catalog";
+import {
+  ModuleId,
+  TargetIdentity,
+  TargetKey,
+  TargetKind,
+} from "@repo/domain/Catalog";
 import { Plan, RepositoryPath } from "@repo/domain/Plan";
 import { String } from "effect";
 import { Box } from "effect-boxes";
@@ -198,16 +203,24 @@ describe("ScaffoldTree", () => {
       conflicts: [
         {
           _tag: "exports",
+          contributors: [
+            {
+              targetKey: TargetKey.make("package/domain"),
+              moduleId: ModuleId.make("domain-api-contracts"),
+            },
+          ],
           path: RepositoryPath.make("packages/domain/package.json"),
           name: "./Api",
         },
         {
           _tag: "exports",
+          contributors: [],
           path: RepositoryPath.make("packages/domain/package.json"),
           name: "./Health",
         },
         {
           _tag: "dependencies",
+          contributors: [],
           path: RepositoryPath.make("packages/domain/package.json"),
           name: "effect",
           section: "dependencies",
@@ -216,6 +229,7 @@ describe("ScaffoldTree", () => {
         },
         {
           _tag: "completeFile",
+          contributors: [],
           path: RepositoryPath.make("packages/domain/tsconfig.json"),
         },
       ],
@@ -241,7 +255,7 @@ describe("ScaffoldTree", () => {
               |│       │   ╰── [+] Api.ts
               |│       ├── [!] package.json
               |│       │   ├── dependency conflict: dependencies.effect (declared "4.1.4", requires "4.1.6")
-              |│       │   ├── merge: exports ./Api
+              |│       │   ├── merge: exports ./Api (from package/domain:domain-api-contracts)
               |│       │   ╰── merge: exports ./Health
               |│       ╰── [!] tsconfig.json
               |│           ╰── override replaces the entire file
@@ -279,6 +293,7 @@ describe("ScaffoldTree", () => {
       conflicts: [
         {
           _tag: "jsxSlotTargetNotFound",
+          contributors: [],
           path: RepositoryPath.make("apps/web/src/App.tsx"),
           slotId: "components",
         },

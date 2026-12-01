@@ -18,7 +18,7 @@ sources:
     resource: ../../packages/domain/src/Finalize.ts
   - id: source-7
     resource: ../../packages/domain/src/Catalog.ts
-generated: { by: claude, at: "2026-09-29T18:00:00+02:00" }
+generated: { by: claude, at: "2026-12-01T00:00:00+00:00" }
 ---
 
 # Lifecycle terms
@@ -97,6 +97,11 @@ Invariants:
   multiple distinct diagnostics.
 - The set of conflicted outcome paths is exactly the set of paths represented
   by conflict diagnostics.
+- Each conflict diagnostic names its `contributors`: the targets and modules
+  whose contributions raised that diagnostic, not every contributor to the
+  path. A target's own contribution has no module id. Contributors are listed
+  once each, ordered by target key with the target before its modules, so
+  identical inputs still produce identical Plans.
 
 Connected terms:
 

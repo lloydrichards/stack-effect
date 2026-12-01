@@ -1,14 +1,22 @@
 import { assert, describe, it } from "@effect/vitest";
+import { ModuleId, TargetKey } from "@repo/domain/Catalog";
 import { RepositoryPath } from "@repo/domain/Plan";
 import * as LlmPlan from "../../src/lib/LlmPlan";
 
 describe("LlmPlan.render", () => {
-  it("renders a missing JSX slot with its path and slot id", () => {
+  it("renders a missing JSX slot with its path, slot id, and contributors", () => {
     const rendered = LlmPlan.render({
       outcomes: [],
       conflicts: [
         {
           _tag: "jsxSlotTargetNotFound",
+          contributors: [
+            { targetKey: TargetKey.make(".") },
+            {
+              targetKey: TargetKey.make("client-react/web"),
+              moduleId: ModuleId.make("client-react-http-api"),
+            },
+          ],
           path: RepositoryPath.make("apps/web/src/App.tsx"),
           slotId: "components",
         },
@@ -29,6 +37,7 @@ describe("LlmPlan.render", () => {
         kind: "jsx-slot-target-not-found",
         description:
           "Cannot find JSX slot `@slot:components` in apps/web/src/App.tsx; add the content manually",
+        contributors: ["workspace", "client-react/web:client-react-http-api"],
       },
     ]);
   });

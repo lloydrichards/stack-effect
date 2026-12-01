@@ -146,21 +146,25 @@ const decideConflict = Effect.fnUntraced(function* <E, R>(
       conflict._tag === "dependencies",
   );
   if (dependencyConflicts.length > 0) {
+    const contributors = ScaffoldTree.describeContributors(dependencyConflicts);
     return yield* new DependencyConflict({
       message: `Cannot apply modules with required dependency conflicts at ${path}: ${dependencyConflicts
         .map(ScaffoldTree.describeDependencyConflict)
-        .join(
-          ", ",
-        )}. Resolve the dependency versions before applying these modules.`,
+        .join(", ")}${
+        contributors === "" ? "" : ` from ${contributors}`
+      }. Resolve the dependency versions before applying these modules.`,
     });
   }
+  const contributors = ScaffoldTree.describeContributors(conflicts);
   const override = yield* askOr(
     prompt.confirm,
     Effect.flatMap(prompt.overrideDiff(path), (diff) =>
       Confirm({
         message: `Conflict at ${path} (${conflicts
           .map((conflict) => conflict._tag)
-          .join(", ")}). Override?`,
+          .join(
+            ", ",
+          )})${contributors === "" ? "" : ` from ${contributors}`}. Override?`,
         children: Box.vsep([diff, prompt.planBox], 1, Box.left),
         initial: false,
       }),

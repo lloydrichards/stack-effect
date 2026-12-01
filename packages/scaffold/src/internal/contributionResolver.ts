@@ -3,20 +3,40 @@ import { type Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
 import {
   type CatalogNotFound,
   Contribution,
+  ModuleId,
   type TargetIdentity,
-  type TargetKey,
+  TargetKey,
 } from "@repo/domain/Catalog";
 import {
   ContributionTokenContext,
-  ModuleContribution,
-  type NormalizedContributions,
   PlanError,
   type RepositoryPath,
-  TargetContribution,
 } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import { RecipeResolver } from "../Recipe";
+
+const TargetContribution = Schema.Struct({
+  targetKey: TargetKey,
+  contributions: Schema.Array(Contribution),
+});
+
+const ModuleContribution = Schema.Struct({
+  targetKey: TargetKey,
+  moduleId: ModuleId,
+  contributions: Schema.Array(Contribution),
+});
+
+/**
+ * A Blueprint's resolved contributions, kept by the target or module that made
+ * them so Plan conflicts can name their contributors.
+ *
+ * @internal
+ */
+export type NormalizedContributions = {
+  readonly targets: ReadonlyArray<typeof TargetContribution.Type>;
+  readonly modules: ReadonlyArray<typeof ModuleContribution.Type>;
+};
 
 const resolveContributionTokens = (
   contributions: ReadonlyArray<Contribution>,

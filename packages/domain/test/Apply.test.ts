@@ -33,7 +33,11 @@ describe("@repo/domain Apply", () => {
       })),
       created,
     ],
-    conflicts: conflictedPaths.map((path) => ({ _tag: "completeFile", path })),
+    conflicts: conflictedPaths.map((path) => ({
+      _tag: "completeFile",
+      contributors: [],
+      path,
+    })),
   };
 
   it("should need no decisions when no planned outcome is conflicted", () => {
