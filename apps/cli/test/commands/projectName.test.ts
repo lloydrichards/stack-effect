@@ -2,6 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import {
   catalogSourcesFixture,
+  errorMessage,
   withNodeServices,
 } from "../fixtures/catalogSources";
 
@@ -33,5 +34,28 @@ describe("project name argument", () => {
         ),
       );
     }
+
+    it.effect(
+      `${command} . rejects a root folder that is not a project name`,
+      () =>
+        withNodeServices(
+          Effect.gen(function* () {
+            const cli = yield* catalogSourcesFixture;
+            const { error } = yield* cli.runFailing([
+              command,
+              ".",
+              "--yes",
+              "--no-git",
+              "--root",
+              cli.path.join(cli.directory, ".hidden"),
+            ]);
+
+            assert.strictEqual(
+              errorMessage(error),
+              "The current folder name '.hidden' is not a valid project name; pass a name instead of '.'",
+            );
+          }),
+        ),
+    );
   }
 });

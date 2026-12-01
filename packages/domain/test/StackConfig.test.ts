@@ -268,6 +268,7 @@ describe("ProjectName", () => {
       "-app",
       "node_modules",
       "con",
+      " my-app ",
     ].map((name) => ({
       name,
       message:

@@ -1,4 +1,5 @@
-import { Effect, Option, Path } from "effect";
+import { ProjectName } from "@repo/domain/StackConfig";
+import { Effect, Option, Path, Schema } from "effect";
 
 export const resolveNameAndRoot = Effect.fn("resolveNameAndRoot")(function* (
   nameInput: string,
@@ -9,7 +10,13 @@ export const resolveNameAndRoot = Effect.fn("resolveNameAndRoot")(function* (
 
   if (nameInput === ".") {
     const resolved = path.resolve(base);
-    return { projectName: path.basename(resolved), repositoryRoot: resolved };
+    const projectName = path.basename(resolved);
+    if (!Schema.is(ProjectName)(projectName)) {
+      return yield* Effect.fail(
+        `The current folder name '${projectName}' is not a valid project name; pass a name instead of '.'`,
+      );
+    }
+    return { projectName, repositoryRoot: resolved };
   }
 
   return {
