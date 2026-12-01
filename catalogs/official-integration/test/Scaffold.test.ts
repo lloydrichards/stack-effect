@@ -785,41 +785,90 @@ describe("Official catalog scaffolding", () => {
         }),
     );
 
+    it.effect("D1 Database gives each Worker its own database", () =>
+      Effect.gen(function* () {
+        const previews = yield* RecipePreviewer;
+        const result = yield* previews.preview({
+          config: new StackConfig({
+            name: Schema.NonEmptyString.make("deployment"),
+            runtime: { _tag: "bun" },
+          }),
+          recipe: {
+            targets: ["api", "jobs"].map((name) =>
+              target(
+                "cloudflare-worker",
+                name,
+                "alchemy-worker-deployment",
+                "alchemy-worker-d1",
+              ),
+            ),
+          },
+        });
+        const databaseIds = ["api", "jobs"].map(
+          (name) =>
+            fileAt(result)(`apps/${name}/src/Database.ts`)?.match(
+              /Cloudflare\.D1\.Database\(\s*"([^"]+)"/,
+            )?.[1],
+        );
+
+        assert.deepStrictEqual(databaseIds, [
+          "cloudflare-worker-api-database",
+          "cloudflare-worker-jobs-database",
+        ]);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    const deployedWorker = Effect.gen(function* () {
+      const recipes = yield* RecipeResolver;
+      const blueprints = yield* BlueprintResolver;
+      const plans = yield* Planner;
+      const applies = yield* Applier;
+      const config = new StackConfig({
+        name: Schema.NonEmptyString.make("deployment"),
+        runtime: { _tag: "bun" },
+      });
+      const plan = (modules: ReadonlyArray<string>) =>
+        recipes
+          .resolve(
+            { targets: [target("cloudflare-worker", "api", ...modules)] },
+            { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
+          )
+          .pipe(
+            Effect.flatMap((selection) =>
+              blueprints.resolve(selection, config),
+            ),
+            Effect.flatMap((blueprint) =>
+              plans.build({ blueprint, config, repositoryRoot: "/repo" }),
+            ),
+          );
+      const applySkippingConflicts = (
+        planned: Effect.Success<ReturnType<typeof plan>>,
+      ) =>
+        applies.apply({
+          apply: new Apply({
+            plan: planned,
+            decisions: [
+              ...new Set(planned.conflicts.map(({ path }) => path)),
+            ].map((path) => ({ path, value: "skip" as const })),
+          }),
+          repositoryRoot: "/repo",
+        });
+
+      yield* (yield* FileSystem.FileSystem).makeDirectory("/repo", {
+        recursive: true,
+      });
+      return { plan, applySkippingConflicts };
+    });
+
     it.effect(
       "Worker Tracing composes into an already deployed Worker without a conflict",
       () =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
-          const recipes = yield* RecipeResolver;
-          const blueprints = yield* BlueprintResolver;
-          const plans = yield* Planner;
-          const applies = yield* Applier;
-          const config = new StackConfig({
-            name: Schema.NonEmptyString.make("deployment"),
-            runtime: { _tag: "bun" },
-          });
-          const plan = (modules: ReadonlyArray<string>) =>
-            recipes
-              .resolve(
-                { targets: [target("cloudflare-worker", "api", ...modules)] },
-                { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
-              )
-              .pipe(
-                Effect.flatMap((selection) =>
-                  blueprints.resolve(selection, config),
-                ),
-                Effect.flatMap((blueprint) =>
-                  plans.build({ blueprint, config, repositoryRoot: "/repo" }),
-                ),
-              );
-          yield* fs.makeDirectory("/repo", { recursive: true });
-          yield* applies.apply({
-            apply: new Apply({
-              plan: yield* plan(["alchemy-worker-deployment"]),
-              decisions: [],
-            }),
-            repositoryRoot: "/repo",
-          });
+          const { plan, applySkippingConflicts } = yield* deployedWorker;
+          yield* applySkippingConflicts(
+            yield* plan(["alchemy-worker-deployment"]),
+          );
 
           const traced = yield* plan([
             "alchemy-worker-deployment",
@@ -830,20 +879,48 @@ describe("Official catalog scaffolding", () => {
             traced.conflicts.filter(({ path }) => path === workerPath),
             [],
           );
-          yield* applies.apply({
-            apply: new Apply({
-              plan: traced,
-              decisions: [
-                ...new Set(traced.conflicts.map(({ path }) => path)),
-              ].map((path) => ({ path, value: "skip" as const })),
-            }),
-            repositoryRoot: "/repo",
-          });
+          yield* applySkippingConflicts(traced);
           assert.include(
             yield* fs.readFileString(`/repo/${workerPath}`),
             "const WorkerBindings = Layer.mergeAll(Cloudflare.Telemetry());",
           );
         }).pipe(Effect.provide(applyLayer)),
+    );
+
+    it.effect("D1 Database files keep the user's edits behind a conflict", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const { plan, applySkippingConflicts } = yield* deployedWorker;
+        const databasePaths = [
+          "apps/api/src/Database.ts",
+          "apps/api/migrations/0001_create_db_health.sql",
+        ];
+        const edited = "-- edited by the user\n";
+        yield* applySkippingConflicts(
+          yield* plan(["alchemy-worker-deployment", "alchemy-worker-d1"]),
+        );
+        yield* Effect.forEach(
+          databasePaths,
+          (path) => fs.writeFileString(`/repo/${path}`, edited),
+          { discard: true },
+        );
+
+        const replanned = yield* plan([
+          "alchemy-worker-deployment",
+          "alchemy-worker-d1",
+          "alchemy-worker-tracing",
+        ]);
+        assert.sameDeepMembers(
+          replanned.conflicts
+            .filter(({ path }) => databasePaths.includes(path))
+            .map(({ _tag, path }) => ({ _tag, path })),
+          databasePaths.map((path) => ({ _tag: "completeFile", path })),
+        );
+        yield* applySkippingConflicts(replanned);
+        for (const path of databasePaths) {
+          assert.strictEqual(yield* fs.readFileString(`/repo/${path}`), edited);
+        }
+      }).pipe(Effect.provide(applyLayer)),
     );
 
     it.effect(
