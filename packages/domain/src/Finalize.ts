@@ -81,7 +81,7 @@ export class FinalizeReport extends Schema.Class<FinalizeReport>(
 export const FinalizeScript = Schema.Struct({
   label: Schema.String,
   command: Schema.String,
-  workdir: Schema.String,
+  workdir: RepositoryPath,
   phase: Schema.Literals(["finalize", "config", "post-finalize"]),
   origin: Schema.String,
   /** Selected catalog source that contributed the script, when sources are named. */

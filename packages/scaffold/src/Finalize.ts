@@ -4,6 +4,7 @@
  */
 import type { CatalogReader } from "@repo/catalog/Catalog";
 import type { Blueprint, CatalogNotFound } from "@repo/domain/Blueprint";
+import type { CatalogValidationError } from "@repo/domain/Catalog";
 import type { FinalizeScript, ScriptResult } from "@repo/domain/Finalize";
 import type { PlanBaseline } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
@@ -60,6 +61,8 @@ export type FinalizeExecution = {
  *
  * `scripts` returns them in run order: catalog `finalize` scripts, then
  * configuration scripts, then `post-finalize` scripts, with duplicates removed.
+ * A script whose resolved workdir leaves the repository fails with
+ * `CatalogValidationError`.
  */
 export class Finalizer extends Context.Service<
   Finalizer,
@@ -67,7 +70,10 @@ export class Finalizer extends Context.Service<
     readonly scripts: (
       blueprint: Blueprint,
       config: FinalizeConfig,
-    ) => Effect.Effect<ReadonlyArray<FinalizeScript>, CatalogNotFound>;
+    ) => Effect.Effect<
+      ReadonlyArray<FinalizeScript>,
+      CatalogNotFound | CatalogValidationError
+    >;
     // The caller owns the Scope so it can drain output before the process is released.
     readonly executeScoped: (
       script: FinalizeScript,
