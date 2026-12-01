@@ -100,30 +100,45 @@ const resolveCommand = (
   platform: NodeJS.Platform,
 ) => {
   const resolved = context.resolve(script.command, quotePathArgument);
-  // The values `resolve` passes to `quotePathArgument`.
+  // `resolve` renders every name token, so mark each value that needs quoting
+  // and keep the ones that survive into the command.
+  const marked: Array<string> = [];
+  const probe = context.resolve(script.command, (value) => {
+    if (quotePathArgument(value) === value) return value;
+    marked.push(value);
+    return `\0${marked.length - 1}\0`;
+  });
+  const used = marked.filter((_, index) => probe.includes(`\0${index}\0`));
+  // `targetPathJson` skips the callback; any use counts, even in an excluded branch.
+  const jsonPathUsed =
+    quotePathArgument(context.targetPath) !== context.targetPath &&
+    script.command.includes("{{stack:targetPathJson}}");
   const unsafe = [
     {
+      used: used.includes(context.config.name),
       value: context.config.name,
       token: "project name",
       fix: "rename the project",
     },
     {
-      value: context.identity.hasExplicitName()
-        ? context.identity.name
-        : context.identity.kind,
+      used: used.includes(context.identity.name),
+      value: context.identity.name,
       token: "target name",
       fix: "rename the target",
     },
     {
+      used: used.includes(context.identity.toPackageName()),
       value: context.identity.toPackageName(),
       token: "package name",
       fix: "rename the target",
     },
-    { value: context.targetPath, token: "target path", fix: "move the target" },
-  ].find(({ value }) => {
-    const quoted = quotePathArgument(value);
-    return quoted !== value && resolved.includes(quoted);
-  });
+    {
+      used: used.includes(context.targetPath) || jsonPathUsed,
+      value: context.targetPath,
+      token: "target path",
+      fix: "move the target",
+    },
+  ].find((candidate) => candidate.used);
   return platform === "win32" && unsafe !== undefined
     ? Effect.fail(
         new CatalogValidationError({
