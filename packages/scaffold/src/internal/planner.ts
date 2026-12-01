@@ -91,7 +91,14 @@ const projectPlan = Effect.fnUntraced(function* ({
   );
   const existingFiles = new Map(
     repositoryEntries.flatMap((entry) =>
-      entry._tag === "file" ? [[entry.path, entry.contents] as const] : [],
+      entry._tag === "file"
+        ? [
+            [
+              entry.path,
+              PlanAssessment.withoutByteOrderMark(entry.contents),
+            ] as const,
+          ]
+        : [],
     ),
   );
   const outcomes = yield* PlanAssessment.settleComposedOutcomes(
