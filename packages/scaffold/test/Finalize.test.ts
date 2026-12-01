@@ -647,6 +647,13 @@ describe("Finalizer", () => {
           command: "echo {{stack:packageName}}",
           expected: "echo @repo/utils",
         },
+        {
+          case: "static text that matches a quoted name",
+          identity: serverIdentity,
+          name: "my app",
+          command: "echo {{stack:targetKind}} 'my app'",
+          expected: "echo server 'my app'",
+        },
       ])(
         "should run $case as written",
         ({ identity, name, command, expected }) =>
@@ -659,6 +666,41 @@ describe("Finalizer", () => {
             assert.strictEqual(script?.command, expected);
           }).pipe(
             Effect.provide(scriptLayer(identity.kind, command)),
+            Effect.provideService(ScriptPlatform, "win32"),
+          ),
+      );
+
+      it.effect(
+        "should refuse a JSON target path that cmd.exe would expand",
+        () =>
+          Effect.gen(function* () {
+            const finalizer = yield* Finalizer;
+            const error = yield* Effect.flip(
+              finalizer.scripts(blueprintFor(serverIdentity), {
+                ...configNamed("my-app"),
+                baseline: {
+                  root: "/repo",
+                  paths: [],
+                  packageOwners: [
+                    {
+                      name: serverIdentity.toPackageName(),
+                      path: RepositoryPath.make("apps/%PATH%"),
+                    },
+                  ],
+                },
+              }),
+            );
+            assert(error._tag === "CatalogValidationError");
+            assert.deepStrictEqual(
+              error.details.map(({ message }) => message),
+              [
+                "Target server Finalize script \"Print\" substitutes the target path 'apps/%PATH%', which cmd.exe cannot keep literal; move the target or run Stack Effect in WSL",
+              ],
+            );
+          }).pipe(
+            Effect.provide(
+              scriptLayer("server", "node gen.js {{stack:targetPathJson}}"),
+            ),
             Effect.provideService(ScriptPlatform, "win32"),
           ),
       );
