@@ -376,27 +376,51 @@ const neighborhood = (links: GraphLink[], focus: string | undefined) =>
 
 const CanvasLegend = () => (
   <div
-    className="canvas-legend absolute px-3 py-2 text-xs text-foreground"
+    className="absolute bottom-4.5 left-4.5 flex flex-wrap items-center gap-2.5 px-3 py-2 text-xs text-foreground *:inline-flex *:items-center *:gap-1.25 *:whitespace-nowrap @max-[50rem]:bottom-2.25 @max-[50rem]:left-2.25 @max-[50rem]:max-w-[calc(100%-10rem)] @max-[50rem]:gap-1.25 @max-[50rem]:p-2 @max-[50rem]:*:whitespace-normal"
     role="group"
     aria-label="Graph legend"
   >
     <span>
-      <i data-mark="target" /> Target
+      <i
+        data-mark="target"
+        className="inline-block shrink-0 size-2.5 rounded-xs bg-foreground"
+      />{" "}
+      Target
     </span>
     <span>
-      <i data-mark="module" /> Module
+      <i
+        data-mark="module"
+        className="inline-block shrink-0 size-2 rounded-full bg-primary"
+      />{" "}
+      Module
     </span>
     <span>
-      <i data-mark="internal" /> Internal
+      <i
+        data-mark="internal"
+        className="inline-block shrink-0 size-1.25 rounded-full bg-canvas-internal"
+      />{" "}
+      Internal
     </span>
     <span>
-      <i data-mark="bundle" /> Bundle
+      <i
+        data-mark="bundle"
+        className="inline-block shrink-0 canvas-legend-bundle size-2 rotate-45 rounded-xs bg-primary"
+      />{" "}
+      Bundle
     </span>
     <span>
-      <i data-mark="support" /> is supported
+      <i
+        data-mark="support"
+        className="inline-block shrink-0 h-0 w-4 border-t border-canvas-line"
+      />{" "}
+      is supported
     </span>
     <span>
-      <i data-mark="relationship" /> Relationship
+      <i
+        data-mark="relationship"
+        className="inline-block shrink-0 h-0 w-4 border-t border-dashed border-primary"
+      />{" "}
+      Relationship
     </span>
   </div>
 );
@@ -963,7 +987,7 @@ export const CatalogCanvas = ({
         reveal={canvasHover ?? focusedNode}
         bundles={bundles}
       />
-      <div className="canvas-zoom absolute flex flex-col items-end gap-2">
+      <div className="absolute right-4.5 bottom-4.5 flex flex-col items-end gap-2 @max-[50rem]:right-2.25 @max-[50rem]:bottom-2.25">
         {layout.domain && graphScale > 0 && (
           <NodeSizeLegend
             domain={layout.domain}
@@ -978,7 +1002,7 @@ export const CatalogCanvas = ({
       </div>
       <svg
         ref={graphRef}
-        className="canvas-graph"
+        className="canvas-dot-grid block size-full cursor-grab touch-none select-none data-[hovered=true]:cursor-pointer data-[panning=true]:cursor-grabbing"
         data-hovered={Boolean(canvasHover)}
         data-panning={panning}
         data-has-selection={hasSelection}
