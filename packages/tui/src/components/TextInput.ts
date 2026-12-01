@@ -129,7 +129,7 @@ export const TextInput = (
     render: Effect.fnUntraced(function* (state, action) {
       const layout = Action.$match(action, {
         Beep: () => renderLayout(state, false),
-        Submit: () => renderLayout(state, true),
+        Submit: ({ value }) => renderLayout({ ...state, value }, true),
         NextFrame: ({ state: s }) => renderLayout(s, false),
         default: () => renderLayout(state, false),
       });
@@ -160,13 +160,14 @@ export const TextInput = (
           }),
         );
 
-      /** Submit `value` once it passes `validate`, otherwise show the error. */
-      const submit = (value: string) =>
+      /** Submit `value` once it passes `validate`, otherwise apply `onError` and show the error. */
+      const submit = (value: string, onError: Partial<TextState> = {}) =>
         options.validate
           ? options.validate(value).pipe(
               Effect.map((v) => Action.Submit({ value: v })),
               Effect.catch((err) =>
                 next({
+                  ...onError,
                   error: Option.some(
                     typeof err === "string" ? err : String(err),
                   ),
@@ -201,7 +202,9 @@ export const TextInput = (
         whenBinding(TextInputNavKeys.End, () =>
           next({ cursor: state.value.length }),
         ),
-        whenBinding(TextInputKeys.Cancel, () => submit(defaultValue)),
+        whenBinding(TextInputKeys.Cancel, () =>
+          submit(defaultValue, { value: "", cursor: 0 }),
+        ),
         whenBinding(TextInputKeys.Submit, () =>
           submit(state.value || defaultValue),
         ),
