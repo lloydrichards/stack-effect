@@ -7,3 +7,7 @@
 /build/
 /public/registry/
 /public/schemas/
+
+# Storybook
+/storybook-static/
+*storybook.log

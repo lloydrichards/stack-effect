@@ -5,7 +5,9 @@
     "app/**/*.mdx",
     "app/**/.server/**/*",
     "app/**/.client/**/*",
-    "test/**/*"
+    "test/**/*",
+    "stories/**/*",
+    ".storybook/**/*"
   ],
   "compilerOptions": {
     "allowImportingTsExtensions": true,
