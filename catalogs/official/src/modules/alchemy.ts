@@ -165,7 +165,7 @@ export const alchemyModules = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "Worker Tracing turns on Cloudflare Workers traces and logs when the Worker deploys. Each request's Effect spans appear in its trace under Workers Observability. Cloudflare's default head sampling applies; pass `Cloudflare.Telemetry({ headSamplingRate: 0.1 })` in alchemy.ts to keep 10% of requests.",
+      "Worker Tracing turns on Cloudflare Workers traces and logs when the Worker deploys. Each request's Effect spans appear in its trace under Workers Observability. Cloudflare's default head sampling applies. To keep 10% of requests, leave `Cloudflare.Telemetry()` as generated and add `observability: { enabled: true, traces: { enabled: true, headSamplingRate: 0.1 } }` to the Worker's props in alchemy.ts.",
     ],
   },
   ...(["client-foldkit", "client-react"] as const).map((kind) => ({
