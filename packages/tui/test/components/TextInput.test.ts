@@ -53,6 +53,10 @@ describe("TextInput", () => {
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "FALLBACK");
+      const frames = (yield* TestConsole.logLines).map((line) =>
+        stripVTControlCharacters(String(line)),
+      );
+      assert.isTrue(frames.some((frame) => frame.includes("✔ Name FALLBACK")));
     }).pipe(Effect.provide(TestLayer)),
   );
 
