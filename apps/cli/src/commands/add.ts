@@ -20,7 +20,10 @@ import {
   RecipeResolveOptions,
   type RecipeTargetSpec,
 } from "@repo/domain/Recipe";
-import type { DependencyBinding } from "@repo/domain/Selection";
+import {
+  type DependencyBinding,
+  dependencyBindingFor,
+} from "@repo/domain/Selection";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
@@ -476,18 +479,11 @@ const provideCapability = Effect.fnUntraced(function* (
   const catalog = yield* CatalogReader;
   const all = catalog.getCapabilityProviders({ capability, target: owner });
   // Blueprint binds one provider per target, so it must suit every requester.
-  const referenceable = requesters.map((requester) =>
-    catalog
-      .getCapabilityProviders({
-        capability,
-        target: owner,
-        requestingModuleId: requester.id,
-      })
-      .map(({ id }) => id),
-  );
-  const providers = all.filter(({ id }) =>
-    referenceable.every((ids) => ids.includes(id)),
-  );
+  const providers = catalog.getCapabilityProviders({
+    capability,
+    target: owner,
+    requestingModuleIds: requesters.map(({ id }) => id),
+  });
   const names = `${requesters.length === 1 ? "Module" : "Modules"} ${requesters.map(({ id }) => `"${id}"`).join(", ")}`;
 
   const existing = findTarget(targets, owner, defaultName);
@@ -496,7 +492,7 @@ const provideCapability = Effect.fnUntraced(function* (
   if (Arr.isReadonlyArrayNonEmpty(current)) {
     if (current.some((provider) => providers.includes(provider))) return false;
     return yield* Effect.fail(
-      `${names} cannot use "${current[0].id}" for capability "${capability}" on ${owner.toKey()}: it comes from a catalog not every requester can reference.`,
+      `${names} cannot use "${current[0].id}" for capability "${capability}" on ${owner.toKey()}: it comes from a catalog ${requesters.length === 1 ? "it cannot" : "not all of them can"} reference.`,
     );
   }
   if (!Arr.isReadonlyArrayNonEmpty(providers)) {
@@ -523,6 +519,7 @@ const provideCapability = Effect.fnUntraced(function* (
 
 const resolveCapabilities = Effect.fnUntraced(function* (
   targets: Array<CollectedTarget>,
+  bindings: ReadonlyArray<DependencyBinding>,
 ) {
   const catalog = yield* CatalogReader;
   const reachable = yield* Effect.forEach(
@@ -541,7 +538,14 @@ const resolveCapabilities = Effect.fnUntraced(function* (
         .map((dependency) => ({ definition, target, dependency })),
     ),
     Effect.fnUntraced(function* ({ definition, target, dependency }) {
-      const required = bindModuleDependencyTarget(target, dependency.target);
+      const fallback = bindModuleDependencyTarget(target, dependency.target);
+      // Match Blueprint, which places a role-bound need on its bound target.
+      const required =
+        dependencyBindingFor(
+          bindings,
+          { owner: target, moduleId: definition.id, role: dependency.role },
+          fallback,
+        )?.target ?? fallback;
       const { defaultName } = yield* catalog.getTarget(required.kind);
       return {
         definition,
@@ -642,8 +646,9 @@ const editTarget = Effect.fnUntraced(function* (
 
 const confirmAll = Effect.fnUntraced(function* (
   targets: Array<CollectedTarget>,
+  bindings: ReadonlyArray<DependencyBinding>,
 ) {
-  if (yield* resolveCapabilities(targets)) return false;
+  if (yield* resolveCapabilities(targets, bindings)) return false;
   for (const target of targets) {
     target.confirmed = true;
   }
@@ -673,6 +678,7 @@ const renderTargetPanel = (
 
 const collectTargetsInteractive = Effect.fnUntraced(function* (
   runtime: SupportedRuntime,
+  bindings: ReadonlyArray<DependencyBinding>,
 ) {
   const catalog = yield* CatalogReader;
   const terminal = yield* Terminal.Terminal;
@@ -717,7 +723,7 @@ const collectTargetsInteractive = Effect.fnUntraced(function* (
     });
 
     allConfirmed = yield* Match.value(action).pipe(
-      Match.when("confirm-all", () => confirmAll(targets)),
+      Match.when("confirm-all", () => confirmAll(targets, bindings)),
       Match.when("edit", () => Effect.as(editTarget(targets), false)),
       Match.when("add", () =>
         addTarget(targets, targetChoices).pipe(
@@ -818,6 +824,7 @@ export const add = Command.make(
             ? yield* collectTargetsFromSpecs(flags.target.value)
             : (interactiveTargets ??= yield* collectTargetsInteractive(
                 config.runtimeName,
+                bindings,
               ));
           yield* runAdd(
             collected,

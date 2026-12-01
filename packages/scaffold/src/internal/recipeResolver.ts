@@ -37,7 +37,7 @@ import {
   toTypeScriptModuleId,
   toWorkspaceModuleId,
 } from "@repo/domain/StackConfig";
-import { Array as Arr, Effect, Option, Schema } from "effect";
+import { Array as Arr, Effect, Option, Order, Schema } from "effect";
 
 const encodeBinding = Schema.encodeSync(
   Schema.fromJsonString(DependencyBinding),
@@ -117,9 +117,16 @@ const toProviderCandidates = (candidates: ReadonlyArray<ModuleDefinition>) =>
     description,
   }));
 
+/** Every module needing one capability on one target, sorted by id. */
+type ProviderGroup = {
+  requestingModuleIds: Arr.NonEmptyReadonlyArray<ModuleId>;
+  target: TargetIdentity;
+  capability: ModuleCapability;
+};
+
 const chooseProvider = Effect.fnUntraced(function* (
   strategy: RecipeProviderStrategy,
-  requirement: ProviderRequirement,
+  requirement: ProviderGroup,
   candidates: ReadonlyArray<ModuleDefinition>,
   defaultName: string | undefined,
 ) {
@@ -413,6 +420,35 @@ export const make = Effect.gen(function* () {
     ) {
       const { capability } = requirement;
       const target = yield* resolveReference(requirement.target);
+      // Blueprint binds one provider per target and capability, so decide once
+      // for every queued requester, whatever order the recipe listed them in.
+      const sameNeed = yield* Effect.filter(requirements, (other) =>
+        Effect.map(
+          resolveReference(other.target),
+          (placed) =>
+            other.capability === capability &&
+            placed.toKey() === target.toKey(),
+        ),
+      );
+      requirements.splice(
+        0,
+        requirements.length,
+        ...requirements.filter((other) => !sameNeed.includes(other)),
+      );
+      const requestingModuleIds = Arr.sort(
+        Arr.dedupe(
+          Arr.prepend(
+            sameNeed.map((other) => other.requestingModuleId),
+            requirement.requestingModuleId,
+          ),
+        ),
+        Order.String,
+      );
+      const referenceable = catalog.getCapabilityProviders({
+        capability,
+        target,
+        requestingModuleIds,
+      });
       const definition = yield* catalog
         .getTarget(target.kind)
         .pipe(Effect.option);
@@ -427,24 +463,18 @@ export const make = Effect.gen(function* () {
 
       // Blueprint finds providers in the Selection, so a hard dependency that
       // already provides the capability is written there.
-      const hardProvider = yield* Effect.findFirst(
+      const hardProvider = Arr.findFirst(
         attached.get(target.toKey()) ?? [],
-        (moduleId) => providesCapability(moduleId, capability),
+        (moduleId) => referenceable.some(({ id }) => id === moduleId),
       );
       const providerId = Option.isSome(hardProvider)
         ? hardProvider.value
         : yield* chooseProvider(
             options.providerStrategy,
-            { ...requirement, target },
-            catalog
-              .getCapabilityProviders({
-                capability,
-                target,
-                requestingModuleId: requirement.requestingModuleId,
-              })
-              .filter((candidate) =>
-                supportsRuntime(candidate, options.config),
-              ),
+            { requestingModuleIds, target, capability },
+            referenceable.filter((candidate) =>
+              supportsRuntime(candidate, options.config),
+            ),
             defaultName,
           );
 

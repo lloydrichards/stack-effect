@@ -375,12 +375,21 @@ describe("RecipeResolver", () => {
   );
 
   /**
-   * A custom source, listed first, that contributes another `sql` provider to
-   * the official package target. Official modules cannot reference it.
+   * A custom source, listed first, that contributes another `sql` provider and
+   * a consumer that can use either provider to the official package target.
+   * Official modules cannot reference `sql-custom`.
    */
   const SourcesCatalogLayer = CatalogReader.fromFragments(
     [
-      { targets: [], modules: [sqlProvider("sql-custom", "package")] },
+      {
+        targets: [],
+        modules: [
+          sqlProvider("sql-custom", "package"),
+          module("custom-repository", "package", {
+            dependencies: [requiresSql("package", "db")],
+          }),
+        ],
+      },
       {
         targets: [target("workspace"), target("package")],
         modules: [
@@ -516,7 +525,10 @@ describe("RecipeResolver", () => {
 
           assert.strictEqual(error._tag, "AmbiguousRecipeProvider");
           if (error._tag !== "AmbiguousRecipeProvider") return;
-          assert.strictEqual(error.requestingModuleId, "todo-repository");
+          assert.deepStrictEqual<ReadonlyArray<string>>(
+            error.requestingModuleIds,
+            ["todo-repository"],
+          );
           assert.strictEqual(error.target.toKey(), "package/db");
           assert.strictEqual(error.capability, "db-sql");
           assert.deepStrictEqual(
@@ -536,7 +548,10 @@ describe("RecipeResolver", () => {
 
           assert.strictEqual(error._tag, "MissingRecipeProvider");
           if (error._tag !== "MissingRecipeProvider") return;
-          assert.strictEqual(error.requestingModuleId, "metrics");
+          assert.deepStrictEqual<ReadonlyArray<string>>(
+            error.requestingModuleIds,
+            ["metrics"],
+          );
           assert.strictEqual(error.target.toKey(), "package/telemetry");
           assert.strictEqual(error.capability, "telemetry");
         }),
@@ -675,6 +690,31 @@ describe("RecipeResolver", () => {
               strategy._tag,
             );
           }
+        }),
+    );
+
+    it.effect(
+      "should choose the same provider whatever order its requesters are listed in",
+      () =>
+        Effect.gen(function* () {
+          const blueprints = yield* BlueprintResolver;
+          const requesters = ["official-repository", "custom-repository"];
+          const [forward, reversed] = yield* Effect.forEach(
+            [requesters, requesters.toReversed()],
+            (modules) =>
+              resolve([recipeTarget("package", "db", ...modules)]).pipe(
+                Effect.flatMap((selection) => blueprints.resolve(selection)),
+              ),
+          );
+
+          assert.deepStrictEqual(reversed, forward);
+          assert.isTrue(
+            forward?.nodes.some(
+              (node) =>
+                node._tag === "attached-module" &&
+                node.moduleId === "sql-official",
+            ),
+          );
         }),
     );
   });

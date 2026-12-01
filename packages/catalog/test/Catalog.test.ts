@@ -621,7 +621,13 @@ it.effect(
           referenceable: reader
             .getCapabilityProviders({
               ...candidates,
-              requestingModuleId: requester.id,
+              requestingModuleIds: [requester.id],
+            })
+            .map(({ id }) => id),
+          shared: reader
+            .getCapabilityProviders({
+              ...candidates,
+              requestingModuleIds: [requester.id, officialProvider.id],
             })
             .map(({ id }) => id),
         };
@@ -642,6 +648,7 @@ it.effect(
         officialProvider.id,
         localProvider.id,
       ]);
+      assert.deepStrictEqual(providers.shared, [officialProvider.id]);
 
       yield* compose(
         [official, { ...extension, modules: [requester] }, unrelated],
