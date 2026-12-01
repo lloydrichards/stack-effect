@@ -101,9 +101,10 @@ export const CommandDock = ({
                 ? "bg-muted text-muted-foreground"
                 : "bg-code text-code-foreground",
             )}
+            // A labelled region keeps the scrollable command focusable without its label replacing the command text.
+            role="region"
             tabIndex={0}
             aria-label="Command to run locally"
-            aria-disabled={disabled}
           >
             {command}
           </code>
