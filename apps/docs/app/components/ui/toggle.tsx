@@ -19,6 +19,7 @@ const toggleVariants = cva(
           "h-11 min-w-11 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 lg:h-8 lg:min-w-8",
         sm: "h-11 min-w-11 rounded-none px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 lg:h-7 lg:min-w-7",
         lg: "h-11 min-w-11 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 lg:h-9 lg:min-w-9",
+        "icon-sm": "size-11 min-w-11 p-0 lg:size-7 lg:min-w-7",
       },
     },
     compoundVariants: [{ variant: "tile", className: "px-2 py-2" }],

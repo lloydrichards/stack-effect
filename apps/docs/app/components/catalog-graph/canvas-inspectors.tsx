@@ -5,11 +5,11 @@ import type { GraphData, GraphLink, GraphNode } from "./data";
 import { SelectionBranches } from "./selection-branches";
 
 const BundleContents = ({ nodes }: { nodes: GraphNode[] }) => (
-  <div className="canvas-bundle-members">
+  <div className="my-2">
     <p className="font-mono text-xs text-muted-foreground">
       Internal modules in this bundle
     </p>
-    <ul>
+    <ul className="list-disc ps-4.5">
       {nodes.map((node) => (
         <li key={node.id}>{node.title}</li>
       ))}
@@ -27,7 +27,7 @@ const HoverDetails = ({
   pinned: boolean;
 }) => (
   <aside
-    className="canvas-hover-details absolute space-y-1 rounded-md border bg-popover p-4 text-sm text-popover-foreground shadow-md"
+    className="pointer-events-none absolute top-14 right-4.5 max-h-[calc(100cqh-4.65rem)] w-[min(18rem,30%)] space-y-1 overflow-hidden rounded-md border bg-popover p-4 text-sm wrap-anywhere text-popover-foreground shadow-md data-[pinned=true]:pointer-events-auto data-[pinned=true]:overflow-y-auto data-[pinned=true]:overscroll-contain @max-[50rem]:top-2.25 @max-[50rem]:right-2.25 @max-[50rem]:z-2 @max-[50rem]:max-h-[min(16rem,45cqh)] @max-[50rem]:w-[min(18rem,calc(55%-0.825rem))] @max-[50rem]:group-data-[builder-link=true]/board:top-15"
     aria-label="Node preview"
     data-pinned={pinned}
     tabIndex={pinned ? 0 : undefined}
@@ -93,7 +93,7 @@ const SelectionTree = ({
   return (
     <DisclosurePanel
       triggerRef={selectionTrigger}
-      className="canvas-selection"
+      className="canvas-panel"
       title="Selection"
       meta={
         <span className="font-mono text-xs text-muted-foreground">

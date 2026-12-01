@@ -47,7 +47,6 @@ import { Toggle } from "~/components/ui/toggle";
 import { useIsMobile } from "~/hooks/use-mobile";
 import type { LayoutRequest } from "~/workers/catalog-layout.worker";
 import type { CatalogLayout } from "~/workers/catalog-layout.worker";
-import "./catalog-explorer.css";
 
 type ExplorerGraph = Effect.Success<ReturnType<typeof loadExplorerGraph>>;
 type ExplorerGraphWithLayout = ExplorerGraph & { layout: CatalogLayout };
@@ -262,8 +261,8 @@ const CatalogChoice = ({
       </div>
       <Toggle
         variant="outline"
-        size="sm"
-        className="canvas-swatch h-9 shrink-0 rounded-md px-0 sm:h-11 lg:h-7"
+        size="icon-sm"
+        className="shrink-0"
         aria-label={`Highlight ${title}`}
         aria-description={catalogColorName(index)}
         title={`${title} · ${catalogColorName(index)}`}
@@ -472,7 +471,7 @@ const ExplorerNotices = ({
     warning ? [`${name} · ${warning.message}`] : [],
   );
   return (
-    <div className="canvas-notices">
+    <div className={noticesClassName}>
       {issue && <p role="alert">{issue}</p>}
       {failure !== undefined && (
         <div role="alert" className="flex items-center gap-3">
@@ -573,14 +572,18 @@ const Explorer = ({
     });
   }, [blockedSources]);
   return (
-    <article className="catalog-board">
+    <article
+      className={boardClassName}
+      data-builder-link={initial.builderSearch !== undefined}
+    >
       {initial.builderSearch !== undefined && (
         <Link
           to={{ pathname: "/builder", search: initial.builderSearch }}
           className={buttonVariants({
             variant: "outline",
             size: "sm",
-            className: "canvas-builder-link absolute z-10 bg-card",
+            className:
+              "absolute top-4.5 right-4.5 z-10 bg-card @max-[50rem]:top-2.25 @max-[50rem]:right-2.25",
           })}
         >
           Back to Builder
@@ -598,7 +601,6 @@ const Explorer = ({
         controls={
           <DisclosurePanel
             triggerRef={catalogTrigger}
-            className="canvas-catalog-panel"
             title="Explorer"
             headingLevel="h1"
             open={
@@ -638,6 +640,13 @@ const ExplorerStatus = ({
   return pending ? <p role="status">Loading catalog graph…</p> : null;
 };
 
+// The board is the size container the graph's units and @max-* queries measure.
+const boardClassName =
+  "group/board relative isolate block h-full max-w-none overflow-hidden bg-canvas-field @container-size";
+
+const noticesClassName =
+  "absolute right-4.5 bottom-18 z-1 max-w-[min(35rem,calc(100%-2.25rem))] empty:hidden *:rounded-lg *:border *:bg-card *:px-3.5 *:py-2.75 [&_[role=status]]:text-sm";
+
 export const meta = () => [{ title: "Explorer | Stack Effect" }];
 
 export default function CatalogExplorerRoute() {
@@ -652,8 +661,8 @@ export default function CatalogExplorerRoute() {
       debug={hash === "#debug"}
     />
   ) : (
-    <article className="catalog-board">
-      <div className="canvas-notices">
+    <article className={boardClassName}>
+      <div className={noticesClassName}>
         <ExplorerStatus selected pending />
       </div>
     </article>

@@ -1,0 +1,328 @@
+/*
+ * Catalog graph rules that Tailwind has no utilities for: SVG paint, the
+ * container-unit dot grid, and the inspector stack's shared height. Each is a
+ * Tailwind @utility so the class is generated only where it is used and the
+ * linter recognizes it. HTML layout lives in classes on the elements.
+ * The board (`@container-size`) is the container these queries measure.
+ */
+
+/* Dot grid that pans and scales with the graph's view box. */
+@utility canvas-dot-grid {
+  --graph-unit: min(
+    calc(100cqw / var(--view-width)),
+    calc(100cqh / var(--view-height))
+  );
+  --grid-spacing: calc(14 * var(--graph-unit));
+  --dot-radius: clamp(0.5px, calc(0.6 * var(--graph-unit)), 1.5px);
+  background-image: radial-gradient(
+    --theme(--color-canvas-grid) var(--dot-radius),
+    transparent var(--dot-radius)
+  );
+  background-size: var(--grid-spacing) var(--grid-spacing);
+  background-position: left
+    calc(50cqw - var(--grid-spacing) / 2 - var(--pan-x) * var(--graph-unit)) top
+    calc(50cqh - var(--grid-spacing) / 2 - var(--pan-y) * var(--graph-unit));
+}
+
+@utility canvas-edge {
+  fill: none;
+  stroke: --theme(--color-canvas-line);
+  stroke-width: 0.85;
+  stroke-opacity: 0.53;
+  pointer-events: none;
+
+  &[data-dependency="true"] {
+    stroke-dasharray: 4 3;
+  }
+  &[data-emphasized="true"] {
+    stroke: --theme(--color-primary);
+    stroke-opacity: 1;
+    stroke-width: 2;
+  }
+  &[data-muted="true"] {
+    opacity: 0.14;
+    filter: grayscale(1);
+  }
+  &[data-chain="true"][data-dependency="true"] {
+    stroke: --theme(--color-primary);
+  }
+  &[data-dependency="true"][data-emphasized="false"] {
+    stroke: --theme(--color-primary);
+    stroke-opacity: 0.12;
+    stroke-width: 0.8;
+  }
+  &[data-catalog-link="true"] {
+    stroke: --theme(--color-canvas-line);
+    stroke-width: 1.1;
+    stroke-opacity: 0.82;
+  }
+  &[data-hovered="true"][data-emphasized="false"] {
+    opacity: 1;
+    filter: none;
+    stroke: --theme(--color-primary);
+    stroke-opacity: 0.7;
+    stroke-width: 1.25;
+  }
+  &[data-path="true"][data-path="true"] {
+    opacity: 1;
+    stroke: --theme(--color-graph-route);
+    stroke-opacity: 1;
+    stroke-width: 2.5;
+  }
+}
+
+@utility canvas-node {
+  fill: --theme(--color-primary);
+  pointer-events: none;
+
+  &[data-kind="target"] {
+    fill: --theme(--color-foreground);
+  }
+  &[data-kind="module"][data-internal="true"] {
+    fill: --theme(--color-canvas-internal);
+  }
+  &[data-muted="true"] > :is(.canvas-glyph, text) {
+    opacity: 0.22;
+    filter: grayscale(1);
+  }
+  &[data-muted="true"][data-hover-neighbor="true"] > :is(.canvas-glyph, text) {
+    opacity: 0.65;
+  }
+  &:is(:focus-visible, [data-hovered="true"]) > :is(.canvas-glyph, text) {
+    opacity: 1;
+    filter: none;
+  }
+  &:focus {
+    outline: none;
+  }
+  &[data-hover-neighbor="true"] .canvas-glyph:not([data-outlined="true"]) {
+    stroke: --theme(--color-foreground);
+    stroke-width: 1;
+  }
+  &[data-hovered="true"] .canvas-glyph,
+  &:focus-visible .canvas-glyph {
+    stroke: --theme(--color-foreground);
+    stroke-width: 1.5;
+  }
+  &[data-hovered="true"] .canvas-bundle-mark rect,
+  &[data-hover-neighbor="true"] .canvas-bundle-mark rect,
+  &:focus-visible .canvas-bundle-mark rect {
+    stroke: inherit;
+    stroke-width: inherit;
+  }
+
+  & text {
+    fill: --theme(--color-foreground);
+    paint-order: stroke;
+    stroke: --theme(--color-canvas-field);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    font-size: 11px;
+    font-weight: 650;
+    pointer-events: none;
+  }
+  @container (width < 50rem) {
+    & text {
+      font-size: 15px;
+    }
+  }
+}
+
+@utility canvas-glyph {
+  &[data-outlined="true"] {
+    fill: --theme(--color-canvas-field);
+    stroke: currentColor;
+    stroke-width: 1.25;
+  }
+  &[data-outlined="true"]:not(.canvas-catalog-color) {
+    stroke: --theme(--color-primary);
+  }
+  &[data-outlined="true"] .canvas-bundle-mark rect {
+    stroke: inherit;
+    stroke-width: inherit;
+  }
+}
+
+@utility canvas-glyph-backing {
+  fill: --theme(--color-canvas-field);
+  pointer-events: none;
+}
+
+/* Fills with the catalog color set through `text-(--catalog-color)`. */
+@utility canvas-catalog-color {
+  fill: currentColor;
+
+  &[data-outlined="true"] {
+    fill: --theme(--color-canvas-field);
+    stroke: currentColor;
+    stroke-width: 1.25;
+  }
+  [data-slot="toggle"] &[data-outlined="true"] {
+    fill: --theme(--color-card);
+  }
+}
+
+@utility canvas-bundle-mark {
+  & rect {
+    stroke: --theme(--color-canvas-field);
+    stroke-width: 0.7;
+  }
+}
+
+@utility canvas-catalog-bands {
+  fill: none;
+  opacity: 0.18;
+  stroke-width: 34;
+  stroke-linecap: round;
+  filter: blur(15px);
+  pointer-events: none;
+
+  [data-has-selection="true"] & {
+    opacity: 0.07;
+    filter: grayscale(1) blur(15px);
+  }
+}
+
+/* The legend's bundle mark: a module diamond with a second one offset above it. */
+@utility canvas-legend-bundle {
+  box-shadow:
+    0 -2px 0 --theme(--color-canvas-field),
+    0 -3px 0 --theme(--color-primary);
+}
+
+@utility canvas-debug-overlays {
+  color: --theme(--color-foreground);
+
+  & :is(polygon, circle, line) {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-opacity: 0.65;
+    vector-effect: non-scaling-stroke;
+  }
+  & polygon {
+    stroke-dasharray: 3 2;
+    stroke-opacity: 0.16;
+  }
+  & circle {
+    stroke-opacity: 0.45;
+  }
+  & circle[data-hovered="true"] {
+    fill: currentColor;
+    fill-opacity: 0.12;
+    stroke-opacity: 1;
+  }
+}
+
+/*
+ * A floating DisclosurePanel whose open content scrolls inside its own height
+ * instead of growing past the board.
+ */
+@utility canvas-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  & > [data-slot="collapsible"],
+  & [data-slot="collapsible-content"],
+  & [data-slot="collapsible-content"] > div {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+  }
+  & [data-slot="collapsible-content"],
+  & [data-slot="collapsible-content"] > div {
+    overflow: hidden;
+  }
+  & header {
+    flex: none;
+  }
+  & [data-slot="collapsible-content"][hidden] {
+    display: none;
+  }
+}
+
+/*
+ * The left inspector stack: the catalog panel, then the selection panel when
+ * a selection exists. They share --inspector-height, and the catalog panel
+ * shrinks to leave room for the selection panel's header or open content.
+ */
+@utility canvas-inspectors {
+  --inspector-height: calc(100cqh - 5.5rem);
+  position: absolute;
+  inset: 1.125rem auto auto 1.125rem;
+  width: min(18rem, 36%);
+  max-height: var(--inspector-height);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+
+  & > section {
+    pointer-events: auto;
+  }
+  & > section,
+  & > section > [data-slot="collapsible"] {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  & header {
+    flex: none;
+  }
+  & > section:first-child {
+    flex: none;
+    max-height: var(--inspector-height);
+  }
+  & > section:first-child [data-slot="collapsible-content"] {
+    min-height: 0;
+    overflow: auto;
+  }
+  &:has(> section + section) > section:first-child {
+    max-height: calc(var(--inspector-height) - 3.5rem);
+  }
+  &:has(> section + section [data-slot="collapsible-trigger"][data-panel-open])
+    > section:first-child {
+    max-height: calc(var(--inspector-height) - 10rem);
+  }
+
+  @container (width < 50rem) {
+    z-index: 1;
+    inset: 0.5625rem auto auto 0.5625rem;
+    width: min(18rem, calc(45% - 0.825rem));
+    --inspector-height: calc(
+      100cqh - 4.5rem - var(--builder-link-clearance, 0rem)
+    );
+  }
+  /* Clear the Back to Builder button when it would overlap the stack. */
+  @container (width < 435px) {
+    [data-builder-link="true"] & {
+      --builder-link-clearance: 3.25rem;
+      margin-top: var(--builder-link-clearance);
+    }
+  }
+  /* Short touch screens: scroll the whole stack instead of each panel. */
+  @container (width < 50rem) and (height < 30rem) {
+    @media (hover: none) {
+      --inspector-height: calc(
+        100cqh - 3.5rem - var(--builder-link-clearance, 0rem)
+      );
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      pointer-events: auto;
+
+      & > section:first-child,
+      &:has(> section + section) > section:first-child,
+      &:has(
+          > section + section [data-slot="collapsible-trigger"][data-panel-open]
+        )
+        > section:first-child {
+        max-height: max(9rem, calc(var(--inspector-height) - 10rem));
+      }
+      & > section + section {
+        flex: none;
+        max-height: max(8.5rem, calc(var(--inspector-height) - 3.625rem));
+      }
+    }
+  }
+}

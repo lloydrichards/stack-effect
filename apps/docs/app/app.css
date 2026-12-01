@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/jetbrains-mono";
 @import "./styles/mdx.css";
+@import "./components/catalog-graph/canvas.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -65,6 +66,28 @@
   --color-success-text: var(--success-text);
   --color-warning-text: var(--warning-text);
   --color-destructive-foreground: var(--destructive-foreground);
+  /* Catalog graph canvas, mixed from the theme so both modes follow it. */
+  --color-canvas-field: color-mix(
+    in oklch,
+    var(--background) 84%,
+    var(--accent)
+  );
+  --color-canvas-grid: color-mix(
+    in oklch,
+    var(--border) 74%,
+    color-mix(in oklch, var(--background) 84%, var(--accent))
+  );
+  --color-canvas-line: color-mix(
+    in oklch,
+    var(--muted-foreground) 85%,
+    var(--primary)
+  );
+  --color-canvas-internal: var(--muted-foreground);
+  --color-graph-route: color-mix(
+    in oklab,
+    var(--warning) 66%,
+    var(--foreground)
+  );
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-code: var(--code);

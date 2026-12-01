@@ -79,11 +79,11 @@ export const GraphDebugPanel = ({
 
   return (
     <DisclosurePanel
-      className="canvas-debug absolute z-10"
+      className="canvas-panel absolute top-14 right-4.5 z-10 max-h-[calc(100%-8rem)] w-[min(18rem,48%)]"
       title="Graph debug"
       defaultOpen
     >
-      <div className="canvas-debug-controls grid min-h-0 gap-3 overflow-y-auto overscroll-contain p-3 text-sm">
+      <div className="grid min-h-0 gap-3 overflow-y-auto overscroll-contain p-3 text-sm">
         <fieldset className="grid gap-2">
           <legend className="mb-1 font-semibold">Simulation</legend>
           {(

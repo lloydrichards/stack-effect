@@ -2,7 +2,6 @@ import { LockKeyhole, X } from "lucide-react";
 import { useMemo, type Ref } from "react";
 import { Button } from "~/components/ui/button";
 import type { GraphData, GraphLink, GraphNode } from "./data";
-import "./selection-branches.css";
 import { projectSelection, type Branch } from "./selection-projection";
 
 const BranchLabel = ({
@@ -16,7 +15,10 @@ const BranchLabel = ({
   required: boolean;
   remove: (id: string, keyboard: boolean) => void;
 }) => (
-  <div className="graph-tree-node" data-selected={selected}>
+  <div
+    className="inline-flex h-full items-center gap-1.5 whitespace-nowrap text-muted-foreground data-[selected=true]:font-semibold data-[selected=true]:text-foreground in-data-[hovered=true]:rounded-sm in-data-[hovered=true]:bg-accent in-data-[hovered=true]:text-accent-foreground [&_svg]:block"
+    data-selected={selected}
+  >
     <span>{node.title}</span>
     {selected ? (
       <Button
@@ -81,7 +83,8 @@ const TrunkLinks = ({ row: { x, y, children } }: { row: TrunkRow }) =>
       <path
         key={child.branch.node.id}
         d={`M ${x} ${start} V ${child.y} H ${child.x}`}
-        className="graph-trunk-link"
+        className="fill-none stroke-muted-foreground data-[path=true]:stroke-graph-route data-[path=true]:stroke-2"
+        strokeLinejoin="round"
         data-path={child.branch.onPath}
         data-source={child.branch.incoming?.source}
         data-target={child.branch.incoming?.target}
@@ -112,8 +115,13 @@ const Trunk = ({
   const width = Math.max(0, ...rows.map(({ x }) => x)) + laneWidth;
   const height = rows.length * rowHeight;
   return (
-    <div className="graph-trunk">
-      <svg width={width} height={height} aria-hidden="true">
+    <div className="relative w-max min-w-full">
+      <svg
+        width={width}
+        height={height}
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-0 overflow-visible"
+      >
         {rows.map((row) => (
           <TrunkLinks key={row.branch.node.id} row={row} />
         ))}
@@ -123,7 +131,8 @@ const Trunk = ({
           return selected.has(branch.node.id) ? (
             <path
               key={branch.node.id}
-              className="graph-trunk-link"
+              className="fill-none stroke-muted-foreground data-[path=true]:stroke-graph-route data-[path=true]:stroke-2"
+              strokeLinejoin="round"
               data-path={onPath}
               d={`M ${x} ${y} h 16`}
               strokeDasharray={
@@ -135,7 +144,7 @@ const Trunk = ({
           ) : (
             <circle
               key={branch.node.id}
-              className="graph-trunk-dot"
+              className="fill-muted-foreground data-[path=true]:fill-graph-route"
               data-path={onPath}
               cx={x}
               cy={y}
@@ -144,7 +153,7 @@ const Trunk = ({
           );
         })}
       </svg>
-      <ul aria-label="Selection branches">
+      <ul aria-label="Selection branches" className="m-0 list-none p-0">
         {rows.map(({ branch, x }) => (
           <li
             key={branch.node.id}
@@ -214,7 +223,7 @@ export const SelectionBranches = ({
     [graph, selected, pathLinks],
   );
   return (
-    <div ref={diagramRef} className="graph-selection-diagram">
+    <div ref={diagramRef} className="min-h-0 overflow-auto p-2">
       <Trunk
         branches={branches}
         selected={selected}

@@ -244,41 +244,6 @@
       "rules": {
         "shadcn/no-inline-styles": "off"
       }
-    },
-    {
-      "files": ["apps/docs/app/routes/catalog-explorer.tsx"],
-      "rules": {
-        "shadcn/no-restyle": [
-          "warn",
-          {
-            "allow": ["layout", "tabular-nums"],
-            "contracts": [
-              {
-                "pattern": "^(Field|FieldGroup|FieldSet|FieldLegend|AlertDescription)$",
-                "allow": ["layout", "tabular-nums", "gap-*"]
-              },
-              {
-                "pattern": "^ScrollArea$",
-                "allow": ["layout", "tabular-nums", "spacing"]
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": [
-        "apps/docs/app/components/catalog-graph/**",
-        "apps/docs/app/routes/catalog-explorer.tsx"
-      ],
-      "rules": {
-        "shadcn/no-unknown-classes": [
-          "warn",
-          {
-            "allow": ["mermaid"]
-          }
-        ]
-      }
     }
   ],
   "ignorePatterns": [
