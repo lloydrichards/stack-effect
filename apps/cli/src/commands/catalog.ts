@@ -656,11 +656,12 @@ const reset = Command.make(
       if (entries.length > 0 && !entries.includes(manifestFileName)) {
         return yield* refused;
       }
-      yield* fs.remove(repositoryRoot, { recursive: true }).pipe(
-        Effect.catchIf(
-          (error) => error.reason._tag === "NotFound",
-          () => Effect.void,
-        ),
+      // Keep the marker so a delete that fails partway leaves the folder resettable.
+      yield* Effect.forEach(
+        entries.filter((entry) => entry !== manifestFileName),
+        (entry) =>
+          fs.remove(path.join(repositoryRoot, entry), { recursive: true }),
+        { discard: true },
       );
       yield* fs.makeDirectory(repositoryRoot, { recursive: true });
       const manifestPath = path.join(repositoryRoot, manifestFileName);
