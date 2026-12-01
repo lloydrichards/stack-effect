@@ -38,7 +38,6 @@ import {
   Match,
   Option,
   Ref,
-  Schedule,
   Schema,
   Terminal,
 } from "effect";
@@ -57,7 +56,7 @@ import {
 import { selectionFromProject } from "../lib/catalogSources";
 import { decodeRunFlags, type RunMode } from "../lib/runMode";
 import { ConfigureService } from "../service/ConfigureService";
-import { ScaffoldAborted, runScaffold } from "../service/ScaffoldPipeline";
+import { runScaffold } from "../service/ScaffoldPipeline";
 import { commandServicesLayer } from "../services";
 
 type CollectedTarget = {
@@ -552,8 +551,6 @@ const collectTargetsFromSpecs = (
     })),
   );
 
-const isScaffoldAborted = Schema.is(ScaffoldAborted);
-
 const addTarget = Effect.fnUntraced(function* (
   targets: Array<CollectedTarget>,
   targetChoices: ReadonlyArray<{ title: string; value: TargetKind }>,
@@ -812,10 +809,6 @@ export const add = Command.make(
 
       yield* attempt.pipe(Effect.catchTag("CaptureDrift", () => attempt));
     }).pipe(
-      Effect.retry({
-        while: (err) => isScaffoldAborted(err) && err.retry === true,
-        schedule: Schedule.forever,
-      }),
       Effect.catchTag("ScaffoldAborted", (err) => {
         if (err.retry) {
           return Effect.log(err.message);

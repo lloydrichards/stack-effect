@@ -51,7 +51,7 @@ import {
   type prepareScaffold,
 } from "./ScaffoldPreparation";
 
-export class ScaffoldAborted extends Schema.TaggedError<ScaffoldAborted>()(
+class ScaffoldAborted extends Schema.TaggedError<ScaffoldAborted>()(
   "ScaffoldAborted",
   { message: Schema.String, retry: Schema.optional(Schema.Boolean) },
 ) {}
