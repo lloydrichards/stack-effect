@@ -77,9 +77,6 @@ const validateTargetName = (kind: TargetKind) => (value: string) =>
     ),
   );
 
-const wasTargetFlagProvided = (args: ReadonlyArray<string>) =>
-  Arr.some(args, (arg) => arg === "--target" || arg.startsWith("--target="));
-
 const formatTargetSummary = (
   targets: ReadonlyArray<CollectedTarget>,
   width: number,
@@ -768,13 +765,9 @@ export const add = Command.make(
   (flags) =>
     Effect.gen(function* () {
       const { confirm, mode } = yield* decodeRunFlags(flags);
-      if (
-        confirm === "assume-yes" &&
-        Option.isNone(flags.target) &&
-        wasTargetFlagProvided(process.argv)
-      ) {
+      if (confirm === "assume-yes" && Option.isNone(flags.target)) {
         return yield* Effect.fail(
-          "Missing value for --target. Use --target <targetKind>/<targetName>:<moduleId>[,...] for non-interactive add.",
+          "When using --yes with add, provide --target <targetKind>/<targetName>:<moduleId>[,...].",
         );
       }
 

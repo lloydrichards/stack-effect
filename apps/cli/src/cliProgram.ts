@@ -36,7 +36,14 @@ export const cliProgram = stackEffectCommand.pipe(
         Box.border("rounded", { annotation: Ansi.yellow }),
         Box.moveDown(1),
       );
-      return Console.log(`\n${Box.renderPrettySync(message)}`);
+      return Console.log(`\n${Box.renderPrettySync(message)}`).pipe(
+        Effect.andThen(
+          Effect.sync(() => {
+            // 128 + SIGINT, so scripts and CI do not read an interrupt as success.
+            process.exitCode = 130;
+          }),
+        ),
+      );
     }
 
     const message = Cause.prettyErrors(cause)
