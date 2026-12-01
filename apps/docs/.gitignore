@@ -11,3 +11,4 @@
 # Storybook
 /storybook-static/
 *storybook.log
+/coverage/
