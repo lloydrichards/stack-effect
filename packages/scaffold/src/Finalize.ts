@@ -30,8 +30,6 @@ export type FinalizeConfig = {
   readonly config: StackConfig;
   readonly repositoryRoot: string;
   readonly baseline?: PlanBaseline;
-  /** The platform scripts run on; defaults to `process.platform`. */
-  readonly platform?: string;
 };
 
 /**
@@ -50,6 +48,17 @@ export type FinalizeExecution = {
   readonly output: Stream.Stream<string, PlatformError.PlatformError>;
   readonly result: Effect.Effect<ScriptResult, PlatformError.PlatformError>;
 };
+
+/**
+ * The platform Finalize scripts run on, which decides the shell that runs
+ * them. It defaults to `process.platform`.
+ *
+ * **When to use**
+ *
+ * Provide `"win32"` or `"linux"` in tests to pin the shell rules.
+ */
+// fallow-ignore-next-line unused-export -- tests provide it to pin the platform
+export const ScriptPlatform = internal.ScriptPlatform;
 
 /**
  * Lists, runs, and summarizes the post-Apply steps of a Blueprint.

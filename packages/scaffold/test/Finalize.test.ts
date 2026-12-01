@@ -18,7 +18,7 @@ import { FinalizeScript } from "@repo/domain/Finalize";
 import { RepositoryPath } from "@repo/domain/Plan";
 import { StackConfig } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
-import { Finalizer } from "@repo/scaffold/Finalize";
+import { Finalizer, ScriptPlatform } from "@repo/scaffold/Finalize";
 import {
   Effect,
   Layer,
@@ -570,43 +570,31 @@ describe("Finalizer", () => {
     );
 
     describe("on Windows", () => {
-      const serverBlueprint = new Blueprint({
-        nodes: [
-          {
-            _tag: "target",
-            id: serverIdentity.toKey(),
-            identity: serverIdentity,
+      const blueprintFor = (identity: TargetIdentity) =>
+        new Blueprint({
+          nodes: [{ _tag: "target", id: identity.toKey(), identity }],
+          edges: [],
+        });
+      const configNamed = (name: string) =>
+        makeConfig(new StackConfig({ ...bunConfig, name }));
+      const scriptLayer = (kind: string, command: string) =>
+        makeFinalizeLayer({
+          targets: {
+            [kind]: {
+              scripts: [{ label: "Print", command, phase: "finalize" }],
+            },
           },
-        ],
-        edges: [],
-      });
-      const windowsConfig = (name: string) => ({
-        ...makeConfig(new StackConfig({ ...bunConfig, name })),
-        platform: "win32",
-      });
-      const printProject = makeFinalizeLayer({
-        targets: {
-          server: {
-            scripts: [
-              {
-                label: "Print project",
-                command: "echo {{stack:projectName}}",
-                phase: "finalize",
-              },
-            ],
-          },
-        },
-      });
+        });
 
       it.effect(
-        "should refuse a script whose name needs quoting for cmd.exe",
+        "should refuse a script whose project name needs quoting for cmd.exe",
         () =>
           Effect.gen(function* () {
             const finalizer = yield* Finalizer;
             const error = yield* Effect.flip(
               finalizer.scripts(
-                serverBlueprint,
-                windowsConfig("app & echo injected %PATH%"),
+                blueprintFor(serverIdentity),
+                configNamed("app & echo injected %PATH%"),
               ),
             );
             assert(error._tag === "CatalogValidationError");
@@ -616,22 +604,63 @@ describe("Finalizer", () => {
                 {
                   code: "invalid-shape",
                   message:
-                    "Target server Finalize script \"Print project\" substitutes 'app & echo injected %PATH%', which cmd.exe cannot keep literal; rename it or run Stack Effect in WSL",
+                    "Target server Finalize script \"Print\" substitutes the project name 'app & echo injected %PATH%', which cmd.exe cannot keep literal; rename the project or run Stack Effect in WSL",
                 },
               ],
             );
-          }).pipe(Effect.provide(printProject)),
+          }).pipe(
+            Effect.provide(scriptLayer("server", "echo {{stack:projectName}}")),
+            Effect.provideService(ScriptPlatform, "win32"),
+          ),
       );
 
-      it.effect("should keep a plain name as written", () =>
-        Effect.gen(function* () {
-          const finalizer = yield* Finalizer;
-          const [script] = yield* finalizer.scripts(
-            serverBlueprint,
-            windowsConfig("my-app"),
-          );
-          assert.strictEqual(script?.command, "echo my-app");
-        }).pipe(Effect.provide(printProject)),
+      it.effect.each([
+        {
+          case: "a plain project name",
+          identity: serverIdentity,
+          name: "my-app",
+          command: "echo {{stack:projectName}}",
+          expected: "echo my-app",
+        },
+        {
+          case: "a quoted name the command does not use",
+          identity: serverIdentity,
+          name: "My App",
+          command: "echo ready",
+          expected: "echo ready",
+        },
+        {
+          case: "a quoted name in an excluded branch",
+          identity: serverIdentity,
+          name: "My App",
+          command:
+            "{{stack:#if runtime=deno}}echo {{stack:projectName}}{{stack:/if}}echo ready",
+          expected: "echo ready",
+        },
+        {
+          case: "a scoped package name",
+          identity: new TargetIdentity({
+            kind: TargetKind.make("package"),
+            name: "utils",
+          }),
+          name: "my-app",
+          command: "echo {{stack:packageName}}",
+          expected: "echo @repo/utils",
+        },
+      ])(
+        "should run $case as written",
+        ({ identity, name, command, expected }) =>
+          Effect.gen(function* () {
+            const finalizer = yield* Finalizer;
+            const [script] = yield* finalizer.scripts(
+              blueprintFor(identity),
+              configNamed(name),
+            );
+            assert.strictEqual(script?.command, expected);
+          }).pipe(
+            Effect.provide(scriptLayer(identity.kind, command)),
+            Effect.provideService(ScriptPlatform, "win32"),
+          ),
       );
     });
   });
@@ -723,6 +752,7 @@ describe("Finalizer", () => {
             },
           }),
         ),
+        Effect.provideService(ScriptPlatform, "linux"),
       ),
     );
 
@@ -766,6 +796,7 @@ describe("Finalizer", () => {
             },
           }),
         ),
+        Effect.provideService(ScriptPlatform, "linux"),
       ),
     );
 
