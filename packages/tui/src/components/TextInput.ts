@@ -160,6 +160,21 @@ export const TextInput = (
           }),
         );
 
+      /** Submit `value` once it passes `validate`, otherwise show the error. */
+      const submit = (value: string) =>
+        options.validate
+          ? options.validate(value).pipe(
+              Effect.map((v) => Action.Submit({ value: v })),
+              Effect.catch((err) =>
+                next({
+                  error: Option.some(
+                    typeof err === "string" ? err : String(err),
+                  ),
+                }),
+              ),
+            )
+          : Effect.succeed(Action.Submit({ value }));
+
       return yield* Match.value(input).pipe(
         whenBinding(TextInputNavKeys.Left, () =>
           next({ cursor: Math.max(0, state.cursor - 1) }),
@@ -186,25 +201,10 @@ export const TextInput = (
         whenBinding(TextInputNavKeys.End, () =>
           next({ cursor: state.value.length }),
         ),
-        whenBinding(TextInputKeys.Cancel, () =>
-          Effect.succeed(Action.Submit({ value: defaultValue })),
+        whenBinding(TextInputKeys.Cancel, () => submit(defaultValue)),
+        whenBinding(TextInputKeys.Submit, () =>
+          submit(state.value || defaultValue),
         ),
-        whenBinding(TextInputKeys.Submit, () => {
-          const finalValue = state.value || defaultValue;
-          if (options.validate) {
-            return options.validate(finalValue).pipe(
-              Effect.map((v) => Action.Submit({ value: v })),
-              Effect.catch((err) =>
-                next({
-                  error: Option.some(
-                    typeof err === "string" ? err : String(err),
-                  ),
-                }),
-              ),
-            );
-          }
-          return Effect.succeed(Action.Submit({ value: finalValue }));
-        }),
         Match.orElse(() => {
           if (char && char.length === 1 && !input.key.ctrl && !input.key.meta) {
             const newValue =
