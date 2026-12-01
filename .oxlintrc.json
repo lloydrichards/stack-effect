@@ -192,11 +192,220 @@
           }
         ]
       }
+    },
+    {
+      "files": ["apps/docs/app/**", "apps/docs/stories/**"],
+      "rules": {
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout", "tabular-nums"],
+            "contracts": [
+              {
+                "pattern": "^(Field|FieldGroup|FieldSet|FieldLegend|AlertDescription)$",
+                "allow": ["layout", "tabular-nums", "gap-*"]
+              },
+              {
+                "pattern": "^ScrollArea$",
+                "allow": ["layout", "tabular-nums", "spacing"]
+              }
+            ]
+          }
+        ],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["layout", "transition-*"]
+          }
+        ],
+        "shadcn/no-inline-styles": "error",
+        "shadcn/no-raw-colors": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": ["mermaid"]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/docs/app/components/ui/**"],
+      "rules": {
+        "shadcn/no-restyle": "off",
+        "shadcn/no-arbitrary-values": "off",
+        "shadcn/require-static-classes": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/docs/stories/components/ui/{color,radius,shadow,spacing,typography}.stories.tsx"
+      ],
+      "rules": {
+        "shadcn/no-inline-styles": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/docs/app/components/molecules/code-block.tsx",
+        "apps/docs/app/components/molecules/command-dock.tsx",
+        "apps/docs/app/components/molecules/disclosure-panel.tsx",
+        "apps/docs/app/components/molecules/table-of-contents.tsx",
+        "apps/docs/app/components/recipe-builder/builder-workspace.tsx",
+        "apps/docs/app/components/recipe-builder/catalog-sources.tsx",
+        "apps/docs/app/components/recipe-builder/repository-file-tree.tsx",
+        "apps/docs/app/components/recipe-builder/stack-configurator.tsx",
+        "apps/docs/app/components/recipe-builder/target-selector/target-configuration.tsx",
+        "apps/docs/app/components/blueprint-workbench.tsx",
+        "apps/docs/app/components/catalog-graph/selection-branches.tsx",
+        "apps/docs/app/root.tsx",
+        "apps/docs/app/routes/catalog-explorer.tsx"
+      ],
+      "rules": {
+        "shadcn/no-restyle": [
+          "warn",
+          {
+            "allow": ["layout", "tabular-nums"],
+            "contracts": [
+              {
+                "pattern": "^(Field|FieldGroup|FieldSet|FieldLegend|AlertDescription)$",
+                "allow": ["layout", "tabular-nums", "gap-*"]
+              },
+              {
+                "pattern": "^ScrollArea$",
+                "allow": ["layout", "tabular-nums", "spacing"]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/docs/app/components/molecules/disclosure-panel.tsx"],
+      "rules": {
+        "shadcn/no-arbitrary-values": [
+          "warn",
+          {
+            "allow": ["layout", "transition-*"]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/docs/app/components/ui/copy-button.tsx"],
+      "rules": {
+        "shadcn/no-raw-colors": "warn"
+      }
+    },
+    {
+      "files": [
+        "apps/docs/app/components/recipe-builder/repository-file-tree.tsx"
+      ],
+      "rules": {
+        "shadcn/require-static-classes": "warn"
+      }
+    },
+    {
+      "files": ["apps/docs/app/components/ui/navigation-menu.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "warn",
+          {
+            "allow": ["mermaid"]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/docs/app/components/tokens/typeface.ts",
+        "apps/docs/app/components/blueprint-workbench.tsx",
+        "apps/docs/app/components/molecules/command-dock.tsx",
+        "apps/docs/app/components/molecules/table-of-contents.tsx",
+        "apps/docs/app/components/organisms/app-sidebar.tsx",
+        "apps/docs/app/components/prose-components.tsx",
+        "apps/docs/app/root.tsx"
+      ],
+      "rules": {
+        "shadcn/no-arbitrary-values": [
+          "warn",
+          {
+            "allow": ["layout", "transition-*"]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/docs/app/components/ui/ansi-terminal.tsx"],
+      "rules": {
+        "shadcn/no-inline-styles": "warn"
+      }
+    },
+    {
+      "files": [
+        "apps/docs/app/components/ui/file-tree.tsx",
+        "apps/docs/app/components/blueprint-workbench.tsx",
+        "apps/docs/app/components/prose-components.tsx",
+        "apps/docs/app/components/recipe-builder/repository-explorer.tsx",
+        "apps/docs/app/components/catalog-graph/catalog-bands.tsx",
+        "apps/docs/app/components/catalog-graph/catalog-canvas.tsx",
+        "apps/docs/app/components/catalog-graph/catalog-marks.tsx",
+        "apps/docs/app/components/catalog-graph/selection-branches.tsx"
+      ],
+      "rules": {
+        "shadcn/no-inline-styles": "warn"
+      }
+    },
+    {
+      "files": [
+        "apps/docs/stories/components/ui/collapsible.stories.tsx",
+        "apps/docs/stories/components/ui/empty.stories.tsx",
+        "apps/docs/stories/components/ui/field.stories.tsx",
+        "apps/docs/stories/components/ui/sheet.stories.tsx",
+        "apps/docs/stories/components/ui/skeleton.stories.tsx"
+      ],
+      "rules": {
+        "shadcn/no-restyle": [
+          "warn",
+          {
+            "allow": ["layout", "tabular-nums"],
+            "contracts": [
+              {
+                "pattern": "^(Field|FieldGroup|FieldSet|FieldLegend|AlertDescription)$",
+                "allow": ["layout", "tabular-nums", "gap-*"]
+              },
+              {
+                "pattern": "^ScrollArea$",
+                "allow": ["layout", "tabular-nums", "spacing"]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/docs/app/components/catalog-graph/**",
+        "apps/docs/app/routes/catalog-explorer.tsx"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "warn",
+          {
+            "allow": ["mermaid"]
+          }
+        ]
+      }
     }
   ],
   "ignorePatterns": [
     ".claude/worktrees/**",
     "packages/authoring/test/fixtures/**/templates/**",
     "catalogs/**/templates/**"
-  ]
+  ],
+  "settings": {
+    "shadcn": {
+      "mergeFunctions": ["navigationMenuTriggerStyle"]
+    }
+  }
 }
