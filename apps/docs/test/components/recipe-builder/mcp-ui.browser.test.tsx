@@ -140,6 +140,33 @@ test("serves every UI from one automatically added server", async () => {
     .not.toBeInTheDocument();
 });
 
+test("adds a second server when two UIs each choose Counter", async () => {
+  await renderBuilder([
+    "mcp-ui/dashboard:mcp-ui-react,mcp-ui-react-counter",
+    "mcp-ui/reports:mcp-ui-react",
+  ]);
+  const copy = page.getByRole("button", { name: "Copy command" });
+  await expect.element(copy).toBeEnabled();
+  await page
+    .getByRole("button", {
+      name: "Configure modules for reports (React), mcp-ui",
+    })
+    .click();
+  await page.getByText("Cluster Counter Form", { exact: true }).click();
+  await expect.element(copy).toBeEnabled();
+  await expect
+    .element(
+      page.getByRole("button", {
+        name: "Configure modules for server-mcp-2, server-mcp",
+      }),
+    )
+    .toBeVisible();
+  assert.include(
+    page.getByLabelText("Command to run locally").element().textContent,
+    '"role":"server","target":{"kind":"server-mcp","name":"server-mcp-2"}',
+  );
+});
+
 test("honors a shared server-to-UI binding when multiple servers exist", async () => {
   await renderBuilder(
     [

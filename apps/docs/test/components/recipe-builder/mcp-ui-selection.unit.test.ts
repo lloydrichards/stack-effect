@@ -11,21 +11,17 @@ import {
 } from "../../../app/components/recipe-builder/recipe-builder-url";
 import { recipeCatalogFixture } from "./recipe-fixtures";
 
-it.effect("shares one MCP server between UIs after sharing a recipe", () =>
+const labsRecipe = (targets: ReadonlyArray<string>) =>
   Effect.gen(function* () {
-    const params = new URLSearchParams([
-      ["name", "mcp-workspace"],
-      ["catalog", "official"],
-      ["catalog", "labs=https://catalog.example.test/labs.json"],
-      ["target", "mcp-ui/reports:mcp-ui-react"],
-      ["target", "mcp-ui/dashboard:mcp-ui-react"],
-    ]);
-    const original = decodeRecipeBuilderUrl(params);
-    assert.isUndefined(original.issue);
-    const reloaded = decodeRecipeBuilderUrl(
-      encodeRecipeBuilderUrl(original.initialValues),
+    const original = decodeRecipeBuilderUrl(
+      new URLSearchParams([
+        ["name", "mcp-workspace"],
+        ["catalog", "official"],
+        ["catalog", "labs=https://catalog.example.test/labs.json"],
+        ...targets.map((target) => ["target", target]),
+      ]),
     );
-    assert.isUndefined(reloaded.issue);
+    assert.isUndefined(original.issue);
 
     const { document } = yield* buildLabsCatalog;
     const projection = yield* Effect.gen(function* () {
@@ -42,6 +38,19 @@ it.effect("shares one MCP server between UIs after sharing a recipe", () =>
       sources: recipeCatalogFixture.sources,
       configuration: recipeCatalogFixture.configuration,
     };
+    return { original, catalog };
+  });
+
+it.effect("shares one MCP server between UIs after sharing a recipe", () =>
+  Effect.gen(function* () {
+    const { original, catalog } = yield* labsRecipe([
+      "mcp-ui/reports:mcp-ui-react",
+      "mcp-ui/dashboard:mcp-ui-react",
+    ]);
+    const reloaded = decodeRecipeBuilderUrl(
+      encodeRecipeBuilderUrl(original.initialValues),
+    );
+    assert.isUndefined(reloaded.issue);
 
     // Both UIs fall back to the default server, so the recipe needs no bindings.
     for (const values of [original.initialValues, reloaded.initialValues]) {
@@ -51,6 +60,25 @@ it.effect("shares one MCP server between UIs after sharing a recipe", () =>
         recipe.targets.some(({ target }) => target.kind === "server-mcp"),
       );
     }
+  }),
+);
+
+it.effect("gives each Counter UI its own MCP server", () =>
+  Effect.gen(function* () {
+    const { original, catalog } = yield* labsRecipe([
+      "mcp-ui/dashboard:mcp-ui-react,mcp-ui-react-counter",
+      "mcp-ui/reports:mcp-ui-react,mcp-ui-react-counter",
+    ]);
+    const { recipe } = toRecipePreviewInput(original.initialValues, catalog);
+    // The Counter's server takes one connected UI, so the second UI needs another server.
+    assert.deepEqual(
+      recipe.bindings?.map(({ owner, role, target }) => [
+        owner.toKey(),
+        role,
+        target.toKey(),
+      ]),
+      [["mcp-ui/reports", "server", "server-mcp/server-mcp-2"]],
+    );
   }),
 );
 
