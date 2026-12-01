@@ -136,7 +136,19 @@ export const plan = Command.make(
           }),
         ),
       );
-      const selection = { targets };
+      // Resolve owners like `create` does, so a workspace owner matches its target.
+      const bindings = yield* Effect.forEach(
+        input.selection.bindings ?? [],
+        (binding) =>
+          Effect.map(recipes.resolveTarget(binding.owner, config), (owner) => ({
+            ...binding,
+            owner,
+          })),
+      );
+      const selection = {
+        ...(bindings.length ? { bindings } : {}),
+        targets,
+      };
       const blueprintResolver = yield* BlueprintResolver;
       const blueprint = yield* blueprintResolver.resolve(selection, config);
       const createCommand = recipes.renderCreateCommand({
