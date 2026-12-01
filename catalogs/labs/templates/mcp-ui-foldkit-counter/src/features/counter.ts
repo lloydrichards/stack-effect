@@ -26,6 +26,8 @@ export const Model = Schema.Struct({
   shown: Schema.Boolean,
   id: Schema.String,
   pending: Schema.Boolean,
+  // Whether the user submitted during this host call, so its late result leaves the form alone.
+  submitted: Schema.Boolean,
   // Counts host calls, so a result from a superseded submission is ignored.
   call: Schema.Int,
   status: Schema.String,
@@ -97,6 +99,7 @@ export const init = (): Model => ({
   shown: false,
   id: "",
   pending: false,
+  submitted: false,
   call: 0,
   status: "",
   counters: loadCounters(),
@@ -113,6 +116,7 @@ export const update = (model: Model, event: Message): Update =>
           shown,
           id: "",
           pending: false,
+          submitted: false,
           call: model.call + 1,
           status: "",
         },
@@ -121,29 +125,32 @@ export const update = (model: Model, event: Message): Update =>
       ReceivedToolResult: ({ shown, result }) =>
         Option.match(result, {
           onNone: () => [{ ...model, shown }, []],
-          onSome: (counter) => {
-            const counters = upsertCounter(model.counters, counter);
-            // A submission made while the host's call ran keeps its input and reply.
-            return model.pending
-              ? [{ ...model, shown, counters }, []]
+          // A submission made during the host's call keeps its input and newer reply.
+          onSome: (counter) =>
+            model.submitted
+              ? [{ ...model, shown }, []]
               : [
                   {
                     ...model,
                     shown,
                     id: counter.id,
                     status: `${counter.id}: ${counter.count}`,
-                    counters,
+                    counters: upsertCounter(model.counters, counter),
                   },
                   [],
-                ];
-          },
+                ],
         }),
       InputChanged: ({ id }) => [{ ...model, id }, []],
       Submitted: () =>
         model.pending || model.id === ""
           ? [model, []]
           : [
-              { ...model, pending: true, status: "Incrementing…" },
+              {
+                ...model,
+                pending: true,
+                submitted: true,
+                status: "Incrementing…",
+              },
               [Increment({ id: model.id, call: model.call })],
             ],
       Incremented: ({ call, result }) =>
