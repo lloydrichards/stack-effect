@@ -49,7 +49,7 @@ Plan captures relevant paths, ancestors, and the root through `RepositoryState`.
 
 Resolve opens a fresh overlay of that snapshot, validates exactly one decision per conflict, composes files, and checks prospective package owners. The CLI dry run supplies skip decisions and renders the resulting changes, optionally with file contents. Recipe Builder starts from an empty repository, uses the same Resolve, and appends encoded configuration to its existing response. Finalize preview lists candidate commands without spawning processes.
 
-Host Apply checks every baseline path before preparing composition or writing. It uses the same composition logic with a host reader. Each write checks its target and ancestors again, then uses a temporary-file rename. A later stale check stops remaining writes and reports the partial result. Other execution failures are collected while later writes continue.
+Host Apply checks every baseline path before preparing composition or writing. It uses the same composition logic with a host reader. Each write checks its target and ancestors again, then stages the file like publication: creates use an exclusive hard link, and replacements use rename and keep the existing mode. A later stale check stops remaining writes and reports the partial result. Other execution failures are collected while later writes continue.
 
 The [repository state decision](plan-apply-repository-state.md "defines the implemented handoff") records the freshness rule. The [staged workspace research](../research/staged-workspace.md "addresses consistency gaps") proposes a shared foundation. The [validation research](../research/virtual-validation.md "examines host execution") retains the external-tool boundary.
 
