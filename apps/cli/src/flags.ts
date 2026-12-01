@@ -36,9 +36,9 @@ export const dependencyBindingFlag = Flag.String("bind-target").pipe(
 export const catalogFlag = Flag.String("catalog").pipe(
   Flag.atLeast(1),
   Flag.optional,
-  Flag.withMetavar("official|<name>=<url>"),
+  Flag.withMetavar("official|labs|<name>=<url>"),
   Flag.withDescription(
-    "Catalog source to load; repeat for several. init and create save the set to stack.effect.json; other commands must match the saved set",
+    "Catalog source to load; repeat for several. labs saves the Labs URL as a custom source. init and create save the set to stack.effect.json; other commands must match the saved set",
   ),
 );
 

@@ -762,6 +762,10 @@ export const OFFICIAL_CATALOG_ID = "stack-effect-official";
 export const OFFICIAL_CATALOG_URL =
   "https://stack-effect.lloydrichards.dev/registry/v1/catalog.json";
 
+/** Production URL of the Labs catalog, which `--catalog labs` names. Labs is a custom source. */
+export const LABS_CATALOG_URL =
+  "https://stack-effect.lloydrichards.dev/registry/v1/labs.json";
+
 const CatalogSourceName = Schema.String.check(
   Schema.isPattern(/^[a-z][a-z0-9-]{0,31}$/, {
     message:

@@ -19,7 +19,7 @@ Use `create` for a new project. Pass one `--target kind/name:module[,module...]`
 
 ```bash
 stack-effect create my-app --root "$PARENT_DIR" --yes \
-  --catalog official --catalog labs=https://stack-effect.lloydrichards.dev/registry/v1/labs.json \
+  --catalog official --catalog labs \
   --target client-react/web:client-react-web-worker --dry-run --show-files
 ```
 

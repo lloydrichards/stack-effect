@@ -6,6 +6,7 @@ import {
   ModuleCapability,
   DependencyRole,
   type ModuleDefinition,
+  LABS_CATALOG_URL,
   ModuleId,
   TargetIdentity,
   TargetKind,
@@ -1446,6 +1447,32 @@ describe("RecipeResolver with the official catalog", () => {
         assert.include(
           command,
           String.raw`--catalog 'custom=https://example.test/it'\''s/catalog.json'`,
+        );
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect("should copy the production Labs catalog as --catalog labs", () =>
+      Effect.gen(function* () {
+        const service = yield* RecipeResolver;
+        const config = Schema.decodeUnknownSync(StackConfig)({
+          name: "recipe-app",
+          runtime: { _tag: "bun" },
+          catalogs: [
+            { name: "official" },
+            { name: "labs", url: LABS_CATALOG_URL },
+            {
+              name: "preview",
+              url: "http://localhost:5173/registry/v1/labs.json",
+            },
+          ],
+        });
+        const command = service.renderCreateCommand({
+          config,
+          selection: { targets: [] },
+        });
+        assert.include(
+          command,
+          "--catalog official --catalog labs --catalog 'preview=http://localhost:5173/registry/v1/labs.json'",
         );
       }).pipe(Effect.provide(TestLayer)),
     );

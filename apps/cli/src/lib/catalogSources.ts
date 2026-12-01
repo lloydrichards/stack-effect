@@ -2,6 +2,7 @@ import {
   CatalogSources,
   defaultCatalogSources,
   formatCatalogSources,
+  LABS_CATALOG_URL,
   sameCatalogSources,
 } from "@repo/domain/Catalog";
 import type { StackConfig } from "@repo/domain/StackConfig";
@@ -25,17 +26,19 @@ const parseCatalogFlag = (entry: string) => {
       name: entry.slice(0, separator),
       url: entry.slice(separator + 1),
     });
+  if (entry === "labs")
+    return Effect.succeed({ name: entry, url: LABS_CATALOG_URL });
   return entry === "official"
     ? Effect.succeed({ name: entry })
     : Effect.fail(
         new CatalogSelectionError({
           reason: "invalidFlag",
-          message: `Invalid --catalog "${entry}": use "official" or <name>=<url>.`,
+          message: `Invalid --catalog "${entry}": use "official", "labs", or <name>=<url>.`,
         }),
       );
 };
 
-/** Parse repeated `--catalog official` / `--catalog <name>=<url>` values. */
+/** Parse repeated `--catalog official` / `--catalog labs` / `--catalog <name>=<url>` values. */
 const parseCatalogFlags = Effect.fn("parseCatalogFlags")(function* (
   values: Option.Option<ReadonlyArray<string>>,
 ) {

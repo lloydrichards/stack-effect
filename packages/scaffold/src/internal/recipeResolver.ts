@@ -2,6 +2,7 @@ import { CatalogReader, workspaceToolDefault } from "@repo/catalog/Catalog";
 import {
   bindModuleDependencyTarget,
   defaultSupportedRuntimes,
+  LABS_CATALOG_URL,
   type ModuleCapability,
   ModuleCategory,
   type ModuleDefinition,
@@ -571,9 +572,11 @@ export const make = Effect.gen(function* () {
       quoteShellArg(config.name),
       ...(config.catalogs ?? []).flatMap((source) => [
         "--catalog",
-        quoteShellArg(
-          "url" in source ? `${source.name}=${source.url}` : source.name,
-        ),
+        // Only the production Labs URL matches the CLI's `labs` shorthand; previews keep their URL.
+        "url" in source &&
+        !(source.name === "labs" && source.url === LABS_CATALOG_URL)
+          ? quoteShellArg(`${source.name}=${source.url}`)
+          : source.name,
       ]),
       ...targetFlags,
       ...(selection.bindings ?? []).flatMap((binding) => [
