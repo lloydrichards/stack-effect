@@ -1,0 +1,307 @@
+import { MemoryFileSystem } from "@effect-vfs/memory";
+import * as BrowserCrypto from "@effect/platform-browser/BrowserCrypto";
+import { assert, describe, it } from "@effect/vitest";
+import { OfficialCatalogLayer } from "@repo/catalog-official/service";
+import { Apply } from "@repo/domain/Apply";
+import { ModuleId, TargetIdentity, TargetKind } from "@repo/domain/Catalog";
+import type { Plan } from "@repo/domain/Plan";
+import { StackConfig } from "@repo/domain/StackConfig";
+import { Applier } from "@repo/scaffold/Apply";
+import { BlueprintResolver } from "@repo/scaffold/Blueprint";
+import { Planner } from "@repo/scaffold/Plan";
+import { RecipeResolver } from "@repo/scaffold/Recipe";
+import { Effect, FileSystem, Layer, Path, TextDiff } from "effect";
+
+/**
+ * Materializes official catalog combinations in memory and checks the final
+ * repository tree, so a composed file or an incremental add that loses a
+ * contribution fails here without host writes. Host E2E tests in
+ * `apps/cli/e2e` keep Git, package managers, Finalize scripts, subprocesses,
+ * and platform filesystem behavior.
+ */
+
+const root = "/repo";
+const config = new StackConfig({
+  name: "workspace-contract",
+  runtime: { _tag: "bun" },
+  monorepo: "turbo",
+});
+
+const pipeline = Layer.mergeAll(
+  RecipeResolver.layer,
+  BlueprintResolver.layer,
+  Planner.layer,
+  Applier.layer,
+).pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(
+      Layer.provideMerge(MemoryFileSystem.layer, BrowserCrypto.layer),
+      Path.layer,
+      OfficialCatalogLayer,
+    ),
+  ),
+);
+
+const web = (...modules: ReadonlyArray<string>) => ({
+  target: new TargetIdentity({
+    kind: TargetKind.make("client-react"),
+    name: "web",
+  }),
+  modules: modules.map((id) => ModuleId.make(id)),
+});
+
+const plan = Effect.fn("plan")(function* (...modules: ReadonlyArray<string>) {
+  const recipes = yield* RecipeResolver;
+  const blueprints = yield* BlueprintResolver;
+  const planner = yield* Planner;
+  const selection = yield* recipes.resolve(
+    { targets: [web(...modules)] },
+    { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
+  );
+  const blueprint = yield* blueprints.resolve(selection, config);
+  return yield* planner.build({ blueprint, config, repositoryRoot: root });
+});
+
+const apply = (planned: Plan, decisions: Apply["decisions"] = []) =>
+  Effect.flatMap(Applier, (applier) =>
+    applier.apply({
+      apply: new Apply({ plan: planned, decisions }),
+      repositoryRoot: root,
+    }),
+  );
+
+/** Every file under the repository root, keyed by repository path. */
+type Tree = ReadonlyMap<string, string>;
+
+const readTree = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.makeDirectory(root, { recursive: true });
+  const entries = yield* fs.readDirectory(root, { recursive: true });
+  const files = yield* Effect.filter(entries, (path) =>
+    Effect.map(fs.stat(`${root}/${path}`), ({ type }) => type === "File"),
+  );
+  return new Map(
+    yield* Effect.forEach(files.toSorted(), (path) =>
+      Effect.map(
+        fs.readFileString(`${root}/${path}`),
+        (contents) => [path, contents] as const,
+      ),
+    ),
+  ) satisfies Tree;
+});
+
+const writeFiles = (files: Readonly<Record<string, string>>) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    for (const [path, contents] of Object.entries(files)) {
+      const absolute = `${root}/${path}`;
+      yield* fs.makeDirectory(absolute.slice(0, absolute.lastIndexOf("/")), {
+        recursive: true,
+      });
+      yield* fs.writeFileString(absolute, contents);
+    }
+  });
+
+type Changes = {
+  readonly created: ReadonlyArray<string>;
+  readonly modified: ReadonlyArray<string>;
+  readonly deleted: ReadonlyArray<string>;
+};
+
+const changesBetween = (before: Tree, after: Tree): Changes => ({
+  created: [...after.keys()].filter((path) => !before.has(path)),
+  modified: [...after.keys()].filter(
+    (path) => before.has(path) && before.get(path) !== after.get(path),
+  ),
+  deleted: [...before.keys()].filter((path) => !after.has(path)),
+});
+
+const noChanges: Changes = { created: [], modified: [], deleted: [] };
+
+/** The files Plan promises to change once every conflict has its decision. */
+const promisedChanges = (
+  planned: Plan,
+  decisions: Apply["decisions"] = [],
+): Changes => {
+  const skipped = new Set(
+    decisions.filter(({ value }) => value === "skip").map(({ path }) => path),
+  );
+  const changed = planned.outcomes.filter(
+    ({ path, classification }) =>
+      classification !== "unchanged" && !skipped.has(path),
+  );
+  return {
+    created: changed
+      .filter(({ classification }) => classification === "create")
+      .map(({ path }) => path),
+    modified: changed
+      .filter(({ classification }) => classification !== "create")
+      .map(({ path }) => path),
+    deleted: [],
+  };
+};
+
+const describeChange = (before: Tree, after: Tree, path: string) =>
+  TextDiff.unified(
+    TextDiff.lines(before.get(path) ?? "", after.get(path) ?? ""),
+    { fromFile: path, context: 2 },
+  );
+
+/**
+ * Fails with each unexpected path and its diff when the workspace changed
+ * differently from `expected`.
+ */
+const assertChanges = (before: Tree, after: Tree, expected: Changes) => {
+  const actual = changesBetween(before, after);
+  const report = (["created", "modified", "deleted"] as const).flatMap(
+    (kind) => {
+      const want = new Set(expected[kind]);
+      const got = new Set(actual[kind]);
+      return [
+        ...actual[kind]
+          .filter((path) => !want.has(path))
+          .map(
+            (path) =>
+              `unexpectedly ${kind} ${path}\n${describeChange(before, after, path)}`,
+          ),
+        ...expected[kind]
+          .filter((path) => !got.has(path))
+          .map((path) => `expected ${path} to be ${kind}`),
+      ];
+    },
+  );
+  if (report.length > 0) {
+    assert.fail(`Workspace changes differ from Plan:\n\n${report.join("\n")}`);
+  }
+};
+
+const slotted = (app: string | undefined) =>
+  /\{\/\* @slot:components \*\/\}([\s\S]*?)<\//.exec(app ?? "")?.[1] ?? "";
+
+describe("Materialized workspaces with the official catalog", () => {
+  it.effect(
+    "creates exactly the planned files with both cards in the shared slot",
+    () =>
+      Effect.gen(function* () {
+        const before = yield* readTree;
+        const planned = yield* plan(
+          "client-react-http-api",
+          "client-react-http-rpc",
+        );
+        assert.deepStrictEqual(planned.conflicts, []);
+
+        const result = yield* apply(planned);
+        const after = yield* readTree;
+
+        assertChanges(before, after, promisedChanges(planned));
+        assert.deepStrictEqual(result.failed, []);
+        const app = after.get("apps/web/src/app.tsx");
+        assert.include(slotted(app), "<RestCard />");
+        assert.include(slotted(app), "<RpcCard />");
+        assert.include(app, 'from "./components/rest-card"');
+        assert.include(app, 'from "./components/rpc-card"');
+      }).pipe(Effect.provide(pipeline)),
+  );
+
+  it.effect("creates the same tree from the same selection", () =>
+    Effect.gen(function* () {
+      const materialize = plan(
+        "client-react-http-rpc",
+        "client-react-http-api",
+      ).pipe(
+        Effect.flatMap(apply),
+        Effect.andThen(readTree),
+        Effect.provide(pipeline),
+      );
+      const [first, second] = [yield* materialize, yield* materialize];
+
+      assertChanges(first, second, noChanges);
+    }),
+  );
+
+  it.effect(
+    "adds a module to an edited project and skips the protected README",
+    () =>
+      Effect.gen(function* () {
+        yield* apply(yield* plan("client-react-http-api"));
+        const manifestPath = "apps/web/package.json";
+        const manifest = (yield* readTree).get(manifestPath) ?? "";
+        yield* writeFiles({
+          [manifestPath]: manifest.replace(
+            /^\{/u,
+            '{\n  "description": "Kept by the user",',
+          ),
+          "apps/web/src/notes.md": "User notes\n",
+        });
+        const before = yield* readTree;
+
+        const added = yield* plan(
+          "client-react-http-api",
+          "client-react-http-rpc",
+        );
+        // The root README records the initial recipe, so a new module conflicts with it.
+        assert.deepStrictEqual(
+          added.conflicts.map(({ _tag, path }) => ({ _tag, path })),
+          [{ _tag: "completeFile", path: "README.md" }],
+        );
+        const decisions = added.conflicts.map(({ path }) => ({
+          path,
+          value: "skip" as const,
+        }));
+        yield* apply(added, decisions);
+        const after = yield* readTree;
+
+        assertChanges(before, after, promisedChanges(added, decisions));
+        const app = after.get("apps/web/src/app.tsx");
+        assert.include(slotted(app), "<RestCard />");
+        assert.include(slotted(app), "<RpcCard />");
+        assert.include(
+          after.get(manifestPath),
+          '"description": "Kept by the user"',
+        );
+        assert.strictEqual(after.get("README.md"), before.get("README.md"));
+        assert.strictEqual(after.get("apps/web/src/notes.md"), "User notes\n");
+      }).pipe(Effect.provide(pipeline)),
+  );
+
+  it.effect(
+    "rebuilds Plan for an unchanged generated project without writes",
+    () =>
+      Effect.gen(function* () {
+        const modules = ["client-react-http-api", "client-react-http-rpc"];
+        yield* apply(yield* plan(...modules));
+        const before = yield* readTree;
+
+        const replanned = yield* plan(...modules);
+        const result = yield* apply(replanned);
+
+        assert.deepStrictEqual(replanned.conflicts, []);
+        assert.deepStrictEqual(
+          replanned.outcomes
+            .filter(({ classification }) => classification !== "unchanged")
+            .map(({ path }) => path),
+          [],
+        );
+        assert.deepStrictEqual(
+          { created: result.created, modified: result.modified },
+          { created: [], modified: [] },
+        );
+        assertChanges(before, yield* readTree, noChanges);
+      }).pipe(Effect.provide(pipeline)),
+  );
+
+  it.effect(
+    "refuses to plan through a file that sits where a generated directory belongs",
+    () =>
+      Effect.gen(function* () {
+        yield* writeFiles({ "apps/web/src/components": "not a directory\n" });
+        const before = yield* readTree;
+
+        const failure = yield* Effect.flip(plan("client-react-http-api"));
+
+        assert.strictEqual(failure._tag, "PlanError");
+        assert.include(failure.message, "apps/web/src/components");
+        assertChanges(before, yield* readTree, noChanges);
+      }).pipe(Effect.provide(pipeline)),
+  );
+});
