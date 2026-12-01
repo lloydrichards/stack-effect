@@ -35,11 +35,6 @@ const configPath = RepositoryPath.make("stack.effect.json");
 
 const formatSchemaIssue = SchemaIssue.makeFormatterDefault();
 
-const BYTE_ORDER_MARK = "\uFEFF";
-
-const withoutByteOrderMark = (text: string) =>
-  text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
-
 const assessPlanningPath = Effect.fnUntraced(function* (
   snapshotPaths: ReadonlyMap<string, RepositoryEntry>,
   intent: PlanningIntentPath,
@@ -152,7 +147,10 @@ export const makePlanner = Effect.gen(function* () {
           baseline,
           entries: entries.map((entry): RepositoryEntry =>
             entry._tag === "file"
-              ? { ...entry, contents: withoutByteOrderMark(entry.contents) }
+              ? {
+                  ...entry,
+                  contents: PlanAssessment.withoutByteOrderMark(entry.contents),
+                }
               : entry,
           ),
         })),
@@ -187,7 +185,8 @@ export const makePlanner = Effect.gen(function* () {
       );
       if (
         configEntry?._tag !== "file" ||
-        configEntry.contents !== withoutByteOrderMark(configContents)
+        configEntry.contents !==
+          PlanAssessment.withoutByteOrderMark(configContents)
       ) {
         return yield* new CaptureDrift({
           message:
