@@ -471,8 +471,23 @@ const dependencyIssues = (
 const forEachIssues = (
   owner: Owner,
   module: ModuleDefinition,
-): ReadonlyArray<CatalogIssue> =>
-  Arr.dedupe(
+): ReadonlyArray<CatalogIssue> => [
+  // A literal field would be composed once per connection with different values.
+  ...(module.contributions.some(
+    (contribution) =>
+      contribution._tag === "ts-object-field" &&
+      contribution.forEach !== undefined &&
+      !contribution.field.includes("{{stack:connectionIdentifier}}"),
+  )
+    ? [
+        issue(
+          owner,
+          "invalid-shape",
+          `Module ${module.id} repeats a ts-object-field whose field does not use {{stack:connectionIdentifier}}`,
+        ),
+      ]
+    : []),
+  ...Arr.dedupe(
     module.contributions.flatMap(({ forEach }) =>
       forEach === undefined ? [] : [forEach],
     ),
@@ -491,7 +506,8 @@ const forEachIssues = (
             `Module ${module.id} repeats contributions for role ${role}, which is not a target dependency with cardinality many`,
           ),
         ],
-  );
+  ),
+];
 
 const implicationIssues = (
   context: Composition,

@@ -402,7 +402,7 @@ const resolveSelection = Effect.fnUntraced(function* (
       fromModule: ModuleId,
       kind: string,
       role?: string,
-      cardinality: "one" | "many" = "one",
+      cardinality?: "many",
     ) {
       const state = yield* Ref.get(stateRef);
       const connections = connectedTargetOwners(state, next, fromModule, kind);

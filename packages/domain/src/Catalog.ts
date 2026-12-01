@@ -410,8 +410,8 @@ export const ModuleDependency = Schema.TaggedUnion({
     identity: TargetIdentity,
     role: Schema.optionalKey(DependencyRole),
     fromModule: Schema.optionalKey(ModuleId),
-    /** With `fromModule`, accept every connected target instead of exactly one. */
-    cardinality: Schema.optionalKey(Schema.Literals(["one", "many"])),
+    /** With `fromModule`, accept every connected target instead of exactly one, which is the default. */
+    cardinality: Schema.optionalKey(Schema.Literal("many")),
   },
 
   /**

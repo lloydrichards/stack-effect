@@ -42,7 +42,7 @@ export type NormalizedContributions = {
 const resolveContributionTokens = (
   contributions: ReadonlyArray<Contribution>,
   context: ContributionTokenContext,
-  // Code fields stay literal unless a `forEach` repetition needs per-connection names.
+  // Code fields, and an object field's name, stay literal unless a `forEach` repetition needs per-connection names.
   interpretCode = false,
 ): ReadonlyArray<Contribution> => {
   const resolveString = (value: string) => context.resolve(value);
@@ -115,7 +115,7 @@ const resolveContributionTokens = (
           path: resolveString(c.path),
           targetVariable: c.targetVariable,
           functionName: c.functionName,
-          field: c.field,
+          field: resolveCode(c.field),
           value: resolveCode(c.value),
           ...(c.import === undefined
             ? {}

@@ -729,6 +729,15 @@ it.effect(
             path: "{{stack:connectionIdentifier}}.txt",
             contents: "",
           },
+          {
+            _tag: "ts-object-field",
+            forEach: "view",
+            path: "index.ts",
+            targetVariable: "views",
+            functionName: "Struct",
+            field: "view",
+            value: "{{stack:connectionIdentifier}}",
+          },
         ],
       };
       const unconnected: ModuleDefinition = {
@@ -762,6 +771,11 @@ it.effect(
             code: "invalid-shape",
             message:
               "Module workspace-unconnected-example sets a cardinality on a target dependency without fromModule",
+          },
+          {
+            code: "invalid-shape",
+            message:
+              "Module workspace-extra-example repeats a ts-object-field whose field does not use {{stack:connectionIdentifier}}",
           },
         ],
       );

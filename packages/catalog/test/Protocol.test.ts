@@ -191,6 +191,34 @@ describe("CatalogProtocol", () => {
         failure.details.map(({ capability }) => capability),
         "token:dependencyPackage:outside-for-each",
       );
+
+      const [owner, ...targets] = original.targets;
+      assert.isDefined(owner);
+      if (owner === undefined) return;
+      const fromTarget = yield* Effect.flip(
+        validateCapabilities({
+          ...document([repeated]),
+          targets: [
+            {
+              ...owner,
+              contributions: [...owner.contributions, extraFile(view)],
+            },
+            ...targets,
+          ],
+        }),
+      );
+      assert.deepStrictEqual(
+        fromTarget.details.map(({ subject, capability }) => ({
+          subject,
+          capability,
+        })),
+        [
+          {
+            subject: { _tag: "target", kind: owner.kind },
+            capability: "token:dependencyPackage:outside-for-each",
+          },
+        ],
+      );
     }),
   );
 
