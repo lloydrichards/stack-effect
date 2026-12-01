@@ -128,13 +128,48 @@ describe("init", () => {
           '"mcp-ui-dashboard": "workspace:*"',
           '"mcp-ui-reports": "workspace:*"',
           'renderedBy("mcp-ui-dashboard")',
+          // apps/server-mcp serves the pages, and no other app does.
+          /^(?![\s\S]*apps\/(?!server-mcp\/)[\w-]+\/src\/apps\/AppView\.ts)[\s\S]*apps\/server-mcp\/src\/apps\/AppView\.ts/u,
         ])
           yield* cli.expectFileContaining("shared-preview.txt", text);
-        // Matches only when no second server was added.
-        yield* cli.expectFileContaining(
-          "shared-preview.txt",
-          /^(?![\s\S]*server-mcp-2)/,
+      }),
+    );
+
+    it.effect("serves each Counter UI from its own server", () =>
+      Effect.gen(function* () {
+        const cli = yield* CLI;
+        const secondServer = `'{"owner":{"kind":"mcp-ui","name":"reports"},"moduleId":"mcp-ui-connect","role":"server","target":{"kind":"server-mcp","name":"server-mcp-2"}}'`;
+        yield* cli.run(
+          "create",
+          "counters-app",
+          ...labsCatalogArgs,
+          "--target",
+          "mcp-ui/dashboard:mcp-ui-react,mcp-ui-react-counter",
+          "--target",
+          "mcp-ui/reports:mcp-ui-react,mcp-ui-react-counter",
+          "--bind-target",
+          secondServer,
+          "--root",
+          cli.workdir,
+          "--dry-run",
+          "--show-files",
+          "--no-git",
+          ">",
+          "counters-preview.txt",
         );
+        yield* cli.expectExitCode(0);
+        for (const [server, page] of [
+          ["server-mcp", "mcp-ui-dashboard"],
+          ["server-mcp-2", "mcp-ui-reports"],
+        ] as const)
+          // The page name must appear before the preview reaches the next apps file.
+          yield* cli.expectFileContaining(
+            "counters-preview.txt",
+            new RegExp(
+              `apps/${server}/src/apps/CounterApp\\.ts(?:(?!/src/apps/)[\\s\\S])*renderedBy\\("${page}"\\)`,
+              "u",
+            ),
+          );
       }),
     );
 

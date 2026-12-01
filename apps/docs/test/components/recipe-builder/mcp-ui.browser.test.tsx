@@ -167,6 +167,33 @@ test("adds a second server when two UIs each choose Counter", async () => {
   );
 });
 
+test("gives the second Counter UI its own server after adding both UIs", async () => {
+  await renderBuilder(["client-react/web"]);
+  const copy = page.getByRole("button", { name: "Copy command" });
+  for (let added = 0; added < 2; added++) {
+    await page.getByRole("button", { name: "Add another target" }).click();
+    await page.getByRole("radio", { name: /^MCP UI/u }).click();
+    await page.getByRole("button", { name: "Add target", exact: true }).click();
+    await page.getByRole("radio", { name: "React", exact: true }).click();
+    await expect.element(copy).toBeEnabled();
+  }
+  const uis = page.getByRole("button", {
+    name: /^Configure modules for .+ \(React\), mcp-ui$/u,
+  });
+  for (const ui of uis.elements()) {
+    if (ui.getAttribute("aria-expanded") === "false") await userEvent.click(ui);
+    await page.getByText("Cluster Counter Form", { exact: true }).click();
+    await expect.element(copy).toBeEnabled();
+  }
+  await expect
+    .element(
+      page.getByRole("button", {
+        name: "Configure modules for server-mcp-2, server-mcp",
+      }),
+    )
+    .toBeVisible();
+});
+
 test("honors a shared server-to-UI binding when multiple servers exist", async () => {
   await renderBuilder(
     [

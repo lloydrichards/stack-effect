@@ -184,46 +184,49 @@ const assignMcpServers = (
       },
     ];
   });
-  const claimed = new Set(
-    views.flatMap(({ claims, server }) =>
-      server ? claims.map((claim) => `${keyFor(server)} ${claim}`) : [],
-    ),
+  views.sort((left, right) =>
+    keyFor(left.target).localeCompare(keyFor(right.target)),
   );
+  const claimed = new Set<string>();
+  for (const view of views) {
+    const { server } = view;
+    if (!server) continue;
+    const slots = view.claims.map((claim) => `${keyFor(server)} ${claim}`);
+    // A saved server whose single role another UI already fills is chosen again.
+    if (slots.some((slot) => claimed.has(slot))) view.server = undefined;
+    else for (const slot of slots) claimed.add(slot);
+  }
   const explicit = new Set(selection.targets.map(keyFor));
-  return views
-    .sort((left, right) =>
-      keyFor(left.target).localeCompare(keyFor(right.target)),
-    )
-    .map(({ target, relationship, claims, server }) => {
-      const { fallback } = relationship;
-      const occupied = (candidate: Owner) =>
-        claims.some((claim) => claimed.has(`${keyFor(candidate)} ${claim}`));
-      const choices = selection.targets
-        .filter(
-          (candidate) =>
-            candidate.kind === fallback.kind &&
-            !occupied(candidate) &&
-            modulesOn(catalog, candidate).some(({ id }) => id === viewId),
-        )
-        .map(identityFor);
-      if (!server && choices.length > 1)
-        return { target, relationship, server, choices };
+  return views.map(({ target, relationship, claims, server }) => {
+    const { fallback } = relationship;
+    const occupied = (candidate: Owner) =>
+      claims.some((claim) => claimed.has(`${keyFor(candidate)} ${claim}`));
+    const choices = selection.targets
+      .filter(
+        (candidate) =>
+          candidate.kind === fallback.kind &&
+          !occupied(candidate) &&
+          modulesOn(catalog, candidate).some(({ id }) => id === viewId),
+      )
+      .map(identityFor);
+    if (!server && choices.length > 1)
+      return { target, relationship, server, choices };
 
-      let companion = server ?? choices[0] ?? fallback;
-      if (!server && choices.length === 0) {
-        const unavailable = (candidate: TargetIdentity) =>
-          occupied(candidate) || explicit.has(keyFor(candidate));
-        let suffix = 2;
-        while (unavailable(companion)) {
-          companion = identityFor({
-            kind: fallback.kind,
-            name: `${fallback.kind}-${suffix++}`,
-          });
-        }
+    let companion = server ?? choices[0] ?? fallback;
+    if (!server && choices.length === 0) {
+      const unavailable = (candidate: TargetIdentity) =>
+        occupied(candidate) || explicit.has(keyFor(candidate));
+      let suffix = 2;
+      while (unavailable(companion)) {
+        companion = identityFor({
+          kind: fallback.kind,
+          name: `${fallback.kind}-${suffix++}`,
+        });
       }
-      for (const claim of claims) claimed.add(`${keyFor(companion)} ${claim}`);
-      return { target, relationship, server: companion, choices };
-    });
+    }
+    for (const claim of claims) claimed.add(`${keyFor(companion)} ${claim}`);
+    return { target, relationship, server: companion, choices };
+  });
 };
 
 const configuredTargets = (
@@ -304,14 +307,22 @@ export const mcpUiPreviewSelection = (
       relationship.shared ? [keyFor(target)] : [],
     ),
   );
+  const reassigned = assignments.flatMap(({ target, relationship, server }) =>
+    server ? [{ ...forwardRole(target, relationship), server }] : [],
+  );
   const explicit = (values.bindings ?? []).filter(
-    ({ owner, moduleId, role, target }) =>
-      !omitted.has(keyFor(owner)) &&
-      !omitted.has(keyFor(target)) &&
+    (binding) =>
+      !reassigned.some(
+        (assignment) =>
+          sameBindingRole(binding, assignment, keyFor) &&
+          keyFor(binding.target) !== keyFor(assignment.server),
+      ) &&
+      !omitted.has(keyFor(binding.owner)) &&
+      !omitted.has(keyFor(binding.target)) &&
       !(
-        moduleId === viewId &&
-        role === "view" &&
-        sharedViews.has(keyFor(target))
+        binding.moduleId === viewId &&
+        binding.role === "view" &&
+        sharedViews.has(keyFor(binding.target))
       ),
   );
   const bindings = [...explicit];

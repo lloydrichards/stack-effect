@@ -11,7 +11,10 @@ import {
 } from "../../../app/components/recipe-builder/recipe-builder-url";
 import { recipeCatalogFixture } from "./recipe-fixtures";
 
-const labsRecipe = (targets: ReadonlyArray<string>) =>
+const labsRecipe = (
+  targets: ReadonlyArray<string>,
+  bindings: ReadonlyArray<string> = [],
+) =>
   Effect.gen(function* () {
     const original = decodeRecipeBuilderUrl(
       new URLSearchParams([
@@ -19,6 +22,7 @@ const labsRecipe = (targets: ReadonlyArray<string>) =>
         ["catalog", "official"],
         ["catalog", "labs=https://catalog.example.test/labs.json"],
         ...targets.map((target) => ["target", target]),
+        ...bindings.map((binding) => ["bind-target", binding]),
       ]),
     );
     assert.isUndefined(original.issue);
@@ -80,6 +84,37 @@ it.effect("gives each Counter UI its own MCP server", () =>
       [["mcp-ui/reports", "server", "server-mcp/server-mcp-2"]],
     );
   }),
+);
+
+it.effect(
+  "moves a saved Counter UI off a server another Counter UI fills",
+  () =>
+    Effect.gen(function* () {
+      const toTools = (name: string) =>
+        JSON.stringify({
+          owner: { kind: "mcp-ui", name },
+          moduleId: "mcp-ui-connect",
+          role: "server",
+          target: { kind: "server-mcp", name: "tools" },
+        });
+      const { original, catalog } = yield* labsRecipe(
+        [
+          "mcp-ui/dashboard:mcp-ui-react,mcp-ui-react-counter",
+          "mcp-ui/reports:mcp-ui-react,mcp-ui-react-counter",
+          "server-mcp/tools",
+        ],
+        [toTools("dashboard"), toTools("reports")],
+      );
+      const { recipe } = toRecipePreviewInput(original.initialValues, catalog);
+      // Reports falls back to the default server, which takes no binding.
+      assert.deepEqual(
+        recipe.bindings?.map(({ owner, target }) => [
+          owner.toKey(),
+          target.toKey(),
+        ]),
+        [["mcp-ui/dashboard", "server-mcp/tools"]],
+      );
+    }),
 );
 
 it("ignores a standalone catalog's unrelated mcp-ui kind", () => {

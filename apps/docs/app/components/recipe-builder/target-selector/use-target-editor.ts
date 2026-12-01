@@ -402,12 +402,17 @@ export const useTargetEditor = () => {
     }
     batch(() => {
       applyModuleToggle(target, module, removals);
-      const server = mcpServerAssignment(
+      const assignment = mcpServerAssignment(
         catalog,
         target,
         form.store.state.values,
-      )?.server;
-      if (server) setMcpServer(target, server);
+      );
+      // The default server needs no binding, and saving one would pin it.
+      if (
+        assignment?.server &&
+        keyFor(assignment.server) !== keyFor(assignment.relationship.fallback)
+      )
+        setMcpServer(target, assignment.server);
     });
   };
 
