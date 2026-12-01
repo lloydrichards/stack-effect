@@ -1,19 +1,31 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, defineTargets } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 
 const template = templates(new URL("../templates/", import.meta.url));
 
-// MCP Apps run in the one MCP server. Each UI framework gets a fixed view
-// target so the server can name its package and serve the built page.
 export const mcpServer = { kind: "server-mcp", name: "" };
-export const reactView = { kind: "client-react", name: "mcp-app" };
+const mcpUi = { kind: "mcp-ui", name: "" };
+const renderer = "mcp-ui-renderer";
+const viewPackage = "{{stack:dependencyPackage=server-mcp-app-view/view}}";
+
+export const mcpUiTarget = defineTargets(import.meta.url, [
+  {
+    kind: mcpUi.kind,
+    title: "MCP UI",
+    description: "A page that an MCP host renders beside tool calls",
+    defaultName: mcpUi.name,
+    placement: { root: "apps", defaultDirectory: "mcp-ui" },
+    supportedRuntimes: ["bun", "node"],
+    requiredModules: ["mcp-ui-connect"],
+    contributions: [],
+  },
+]);
 
 export const mcpApp = defineModules(import.meta.url, [
   {
     id: "server-mcp-apps",
-    title: "MCP Apps",
-    description:
-      "Declare the MCP Apps extension and link tools to an interactive page",
+    title: "MCP Apps Extension",
+    description: "Enable the MCP Apps extension and link tools to hosted UI",
     supportedRuntimes: ["bun", "node"],
     supportedOn: [{ _tag: "kind", kind: "server-mcp" }],
     dependencies: [],
@@ -38,26 +50,27 @@ export const mcpApp = defineModules(import.meta.url, [
     ],
   },
   {
-    id: "server-mcp-app-view-react",
-    title: "React MCP App Page",
-    description: "Serve the React view target's page as the app resource",
+    id: "server-mcp-app-view",
+    title: "MCP App Page",
+    description: "Serve the connected UI target's built page",
     visibility: "internal",
     supportedRuntimes: ["bun", "node"],
-    supportedOn: [{ _tag: "kind", kind: "server-mcp" }],
+    supportedOn: [{ _tag: "kind", kind: mcpServer.kind }],
     dependencies: [
       { _tag: "required-module", target: "self", moduleId: "server-mcp-apps" },
+      { _tag: "required-target", identity: mcpUi, role: "view" },
     ],
     contributions: [
       {
         _tag: "file",
-        path: "{{stack:targetPath}}/src/apps/ReactView.ts",
-        contents: template("./server-mcp-app-view-react/src/apps/ReactView.ts"),
+        path: "{{stack:targetPath}}/src/apps/AppView.ts",
+        contents: template("./server-mcp-app-view/src/apps/AppView.ts"),
       },
       {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
-        name: "client-react-mcp-app",
+        name: viewPackage,
         value: "{{stack:workspaceDependency}}",
       },
       {
@@ -65,104 +78,56 @@ export const mcpApp = defineModules(import.meta.url, [
         path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "McpCapabilities",
         functionName: "Layer.mergeAll",
-        argument: "ReactView",
+        argument: "AppView",
         import: {
-          moduleSpecifier: "./apps/ReactView",
-          namedImports: ["ReactView"],
+          moduleSpecifier: "./apps/AppView",
+          namedImports: ["AppView"],
         },
       },
     ],
   },
   {
-    id: "client-react-mcp-app",
-    title: "MCP App View",
-    description:
-      "Build this React client as a single-file page that MCP hosts render beside tool calls",
-    supportedRuntimes: ["bun", "node"],
-    supportedOn: [{ _tag: "identity", identity: reactView }],
+    id: "mcp-ui-connect",
+    title: "MCP Server Connection",
+    description: "Connect a rendered UI target to an MCP server",
+    visibility: "internal",
+    supportedOn: [{ _tag: "kind", kind: mcpUi.kind }],
     dependencies: [
+      { _tag: "required-capability", target: "self", capability: renderer },
       {
         _tag: "required-module",
         target: mcpServer,
-        moduleId: "server-mcp-app-view-react",
+        role: "server",
+        moduleId: "server-mcp-app-view",
       },
     ],
+    contributions: [],
+  },
+  {
+    id: "mcp-ui-react",
+    title: "React",
+    description: "Build an MCP app page with React and Effect Atoms",
+    supportedRuntimes: ["bun", "node"],
+    supportedOn: [{ _tag: "kind", kind: mcpUi.kind }],
+    provides: [renderer],
+    dependencies: [],
     contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/mcp-app.html",
-        contents: template("./client-react-mcp-app/mcp-app.html"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/vite.mcp-app.ts",
-        contents: template("./client-react-mcp-app/vite.mcp-app.ts"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/mcp-app/host.ts",
-        contents: template("./mcp-app-client/src/mcp-app/host.ts"),
-      },
-      ...(["main.tsx", "atoms.ts", "shell.tsx", "tool-view.tsx"] as const).map(
-        (file) => ({
-          _tag: "file" as const,
-          path: `{{stack:targetPath}}/src/mcp-app/${file}`,
-          contents: template(`./client-react-mcp-app/src/mcp-app/${file}`),
-        }),
-      ),
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/vite.config.ts",
-        targetVariable: "plugins",
-        functionName: "Array.of",
-        argument: "mcpApp()",
-        import: {
-          moduleSpecifier: "./vite.mcp-app",
-          namedImports: ["mcpApp"],
-        },
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/lib/atom.ts",
-        targetVariable: "RuntimeLayer",
-        functionName: "Layer.mergeAll",
-        argument: "McpAppHost.layer",
-        import: {
-          moduleSpecifier: "../mcp-app/host",
-          namedImports: ["McpAppHost"],
-        },
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "exports",
-        name: "./mcp-app.html",
-        value: "./dist/mcp-app.html",
-      },
-      ...(
-        [
-          ["@modelcontextprotocol/ext-apps", "^2.1.0"],
-          ["@modelcontextprotocol/client", "^2.4.0"],
-          ["@modelcontextprotocol/core", "^2.4.0"],
-          ["zod", "^4.2.0"],
-        ] as const
-      ).map(([name, value]) => ({
-        _tag: "pkg-json-entry" as const,
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies" as const,
-        name,
-        value,
-      })),
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "vite-plugin-singlefile",
-        value: "^2.3.4",
-      },
-    ],
+      "package.json",
+      "tsconfig.json",
+      "vite.config.ts",
+      "mcp-app.html",
+      "src/index.css",
+      "src/main.tsx",
+      "src/app.tsx",
+      "src/lib/atom.ts",
+      "src/mcp-app/host.ts",
+    ].map((file) => ({
+      _tag: "file",
+      path: `{{stack:targetPath}}/${file}`,
+      contents: template(`./mcp-ui-react/${file}`),
+    })),
     nextSteps: [
-      "MCP App: run `{{stack:runCommand}} build --watch` in `{{stack:targetPath}}` and start the MCP server. Add a view with a module that renders inside `<ToolView>` in `{{stack:targetPath}}/src/mcp-app/shell.tsx`, then connect a host that supports MCP Apps to `/mcp`.",
+      "MCP UI: select a view module such as Cluster Counter Form or register a tool that links to your app. Build `{{stack:targetPath}}`, start its MCP server, and connect an MCP Apps host to `/mcp`.",
     ],
   },
 ]);

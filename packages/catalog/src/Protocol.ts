@@ -39,7 +39,9 @@ export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
   "target:placement",
   "module:configuration",
   "token:dependencyPackage",
+  "token:dependencyPackage:target-output",
   "dependency:role",
+  "dependency:shared-binding",
 ];
 
 /** Interpreter capabilities one template string needs, including syntax faults. */
@@ -79,20 +81,19 @@ const hasDependencyPackage = (text: string) =>
   parseTemplate(text)?.some(({ kind }) => kind === "dependency-package") ??
   false;
 
-const rejectsDependencyPackage = (definition: CatalogDefinition): boolean => {
+const dependencyPackageCapabilities = (definition: CatalogDefinition) => {
+  if (!definitionTemplateStrings(definition).some(hasDependencyPackage))
+    return [];
+
   const workspace =
     "supportedOn" in definition
-      ? definition.supportedOn.length > 0 &&
-        definition.supportedOn.every(
+      ? definition.supportedOn.every(
           (rule) =>
             (rule._tag === "kind" ? rule.kind : rule.identity.kind) ===
             "workspace",
         )
       : definition.kind === "workspace";
-  if (!workspace)
-    return definitionTemplateStrings(definition).some(hasDependencyPackage);
-
-  return (
+  const invalidOutput =
     definition.contributions.some(
       (contribution) =>
         hasDependencyPackage(contribution.path) ||
@@ -104,8 +105,9 @@ const rejectsDependencyPackage = (definition: CatalogDefinition): boolean => {
         hasDependencyPackage(command) ||
         (workdir !== undefined && hasDependencyPackage(workdir)),
     ) ||
-    (definition.nextSteps ?? []).some(hasDependencyPackage)
-  );
+    (definition.nextSteps ?? []).some(hasDependencyPackage);
+  if (invalidOutput) return ["token:dependencyPackage:output-only"];
+  return workspace ? [] : ["token:dependencyPackage:target-output"];
 };
 
 const definitionHierarchicalNameCapabilities = (
@@ -139,16 +141,28 @@ export const hierarchicalNameCapabilities = (
   );
 
 const definitionDependencyRoleCapabilities = (definition: CatalogDefinition) =>
-  "supportedOn" in definition &&
-  definition.dependencies.some((dependency) => dependency.role !== undefined)
-    ? ["dependency:role"]
+  "supportedOn" in definition
+    ? definition.dependencies.flatMap((dependency) => [
+        ...(dependency.role !== undefined ? ["dependency:role"] : []),
+        ...(dependency._tag === "required-module" &&
+        dependency.bindingModule !== undefined
+          ? ["dependency:shared-binding"]
+          : []),
+      ])
     : [];
 
 /** Capabilities needed by named target dependencies. */
 export const dependencyRoleCapabilities = (
   fragment: CatalogFragment,
 ): ReadonlyArray<string> =>
-  Arr.dedupe(fragment.modules.flatMap(definitionDependencyRoleCapabilities));
+  Arr.dedupe([
+    ...fragment.modules.flatMap(definitionDependencyRoleCapabilities),
+    ...[...fragment.targets, ...fragment.modules]
+      .flatMap(dependencyPackageCapabilities)
+      .filter(
+        (capability) => capability === "token:dependencyPackage:target-output",
+      ),
+  ]);
 
 const definitionConfigurationCapabilities = (definition: CatalogDefinition) => {
   if ("supportedOn" in definition)
@@ -181,9 +195,7 @@ const definitionCapabilities = (
     ...definitionDependencyRoleCapabilities(definition),
     ...definitionConfigurationCapabilities(definition),
     ...definitionTemplateStrings(definition).flatMap(templateCapabilities),
-    ...(rejectsDependencyPackage(definition)
-      ? ["token:dependencyPackage:workspace-output-only"]
-      : []),
+    ...dependencyPackageCapabilities(definition),
   ]);
 
 /** Reject unsupported operations and undeclared capabilities used by definitions. */

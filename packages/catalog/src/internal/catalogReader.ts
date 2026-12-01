@@ -263,6 +263,7 @@ export const makeCatalogReader = Effect.gen(function* () {
           visibility: module.visibility ?? "public",
           supportedRuntimes: module.supportedRuntimes,
           dependencies: module.dependencies,
+          ...(module.provides ? { provides: module.provides } : {}),
           implies: module.implies ?? [],
           conflictsWith: module.conflictsWith ?? [],
           children: Arr.filter(module.children ?? [], (child) =>

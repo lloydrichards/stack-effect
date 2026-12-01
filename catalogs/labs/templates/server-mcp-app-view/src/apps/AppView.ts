@@ -2,11 +2,9 @@
 import { Effect, FileSystem, Layer, Path } from "effect";
 import * as McpApp from "./McpApp";
 
-// `client-react-mcp-app` exports its single-file build. Building this server
-// builds that package first through the workspace dependency.
-const PAGE = "client-react-mcp-app/mcp-app.html";
+const PAGE = "{{stack:dependencyPackage=server-mcp-app-view/view}}/mcp-app.html";
 
-export const ReactView = Layer.unwrap(
+export const AppView = Layer.unwrap(
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;

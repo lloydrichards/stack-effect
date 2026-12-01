@@ -330,6 +330,20 @@ const capabilityIssues = (
       ];
 };
 
+const sameDependencyTarget = (
+  left: ModuleDependency,
+  right: ModuleDependency,
+) => {
+  const a = dependencyTarget(left);
+  const b = dependencyTarget(right);
+  return a === "self" || b === "self"
+    ? a === b
+    : a.kind === b.kind && a.name === b.name;
+};
+
+const bindingModuleOf = (dependency: ModuleDependency) =>
+  dependency._tag === "required-module" ? dependency.bindingModule : undefined;
+
 const dependencyIssues = (
   context: Composition,
   owner: Owner,
@@ -338,23 +352,51 @@ const dependencyIssues = (
   module.dependencies.flatMap((dependency, index) => {
     const reference = dependencyTarget(dependency);
     const role = dependency.role;
-    const differentDefault =
+    const bindingModule = bindingModuleOf(dependency);
+    const inconsistentRole =
       role !== undefined &&
-      module.dependencies.slice(0, index).some((other) => {
-        if (other.role !== role) return false;
-        const previous = dependencyTarget(other);
-        return reference === "self" || previous === "self"
-          ? reference !== previous
-          : reference.kind !== previous.kind ||
-              reference.name !== previous.name;
-      });
+      module.dependencies
+        .slice(0, index)
+        .some(
+          (other) =>
+            other.role === role &&
+            (!sameDependencyTarget(dependency, other) ||
+              bindingModuleOf(other) !== bindingModule),
+        );
+    const invalidBindingModule =
+      bindingModule !== undefined &&
+      (role === undefined ||
+        bindingModule === module.id ||
+        !module.dependencies.some(
+          (other) =>
+            other._tag === "required-module" &&
+            other.target === "self" &&
+            other.moduleId === bindingModule,
+        ) ||
+        !context.moduleById
+          .get(bindingModule)
+          ?.dependencies.some(
+            (other) =>
+              other.role === role &&
+              bindingModuleOf(other) === undefined &&
+              sameDependencyTarget(dependency, other),
+          ));
     return [
-      ...(differentDefault
+      ...(inconsistentRole
         ? [
             issue(
               owner,
               "invalid-shape",
-              `Module ${module.id} gives dependency role ${role} different default targets`,
+              `Module ${module.id} gives dependency role ${role} different default targets or binding modules`,
+            ),
+          ]
+        : []),
+      ...(invalidBindingModule
+        ? [
+            issue(
+              owner,
+              "invalid-shape",
+              `Module ${module.id} must require ${bindingModule} on self and share its role and default target directly`,
             ),
           ]
         : []),

@@ -9,7 +9,7 @@ import { githubIssueWebhook } from "./github-issue-webhook";
 import { graphqlClient } from "./graphql-client";
 import { graphqlQuery } from "./graphql-query";
 import { libraryPublish, libraryTarget } from "./library";
-import { mcpApp } from "./mcp-app";
+import { mcpApp, mcpUiTarget } from "./mcp-app";
 import { receiptApp } from "./receipt-app";
 import { receiptWorkflow } from "./receipt-workflow";
 import { slackBot } from "./slack-bot";
@@ -96,7 +96,7 @@ const persistedQueue = defineModules(import.meta.url, [
 ]);
 
 export const labsCatalog: CatalogInput = {
-  targets: [libraryTarget],
+  targets: [libraryTarget, mcpUiTarget],
   modules: [
     persistedQueue,
     experiments,
