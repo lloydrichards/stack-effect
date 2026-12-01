@@ -633,6 +633,33 @@ describe("Planner", () => {
         }).pipe(Effect.provide(layerFor([call], []))),
     );
 
+    for (const conflictOnModify of [false, true]) {
+      it.effect(
+        `should plan a ${conflictOnModify ? "protected" : "plain"} file that differs only by a byte order mark as unchanged`,
+        () =>
+          Effect.gen(function* () {
+            yield* writeFiles({
+              [artifact]: "﻿export const program = 1;\n",
+            });
+
+            const planned = yield* plan(app("base"));
+
+            assert.strictEqual(
+              outcomeAt(planned, artifact).classification,
+              "unchanged",
+            );
+            assert.deepStrictEqual(conflictsAt(planned, artifact), []);
+          }).pipe(
+            Effect.provide(
+              layerFor(
+                [file("export const program = 1;\n", conflictOnModify)],
+                [],
+              ),
+            ),
+          ),
+      );
+    }
+
     it.effect(
       "should plan a named import beside a namespace import of the same module as modify",
       () =>

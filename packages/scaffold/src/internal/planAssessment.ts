@@ -18,6 +18,17 @@ import { findMissingCompositionTargets } from "./typeScriptComposition";
 
 const BYTE_ORDER_MARK = "\uFEFF";
 
+/**
+ * Apply reads files without the byte order mark that capture keeps for the
+ * baseline fingerprint, so Plan compares contents without it too.
+ *
+ * @internal
+ */
+export const withoutByteOrderMark = (contents: string) =>
+  contents.startsWith(BYTE_ORDER_MARK)
+    ? contents.slice(BYTE_ORDER_MARK.length)
+    : contents;
+
 /** @internal */
 export const PlanningIntentImport = Schema.Struct({
   moduleSpecifier: Schema.String,
@@ -606,14 +617,10 @@ export const settleComposedOutcomes = (
     ) {
       return Effect.succeed(outcome);
     }
-    // Apply composes a modified file onto its current contents, as here. It
-    // reads them without the byte order mark that capture keeps.
-    const current = existing.startsWith(BYTE_ORDER_MARK)
-      ? existing.slice(BYTE_ORDER_MARK.length)
-      : existing;
-    return Composition.compose(outcome.path, current, outcome.operations).pipe(
+    // Apply composes a modified file onto its current contents, as here.
+    return Composition.compose(outcome.path, existing, outcome.operations).pipe(
       Effect.map((composed): PlanOutcome =>
-        composed === current
+        composed === existing
           ? { ...outcome, classification: "unchanged" }
           : outcome,
       ),
@@ -974,7 +981,7 @@ const getExistingFileContents = (
     ? Effect.undefined
     : Match.valueTags(snapshotPath, {
         missing: () => Effect.undefined,
-        file: ({ contents }) => Effect.succeed(contents),
+        file: ({ contents }) => Effect.succeed(withoutByteOrderMark(contents)),
         directory: () =>
           Effect.fail(
             new PlanError({
