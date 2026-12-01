@@ -529,6 +529,43 @@ describe("Planner", () => {
       );
     }
 
+    for (const { name, contribution, existing } of [
+      {
+        name: "a call argument",
+        contribution: call,
+        existing: "const program = Command.withSubcommands([]);\n",
+      },
+      {
+        name: "JSX slot content",
+        contribution: slot,
+        existing: "export const App = () => <>\n{/* @slot:commands */}\n</>;\n",
+      },
+    ]) {
+      it.effect(
+        `should plan ${name} that is already composed as unchanged`,
+        () =>
+          Effect.gen(function* () {
+            yield* writeFiles({ [artifact]: existing });
+            const first = yield* plan(app("base"));
+            assert.strictEqual(
+              outcomeAt(first, artifact).classification,
+              "modify",
+            );
+            yield* apply(first);
+            const composed = yield* readFile(artifact);
+
+            const replanned = yield* plan(app("base"));
+
+            assert.strictEqual(
+              outcomeAt(replanned, artifact).classification,
+              "unchanged",
+            );
+            yield* apply(replanned);
+            assert.strictEqual(yield* readFile(artifact), composed);
+          }).pipe(Effect.provide(layerFor([contribution], []))),
+      );
+    }
+
     const missingCall = [
       {
         _tag: "compositionTargetNotFound",

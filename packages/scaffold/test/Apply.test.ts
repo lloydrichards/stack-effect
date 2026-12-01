@@ -170,10 +170,11 @@ describe("Applier", () => {
           "packages/app/src/b.txt": "B\n",
         });
         const planned = yield* plan(app("manifest", "pair"));
+        // The manifest already has the script, so Plan expects no write.
         assert.strictEqual(
           planned.outcomes.find((outcome) => outcome.path === manifest)
             ?.classification,
-          "modify",
+          "unchanged",
         );
 
         const deniedPublication = yield* withFault({

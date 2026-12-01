@@ -94,10 +94,13 @@ const projectPlan = Effect.fnUntraced(function* ({
       entry._tag === "file" ? [[entry.path, entry.contents] as const] : [],
     ),
   );
-  const outcomes = yield* registerWorkspaceMembers(
-    assessedOutcomes,
+  const outcomes = yield* PlanAssessment.settleComposedOutcomes(
+    yield* registerWorkspaceMembers(
+      assessedOutcomes,
+      existingFiles,
+      (baseline.packageOwners ?? []).map((owner) => owner.path),
+    ),
     existingFiles,
-    (baseline.packageOwners ?? []).map((owner) => owner.path),
   );
   const plan = yield* Plan.makeEffect({
     baseline,
