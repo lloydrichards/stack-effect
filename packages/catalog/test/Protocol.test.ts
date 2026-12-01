@@ -71,6 +71,79 @@ describe("CatalogProtocol", () => {
     }),
   );
 
+  it.effect(
+    "requires the for-each and many-target capabilities on the wire",
+    () =>
+      Effect.gen(function* () {
+        const original = yield* decodedTestCatalog;
+        const [first, ...rest] = original.modules;
+        assert.isDefined(first);
+        if (first === undefined) return;
+        const capabilities = [
+          "dependency:connected-target:many",
+          "contribution:for-each",
+          "token:connectionIdentifier",
+        ];
+        const failure = yield* Effect.flip(
+          validateCapabilities({
+            ...original,
+            requiredCapabilities: original.requiredCapabilities.filter(
+              (capability) => !capabilities.includes(capability),
+            ),
+            modules: [
+              {
+                ...first,
+                dependencies: [
+                  ...first.dependencies,
+                  {
+                    _tag: "required-target",
+                    identity: new TargetIdentity({
+                      kind: TargetKind.make("workspace"),
+                      name: "",
+                    }),
+                    role: DependencyRole.make("view"),
+                    fromModule: ModuleId.make("connection"),
+                    cardinality: "many",
+                  },
+                ],
+                contributions: [
+                  ...first.contributions,
+                  {
+                    _tag: "file",
+                    forEach: DependencyRole.make("view"),
+                    path: "{{stack:connectionIdentifier}}.txt",
+                    contents: "",
+                  },
+                ],
+              },
+              ...rest,
+            ],
+          }),
+        );
+        assert.includeMembers(
+          failure.details.map(({ capability }) => capability),
+          capabilities,
+        );
+      }),
+  );
+
+  it.effect("rejects the connection identifier outside forEach", () =>
+    Effect.gen(function* () {
+      const original = yield* decodedTestCatalog;
+      const failure = yield* Effect.flip(
+        validateCapabilities(
+          withModuleContribution(original, [
+            extraFile("{{stack:connectionIdentifier}}"),
+          ]),
+        ),
+      );
+      assert.include(
+        failure.details.map(({ capability }) => capability),
+        "token:connectionIdentifier:outside-for-each",
+      );
+    }),
+  );
+
   it.effect("rejects CAFE dependency package tokens in Finalize commands", () =>
     Effect.gen(function* () {
       const original = yield* decodedTestCatalog;

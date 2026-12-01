@@ -43,6 +43,8 @@ export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
   "dependency:role",
   "dependency:shared-binding",
   "dependency:connected-target",
+  "dependency:connected-target:many",
+  "contribution:for-each",
 ];
 
 /** Interpreter capabilities one template string needs, including syntax faults. */
@@ -59,24 +61,69 @@ export const templateCapabilities = (text: string): ReadonlyArray<string> => {
       });
 };
 
+type ImportSpec = {
+  readonly moduleSpecifier: string;
+  readonly namedImports?: ReadonlyArray<string> | undefined;
+  readonly defaultImport?: string | undefined;
+  readonly namespaceImport?: string | undefined;
+};
+
+const importStrings = (spec: ImportSpec | undefined) =>
+  spec === undefined
+    ? []
+    : [
+        spec.moduleSpecifier,
+        ...(spec.namedImports ?? []),
+        ...(spec.defaultImport === undefined ? [] : [spec.defaultImport]),
+        ...(spec.namespaceImport === undefined ? [] : [spec.namespaceImport]),
+      ];
+
+/** Strings a contribution interprets. A `forEach` repetition also interprets its code. */
+const contributionTemplateStrings = (
+  contribution: Contribution,
+): ReadonlyArray<string> => {
+  const code = contribution.forEach !== undefined;
+  return Contribution.match(contribution, {
+    file: ({ path, contents }) => [path, contents],
+    "pkg-json-entry": ({ path, name, value }) => [path, name, value],
+    "ts-call-arg": (c) =>
+      code ? [c.path, c.argument, ...importStrings(c.import)] : [c.path],
+    "ts-object-field": (c) =>
+      code ? [c.path, c.value, ...importStrings(c.import)] : [c.path],
+    "jsx-slot": (c) =>
+      code ? [c.path, c.content, ...importStrings(c.import)] : [c.path],
+  });
+};
+
 /** Strings interpreted by Plan and Finalize. Other fields are literal. */
 export const definitionTemplateStrings = (
   definition: CatalogDefinition,
 ): ReadonlyArray<string> => [
-  ...definition.contributions.flatMap(
-    Contribution.match({
-      file: ({ path, contents }) => [path, contents],
-      "pkg-json-entry": ({ path, name, value }) => [path, name, value],
-      "ts-call-arg": ({ path }) => [path],
-      "ts-object-field": ({ path }) => [path],
-      "jsx-slot": ({ path }) => [path],
-    }),
-  ),
+  ...definition.contributions.flatMap(contributionTemplateStrings),
   ...(definition.scripts ?? []).flatMap(({ command, workdir }) =>
     workdir === undefined ? [command] : [command, workdir],
   ),
   ...(definition.nextSteps ?? []),
 ];
+
+const usesConnectionIdentifier = (text: string) =>
+  parseTemplate(text)?.some(
+    (part) => part.kind === "token" && part.name === "connectionIdentifier",
+  ) ?? false;
+
+// Only a `forEach` repetition has a connection to name.
+const connectionTokenCapabilities = (definition: CatalogDefinition) =>
+  [
+    ...definition.contributions
+      .filter(({ forEach }) => forEach === undefined)
+      .flatMap(contributionTemplateStrings),
+    ...(definition.scripts ?? []).flatMap(({ command, workdir }) =>
+      workdir === undefined ? [command] : [command, workdir],
+    ),
+    ...(definition.nextSteps ?? []),
+  ].some(usesConnectionIdentifier)
+    ? ["token:connectionIdentifier:outside-for-each"]
+    : [];
 
 const hasDependencyPackage = (text: string) =>
   parseTemplate(text)?.some(({ kind }) => kind === "dependency-package") ??
@@ -143,17 +190,27 @@ export const hierarchicalNameCapabilities = (
 
 const definitionDependencyRoleCapabilities = (definition: CatalogDefinition) =>
   "supportedOn" in definition
-    ? definition.dependencies.flatMap((dependency) => [
-        ...(dependency.role !== undefined ? ["dependency:role"] : []),
-        ...(dependency._tag === "required-module" &&
-        dependency.bindingModule !== undefined
-          ? ["dependency:shared-binding"]
-          : []),
-        ...(dependency._tag === "required-target" &&
-        dependency.fromModule !== undefined
-          ? ["dependency:connected-target"]
-          : []),
-      ])
+    ? definition.dependencies
+        .flatMap((dependency) => [
+          ...(dependency.role !== undefined ? ["dependency:role"] : []),
+          ...(dependency._tag === "required-module" &&
+          dependency.bindingModule !== undefined
+            ? ["dependency:shared-binding"]
+            : []),
+          ...(dependency._tag === "required-target" &&
+          dependency.fromModule !== undefined
+            ? ["dependency:connected-target"]
+            : []),
+          ...(dependency._tag === "required-target" &&
+          dependency.cardinality === "many"
+            ? ["dependency:connected-target:many"]
+            : []),
+        ])
+        .concat(
+          definition.contributions.some(({ forEach }) => forEach !== undefined)
+            ? ["contribution:for-each"]
+            : [],
+        )
     : [];
 
 /** Capabilities needed by named target dependencies. */
@@ -201,6 +258,7 @@ const definitionCapabilities = (
     ...definitionConfigurationCapabilities(definition),
     ...definitionTemplateStrings(definition).flatMap(templateCapabilities),
     ...dependencyPackageCapabilities(definition),
+    ...connectionTokenCapabilities(definition),
   ]);
 
 /** Reject unsupported operations and undeclared capabilities used by definitions. */

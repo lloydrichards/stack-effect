@@ -504,6 +504,8 @@ export const buildCatalog = Effect.fnUntraced(function* (
       capability === "dependency:role" ||
       capability === "dependency:shared-binding" ||
       capability === "dependency:connected-target" ||
+      capability === "dependency:connected-target:many" ||
+      capability === "contribution:for-each" ||
       capability === "token:dependencyPackage:target-output" ||
       capability === "target:placement" ||
       capability === "module:configuration"
@@ -518,6 +520,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
               "token:projectRoot",
               "token:targetPathJson",
               "token:runCommand",
+              "token:connectionIdentifier",
             ].includes(capability)
           ? usedTemplateCapabilities.has(capability)
           : true,

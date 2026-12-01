@@ -454,6 +454,7 @@ export const templateTokenNames = [
   "targetPathJson",
   "targetDir",
   "packageName",
+  "connectionIdentifier",
 ] as const;
 
 type TemplateToken = (typeof templateTokenNames)[number];
@@ -656,6 +657,8 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
   dependencyPackages: Schema.optional(
     Schema.Record(Schema.String, Schema.String),
   ),
+  /** The connected target a `forEach` contribution is being repeated for. */
+  connectionIdentifier: Schema.optional(Schema.String),
   projectTargets: Schema.optional(
     Schema.Array(
       Schema.Struct({
@@ -717,6 +720,9 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
       projectRoot,
       workspaceTargets: workspaceTargetTable(this.projectTargets),
       scaffoldRecipe: this.scaffoldRecipe ?? "",
+      // Left as written outside a `forEach` repetition, like an unknown token.
+      connectionIdentifier:
+        this.connectionIdentifier ?? "{{stack:connectionIdentifier}}",
     } satisfies Record<TemplateToken, string>;
     return renderTemplate(parts, values, this, targetPath === ".");
   }

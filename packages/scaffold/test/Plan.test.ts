@@ -184,6 +184,152 @@ describe("ContributionResolver", () => {
   );
 });
 
+describe("ContributionResolver forEach", () => {
+  const catalog = CatalogReader.fromFragments([
+    {
+      targets: [
+        target("server"),
+        target("page", { requiredModules: [ModuleId.make("page-connect")] }),
+      ],
+      modules: [
+        module("page-connect", "page", {
+          dependencies: [
+            {
+              _tag: "required-module",
+              target: selected("server", "").identity,
+              role: "server",
+              moduleId: ModuleId.make("server-view"),
+            },
+          ],
+        }),
+        module("server-view", "server", {
+          dependencies: [
+            {
+              _tag: "required-target",
+              identity: selected("page", "").identity,
+              role: "view",
+              fromModule: ModuleId.make("page-connect"),
+              cardinality: "many",
+            },
+          ],
+          contributions: [
+            {
+              _tag: "file",
+              forEach: "view",
+              path: "{{stack:targetPath}}/views/{{stack:connectionIdentifier}}.ts",
+              contents: "{{stack:dependencyPackage=server-view/view}}",
+            },
+            {
+              _tag: "ts-call-arg",
+              forEach: "view",
+              path: "{{stack:targetPath}}/index.ts",
+              targetVariable: "layers",
+              functionName: "Layer.mergeAll",
+              argument: "{{stack:connectionIdentifier}}View",
+              import: {
+                moduleSpecifier: "./views/{{stack:connectionIdentifier}}",
+                namedImports: ["{{stack:connectionIdentifier}}View"],
+              },
+            },
+          ],
+        }),
+      ],
+    },
+  ]);
+  const layer = Layer.mergeAll(
+    BlueprintResolver.layer,
+    ContributionResolver.layer,
+  ).pipe(Layer.provide(catalog));
+
+  const serverView = (pages: ReadonlyArray<string>) =>
+    Effect.gen(function* () {
+      const blueprints = yield* BlueprintResolver;
+      const resolver = yield* ContributionResolver;
+      const blueprint = yield* blueprints.resolve(
+        selection(...pages.map((name) => selected("page", name))),
+        config,
+      );
+      const result = yield* resolver.resolve(blueprint, config);
+      return { blueprint, result };
+    });
+
+  it.effect("repeats a contribution once per connected target", () =>
+    Effect.gen(function* () {
+      const { blueprint, result } = yield* serverView(["admin", "shop-2"]);
+      assert.deepStrictEqual(
+        blueprint.nodes
+          .filter(({ _tag }) => _tag === "target")
+          .map(({ id }) => id)
+          .filter((id) => id.startsWith("server/")),
+        ["server/"],
+      );
+      const view = result.modules.find(
+        ({ moduleId }) => moduleId === "server-view",
+      );
+      assert.deepStrictEqual(view?.contributions, [
+        {
+          _tag: "file",
+          path: "apps/server/views/Admin.ts",
+          contents: "page-admin",
+          conflictOnModify: undefined,
+        },
+        {
+          _tag: "file",
+          path: "apps/server/views/Shop2.ts",
+          contents: "page-shop-2",
+          conflictOnModify: undefined,
+        },
+        {
+          _tag: "ts-call-arg",
+          path: "apps/server/index.ts",
+          targetVariable: "layers",
+          functionName: "Layer.mergeAll",
+          argument: "AdminView",
+          import: {
+            moduleSpecifier: "./views/Admin",
+            namedImports: ["AdminView"],
+          },
+        },
+        {
+          _tag: "ts-call-arg",
+          path: "apps/server/index.ts",
+          targetVariable: "layers",
+          functionName: "Layer.mergeAll",
+          argument: "Shop2View",
+          import: {
+            moduleSpecifier: "./views/Shop2",
+            namedImports: ["Shop2View"],
+          },
+        },
+      ]);
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("rejects a binding for a role that connects many targets", () =>
+    Effect.gen(function* () {
+      const blueprints = yield* BlueprintResolver;
+      const admin = selected("page", "admin");
+      const error = yield* Effect.flip(
+        blueprints.resolve(
+          {
+            ...selection(admin),
+            bindings: [
+              {
+                owner: selected("server", "").identity,
+                moduleId: ModuleId.make("server-view"),
+                role: "view",
+                target: admin.identity,
+              },
+            ],
+          },
+          config,
+        ),
+      );
+      assert.include(error.message, "Invalid or duplicate target binding");
+    }).pipe(Effect.provide(layer)),
+  );
+});
+
 describe("Planner", () => {
   const officialLayer = pipelineLayer(OfficialCatalogLayer);
 

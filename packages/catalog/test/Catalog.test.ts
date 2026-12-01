@@ -708,3 +708,62 @@ it.effect(
       );
     }),
 );
+
+it.effect(
+  "should reject forEach contributions without a many-target role to repeat over",
+  () =>
+    Effect.gen(function* () {
+      const workspace = new TargetIdentity({
+        kind: TargetKind.make("workspace"),
+        name: "",
+      });
+      const unrepeatable: ModuleDefinition = {
+        ...extraModule,
+        dependencies: [
+          { _tag: "required-target", identity: workspace, role: "view" },
+        ],
+        contributions: [
+          {
+            _tag: "file",
+            forEach: "view",
+            path: "{{stack:connectionIdentifier}}.txt",
+            contents: "",
+          },
+        ],
+      };
+      const unconnected: ModuleDefinition = {
+        ...extraModule,
+        id: ModuleId.make("workspace-unconnected-example"),
+        dependencies: [
+          {
+            _tag: "required-target",
+            identity: workspace,
+            role: "view",
+            cardinality: "many",
+          },
+        ],
+      };
+      const error = yield* Effect.flip(
+        compose([
+          testCatalog,
+          { targets: [], modules: [unrepeatable, unconnected] },
+        ]),
+      );
+
+      assert.includeDeepMembers(
+        error.details.map(({ code, message }) => ({ code, message })),
+        [
+          {
+            code: "invalid-shape",
+            message:
+              "Module workspace-extra-example repeats contributions for role view, which is not a target dependency with cardinality many",
+          },
+          {
+            code: "invalid-shape",
+            message:
+              "Module workspace-unconnected-example sets a cardinality on a target dependency without fromModule",
+          },
+        ],
+      );
+    }),
+);

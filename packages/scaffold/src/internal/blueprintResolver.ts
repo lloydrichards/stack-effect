@@ -402,9 +402,23 @@ const resolveSelection = Effect.fnUntraced(function* (
       fromModule: ModuleId,
       kind: string,
       role?: string,
+      cardinality: "one" | "many" = "one",
     ) {
       const state = yield* Ref.get(stateRef);
       const connections = connectedTargetOwners(state, next, fromModule, kind);
+      if (cardinality === "many") {
+        if (connections.length === 0)
+          return yield* new BlueprintError({
+            message: `${attachedModuleNodeId}/${role} needs at least one connected ${kind} target through ${fromModule}.`,
+          });
+        // Each connection names its own target, so a binding for this role stays unused and is rejected.
+        yield* Effect.forEach(
+          connections,
+          (connection) => requireTarget(connection.identity, role),
+          { discard: true },
+        );
+        return;
+      }
       const [connection] = connections;
       if (connections.length !== 1 || connection === undefined) {
         return yield* new BlueprintError({
@@ -431,7 +445,12 @@ const resolveSelection = Effect.fnUntraced(function* (
             );
           // The requesting module's edge is available after the module walk.
           connectedTargets.push(
-            requireConnectedTarget(dep.fromModule, dep.identity.kind, dep.role),
+            requireConnectedTarget(
+              dep.fromModule,
+              dep.identity.kind,
+              dep.role,
+              dep.cardinality,
+            ),
           );
           return Effect.void;
         },

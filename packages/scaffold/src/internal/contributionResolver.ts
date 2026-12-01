@@ -4,6 +4,7 @@ import {
   type CatalogNotFound,
   Contribution,
   ModuleId,
+  type ModuleDefinition,
   type TargetIdentity,
   TargetKey,
 } from "@repo/domain/Catalog";
@@ -41,8 +42,37 @@ export type NormalizedContributions = {
 const resolveContributionTokens = (
   contributions: ReadonlyArray<Contribution>,
   context: ContributionTokenContext,
+  // Code fields stay literal unless a `forEach` repetition needs per-connection names.
+  interpretCode = false,
 ): ReadonlyArray<Contribution> => {
   const resolveString = (value: string) => context.resolve(value);
+  const resolveCode = (value: string) =>
+    interpretCode ? resolveString(value) : value;
+  const resolveImport = <
+    I extends {
+      readonly moduleSpecifier: string;
+      readonly namedImports?: ReadonlyArray<string> | undefined;
+      readonly defaultImport?: string | undefined;
+      readonly namespaceImport?: string | undefined;
+    },
+  >(
+    spec: I,
+  ): I =>
+    interpretCode
+      ? {
+          ...spec,
+          moduleSpecifier: resolveString(spec.moduleSpecifier),
+          ...(spec.namedImports === undefined
+            ? {}
+            : { namedImports: spec.namedImports.map(resolveString) }),
+          ...(spec.defaultImport === undefined
+            ? {}
+            : { defaultImport: resolveString(spec.defaultImport) }),
+          ...(spec.namespaceImport === undefined
+            ? {}
+            : { namespaceImport: resolveString(spec.namespaceImport) }),
+        }
+      : spec;
 
   return contributions.flatMap(
     Contribution.match({
@@ -76,8 +106,8 @@ const resolveContributionTokens = (
           path: resolveString(c.path),
           targetVariable: c.targetVariable,
           functionName: c.functionName,
-          argument: c.argument,
-          import: c.import,
+          argument: resolveCode(c.argument),
+          import: resolveImport(c.import),
         }),
       ],
       "ts-object-field": (c): ReadonlyArray<Contribution> => [
@@ -86,21 +116,67 @@ const resolveContributionTokens = (
           targetVariable: c.targetVariable,
           functionName: c.functionName,
           field: c.field,
-          value: c.value,
-          import: c.import,
+          value: resolveCode(c.value),
+          ...(c.import === undefined
+            ? {}
+            : { import: resolveImport(c.import) }),
         }),
       ],
       "jsx-slot": (c): ReadonlyArray<Contribution> => [
         Contribution.cases["jsx-slot"].make({
           path: resolveString(c.path),
           slotId: c.slotId,
-          content: c.content,
-          import: c.import,
+          content: resolveCode(c.content),
+          ...(c.import === undefined
+            ? {}
+            : { import: resolveImport(c.import) }),
         }),
       ],
     }),
   );
 };
+
+/**
+ * A PascalCase name for a connected target, usable in paths and TypeScript
+ * identifiers. Blueprint rejects names that differ only by separators, such as
+ * `shop2` and `shop-2`, so connected targets of one kind get distinct names.
+ */
+const connectionIdentifier = (identity: TargetIdentity): string => {
+  const name = identity.hasExplicitName() ? identity.name : identity.kind;
+  const pascal = name
+    .split(/[^A-Za-z0-9]+/)
+    .filter((part) => part.length > 0)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("");
+  // Identifiers cannot start with a digit.
+  return /^[0-9]/.test(pascal) ? `Target${pascal}` : pascal;
+};
+
+/** Resolves a module's contributions, repeating `forEach` ones per connected target. */
+const resolveModuleContributions = (
+  definition: ModuleDefinition,
+  context: ContributionTokenContext,
+  roleTargets: ReadonlyMap<string, ReadonlyArray<TargetIdentity>> = new Map(),
+): ReadonlyArray<Contribution> =>
+  definition.contributions.flatMap((contribution) => {
+    const role = contribution.forEach;
+    if (role === undefined)
+      return resolveContributionTokens([contribution], context);
+    return (roleTargets.get(role) ?? []).flatMap((connection) =>
+      resolveContributionTokens(
+        [contribution],
+        new ContributionTokenContext({
+          ...context,
+          dependencyPackages: {
+            ...context.dependencyPackages,
+            [`${definition.id}/${role}`]: connection.toPackageName(),
+          },
+          connectionIdentifier: connectionIdentifier(connection),
+        }),
+        true,
+      ),
+    );
+  });
 
 const makeContributionResolver = Effect.gen(function* () {
   const catalog = yield* CatalogReader;
@@ -154,23 +230,53 @@ const makeContributionResolver = Effect.gen(function* () {
     const modulesById = new Map<string, (typeof modules)[number]>(
       modules.map((module) => [module.id, module]),
     );
-    const packagesByOwner = new Map<string, Record<string, string>>();
+    const moduleDefinitions = new Map<string, ModuleDefinition>(
+      yield* Effect.forEach(modules, (node) =>
+        Effect.map(
+          catalog.getModule(node.moduleId),
+          (definition) => [node.id, definition] as const,
+        ),
+      ),
+    );
+    // Targets each module reaches through a named role, in Blueprint edge order.
+    const roleTargets = new Map<string, Map<string, Array<TargetIdentity>>>();
     for (const edge of blueprint.edges) {
       if (edge.reason !== "required-target" || edge.role === undefined)
         continue;
-      const requester = modulesById.get(edge.from);
       const dependency = identities.get(edge.to);
-      if (requester === undefined || dependency === undefined) continue;
+      if (!modulesById.has(edge.from) || dependency === undefined) continue;
+      const roles = roleTargets.get(edge.from) ?? new Map();
+      roles.set(edge.role, [...(roles.get(edge.role) ?? []), dependency]);
+      roleTargets.set(edge.from, roles);
+    }
+    const repeatsFor = (moduleNodeId: string, role: string) =>
+      moduleDefinitions
+        .get(moduleNodeId)
+        ?.dependencies.some(
+          (dependency) =>
+            dependency._tag === "required-target" &&
+            dependency.role === role &&
+            dependency.cardinality === "many",
+        ) ?? false;
 
-      const packages = packagesByOwner.get(requester.targetId) ?? {};
-      const key = `${requester.moduleId}/${edge.role}`;
-      const packageName = dependency.toPackageName();
-      if (packages[key] !== undefined && packages[key] !== packageName)
-        return yield* new PlanError({
-          message: `Dependency role ${key} on ${requester.targetId} resolves to multiple targets.`,
-        });
-      packages[key] = packageName;
-      packagesByOwner.set(requester.targetId, packages);
+    const packagesByOwner = new Map<string, Record<string, string>>();
+    for (const [moduleNodeId, roles] of roleTargets) {
+      const requester = modulesById.get(moduleNodeId);
+      if (requester === undefined) continue;
+      for (const [role, dependencies] of roles) {
+        // A many-target role resolves its package once per `forEach` repetition.
+        if (repeatsFor(moduleNodeId, role)) continue;
+        const key = `${requester.moduleId}/${role}`;
+        const [dependency, ...others] = dependencies;
+        if (dependency === undefined) continue;
+        if (others.length > 0)
+          return yield* new PlanError({
+            message: `Dependency role ${key} on ${requester.targetId} resolves to multiple targets.`,
+          });
+        const packages = packagesByOwner.get(requester.targetId) ?? {};
+        packages[key] = dependency.toPackageName();
+        packagesByOwner.set(requester.targetId, packages);
+      }
     }
 
     const targetContexts = definitions.map(
@@ -210,17 +316,16 @@ const makeContributionResolver = Effect.gen(function* () {
     const moduleContributions = yield* Effect.forEach(
       attachedModules,
       ({ node, context }) =>
-        catalog.getModule(node.moduleId).pipe(
-          Effect.map((moduleDefinition) =>
-            ModuleContribution.make({
-              targetKey: node.targetId,
-              moduleId: node.moduleId,
-              contributions: resolveContributionTokens(
-                moduleDefinition.contributions,
-                context,
-              ),
-            }),
-          ),
+        Effect.map(catalog.getModule(node.moduleId), (definition) =>
+          ModuleContribution.make({
+            targetKey: node.targetId,
+            moduleId: node.moduleId,
+            contributions: resolveModuleContributions(
+              definition,
+              context,
+              roleTargets.get(node.id),
+            ),
+          }),
         ),
     );
 

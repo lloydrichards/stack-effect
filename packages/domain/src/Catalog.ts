@@ -265,6 +265,17 @@ const ModuleImplication = Schema.Struct({
 
 export type ModuleImplication = typeof ModuleImplication.Type;
 
+/** Names a target relationship within a single module. */
+export const DependencyRole = Schema.String.check(
+  Schema.isPattern(/^[a-z0-9][a-z0-9-]*$/),
+);
+
+/**
+ * Repeats a module contribution once per target connected through this role.
+ * The role must name a `required-target` dependency with `cardinality: "many"`.
+ */
+const forEach = Schema.optionalKey(DependencyRole);
+
 /**
  * A Contribution declares a single unit of desired repository state.
  *
@@ -281,6 +292,7 @@ export const Contribution = Schema.TaggedUnion({
    */
   file: {
     path: Schema.String,
+    forEach,
     contents: Schema.String,
     conflictOnModify: Schema.optional(Schema.Boolean),
   },
@@ -291,6 +303,7 @@ export const Contribution = Schema.TaggedUnion({
    */
   "pkg-json-entry": {
     path: Schema.String,
+    forEach,
     field: Schema.Literals([
       "exports",
       "dependencies",
@@ -309,6 +322,7 @@ export const Contribution = Schema.TaggedUnion({
    */
   "ts-call-arg": {
     path: Schema.String,
+    forEach,
     targetVariable: Schema.String,
     functionName: Schema.String,
     argument: Schema.String,
@@ -328,6 +342,7 @@ export const Contribution = Schema.TaggedUnion({
    */
   "ts-object-field": {
     path: Schema.String,
+    forEach,
     targetVariable: Schema.String,
     functionName: Schema.String,
     field: Schema.String,
@@ -351,6 +366,7 @@ export const Contribution = Schema.TaggedUnion({
    */
   "jsx-slot": {
     path: Schema.String,
+    forEach,
     slotId: Schema.String,
     content: Schema.String,
     import: Schema.optional(
@@ -365,11 +381,6 @@ export const Contribution = Schema.TaggedUnion({
 });
 
 export type Contribution = typeof Contribution.Type;
-
-/** Names a target relationship within a single module. */
-export const DependencyRole = Schema.String.check(
-  Schema.isPattern(/^[a-z0-9][a-z0-9-]*$/),
-);
 
 const ModuleDependencyTarget = Schema.Union([
   Schema.Literal("self"),
@@ -399,6 +410,8 @@ export const ModuleDependency = Schema.TaggedUnion({
     identity: TargetIdentity,
     role: Schema.optionalKey(DependencyRole),
     fromModule: Schema.optionalKey(ModuleId),
+    /** With `fromModule`, accept every connected target instead of exactly one. */
+    cardinality: Schema.optionalKey(Schema.Literals(["one", "many"])),
   },
 
   /**
