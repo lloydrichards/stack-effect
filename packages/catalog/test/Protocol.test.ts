@@ -144,6 +144,56 @@ describe("CatalogProtocol", () => {
     }),
   );
 
+  it.effect("rejects a many-target package outside its forEach", () =>
+    Effect.gen(function* () {
+      const original = yield* decodedTestCatalog;
+      const [first, ...rest] = original.modules;
+      assert.isDefined(first);
+      if (first === undefined) return;
+      const view = `{{stack:dependencyPackage=${first.id}/view}}`;
+      const document = (
+        contributions: ReadonlyArray<(typeof first.contributions)[number]>,
+      ) => ({
+        ...original,
+        modules: [
+          {
+            ...first,
+            dependencies: [
+              ...first.dependencies,
+              {
+                _tag: "required-target" as const,
+                identity: new TargetIdentity({
+                  kind: TargetKind.make("workspace"),
+                  name: "",
+                }),
+                role: DependencyRole.make("view"),
+                fromModule: ModuleId.make("connection"),
+                cardinality: "many" as const,
+              },
+            ],
+            contributions: [...first.contributions, ...contributions],
+          },
+          ...rest,
+        ],
+      });
+      const repeated = {
+        _tag: "file" as const,
+        forEach: DependencyRole.make("view"),
+        path: "{{stack:connectionIdentifier}}.txt",
+        contents: view,
+      };
+
+      yield* validateCapabilities(document([repeated]));
+      const failure = yield* Effect.flip(
+        validateCapabilities(document([repeated, extraFile(view)])),
+      );
+      assert.include(
+        failure.details.map(({ capability }) => capability),
+        "token:dependencyPackage:outside-for-each",
+      );
+    }),
+  );
+
   it.effect("rejects CAFE dependency package tokens in Finalize commands", () =>
     Effect.gen(function* () {
       const original = yield* decodedTestCatalog;

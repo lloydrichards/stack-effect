@@ -14,7 +14,7 @@ import {
   type RepositoryPath,
 } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Schema, String as Str } from "effect";
 import { RecipeResolver } from "../Recipe";
 
 const TargetContribution = Schema.Struct({
@@ -137,20 +137,28 @@ const resolveContributionTokens = (
 };
 
 /**
- * A PascalCase name for a connected target, usable in paths and TypeScript
- * identifiers. Blueprint rejects names that differ only by separators, such as
- * `shop2` and `shop-2`, so connected targets of one kind get distinct names.
+ * A name for a connected target, usable in paths and TypeScript identifiers.
+ * Each word of the target's kebab-case slug is capitalized, or marked with `_`
+ * when it has no capital, such as a number: `admin` is `Admin`, `2-shop` is
+ * `_2Shop`, and `target-2-shop` is `Target_2Shop`. Every word starts at a
+ * capital or `_`, so distinct slugs get distinct names, and Plan rejects
+ * connected targets whose slugs match because their package names collide.
+ * An unnamed target uses its kind, so it shares a name with a sibling named
+ * after that kind.
  */
-const connectionIdentifier = (identity: TargetIdentity): string => {
-  const name = identity.hasExplicitName() ? identity.name : identity.kind;
-  const pascal = name
-    .split(/[^A-Za-z0-9]+/)
-    .filter((part) => part.length > 0)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+const connectionIdentifier = (identity: TargetIdentity): string =>
+  (identity.hasExplicitName() ? identity.name : identity.kind)
+    .split("/")
+    .flatMap((segment) => Str.kebabCase(segment.trim()).split("-"))
+    .map((word) => {
+      const head = word.charAt(0);
+      const capital = head.toUpperCase();
+      // Only a capital that lowercases back to the same letter marks a word.
+      return capital !== head && capital.toLowerCase() === head
+        ? capital + word.slice(1)
+        : `_${word}`;
+    })
     .join("");
-  // Identifiers cannot start with a digit.
-  return /^[0-9]/.test(pascal) ? `Target${pascal}` : pascal;
-};
 
 /** Resolves a module's contributions, repeating `forEach` ones per connected target. */
 const resolveModuleContributions = (

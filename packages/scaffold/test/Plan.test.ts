@@ -275,7 +275,7 @@ describe("ContributionResolver forEach", () => {
         },
         {
           _tag: "file",
-          path: "apps/server/views/Shop2.ts",
+          path: "apps/server/views/Shop_2.ts",
           contents: "page-shop-2",
           conflictOnModify: undefined,
         },
@@ -295,13 +295,28 @@ describe("ContributionResolver forEach", () => {
           path: "apps/server/index.ts",
           targetVariable: "layers",
           functionName: "Layer.mergeAll",
-          argument: "Shop2View",
+          argument: "Shop_2View",
           import: {
-            moduleSpecifier: "./views/Shop2",
-            namedImports: ["Shop2View"],
+            moduleSpecifier: "./views/Shop_2",
+            namedImports: ["Shop_2View"],
           },
         },
       ]);
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("names connected targets apart when digits lead a word", () =>
+    Effect.gen(function* () {
+      const { result } = yield* serverView(["2-shop", "target-2-shop"]);
+      const view = result.modules.find(
+        ({ moduleId }) => moduleId === "server-view",
+      );
+      assert.deepStrictEqual(
+        view?.contributions
+          .filter(({ _tag }) => _tag === "file")
+          .map(({ path }) => path),
+        ["apps/server/views/_2Shop.ts", "apps/server/views/Target_2Shop.ts"],
+      );
     }).pipe(Effect.provide(layer)),
   );
 

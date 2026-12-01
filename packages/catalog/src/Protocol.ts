@@ -111,18 +111,48 @@ const usesConnectionIdentifier = (text: string) =>
     (part) => part.kind === "token" && part.name === "connectionIdentifier",
   ) ?? false;
 
+// Strings a definition interprets outside the `forEach` repetitions `repeats` accepts.
+const templateStringsOutside = (
+  definition: CatalogDefinition,
+  repeats: (forEach: string | undefined) => boolean,
+) => [
+  ...definition.contributions
+    .filter(({ forEach }) => !repeats(forEach))
+    .flatMap(contributionTemplateStrings),
+  ...(definition.scripts ?? []).flatMap(({ command, workdir }) =>
+    workdir === undefined ? [command] : [command, workdir],
+  ),
+  ...(definition.nextSteps ?? []),
+];
+
 // Only a `forEach` repetition has a connection to name.
 const connectionTokenCapabilities = (definition: CatalogDefinition) =>
-  [
-    ...definition.contributions
-      .filter(({ forEach }) => forEach === undefined)
-      .flatMap(contributionTemplateStrings),
-    ...(definition.scripts ?? []).flatMap(({ command, workdir }) =>
-      workdir === undefined ? [command] : [command, workdir],
-    ),
-    ...(definition.nextSteps ?? []),
-  ].some(usesConnectionIdentifier)
+  templateStringsOutside(definition, (forEach) => forEach !== undefined).some(
+    usesConnectionIdentifier,
+  )
     ? ["token:connectionIdentifier:outside-for-each"]
+    : [];
+
+// A many-target role names one package per repetition of its own `forEach`.
+const manyRolePackageCapabilities = (definition: CatalogDefinition) =>
+  "supportedOn" in definition &&
+  definition.dependencies.some(
+    (dependency) =>
+      dependency._tag === "required-target" &&
+      dependency.cardinality === "many" &&
+      templateStringsOutside(
+        definition,
+        (forEach) => forEach === dependency.role,
+      ).some(
+        (text) =>
+          parseTemplate(text)?.some(
+            (part) =>
+              part.kind === "dependency-package" &&
+              part.key === `${definition.id}/${dependency.role}`,
+          ) ?? false,
+      ),
+  )
+    ? ["token:dependencyPackage:outside-for-each"]
     : [];
 
 const hasDependencyPackage = (text: string) =>
@@ -259,6 +289,7 @@ const definitionCapabilities = (
     ...definitionTemplateStrings(definition).flatMap(templateCapabilities),
     ...dependencyPackageCapabilities(definition),
     ...connectionTokenCapabilities(definition),
+    ...manyRolePackageCapabilities(definition),
   ]);
 
 /** Reject unsupported operations and undeclared capabilities used by definitions. */
