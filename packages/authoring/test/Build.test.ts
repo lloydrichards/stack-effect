@@ -8,7 +8,7 @@ import {
   type ModuleInput,
 } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
-import { Effect, FileSystem, Path, Schema } from "effect";
+import { Effect, FileSystem, Path, PlatformError, Ref, Schema } from "effect";
 import { catalog, root } from "./fixtures/standalone/catalog";
 import { acmeTargets } from "./fixtures/standalone/targets";
 
@@ -802,48 +802,66 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
       }),
   );
 
-  // Permission bits do not restrict a root user, so the read failures cannot occur.
-  it.effect.skipIf(process.getuid?.() === 0)(
-    "should report a template that exists but cannot be read",
-    () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { build, catalogDir } = yield* symlinkedCatalog;
-        const lockedFile = path.join(catalogDir, "locked.txt");
-        const lockedDir = path.join(catalogDir, "locked");
-        yield* fs.writeFileString(lockedFile, "secret\n");
-        yield* fs.makeDirectory(lockedDir);
-        yield* fs.writeFileString(path.join(lockedDir, "t.txt"), "secret\n");
-        yield* Effect.acquireRelease(
-          Effect.all([fs.chmod(lockedFile, 0o000), fs.chmod(lockedDir, 0o000)]),
-          () =>
-            Effect.all([
-              fs.chmod(lockedFile, 0o644),
-              fs.chmod(lockedDir, 0o755),
-            ]).pipe(Effect.ignore),
+  it.effect("should report a template that exists but cannot be read", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { build, catalogDir } = yield* symlinkedCatalog;
+      const statDenied = path.join(catalogDir, "stat-denied.txt");
+      const readDenied = path.join(catalogDir, "read-denied.txt");
+      yield* fs.writeFileString(statDenied, "secret\n");
+      yield* fs.writeFileString(readDenied, "secret\n");
+      const fired = yield* Ref.make<ReadonlyArray<string>>([]);
+      const deny = (method: "stat" | "readFile", file: string) =>
+        Ref.update(fired, (methods) => [...methods, method]).pipe(
+          Effect.andThen(
+            PlatformError.systemError({
+              _tag: "PermissionDenied",
+              module: "FileSystem",
+              method,
+              description: "injected fault",
+              pathOrDescriptor: file,
+            }),
+          ),
         );
+      const denying = FileSystem.FileSystem.of({
+        ...fs,
+        stat: (file) =>
+          file === statDenied ? deny("stat", file) : fs.stat(file),
+        readFile: (file) =>
+          file === readDenied ? deny("readFile", file) : fs.readFile(file),
+      });
 
-        for (const templatePath of ["./locked.txt", "./locked/t.txt"]) {
-          const error = yield* Effect.flip(build(templatePath, catalogDir));
-          assert.deepStrictEqual(
-            error.issues.map(({ code, message }) => ({ code, message })),
-            [
-              {
-                code: "missing-template",
-                message:
-                  "Module acme-extra contribution 0 contents template could not be read",
-              },
-            ],
-          );
-        }
-      }),
+      for (const templatePath of ["./stat-denied.txt", "./read-denied.txt"]) {
+        const error = yield* Effect.flip(
+          build(templatePath, catalogDir).pipe(
+            Effect.provideService(FileSystem.FileSystem, denying),
+          ),
+        );
+        assert.deepStrictEqual(
+          error.issues.map(({ code, message }) => ({ code, message })),
+          [
+            {
+              code: "missing-template",
+              message:
+                "Module acme-extra contribution 0 contents template could not be read",
+            },
+          ],
+        );
+      }
+      assert.deepStrictEqual(yield* Ref.get(fired), ["stat", "readFile"]);
+    }),
   );
 
   it.effect(
     "should attribute an unknown token to each module that uses it inline or in a template",
     () =>
       Effect.gen(function* () {
+        // Sources are labels; the inline module's file need not exist.
+        const inlineSource = new URL(
+          "./fixtures/invalid/inline-modules.ts",
+          import.meta.url,
+        );
         const issues = yield* buildFailure({
           targets: catalog.targets,
           modules: [
@@ -860,6 +878,8 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
                   },
                 ],
               },
+            ]),
+            defineModules(inlineSource, [
               {
                 ...standaloneModule,
                 id: "acme-inline",
@@ -875,14 +895,20 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
           ],
         });
         assert.deepStrictEqual(
-          issues.map(({ subject, template }) => ({ subject, template })),
+          issues.map(({ subject, sources, template }) => ({
+            subject,
+            sources,
+            template,
+          })),
           [
             {
               subject: { _tag: "module", id: "acme-templated" },
+              sources: ["test/Build.test.ts"],
               template: "test/fixtures/invalid/unknown-token.txt",
             },
             {
               subject: { _tag: "module", id: "acme-inline" },
+              sources: ["test/fixtures/invalid/inline-modules.ts"],
               template: undefined,
             },
           ],
