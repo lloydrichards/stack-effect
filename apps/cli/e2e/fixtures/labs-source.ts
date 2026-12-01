@@ -5,4 +5,6 @@ export const labsCatalogArgs = [
   "official",
   "--catalog",
   `labs=${labsFixtureUrl}`,
+  // Install, lint, and format need consent once a custom catalog is loaded.
+  "--trust",
 ] as const;

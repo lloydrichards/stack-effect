@@ -408,6 +408,8 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
             "--target",
             "server/api:server-cluster-counter",
             "--yes",
+            // The saved Labs source makes install wait for consent.
+            "--trust",
           ];
           const preview = yield* cli.run(...add, "--dry-run");
           assert.strictEqual(

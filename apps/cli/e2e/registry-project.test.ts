@@ -110,6 +110,7 @@ describe("registry project", () => {
               "--target",
               "catalog/",
               "--yes",
+              "--trust",
               "--no-git",
             );
             // Until the pinned versions are published, Finalize's install is

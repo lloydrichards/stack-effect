@@ -115,9 +115,9 @@ A compatible content update takes effect on the next command or session. A runni
 - Custom catalogs may contribute Finalize scripts. The loader composes every selected source with scripts allowed; consent decides whether they run.
 - `Finalizer` records each collected script's source name, together with its `target` or `module` origin. The CLI resolves the URL from the loaded sources when it shows the script.
 - The source is part of the script's deduplication key, so a custom script can never stand in for an official one.
-- `--yes` accepts defaults and runs official scripts only.
+- `--yes` accepts defaults and runs official scripts only. When any custom source is loaded, it also holds install, lint, and format, because they run package.json scripts that a custom catalog can write.
 - `--trust` also runs scripts from custom sources.
-- Without `--trust`, an interactive run shows the prompt grouped by source, with each source's name, URL, and exact commands. Official scripts are preselected, and custom scripts start unselected.
+- Without `--trust`, an interactive run shows the prompt grouped by source, with each source's name, URL, and exact commands. Official scripts are preselected. Custom scripts, and install, lint, and format when a custom source is loaded, start unselected.
 - Without `--trust`, a non-interactive run skips custom scripts and prints them as next steps.
 - Rendered commands never include `--trust`. When the selected sources contribute custom scripts, the rendered output adds a note that running them requires `--trust`.
 - A cached document gets no special treatment, because consent happens when a script runs. The source's stale warning and the recorded digest identify what was loaded.
