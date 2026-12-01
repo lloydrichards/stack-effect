@@ -25,9 +25,12 @@ export class McpToolCallError extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("McpToolCallError", { tool: Schema.String, cause: Schema.Defect() }) {}
 
-/** The tool call the host is showing this page for. */
+/**
+ * The tool call the host is showing this page for. Hosts may omit the tool
+ * name, so a view can also recognise its call by decoding the result.
+ */
 export type ToolCall = {
-  readonly name: string;
+  readonly name: Option.Option<string>;
   readonly result: Option.Option<unknown>;
 };
 
@@ -93,33 +96,22 @@ export class McpAppHost extends Context.Service<
       const toolCall = yield* SubscriptionRef.make(Option.none<ToolCall>());
       const run = Effect.runForkWith(yield* Effect.context<never>());
 
-      const currentTool = () => app.getHostContext()?.toolInfo?.tool.name;
+      const currentTool = () =>
+        Option.fromNullishOr(app.getHostContext()?.toolInfo?.tool.name);
+      const publish = (result: Option.Option<unknown>) =>
+        run(
+          SubscriptionRef.set(
+            toolCall,
+            Option.some({ name: currentTool(), result }),
+          ),
+        );
 
       // The host sends its first notifications as soon as the page connects,
       // so the handlers go in before `connect`.
-      app.ontoolinput = () => {
-        const name = currentTool();
-        if (name !== undefined) {
-          run(
-            SubscriptionRef.set(
-              toolCall,
-              Option.some({ name, result: Option.none() }),
-            ),
-          );
-        }
-      };
+      app.ontoolinput = () => publish(Option.none());
       app.ontoolresult = (result) => {
-        const name = currentTool();
-        if (name !== undefined && result.isError !== true) {
-          run(
-            SubscriptionRef.set(
-              toolCall,
-              Option.some({
-                name,
-                result: Option.fromNullishOr(result.structuredContent),
-              }),
-            ),
-          );
+        if (result.isError !== true) {
+          publish(Option.fromNullishOr(result.structuredContent));
         }
       };
       app.onhostcontextchanged = (changed) => applyHostContext(changed);
@@ -132,11 +124,13 @@ export class McpAppHost extends Context.Service<
 
       const initial = app.getHostContext();
       if (initial !== undefined) applyHostContext(initial);
-      const name = currentTool();
-      if (name !== undefined) {
-        yield* SubscriptionRef.set(
+      // Keep a result that arrived during the handshake.
+      if (Option.isSome(currentTool())) {
+        yield* SubscriptionRef.update(
           toolCall,
-          Option.some({ name, result: Option.none() }),
+          Option.orElse(() =>
+            Option.some({ name: currentTool(), result: Option.none() }),
+          ),
         );
       }
 

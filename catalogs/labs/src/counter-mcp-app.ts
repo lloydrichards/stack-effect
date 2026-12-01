@@ -50,6 +50,8 @@ export const counterMcpApp = defineModules(import.meta.url, [
     title: "Cluster Counter MCP App",
     description:
       "Increment a cluster counter from an MCP tool that the app page renders",
+    // Its tool links to the app page, so it comes with a view module that serves one.
+    visibility: "internal",
     supportedRuntimes: ["bun", "node"],
     supportedOn: [{ _tag: "kind", kind: "server-mcp" }],
     dependencies: [

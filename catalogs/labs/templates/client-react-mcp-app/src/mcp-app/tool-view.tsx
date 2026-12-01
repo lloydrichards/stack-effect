@@ -1,21 +1,33 @@
 import { useAtomValue } from "@effect/atom-react";
-import { Option } from "effect";
+import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { ReactNode } from "react";
 import { toolCallAtom } from "./atoms";
 
-/** Renders its children while the host shows this page for the named tool. */
-export const ToolView = ({
+/**
+ * Renders its children while the host shows this page for `tool`, passing the
+ * decoded result of that call once the host sends it.
+ */
+export const ToolView = <S,>({
   tool,
   children,
 }: {
-  tool: string;
-  children: ReactNode;
+  tool: { readonly name: string; readonly successSchema: Schema.Codec<S, unknown> };
+  children: (result: Option.Option<S>) => ReactNode;
 }) => {
-  const call = useAtomValue(toolCallAtom);
-  const active = AsyncResult.value(call).pipe(
+  const call = AsyncResult.value(useAtomValue(toolCallAtom)).pipe(
     Option.flatten,
-    Option.exists((current) => current.name === tool),
   );
-  return active ? children : null;
+  if (Option.isNone(call)) return null;
+
+  const result = Option.flatMap(
+    call.value.result,
+    Schema.decodeUnknownOption(tool.successSchema),
+  );
+  // Without a tool name from the host, a result this tool can decode identifies the call.
+  const matches = Option.match(call.value.name, {
+    onSome: (name) => name === tool.name,
+    onNone: () => Option.isSome(result),
+  });
+  return matches ? children(result) : null;
 };
