@@ -5,8 +5,13 @@ import {
   BlueprintNode,
   type BlueprintTargetNode,
 } from "@repo/domain/Blueprint";
+import {
+  catalogIssueLabel,
+  CatalogIssueSubject,
+  CatalogValidationError,
+} from "@repo/domain/Catalog";
 import { FinalizeScript, type ScriptResult } from "@repo/domain/Finalize";
-import { ContributionTokenContext } from "@repo/domain/Plan";
+import { ContributionTokenContext, RepositoryPath } from "@repo/domain/Plan";
 import {
   Array as Arr,
   Effect,
@@ -15,6 +20,7 @@ import {
   Equivalence,
   Option,
   Result,
+  Schema,
   Stream,
 } from "effect";
 import { ChildProcess } from "effect/process";
@@ -76,6 +82,31 @@ const quotePathArgument = (path: string) =>
     ? path
     : "'" + path.replaceAll("'", "'\\''") + "'";
 
+// The workspace root renders `{{stack:targetPath}}` as "", which is the root.
+const resolveWorkdir = (
+  context: ContributionTokenContext,
+  workdir: string,
+  subject: CatalogIssueSubject,
+) => {
+  const resolved = context.resolve(workdir);
+  return Schema.decodeEffect(RepositoryPath)(
+    resolved === "" ? "." : resolved,
+  ).pipe(
+    Effect.mapError(
+      () =>
+        new CatalogValidationError({
+          details: [
+            {
+              subject,
+              code: "invalid-shape",
+              message: `${catalogIssueLabel(subject)} Finalize script workdir "${resolved}" is not a repository-relative path`,
+            },
+          ],
+        }),
+    ),
+  );
+};
+
 const resolveNextSteps = (
   steps: ReadonlyArray<string> | undefined,
   context: ContributionTokenContext,
@@ -128,7 +159,7 @@ const buildConfigDerivedScripts = (
       FinalizeScript.make({
         label: entry.label,
         command: entry.command,
-        workdir: ".",
+        workdir: RepositoryPath.make("."),
         phase: "config",
         origin: "config",
       }),
@@ -149,15 +180,26 @@ export const make = Effect.gen(function* () {
     const source = sourceField(
       catalog.getSource({ _tag: "target", kind: node.identity.kind }),
     );
-    return (definition.scripts ?? []).map((script) =>
-      FinalizeScript.make({
-        label: script.label,
-        command: context.resolve(script.command, quotePathArgument),
-        workdir: context.resolve(script.workdir ?? "{{stack:targetPath}}"),
-        phase: script.phase,
-        origin: `target: ${node.identity.kind}`,
-        ...source,
-      }),
+    const subject = CatalogIssueSubject.cases.target.make({
+      kind: node.identity.kind,
+    });
+    return yield* Effect.forEach(definition.scripts ?? [], (script) =>
+      resolveWorkdir(
+        context,
+        script.workdir ?? "{{stack:targetPath}}",
+        subject,
+      ).pipe(
+        Effect.map((workdir) =>
+          FinalizeScript.make({
+            label: script.label,
+            command: context.resolve(script.command, quotePathArgument),
+            workdir,
+            phase: script.phase,
+            origin: `target: ${node.identity.kind}`,
+            ...source,
+          }),
+        ),
+      ),
     );
   });
 
@@ -177,15 +219,26 @@ export const make = Effect.gen(function* () {
     const source = sourceField(
       catalog.getSource({ _tag: "module", id: moduleNode.moduleId }),
     );
-    return (scripts ?? []).map((script) =>
-      FinalizeScript.make({
-        label: script.label,
-        command: context.resolve(script.command, quotePathArgument),
-        workdir: context.resolve(script.workdir ?? "{{stack:targetPath}}"),
-        phase: script.phase,
-        origin: `module: ${moduleNode.moduleId}`,
-        ...source,
-      }),
+    const subject = CatalogIssueSubject.cases.module.make({
+      id: moduleNode.moduleId,
+    });
+    return yield* Effect.forEach(scripts ?? [], (script) =>
+      resolveWorkdir(
+        context,
+        script.workdir ?? "{{stack:targetPath}}",
+        subject,
+      ).pipe(
+        Effect.map((workdir) =>
+          FinalizeScript.make({
+            label: script.label,
+            command: context.resolve(script.command, quotePathArgument),
+            workdir,
+            phase: script.phase,
+            origin: `module: ${moduleNode.moduleId}`,
+            ...source,
+          }),
+        ),
+      ),
     );
   });
 

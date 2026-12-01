@@ -69,7 +69,7 @@ const config = new StackConfig({
 const script = {
   label: "Failing finalize",
   command: "exit 1",
-  workdir: ".",
+  workdir: RepositoryPath.make("."),
   phase: "finalize" as const,
   origin: "test",
 };
@@ -208,8 +208,16 @@ describe("ScaffoldPipeline", () => {
     "should run only the chosen script when two choices share a serialized key",
     () =>
       Effect.gen(function* () {
-        const deselected = { ...script, workdir: "a", command: "b::c" };
-        const selected = { ...script, workdir: "a::b", command: "c" };
+        const deselected = {
+          ...script,
+          workdir: RepositoryPath.make("pkg"),
+          command: "b::c",
+        };
+        const selected = {
+          ...script,
+          workdir: RepositoryPath.make("pkg::b"),
+          command: "c",
+        };
         const executed: Array<FinalizeScript> = [];
 
         yield* MockTerminal.inputKey("enter"); // Confirm Blueprint.

@@ -353,11 +353,11 @@ describe("Finalizer", () => {
           );
           assert.include(scripts[0], {
             command: "bun run build --cwd apps/sdk/api",
-            workdir: "apps/sdk/api",
+            workdir: RepositoryPath.make("apps/sdk/api"),
             origin: "target: server",
           });
           assert.include(scripts[1], {
-            workdir: "apps/sdk/api",
+            workdir: RepositoryPath.make("apps/sdk/api"),
             origin: "module: app-setup",
           });
 
@@ -377,9 +377,11 @@ describe("Finalizer", () => {
           const movedScripts = yield* finalizer.scripts(blueprint, relocated);
           assert.include(movedScripts[0], {
             command: "bun run build --cwd apps/backend/api",
-            workdir: "apps/backend/api",
+            workdir: RepositoryPath.make("apps/backend/api"),
           });
-          assert.include(movedScripts[1], { workdir: "apps/backend/api" });
+          assert.include(movedScripts[1], {
+            workdir: RepositoryPath.make("apps/backend/api"),
+          });
           assert.include(
             yield* finalizer.collectNextSteps(blueprint, relocated),
             "Open apps/backend/api",
@@ -446,8 +448,16 @@ describe("Finalizer", () => {
               source,
             })),
             [
-              { command: "bun run codegen", workdir: ".", source: "acme" },
-              { command: "bun run codegen", workdir: ".", source: "beta" },
+              {
+                command: "bun run codegen",
+                workdir: RepositoryPath.make("."),
+                source: "acme",
+              },
+              {
+                command: "bun run codegen",
+                workdir: RepositoryPath.make("."),
+                source: "beta",
+              },
             ],
           );
         }).pipe(
@@ -473,6 +483,70 @@ describe("Finalizer", () => {
           ),
         ),
     );
+    const workspaceIdentity = new TargetIdentity({
+      kind: TargetKind.make("workspace"),
+      name: "",
+    });
+    const workspaceBlueprint = new Blueprint({
+      nodes: [
+        {
+          _tag: "target",
+          id: workspaceIdentity.toKey(),
+          identity: workspaceIdentity,
+        },
+      ],
+      edges: [],
+    });
+    const workspaceScript = (workdir?: string) =>
+      makeFinalizeLayer({
+        targets: {
+          workspace: {
+            scripts: [
+              {
+                label: "Setup",
+                command: "echo setup",
+                phase: "finalize",
+                ...(workdir === undefined ? {} : { workdir }),
+              },
+            ],
+          },
+        },
+      });
+
+    it.effect(
+      "should run a default-workdir script at the root of a workspace target",
+      () =>
+        Effect.gen(function* () {
+          const finalizer = yield* Finalizer;
+          const [script] = yield* finalizer.scripts(
+            workspaceBlueprint,
+            makeConfig(),
+          );
+          assert.strictEqual(script?.workdir, ".");
+        }).pipe(Effect.provide(workspaceScript())),
+    );
+
+    it.effect(
+      "should reject a script whose workdir leaves the repository",
+      () =>
+        Effect.gen(function* () {
+          const finalizer = yield* Finalizer;
+          const error = yield* Effect.flip(
+            finalizer.scripts(workspaceBlueprint, makeConfig()),
+          );
+          assert(error._tag === "CatalogValidationError");
+          assert.deepStrictEqual(
+            error.details.map(({ code, message }) => ({ code, message })),
+            [
+              {
+                code: "invalid-shape",
+                message:
+                  'Target workspace Finalize script workdir "../.." is not a repository-relative path',
+              },
+            ],
+          );
+        }).pipe(Effect.provide(workspaceScript("../.."))),
+    );
   });
 
   const checkScript = FinalizeScript.make({
@@ -480,7 +554,7 @@ describe("Finalizer", () => {
     command: "check",
     phase: "finalize",
     origin: "target: server",
-    workdir: ".",
+    workdir: RepositoryPath.make("."),
   });
 
   const executionLayer = (
@@ -620,7 +694,7 @@ describe("Finalizer", () => {
                 label: "Check target",
                 phase: "finalize",
                 origin: "target: server",
-                workdir: "apps/sdk/api",
+                workdir: RepositoryPath.make("apps/sdk/api"),
               }),
               "/repo",
             );

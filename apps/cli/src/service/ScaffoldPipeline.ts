@@ -207,11 +207,15 @@ const previewScaffold = Effect.fnUntraced(function* (
   );
 });
 
+// Root scripts are the norm, so only a subfolder is worth showing.
+const workdirNote = ({ workdir }: FinalizeScript) =>
+  workdir === "." ? "" : `, in ${workdir}`;
+
 const auditLine = (
   script: FinalizeScript,
   loaded: (typeof CatalogSelection.Service)["loaded"],
 ) =>
-  `  ${script.label}: ${script.command} (${script.origin}${
+  `  ${script.label}: ${script.command} (${script.origin}${workdirNote(script)}${
     isCustomCatalogSource(script.source) && script.source !== undefined
       ? `, ${sourceLabel(loaded, script.source)}`
       : ""
@@ -245,7 +249,7 @@ const promptForScripts = (
           ],
     choices: scripts.map((script) => ({
       title: script.command,
-      description: script.origin,
+      description: `${script.origin}${workdirNote(script)}`,
       value: script,
       selected: !needsTrust(scripts, loaded),
       group:
