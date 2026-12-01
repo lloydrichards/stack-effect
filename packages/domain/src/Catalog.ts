@@ -56,8 +56,6 @@ const isSafeTargetSegment = (segment: string): boolean => {
   return (
     trimmed.length > 0 &&
     !trimmed.startsWith(".") &&
-    // A leading dash would parse as a flag where a name becomes a CLI argument.
-    !trimmed.startsWith("-") &&
     !/[\\:\0]/.test(trimmed) &&
     normalized.length > 0 &&
     normalized !== "node-modules" &&
@@ -69,7 +67,9 @@ export const TargetName = Schema.String.check(
   Schema.makeFilter(
     (name) =>
       name.trim() === "" ||
-      name.split("/").every(isSafeTargetSegment) ||
+      // A leading dash would parse as a flag where a name becomes a CLI argument.
+      (!name.trim().startsWith("-") &&
+        name.split("/").every(isSafeTargetSegment)) ||
       "Target names must contain safe, non-empty directory segments",
   ),
 );
