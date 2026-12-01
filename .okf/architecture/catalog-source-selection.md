@@ -64,7 +64,7 @@ A source name only records where definitions came from. It never appears in reci
 
 ## Apply CLI input before reading the catalog
 
-The CLI accepts a repeatable `--catalog` flag. Pass `official`, or `<name>=<url>` for a custom source:
+The CLI accepts a repeatable `--catalog` flag. Pass `official`, `labs`, or `<name>=<url>` for a custom source. `labs` is shorthand for `labs=<production Labs URL>` (`LABS_CATALOG_URL`): the CLI saves the URL in `catalogs`, and Labs stays a custom source that grants no script trust.
 
 ```bash
 stack-effect create my-app --catalog official --catalog acme=https://catalog.acme.dev/registry/v1/catalog.json
