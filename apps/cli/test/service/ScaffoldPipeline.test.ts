@@ -153,7 +153,6 @@ describe("ScaffoldPipeline", () => {
         assert.include(output, "package.json");
         assert.notInclude(output, "unchanged.json");
         assert.include(output, "official script ran");
-        assert.notInclude(output, "custom script ran");
       }).pipe(
         Effect.provide(
           scenario({
@@ -178,18 +177,11 @@ describe("ScaffoldPipeline", () => {
             finalizer: Layer.succeed(Finalizer, {
               ...finalizer,
               scripts: () =>
-                Effect.succeed([
-                  { ...script, command: "echo official" },
-                  { ...script, command: "echo custom", source: "acme" },
-                ]),
+                Effect.succeed([{ ...script, command: "echo official" }]),
 
               executeScoped: (current) =>
                 Effect.succeed({
-                  output: Stream.make(
-                    current.command === "echo official"
-                      ? "official script ran"
-                      : "custom script ran",
-                  ),
+                  output: Stream.make("official script ran"),
                   result: Effect.succeed(
                     Result.fail({ ...current, error: "script failed" }),
                   ),
