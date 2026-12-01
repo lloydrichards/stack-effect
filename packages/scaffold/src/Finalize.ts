@@ -30,6 +30,8 @@ export type FinalizeConfig = {
   readonly config: StackConfig;
   readonly repositoryRoot: string;
   readonly baseline?: PlanBaseline;
+  /** The platform scripts run on; defaults to `process.platform`. */
+  readonly platform?: string;
 };
 
 /**
@@ -62,7 +64,8 @@ export type FinalizeExecution = {
  * `scripts` returns them in run order: catalog `finalize` scripts, then
  * configuration scripts, then `post-finalize` scripts, with duplicates removed.
  * A script whose resolved workdir leaves the repository fails with
- * `CatalogValidationError`.
+ * `CatalogValidationError`. So does a script on Windows whose substituted
+ * names or paths need shell quoting, because cmd.exe cannot keep them literal.
  */
 export class Finalizer extends Context.Service<
   Finalizer,

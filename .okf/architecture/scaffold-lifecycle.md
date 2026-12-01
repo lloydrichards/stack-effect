@@ -75,7 +75,7 @@ Official README contributions create missing files and classify differing existi
 
 ## Finalize ownership
 
-`Finalizer.scripts` returns the ordered scripts as data, for both preview and execution. The caller selects scripts, runs each with `Finalizer.executeScoped` in a scope it owns, and collects results. Catalog scripts are deduplicated by source, workdir, and command. The source is part of the key, so a custom script can never stand in for an official one. Finalize-phase scripts precede config-derived install, lint, and format commands; post-finalize scripts follow them. Lint and format commands depend on configured tools, not only Biome.
+`Finalizer.scripts` returns the ordered scripts as data, for both preview and execution. The caller selects scripts, runs each with `Finalizer.executeScoped` in a scope it owns, and collects results. Catalog scripts are deduplicated by source, workdir, and command. The source is part of the key, so a custom script can never stand in for an official one. Finalize-phase scripts precede config-derived install, lint, and format commands; post-finalize scripts follow them. Lint and format commands depend on configured tools, not only Biome. On Windows, scripts run under `cmd.exe`, so `scripts` refuses a script whose substituted names or paths need shell quoting.
 
 When Apply reports a failed write, the CLI reports the partial result, exits with a failure, and does not offer or run Finalize scripts. An explicit skip is a valid Apply decision. Without failed writes, the CLI applies the usual script consent policy and reports explicitly skipped conflicts before running scripts. Next steps are available even when there are no selected scripts.
 
