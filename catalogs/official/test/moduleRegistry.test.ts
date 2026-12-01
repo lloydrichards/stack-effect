@@ -180,6 +180,7 @@ describe("moduleRegistry", () => {
         "alchemy-cloudflare",
         "workspace-alchemy-cafe",
         "alchemy-worker-deployment",
+        "alchemy-worker-tracing",
         "alchemy-client-foldkit-website",
         "alchemy-client-react-website",
         "package-library",

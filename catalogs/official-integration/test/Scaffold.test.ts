@@ -716,6 +716,89 @@ describe("Official catalog scaffolding", () => {
         }),
     );
 
+    for (const { modules, bindings } of [
+      { modules: [], bindings: "Layer.mergeAll(Layer.empty)" },
+      {
+        modules: ["alchemy-worker-tracing"],
+        bindings: "Layer.mergeAll(Cloudflare.Telemetry())",
+      },
+    ]) {
+      it.effect(`Worker deployment provides ${bindings} to the Worker`, () =>
+        Effect.gen(function* () {
+          const result = yield* preview("cloudflare-worker", [
+            "alchemy-worker-deployment",
+            ...modules,
+          ]);
+          const worker =
+            result.files.find((file) => file.path === "apps/app/alchemy.ts")
+              ?.contents ?? "";
+          assert.include(worker, `const WorkerBindings = ${bindings};`);
+          assert.include(worker, "}).pipe(Effect.provide(WorkerBindings)),");
+        }),
+      );
+    }
+
+    it.effect(
+      "Worker Tracing composes into an already deployed Worker without a conflict",
+      () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const recipes = yield* RecipeResolver;
+          const blueprints = yield* BlueprintResolver;
+          const plans = yield* Planner;
+          const applies = yield* Applier;
+          const config = new StackConfig({
+            name: Schema.NonEmptyString.make("deployment"),
+            runtime: { _tag: "bun" },
+          });
+          const plan = (modules: ReadonlyArray<string>) =>
+            recipes
+              .resolve(
+                { targets: [target("cloudflare-worker", "api", ...modules)] },
+                { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
+              )
+              .pipe(
+                Effect.flatMap((selection) =>
+                  blueprints.resolve(selection, config),
+                ),
+                Effect.flatMap((blueprint) =>
+                  plans.build({ blueprint, config, repositoryRoot: "/repo" }),
+                ),
+              );
+          yield* fs.makeDirectory("/repo", { recursive: true });
+          yield* applies.apply({
+            apply: new Apply({
+              plan: yield* plan(["alchemy-worker-deployment"]),
+              decisions: [],
+            }),
+            repositoryRoot: "/repo",
+          });
+
+          const traced = yield* plan([
+            "alchemy-worker-deployment",
+            "alchemy-worker-tracing",
+          ]);
+          const workerPath = "apps/api/alchemy.ts";
+          assert.deepStrictEqual(
+            traced.conflicts.filter(({ path }) => path === workerPath),
+            [],
+          );
+          yield* applies.apply({
+            apply: new Apply({
+              plan: traced,
+              decisions: [
+                ...new Set(traced.conflicts.map(({ path }) => path)),
+              ].map((path) => ({ path, value: "skip" as const })),
+            }),
+            repositoryRoot: "/repo",
+          });
+          assert.include(
+            yield* fs.readFileString(`/repo/${workerPath}`),
+            "const WorkerBindings = Layer.mergeAll(Cloudflare.Telemetry());",
+          );
+        }).pipe(Effect.provide(applyLayer)),
+    );
+
     it.effect(
       "the Worker HTTP client adds the shared contract without creating a backend or deployment",
       () =>
