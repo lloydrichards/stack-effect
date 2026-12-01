@@ -16,7 +16,16 @@ import { Applier } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
 import { Planner } from "@repo/scaffold/Plan";
 import * as MockTerminal from "@repo/tui/test/MockTerminal";
-import { Cause, Effect, Exit, FileSystem, Layer, Result, Stream } from "effect";
+import {
+  Cause,
+  Effect,
+  Exit,
+  FileSystem,
+  Layer,
+  PlatformError,
+  Result,
+  Stream,
+} from "effect";
 import { TestConsole } from "effect/testing";
 import { RunMode } from "../../src/lib/runMode";
 import { ConfigureService } from "../../src/service/ConfigureService";
@@ -124,20 +133,38 @@ const finalizer = Finalizer.of({
   collectNextSteps: () => Effect.succeed([]),
 });
 
+// Records config writes so tests never touch a real project root.
+const configureWith = (
+  writeConfig: ConfigureService["Service"]["writeConfig"],
+) =>
+  ConfigureService.of({
+    configPath: (root) => `${root}/stack.effect.json`,
+    readConfig: () => Effect.die("Unexpected config read"),
+    readConfigDocument: () => Effect.die("Unexpected config read"),
+    requireConfig: () => Effect.die("Unexpected config read"),
+    writeConfig,
+  });
+
 const scenario = ({
   planner = Layer.succeed(Planner, plannerFor(plan)),
   applier: applyLayer = Layer.succeed(Applier, applier),
   finalizer: finalizeLayer = Layer.succeed(Finalizer, finalizer),
+  configure = Layer.succeed(
+    ConfigureService,
+    configureWith(() => Effect.void),
+  ),
 }: {
   planner?: Layer.Layer<Planner>;
   applier?: Layer.Layer<Applier>;
   finalizer?: Layer.Layer<Finalizer>;
+  configure?: Layer.Layer<ConfigureService>;
 } = {}) =>
   Layer.mergeAll(
     planner,
     applyLayer,
     finalizeLayer,
-    ConfigureService.layer.pipe(Layer.provideMerge(NodeServices.layer)),
+    configure,
+    NodeServices.layer,
   );
 
 const squashFailure = (exit: Exit.Exit<unknown, unknown>) => {
@@ -372,6 +399,76 @@ describe("ScaffoldPipeline", () => {
         }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
     );
   }
+
+  it.effect("should save the config only after Apply writes every file", () =>
+    Effect.gen(function* () {
+      const written: Array<string> = [];
+      const created = new ApplyResult({
+        ...applyResult,
+        created: [RepositoryPath.make("package.json")],
+      });
+      const failed = new ApplyResult({
+        ...applyResult,
+        failed: [
+          {
+            path: RepositoryPath.make("package.json"),
+            reason: "Permission denied",
+            causes: [],
+          },
+        ],
+      });
+      const run = (
+        result: ApplyResult,
+        writeConfig: ConfigureService["Service"]["writeConfig"],
+      ) =>
+        Effect.exit(runScaffold(request, assumeYes)).pipe(
+          Effect.provide(
+            scenario({
+              applier: Layer.succeed(Applier, {
+                ...applier,
+                apply: () => Effect.succeed(result),
+              }),
+              finalizer: Layer.succeed(Finalizer, {
+                ...finalizer,
+                scripts: () => Effect.succeed([]),
+              }),
+              configure: Layer.succeed(
+                ConfigureService,
+                configureWith(writeConfig),
+              ),
+            }),
+          ),
+        );
+      const record: ConfigureService["Service"]["writeConfig"] = (root) =>
+        Effect.sync(() => {
+          written.push(root);
+        });
+
+      yield* run(failed, record);
+      assert.deepStrictEqual(written, []);
+
+      assert.isTrue(Exit.isSuccess(yield* run(created, record)));
+      assert.deepStrictEqual(written, [request.repositoryRoot]);
+
+      const error = squashFailure(
+        yield* run(created, () =>
+          Effect.fail(
+            PlatformError.systemError({
+              _tag: "PermissionDenied",
+              module: "FileSystem",
+              method: "writeFileString",
+            }),
+          ),
+        ),
+      );
+      assert.instanceOf(error, Error);
+      assert.include(
+        error.message,
+        "Could not write stack.effect.json after Apply. Finalize did not run.",
+      );
+      assert.include(error.message, "Created: package.json");
+    }).pipe(Effect.provide(TestConsole.layer)),
+  );
 
   it.effect("should show catalog next steps when there are no scripts", () =>
     Effect.gen(function* () {
