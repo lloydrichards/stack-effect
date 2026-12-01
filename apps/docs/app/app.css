@@ -3,7 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/jetbrains-mono";
 @import "./styles/mdx.css";
-@import "./components/catalog-graph/canvas.css";
+@import "./styles/catalog-graph.css";
 
 @custom-variant dark (&:is(.dark *));
 
