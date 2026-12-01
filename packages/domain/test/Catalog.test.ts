@@ -359,7 +359,6 @@ describe("TargetIdentity", () => {
     { kind: "package", name: "sdk\\api" },
     { kind: "package", name: "sdk/api:bad" },
     { kind: "workspace", name: "--trust" },
-    { kind: "package", name: "sdk/-api" },
     { kind: "package", name: "" },
     { kind: "client-react", name: "." },
     { kind: "package", name: "   " },
@@ -372,6 +371,15 @@ describe("TargetIdentity", () => {
       assert.throws(() => Schema.decodeSync(TargetIdentity)(input));
     },
   );
+
+  it("should accept a dash at the start of a nested name segment", () => {
+    const identity = Schema.decodeSync(TargetIdentity)({
+      kind: "package",
+      name: "sdk/-api",
+    });
+
+    assert.strictEqual(identity.name, "sdk/-api");
+  });
 
   const myApi = new TargetIdentity({
     kind: TargetKind.make("server"),
