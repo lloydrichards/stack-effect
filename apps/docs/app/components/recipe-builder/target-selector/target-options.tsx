@@ -11,6 +11,7 @@ import { nextTargetName } from "./state";
 
 type TargetOptionsProps = {
   readonly instances: ReadonlyArray<TargetInstance>;
+  readonly onAddDatabase: (() => void) | undefined;
   readonly onAddTarget: (kind: string) => void;
   readonly targets: RecipeBuilderCatalog["targets"] | undefined;
   readonly catalogFailed: boolean;
@@ -20,9 +21,10 @@ export const AddTargetPicker = ({
   targets,
   instances,
   onAddTarget,
+  onAddDatabase,
   catalogFailed,
 }: TargetOptionsProps) => {
-  const [kind, setKind] = useState("");
+  const [kind, setKind] = useState<string | null>();
   const form = useRecipeBuilderFormContext();
   const runtime = useSelector(
     form.store,
@@ -30,6 +32,7 @@ export const AddTargetPicker = ({
   );
   const supportsRuntime = (target: RecipeBuilderCatalog["targets"][number]) =>
     (target.supportedRuntimes ?? defaultSupportedRuntimes).includes(runtime);
+  const databaseSelected = onAddDatabase !== undefined && kind === null;
   const choice = targets?.find(
     (target) => target.kind === kind && supportsRuntime(target),
   );
@@ -40,7 +43,7 @@ export const AddTargetPicker = ({
         Loading target types…
       </p>
     );
-  if (!targets.length)
+  if (!targets.length && !onAddDatabase)
     return (
       <p className="text-sm text-muted-foreground">
         The selected catalogs have no application targets.
@@ -58,11 +61,25 @@ export const AddTargetPicker = ({
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (choice) onAddTarget(choice.kind);
+        if (databaseSelected) onAddDatabase();
+        else if (choice) onAddTarget(choice.kind);
       }}
     >
       <fieldset className="divide-y border-y">
         <legend className="sr-only">Target type</legend>
+        {onAddDatabase && (
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-3 text-sm hover:bg-muted/30 has-checked:bg-muted/40">
+            <input
+              type="radio"
+              className="mt-1 accent-primary"
+              name="target-kind"
+              value="database-provider"
+              checked={databaseSelected}
+              onChange={() => setKind(null)}
+            />
+            <span className="font-medium">Database</span>
+          </label>
+        )}
         {targets.map((target) => {
           const available = supportsRuntime(target);
           return (
@@ -100,7 +117,7 @@ export const AddTargetPicker = ({
         })}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={!choice}>
+        <Button type="submit" disabled={!choice && !databaseSelected}>
           <Plus />
           Add target
         </Button>

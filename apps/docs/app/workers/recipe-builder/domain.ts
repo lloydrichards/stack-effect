@@ -7,7 +7,11 @@ import {
   CatalogSources,
 } from "@repo/domain/Catalog";
 import { PlanError } from "@repo/domain/Plan";
-import { RecipePreview, RecipePreviewInput } from "@repo/domain/Recipe";
+import {
+  AmbiguousRecipeProvider,
+  RecipePreview,
+  RecipePreviewInput,
+} from "@repo/domain/Recipe";
 import { Cause, Option, Predicate, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -29,6 +33,7 @@ export const CatalogModule = Schema.Struct({
   visibility: Schema.requiredKey(ModuleDefinition.fields.visibility.schema),
   dependencies: ModuleDefinition.fields.dependencies,
   conflictsWith: ModuleDefinition.fields.conflictsWith,
+  provides: ModuleDefinition.fields.provides,
   implies: Schema.requiredKey(ModuleDefinition.fields.implies.schema),
   children: Schema.requiredKey(ModuleDefinition.fields.children.schema),
   /** Selected source that supplied the module. */
@@ -107,6 +112,7 @@ export class RecipeBuilderRpcError extends Schema.TaggedError<RecipeBuilderRpcEr
     message: Schema.String,
     ownershipConflict: PlanError.fields.ownershipConflict,
     blueprint: PlanError.fields.blueprint,
+    providerChoice: Schema.optional(AmbiguousRecipeProvider),
     /** The selected source that failed to load, when one did. */
     failedSource: Schema.optional(
       Schema.Struct({ name: Schema.String, sourceUrl: Schema.String }),
@@ -166,6 +172,9 @@ export const makeRecipeBuilderRpcError = (
       }),
     ),
     causes: causeMessages(error),
+    ...(Schema.is(AmbiguousRecipeProvider)(error)
+      ? { providerChoice: error }
+      : {}),
     ...(isOwnershipFailure(error) && error.ownershipConflict
       ? {
           ownershipConflict: error.ownershipConflict,

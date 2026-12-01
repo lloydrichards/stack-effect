@@ -61,6 +61,39 @@ const document = (
     ...(fragment.requires ? { requires: fragment.requires } : {}),
   });
 
+const reportOutput = new TargetIdentity({
+  kind: TargetKind.make("output"),
+  name: "results",
+});
+const outputFormat = ModuleCapability.make("output-format");
+const reportPolicy = ModuleCapability.make("report-policy");
+const documentRendering = ModuleCapability.make("document-rendering");
+const documentCompression = ModuleCapability.make("document-compression");
+
+const reportDatabase = (
+  kind: string,
+  provider: string,
+  providerTitle: string,
+  feature: string,
+  featureTitle: string,
+) => {
+  const owner = new TargetIdentity({ kind: TargetKind.make(kind), name: kind });
+  const capability = ModuleCapability.make(kind);
+  return [
+    module(provider, kind, [], {
+      title: providerTitle,
+      provides: [capability],
+      projectDatabase: { title: providerTitle, capability, target: owner },
+    }),
+    module(feature, "report", [], {
+      title: featureTitle,
+      dependencies: [
+        { _tag: "required-capability", target: owner, capability },
+      ],
+    }),
+  ];
+};
+
 /**
  * Controlled catalogs for the catalog source decision: `ext` extends the
  * official server target, `acme` stands alone with its own workspace, and
@@ -81,6 +114,18 @@ export const customCatalogDocuments = {
   stack: document("stack", {
     requires: ["official"],
     modules: [
+      module("stack-related-api", "server", [], {
+        dependencies: [
+          {
+            _tag: "required-target",
+            identity: new TargetIdentity({
+              kind: TargetKind.make("server"),
+              name: "api",
+            }),
+            role: "upstream",
+          },
+        ],
+      }),
       module(
         "multi-api",
         "workspace",
@@ -139,6 +184,205 @@ export const customCatalogDocuments = {
         configurationValue: "check",
         configurationDefaults: ["bun", "node", "deno"],
       }),
+      module("project-oxlint", "workspace", [file("oxlint.txt", "lint")], {
+        categories: [ModuleCategory.make("lint")],
+        configurationValue: "oxlint",
+      }),
+    ],
+  }),
+  renderer: document("renderer", {
+    targets: [
+      target("workspace"),
+      {
+        ...target("page"),
+        requiredModules: [ModuleId.make("page-content")],
+      },
+    ],
+    modules: [
+      module("page-content", "page", [], {
+        visibility: "internal",
+        dependencies: [
+          {
+            _tag: "required-capability",
+            target: "self",
+            capability: ModuleCapability.make("output-format"),
+          },
+        ],
+      }),
+      module(
+        "page-html",
+        "page",
+        [file("{{stack:targetPath}}/index.html", "<h1>Hello</h1>")],
+        {
+          title: "HTML",
+          provides: [ModuleCapability.make("output-format")],
+        },
+      ),
+      module(
+        "page-text",
+        "page",
+        [file("{{stack:targetPath}}/index.txt", "Hello")],
+        {
+          title: "Plain text",
+          provides: [ModuleCapability.make("output-format")],
+        },
+      ),
+      module(
+        "page-styles",
+        "page",
+        [file("{{stack:targetPath}}/style.css", "body {}")],
+        {
+          title: "Styles",
+          dependencies: [
+            {
+              _tag: "required-module",
+              target: "self",
+              moduleId: ModuleId.make("page-html"),
+            },
+          ],
+        },
+      ),
+      module(
+        "page-notes",
+        "page",
+        [file("{{stack:targetPath}}/notes.md", "# Notes")],
+        { title: "Notes" },
+      ),
+    ],
+  }),
+  "provider-flow": document("provider-flow", {
+    targets: [
+      target("workspace"),
+      target("report"),
+      target("output"),
+      target("records"),
+      target("archive"),
+      target("document"),
+    ],
+    modules: [
+      module("report-export", "report", [], {
+        title: "Export Report",
+        dependencies: [
+          {
+            _tag: "required-capability",
+            target: reportOutput,
+            capability: outputFormat,
+          },
+        ],
+      }),
+      module("report-pin-html", "report", [], {
+        title: "Pin HTML Export",
+        dependencies: [
+          {
+            _tag: "required-module",
+            target: reportOutput,
+            moduleId: ModuleId.make("output-html"),
+          },
+        ],
+      }),
+      module("output-html", "output", [], {
+        title: "HTML Export",
+        provides: [outputFormat],
+      }),
+      module("output-text", "output", [], {
+        title: "Plain-text Export",
+        provides: [outputFormat],
+      }),
+      module("output-node", "output", [], {
+        title: "Node-only Export",
+        provides: [outputFormat],
+        supportedRuntimes: ["node"],
+      }),
+      module("report-policy", "report", [], {
+        title: "Apply Report Policy",
+        dependencies: [
+          {
+            _tag: "required-capability",
+            target: new TargetIdentity({
+              kind: TargetKind.make("workspace"),
+              name: "",
+            }),
+            capability: reportPolicy,
+          },
+        ],
+      }),
+      module("workspace-report-summary", "workspace", [], {
+        title: "Report summary",
+      }),
+      module("workspace-policy-local", "workspace", [], {
+        title: "Local report policy",
+        provides: [reportPolicy],
+      }),
+      module("workspace-policy-central", "workspace", [], {
+        title: "Central report policy",
+        provides: [reportPolicy],
+      }),
+      module("report-pin-records", "report", [], {
+        title: "Pin cached records",
+        dependencies: [
+          {
+            _tag: "required-module",
+            target: new TargetIdentity({
+              kind: TargetKind.make("records"),
+              name: "records",
+            }),
+            moduleId: ModuleId.make("records-cached"),
+          },
+        ],
+      }),
+      module("records-cached", "records", [], {
+        title: "Cached records",
+        provides: [ModuleCapability.make("records")],
+      }),
+      module("records-node", "records", [], {
+        title: "Node records",
+        supportedRuntimes: ["node"],
+        provides: [ModuleCapability.make("records")],
+        projectDatabase: {
+          title: "Node records",
+          capability: ModuleCapability.make("records"),
+          target: new TargetIdentity({
+            kind: TargetKind.make("records"),
+            name: "records",
+          }),
+        },
+      }),
+      module("document-export", "document", [], {
+        title: "Export Document",
+        dependencies: [documentRendering, documentCompression].map(
+          (capability) => ({
+            _tag: "required-capability" as const,
+            target: "self" as const,
+            capability,
+          }),
+        ),
+      }),
+      module("document-renderer", "document", [], {
+        title: "Standalone renderer",
+        provides: [documentRendering],
+      }),
+      module("document-compressor", "document", [], {
+        title: "Standalone compressor",
+        provides: [documentCompression],
+      }),
+      module("document-combined", "document", [], {
+        title: "Combined processor",
+        provides: [documentRendering, documentCompression],
+      }),
+      ...reportDatabase(
+        "records",
+        "records-local",
+        "Local records",
+        "report-collect",
+        "Collect Records",
+      ),
+      ...reportDatabase(
+        "archive",
+        "archive-storage",
+        "Archive storage",
+        "report-archive",
+        "Generate Archive",
+      ),
     ],
   }),
   acme: document("acme", {

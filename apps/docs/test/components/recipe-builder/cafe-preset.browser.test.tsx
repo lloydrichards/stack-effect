@@ -44,7 +44,6 @@ test("opens CAFE targets without editing the recipe and follows a rename", async
   await page.getByText("Target settings", { exact: true }).click();
   const name = page.getByLabelText("Target name");
   await expect.element(name).toHaveValue("api");
-  expect(command()).not.toContain("cafe-app-binding");
 
   await name.fill("Invalid Name");
   await expect.element(name).toHaveAttribute("aria-invalid", "true");
@@ -64,7 +63,6 @@ test("opens CAFE targets without editing the recipe and follows a rename", async
   await expect.poll(command).not.toContain("workspace-alchemy-cafe");
   await expect.poll(command).toContain("--target cloudflare-worker/other");
   expect(command()).not.toContain("--target cloudflare-worker/backend");
-  expect(command()).not.toContain("cafe-app-binding");
 });
 
 test("can rename the CAFE Worker when another app occupies apps/api", async () => {
@@ -201,7 +199,7 @@ test("keeps the CAFE Worker path when Cluster Counter reuses the Presence server
     );
 });
 
-test("edits a role on a preset from another catalog", async () => {
+test("renames a preset target and follows its independent role bindings", async () => {
   const catalog = new URL(
     "/registry-test/custom/stack.json",
     window.location.origin,
@@ -211,6 +209,16 @@ test("edits a role on a preset from another catalog", async () => {
     ["catalog", "official"],
     ["catalog", `stack=${catalog.href}`],
     ["target", "workspace/multi-api-demo:multi-api"],
+    ["target", "server/billing:stack-related-api"],
+    [
+      "bind-target",
+      JSON.stringify({
+        owner: { kind: "server", name: "billing" },
+        moduleId: "stack-related-api",
+        role: "upstream",
+        target: { kind: "server", name: "orders" },
+      }),
+    ],
   ]);
   await render(
     <MemoryRouter initialEntries={[`/builder?${params}`]}>
@@ -218,6 +226,12 @@ test("edits a role on a preset from another catalog", async () => {
     </MemoryRouter>,
   );
   await page.getByRole("button", { name: "Load these catalogs" }).click();
+  const command = () =>
+    page.getByRole("complementary", { name: "CLI command" }).element()
+      .textContent ?? "";
+  await expect
+    .poll(command)
+    .toContain('"role":"upstream","target":{"kind":"server","name":"orders"}');
 
   await page
     .getByRole("button", { name: "Configure modules for orders, server" })
@@ -240,13 +254,14 @@ test("edits a role on a preset from another catalog", async () => {
     )
     .toBeVisible();
   await expect
-    .poll(
-      () =>
-        page.getByRole("complementary", { name: "CLI command" }).element()
-          .textContent ?? "",
-    )
+    .poll(command)
     .toMatch(
       /--bind-target .*"role":"orders".*"name":"renamed-orders".*"role":"reporting".*"name":"renamed-orders"/u,
+    );
+  await expect
+    .poll(command)
+    .toContain(
+      '"role":"upstream","target":{"kind":"server","name":"renamed-orders"}',
     );
 });
 
@@ -267,18 +282,22 @@ test("uses project choices and placement from a standalone catalog", async () =>
   );
   await page.getByRole("button", { name: "Load these catalogs" }).click();
   await page.getByRole("button", { name: /Project setup/u }).click();
-  await page.getByRole("button", { name: /^Tooling/u }).click();
   await expect
     .element(page.getByRole("combobox", { name: "Lint" }))
     .toHaveTextContent("project-check module");
-  const database = page.getByRole("button", { name: /^Database/u });
-  await database.click();
-  await expect
-    .element(page.getByRole("button", { name: "Local records" }))
-    .toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "None" }).click();
-  await page.getByRole("button", { name: "Local records" }).click();
   await page.getByRole("button", { name: /Next: Explore targets/u }).click();
+  const data = page.getByRole("button", {
+    name: "Configure modules for data, data",
+  });
+  await data.click();
+  await expect
+    .element(page.getByRole("radio", { name: "Local records" }))
+    .toBeChecked();
+  await page.getByText("Target settings", { exact: true }).click();
+  await page.getByRole("button", { name: "Remove data", exact: true }).click();
+  await page.getByRole("radio", { name: "Database", exact: true }).click();
+  await page.getByRole("button", { name: "Add target", exact: true }).click();
+  await page.getByRole("radio", { name: "Local records" }).click();
   await expect
     .element(
       page.getByRole("button", { name: "Configure modules for data, data" }),
@@ -293,18 +312,23 @@ test("uses project choices and placement from a standalone catalog", async () =>
         page.getByRole("complementary", { name: "CLI command" }).element()
           .textContent,
     )
-    .toContain("--lint check");
+    .not.toContain("--lint");
+  await expect
+    .element(
+      page.getByRole("treeitem", { name: "check.txt", exact: true }).first(),
+    )
+    .toBeVisible();
 });
 
-test("keeps a managed target editable if its setup metadata is missing", async () => {
+test("switches exclusive modules from a standalone catalog", async () => {
   const url = new URL(
-    "/registry-test/custom/acme.json",
+    "/registry-test/custom/renderer.json",
     window.location.origin,
   );
   const params = new URLSearchParams({
-    name: "acme-demo",
-    catalog: `acme=${url.href}`,
-    "database-target": "api/backend:acme-api-rest",
+    name: "renderer-demo",
+    catalog: `renderer=${url.href}`,
+    target: "page/",
   });
   await render(
     <MemoryRouter initialEntries={[`/builder?${params}`]}>
@@ -313,16 +337,37 @@ test("keeps a managed target editable if its setup metadata is missing", async (
   );
   await page.getByRole("button", { name: "Load these catalogs" }).click();
   await page.getByRole("button", { name: /Targets & files/u }).click();
+  await page
+    .getByRole("button", { name: "Configure modules for page, page" })
+    .click();
+
+  const format = page.getByRole("group", { name: "Output format" });
+  const html = format.getByRole("radio", { name: "HTML" });
+  const plain = format.getByRole("radio", { name: "Plain text" });
+  const command = page.getByLabelText("Command to run locally");
+  const copy = page.getByRole("button", { name: "Copy command" });
+  await expect.element(html).not.toBeChecked();
+  await expect.element(copy).toBeDisabled();
+  await html.click();
+  await expect.element(html).toBeChecked();
+  await page.getByText("Styles", { exact: true }).click();
+  await page.getByText("Notes", { exact: true }).click();
+  await expect.element(copy).toBeEnabled();
   await expect
-    .element(
-      page.getByRole("button", { name: "Configure modules for backend, api" }),
-    )
-    .toBeVisible();
+    .poll(() => command.element().textContent)
+    .toMatch(/page-html.*page-styles.*page-notes/u);
+
+  await plain.click();
+  await expect.element(plain).toBeChecked();
+  await expect.element(html).toBeEnabled();
   await expect
-    .poll(
-      () =>
-        page.getByRole("complementary", { name: "CLI command" }).element()
-          .textContent,
-    )
-    .toContain("--target api/backend:acme-api-rest");
+    .element(page.getByRole("checkbox", { name: /^Notes\b/u }))
+    .toBeChecked();
+  await expect
+    .element(page.getByText("Styles", { exact: true }))
+    .not.toBeInTheDocument();
+  await expect.element(copy).toBeEnabled();
+  await expect
+    .poll(() => command.element().textContent)
+    .toMatch(/page\/:page-notes,page-text/u);
 });

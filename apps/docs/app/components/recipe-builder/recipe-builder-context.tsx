@@ -32,7 +32,6 @@ type RecipeBuilderUrlModel = Pick<
   | "unconfirmedCatalogs"
   | "confirmCatalogs"
   | "setCatalogs"
-  | "labsMigration"
 >;
 
 const RecipeBuilderCatalogContext = createContext<
@@ -86,7 +85,6 @@ export const RecipeBuilderProvider = ({
       unconfirmedCatalogs: urlState.unconfirmedCatalogs,
       confirmCatalogs: urlState.confirmCatalogs,
       setCatalogs: urlState.setCatalogs,
-      labsMigration: urlState.labsMigration,
     }),
     [
       urlState.urlIssue,
@@ -94,7 +92,6 @@ export const RecipeBuilderProvider = ({
       urlState.unconfirmedCatalogs,
       urlState.confirmCatalogs,
       urlState.setCatalogs,
-      urlState.labsMigration,
     ],
   );
 

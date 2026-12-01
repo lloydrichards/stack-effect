@@ -1,6 +1,5 @@
 import { assert, describe, expect, it } from "@effect/vitest";
 import { CustomCatalogSource } from "@repo/domain/Catalog";
-import { RecipeTargetString } from "@repo/domain/Recipe";
 import { Schema } from "effect";
 import {
   decodeRecipeBuilderUrl,
@@ -30,28 +29,25 @@ describe("recipe builder URL", () => {
     ).toEqual(params.getAll("target").sort());
   });
 
-  it("migrates an old preset override into a portable binding", () => {
+  it("round-trips a named preset role binding", () => {
+    const binding = {
+      owner: { kind: "workspace", name: "" },
+      moduleId: "workspace-alchemy-cafe",
+      role: "api",
+      target: { kind: "cloudflare-worker", name: "services/api" },
+    };
     const params = new URLSearchParams([
       ["name", "my-app"],
       ["target", "workspace/my-app:workspace-alchemy-cafe"],
-      ["target", "cloudflare-worker/services/api:cafe-app-binding"],
-      ["cafe-target", "cloudflare-worker/services/api"],
+      ["bind-target", JSON.stringify(binding)],
     ]);
     const decoded = decodeRecipeBuilderUrl(params);
 
     assert.isUndefined(decoded.issue);
     assert.deepEqual(decoded.initialValues.targets, []);
-    const encoded = encodeRecipeBuilderUrl(decoded.initialValues);
-    assert.isFalse(encoded.has("cafe-target"));
-    assert.deepEqual(JSON.parse(encoded.get("bind-target") ?? "null"), {
-      owner: { kind: "workspace", name: "" },
-      moduleId: "workspace-alchemy-cafe",
-      role: "api",
-      target: { kind: "cloudflare-worker", name: "services/api" },
-    });
     assert.deepEqual(
-      decodeRecipeBuilderUrl(encoded).initialValues,
-      decoded.initialValues,
+      encodeRecipeBuilderUrl(decoded.initialValues).getAll("bind-target"),
+      [JSON.stringify(binding)],
     );
   });
 
@@ -187,17 +183,6 @@ describe("recipe builder URL", () => {
     assert.strictEqual(decoded.initialValues.config.format, "oxfmt");
   });
 
-  it("infers Deno from a shared URL with only its package manager", () => {
-    const decoded = decodeRecipeBuilderUrl(
-      new URLSearchParams("package-manager=deno"),
-    );
-
-    assert.isUndefined(decoded.issue);
-    assert.deepStrictEqual(decoded.initialValues.config.runtime, {
-      _tag: "deno",
-    });
-  });
-
   it("restores explicit Deno tooling choices", () => {
     const decoded = decodeRecipeBuilderUrl(
       new URLSearchParams(
@@ -218,6 +203,9 @@ describe("recipe builder URL", () => {
   it("rejects malformed, unknown, and conflicting shared links without a partial restore", () => {
     [
       "?target=server/api:",
+      "?package-manager=deno",
+      "?name=demo&database-target=package-db/db:package-db-sqlite",
+      "?name=demo&cafe-target=cloudflare-worker/services/api",
       "?runtime=bun&package-manager=pnpm",
       "?runtime=deno&package-manager=npm",
       "?runtime=node&package-manager=deno",
@@ -264,88 +252,68 @@ describe("recipe builder URL", () => {
     assert.strictEqual(decoded.initialValues.config.name, "shared-recipe");
   });
 
-  it("uses the default TypeScript version for Nx shared links when omitted", () => {
+  it("keeps the TypeScript version inherited for an Nx link that omits it", () => {
     const decoded = decodeRecipeBuilderUrl(
       new URLSearchParams("?name=shared-recipe&monorepo=nx"),
     );
 
     assert.isUndefined(decoded.issue);
     assert.strictEqual(decoded.initialValues.config.monorepo, "nx");
-    assert.strictEqual(decoded.initialValues.config.typescript, "7");
+    assert.isUndefined(decoded.initialValues.config.typescript);
+    assert.isFalse(
+      encodeRecipeBuilderUrl(decoded.initialValues).has("typescript"),
+    );
   });
 
-  it("round trips the database provider outside editable targets", () => {
-    const encoded = encodeRecipeBuilderUrl({
-      ...fullStackRecipeFixture,
-      databaseTarget: Schema.decodeSync(RecipeTargetString)(
-        "package-db/db:package-db-sqlite",
-      ),
-    });
-    const decoded = decodeRecipeBuilderUrl(encoded);
-
+  it("round-trips a database provider on its ordinary target", () => {
+    const params = new URLSearchParams([
+      ["name", "shared-recipe"],
+      ["target", "package-db/db:package-db-sqlite"],
+    ]);
+    const decoded = decodeRecipeBuilderUrl(params);
     assert.isUndefined(decoded.issue);
     assert.deepEqual(
-      decoded.initialValues.databaseTarget?.modules.map(String),
-      ["package-db-sqlite"],
+      decoded.initialValues.targets.map(({ kind, name, modules }) => ({
+        kind,
+        name,
+        modules,
+      })),
+      [{ kind: "package-db", name: "db", modules: ["package-db-sqlite"] }],
     );
     assert.strictEqual(
-      decoded.initialValues.targets.some(
-        (target) => target.kind === "package-db" && target.name === "db",
-      ),
-      false,
-    );
-    assert.include(encoded.getAll("target"), "package-db/db:package-db-sqlite");
-  });
-
-  it("upgrades a legacy Postgres link without leaving a duplicate database target", () => {
-    const decoded = decodeRecipeBuilderUrl(
-      new URLSearchParams(
-        "?name=shared-recipe&target=package%2Fdb%3Apackage-db-postgres",
-      ),
-    );
-
-    assert.isUndefined(decoded.issue);
-    assert.deepEqual(
-      decoded.initialValues.databaseTarget?.modules.map(String),
-      ["package-db-postgres"],
-    );
-    assert.deepEqual(decoded.initialValues.targets, []);
-    assert.deepEqual(
-      encodeRecipeBuilderUrl(decoded.initialValues).getAll("target"),
-      ["package-db/db:package-db-postgres"],
+      encodeRecipeBuilderUrl(decoded.initialValues).toString(),
+      params.toString(),
     );
   });
 
-  it("merges the legacy database provider with additional modules on the new target", () => {
-    const decoded = decodeRecipeBuilderUrl(
-      new URLSearchParams(
-        "?name=shared-recipe&target=package/db:package-db-postgres&target=package-db/db:package-db-postgres,package-db-todo-repository",
-      ),
-    );
-
-    assert.isUndefined(decoded.issue);
-    assert.deepEqual(
-      decoded.initialValues.databaseTarget?.modules.map(String),
-      ["package-db-postgres"],
-    );
-    assert.deepEqual(
-      encodeRecipeBuilderUrl(decoded.initialValues).getAll("target"),
-      ["package-db/db:package-db-todo-repository,package-db-postgres"],
-    );
+  it("keeps an empty database draft out of a share link", () => {
+    const encoded = encodeRecipeBuilderUrl({
+      ...fullStackRecipeFixture,
+      targets: [
+        {
+          id: "db-draft",
+          kind: "package-db",
+          name: "db",
+          modules: [],
+          requestedDatabaseCapability: "db-sql",
+        },
+      ],
+    });
+    assert.deepEqual(encoded.getAll("target"), []);
   });
 
-  it("keeps provider modules on targets outside the database selector", () => {
+  it("preserves package/db with the same provider ID in a standalone catalog", () => {
     const decoded = decodeRecipeBuilderUrl(
-      new URLSearchParams(
-        "?name=shared-recipe&target=package-db%2Fother%3Apackage-db-postgres",
-      ),
+      new URLSearchParams({
+        name: "shared-recipe",
+        catalog: "custom=https://custom.example.test/catalog.json",
+        target: "package/db:package-db-sqlite",
+      }),
     );
-
     assert.isUndefined(decoded.issue);
-    assert.isUndefined(decoded.initialValues.databaseTarget);
     assert.deepEqual(
       encodeRecipeBuilderUrl(decoded.initialValues).getAll("target"),
-      ["package-db/other:package-db-postgres"],
+      ["package/db:package-db-sqlite"],
     );
   });
 
@@ -420,17 +388,27 @@ describe("recipe builder URL", () => {
       );
     });
 
-    it("keeps explicit configuration in a custom-only link", () => {
-      const decoded = decode(`ext=${ext}`);
-      const encoded = encodeRecipeBuilderUrl({
-        ...decoded.initialValues,
-        config: { ...decoded.initialValues.config, lint: "biome" },
-        gitEnabled: false,
-      });
+    it.each([null, "oxlint", ""])(
+      "round-trips a custom catalog link with lint %j",
+      (lint) => {
+        const params = new URLSearchParams({
+          catalog: `ext=${ext}`,
+          "no-git": "",
+        });
+        if (lint !== null) params.set("lint", lint);
 
-      assert.strictEqual(encoded.get("lint"), "biome");
-      assert.strictEqual(encoded.has("no-git"), true);
-    });
+        const decoded = decodeRecipeBuilderUrl(params);
+        const encoded = encodeRecipeBuilderUrl(decoded.initialValues);
+
+        assert.isUndefined(decoded.issue);
+        assert.strictEqual(
+          decoded.initialValues.config.lint,
+          lint ?? undefined,
+        );
+        assert.strictEqual(encoded.get("lint"), lint);
+        assert.isTrue(encoded.has("no-git"));
+      },
+    );
 
     it.each([
       ["a bare custom name", ["official", "ext"]],

@@ -2,7 +2,6 @@ import {
   type CatalogSources,
   CustomCatalogSource,
   defaultCatalogSources,
-  selectsOfficialCatalog,
 } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
@@ -10,7 +9,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { registryUrl } from "../../workers/recipe-builder/registry-url";
 import { useRecipeBuilderForm } from "./form";
-import { isMovedToLabs } from "./labs-migration";
 import {
   decodeRecipeBuilderUrl,
   encodeRecipeBuilderUrl,
@@ -93,31 +91,6 @@ export const useRecipeBuilderUrlState = () => {
     },
     [approveCatalogUrls, form],
   );
-  const selectedSources = catalogs ?? defaultCatalogSources;
-  const labsMigration =
-    labsCatalog !== undefined &&
-    selectsOfficialCatalog(selectedSources) &&
-    !selectedSources.some(
-      (source) =>
-        source.name === "labs" ||
-        ("url" in source && source.url === labsCatalog.url),
-    ) &&
-    values.targets.some((target) => target.modules.some(isMovedToLabs))
-      ? {
-          addLabs: () => setCatalogs([...selectedSources, labsCatalog]),
-          discardMovedModules: () =>
-            form.setFieldValue("targets", (targets) =>
-              targets.map((target) => ({
-                ...target,
-                modules: target.modules.filter((id) => !isMovedToLabs(id)),
-                requirements: target.requirements?.filter(
-                  ({ sourceModuleId, moduleId }) =>
-                    !isMovedToLabs(sourceModuleId) && !isMovedToLabs(moduleId),
-                ),
-              })),
-            ),
-        }
-      : undefined;
   const confirmCatalogs = useCallback(
     () => approveCatalogUrls(unconfirmedCatalogs.map((source) => source.url)),
     [approveCatalogUrls, unconfirmedCatalogs],
@@ -178,10 +151,7 @@ export const useRecipeBuilderUrlState = () => {
     unconfirmedCatalogs,
     confirmCatalogs,
     setCatalogs,
-    labsMigration,
     workerEnabled:
-      decoded.issue === undefined &&
-      unconfirmedCatalogs.length === 0 &&
-      labsMigration === undefined,
+      decoded.issue === undefined && unconfirmedCatalogs.length === 0,
   };
 };

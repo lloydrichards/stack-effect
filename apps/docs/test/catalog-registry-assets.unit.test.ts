@@ -3,7 +3,6 @@ import { CatalogDocument } from "@repo/domain/Catalog";
 import { STACK_CONFIG_SCHEMA_URL } from "@repo/domain/StackConfig";
 import Ajv2020 from "ajv/dist/2020.js";
 import { Effect, Option, Schema } from "effect";
-import { isMovedToLabs } from "../app/components/recipe-builder/labs-migration";
 import {
   AUTHOR_CATALOG_ASSET_PATH,
   CATALOG_ASSET_PATH,
@@ -16,13 +15,21 @@ import {
 import publishedAuthorIds from "./fixtures/published-author-catalog-ids.json";
 import publishedIds from "./fixtures/published-catalog-ids.json";
 
+const labsExperimentIds: ReadonlyArray<string> = [
+  "client-react-web-worker",
+  "package-ai-toolkit-webfetch",
+  "server-chat-runtime-managed",
+];
+
 describe("catalog registry assets", () => {
   it.effect.each([
     {
       asset: CATALOG_ASSET_PATH,
       ids: {
         targets: publishedIds.targets,
-        modules: publishedIds.modules.filter((id) => !isMovedToLabs(id)),
+        modules: publishedIds.modules.filter(
+          (id) => !labsExperimentIds.includes(id),
+        ),
       },
     },
     { asset: AUTHOR_CATALOG_ASSET_PATH, ids: publishedAuthorIds },
@@ -58,16 +65,14 @@ describe("catalog registry assets", () => {
         const official = yield* decode(assets[CATALOG_ASSET_PATH]);
         const labs = yield* decode(assets[LABS_CATALOG_ASSET_PATH]);
         const officialIds = official.modules.map(({ id }) => id);
-        assert.deepStrictEqual(officialIds.filter(isMovedToLabs), []);
+        assert.deepStrictEqual(
+          officialIds.filter((id) => labsExperimentIds.includes(id)),
+          [],
+        );
         assert.deepStrictEqual(labs.requires, ["official"]);
         assert.includeMembers(
           labs.modules.map(({ id }) => id),
-          [
-            "client-react-web-worker",
-            "package-ai-toolkit-webfetch",
-            "server-chat-runtime-managed",
-            "cli-persisted-queue",
-          ],
+          [...labsExperimentIds, "cli-persisted-queue"],
         );
       }),
   );

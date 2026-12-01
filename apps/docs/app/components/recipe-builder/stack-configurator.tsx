@@ -46,20 +46,18 @@ const toolDescriptions: Record<ToolField, string> = {
 
 const toolingForRuntime = (
   catalog: RecipeBuilderCatalog,
-  config: RuntimeDefaults & { runtime: { _tag: RuntimeName } },
+  config: RuntimeDefaults,
   runtime: RuntimeName,
 ) => {
-  const previous = catalogToolDefaults(catalog, config.runtime._tag);
-  const defaults = catalogToolDefaults(catalog, runtime);
   const choice = <K extends ToolField | "typescript">(field: K) => {
     const current = config[field];
-    return current !== previous[field] &&
-      catalog.configuration[field].some(
-        ({ value, supportedRuntimes }) =>
-          value === current && supportedRuntimes.includes(runtime),
-      )
+    if (current === "") return current;
+    return catalog.configuration[field].some(
+      ({ value, supportedRuntimes }) =>
+        value === current && supportedRuntimes.includes(runtime),
+    )
       ? current
-      : defaults[field];
+      : undefined;
   };
   return {
     typescript: choice("typescript"),
@@ -98,6 +96,7 @@ export const ProjectFields = ({
     choices?.devenv.filter(requiresGit).map(({ value }) => value),
   );
   const runtime = config.runtime._tag;
+  const inherited = catalog && catalogToolDefaults(catalog, runtime);
   const packageManager =
     config.runtime._tag === "node"
       ? config.runtime.packageManager
@@ -106,7 +105,7 @@ export const ProjectFields = ({
     form.setFieldValue("config", (current) => ({ ...current, ...updates }));
   const updateTool = (field: ToolField, value: string) =>
     configure({
-      [field]: value || undefined,
+      [field]: value,
     });
 
   return (
@@ -211,12 +210,12 @@ export const ProjectFields = ({
       )}
       {section !== "project" && (
         <>
-          {!!choices?.typescript.length && (
+          {inherited && !!choices?.typescript.length && (
             <ConfigurationSelect
               id="stack-typescript"
               label="TypeScript"
               description="Selects the TypeScript version used for type checking."
-              value={config.typescript ?? "6"}
+              value={config.typescript ?? inherited.typescript}
               options={choices.typescript.map((choice) => ({
                 value: choice.value,
                 label: choice.title,
@@ -244,7 +243,7 @@ export const ProjectFields = ({
                           ? "Monorepo"
                           : Str.capitalize(field)
                       }
-                      value={config[field] ?? ""}
+                      value={config[field] ?? inherited?.[field] ?? ""}
                       options={
                         choices?.[field].map((choice) => ({
                           value: choice.value,

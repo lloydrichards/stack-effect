@@ -7,8 +7,7 @@ import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import { CatalogSourcesPanel } from "./catalog-sources";
-import { DatabaseSelector } from "./database-selector";
-import { ProjectName } from "./form";
+import { catalogToolDefaults, ProjectName } from "./form";
 import { usePresetTargets } from "./preset-targets";
 import {
   useRecipeBuilderCatalog,
@@ -32,10 +31,14 @@ const ToolSettings = () => {
     (state) => state.values.developerExperienceModules,
   );
   const { catalog } = useRecipeBuilderCatalog();
-  const summary = catalog?.configuration.typescript.length
-    ? [`TS ${config.typescript ?? "6"}`]
-    : [];
+  const summary: string[] = [];
   if (catalog) {
+    if (catalog.configuration.typescript.length) {
+      const typescript =
+        config.typescript ??
+        catalogToolDefaults(catalog, config.runtime._tag).typescript;
+      summary.push(`TS ${typescript}`);
+    }
     for (const field of ["monorepo", "lint", "format", "test"] as const) {
       const value = config[field];
       if (value)
@@ -58,6 +61,7 @@ const ToolSettings = () => {
     <div className="border-y max-sm:[&_header_button]:gap-0.5 max-sm:[&_header_button]:px-2 [&>section]:rounded-none [&>section]:border-0 [&>section+section]:border-t [&>section]:bg-transparent">
       <DisclosurePanel
         title="Tooling"
+        defaultOpen
         meta={
           <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap font-mono text-xs text-muted-foreground">
             <span className="truncate">{tools.slice(0, 3).join(" · ")}</span>
@@ -74,7 +78,6 @@ const ToolSettings = () => {
           <ProjectFields section="tools" />
         </div>
       </DisclosurePanel>
-      <DatabaseSelector />
       <CatalogSourcesPanel />
     </div>
   );
