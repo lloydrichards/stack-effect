@@ -526,13 +526,35 @@ describe("Finalizer", () => {
         }).pipe(Effect.provide(workspaceScript())),
     );
 
-    it.effect(
-      "should reject a script whose workdir leaves the repository",
-      () =>
+    const escapingScript = {
+      label: "Escape",
+      command: "echo escape",
+      phase: "finalize" as const,
+      workdir: "../..",
+    };
+
+    it.effect.each([
+      {
+        owner: "target",
+        blueprint: workspaceBlueprint,
+        layer: workspaceScript(escapingScript.workdir),
+        label: "Target workspace",
+      },
+      {
+        owner: "module",
+        blueprint: targetWithModule(serverIdentity, ModuleId.make("escape")),
+        layer: makeFinalizeLayer({
+          modules: { escape: { scripts: [escapingScript] } },
+        }),
+        label: "Module escape",
+      },
+    ])(
+      "should reject a $owner script whose workdir leaves the repository",
+      ({ blueprint, layer, label }) =>
         Effect.gen(function* () {
           const finalizer = yield* Finalizer;
           const error = yield* Effect.flip(
-            finalizer.scripts(workspaceBlueprint, makeConfig()),
+            finalizer.scripts(blueprint, makeConfig()),
           );
           assert(error._tag === "CatalogValidationError");
           assert.deepStrictEqual(
@@ -540,12 +562,11 @@ describe("Finalizer", () => {
             [
               {
                 code: "invalid-shape",
-                message:
-                  'Target workspace Finalize script workdir "../.." is not a repository-relative path',
+                message: `${label} Finalize script workdir "../.." is not a repository-relative path`,
               },
             ],
           );
-        }).pipe(Effect.provide(workspaceScript("../.."))),
+        }).pipe(Effect.provide(layer)),
     );
   });
 
