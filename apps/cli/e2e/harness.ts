@@ -60,6 +60,7 @@ export const spawnCommand = (
     },
     extendEnv: true,
     shell: true,
+    stdin: "ignore",
   });
 
   return Effect.scoped(

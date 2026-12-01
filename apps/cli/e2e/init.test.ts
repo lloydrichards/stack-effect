@@ -825,7 +825,7 @@ describe("init", () => {
         Effect.gen(function* () {
           const cli = yield* CLI;
 
-          yield* cli.run("init", "--root", cli.workdir, "< /dev/null");
+          yield* cli.run("init", "--root", cli.workdir);
 
           yield* cli.expectExitCode(130);
           yield* cli.expectOutputContaining("Interrupted.");
