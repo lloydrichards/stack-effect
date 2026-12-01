@@ -1,5 +1,5 @@
 import type { Blueprint } from "@repo/domain/Blueprint";
-import type { Plan } from "@repo/domain/Plan";
+import { type Plan, PlanError } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import { Finalizer } from "@repo/scaffold/Finalize";
 import { Planner } from "@repo/scaffold/Plan";
@@ -31,3 +31,20 @@ export const prepareScaffold = Effect.fn("prepareScaffold")(function* (
   const scripts = yield* prepareFinalize(request, plan);
   return { plan, scripts };
 });
+
+/** Plans like `prepareScaffold` and keeps the captured state, so a conflict can be previewed in memory before it is decided. */
+export const prepareCapturedScaffold = Effect.fn("prepareCapturedScaffold")(
+  function* (request: ScaffoldInput) {
+    const planner = yield* Planner;
+    const { plan, resolve } = yield* planner
+      .capture(request)
+      .pipe(
+        Effect.catchTag(
+          "CaptureDrift",
+          ({ message }) => new PlanError({ message }),
+        ),
+      );
+    const scripts = yield* prepareFinalize(request, plan);
+    return { plan, scripts, preview: resolve };
+  },
+);
