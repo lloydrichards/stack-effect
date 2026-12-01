@@ -48,7 +48,7 @@ The CLI resolves a `CatalogSelection` before it loads anything. `apps/cli/src/li
 - enforces a 15-second timeout and an 8 MiB response limit;
 - requires a JSON content type, UTF-8 text, `formatVersion` 1, and a valid `CatalogDocument` with supported capabilities.
 
-A `304` response reuses the cached document as `current` and merges any new `ETag` or `Last-Modified` from the response into the cache entry, so the next request sends the rotated validators. If any source has no usable document, the whole operation fails and reports the first failing source in selection order.
+A `304` response reuses the cached document as `current` and merges any new `ETag` or `Last-Modified` from the response into the cache entry, so the next request sends the rotated validators. A `304` whose strong `ETag` differs from the cached one cannot vouch for the cached bytes (RFC 9111 §4.3.4), so the loader repeats the request once without validators and keeps that response. If any source has no usable document, the whole operation fails and reports the first failing source in selection order.
 
 ## Fall back only on transient failures
 
