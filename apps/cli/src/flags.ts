@@ -2,28 +2,18 @@ import { RecipeTargetString } from "@repo/domain/Recipe";
 import { DependencyBinding } from "@repo/domain/Selection";
 import {
   type PackageManagerName,
+  ProjectName,
   Runtime,
   type RuntimeName,
 } from "@repo/domain/StackConfig";
 import { Effect, Option, Schema } from "effect";
 import { Argument, Flag } from "effect/cli";
 
-/** `.` or one directory name, which also becomes the package name. */
-export const ProjectName = Schema.Trim.check(
-  Schema.makeFilter(
-    (name) =>
-      name === "." ||
-      (name !== "" &&
-        name !== ".." &&
-        !/[/\\]/.test(name) &&
-        // A leading dash would parse as a flag where the name becomes a CLI argument.
-        !name.startsWith("-")) ||
-      "Project name must be '.' or a single directory name without '/', '\\', '..', or a leading '-'",
-  ),
-);
+/** A typed or prompted project name, trimmed before the shared rule applies. */
+export const ProjectNameInput = Schema.Trim.pipe(Schema.decodeTo(ProjectName));
 
 export const projectNameArg = Argument.String("project-name").pipe(
-  Argument.withSchema(ProjectName),
+  Argument.withSchema(ProjectNameInput),
   Argument.optional,
 );
 

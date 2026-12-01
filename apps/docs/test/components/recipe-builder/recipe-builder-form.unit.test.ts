@@ -42,6 +42,23 @@ describe("recipe builder form", () => {
     },
   );
 
+  it.each([
+    { name: "my-app", valid: true },
+    { name: ".", valid: false },
+    { name: "acme/app", valid: false },
+    { name: "node_modules", valid: false },
+  ])(
+    "should accept only a project name the CLI can create: $name",
+    ({ name, valid }) => {
+      const result = decodeForm({
+        ...initialRecipeBuilderValues,
+        config: { ...initialRecipeBuilderValues.config, name },
+      });
+
+      assert.strictEqual(Option.isSome(result), valid);
+    },
+  );
+
   it("should reject target identities when their kind and name are duplicated", () => {
     const target = {
       id: "client-1",

@@ -10,6 +10,7 @@ import { type RecipePreviewInput } from "@repo/domain/Recipe";
 import { DependencyBinding } from "@repo/domain/Selection";
 import {
   defaultsForRuntime,
+  ProjectName as StackProjectName,
   Runtime,
   type RuntimeName,
   type RuntimeDefaults,
@@ -23,12 +24,13 @@ import type { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
 import { mcpUiPreviewSelection } from "./mcp-ui-selection";
 import { needsDatabaseProvider } from "./module-choices";
 
+/** The CLI project name rule, minus `.`, which only makes sense with `--root`. */
 export const ProjectName = Schema.String.check(
   Schema.makeFilter((name) => {
     if (name.trim().length === 0) return "Enter a project name.";
     return (
-      Schema.is(TargetName)(name) ||
-      "Use a project name with safe, non-empty directory segments."
+      (name.trim() !== "." && Schema.is(StackProjectName)(name)) ||
+      "Use a project name that is a single safe directory name."
     );
   }),
 );

@@ -24,7 +24,7 @@ import {
   catalogFlag,
   dryRunFlag,
   noGitFlag,
-  ProjectName,
+  ProjectNameInput,
   projectNameArg,
   rootFlag,
   RUNTIME_BY_PACKAGE_MANAGER,
@@ -191,7 +191,7 @@ export const init = Command.make(
         : yield* TextInput({
             message: "What is your project name?",
             validate: (v) =>
-              Schema.decodeUnknownEffect(ProjectName)(v).pipe(
+              Schema.decodeUnknownEffect(ProjectNameInput)(v).pipe(
                 Effect.mapError((error) => error.message),
               ),
           });
