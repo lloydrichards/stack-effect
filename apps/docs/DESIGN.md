@@ -14,7 +14,7 @@ colors:
   muted-text-dark: "oklch(0.68 0.008 255)"
   success: "oklch(0.62 0.17 155)"
   warning: "oklch(0.80 0.16 85)"
-  destructive: "oklch(0.58 0.22 25)"
+  destructive: "oklch(0.52 0.22 25)"
   info: "oklch(0.62 0.10 245)"
 typography:
   display:
