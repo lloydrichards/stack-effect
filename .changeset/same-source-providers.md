@@ -2,4 +2,4 @@
 "stack-effect": patch
 ---
 
-Interactive `add` now offers an official module only the capability providers its catalog can reference, so a custom catalog's provider no longer appears in the provider prompt. `create`, `add --target`, and `plan` reject an explicitly selected provider from such a catalog in the same way.
+Interactive `add` now offers only the capability providers that every module needing them on a target can reference, so an official module is never offered a custom catalog's provider. `create`, `add --target`, and `plan` reject an explicitly selected provider from such a catalog in the same way.
