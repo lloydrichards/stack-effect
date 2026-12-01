@@ -21,7 +21,7 @@ stack-effect init [flags] [<project-name>]
 | Option | Description |
 | --- | --- |
 | `--root, -r <dir>` | Root directory of the repository (defaults to cwd) |
-| `--catalog official\|<name>=<url>` | Catalog source to load; repeat for several. init and create save the set to stack.effect.json; other commands must match the saved set |
+| `--catalog official\|labs\|<name>=<url>` | Catalog source to load; repeat for several. labs saves the Labs URL as a custom source. init and create save the set to stack.effect.json; other commands must match the saved set |
 | `--yes, -y` | Skip confirmation prompts (uses defaults where available); runs only official finalize scripts |
 | `--dry-run` | Preview changes without writing to disk |
 | `--show-files` | Include generated file contents in a dry-run preview |

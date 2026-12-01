@@ -22,7 +22,7 @@ stack-effect create [flags] [<project-name>]
 | --- | --- |
 | `--target <targetKind>/<targetName>:<moduleId>[,...]` | Target spec as &lt;targetKind&gt;/&lt;targetName&gt;:&lt;moduleId&gt;[,&lt;moduleId&gt;...] |
 | `--bind-target <binding-json>` | Bind a module's named dependency role to a target |
-| `--catalog official\|<name>=<url>` | Catalog source to load; repeat for several. init and create save the set to stack.effect.json; other commands must match the saved set |
+| `--catalog official\|labs\|<name>=<url>` | Catalog source to load; repeat for several. labs saves the Labs URL as a custom source. init and create save the set to stack.effect.json; other commands must match the saved set |
 | `--root, -r <dir>` | Root directory of the repository (defaults to cwd) |
 | `--runtime choice` | Runtime to use (choices: bun, deno, node) |
 | `--package-manager choice` | Override the default package manager. bun and deno use their own package managers; pnpm/npm imply --runtime node. (choices: bun, deno, pnpm, npm) |
