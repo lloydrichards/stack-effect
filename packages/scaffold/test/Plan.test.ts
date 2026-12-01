@@ -9,6 +9,7 @@ import { Effect, FileSystem, Layer, Schema } from "effect";
 import {
   app,
   apply,
+  capture,
   config,
   module,
   pipelineLayer,
@@ -658,7 +659,54 @@ describe("Planner", () => {
             ),
           ),
       );
+
+      it.effect(
+        `should replan a ${conflictOnModify ? "protected" : "plain"} file applied from a template with a byte order mark as unchanged`,
+        () =>
+          Effect.gen(function* () {
+            yield* writeFiles({});
+            yield* apply(yield* plan(app("base")));
+
+            const replanned = yield* plan(app("base"));
+
+            assert.strictEqual(
+              outcomeAt(replanned, artifact).classification,
+              "unchanged",
+            );
+            assert.deepStrictEqual(conflictsAt(replanned, artifact), []);
+          }).pipe(
+            Effect.provide(
+              layerFor(
+                [file("\uFEFFexport const program = 1;\n", conflictOnModify)],
+                [],
+              ),
+            ),
+          ),
+      );
     }
+
+    it.effect(
+      "should resolve a file with two byte order marks as host Apply does",
+      () =>
+        Effect.gen(function* () {
+          yield* writeFiles({
+            [artifact]: "\uFEFF\uFEFFexport const program = 1;\n",
+          });
+
+          const captured = yield* capture(app("base"));
+          const resolved = yield* captured.resolve([]);
+
+          assert.strictEqual(
+            outcomeAt(captured.plan, artifact).classification,
+            "modify",
+          );
+          assert.deepStrictEqual(resolved.apply.modified, [
+            RepositoryPath.make(artifact),
+          ]);
+        }).pipe(
+          Effect.provide(layerFor([file("export const program = 1;\n")], [])),
+        ),
+    );
 
     it.effect(
       "should plan a named import beside a namespace import of the same module as modify",

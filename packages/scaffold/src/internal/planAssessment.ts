@@ -16,6 +16,17 @@ import { findJsxSlotMarker, makeJsxSourceFile } from "./jsxSlot";
 import type { RepositoryEntry } from "./repositoryState";
 import { findMissingCompositionTargets } from "./typeScriptComposition";
 
+const BYTE_ORDER_MARK = "\uFEFF";
+
+/**
+ * Apply reads text without a leading byte order mark, so Plan compares text
+ * that way too.
+ *
+ * @internal
+ */
+export const withoutByteOrderMark = (text: string) =>
+  text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
+
 /** @internal */
 export const PlanningIntentImport = Schema.Struct({
   moduleSpecifier: Schema.String,
@@ -646,7 +657,8 @@ const assessContents = (
     return createPathAssessment({ classification: "create" });
   }
 
-  if (existingContents === contents) {
+  // Catalog templates keep their byte order mark, while existing contents arrive without one.
+  if (existingContents === withoutByteOrderMark(contents)) {
     return createPathAssessment({ classification: "unchanged" });
   }
 

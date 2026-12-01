@@ -57,7 +57,8 @@ export const capturePlan = Effect.fnUntraced(function* (
       if (entry._tag === "directory") {
         yield* fs.makeDirectory(path, { recursive: true });
       } else {
-        yield* fs.writeFileString(path, entry.contents);
+        // Plan already dropped one byte order mark, and Resolve reads through a decoder that drops one.
+        yield* fs.writeFileString(path, `\uFEFF${entry.contents}`);
       }
     }
     return yield* volume.snapshot;
