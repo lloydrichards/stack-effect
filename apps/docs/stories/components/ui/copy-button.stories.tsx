@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CopyButton } from "~/components/copy-button";
+import { CopyButton } from "~/components/ui/copy-button";
 
 /**
  * Icon button that copies a value to the clipboard. It positions itself in the
  * top-right corner of its nearest relative parent, as `CodeBlock` uses it.
  */
 const meta = {
-  title: "components/CopyButton",
+  title: "ui/CopyButton",
   component: CopyButton,
   tags: ["autodocs"],
   args: {

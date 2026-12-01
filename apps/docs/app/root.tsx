@@ -10,13 +10,12 @@ import {
   useLocation,
   useMatches,
 } from "react-router";
-import { AppSidebar } from "~/components/app-sidebar";
-import { DocFooter } from "~/components/doc-footer";
-import { DocMarkdownActions } from "~/components/doc-markdown-actions";
-import { GithubIcon } from "~/components/icons";
-import { TableOfContents } from "~/components/table-of-contents";
-import { ThemeToggle } from "~/components/theme-toggle";
-import { proseComponents } from "~/components/tokens/prose-components";
+import { TableOfContents } from "~/components/molecules/table-of-contents";
+import { AppSidebar } from "~/components/organisms/app-sidebar";
+import { DocFooter } from "~/components/organisms/doc-footer";
+import { DocMarkdownActions } from "~/components/organisms/doc-markdown-actions";
+import { proseComponents } from "~/components/prose-components";
+import { GithubIcon } from "~/components/ui/icons";
 import {
   NavigationMenu,
   NavigationMenuItem,
@@ -28,6 +27,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "~/components/ui/sidebar";
+import { ThemeToggle } from "~/components/ui/theme-toggle";
 import {
   docMarkdownPath,
   findDocPage,

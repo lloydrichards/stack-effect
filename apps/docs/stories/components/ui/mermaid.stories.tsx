@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Mermaid } from "~/components/mermaid";
+import { Mermaid } from "~/components/ui/mermaid";
 
 /**
  * Lazy-loads Mermaid and renders a diagram, showing the source text until the
  * library arrives.
  */
 const meta = {
-  title: "components/Mermaid",
+  title: "ui/Mermaid",
   component: Mermaid,
   tags: ["autodocs"],
   parameters: { layout: "padded" },

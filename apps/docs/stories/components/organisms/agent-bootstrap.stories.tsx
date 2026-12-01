@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { AgentBootstrap } from "~/components/agent-bootstrap";
+import { AgentBootstrap } from "~/components/organisms/agent-bootstrap";
 
 /**
  * The copyable starting prompt on the "Use with coding agents" page.
  */
 const meta = {
-  title: "components/AgentBootstrap",
+  title: "organisms/AgentBootstrap",
   component: AgentBootstrap,
   tags: ["autodocs"],
   parameters: { layout: "padded" },

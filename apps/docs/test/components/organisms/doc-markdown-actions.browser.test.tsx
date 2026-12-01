@@ -3,7 +3,7 @@
 import { afterEach, assert, expect, test, vi } from "@effect/vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { DocMarkdownActions } from "../../app/components/doc-markdown-actions";
+import { DocMarkdownActions } from "../../../app/components/organisms/doc-markdown-actions";
 
 afterEach(() => vi.restoreAllMocks());
 

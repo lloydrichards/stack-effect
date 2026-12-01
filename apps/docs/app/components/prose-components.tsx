@@ -1,10 +1,8 @@
 import type React from "react";
 import type { ComponentPropsWithoutRef } from "react";
 import { Link } from "react-router";
-import { AnsiTerminal } from "~/components/ansi-terminal";
-import { CodeBlock } from "~/components/code-block";
-import { CodeExample } from "~/components/code-example";
-import { Mermaid } from "~/components/mermaid";
+import { CodeBlock } from "~/components/molecules/code-block";
+import { CodeExample } from "~/components/molecules/code-example";
 import {
   typefaceAnchor,
   typefaceBody,
@@ -15,6 +13,8 @@ import {
   typefaceHeading5,
   typefaceHeading6,
 } from "~/components/tokens/typeface";
+import { AnsiTerminal } from "~/components/ui/ansi-terminal";
+import { Mermaid } from "~/components/ui/mermaid";
 import { cn } from "~/lib/utils";
 
 export const proseComponents = {
