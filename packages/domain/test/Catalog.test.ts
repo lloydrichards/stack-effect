@@ -358,6 +358,8 @@ describe("TargetIdentity", () => {
     { kind: "package", name: "sdk/???" },
     { kind: "package", name: "sdk\\api" },
     { kind: "package", name: "sdk/api:bad" },
+    { kind: "workspace", name: "--trust" },
+    { kind: "package", name: "sdk/-api" },
     { kind: "package", name: "" },
     { kind: "client-react", name: "." },
     { kind: "package", name: "   " },

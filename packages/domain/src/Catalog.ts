@@ -56,6 +56,8 @@ const isSafeTargetSegment = (segment: string): boolean => {
   return (
     trimmed.length > 0 &&
     !trimmed.startsWith(".") &&
+    // A leading dash would parse as a flag where a name becomes a CLI argument.
+    !trimmed.startsWith("-") &&
     !/[\\:\0]/.test(trimmed) &&
     normalized.length > 0 &&
     normalized !== "node-modules" &&
