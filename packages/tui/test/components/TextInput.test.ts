@@ -38,9 +38,13 @@ describe("TextInput", () => {
     }).pipe(Effect.provide(TestLayer)),
   );
 
-  it.effect("submits default value on escape", () =>
+  it.effect("submits the validated default value on escape", () =>
     Effect.gen(function* () {
-      const prompt = TextInput({ message: "Name", default: "fallback" });
+      const prompt = TextInput({
+        message: "Name",
+        default: "fallback",
+        validate: (v) => Effect.succeed(v.toUpperCase()),
+      });
 
       yield* MockTerminal.inputText("ignored");
       yield* MockTerminal.inputKey("escape");
@@ -48,7 +52,30 @@ describe("TextInput", () => {
       yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
-      assert.strictEqual(result, "fallback");
+      assert.strictEqual(result, "FALLBACK");
+    }).pipe(Effect.provide(TestLayer)),
+  );
+
+  it.effect("escape at a required prompt shows the validation error", () =>
+    Effect.gen(function* () {
+      const prompt = TextInput({
+        message: "Name",
+        validate: (v) =>
+          v.length > 0 ? Effect.succeed(v) : Effect.fail("Name is required"),
+      });
+
+      yield* MockTerminal.inputKey("escape"); // rejected
+      yield* MockTerminal.inputText("abc");
+      yield* MockTerminal.inputKey("enter"); // accepted
+
+      yield* MockTerminal.endInput;
+
+      const result = yield* Prompt.run(prompt);
+      assert.strictEqual(result, "abc");
+      const frames = (yield* TestConsole.logLines).map((line) =>
+        stripVTControlCharacters(String(line)),
+      );
+      assert.isTrue(frames.some((frame) => frame.includes("Name is required")));
     }).pipe(Effect.provide(TestLayer)),
   );
 
