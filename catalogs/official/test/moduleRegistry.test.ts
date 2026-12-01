@@ -181,6 +181,7 @@ describe("moduleRegistry", () => {
         "workspace-alchemy-cafe",
         "alchemy-worker-deployment",
         "alchemy-worker-tracing",
+        "alchemy-worker-d1",
         "alchemy-client-foldkit-website",
         "alchemy-client-react-website",
         "package-library",
