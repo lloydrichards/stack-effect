@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { GithubIcon } from "~/components/icons";
+import { GithubIcon } from "~/components/ui/icons";
 
 /**
  * Brand icons that lucide does not ship. They inherit `currentColor` and
  * accept SVG props.
  */
 const meta = {
-  title: "components/Icons",
+  title: "ui/Icons",
   component: GithubIcon,
   tags: ["autodocs"],
   args: { className: "size-6" },

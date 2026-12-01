@@ -1,7 +1,7 @@
 import { Package } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router";
-import { GithubIcon } from "~/components/icons";
+import { GithubIcon } from "~/components/ui/icons";
 import {
   Sidebar,
   SidebarContent,

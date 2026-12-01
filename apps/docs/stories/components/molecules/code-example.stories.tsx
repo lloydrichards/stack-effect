@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CodeBlock } from "~/components/code-block";
-import { CodeExample } from "~/components/code-example";
+import { CodeBlock } from "~/components/molecules/code-block";
+import { CodeExample } from "~/components/molecules/code-example";
 
 /**
  * Groups related code blocks in MDX, either stacked as one joined surface or
  * side by side from the `md` breakpoint.
  */
 const meta = {
-  title: "components/CodeExample",
+  title: "molecules/CodeExample",
   component: CodeExample,
   tags: ["autodocs"],
   parameters: { layout: "padded" },

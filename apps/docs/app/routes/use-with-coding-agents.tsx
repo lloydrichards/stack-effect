@@ -1,4 +1,4 @@
-import { AgentBootstrap } from "~/components/agent-bootstrap";
+import { AgentBootstrap } from "~/components/organisms/agent-bootstrap";
 import { typefaceHeading1 } from "~/components/tokens/typeface";
 import Guide, * as guideModule from "~/content/use-with-coding-agents.mdx";
 

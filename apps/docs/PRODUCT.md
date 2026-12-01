@@ -77,7 +77,7 @@ simulating an experience the product does not yet provide.
 - Existing documentation application: `apps/docs/app/`.
 - Existing design tokens and themes: `apps/docs/app/app.css`.
 - Existing typography roles: `apps/docs/app/components/tokens/typeface.ts`.
-- Existing prose components: `apps/docs/app/components/tokens/prose-components.tsx`.
+- Existing prose components: `apps/docs/app/components/prose-components.tsx`.
 - The landing page includes a representative interactive dry run that explains
   Selection, Blueprint, Plan, and the runnable outcome without executing the
   CLI engine in-browser.

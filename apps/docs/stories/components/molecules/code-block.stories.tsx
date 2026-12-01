@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CodeBlock } from "~/components/code-block";
+import { CodeBlock } from "~/components/molecules/code-block";
 
 /**
  * The `pre` used by MDX prose: a bordered code surface with a copy button
  * that appears on hover or focus.
  */
 const meta = {
-  title: "components/CodeBlock",
+  title: "molecules/CodeBlock",
   component: CodeBlock,
   tags: ["autodocs"],
   parameters: { layout: "padded" },

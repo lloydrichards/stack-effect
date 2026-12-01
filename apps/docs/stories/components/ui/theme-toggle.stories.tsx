@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ThemeToggle } from "~/components/theme-toggle";
+import { ThemeToggle } from "~/components/ui/theme-toggle";
 
 /**
  * Switches the `.dark` class on the document root and remembers the choice in
@@ -7,7 +7,7 @@ import { ThemeToggle } from "~/components/theme-toggle";
  * the toolbar again.
  */
 const meta = {
-  title: "components/ThemeToggle",
+  title: "ui/ThemeToggle",
   component: ThemeToggle,
   tags: ["autodocs"],
 } satisfies Meta<typeof ThemeToggle>;

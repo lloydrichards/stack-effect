@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { AnsiTerminal } from "~/components/ansi-terminal";
+import { AnsiTerminal } from "~/components/ui/ansi-terminal";
 
 const esc = "\u001b[";
 
@@ -7,7 +7,7 @@ const esc = "\u001b[";
  * Renders captured CLI output, including ANSI colours, in a terminal frame.
  */
 const meta = {
-  title: "components/AnsiTerminal",
+  title: "ui/AnsiTerminal",
   component: AnsiTerminal,
   tags: ["autodocs"],
   parameters: { layout: "padded" },

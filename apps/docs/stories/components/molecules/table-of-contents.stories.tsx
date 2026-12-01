@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { TableOfContents } from "~/components/table-of-contents";
+import { TableOfContents } from "~/components/molecules/table-of-contents";
 
 /**
  * Page navigation built from the MDX headings. Below `xl` it renders as a
  * collapsible above the content; `desktopOnly` renders the fixed right rail.
  */
 const meta = {
-  title: "components/TableOfContents",
+  title: "molecules/TableOfContents",
   component: TableOfContents,
   tags: ["autodocs"],
   parameters: { layout: "padded" },
