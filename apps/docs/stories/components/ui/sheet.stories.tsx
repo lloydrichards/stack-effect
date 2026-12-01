@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Button } from "~/components/ui/button";
 import {
   Sheet,
   SheetClose,
@@ -43,10 +44,8 @@ const meta: Meta<typeof SheetContent> = {
           </SheetDescription>
         </SheetHeader>
         <SheetFooter>
-          <SheetClose className="hover:underline">Cancel</SheetClose>
-          <SheetClose className="rounded bg-primary px-4 py-2 text-primary-foreground">
-            Submit
-          </SheetClose>
+          <SheetClose render={<Button variant="ghost" />}>Cancel</SheetClose>
+          <SheetClose render={<Button />}>Submit</SheetClose>
         </SheetFooter>
       </SheetContent>
     </Sheet>

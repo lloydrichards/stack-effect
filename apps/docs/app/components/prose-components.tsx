@@ -190,11 +190,7 @@ export const proseComponents = {
     <figure className={cn("my-6", className)} {...props} />
   ),
   img: (props: React.ImgHTMLAttributes<HTMLImageElement>) => (
-    <img
-      style={{ width: "100%", height: "auto" }}
-      {...props}
-      alt={props.alt ?? ""}
-    />
+    <img className="h-auto w-full" {...props} alt={props.alt ?? ""} />
   ),
   AnsiTerminal,
   CodeExample,

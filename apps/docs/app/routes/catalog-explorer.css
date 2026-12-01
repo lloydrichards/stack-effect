@@ -333,10 +333,6 @@
   filter: grayscale(1) blur(15px);
 }
 
-.canvas-catalog-bands [data-muted="true"] {
-  opacity: 0.28;
-}
-
 .canvas-edge[data-catalog-link="true"] {
   stroke: var(--canvas-line);
   stroke-width: 1.1;

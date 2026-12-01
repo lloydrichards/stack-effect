@@ -164,14 +164,28 @@ const FieldContent = ({ className, ...props }: React.ComponentProps<"div">) => {
   );
 };
 
+const fieldLabelVariants = cva("", {
+  variants: {
+    variant: {
+      default: "",
+      // The label of a checkbox, radio, or switch option, at body weight.
+      option: "font-normal",
+    },
+  },
+  defaultVariants: { variant: "default" },
+});
+
 const FieldLabel = ({
   className,
+  variant,
   ...props
-}: React.ComponentProps<typeof Label>) => {
+}: React.ComponentProps<typeof Label> &
+  VariantProps<typeof fieldLabelVariants>) => {
   return (
     <Label
       data-slot="field-label"
       className={cn(
+        fieldLabelVariants({ variant }),
         "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 group-data-[variant=selection]/field:min-w-0 group-data-[variant=selection]/field:flex-1 group-data-[variant=selection]/field:flex-col group-data-[variant=selection]/field:items-start group-data-[density=comfortable]/field:gap-1 group-data-[density=compact]/field:gap-0.5 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-none has-[>[data-slot=field]]:border *:data-[slot=field]:p-2 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10 has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
         className,
       )}

@@ -383,8 +383,10 @@ const AnimatedHeight = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <div
-      className="overflow-hidden transition-[height] duration-300 ease-out-expo motion-reduce:transition-none"
-      style={{ height: height === undefined ? "auto" : height }}
+      className="h-(--panel-height) overflow-hidden transition-[height] duration-300 ease-out-expo motion-reduce:transition-none"
+      style={{
+        "--panel-height": height === undefined ? "auto" : `${height}px`,
+      }}
     >
       <div ref={contentRef}>{children}</div>
     </div>
