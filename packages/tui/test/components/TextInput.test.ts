@@ -64,7 +64,8 @@ describe("TextInput", () => {
           v.length > 0 ? Effect.succeed(v) : Effect.fail("Name is required"),
       });
 
-      yield* MockTerminal.inputKey("escape"); // rejected
+      yield* MockTerminal.inputText("xyz");
+      yield* MockTerminal.inputKey("escape"); // rejected, clears the field
       yield* MockTerminal.inputText("abc");
       yield* MockTerminal.inputKey("enter"); // accepted
 
@@ -75,7 +76,11 @@ describe("TextInput", () => {
       const frames = (yield* TestConsole.logLines).map((line) =>
         stripVTControlCharacters(String(line)),
       );
-      assert.isTrue(frames.some((frame) => frame.includes("Name is required")));
+      const rejected = frames.find((frame) =>
+        frame.includes("Name is required"),
+      );
+      assert.isDefined(rejected);
+      assert.notInclude(rejected, "xyz");
     }).pipe(Effect.provide(TestLayer)),
   );
 
