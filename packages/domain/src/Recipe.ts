@@ -104,25 +104,28 @@ export class InvalidRecipeSpec extends Schema.TaggedError<InvalidRecipeSpec>()(
   }
 }
 
+const describeRequesters = (ids: ReadonlyArray<string>) =>
+  `${ids.length === 1 ? "Module" : "Modules"} ${ids.map((id) => `"${id}"`).join(", ")} ${ids.length === 1 ? "requires" : "require"}`;
+
 /**
  * A selected module requires a capability on a target, and no module in the
  * selected catalogs provides it there for the configured runtime.
  *
  * **When to use**
  *
- * Handle it where a recipe is resolved; `requestingModuleId`, `target`, and
+ * Handle it where a recipe is resolved; `requestingModuleIds`, `target`, and
  * `capability` identify the unmet requirement.
  */
 export class MissingRecipeProvider extends Schema.TaggedError<MissingRecipeProvider>()(
   "MissingRecipeProvider",
   {
-    requestingModuleId: ModuleId,
+    requestingModuleIds: Schema.NonEmptyArray(ModuleId),
     target: TargetIdentity,
     capability: ModuleCapability,
   },
 ) {
   override get message(): string {
-    return `Module "${this.requestingModuleId}" requires capability "${this.capability}" on ${this.target.toKey()}, but no module in the selected catalogs provides it there for this runtime. Select a provider module explicitly or add a catalog that provides one.`;
+    return `${describeRequesters(this.requestingModuleIds)} capability "${this.capability}" on ${this.target.toKey()}, but no module in the selected catalogs provides it there for this runtime. Select a provider module explicitly or add a catalog that provides one.`;
   }
 }
 
@@ -147,14 +150,14 @@ const RecipeProviderCandidate = Schema.Struct({
 export class AmbiguousRecipeProvider extends Schema.TaggedError<AmbiguousRecipeProvider>()(
   "AmbiguousRecipeProvider",
   {
-    requestingModuleId: ModuleId,
+    requestingModuleIds: Schema.NonEmptyArray(ModuleId),
     target: TargetIdentity,
     capability: ModuleCapability,
     providers: Schema.Array(RecipeProviderCandidate),
   },
 ) {
   override get message(): string {
-    return `Module "${this.requestingModuleId}" requires capability "${this.capability}" on ${this.target.toKey()}, and several modules provide it: ${this.providers.map((provider) => `${provider.moduleId} (${provider.title})`).join(", ")}. Select one of them on ${this.target.toKey()} explicitly.`;
+    return `${describeRequesters(this.requestingModuleIds)} capability "${this.capability}" on ${this.target.toKey()}, and several modules provide it: ${this.providers.map((provider) => `${provider.moduleId} (${provider.title})`).join(", ")}. Select one of them on ${this.target.toKey()} explicitly.`;
   }
 }
 
@@ -170,7 +173,7 @@ export class AmbiguousRecipeProvider extends Schema.TaggedError<AmbiguousRecipeP
 export class InvalidRecipeProvider extends Schema.TaggedError<InvalidRecipeProvider>()(
   "InvalidRecipeProvider",
   {
-    requestingModuleId: ModuleId,
+    requestingModuleIds: Schema.NonEmptyArray(ModuleId),
     target: TargetIdentity,
     capability: ModuleCapability,
     moduleId: ModuleId,
@@ -178,7 +181,7 @@ export class InvalidRecipeProvider extends Schema.TaggedError<InvalidRecipeProvi
   },
 ) {
   override get message(): string {
-    return `Module "${this.requestingModuleId}" requires capability "${this.capability}" on ${this.target.toKey()}, and "${this.moduleId}" cannot provide it there for this runtime. Choose one of: ${this.providers.map((provider) => `${provider.moduleId} (${provider.title})`).join(", ")}.`;
+    return `${describeRequesters(this.requestingModuleIds)} capability "${this.capability}" on ${this.target.toKey()}, and "${this.moduleId}" cannot provide it there for this runtime. Choose one of: ${this.providers.map((provider) => `${provider.moduleId} (${provider.title})`).join(", ")}.`;
   }
 }
 

@@ -2375,7 +2375,10 @@ describe("RecipePreviewer", () => {
         );
 
         assert(failure._tag === "AmbiguousRecipeProvider");
-        assert.strictEqual(failure.requestingModuleId, "todo-repository");
+        assert.deepStrictEqual<ReadonlyArray<string>>(
+          failure.requestingModuleIds,
+          ["todo-repository"],
+        );
         assert.strictEqual(failure.target.toKey(), "package/db");
         assert.strictEqual(failure.capability, "db-sql");
         assert.sameMembers(

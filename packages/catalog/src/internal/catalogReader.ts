@@ -162,7 +162,7 @@ export const makeCatalogReader = Effect.gen(function* () {
     capability: ModuleCapability;
     target: TargetIdentity;
     visibility?: Visibility;
-    requestingModuleId?: ModuleId;
+    requestingModuleIds?: ReadonlyArray<ModuleId>;
   }) =>
     Arr.filter(
       moduleRegistry,
@@ -175,8 +175,9 @@ export const makeCatalogReader = Effect.gen(function* () {
             targetIndex.get(options.target.kind)?.defaultName,
           ),
         ) &&
-        (options.requestingModuleId === undefined ||
-          canReference(options.requestingModuleId, mod.id)),
+        (options.requestingModuleIds ?? []).every((requester) =>
+          canReference(requester, mod.id),
+        ),
     );
 
   const toBuilderCatalog = Effect.fn("CatalogReader.toBuilderCatalog")(

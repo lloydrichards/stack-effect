@@ -366,7 +366,10 @@ const resolveSelection = Effect.fnUntraced(function* (
       const candidates = { capability, target: identity };
       // Only providers the requester's catalog may reference, as in compose.
       const referenceable = catalog
-        .getCapabilityProviders({ ...candidates, requestingModuleId: moduleId })
+        .getCapabilityProviders({
+          ...candidates,
+          requestingModuleIds: [moduleId],
+        })
         .map(({ id }) => id);
       const selectedProviders = Option.isSome(selectedTarget)
         ? Arr.intersection(

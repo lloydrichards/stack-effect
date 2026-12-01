@@ -112,8 +112,8 @@ export type BuilderCatalog = {
  *
  * **Gotchas**
  *
- * `getCapabilityProviders` with `requestingModuleId` keeps only providers the
- * requesting module's source may reference, mirroring `compose`.
+ * `getCapabilityProviders` with `requestingModuleIds` keeps only providers
+ * every requesting module's source may reference, mirroring `compose`.
  */
 export class CatalogReader extends Context.Service<
   CatalogReader,
@@ -139,8 +139,8 @@ export class CatalogReader extends Context.Service<
       capability: ModuleCapability;
       target: TargetIdentity;
       visibility?: Visibility;
-      /** Keep only providers this module's source may reference. */
-      requestingModuleId?: ModuleId;
+      /** Keep only providers every one of these modules' sources may reference. */
+      requestingModuleIds?: ReadonlyArray<ModuleId>;
     }) => ReadonlyArray<ModuleDefinition>;
     /** `targetKind:moduleId` keys implied by the given modules. */
     readonly getImplications: (
