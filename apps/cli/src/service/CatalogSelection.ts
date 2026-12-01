@@ -42,12 +42,38 @@ export const sourceLabel = (
     loaded.find((entry) => entry.name === source)?.sourceUrl ?? "unknown URL"
   })`;
 
-/** One line per custom source whose scripts wait for --trust. */
-export const trustNotes = (
-  scripts: ReadonlyArray<{ readonly source?: string | undefined }>,
+type TrustScript = {
+  readonly source?: string | undefined;
+  readonly phase: string;
+};
+
+const loadsCustomCatalog = (loaded: ReadonlyArray<LoadedCatalogSource>) =>
+  loaded.some(({ name }) => isCustomCatalogSource(name));
+
+/**
+ * Custom catalog scripts need --trust. So do install, lint, and format once a
+ * custom catalog is loaded, because they run package.json scripts it may have written.
+ */
+export const needsTrust = (
+  script: TrustScript,
   loaded: ReadonlyArray<LoadedCatalogSource>,
 ) =>
-  customSourcesOf(scripts).map(
+  isCustomCatalogSource(script.source) ||
+  (script.phase === "config" && loadsCustomCatalog(loaded));
+
+/** One line per custom source whose scripts wait for --trust. */
+export const trustNotes = (
+  scripts: ReadonlyArray<TrustScript>,
+  loaded: ReadonlyArray<LoadedCatalogSource>,
+) => [
+  ...customSourcesOf(scripts).map(
     (source) =>
       `${sourceLabel(loaded, source)}: finalize scripts from this catalog run only with --trust.`,
-  );
+  ),
+  ...(scripts.some((script) => script.phase === "config") &&
+  loadsCustomCatalog(loaded)
+    ? [
+        "Install, lint, and format run package.json scripts that custom catalogs can write, so they run only with --trust. Review the project, then run them yourself.",
+      ]
+    : []),
+];

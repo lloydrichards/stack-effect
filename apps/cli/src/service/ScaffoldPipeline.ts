@@ -28,6 +28,7 @@ import {
 import {
   CatalogSelection,
   customSourcesOf,
+  needsTrust,
   sourceLabel,
   trustNotes,
 } from "./CatalogSelection";
@@ -205,7 +206,7 @@ const promptForScripts = (
       title: script.command,
       description: script.origin,
       value: script,
-      selected: !isCustomCatalogSource(script.source),
+      selected: !needsTrust(script, loaded),
       group:
         customSources.length === 0 || script.source === undefined
           ? script.phase
@@ -231,7 +232,7 @@ const selectScripts = Effect.fnUntraced(function* (
   yield* Effect.forEach(trustNotes(scripts, loaded), (note) =>
     Console.error(note),
   );
-  return scripts.filter((script) => !isCustomCatalogSource(script.source));
+  return scripts.filter((script) => !needsTrust(script, loaded));
 });
 
 const runScript = Effect.fnUntraced(function* (

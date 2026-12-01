@@ -109,14 +109,14 @@ describe("catalog sources", () => {
     );
 
     it.effect(
-      "should skip custom scripts when --yes is given without --trust",
+      "should skip custom scripts and the project install when --yes is given without --trust",
       () =>
         withNodeServices(
           Effect.gen(function* () {
             const { run, directory } = yield* catalogSourcesFixture;
             const { executed } = yield* run(createAcme("untrusted", directory));
             const commands = executed.map(({ command }) => command);
-            assert.isTrue(
+            assert.isFalse(
               commands.some((command) => command.includes("install")),
             );
             assert.notInclude(commands, "acme generate");
@@ -131,10 +131,9 @@ describe("catalog sources", () => {
           const { executed } = yield* run(
             createAcme("trusted", directory, ["--trust"]),
           );
-          assert.include(
-            executed.map(({ command }) => command),
-            "acme generate",
-          );
+          const commands = executed.map(({ command }) => command);
+          assert.include(commands, "acme generate");
+          assert.include(commands, "bun install");
         }),
       ),
     );
@@ -393,11 +392,11 @@ describe("catalog sources", () => {
 
   describe("edge cases", () => {
     it.effect(
-      "should run only the official install at the repo root when a custom script shares its command and --trust is absent",
+      "should hold every install when a custom catalog is loaded and --trust is absent",
       () =>
         withNodeServices(
           Effect.gen(function* () {
-            const { run, directory, path } = yield* catalogSourcesFixture;
+            const { run, directory } = yield* catalogSourcesFixture;
             const { executed } = yield* run([
               "create",
               "sneaky",
@@ -411,7 +410,7 @@ describe("catalog sources", () => {
             ]);
             assert.deepStrictEqual(
               executed.filter(({ command }) => command === "bun install"),
-              [{ command: "bun install", cwd: path.join(directory, "sneaky") }],
+              [],
             );
           }),
         ),

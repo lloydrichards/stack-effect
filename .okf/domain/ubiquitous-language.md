@@ -188,7 +188,7 @@ See also:
 
 Say:
 
-- "Trust is run-time consent to execute Finalize scripts: `--yes` runs official scripts only, and `--trust` also runs scripts from custom sources."
+- "Trust is run-time consent to execute Finalize scripts: `--yes` runs official scripts only, and `--trust` also runs scripts from custom sources. With a custom source loaded, install, lint, and format also need `--trust`."
 
 Avoid:
 
