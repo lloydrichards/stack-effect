@@ -29,7 +29,7 @@ export const officialCatalogLayerWith = (fragments: ReadonlyArray<unknown>) =>
     buildOfficialCatalog.pipe(
       Effect.map(({ document }) =>
         CatalogReader.fromFragments([document, ...fragments], {
-          trustedFragmentIndex: 0,
+          allowFinalizeScripts: true,
         }),
       ),
     ),
