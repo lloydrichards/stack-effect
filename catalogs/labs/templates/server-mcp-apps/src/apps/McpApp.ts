@@ -17,7 +17,10 @@ export const renderedBy = (page: string) => ({
   ui: { resourceUri: appUri(page) },
 });
 
-/** Hides a tool from the model so only its page can call it. */
+/**
+ * Hides a tool from the model and renders its calls with `page`. Hosts still let
+ * any app page from this server connection call it, not only `page`.
+ */
 export const appOnly = (page: string) => ({
   ui: { resourceUri: appUri(page), visibility: ["app"] },
 });
