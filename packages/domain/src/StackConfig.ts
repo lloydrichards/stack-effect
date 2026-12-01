@@ -21,7 +21,12 @@ export const ProjectName = Schema.String.check(
     return (
       (name === trimmed &&
         (name === "." ||
-          (!name.includes("/") && Schema.is(TargetName)(name)))) ||
+          (!name.includes("/") &&
+            Schema.is(TargetName)(name) &&
+            // TargetName checks the normalized name; a project name is used
+            // verbatim as a directory, so apply Windows' raw-name rules too.
+            !/[<>"|?*]/.test(name) &&
+            !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(name)))) ||
       "Project name must be '.' or a single safe directory name, such as 'my-app'"
     );
   }),
