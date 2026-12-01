@@ -184,18 +184,14 @@ export const alchemyModules = defineModules(import.meta.url, [
     ],
     contributions: [
       entry("dependencies", "@alchemy.run/cloudflare", "2.0.0-beta.87"),
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/Database.ts",
-        contents: template("./cloudflare-worker/src/Database.ts"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/migrations/0001_create_db_health.sql",
-        contents: template(
-          "./cloudflare-worker/migrations/0001_create_db_health.sql",
-        ),
-      },
+      file(
+        "{{stack:targetPath}}/src/Database.ts",
+        "./cloudflare-worker/src/Database.ts",
+      ),
+      file(
+        "{{stack:targetPath}}/migrations/0001_create_db_health.sql",
+        "./cloudflare-worker/migrations/0001_create_db_health.sql",
+      ),
       {
         _tag: "ts-call-arg",
         path: "{{stack:targetPath}}/alchemy.ts",

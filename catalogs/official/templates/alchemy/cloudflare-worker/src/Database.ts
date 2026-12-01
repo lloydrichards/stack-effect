@@ -33,9 +33,12 @@ export const checkDatabaseHealth = Effect.gen(function* () {
 // Alchemy applies the SQL files in this directory, in order, when the Worker deploys.
 export const DatabaseRoutes = Layer.unwrap(
   Effect.gen(function* () {
-    const database = yield* Cloudflare.D1.Database("Database", {
-      migrations: {{stack:targetPathJson}} + "/migrations",
-    });
+    const database = yield* Cloudflare.D1.Database(
+      "{{stack:packageName}}-database",
+      {
+        migrations: {{stack:targetPathJson}} + "/migrations",
+      },
+    );
     const sql = yield* SQL.D1(yield* Cloudflare.D1.QueryDatabase(database));
     const DatabaseHandlers = HttpApiBuilder.group(
       DatabaseApi,
