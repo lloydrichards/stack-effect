@@ -109,7 +109,7 @@ Recipe Builder discovers database choices from catalog metadata. Selecting a fea
 
 ## MCP UI targets
 
-The Labs `mcp-ui` target requires one `mcp-ui-renderer` provider. Each framework exports the same built `mcp-app.html` from the UI package. The MCP server serves that export through its named `view` dependency. The UI requires the page-serving module on its associated MCP server. Optional features supply their own UI components and host adapters. Their server modules reuse the connection module's `server` binding so the page and tools resolve together. [^mcp-ui-target] Builder checks the loaded forward and reverse declarations before applying the Labs pairing behavior.
+The Labs `mcp-ui` target requires one `mcp-ui-renderer` provider. Each framework exports the same built `mcp-app.html` from the UI package. The UI requires the page-serving module on its associated MCP server. The server's `view` dependency follows that connection back to the UI that requested it, including when either target has a custom name. Optional features supply their own UI components and host adapters. Their server modules reuse the connection module's `server` binding and require the page-serving module. [^mcp-ui-target] Builder checks the loaded forward and reverse declarations before applying the Labs pairing behavior.
 
 ## Capability provider resolution
 

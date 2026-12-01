@@ -58,7 +58,12 @@ export const mcpApp = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: mcpServer.kind }],
     dependencies: [
       { _tag: "required-module", target: "self", moduleId: "server-mcp-apps" },
-      { _tag: "required-target", identity: mcpUi, role: "view" },
+      {
+        _tag: "required-target",
+        identity: mcpUi,
+        role: "view",
+        fromModule: "mcp-ui-connect",
+      },
     ],
     contributions: [
       {

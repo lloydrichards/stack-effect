@@ -503,6 +503,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
       capability === "target:hierarchical-name" ||
       capability === "dependency:role" ||
       capability === "dependency:shared-binding" ||
+      capability === "dependency:connected-target" ||
       capability === "token:dependencyPackage:target-output" ||
       capability === "target:placement" ||
       capability === "module:configuration"

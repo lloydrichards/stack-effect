@@ -344,6 +344,39 @@ const sameDependencyTarget = (
 const bindingModuleOf = (dependency: ModuleDependency) =>
   dependency._tag === "required-module" ? dependency.bindingModule : undefined;
 
+const fromModuleOf = (dependency: ModuleDependency) =>
+  dependency._tag === "required-target" ? dependency.fromModule : undefined;
+
+const connectedTargetIssues = (
+  context: Composition,
+  owner: Owner,
+  module: ModuleDefinition,
+  dependency: Extract<ModuleDependency, { _tag: "required-target" }>,
+): ReadonlyArray<CatalogIssue> => {
+  const { fromModule, identity, role } = dependency;
+  if (fromModule === undefined) return [];
+  const source = context.moduleById.get(fromModule);
+  return [
+    ...moduleReferenceIssues(context, owner, fromModule),
+    ...(role !== undefined &&
+    source?.supportedOn.some(
+      (rule) => supportedOnTargetKind(rule) === identity.kind,
+    ) &&
+    source.dependencies.some(
+      (required) =>
+        required._tag === "required-module" && required.moduleId === module.id,
+    )
+      ? []
+      : [
+          issue(
+            owner,
+            "invalid-shape",
+            `Module ${module.id} must name a role and get its connected ${identity.kind} target from a module that requires it`,
+          ),
+        ]),
+  ];
+};
+
 const dependencyIssues = (
   context: Composition,
   owner: Owner,
@@ -361,7 +394,8 @@ const dependencyIssues = (
           (other) =>
             other.role === role &&
             (!sameDependencyTarget(dependency, other) ||
-              bindingModuleOf(other) !== bindingModule),
+              bindingModuleOf(other) !== bindingModule ||
+              fromModuleOf(other) !== fromModuleOf(dependency)),
         );
     const invalidBindingModule =
       bindingModule !== undefined &&
@@ -404,7 +438,8 @@ const dependencyIssues = (
         ? []
         : targetReferenceIssues(context, owner, reference.kind)),
       ...ModuleDependency.match(dependency, {
-        "required-target": () => [],
+        "required-target": (required) =>
+          connectedTargetIssues(context, owner, module, required),
         "required-module": (required) =>
           requiredModuleIssues(context, owner, module, required),
         "required-capability": (required) =>

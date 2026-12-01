@@ -393,6 +393,7 @@ export const ModuleDependency = Schema.TaggedUnion({
   "required-target": {
     identity: TargetIdentity,
     role: Schema.optionalKey(DependencyRole),
+    fromModule: Schema.optionalKey(ModuleId),
   },
 
   /**

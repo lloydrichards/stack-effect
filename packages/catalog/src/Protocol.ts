@@ -42,6 +42,7 @@ export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
   "token:dependencyPackage:target-output",
   "dependency:role",
   "dependency:shared-binding",
+  "dependency:connected-target",
 ];
 
 /** Interpreter capabilities one template string needs, including syntax faults. */
@@ -147,6 +148,10 @@ const definitionDependencyRoleCapabilities = (definition: CatalogDefinition) =>
         ...(dependency._tag === "required-module" &&
         dependency.bindingModule !== undefined
           ? ["dependency:shared-binding"]
+          : []),
+        ...(dependency._tag === "required-target" &&
+        dependency.fromModule !== undefined
+          ? ["dependency:connected-target"]
           : []),
       ])
     : [];
