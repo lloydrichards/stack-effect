@@ -6,6 +6,9 @@ const template = templates(new URL("../templates/", import.meta.url));
 export const mcpServer = { kind: "server-mcp", name: "" };
 const mcpUi = { kind: "mcp-ui", name: "" };
 const renderer = "mcp-ui-renderer";
+const nextSteps = [
+  "MCP UI: select a view module such as Cluster Counter Form or register a tool that links to your app. Build `{{stack:targetPath}}`, start its MCP server, and connect an MCP Apps host to `/mcp`.",
+];
 const viewPackage = "{{stack:dependencyPackage=server-mcp-app-view/view}}";
 
 export const mcpUiTarget = defineTargets(import.meta.url, [
@@ -138,8 +141,72 @@ export const mcpApp = defineModules(import.meta.url, [
         command: "bunx shadcn@latest add button card input --yes --overwrite",
       },
     ],
-    nextSteps: [
-      "MCP UI: select a view module such as Cluster Counter Form or register a tool that links to your app. Build `{{stack:targetPath}}`, start its MCP server, and connect an MCP Apps host to `/mcp`.",
+    nextSteps,
+  },
+  {
+    id: "mcp-ui-lit",
+    title: "Lit",
+    description:
+      "Build an MCP app page with Lit web components and Effect Atoms",
+    supportedRuntimes: ["bun", "node"],
+    supportedOn: [{ _tag: "kind", kind: mcpUi.kind }],
+    provides: [renderer],
+    dependencies: [],
+    contributions: [
+      ...[
+        "package.json",
+        "tsconfig.json",
+        "vite.config.ts",
+        "mcp-app.html",
+        "src/main.ts",
+        "src/app.ts",
+        "src/lib/atom-controller.ts",
+      ].map((file) => ({
+        _tag: "file" as const,
+        path: `{{stack:targetPath}}/${file}`,
+        contents: template(`./mcp-ui-lit/${file}`),
+      })),
+      // The host seam, atoms, and theme are framework-neutral, so Lit shares React's.
+      ...["src/index.css", "src/lib/atom.ts", "src/mcp-app/host.ts"].map(
+        (file) => ({
+          _tag: "file" as const,
+          path: `{{stack:targetPath}}/${file}`,
+          contents: template(`./mcp-ui-react/${file}`),
+        }),
+      ),
     ],
+    nextSteps,
+  },
+  {
+    id: "mcp-ui-foldkit",
+    title: "Foldkit",
+    description: "Build an MCP app page with Foldkit",
+    supportedRuntimes: ["bun", "node"],
+    supportedOn: [{ _tag: "kind", kind: mcpUi.kind }],
+    provides: [renderer],
+    dependencies: [],
+    contributions: [
+      ...[
+        "package.json",
+        "tsconfig.json",
+        "vite.config.ts",
+        "mcp-app.html",
+        "src/entry.ts",
+        "src/main.ts",
+        "src/mcp-app/host-resource.ts",
+      ].map((file) => ({
+        _tag: "file" as const,
+        path: `{{stack:targetPath}}/${file}`,
+        contents: template(`./mcp-ui-foldkit/${file}`),
+      })),
+      // The host theme and the ext-apps seam are framework-agnostic, and a
+      // target has one renderer, so Foldkit shares the React templates.
+      ...["src/index.css", "src/mcp-app/host.ts"].map((file) => ({
+        _tag: "file" as const,
+        path: `{{stack:targetPath}}/${file}`,
+        contents: template(`./mcp-ui-react/${file}`),
+      })),
+    ],
+    nextSteps,
   },
 ]);
