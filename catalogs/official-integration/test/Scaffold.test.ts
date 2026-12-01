@@ -627,6 +627,17 @@ describe("Official catalog scaffolding", () => {
   });
 
   describe("HTTP API documentation", () => {
+    const config = new StackConfig({
+      name: Schema.NonEmptyString.make("documented"),
+      runtime: { _tag: "bun" },
+    });
+    const documentedApiPath = "apps/api/src/api/DocumentedApi.ts";
+    // The Todo repository needs one database provider.
+    const todoTargets = [
+      target("server", "api", "server-http-api-todos"),
+      target("package-db", "db", "package-db-sqlite"),
+    ];
+
     const previewServer = (
       modules: ReadonlyArray<string>,
       others: ReadonlyArray<ReturnType<typeof target>> = [],
@@ -634,15 +645,57 @@ describe("Official catalog scaffolding", () => {
       Effect.gen(function* () {
         const previews = yield* RecipePreviewer;
         const preview = yield* previews.preview({
-          config: new StackConfig({
-            name: Schema.NonEmptyString.make("documented"),
-            runtime: { _tag: "bun" },
-          }),
+          config,
           recipe: { targets: [target("server", "api", ...modules), ...others] },
         });
         return (path: string) =>
           preview.files.find((file) => file.path === path)?.contents;
       }).pipe(Effect.provide(TestLayer));
+
+    // Each add selects only its own modules, as `stack-effect add` does, and
+    // skips the conflicts on generated READMEs.
+    const addInOrder = (
+      adds: ReadonlyArray<ReadonlyArray<ReturnType<typeof target>>>,
+    ) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const recipes = yield* RecipeResolver;
+        const blueprints = yield* BlueprintResolver;
+        const plans = yield* Planner;
+        const applies = yield* Applier;
+        yield* fs.makeDirectory("/repo", { recursive: true });
+        const conflictPaths = yield* Effect.forEach(adds, (targets) =>
+          Effect.gen(function* () {
+            const selection = yield* recipes.resolve(
+              { targets },
+              { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
+            );
+            const plan = yield* plans.build({
+              blueprint: yield* blueprints.resolve(selection, config),
+              config,
+              repositoryRoot: "/repo",
+            });
+            const paths = [
+              ...new Set(plan.conflicts.map((conflict) => conflict.path)),
+            ];
+            yield* applies.apply({
+              apply: new Apply({
+                plan,
+                decisions: paths.map((path) => ({
+                  path,
+                  value: "skip" as const,
+                })),
+              }),
+              repositoryRoot: "/repo",
+            });
+            return paths;
+          }),
+        );
+        return {
+          conflictPaths: conflictPaths.flat(),
+          documented: yield* fs.readFileString(`/repo/${documentedApiPath}`),
+        };
+      }).pipe(Effect.provide(applyLayer));
 
     it.effect(
       "serves the OpenAPI document for the base Api without the docs page",
@@ -652,13 +705,16 @@ describe("Official catalog scaffolding", () => {
             "server-http-api",
             "server-http-api-openapi",
           ]);
+          const documented = fileAt(documentedApiPath);
           assert.include(
-            fileAt("apps/api/src/api/DocumentedApi.ts"),
-            "export const DocumentedApi = Api;",
+            documented,
+            "export const DocumentedApi = ServerApi.add(HealthGroup, HelloGroup);",
           );
+          assert.notInclude(documented, "TodoGroup");
+          // A "/" prefix would give the health endpoint an empty OpenAPI path.
           assert.notInclude(
-            fileAt("apps/api/src/api/DocumentedApi.ts"),
-            "TodoApi",
+            fileAt("packages/domain/src/Api.ts"),
+            '.prefix("/")',
           );
           assert.include(
             fileAt("apps/api/src/api/OpenApi.ts"),
@@ -680,21 +736,20 @@ describe("Official catalog scaffolding", () => {
               "server-http-api-openapi",
               "server-http-api-docs",
             ],
-            // The Todo repository needs one database provider.
-            [target("package-db", "db", "package-db-sqlite")],
+            todoTargets.slice(1),
           );
-          const documented = fileAt("apps/api/src/api/DocumentedApi.ts");
+          const documented = fileAt(documentedApiPath);
           assert.include(
             documented,
-            'import { TodoApi } from "@repo/domain/TodoApi";',
+            'import { TodoGroup } from "@repo/domain/TodoApi";',
           );
           assert.include(
             documented,
-            "export const DocumentedApi = Api.addHttpApi(TodoApi);",
+            "export const DocumentedApi = ServerApi.add(HealthGroup, HelloGroup, TodoGroup);",
           );
           assert.include(
             fileAt("apps/api/src/api/Docs.ts"),
-            'HttpApiScalar.layer(DocumentedApi, {\n  path: "/docs",',
+            'HttpApiScalar.layer(DocumentedApi, {\n  path: "/docs",\n  scalar: { withDefaultFonts: false },',
           );
           const index = fileAt("apps/api/src/index.ts") ?? "";
           assert.include(index, "OpenApiRoutes");
@@ -708,11 +763,43 @@ describe("Official catalog scaffolding", () => {
           "server-http-api",
           "server-http-api-docs",
         ]);
-        assert.isDefined(fileAt("apps/api/src/api/DocumentedApi.ts"));
+        assert.isDefined(fileAt(documentedApiPath));
         assert.include(fileAt("apps/api/src/index.ts"), "ApiDocsRoutes");
         assert.isUndefined(fileAt("apps/api/src/api/OpenApi.ts"));
       }),
     );
+
+    for (const { order, adds } of [
+      {
+        order: "Todo, then the OpenAPI document",
+        adds: [
+          todoTargets,
+          [target("server", "api", "server-http-api-openapi")],
+        ],
+      },
+      {
+        order: "the docs page, then Todo",
+        adds: [[target("server", "api", "server-http-api-docs")], todoTargets],
+      },
+    ]) {
+      it.effect(`documents Todo when adding ${order}`, () =>
+        Effect.gen(function* () {
+          const { conflictPaths, documented } = yield* addInOrder(adds);
+          assert.deepStrictEqual(
+            conflictPaths.filter((path) => !path.endsWith("README.md")),
+            [],
+          );
+          assert.include(
+            documented,
+            'import { TodoGroup } from "@repo/domain/TodoApi";',
+          );
+          assert.include(
+            documented,
+            "ServerApi.add(HealthGroup, HelloGroup, TodoGroup)",
+          );
+        }),
+      );
+    }
   });
 
   describe("Alchemy deployment", () => {
