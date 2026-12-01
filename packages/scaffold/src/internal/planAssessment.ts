@@ -16,6 +16,8 @@ import { findJsxSlotMarker, makeJsxSourceFile } from "./jsxSlot";
 import type { RepositoryEntry } from "./repositoryState";
 import { findMissingCompositionTargets } from "./typeScriptComposition";
 
+const BYTE_ORDER_MARK = "\uFEFF";
+
 /** @internal */
 export const PlanningIntentImport = Schema.Struct({
   moduleSpecifier: Schema.String,
@@ -604,10 +606,14 @@ export const settleComposedOutcomes = (
     ) {
       return Effect.succeed(outcome);
     }
-    // Apply composes a modified file onto its current contents, as here.
-    return Composition.compose(outcome.path, existing, outcome.operations).pipe(
+    // Apply composes a modified file onto its current contents, as here. It
+    // reads them without the byte order mark that capture keeps.
+    const current = existing.startsWith(BYTE_ORDER_MARK)
+      ? existing.slice(BYTE_ORDER_MARK.length)
+      : existing;
+    return Composition.compose(outcome.path, current, outcome.operations).pipe(
       Effect.map((composed): PlanOutcome =>
-        composed === existing
+        composed === current
           ? { ...outcome, classification: "unchanged" }
           : outcome,
       ),

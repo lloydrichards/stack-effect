@@ -566,6 +566,32 @@ describe("Planner", () => {
       );
     }
 
+    it.effect(
+      "should plan an already composed file with a byte order mark as unchanged",
+      () =>
+        Effect.gen(function* () {
+          const fileSystem = yield* FileSystem.FileSystem;
+          const absolute = `${repositoryRoot}/${artifact}`;
+          yield* writeFiles({
+            [artifact]: "const program = Command.withSubcommands([]);\n",
+          });
+          yield* apply(yield* plan(app("base")));
+          yield* writeFiles({
+            [artifact]: `\uFEFF${yield* readFile(artifact)}`,
+          });
+          const bytes = yield* fileSystem.readFile(absolute);
+
+          const replanned = yield* plan(app("base"));
+
+          assert.strictEqual(
+            outcomeAt(replanned, artifact).classification,
+            "unchanged",
+          );
+          yield* apply(replanned);
+          assert.deepStrictEqual(yield* fileSystem.readFile(absolute), bytes);
+        }).pipe(Effect.provide(layerFor([call], []))),
+    );
+
     const missingCall = [
       {
         _tag: "compositionTargetNotFound",
