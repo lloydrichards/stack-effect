@@ -594,6 +594,37 @@ describe("Applier", () => {
     );
 
     it.effect(
+      "should add named imports beside a namespace import of the same module",
+      () =>
+        Effect.gen(function* () {
+          const namespaceImport =
+            'import * as Toolkits from "@repo/ai/MathToolkit";';
+          yield* writeFiles({
+            [entryPoint]: [
+              namespaceImport,
+              'import { Layer } from "effect";',
+              "",
+              "const McpCapabilities = Layer.mergeAll(Layer.empty);",
+              "",
+            ].join("\n"),
+          });
+
+          yield* planAndApply("math-toolkit");
+          const written = yield* readFile(entryPoint);
+          const repeated = yield* planAndApply("math-toolkit");
+
+          assert.include(written, namespaceImport);
+          assert.include(
+            written,
+            'import { MathToolkit, MathToolkitHandlers } from "@repo/ai/MathToolkit";',
+          );
+          assert.match(written, /McpServer\.toolkit\(MathToolkit\)/);
+          assert.deepStrictEqual(repeated.skipped, paths(entryPoint));
+          assert.strictEqual(yield* readFile(entryPoint), written);
+        }).pipe(Effect.provide(toolkitPipeline)),
+    );
+
+    it.effect(
       "should keep one binding per name when an older entry point imports it from another specifier",
       () =>
         Effect.gen(function* () {

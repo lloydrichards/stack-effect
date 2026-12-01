@@ -44,8 +44,12 @@ const applyTsAddImport = (sourceFile: SourceFile, op: TsAddImportOp) => {
     return;
   }
 
+  // A namespace import cannot share its declaration with other bindings, so a
+  // module imported as a namespace gets a second declaration for the rest.
   const existingImport = sourceFile.getImportDeclaration(
-    (decl) => decl.getModuleSpecifierValue() === op.moduleSpecifier,
+    (decl) =>
+      decl.getModuleSpecifierValue() === op.moduleSpecifier &&
+      decl.getNamespaceImport() === undefined,
   );
 
   if (existingImport === undefined) {
@@ -413,10 +417,11 @@ export const findMissingCompositionTargets = <T extends CompositionTarget>(
 
 /** @internal */
 export const composeTypeScript: (
+  path: string,
   contents: string,
   operations: ReadonlyArray<TypeScriptCompositionOperation>,
 ) => Effect.Effect<string, ApplyError> = Effect.fnUntraced(
-  function* (contents, operations) {
+  function* (_path, contents, operations) {
     const project = new Project({
       useInMemoryFileSystem: true,
       skipAddingFilesFromTsConfig: true,
@@ -446,4 +451,14 @@ export const composeTypeScript: (
 
     return sourceFile.getFullText();
   },
+  // ts-morph throws when a manipulation does not fit the existing syntax.
+  (effect, path) =>
+    Effect.catchDefect(effect, (cause) =>
+      Effect.fail(
+        new ApplyError({
+          message: `Could not compose TypeScript in ${path}`,
+          cause,
+        }),
+      ),
+    ),
 );
