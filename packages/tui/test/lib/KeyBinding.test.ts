@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Match, Option, Terminal } from "effect";
+import { Effect, Match, Option, Schema, Terminal } from "effect";
 import { KeyBinding, whenBinding } from "../../src/lib/KeyBinding.js";
 
 const toInput = (
@@ -62,6 +62,62 @@ describe("KeyBinding", () => {
       assert.isFalse(binding.matches(toInput("enter", { meta: true })));
       assert.isFalse(binding.matches(toInput("enter", { shift: true })));
     });
+  });
+
+  describe("decoding", () => {
+    const decode = Schema.decodeUnknownEffect(KeyBinding);
+
+    it.effect("defaults absent flags and matches only unmodified keys", () =>
+      Effect.gen(function* () {
+        const binding = yield* decode({
+          keys: ["enter"],
+          label: "Enter",
+          action: "submit",
+        });
+
+        assert.deepStrictEqual(
+          {
+            enabled: binding.enabled,
+            ctrl: binding.ctrl,
+            meta: binding.meta,
+            shift: binding.shift,
+          },
+          { enabled: true, ctrl: false, meta: false, shift: false },
+        );
+        assert.isTrue(binding.matches(toInput("enter")));
+        assert.isFalse(binding.matches(toInput("enter", { ctrl: true })));
+      }),
+    );
+
+    it.effect("preserves explicit flags", () =>
+      Effect.gen(function* () {
+        const binding = yield* decode({
+          keys: ["enter"],
+          label: "Ctrl+Enter",
+          action: "submit",
+          enabled: false,
+          ctrl: true,
+          meta: true,
+          shift: true,
+        });
+
+        assert.deepStrictEqual(
+          {
+            enabled: binding.enabled,
+            ctrl: binding.ctrl,
+            meta: binding.meta,
+            shift: binding.shift,
+          },
+          { enabled: false, ctrl: true, meta: true, shift: true },
+        );
+        assert.isTrue(
+          binding.matches(
+            toInput("enter", { ctrl: true, meta: true, shift: true }),
+          ),
+        );
+        assert.isFalse(binding.matches(toInput("enter")));
+      }),
+    );
   });
 
   describe("whenBinding", () => {
