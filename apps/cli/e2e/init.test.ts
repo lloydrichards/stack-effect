@@ -48,6 +48,100 @@ describe("init", () => {
         }),
     );
 
+    it.effect("serves the named MCP UI from its connected server", () =>
+      Effect.gen(function* () {
+        const cli = yield* CLI;
+        const namedServer = `'{"owner":{"kind":"mcp-ui","name":"dashboard"},"moduleId":"mcp-ui-connect","role":"server","target":{"kind":"server-mcp","name":"tools"}}'`;
+
+        for (const [target, serverPath, bindings] of [
+          ["mcp-ui/dashboard:mcp-ui-react", "apps/server-mcp", []],
+          [
+            "mcp-ui/dashboard:mcp-ui-react,mcp-ui-react-counter",
+            "apps/tools",
+            ["--bind-target", namedServer],
+          ],
+        ] as const) {
+          yield* cli.run(
+            "create",
+            "dashboard-app",
+            ...labsCatalogArgs,
+            "--target",
+            target,
+            ...bindings,
+            "--root",
+            cli.workdir,
+            "--dry-run",
+            "--show-files",
+            "--no-git",
+            ">",
+            "generated-preview.txt",
+          );
+          yield* cli.expectExitCode(0);
+          yield* cli.expectFileContaining(
+            "generated-preview.txt",
+            `${serverPath}/src/apps/AppView.ts`,
+          );
+          yield* cli.expectFileContaining(
+            "generated-preview.txt",
+            '"mcp-ui-dashboard": "workspace:*"',
+          );
+          yield* cli.expectFileContaining(
+            "generated-preview.txt",
+            '"mcp-ui-dashboard/mcp-app.html"',
+          );
+        }
+      }),
+    );
+
+    it.effect("rejects a Counter tool with no connected MCP UI", () =>
+      Effect.gen(function* () {
+        const cli = yield* CLI;
+        yield* cli.run(
+          "create",
+          "counter-without-ui",
+          ...labsCatalogArgs,
+          "--target",
+          "server-mcp/:server-mcp-counter-app",
+          "--root",
+          cli.workdir,
+          "--dry-run",
+          "--show-files",
+          "--no-git",
+        );
+        yield* cli.expectExitCode(1);
+        yield* cli.expectErrorContaining(
+          "needs exactly one connected mcp-ui target",
+        );
+      }),
+    );
+
+    it.effect(
+      "rejects a view binding that points away from the connected MCP UI",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const otherView = `'{"owner":{"kind":"server-mcp","name":""},"moduleId":"server-mcp-app-view","role":"view","target":{"kind":"mcp-ui","name":"other"}}'`;
+          yield* cli.run(
+            "create",
+            "mismatched-view",
+            ...labsCatalogArgs,
+            "--target",
+            "mcp-ui/dashboard:mcp-ui-react",
+            "--bind-target",
+            otherView,
+            "--root",
+            cli.workdir,
+            "--dry-run",
+            "--show-files",
+            "--no-git",
+          );
+          yield* cli.expectExitCode(1);
+          yield* cli.expectErrorContaining(
+            "must match its connected target mcp-ui/dashboard",
+          );
+        }),
+    );
+
     it.effect(
       "creates a project that passes checks with the default Vite+ toolchain",
       () =>

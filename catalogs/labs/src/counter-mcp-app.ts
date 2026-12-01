@@ -54,7 +54,11 @@ export const counterMcpApp = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node"],
     supportedOn: [{ _tag: "kind", kind: "server-mcp" }],
     dependencies: [
-      { _tag: "required-module", target: "self", moduleId: "server-mcp-apps" },
+      {
+        _tag: "required-module",
+        target: "self",
+        moduleId: "server-mcp-app-view",
+      },
       {
         _tag: "required-module",
         target: { kind: "server", name: "api" },

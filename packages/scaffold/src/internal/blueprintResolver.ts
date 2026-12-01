@@ -52,6 +52,26 @@ const appendEdge = (stateRef: Ref.Ref<ResolutionState>, edge: BlueprintEdge) =>
       : { ...s, edges: HashMap.set(s.edges, edge.id, edge) },
   );
 
+const connectedTargetOwners = (
+  state: ResolutionState,
+  module: BlueprintAttachedModuleNode,
+  fromModule: ModuleId,
+  kind: string,
+) =>
+  [...HashMap.values(state.attachedModules)].flatMap((source) =>
+    source.moduleId === fromModule &&
+    HashMap.has(
+      state.edges,
+      makeBlueprintEdge("required-module", source.id, module.id).id,
+    )
+      ? Option.toArray(
+          HashMap.get(state.targets, source.targetId).pipe(
+            Option.filter((owner) => owner.identity.kind === kind),
+          ),
+        )
+      : [],
+  );
+
 // Selected modules first, then the target's required modules, without repeats.
 const moduleIdsOf = (target: SelectedTarget, definition: TargetDefinition) =>
   Arr.dedupe([
@@ -151,6 +171,9 @@ const resolveSelection = Effect.fnUntraced(function* (
   });
 
   const usedBindings = new Set<DependencyBinding>();
+  const connectedTargets: Array<
+    Effect.Effect<unknown, BlueprintError | CatalogNotFound>
+  > = [];
   const ensureTarget = Effect.fnUntraced(function* (
     identity: TargetIdentity,
     requested = identity,
@@ -369,11 +392,43 @@ const resolveSelection = Effect.fnUntraced(function* (
       yield* requireModule(dependencyTarget, providerDefinition.id, role);
     });
 
+    const requireConnectedTarget = Effect.fnUntraced(function* (
+      fromModule: ModuleId,
+      kind: string,
+      role?: string,
+    ) {
+      const state = yield* Ref.get(stateRef);
+      const connections = connectedTargetOwners(state, next, fromModule, kind);
+      const [connection] = connections;
+      if (connections.length !== 1 || connection === undefined) {
+        return yield* new BlueprintError({
+          message: `${attachedModuleNodeId}/${role} needs exactly one connected ${kind} target through ${fromModule}.`,
+        });
+      }
+      const requested = dependencyTargetOf(connection.identity, role);
+      if ((yield* placedReference(requested)).toKey() !== connection.id) {
+        return yield* new BlueprintError({
+          message: `Target binding for ${attachedModuleNodeId}/${role} must match its connected target ${connection.id}.`,
+        });
+      }
+      yield* requireTarget(requested, role);
+    });
+
     yield* Effect.forEach(
       definition.dependencies,
       ModuleDependency.match({
-        "required-target": (dep) =>
-          requireTarget(dependencyTargetOf(dep.identity, dep.role), dep.role),
+        "required-target": (dep) => {
+          if (dep.fromModule === undefined)
+            return requireTarget(
+              dependencyTargetOf(dep.identity, dep.role),
+              dep.role,
+            );
+          // The requesting module's edge is available after the module walk.
+          connectedTargets.push(
+            requireConnectedTarget(dep.fromModule, dep.identity.kind, dep.role),
+          );
+          return Effect.void;
+        },
         "required-module": (dep) =>
           requireModule(
             dependencyTargetOf(dep.target, dep.role, dep.bindingModule),
@@ -406,6 +461,9 @@ const resolveSelection = Effect.fnUntraced(function* (
   });
 
   yield* Effect.forEach(selection.targets, attachSelectedTarget, {
+    discard: true,
+  });
+  yield* Effect.forEach(connectedTargets, (resolve) => resolve, {
     discard: true,
   });
 
