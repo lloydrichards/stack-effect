@@ -19,6 +19,7 @@ import * as MockTerminal from "@repo/tui/test/MockTerminal";
 import { Cause, Effect, Exit, FileSystem, Layer, Result, Stream } from "effect";
 import { TestConsole } from "effect/testing";
 import { RunMode } from "../../src/lib/runMode";
+import { ConfigureService } from "../../src/service/ConfigureService";
 import { runScaffold } from "../../src/service/ScaffoldPipeline";
 
 const blueprint = new Blueprint({ nodes: [], edges: [] });
@@ -132,7 +133,12 @@ const scenario = ({
   applier?: Layer.Layer<Applier>;
   finalizer?: Layer.Layer<Finalizer>;
 } = {}) =>
-  Layer.mergeAll(planner, applyLayer, finalizeLayer, NodeServices.layer);
+  Layer.mergeAll(
+    planner,
+    applyLayer,
+    finalizeLayer,
+    ConfigureService.layer.pipe(Layer.provideMerge(NodeServices.layer)),
+  );
 
 const squashFailure = (exit: Exit.Exit<unknown, unknown>) => {
   if (!Exit.isFailure(exit)) {

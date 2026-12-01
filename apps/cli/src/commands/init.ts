@@ -37,11 +37,7 @@ import {
 import { resolveNameAndRoot } from "../lib/project";
 import { askOr, type Confirmation, decodeRunFlags } from "../lib/runMode";
 import { CatalogSelection } from "../service/CatalogSelection";
-import {
-  CONFIG_FILENAME,
-  ConfigureService,
-  StackConfig,
-} from "../service/ConfigureService";
+import { ConfigureService, StackConfig } from "../service/ConfigureService";
 import { runScaffold } from "../service/ScaffoldPipeline";
 
 const optionalSelect = <A extends string>(
@@ -397,12 +393,10 @@ export const init = Command.make(
       const blueprints = yield* BlueprintResolver;
       const blueprint = yield* blueprints.resolve(selection, config);
 
-      if (mode._tag === "write") {
-        yield* configure.writeConfig(repositoryRoot, config);
-        yield* Console.log(`\nWritten ${CONFIG_FILENAME}`);
-      }
-
-      yield* runScaffold({ blueprint, repositoryRoot, config }, mode);
+      yield* runScaffold(
+        { blueprint, repositoryRoot, config, saveConfig: true },
+        mode,
+      );
     }),
 ).pipe(
   Command.withDescription(
