@@ -216,12 +216,10 @@ export const create = Command.make(
 
       if (mode._tag === "write") {
         yield* Console.log(`Create command: ${createCommand}`);
-        yield* configure.writeConfig(repositoryRoot, config);
-        yield* Console.log(`\nWritten ${CONFIG_FILENAME}`);
       }
 
       yield* runScaffold(
-        { blueprint, repositoryRoot, config, createCommand },
+        { blueprint, repositoryRoot, config, createCommand, saveConfig: true },
         mode,
       );
     }),

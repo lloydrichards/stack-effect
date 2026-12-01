@@ -180,34 +180,39 @@ describe("scaffold preparation", () => {
   );
 
   it.effect(
-    "keeps the saved configuration when create is declined at Apply",
+    "leaves no configuration when create is declined, so create can run again",
     () =>
       withNodeServices(
         Effect.gen(function* () {
           const { run, directory, fs, path, readConfig } =
             yield* catalogSourcesFixture;
-          const error = yield* run(
-            [
-              "create",
-              "declined",
-              "--root",
-              directory,
-              "--target",
-              "package/domain:domain-api-contracts",
-              "--no-git",
-            ],
-            {
-              input: Effect.gen(function* () {
-                yield* MockTerminal.inputKey("enter"); // Confirm Blueprint.
-                yield* MockTerminal.inputKey("tab"); // Decline Apply.
-                yield* MockTerminal.inputKey("enter");
-              }),
-            },
-          ).pipe(Effect.flip);
+          const create = [
+            "create",
+            "declined",
+            "--root",
+            directory,
+            "--target",
+            "package/domain:domain-api-contracts",
+            "--no-git",
+          ];
+          const error = yield* run(create, {
+            input: Effect.gen(function* () {
+              yield* MockTerminal.inputKey("enter"); // Confirm Blueprint.
+              yield* MockTerminal.inputKey("tab"); // Decline Apply.
+              yield* MockTerminal.inputKey("enter");
+            }),
+          }).pipe(Effect.flip);
 
           assert.propertyVal(error, "_tag", "ScaffoldAborted");
-          assert.propertyVal(yield* readConfig("declined"), "name", "declined");
           assert.isFalse(
+            yield* fs.exists(
+              path.join(directory, "declined", "stack.effect.json"),
+            ),
+          );
+
+          yield* run([...create, "--yes"]);
+          assert.propertyVal(yield* readConfig("declined"), "name", "declined");
+          assert.isTrue(
             yield* fs.exists(path.join(directory, "declined", "package.json")),
           );
         }),

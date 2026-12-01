@@ -45,6 +45,7 @@ import {
   sourceLabel,
   trustNotes,
 } from "./CatalogSelection";
+import { CONFIG_FILENAME, ConfigureService } from "./ConfigureService";
 import {
   prepareCapturedScaffold,
   prepareFinalize,
@@ -75,6 +76,8 @@ class FinalizeScriptError extends Schema.TaggedError<FinalizeScriptError>()(
 type ScaffoldRequest = {
   readonly configContents?: string;
   readonly guarded?: true;
+  /** Save `config` to the project once Apply succeeds, so a declined or failed run leaves none behind. */
+  readonly saveConfig?: true;
   readonly blueprint: Blueprint;
   readonly repositoryRoot: string;
   readonly config: StackConfig;
@@ -556,6 +559,12 @@ const writeScaffold = Effect.fnUntraced(function* (
         ...failedLines(result),
       ].join("\n"),
     });
+  }
+
+  if (request.saveConfig === true) {
+    const configure = yield* ConfigureService;
+    yield* configure.writeConfig(request.repositoryRoot, request.config);
+    yield* Console.log(`\nWritten ${CONFIG_FILENAME}`);
   }
 
   yield* finalizeScaffold(request, prepared, result, mode.scripts);
