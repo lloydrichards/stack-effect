@@ -459,46 +459,51 @@ const collectRequiredModuleClosure = (
     return yield* Ref.get(reachableRef);
   });
 
-const isProvidedBy = Effect.fnUntraced(function* (
-  target: Option.Option<CollectedTarget>,
-  capability: ModuleCapability,
-) {
-  if (Option.isNone(target)) return false;
-  const catalog = yield* CatalogReader;
-  const definitions = yield* Effect.forEach(
-    target.value.modules,
-    catalog.getModule,
-  );
-  return definitions.some((definition) =>
-    (definition.provides ?? []).includes(capability),
-  );
-});
-
 type CapabilityNeed = {
   definition: ModuleDefinition;
-  target: TargetIdentity;
-  dependency: Extract<ModuleDependency, { _tag: "required-capability" }>;
+  /** Every module needing this capability on `owner`, `definition` first. */
+  requesters: ReadonlyArray<ModuleDefinition>;
+  owner: TargetIdentity;
+  defaultName: string | undefined;
+  capability: ModuleCapability;
 };
 
 const provideCapability = Effect.fnUntraced(function* (
   targets: Array<CollectedTarget>,
-  { definition, target, dependency }: CapabilityNeed,
+  need: CapabilityNeed,
 ) {
+  const { definition, requesters, owner, defaultName, capability } = need;
   const catalog = yield* CatalogReader;
-  const requiredTarget = bindModuleDependencyTarget(target, dependency.target);
-  const { defaultName } = yield* catalog.getTarget(requiredTarget.kind);
-  const owner = requiredTarget.withDefaultName(defaultName);
-  const existing = findTarget(targets, owner, defaultName);
-  if (yield* isProvidedBy(existing, dependency.capability)) return false;
+  const all = catalog.getCapabilityProviders({ capability, target: owner });
+  // Blueprint binds one provider per target, so it must suit every requester.
+  const referenceable = requesters.map((requester) =>
+    catalog
+      .getCapabilityProviders({
+        capability,
+        target: owner,
+        requestingModuleId: requester.id,
+      })
+      .map(({ id }) => id),
+  );
+  const providers = all.filter(({ id }) =>
+    referenceable.every((ids) => ids.includes(id)),
+  );
+  const names = `${requesters.length === 1 ? "Module" : "Modules"} ${requesters.map(({ id }) => `"${id}"`).join(", ")}`;
 
-  const providers = catalog.getCapabilityProviders({
-    capability: dependency.capability,
-    target: owner,
-    requestingModuleId: definition.id,
-  });
+  const existing = findTarget(targets, owner, defaultName);
+  const selected = Option.isSome(existing) ? existing.value.modules : [];
+  const current = all.filter(({ id }) => selected.includes(id));
+  if (Arr.isReadonlyArrayNonEmpty(current)) {
+    if (current.some((provider) => providers.includes(provider))) return false;
+    return yield* Effect.fail(
+      `${names} cannot use "${current[0].id}" for capability "${capability}" on ${owner.toKey()}: it comes from a catalog not every requester can reference.`,
+    );
+  }
   if (!Arr.isReadonlyArrayNonEmpty(providers)) {
     return yield* Effect.fail(
-      `Module "${definition.id}" requires capability "${dependency.capability}" on ${owner.toKey()}, but no compatible provider module exists.`,
+      requesters.length === 1
+        ? `${names} requires capability "${capability}" on ${owner.toKey()}, but no compatible provider module exists.`
+        : `${names} require capability "${capability}" on ${owner.toKey()}, but no provider module comes from a catalog all of them can reference.`,
     );
   }
 
@@ -506,7 +511,7 @@ const provideCapability = Effect.fnUntraced(function* (
     providers.length === 1
       ? providers[0].id
       : yield* HorizontalSelect({
-          message: `Module "${definition.title}" requires ${dependency.capability}. Which provider should be added to ${owner.toKey()}?`,
+          message: `Module "${definition.title}" requires ${capability}. Which provider should be added to ${owner.toKey()}?`,
           choices: providers.map((candidate) => ({
             title: candidate.title,
             value: candidate.id,
@@ -529,14 +534,35 @@ const resolveCapabilities = Effect.fnUntraced(function* (
       })),
   );
 
-  const needs = reachable.flatMap(({ target, definition }) =>
-    definition.dependencies
-      .filter(ModuleDependency.guards["required-capability"])
-      .map((dependency) => ({ definition, target, dependency })),
+  const needs = yield* Effect.forEach(
+    reachable.flatMap(({ target, definition }) =>
+      definition.dependencies
+        .filter(ModuleDependency.guards["required-capability"])
+        .map((dependency) => ({ definition, target, dependency })),
+    ),
+    Effect.fnUntraced(function* ({ definition, target, dependency }) {
+      const required = bindModuleDependencyTarget(target, dependency.target);
+      const { defaultName } = yield* catalog.getTarget(required.kind);
+      return {
+        definition,
+        owner: required.withDefaultName(defaultName),
+        defaultName,
+        capability: dependency.capability,
+      };
+    }),
   );
 
-  const provided = yield* Effect.forEach(needs, (need) =>
-    provideCapability(targets, need),
+  const keyOf = ({ owner, capability }: (typeof needs)[number]) =>
+    `${owner.toKey()} ${capability}`;
+  const provided = yield* Effect.forEach(
+    Arr.dedupeWith(needs, (a, b) => keyOf(a) === keyOf(b)),
+    (need) =>
+      provideCapability(targets, {
+        ...need,
+        requesters: needs
+          .filter((other) => keyOf(other) === keyOf(need))
+          .map(({ definition }) => definition),
+      }),
   );
   return provided.some(Boolean);
 });

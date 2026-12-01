@@ -511,6 +511,64 @@ describe("add", () => {
   );
 
   it.effect(
+    "should offer only providers that every requester on a target can reference",
+    () =>
+      withNodeServices(
+        Effect.gen(function* () {
+          const { run, directory, fs, path } = yield* catalogSourcesFixture;
+          const root = path.join(directory, "shop");
+          yield* fs.makeDirectory(root);
+          yield* fs.writeFileString(
+            path.join(root, "stack.effect.json"),
+            JSON.stringify({
+              name: "shop",
+              runtime: { _tag: "bun" },
+              catalogs: [
+                { name: "extra-sql", url: urls.extraSql },
+                { name: "official" },
+              ],
+            }),
+          );
+
+          const { stdout } = yield* run(["add", "--root", root, "--dry-run"], {
+            input: Effect.forEach(
+              [
+                MockTerminal.inputKey("left"), // target kind: package-db
+                MockTerminal.inputKey("enter"),
+                MockTerminal.inputText("db"),
+                MockTerminal.inputKey("enter"),
+                MockTerminal.inputKey("down"),
+                MockTerminal.inputKey("space"), // module: sql-consumer
+                MockTerminal.inputKey("down"),
+                MockTerminal.inputKey("down"),
+                MockTerminal.inputKey("down"),
+                MockTerminal.inputKey("space"), // module: Todo Repository
+                MockTerminal.inputKey("enter"),
+                MockTerminal.inputKey("enter"), // Confirm all
+                MockTerminal.inputKey("enter"), // provider: SQLite
+                MockTerminal.inputKey("enter"), // Confirm all
+              ],
+              (input) => input,
+              { discard: true },
+            ),
+          });
+          const providerPrompt = stdout.filter((frame) =>
+            frame.includes("Which provider should be added to package-db/db?"),
+          );
+
+          assert.isNotEmpty(providerPrompt);
+          for (const frame of providerPrompt) {
+            assert.include(frame, "SQLite Database");
+            assert.notInclude(frame, "sql-extra");
+          }
+          assert.include(stdout.join("\n"), "package-db/db#sql-consumer");
+          assert.include(stdout.join("\n"), "package-db/db#package-db-sqlite");
+        }),
+      ),
+    30_000,
+  );
+
+  it.effect(
     "should ask the first requester in target order where a shared implied module goes",
     () =>
       withNodeServices(

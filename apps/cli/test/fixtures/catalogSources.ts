@@ -207,7 +207,7 @@ export const documents: Readonly<Record<string, string>> = {
       }),
     ],
   }),
-  // Official modules cannot reference this provider.
+  // Official modules cannot reference `sql-extra`.
   [urls.extraSql]: encode({
     formatVersion: 1,
     catalogId: Schema.NonEmptyString.make("extra-sql"),
@@ -221,6 +221,16 @@ export const documents: Readonly<Record<string, string>> = {
     modules: [
       module("sql-extra", "package-db", {
         provides: [ModuleCapability.make("db-sql")],
+      }),
+      // Can use official providers and `sql-extra`.
+      module("sql-consumer", "package-db", {
+        dependencies: [
+          {
+            _tag: "required-capability",
+            target: "self",
+            capability: ModuleCapability.make("db-sql"),
+          },
+        ],
       }),
     ],
   }),
