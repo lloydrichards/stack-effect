@@ -60,6 +60,16 @@ describe("init", () => {
             "apps/tools",
             ["--bind-target", namedServer],
           ],
+          [
+            "mcp-ui/dashboard:mcp-ui-lit,mcp-ui-lit-counter",
+            "apps/server-mcp",
+            [],
+          ],
+          [
+            "mcp-ui/dashboard:mcp-ui-foldkit,mcp-ui-foldkit-counter",
+            "apps/server-mcp",
+            [],
+          ],
         ] as const) {
           yield* cli.run(
             "create",

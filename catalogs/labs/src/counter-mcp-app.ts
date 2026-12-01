@@ -198,7 +198,7 @@ export const counterMcpApp = defineModules(import.meta.url, [
       {
         _tag: "ts-call-arg",
         path: "{{stack:targetPath}}/src/app.ts",
-        targetVariable: "view",
+        targetVariable: "views",
         functionName: "Array.of",
         argument: "counterView",
         import: {

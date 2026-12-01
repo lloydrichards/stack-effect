@@ -87,10 +87,10 @@ export const update = (model: Model, event: Message): Update =>
   Match.value(event).pipe(
     Match.withReturnType<Update>(),
     Match.tagsExhaustive({
-      // A new result from the host starts the form from that counter.
+      // A new call clears the form until its result seeds it with that counter.
       ToolCalled: ({ shown, result }) => [
         Option.match(result, {
-          onNone: () => ({ ...model, shown }),
+          onNone: () => ({ ...model, shown, id: "", status: "" }),
           onSome: (counter) => ({
             ...model,
             shown,
@@ -148,7 +148,13 @@ export const subscriptions = Subscription.make<
                 onNone: () => Option.isSome(result),
               }),
             );
-            return GotMessage({ message: ToolCalled({ shown, result }) });
+            return GotMessage({
+              message: ToolCalled({
+                shown,
+                // Another tool's result can decode as a counter, so only this tool's call counts.
+                result: shown ? result : Option.none(),
+              }),
+            });
           }),
         ),
     },
