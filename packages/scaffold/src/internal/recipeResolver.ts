@@ -462,10 +462,11 @@ export const make = Effect.gen(function* () {
       if (selectedProviders.length > 0) continue;
 
       // Blueprint finds providers in the Selection, so a hard dependency that
-      // already provides the capability is written there.
-      const hardProvider = Arr.findFirst(
+      // already provides the capability is written there, even one a requester
+      // cannot reference, so Blueprint names it instead of adding a second.
+      const hardProvider = yield* Effect.findFirst(
         attached.get(target.toKey()) ?? [],
-        (moduleId) => referenceable.some(({ id }) => id === moduleId),
+        (moduleId) => providesCapability(moduleId, capability),
       );
       const providerId = Option.isSome(hardProvider)
         ? hardProvider.value
