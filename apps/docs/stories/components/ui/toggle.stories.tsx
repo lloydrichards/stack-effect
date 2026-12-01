@@ -85,3 +85,15 @@ export const Disabled: Story = {
     disabled: true,
   },
 };
+
+/**
+ * Use the `tile` variant for option grids inside a divided `FieldGroup`.
+ */
+export const Tile: Story = {
+  args: {
+    variant: "tile",
+    className: "min-h-11 w-40",
+    children: "Git repository",
+    "aria-label": undefined,
+  },
+};

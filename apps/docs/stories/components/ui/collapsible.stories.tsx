@@ -22,9 +22,9 @@ const meta = {
   },
   render: (args) => (
     <Collapsible {...args}>
-      <CollapsibleTrigger className="flex gap-2">
-        <h3 className="font-semibold">Can I use this in my project?</h3>
-        <Info className="size-6" />
+      <CollapsibleTrigger variant="inline">
+        Can I use this in my project?
+        <Info className="size-4" />
       </CollapsibleTrigger>
       <CollapsibleContent>
         Yes. Free to use for personal and commercial projects. No attribution
@@ -71,4 +71,25 @@ export const ShouldOpenClose: Story = {
       expect(await canvas.queryByText(/yes/i, { exact: true })).toBeNull();
     });
   },
+};
+
+/**
+ * The `panel` trigger fills a bordered section header, as in DisclosurePanel.
+ */
+export const Panel: Story = {
+  render: (args) => (
+    <section className="w-96 overflow-hidden rounded-md border bg-card">
+      <Collapsible {...args}>
+        <CollapsibleTrigger variant="panel">
+          <span className="font-heading text-base font-semibold">
+            Catalog sources
+          </span>
+          <Info className="size-4 text-muted-foreground" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <p className="border-t p-4 text-sm">Official catalog</p>
+        </CollapsibleContent>
+      </Collapsible>
+    </section>
+  ),
 };

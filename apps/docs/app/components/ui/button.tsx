@@ -17,6 +17,8 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        "ghost-destructive":
+          "text-muted-foreground hover:bg-muted hover:text-destructive aria-expanded:bg-muted dark:hover:bg-muted/50",
       },
       size: {
         default:
@@ -24,10 +26,15 @@ const buttonVariants = cva(
         xs: "h-11 gap-1 px-2 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 lg:h-6 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-11 gap-1 px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 lg:h-7 [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-11 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 lg:h-9",
+        // A page's primary step action, such as Recipe Builder's "Next".
+        xl: "h-12 gap-2 px-4 text-sm has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         icon: "size-11 lg:size-8",
         "icon-xs": "size-11 lg:size-6 [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-11 lg:size-7",
         "icon-lg": "size-11 lg:size-9",
+        // Icon-only on small screens, icon and label from sm.
+        "icon-responsive":
+          "size-11 gap-1.5 p-0 has-data-[icon=inline-start]:pl-0 sm:w-auto sm:px-4 sm:has-data-[icon=inline-start]:pl-4",
       },
     },
     defaultVariants: {

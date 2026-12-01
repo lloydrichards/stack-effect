@@ -108,16 +108,17 @@ const RepositoryNodes = ({
     if (!node.children)
       return (
         <FileTreeFile key={path} value={path} aria-description={node.change}>
-          <FileTreeLabel className={statusColor(node.change)}>
+          <FileTreeLabel status={toStatus(node.change)}>
             {node.name}
           </FileTreeLabel>
           {node.change && (
             <span
               aria-hidden="true"
               title={node.change}
+              data-status={toStatus(node.change)}
               className={cn(
+                markerClassName,
                 "ms-auto shrink-0 px-1 font-mono text-xs",
-                statusColor(node.change),
               )}
             >
               {node.change === "Added" ? "A" : "M"}
@@ -152,17 +153,16 @@ const RepositoryNodes = ({
         <FileTreeFolderTrigger
           aria-description={description || undefined}
           title={summary}
-          className={cn(active && "font-semibold")}
+          active={active}
         >
-          <FileTreeLabel className={statusColor(change)}>
-            {node.name}
-          </FileTreeLabel>
+          <FileTreeLabel status={toStatus(change)}>{node.name}</FileTreeLabel>
           {summary && (
             <span
               aria-hidden="true"
+              data-status={toStatus(change)}
               className={cn(
+                markerClassName,
                 "ms-auto me-1.5 size-1.5 shrink-0 rounded-full bg-current",
-                statusColor(change),
               )}
             />
           )}
@@ -179,12 +179,12 @@ const RepositoryNodes = ({
     );
   });
 
-const statusColor = (change: FileTreeNodeData["change"]) =>
-  change === "Changed"
-    ? "text-amber-800 dark:text-amber-300"
-    : change === "Added"
-      ? "text-primary"
-      : undefined;
+const toStatus = (change: FileTreeNodeData["change"]) =>
+  change === "Changed" ? "changed" : change === "Added" ? "added" : undefined;
+
+// Markers match FileTreeLabel's status colors.
+const markerClassName =
+  "data-[status=added]:text-success-text data-[status=changed]:text-warning-text";
 
 /** Adds every folder above `path`, keeping the same array when none are new. */
 const withFolders = (

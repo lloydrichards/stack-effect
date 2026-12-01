@@ -40,21 +40,26 @@ const MobileTOC = ({ toc, activeId }: { toc: TOCItem[]; activeId: string }) => {
   const [open, setOpen] = useState(false);
 
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={setOpen}
-      className="xl:hidden mb-6 border rounded-md px-4 py-2"
+    <nav
+      aria-label="On this page"
+      className="mb-6 rounded-md border px-4 py-2 xl:hidden"
     >
-      <CollapsibleTrigger className="flex w-full items-center justify-between text-sm font-semibold">
-        On this page
-        <ChevronRight
-          className={cn("h-4 w-4 transition-transform", open && "rotate-90")}
-        />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="pt-2">
-        <TOCList toc={toc} activeId={activeId} onClick={() => setOpen(false)} />
-      </CollapsibleContent>
-    </Collapsible>
+      <Collapsible open={open} onOpenChange={setOpen}>
+        <CollapsibleTrigger variant="inline">
+          On this page
+          <ChevronRight className="size-4 transition-transform group-data-panel-open:rotate-90" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="pt-2">
+            <TOCList
+              toc={toc}
+              activeId={activeId}
+              onClick={() => setOpen(false)}
+            />
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+    </nav>
   );
 };
 

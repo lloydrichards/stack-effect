@@ -1,3 +1,4 @@
+import { cva, type VariantProps } from "class-variance-authority";
 import {
   ChevronDown,
   ChevronRight,
@@ -200,13 +201,17 @@ const rowClassName =
 
 /** The folder row. Clicking it, or ArrowRight and ArrowLeft, opens and closes the folder. */
 const FileTreeFolderTrigger = ({
+  active = false,
   className,
   style,
   children,
   onClick,
   onFocus,
   ...props
-}: ComponentProps<typeof Button>) => {
+}: ComponentProps<typeof Button> & {
+  /** Marks the folder the current context points at, such as the active target. */
+  readonly active?: boolean;
+}) => {
   const tree = useFileTree();
   const value = useFolderValue();
   const depth = useContext(DepthContext);
@@ -220,7 +225,8 @@ const FileTreeFolderTrigger = ({
       data-value={value}
       tabIndex={tree.focused === value ? 0 : -1}
       aria-expanded={open}
-      className={cn(rowClassName, className)}
+      data-active={active || undefined}
+      className={cn(rowClassName, active && "font-semibold", className)}
       style={{ paddingLeft: `${depth * 12 + 4}px`, ...style }}
       onFocus={(event) => {
         tree.setFocused(value);
@@ -310,14 +316,30 @@ const FileTreeFile = ({
   );
 };
 
-/** The row's name, truncated to one line and underlined on hover. */
-const FileTreeLabel = ({ className, ...props }: ComponentProps<"span">) => (
+const fileTreeLabelVariants = cva(
+  "truncate underline-offset-2 group-hover/button:underline",
+  {
+    variants: {
+      status: {
+        none: "",
+        added: "text-success-text",
+        changed: "text-warning-text",
+      },
+    },
+    defaultVariants: { status: "none" },
+  },
+);
+
+/** The row's name, truncated to one line, underlined on hover, and colored by change status. */
+const FileTreeLabel = ({
+  className,
+  status,
+  ...props
+}: ComponentProps<"span"> & VariantProps<typeof fileTreeLabelVariants>) => (
   <span
     data-slot="file-tree-label"
-    className={cn(
-      "truncate underline-offset-2 group-hover/button:underline",
-      className,
-    )}
+    data-status={status ?? undefined}
+    className={cn(fileTreeLabelVariants({ status }), className)}
     {...props}
   />
 );

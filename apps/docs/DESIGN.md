@@ -14,6 +14,8 @@ colors:
   muted-text-dark: "oklch(0.68 0.008 255)"
   success: "oklch(0.62 0.17 155)"
   warning: "oklch(0.80 0.16 85)"
+  success-text-light: "oklch(0.48 0.13 155)"
+  warning-text-light: "oklch(0.48 0.137 55)"
   destructive: "oklch(0.52 0.22 25)"
   info: "oklch(0.62 0.10 245)"
 typography:
@@ -140,6 +142,7 @@ semantic colors reserved for technical status.
 
 - **Success:** Additions, successful status, and terminal success indicators.
 - **Warning:** Caution states and terminal warning indicators.
+- **Success and warning text:** Status text uses `success-text` and `warning-text`, which darken in light mode to meet 4.5:1; the fills stay for badges and indicators.
 - **Destructive:** Errors, removed code, and invalid states.
 - **Info:** Informational highlighting distinct from the primary accent.
 

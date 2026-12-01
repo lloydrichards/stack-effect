@@ -8,10 +8,16 @@ import { cn } from "~/lib/utils";
 
 type CopyButtonProps = {
   getValue: () => string;
+  /** `hover` hides the button on sm+ until its `group` parent is hovered or focused. */
+  reveal?: "always" | "hover";
   className?: string;
 };
 
-export const CopyButton = ({ getValue, className }: CopyButtonProps) => {
+export const CopyButton = ({
+  getValue,
+  reveal = "hover",
+  className,
+}: CopyButtonProps) => {
   const { status, copy } = useCopyToClipboard();
 
   const handleCopy = useCallback(async () => {
@@ -25,6 +31,8 @@ export const CopyButton = ({ getValue, className }: CopyButtonProps) => {
       onClick={handleCopy}
       className={cn(
         "absolute top-1.5 right-1.5 bg-code-block text-code-block-foreground/50 hover:text-code-block-foreground sm:top-3 sm:right-3 sm:size-8 sm:bg-transparent",
+        reveal === "hover" &&
+          "sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100",
         className,
       )}
       aria-label={

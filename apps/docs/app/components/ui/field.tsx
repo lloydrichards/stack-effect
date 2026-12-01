@@ -46,6 +46,9 @@ const fieldGroupVariants = cva(
         default: "",
         branch: "gap-0 border-l pl-3",
         outlined: "gap-0 overflow-hidden rounded-md border bg-background",
+        // 1px gaps over the border color draw dividers in both lists and grids.
+        divided:
+          "gap-px overflow-hidden rounded-md border bg-border data-[slot=checkbox-group]:gap-px *:bg-background",
       },
     },
     defaultVariants: {

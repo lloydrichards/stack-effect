@@ -352,3 +352,21 @@ export const ChoiceCard: Story = {
     </FieldGroup>
   ),
 };
+
+/**
+ * Use the `divided` FieldGroup to separate options with 1px rules, in a list or a grid.
+ */
+export const Divided: Story = {
+  render: () => (
+    <FieldGroup variant="divided" className="grid grid-cols-2">
+      {["Git", "Devenv", "Biome", "Changesets"].map((name) => (
+        <div key={name} className="p-3">
+          <Field orientation="horizontal">
+            <Checkbox id={`divided-${name}`} />
+            <FieldLabel htmlFor={`divided-${name}`}>{name}</FieldLabel>
+          </Field>
+        </div>
+      ))}
+    </FieldGroup>
+  ),
+};
