@@ -732,6 +732,42 @@ describe("Planner", () => {
         ),
     );
 
+    it.effect(
+      "should add a compiled export to a manifest with a byte order mark",
+      () =>
+        Effect.gen(function* () {
+          yield* writeFiles({
+            [manifest]: `\uFEFF${JSON.stringify({
+              name: "@repo/app",
+              files: ["dist"],
+              scripts: {
+                build: "node scripts/clean.mjs && tsc -p tsconfig.build.json",
+              },
+            })}`,
+            "packages/app/tsconfig.build.json": JSON.stringify({
+              compilerOptions: {
+                outDir: "dist",
+                rootDir: "src",
+                noEmit: false,
+              },
+              include: ["src/**/*.ts"],
+              exclude: ["dist"],
+            }),
+          });
+
+          yield* apply(yield* plan(app("base")));
+
+          const written = yield* Schema.decodeEffect(
+            Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
+          )(yield* readFile(manifest));
+          assert.deepEqual(written["exports"], { "./api": "./dist/api.js" });
+        }).pipe(
+          Effect.provide(
+            layerFor([manifestEntry("exports", "./api", "./src/api.ts")], []),
+          ),
+        ),
+    );
+
     const entries = [
       manifestEntry("exports", "./api", "./src/api.ts"),
       manifestEntry("dependencies", "effect", "^4.0.0"),
