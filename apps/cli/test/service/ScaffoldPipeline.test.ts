@@ -204,6 +204,42 @@ describe("ScaffoldPipeline", () => {
       ),
   );
 
+  it.effect("should name the folder only for scripts outside the root", () =>
+    Effect.gen(function* () {
+      yield* runScaffold(request, assumeYes);
+
+      const output = yield* TestConsole.logLines;
+      assert.includeMembers(
+        [...output],
+        ["  Root: echo root (test)", "  Nested: echo nested (test, in pkg)"],
+      );
+    }).pipe(
+      Effect.provide(
+        scenario({
+          finalizer: Layer.succeed(Finalizer, {
+            ...finalizer,
+            scripts: () =>
+              Effect.succeed([
+                { ...script, label: "Root", command: "echo root" },
+                {
+                  ...script,
+                  label: "Nested",
+                  command: "echo nested",
+                  workdir: RepositoryPath.make("pkg"),
+                },
+              ]),
+            executeScoped: (current) =>
+              Effect.succeed({
+                output: Stream.empty,
+                result: Effect.succeed(Result.succeed(current)),
+              }),
+          }),
+        }),
+      ),
+      Effect.provide(TestConsole.layer),
+    ),
+  );
+
   it.effect(
     "should run only the chosen script when two choices share a serialized key",
     () =>

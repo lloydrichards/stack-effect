@@ -9,9 +9,14 @@ import {
   catalogIssueLabel,
   CatalogIssueSubject,
   CatalogValidationError,
+  type TargetDefinition,
 } from "@repo/domain/Catalog";
 import { FinalizeScript, type ScriptResult } from "@repo/domain/Finalize";
-import { ContributionTokenContext, RepositoryPath } from "@repo/domain/Plan";
+import {
+  ContributionTokenContext,
+  RepositoryPath,
+  repositoryRootPath,
+} from "@repo/domain/Plan";
 import {
   Array as Arr,
   Effect,
@@ -61,10 +66,7 @@ const createTokenContext = (
   {
     defaultName,
     placement,
-  }: Pick<
-    import("@repo/domain/Catalog").TargetDefinition,
-    "defaultName" | "placement"
-  >,
+  }: Pick<TargetDefinition, "defaultName" | "placement">,
 ) =>
   new ContributionTokenContext({
     identity: target.identity.withDefaultName(defaultName),
@@ -159,7 +161,7 @@ const buildConfigDerivedScripts = (
       FinalizeScript.make({
         label: entry.label,
         command: entry.command,
-        workdir: RepositoryPath.make("."),
+        workdir: repositoryRootPath,
         phase: "config",
         origin: "config",
       }),
@@ -171,23 +173,19 @@ export const make = Effect.gen(function* () {
   const catalog = yield* CatalogReader;
   const spawner = yield* ChildProcessSpawner;
 
-  const targetScripts = Effect.fnUntraced(function* (
-    config: FinalizeConfig,
-    node: BlueprintTargetNode,
-  ) {
-    const definition = yield* catalog.getTarget(node.identity.kind);
-    const context = createTokenContext(config, node, definition);
-    const source = sourceField(
-      catalog.getSource({ _tag: "target", kind: node.identity.kind }),
-    );
-    const subject = CatalogIssueSubject.cases.target.make({
-      kind: node.identity.kind,
-    });
-    return yield* Effect.forEach(definition.scripts ?? [], (script) =>
+  // Targets and modules resolve scripts the same way, against the owning target.
+  const resolveScripts = (
+    scripts: TargetDefinition["scripts"],
+    context: ContributionTokenContext,
+    owner: Exclude<CatalogIssueSubject, { _tag: "document" }>,
+  ) => {
+    const origin = `${owner._tag}: ${owner._tag === "target" ? owner.kind : owner.id}`;
+    const source = sourceField(catalog.getSource(owner));
+    return Effect.forEach(scripts ?? [], (script) =>
       resolveWorkdir(
         context,
         script.workdir ?? "{{stack:targetPath}}",
-        subject,
+        owner,
       ).pipe(
         Effect.map((workdir) =>
           FinalizeScript.make({
@@ -195,11 +193,23 @@ export const make = Effect.gen(function* () {
             command: context.resolve(script.command, quotePathArgument),
             workdir,
             phase: script.phase,
-            origin: `target: ${node.identity.kind}`,
+            origin,
             ...source,
           }),
         ),
       ),
+    );
+  };
+
+  const targetScripts = Effect.fnUntraced(function* (
+    config: FinalizeConfig,
+    node: BlueprintTargetNode,
+  ) {
+    const definition = yield* catalog.getTarget(node.identity.kind);
+    return yield* resolveScripts(
+      definition.scripts,
+      createTokenContext(config, node, definition),
+      CatalogIssueSubject.cases.target.make({ kind: node.identity.kind }),
     );
   });
 
@@ -215,30 +225,10 @@ export const make = Effect.gen(function* () {
   ) {
     const { scripts } = yield* catalog.getModule(moduleNode.moduleId);
     const targetDefinition = yield* catalog.getTarget(targetNode.identity.kind);
-    const context = createTokenContext(config, targetNode, targetDefinition);
-    const source = sourceField(
-      catalog.getSource({ _tag: "module", id: moduleNode.moduleId }),
-    );
-    const subject = CatalogIssueSubject.cases.module.make({
-      id: moduleNode.moduleId,
-    });
-    return yield* Effect.forEach(scripts ?? [], (script) =>
-      resolveWorkdir(
-        context,
-        script.workdir ?? "{{stack:targetPath}}",
-        subject,
-      ).pipe(
-        Effect.map((workdir) =>
-          FinalizeScript.make({
-            label: script.label,
-            command: context.resolve(script.command, quotePathArgument),
-            workdir,
-            phase: script.phase,
-            origin: `module: ${moduleNode.moduleId}`,
-            ...source,
-          }),
-        ),
-      ),
+    return yield* resolveScripts(
+      scripts,
+      createTokenContext(config, targetNode, targetDefinition),
+      CatalogIssueSubject.cases.module.make({ id: moduleNode.moduleId }),
     );
   });
 

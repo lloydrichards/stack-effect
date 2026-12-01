@@ -22,6 +22,8 @@ sources:
     resource: ../../apps/cli/src/lib/catalogSources.ts
   - id: finalize
     resource: ../../packages/scaffold/src/Finalize.ts
+  - id: finalize-workdir
+    resource: https://github.com/lloydrichards/stack-effect/issues/498
   - id: graph
     resource: ../../apps/cli/src/commands/graph.ts
   - id: explorer
@@ -30,7 +32,7 @@ sources:
     resource: ../../apps/docs/app/components/recipe-builder/use-recipe-builder-worker.ts
   - id: copied-command
     resource: ../../packages/scaffold/src/internal/recipeResolver.ts
-generated: { by: claude, at: "2026-09-29T18:00:00+02:00" }
+generated: { by: claude, at: "2026-12-01T21:30:00+01:00" }
 ---
 
 # Catalog source selection
@@ -115,6 +117,7 @@ A compatible content update takes effect on the next command or session. A runni
 - Custom catalogs may contribute Finalize scripts. The loader composes every selected source with scripts allowed; consent decides whether they run.
 - `Finalizer` records each collected script's source name, together with its `target` or `module` origin. The CLI resolves the URL from the loaded sources when it shows the script.
 - The source is part of the script's deduplication key, so a custom script can never stand in for an official one.
+- A script runs inside the repository. Its resolved `workdir` must be a repository path, with the workspace root as `.`, or `Finalizer` fails with `CatalogValidationError` before any script runs. The prompt and the audit list show the folder of each script that does not run at the root, as decided in issue 498.
 - `--yes` accepts defaults. With only the official source it runs every script. When any custom source is loaded, it runs none, because official steps such as install and Git hooks also run package.json scripts that a custom catalog can write.
 - `--trust` also runs scripts from custom sources.
 - Without `--trust`, an interactive run shows the prompt grouped by source, with each source's name, URL, and exact commands. When a custom source is loaded, every script starts unselected.
