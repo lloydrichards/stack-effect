@@ -795,6 +795,14 @@ test("should remove unsupported modules when a renamed target resolves a differe
     .not.toContain("client-react-http-api");
 });
 
+test("should open a shared recipe whose unnamed target has no catalog default yet", async () => {
+  await renderRecipeBuilder("/builder?name=lib-app&target=package-library%2F");
+
+  await expect
+    .element(page.getByRole("heading", { name: "Recipe builder" }))
+    .toBeVisible();
+});
+
 test("should disclose an unresolved module from a shared recipe", async () => {
   await renderRecipeBuilder(
     "/builder?target=client-react%2Fweb%3Amissing-module",

@@ -224,6 +224,16 @@ describe("TargetDefinition", () => {
 });
 
 describe("TargetIdentity", () => {
+  it("places an unnamed package target under its kind when no default name is known", () => {
+    const library = new TargetIdentity({
+      kind: TargetKind.make("package-library"),
+      name: "",
+    });
+
+    assert.strictEqual(library.toPath(), "packages/package-library");
+    assert.strictEqual(library.toPath("sdk"), "packages/sdk");
+  });
+
   it("keeps different target keys when their default paths match", () => {
     const server = new TargetIdentity({
       kind: TargetKind.make("server"),
