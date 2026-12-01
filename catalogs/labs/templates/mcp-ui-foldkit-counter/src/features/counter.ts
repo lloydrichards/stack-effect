@@ -33,7 +33,8 @@ export const Model = Schema.Struct({
 });
 type Model = typeof Model.Type;
 
-const ToolCalled = message("ToolCalled", {
+const StartedToolCall = message("StartedToolCall", { shown: Schema.Boolean });
+const ReceivedToolResult = message("ReceivedToolResult", {
   shown: Schema.Boolean,
   result: Schema.Option(CounterState),
 });
@@ -44,12 +45,15 @@ const Incremented = message("Incremented", {
   result: CounterState,
 });
 const Failed = message("Failed", { call: Schema.Int, error: Schema.String });
+const CompletedSaveCounter = message("CompletedSaveCounter");
 const Message = Schema.Union([
-  ToolCalled,
+  StartedToolCall,
+  ReceivedToolResult,
   InputChanged,
   Submitted,
   Incremented,
   Failed,
+  CompletedSaveCounter,
 ]);
 type Message = typeof Message.Type;
 
@@ -67,11 +71,20 @@ const Increment = Command.define("IncrementCounter", {
       const host = yield* HostResource.get;
       return yield* host.callTool(IncrementCounter, { id: counterId });
     }).pipe(
-      Effect.tap((result) => Effect.sync(() => saveCounter(result))),
       Effect.match({
         onSuccess: (result) => Incremented({ call, result }),
         onFailure: (failure) => Failed({ call, error: counterError(failure) }),
       }),
+    ),
+});
+
+// Update saves only the current call's reply, so a superseded one never reaches the history.
+const SaveCounter = Command.define("SaveCounter", {
+  args: { result: CounterState },
+  messages: [CompletedSaveCounter],
+  execute: ({ result }) =>
+    Effect.sync(() => saveCounter(result)).pipe(
+      Effect.as(CompletedSaveCounter()),
     ),
 });
 
@@ -94,26 +107,37 @@ export const update = (model: Model, event: Message): Update =>
     Match.withReturnType<Update>(),
     Match.tagsExhaustive({
       // A new call clears the form until its result seeds it with that counter.
-      ToolCalled: ({ shown, result }) => {
-        const called = {
+      StartedToolCall: ({ shown }) => [
+        {
           ...model,
           shown,
+          id: "",
           pending: false,
           call: model.call + 1,
-        };
-        return [
-          Option.match(result, {
-            onNone: () => ({ ...called, id: "", status: "" }),
-            onSome: (counter) => ({
-              ...called,
-              id: counter.id,
-              status: `${counter.id}: ${counter.count}`,
-              counters: upsertCounter(model.counters, counter),
-            }),
-          }),
-          [],
-        ];
-      },
+          status: "",
+        },
+        [],
+      ],
+      ReceivedToolResult: ({ shown, result }) =>
+        Option.match(result, {
+          onNone: () => [{ ...model, shown }, []],
+          onSome: (counter) => {
+            const counters = upsertCounter(model.counters, counter);
+            // A submission made while the host's call ran keeps its input and reply.
+            return model.pending
+              ? [{ ...model, shown, counters }, []]
+              : [
+                  {
+                    ...model,
+                    shown,
+                    id: counter.id,
+                    status: `${counter.id}: ${counter.count}`,
+                    counters,
+                  },
+                  [],
+                ];
+          },
+        }),
       InputChanged: ({ id }) => [{ ...model, id }, []],
       Submitted: () =>
         model.pending || model.id === ""
@@ -132,12 +156,13 @@ export const update = (model: Model, event: Message): Update =>
                 status: `${result.id}: ${result.count}`,
                 counters: upsertCounter(model.counters, result),
               },
-              [],
+              [SaveCounter({ result })],
             ],
       Failed: ({ call, error }) =>
         call !== model.call
           ? [model, []]
           : [{ ...model, pending: false, status: error }, []],
+      CompletedSaveCounter: () => [model, []],
     }),
   );
 
@@ -167,12 +192,18 @@ export const subscriptions = Subscription.make<
                 onNone: () => Option.isSome(result),
               }),
             );
+            // The host publishes a call's input, then its result, so only a call without a result is new.
+            const returned = Option.exists(call, ({ result }) =>
+              Option.isSome(result),
+            );
             return GotMessage({
-              message: ToolCalled({
-                shown,
-                // Another tool's result can decode as a counter, so only this tool's call counts.
-                result: shown ? result : Option.none(),
-              }),
+              message: returned
+                ? ReceivedToolResult({
+                    shown,
+                    // Another tool's result can decode as a counter, so only this tool's call counts.
+                    result: shown ? result : Option.none(),
+                  })
+                : StartedToolCall({ shown }),
             });
           }),
         ),
