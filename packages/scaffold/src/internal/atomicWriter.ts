@@ -1,7 +1,6 @@
 import { ApplyError, type StalePlanChange } from "@repo/domain/Apply";
 import { RepositoryPath } from "@repo/domain/Plan";
 import {
-  Clock,
   Context,
   Data,
   Effect,
@@ -11,7 +10,6 @@ import {
   Option,
   Path,
   type PlatformError,
-  Random,
   Result,
 } from "effect";
 
@@ -121,45 +119,6 @@ export class AtomicWriter extends Context.Service<
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
 
-      const atomicWrite = Effect.fnUntraced(function* (
-        absolutePath: string,
-        contents: string,
-      ) {
-        const currentTime = yield* Clock.currentTimeMillis;
-        const random = yield* Random.next;
-        const tempPath = `${absolutePath}.apply-temp-${currentTime}-${random
-          .toString(16)
-          .slice(2)}`;
-
-        return yield* Effect.gen(function* () {
-          yield* fileSystem
-            .writeFileString(tempPath, contents, { flag: "wx" })
-            .pipe(
-              Effect.mapError(
-                (error) =>
-                  new ApplyError({
-                    message: `Could not write temporary file ${tempPath}`,
-                    cause: error,
-                  }),
-              ),
-            );
-
-          yield* fileSystem.rename(tempPath, absolutePath).pipe(
-            Effect.mapError(
-              (error) =>
-                new ApplyError({
-                  message: `Could not rename ${tempPath} to ${absolutePath}`,
-                  cause: error,
-                }),
-            ),
-          );
-        }).pipe(
-          Effect.ensuring(
-            fileSystem.remove(tempPath, { force: true }).pipe(Effect.ignore),
-          ),
-        );
-      });
-
       const inspect = Effect.fnUntraced(function* (absolutePath: string) {
         const pathStat = yield* fileSystem.stat(absolutePath).pipe(
           Effect.asSome,
@@ -215,39 +174,6 @@ export class AtomicWriter extends Context.Service<
             ),
           file: ({ contents }) => Effect.succeedSome(contents),
         });
-      });
-
-      const write = Effect.fn("AtomicWriter.write")(function* (
-        repositoryRoot: string,
-        request: WriteRequest,
-        onParentDirectoryReady: Effect.Effect<void>,
-      ) {
-        const absolutePath = path.join(repositoryRoot, request.path);
-
-        const existing = yield* inspect(absolutePath);
-        const attempt = yield* expectedAttempt(request, existing);
-        if (attempt._tag === "unchanged") {
-          return attempt;
-        }
-
-        yield* fileSystem
-          .makeDirectory(path.dirname(absolutePath), {
-            recursive: true,
-          })
-          .pipe(
-            Effect.mapError(
-              (error) =>
-                new ApplyError({
-                  message: `Could not create directory ${path.dirname(absolutePath)}`,
-                  cause: error,
-                }),
-            ),
-          );
-        yield* onParentDirectoryReady;
-
-        yield* atomicWrite(absolutePath, request.contents);
-
-        return attempt;
       });
 
       const publish = Effect.fn("AtomicWriter.publish")(function* (
@@ -313,6 +239,30 @@ export class AtomicWriter extends Context.Service<
           Effect.result,
         );
         return { outcome, cleanup };
+      });
+
+      const write = Effect.fn("AtomicWriter.write")(function* (
+        repositoryRoot: string,
+        request: WriteRequest,
+        onParentDirectoryReady: Effect.Effect<void>,
+      ) {
+        const existing = yield* inspect(
+          path.join(repositoryRoot, request.path),
+        );
+        const attempt = yield* expectedAttempt(request, existing);
+        if (attempt._tag === "unchanged") {
+          return attempt;
+        }
+
+        // The caller already rechecked this path, and unguarded Apply does not report staging residue.
+        const { outcome } = yield* publish(repositoryRoot, request, {
+          parentsReady: onParentDirectoryReady,
+          recheck: Effect.succeed([]),
+        });
+        if (Result.isFailure(outcome)) {
+          return yield* outcome.failure;
+        }
+        return attempt;
       });
 
       return AtomicWriter.of({

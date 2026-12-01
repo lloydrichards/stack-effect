@@ -364,7 +364,7 @@ describe("Applier", () => {
         yield* writeFiles({});
         const planned = yield* plan(app("pair"));
         const fault = yield* withFault({
-          method: "rename",
+          method: "link",
           path: `${repositoryRoot}/packages/app/src/a.txt`,
         });
 
@@ -386,6 +386,55 @@ describe("Applier", () => {
       }).pipe(Effect.provide(testPipeline)),
   );
 
+  it.effect("should keep the mode of an overridden executable file", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const script = "packages/app/src/a.txt";
+      yield* writeFiles({ [script]: "local content\n" });
+      yield* files.chmod(`${repositoryRoot}/${script}`, 0o755);
+      const planned = yield* plan(app("pair"));
+
+      const result = yield* apply(planned, decideAll(planned, "override"));
+
+      assert.deepStrictEqual(result.modified, paths(script));
+      assert.strictEqual(yield* readFile(script), "A\n");
+      assert.strictEqual(
+        (yield* files.stat(`${repositoryRoot}/${script}`)).mode & 0o777,
+        0o755,
+      );
+    }).pipe(Effect.provide(testPipeline)),
+  );
+
+  it.effect("should not replace a file created after verification", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const raced = "packages/app/src/a.txt";
+      yield* writeFiles({});
+      const planned = yield* plan(app("pair"));
+      const fault = yield* withFault({
+        method: "link",
+        path: `${repositoryRoot}/${raced}`,
+        before: writeFiles({ [raced]: "competing content" }).pipe(
+          Effect.provideService(FileSystem.FileSystem, files),
+        ),
+      });
+
+      const result = yield* fault.provide(apply(planned));
+
+      assert.isTrue(yield* fault.fired);
+      assert.deepStrictEqual(
+        result.failed.map(({ path }) => path),
+        [raced],
+      );
+      assert.deepStrictEqual(result.created, paths("packages/app/src/b.txt"));
+      assert.strictEqual(yield* readFile(raced), "competing content");
+      assert.sameMembers(
+        yield* files.readDirectory(`${repositoryRoot}/packages/app/src`),
+        ["a.txt", "b.txt"],
+      );
+    }).pipe(Effect.provide(testPipeline)),
+  );
+
   it.effect(
     "should continue publishing files after failing to publish a new owner manifest",
     () =>
@@ -393,7 +442,7 @@ describe("Applier", () => {
         yield* writeFiles({});
         const planned = yield* plan(app("manifest", "pair"));
         const fault = yield* withFault({
-          method: "rename",
+          method: "link",
           path: `${repositoryRoot}/${manifest}`,
         });
 
@@ -1435,7 +1484,7 @@ describe("Applier", () => {
                   when: files.exists(`${repositoryRoot}/${manifest}`),
                 }
               : {
-                  method: "rename",
+                  method: "link",
                   path: `${repositoryRoot}/${manifest}`,
                   before: writeOwner.pipe(
                     Effect.provideService(FileSystem.FileSystem, files),
@@ -1478,7 +1527,7 @@ describe("Applier", () => {
           yield* writeFiles({});
           const planned = yield* plan(app("manifest", "pair"));
           const fault = yield* withFault({
-            method: "rename",
+            method: "link",
             path: `${repositoryRoot}/packages/app/package.json`,
             before: writeFiles({
               "packages/app/src/a.txt": "external late drift",

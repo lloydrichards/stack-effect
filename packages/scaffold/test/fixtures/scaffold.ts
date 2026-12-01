@@ -465,12 +465,12 @@ export const exists = (path: string, root = repositoryRoot) =>
 
 /**
  * A FileSystem call to intercept, matched on its method and the absolute path
- * it names (the destination, for `rename`). It fires once, on the first
+ * it names (the destination, for `rename` and `link`). It fires once, on the first
  * matching call that passes `when` after `skip` matching calls. By default
  * the call fails; `before` instead runs an effect and lets the call proceed.
  */
 export type Fault = {
-  readonly method: "lstat" | "readFile" | "rename";
+  readonly method: "link" | "lstat" | "readFile" | "rename";
   readonly path: string;
   readonly before?: Effect.Effect<void, PlatformError.PlatformError>;
   readonly when?: Effect.Effect<boolean, PlatformError.PlatformError>;
@@ -508,8 +508,8 @@ export const withFault = Effect.fnUntraced(function* (fault: Fault) {
         });
       });
       const handlers: FileSystemTesting.Handlers =
-        fault.method === "rename"
-          ? { rename: (_from, to) => intercept(to) }
+        fault.method === "rename" || fault.method === "link"
+          ? { [fault.method]: (_from: string, to: string) => intercept(to) }
           : { [fault.method]: intercept };
       return { state: fired, handlers };
     }),
