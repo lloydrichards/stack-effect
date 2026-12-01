@@ -13,12 +13,21 @@ import {
   upsertCounter,
 } from "../lib/counter-history";
 
-export const CounterForm = () => {
-  const [id, setId] = useState("");
+/** `initial` shows a counter the caller already has, such as an MCP tool result. */
+export const CounterForm = ({
+  initial,
+}: {
+  initial?: CounterState | undefined;
+}) => {
+  const [id, setId] = useState<string>(initial?.id ?? "");
   const [pending, setPending] = useState(false);
-  const [result, setResult] = useState<CounterState>();
+  const [result, setResult] = useState(initial);
   const [error, setError] = useState("");
-  const [counters, setCounters] = useState(loadCounters);
+  const [counters, setCounters] = useState(() =>
+    initial === undefined
+      ? loadCounters()
+      : upsertCounter(loadCounters(), initial),
+  );
   // Each target provides the atom, so the form works over HTTP or through an MCP host.
   const increment = useAtomSet(incrementCounterAtom, { mode: "promiseExit" });
 

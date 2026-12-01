@@ -10,7 +10,10 @@ export const McpAppShell = () => {
     <main className="flex flex-col gap-4 bg-background p-4 text-foreground">
       {AsyncResult.builder(call)
         .onSuccess((current) =>
-          Option.isNone(current) ? (
+          !Option.exists(
+            current,
+            ({ name, result }) => Option.isSome(name) || Option.isSome(result),
+          ) ? (
             <p className="text-muted-foreground text-sm">
               Waiting for the host to call a tool.
             </p>
