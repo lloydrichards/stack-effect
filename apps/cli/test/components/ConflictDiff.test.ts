@@ -2,9 +2,14 @@ import { describe, expect, it } from "@effect/vitest";
 import { Box } from "effect-boxes";
 import { ConflictDiff } from "../../src/components/ConflictDiff";
 
+type Input = Parameters<typeof ConflictDiff>[0];
+
 // Box pads every row to the block width.
-const render = (input: Parameters<typeof ConflictDiff>[0]) =>
-  Box.renderPlainSync(ConflictDiff(input))
+const render = ({
+  width = 80,
+  ...input
+}: Omit<Input, "width"> & { width?: number }) =>
+  Box.renderPlainSync(ConflictDiff({ ...input, width }))
     .split("\n")
     .map((line) => line.trimEnd())
     .join("\n")
@@ -62,5 +67,50 @@ describe("ConflictDiff", () => {
     expect(
       render({ path: "a.ts", current: "x\n", overridden: undefined }),
     ).toBe("Override leaves a.ts unchanged.");
+  });
+
+  it("wraps a long changed line so a change past the prompt width stays visible", () => {
+    const prefix = "x".repeat(88);
+    const rows = render({
+      path: "long.ts",
+      current: `${prefix}old-suffix\n`,
+      overridden: `${prefix}new-suffix\n`,
+      width: 70,
+    }).split("\n");
+
+    expect(rows).toEqual([
+      "--- long.ts",
+      "+++ long.ts (override)",
+      "@@ -1,1 +1,1 @@",
+      `-${"x".repeat(69)}`,
+      `-${"x".repeat(19)}old-suffix`,
+      `+${"x".repeat(69)}`,
+      `+${"x".repeat(19)}new-suffix`,
+    ]);
+    expect(rows.every((row) => row.length <= 70)).toBe(true);
+  });
+
+  it("marks a line that loses or gains its final newline", () => {
+    expect(
+      render({ path: "a.ts", current: "x\ny\n", overridden: "x\ny" }),
+    ).toBe(
+      [
+        "--- a.ts",
+        "+++ a.ts (override)",
+        "@@ -1,2 +1,2 @@",
+        " x",
+        "-y",
+        "+y",
+        "\\ No newline at end of file",
+      ].join("\n"),
+    );
+  });
+
+  it("shows a carriage return that an override removes", () => {
+    expect(render({ path: "a.ts", current: "x\r\n", overridden: "x\n" })).toBe(
+      ["--- a.ts", "+++ a.ts (override)", "@@ -1,1 +1,1 @@", "-x␍", "+x"].join(
+        "\n",
+      ),
+    );
   });
 });

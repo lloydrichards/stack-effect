@@ -424,13 +424,32 @@ const writeScaffold = Effect.fnUntraced(function* (
   const planBox = planBoxOf(plan);
   const groups = conflictGroupsFrom(plan);
 
+  // Matches the width the Confirm prompt clips its children to.
+  const promptWidth = (process.stdout.columns ?? 80) - 10;
+
   // Materializes this path's override alone, so the diff shows exactly what answering yes writes.
   const overrideDiff = Effect.fnUntraced(function* (
     path: ConflictGroup["path"],
   ) {
-    const preview = yield* prepared.preview(
-      groups.map((group) => decisionFor(group.path, group.path === path)),
-    );
+    const preview = yield* prepared
+      .preview(
+        groups.map((group) => decisionFor(group.path, group.path === path)),
+      )
+      .pipe(Effect.result);
+    // Skip never needs the override, so a preview failure must leave the prompt open to answer No.
+    if (Result.isFailure(preview)) {
+      return Box.vcat(
+        [
+          Box.para(
+            `Override cannot be applied to ${path}: ${preview.failure.message}`,
+            Box.left,
+            promptWidth,
+          ),
+          Box.text("Answer No to skip this path."),
+        ],
+        Box.left,
+      ).pipe(Box.annotate(Ansi.dim));
+    }
     const current = yield* fs
       .readFileString(paths.join(request.repositoryRoot, path))
       .pipe(
@@ -444,7 +463,9 @@ const writeScaffold = Effect.fnUntraced(function* (
     return ConflictDiff({
       path,
       current: Option.getOrUndefined(current),
-      overridden: preview.files.find((file) => file.path === path)?.contents,
+      overridden: preview.success.files.find((file) => file.path === path)
+        ?.contents,
+      width: promptWidth,
     });
   });
 
