@@ -190,27 +190,32 @@ export const makeApplier = Effect.gen(function* () {
         });
       }
 
-      const attempt = yield* files
-        .write(
-          request,
-          Effect.sync(() =>
-            missingAncestors(batch.baseline, request.path).forEach((path) =>
-              createdDirectories.add(path),
-            ),
+      const { outcome, cleanup } = yield* files.write(
+        request,
+        Effect.sync(() =>
+          missingAncestors(batch.baseline, request.path).forEach((path) =>
+            createdDirectories.add(path),
           ),
-        )
-        .pipe(
-          Effect.catch((error) =>
-            Effect.succeed(
-              WriteAttempt.failed({
-                path: request.path,
-                reason: error.message,
-                causes: causeMessages(error),
-              }),
-            ),
-          ),
-        );
+        ),
+      );
+      const attempt = Result.isSuccess(outcome)
+        ? outcome.success
+        : WriteAttempt.failed({
+            path: request.path,
+            reason: outcome.failure.message,
+            causes: causeMessages(outcome.failure),
+          });
       attempts.push(attempt);
+      // Leftover staging holds a second link to the landed file, so report it and withhold Finalize.
+      if (cleanup !== undefined) {
+        attempts.push(
+          WriteAttempt.failed({
+            path: cleanup.path,
+            reason: `Could not remove staging directory ${cleanup.path}`,
+            causes: [cleanup.cause.message, ...causeMessages(cleanup.cause)],
+          }),
+        );
+      }
 
       const owner = batch.owners.find(
         (candidate) => manifestPathOf(candidate) === request.path,

@@ -436,6 +436,69 @@ describe("Applier", () => {
   );
 
   it.effect(
+    "should report staging left after a create and keep the landed file",
+    () =>
+      Effect.gen(function* () {
+        const files = yield* FileSystem.FileSystem;
+        const landed = "packages/app/src/a.txt";
+        yield* writeFiles({});
+        const planned = yield* plan(app("pair"));
+        let stage: string | undefined;
+        const link: FileSystem.FileSystem["link"] = (from, to) =>
+          files.link(from, to).pipe(
+            Effect.tap(() =>
+              Effect.sync(() => {
+                if (to === `${repositoryRoot}/${landed}`)
+                  stage = nodePath.posix.dirname(from);
+              }),
+            ),
+          );
+        const remove: FileSystem.FileSystem["remove"] = (path, options) =>
+          path === stage
+            ? Effect.fail(
+                PlatformError.systemError({
+                  _tag: "PermissionDenied",
+                  module: "FileSystem",
+                  method: "remove",
+                  description: "injected staging cleanup failure",
+                  pathOrDescriptor: path,
+                }),
+              )
+            : files.remove(path, options);
+
+        const result = yield* apply(planned).pipe(
+          Effect.provide(
+            Layer.fresh(Applier.layer).pipe(
+              Layer.provide(
+                Layer.succeed(
+                  FileSystem.FileSystem,
+                  FileSystem.FileSystem.of({ ...files, link, remove }),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        assert(stage !== undefined);
+        const residue = nodePath.posix.relative(repositoryRoot, stage);
+        assert.deepStrictEqual(
+          result.created,
+          paths(landed, "packages/app/src/b.txt"),
+        );
+        assert.deepStrictEqual(
+          result.failed.map(({ path }) => path),
+          [residue],
+        );
+        assert.isTrue(
+          result.failed[0]?.causes.some((cause) =>
+            cause.includes("injected staging cleanup failure"),
+          ),
+        );
+        assert.strictEqual(yield* readFile(landed), "A\n");
+      }).pipe(Effect.provide(testPipeline)),
+  );
+
+  it.effect(
     "should continue publishing files after failing to publish a new owner manifest",
     () =>
       Effect.gen(function* () {
