@@ -122,26 +122,9 @@ export const counterMcpApp = defineModules(import.meta.url, [
     contributions: [
       ...browserContributions,
       ...reactFormContributions,
-      // Published Labs catalogs ship the shadcn Base Lyra files without running a Finalize script.
-      ...Object.entries({
-        "@base-ui/react": "^1.9.0",
-        "class-variance-authority": "^0.7.1",
-        clsx: "^2.1.1",
-        "tailwind-merge": "^3.3.1",
-      }).map(([name, value]) => ({
-        _tag: "pkg-json-entry" as const,
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies" as const,
-        name,
-        value,
-      })),
       ...[
         "src/components/counter-view.tsx",
-        "src/components/ui/button.tsx",
-        "src/components/ui/card.tsx",
-        "src/components/ui/input.tsx",
         "src/lib/atoms/counter-atom.ts",
-        "src/lib/utils.ts",
         "src/mcp-app/tool-view.tsx",
       ].map((file) => ({
         _tag: "file" as const,

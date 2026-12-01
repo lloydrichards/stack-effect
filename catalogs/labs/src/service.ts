@@ -11,6 +11,7 @@ export const buildLabsCatalog = Effect.gen(function* () {
     root: labsCatalogRoot,
     requires: ["official"],
     official,
+    finalizeScripts: "allow",
   });
 }).pipe(Effect.provide(NodeServices.layer));
 

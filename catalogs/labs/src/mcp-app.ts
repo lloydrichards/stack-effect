@@ -118,6 +118,7 @@ export const mcpApp = defineModules(import.meta.url, [
     dependencies: [],
     contributions: [
       "package.json",
+      "components.json",
       "tsconfig.json",
       "vite.config.ts",
       "mcp-app.html",
@@ -131,6 +132,12 @@ export const mcpApp = defineModules(import.meta.url, [
       path: `{{stack:targetPath}}/${file}`,
       contents: template(`./mcp-ui-react/${file}`),
     })),
+    scripts: [
+      {
+        label: "Install shadcn MCP UI components",
+        command: "bunx shadcn@latest add button card input --yes --overwrite",
+      },
+    ],
     nextSteps: [
       "MCP UI: select a view module such as Cluster Counter Form or register a tool that links to your app. Build `{{stack:targetPath}}`, start its MCP server, and connect an MCP Apps host to `/mcp`.",
     ],
