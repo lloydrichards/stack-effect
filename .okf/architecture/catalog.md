@@ -40,6 +40,8 @@ sources:
     title: Provider strategy and provider errors
   - id: scaffold-integration
     resource: ../../catalogs/official-integration/test/Scaffold.test.ts
+  - id: materialized-workspace
+    resource: ../../catalogs/official-integration/test/MaterializedWorkspace.test.ts
     title: Official catalog scaffolding integration tests
   - id: mcp-ui-target
     resource: ../../catalogs/labs/src/mcp-app.ts
@@ -79,6 +81,8 @@ Labs defines the `package-library` target, which defaults to `packages/sdk`. Pub
 ## Official catalog integration tests
 
 `@repo/catalog-official-integration` exercises the official catalog through Scaffold's public services. It owns tests for generated tooling, READMEs, and Alchemy deployment files. Its dependencies point to both the official catalog and Scaffold, so Scaffold can keep using the official catalog as a test fixture without creating a workspace dependency cycle. Run the suite with `bun run test --filter=@repo/catalog-official-integration`.
+
+Its materialized-workspace tests apply representative module combinations to a memory filesystem and compare the whole repository tree before and after Apply (source `materialized-workspace`). They check that Apply changes exactly the files Plan promised, that modules sharing a composed file such as a JSX slot all reach it, that an incremental add keeps user fields and files, and that replanning an unchanged project classifies every outcome unchanged and writes nothing. Host E2E tests in `apps/cli/e2e` keep the behavior a memory filesystem cannot show: Git initialization, package manager installs, Finalize scripts and other subprocesses, executable wiring, and platform filesystem behavior such as permissions and atomic renames.
 
 ## Lookup and projections
 
