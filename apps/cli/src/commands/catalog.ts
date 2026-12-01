@@ -642,6 +642,16 @@ const reset = Command.make(
 
       // Only delete a missing, empty, or previously generated workspace.
       const refused = new WorkspaceResetRefused({ root: repositoryRoot });
+      const manifestPath = path.join(repositoryRoot, manifestFileName);
+      const isSymlink = (target: string) =>
+        fs.readLink(target).pipe(
+          Effect.as(true),
+          Effect.orElseSucceed(() => false),
+        );
+      // Cleanup through a symlinked root would delete inside its target.
+      if (yield* isSymlink(repositoryRoot)) {
+        return yield* refused;
+      }
       const entries = yield* fs.readDirectory(repositoryRoot).pipe(
         Effect.catchIf(
           (error) => error.reason._tag === "NotFound",
@@ -653,20 +663,29 @@ const reset = Command.make(
           () => refused,
         ),
       );
-      if (entries.length > 0 && !entries.includes(manifestFileName)) {
+      if (
+        entries.length > 0 &&
+        !(
+          entries.includes(manifestFileName) &&
+          !(yield* isSymlink(manifestPath)) &&
+          (yield* fs.stat(manifestPath)).type === "File"
+        )
+      ) {
         return yield* refused;
       }
-      // Keep the marker so a delete that fails partway leaves the folder resettable.
+      // Remove the marker last so a delete that fails partway leaves the folder resettable.
       yield* Effect.forEach(
-        entries.filter((entry) => entry !== manifestFileName),
+        [
+          ...entries.filter((entry) => entry !== manifestFileName),
+          ...entries.filter((entry) => entry === manifestFileName),
+        ],
         (entry) =>
           fs.remove(path.join(repositoryRoot, entry), { recursive: true }),
         { discard: true },
       );
       yield* fs.makeDirectory(repositoryRoot, { recursive: true });
-      const manifestPath = path.join(repositoryRoot, manifestFileName);
       // Mark the folder before Apply so a failed or interrupted reset stays resettable.
-      yield* fs.writeFileString(manifestPath, "");
+      yield* fs.writeFileString(manifestPath, "", { flag: "wx" });
 
       const config = new StackConfig({
         name: "catalog-built",
