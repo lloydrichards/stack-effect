@@ -197,7 +197,7 @@ const FileTreeFolder = ({
 );
 
 const rowClassName =
-  "w-full justify-start px-1 aria-expanded:bg-transparent hover:bg-transparent dark:hover:bg-transparent";
+  "w-full justify-start pr-1 pl-(--tree-indent) aria-expanded:bg-transparent hover:bg-transparent dark:hover:bg-transparent";
 
 /** The folder row. Clicking it, or ArrowRight and ArrowLeft, opens and closes the folder. */
 const FileTreeFolderTrigger = ({
@@ -227,7 +227,7 @@ const FileTreeFolderTrigger = ({
       aria-expanded={open}
       data-active={active || undefined}
       className={cn(rowClassName, active && "font-semibold", className)}
-      style={{ paddingLeft: `${depth * 12 + 4}px`, ...style }}
+      style={{ "--tree-indent": `${depth * 12 + 4}px`, ...style }}
       onFocus={(event) => {
         tree.setFocused(value);
         onFocus?.(event);
@@ -299,7 +299,7 @@ const FileTreeFile = ({
         selected && "bg-accent hover:bg-accent dark:hover:bg-accent",
         className,
       )}
-      style={{ paddingLeft: `${depth * 12 + 20}px`, ...style }}
+      style={{ "--tree-indent": `${depth * 12 + 20}px`, ...style }}
       onFocus={(event) => {
         tree.setFocused(value);
         onFocus?.(event);

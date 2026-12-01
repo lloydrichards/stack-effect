@@ -3,7 +3,7 @@
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ChevronDown, FileCode2 } from "lucide-react";
-import { type CSSProperties, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { Empty, EmptyDescription, EmptyMedia } from "~/components/ui/empty";
 import {
@@ -13,10 +13,8 @@ import {
 } from "~/components/ui/resizable";
 import { Spinner } from "~/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
-import type {
-  HighlightedSource,
-  SyntaxToken,
-} from "../../lib/syntax-highlighter";
+import { cn } from "~/lib/utils";
+import type { HighlightedSource } from "../../lib/syntax-highlighter";
 import { useRecipeBuilderPreview } from "./recipe-builder-context";
 import { RepositoryFileTree } from "./repository-file-tree";
 import {
@@ -229,8 +227,7 @@ const RepositoryWorkspace = ({
         <TabsContent
           value="files"
           keepMounted
-          className="flex min-h-80 max-h-120 flex-col overflow-hidden"
-          style={{ height: "60vh" }}
+          className="flex h-[60vh] min-h-80 max-h-120 flex-col overflow-hidden"
         >
           <RepositoryFileTree
             activeFolder={activeFolder}
@@ -245,8 +242,7 @@ const RepositoryWorkspace = ({
         <TabsContent
           value="preview"
           keepMounted
-          className="flex min-h-80 max-h-120 flex-col overflow-hidden"
-          style={{ height: "60vh" }}
+          className="flex h-[60vh] min-h-80 max-h-120 flex-col overflow-hidden"
         >
           <SourceEditor
             activeFile={activeFile}
@@ -316,8 +312,11 @@ const HighlightedSourceCode = ({
       {line.map((token, tokenIndex) => (
         <span
           key={`${tokenIndex}-${token.content.slice(0, 8)}`}
-          className="text-(--shiki-light) dark:text-(--shiki-dark)"
-          style={tokenStyle(token)}
+          className={cn(
+            "text-(--shiki-light) dark:text-(--shiki-dark)",
+            fontStyleClass(token.fontStyle),
+          )}
+          style={{ "--shiki-light": token.light, "--shiki-dark": token.dark }}
         >
           {token.content}
         </span>
@@ -326,18 +325,10 @@ const HighlightedSourceCode = ({
   ));
 };
 
-type ShikiTokenStyle = CSSProperties & {
-  "--shiki-light"?: string | undefined;
-  "--shiki-dark"?: string | undefined;
-};
-
-const tokenStyle = (token: SyntaxToken): ShikiTokenStyle => {
-  const fontStyle = token.fontStyle ?? 0;
-  return {
-    "--shiki-light": token.light,
-    "--shiki-dark": token.dark,
-    ...(fontStyle & 1 ? { fontStyle: "italic" } : {}),
-    ...(fontStyle & 2 ? { fontWeight: "bold" } : {}),
-    ...(fontStyle & 4 ? { textDecoration: "underline" } : {}),
-  };
-};
+// Shiki font style bit flags: 1 italic, 2 bold, 4 underline.
+const fontStyleClass = (fontStyle = 0) =>
+  cn(
+    fontStyle & 1 && "italic",
+    fontStyle & 2 && "font-bold",
+    fontStyle & 4 && "underline",
+  );

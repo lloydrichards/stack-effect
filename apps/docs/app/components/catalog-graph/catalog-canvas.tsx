@@ -347,9 +347,13 @@ const CanvasNode = ({
         </g>
       )}
       <g
-        className={color ? "canvas-glyph canvas-catalog-color" : "canvas-glyph"}
+        className={
+          color
+            ? "canvas-glyph canvas-catalog-color text-(--catalog-color)"
+            : "canvas-glyph"
+        }
         data-outlined={(outlined || picked) && !hovered}
-        style={{ color }}
+        style={{ "--catalog-color": color }}
       >
         <CanvasGlyph node={node} bundled={bundled} />
       </g>

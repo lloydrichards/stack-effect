@@ -207,7 +207,7 @@ export const WithCheckbox: Story = {
             <Checkbox id="finder-pref-9k2-hard-disks-ljj" />
             <FieldLabel
               htmlFor="finder-pref-9k2-hard-disks-ljj"
-              className="font-normal"
+              variant="option"
               defaultChecked
             >
               Hard disks
@@ -217,17 +217,14 @@ export const WithCheckbox: Story = {
             <Checkbox id="finder-pref-9k2-external-disks-1yg" />
             <FieldLabel
               htmlFor="finder-pref-9k2-external-disks-1yg"
-              className="font-normal"
+              variant="option"
             >
               External disks
             </FieldLabel>
           </Field>
           <Field orientation="horizontal">
             <Checkbox id="finder-pref-9k2-cds-dvds-fzt" />
-            <FieldLabel
-              htmlFor="finder-pref-9k2-cds-dvds-fzt"
-              className="font-normal"
-            >
+            <FieldLabel htmlFor="finder-pref-9k2-cds-dvds-fzt" variant="option">
               CDs, DVDs, and iPods
             </FieldLabel>
           </Field>
@@ -235,7 +232,7 @@ export const WithCheckbox: Story = {
             <Checkbox id="finder-pref-9k2-connected-servers-6l2" />
             <FieldLabel
               htmlFor="finder-pref-9k2-connected-servers-6l2"
-              className="font-normal"
+              variant="option"
             >
               Connected servers
             </FieldLabel>
@@ -272,19 +269,19 @@ export const WithRadio: Story = {
       <RadioGroup defaultValue="monthly">
         <Field orientation="horizontal">
           <RadioGroupItem value="monthly" id="plan-monthly" />
-          <FieldLabel htmlFor="plan-monthly" className="font-normal">
+          <FieldLabel htmlFor="plan-monthly" variant="option">
             Monthly ($9.99/month)
           </FieldLabel>
         </Field>
         <Field orientation="horizontal">
           <RadioGroupItem value="yearly" id="plan-yearly" />
-          <FieldLabel htmlFor="plan-yearly" className="font-normal">
+          <FieldLabel htmlFor="plan-yearly" variant="option">
             Yearly ($99.99/year)
           </FieldLabel>
         </Field>
         <Field orientation="horizontal">
           <RadioGroupItem value="lifetime" id="plan-lifetime" />
-          <FieldLabel htmlFor="plan-lifetime" className="font-normal">
+          <FieldLabel htmlFor="plan-lifetime" variant="option">
             Lifetime ($299.99)
           </FieldLabel>
         </Field>

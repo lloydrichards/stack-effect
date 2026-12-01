@@ -104,10 +104,7 @@ export const WithAvatar: Story = {
       <EmptyHeader>
         <EmptyMedia variant="default">
           <Avatar className="size-12">
-            <AvatarImage
-              src="https://github.com/shadcn.png"
-              className="grayscale"
-            />
+            <AvatarImage src="https://github.com/shadcn.png" />
             <AvatarFallback>LR</AvatarFallback>
           </Avatar>
         </EmptyMedia>

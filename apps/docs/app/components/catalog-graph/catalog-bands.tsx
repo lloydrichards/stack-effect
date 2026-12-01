@@ -52,8 +52,9 @@ export const CatalogBands = ({
             data-muted={
               highlighted !== undefined && highlighted !== target.source
             }
+            className="opacity-(--band-opacity)"
             style={{
-              opacity:
+              "--band-opacity":
                 target.opacity *
                 (highlighted !== undefined && highlighted !== target.source
                   ? 0.28

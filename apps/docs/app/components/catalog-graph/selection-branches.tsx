@@ -174,7 +174,8 @@ const Trunk = ({
               if (!event.currentTarget.contains(event.relatedTarget))
                 focusNode?.(undefined);
             }}
-            style={{ paddingInlineStart: x + laneWidth, height: rowHeight }}
+            className="h-8 ps-(--branch-indent)"
+            style={{ "--branch-indent": `${x + laneWidth}px` }}
           >
             <BranchLabel
               node={branch.node}

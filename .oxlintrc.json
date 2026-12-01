@@ -246,47 +246,6 @@
       }
     },
     {
-      "files": [
-        "apps/docs/app/components/ui/file-tree.tsx",
-        "apps/docs/app/components/blueprint-workbench.tsx",
-        "apps/docs/app/components/prose-components.tsx",
-        "apps/docs/app/components/recipe-builder/repository-explorer.tsx",
-        "apps/docs/app/components/catalog-graph/catalog-bands.tsx",
-        "apps/docs/app/components/catalog-graph/catalog-canvas.tsx",
-        "apps/docs/app/components/catalog-graph/catalog-marks.tsx",
-        "apps/docs/app/components/catalog-graph/selection-branches.tsx"
-      ],
-      "rules": {
-        "shadcn/no-inline-styles": "warn"
-      }
-    },
-    {
-      "files": [
-        "apps/docs/stories/components/ui/empty.stories.tsx",
-        "apps/docs/stories/components/ui/field.stories.tsx",
-        "apps/docs/stories/components/ui/sheet.stories.tsx",
-        "apps/docs/stories/components/ui/skeleton.stories.tsx"
-      ],
-      "rules": {
-        "shadcn/no-restyle": [
-          "warn",
-          {
-            "allow": ["layout", "tabular-nums"],
-            "contracts": [
-              {
-                "pattern": "^(Field|FieldGroup|FieldSet|FieldLegend|AlertDescription)$",
-                "allow": ["layout", "tabular-nums", "gap-*"]
-              },
-              {
-                "pattern": "^ScrollArea$",
-                "allow": ["layout", "tabular-nums", "spacing"]
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
       "files": ["apps/docs/app/routes/catalog-explorer.tsx"],
       "rules": {
         "shadcn/no-restyle": [
