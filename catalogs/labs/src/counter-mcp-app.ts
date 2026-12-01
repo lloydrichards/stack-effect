@@ -15,6 +15,12 @@ const foldkitCounter = {
   namespaceImport: "Counter",
 };
 
+const counterView = {
+  _tag: "required-module",
+  target: "self",
+  moduleId: "mcp-ui-counter-view",
+} as const;
+
 const counterMcpContract = {
   _tag: "required-module",
   target: domain,
@@ -71,6 +77,13 @@ export const counterMcpApp = defineModules(import.meta.url, [
         moduleId: "server-cluster-counter",
       },
       counterMcpContract,
+      // The increment tool links to the page of the MCP UI that renders it.
+      {
+        _tag: "required-target",
+        identity: { kind: "mcp-ui", name: "" },
+        role: "view",
+        fromModule: "mcp-ui-counter-view",
+      },
     ],
     contributions: [
       {
@@ -99,18 +112,14 @@ export const counterMcpApp = defineModules(import.meta.url, [
     ],
   },
   {
-    id: "mcp-ui-react-counter",
-    title: "Cluster Counter Form",
+    id: "mcp-ui-counter-view",
+    title: "Cluster Counter View",
     description:
-      "Show the cluster counter form when an MCP host renders the increment tool",
+      "Connect an MCP UI's counter form to the increment tool on its server",
+    visibility: "internal",
     supportedRuntimes: ["bun", "node"],
     supportedOn: [{ _tag: "kind", kind: "mcp-ui" }],
     dependencies: [
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "mcp-ui-react",
-      },
       {
         _tag: "required-module",
         target: "self",
@@ -124,6 +133,23 @@ export const counterMcpApp = defineModules(import.meta.url, [
         moduleId: "server-mcp-counter-app",
       },
       counterMcpContract,
+    ],
+    contributions: [],
+  },
+  {
+    id: "mcp-ui-react-counter",
+    title: "Cluster Counter Form",
+    description:
+      "Show the cluster counter form when an MCP host renders the increment tool",
+    supportedRuntimes: ["bun", "node"],
+    supportedOn: [{ _tag: "kind", kind: "mcp-ui" }],
+    dependencies: [
+      {
+        _tag: "required-module",
+        target: "self",
+        moduleId: "mcp-ui-react",
+      },
+      counterView,
     ],
     contributions: [
       ...browserContributions,
@@ -162,19 +188,7 @@ export const counterMcpApp = defineModules(import.meta.url, [
         target: "self",
         moduleId: "mcp-ui-lit",
       },
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "mcp-ui-connect",
-      },
-      {
-        _tag: "required-module",
-        target: mcpServer,
-        role: "server",
-        bindingModule: "mcp-ui-connect",
-        moduleId: "server-mcp-counter-app",
-      },
-      counterMcpContract,
+      counterView,
     ],
     contributions: [
       ...browserContributions,
@@ -221,19 +235,7 @@ export const counterMcpApp = defineModules(import.meta.url, [
         target: "self",
         moduleId: "mcp-ui-foldkit",
       },
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "mcp-ui-connect",
-      },
-      {
-        _tag: "required-module",
-        target: mcpServer,
-        role: "server",
-        bindingModule: "mcp-ui-connect",
-        moduleId: "server-mcp-counter-app",
-      },
-      counterMcpContract,
+      counterView,
     ],
     contributions: [
       ...browserContributions,

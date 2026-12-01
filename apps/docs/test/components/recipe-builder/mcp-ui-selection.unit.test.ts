@@ -11,7 +11,7 @@ import {
 } from "../../../app/components/recipe-builder/recipe-builder-url";
 import { recipeCatalogFixture } from "./recipe-fixtures";
 
-it.effect("keeps automatic MCP server assignments after sharing a recipe", () =>
+it.effect("shares one MCP server between UIs after sharing a recipe", () =>
   Effect.gen(function* () {
     const params = new URLSearchParams([
       ["name", "mcp-workspace"],
@@ -43,18 +43,14 @@ it.effect("keeps automatic MCP server assignments after sharing a recipe", () =>
       configuration: recipeCatalogFixture.configuration,
     };
 
-    const assignments = (values: typeof original.initialValues) =>
-      toRecipePreviewInput(values, catalog)
-        .recipe.bindings?.filter(({ role }) => role === "view")
-        .map(({ owner, target }) => [owner.toKey(), target.toKey()]);
-    assert.deepEqual(assignments(original.initialValues), [
-      ["server-mcp/", "mcp-ui/dashboard"],
-      ["server-mcp/server-mcp-2", "mcp-ui/reports"],
-    ]);
-    assert.deepEqual(
-      assignments(reloaded.initialValues),
-      assignments(original.initialValues),
-    );
+    // Both UIs fall back to the default server, so the recipe needs no bindings.
+    for (const values of [original.initialValues, reloaded.initialValues]) {
+      const { recipe } = toRecipePreviewInput(values, catalog);
+      assert.isUndefined(recipe.bindings);
+      assert.isFalse(
+        recipe.targets.some(({ target }) => target.kind === "server-mcp"),
+      );
+    }
   }),
 );
 

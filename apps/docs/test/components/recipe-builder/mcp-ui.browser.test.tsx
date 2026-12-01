@@ -116,10 +116,10 @@ test("connects to the selected existing MCP server", async () => {
     .toBeVisible();
 });
 
-test("gives each named UI its own automatically added server", async () => {
+test("serves every UI from one automatically added server", async () => {
   await renderBuilder([
     "mcp-ui/dashboard:mcp-ui-react",
-    "mcp-ui/reports:mcp-ui-react",
+    "mcp-ui/reports:mcp-ui-lit",
   ]);
   await expect
     .element(page.getByRole("button", { name: "Copy command" }))
@@ -137,7 +137,7 @@ test("gives each named UI its own automatically added server", async () => {
         name: "Configure modules for server-mcp-2, server-mcp",
       }),
     )
-    .toBeVisible();
+    .not.toBeInTheDocument();
 });
 
 test("honors a shared server-to-UI binding when multiple servers exist", async () => {
@@ -165,10 +165,8 @@ test("honors a shared server-to-UI binding when multiple servers exist", async (
     command(),
     '"role":"server","target":{"kind":"server-mcp","name":"tools"}',
   );
-  assert.include(
-    command(),
-    '"role":"view","target":{"kind":"mcp-ui","name":"dashboard"}',
-  );
+  // The server takes every connected UI, so the older UI binding is not replayed.
+  assert.notInclude(command(), '"role":"view"');
 
   assert.notInclude(command(), '"moduleId":"mcp-ui-react-counter"');
   await expect
@@ -194,7 +192,7 @@ test("honors a shared server-to-UI binding when multiple servers exist", async (
   await expect
     .poll(command)
     .toContain(
-      '"owner":{"kind":"server-mcp","name":"renamed-tools"},"moduleId":"server-mcp-app-view"',
+      '"role":"server","target":{"kind":"server-mcp","name":"renamed-tools"}',
     );
 });
 

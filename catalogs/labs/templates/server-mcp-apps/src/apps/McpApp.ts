@@ -7,17 +7,20 @@ export const McpAppExtensions = { "io.modelcontextprotocol/ui": {} };
 
 const MIME_TYPE = "text/html;profile=mcp-app";
 
-// One view module serves one single-file page. The page chooses what to render
-// from the tool the host shows it for, so every app tool links to this URI.
-export const McpAppUri = "ui://stack-effect/app";
+// Each connected UI package serves one single-file page. The page chooses what
+// to render from the tool the host shows it for.
+/** The `ui://` address of the page built by a UI package. */
+export const appUri = (page: string) => `ui://stack-effect/${page}`;
 
-/** Links a tool to the app page. Use with `.annotate(Tool.Meta, renderedByApp)`. */
-export const renderedByApp = { ui: { resourceUri: McpAppUri } };
+/** Links a tool to a page. Use with `.annotate(Tool.Meta, renderedBy(page))`. */
+export const renderedBy = (page: string) => ({
+  ui: { resourceUri: appUri(page) },
+});
 
-/** Hides a tool from the model so only the app page can call it. */
-export const appOnly = {
-  ui: { resourceUri: McpAppUri, visibility: ["app"] },
-};
+/** Hides a tool from the model so only its page can call it. */
+export const appOnly = (page: string) => ({
+  ui: { resourceUri: appUri(page), visibility: ["app"] },
+});
 
 /** Origins the page may reach. The host's default CSP blocks all network access. */
 export type McpAppCsp = {
@@ -25,15 +28,16 @@ export type McpAppCsp = {
   readonly resourceDomains?: ReadonlyArray<string>;
 };
 
-/** Registers the built page as the `ui://` resource that app tools render with. */
+/** Registers a UI package's built page as the `ui://` resource its tools render with. */
 export const resource = <E>(options: {
+  readonly page: string;
   readonly name: string;
   readonly description: string;
   readonly html: Effect.Effect<string, E>;
   readonly csp?: McpAppCsp;
 }) =>
   McpServer.resource({
-    uri: McpAppUri,
+    uri: appUri(options.page),
     name: options.name,
     description: options.description,
     mimeType: MIME_TYPE,
@@ -41,7 +45,7 @@ export const resource = <E>(options: {
     content: Effect.map(options.html, (text) => ({
       contents: [
         {
-          uri: McpAppUri,
+          uri: appUri(options.page),
           mimeType: MIME_TYPE,
           text,
           _meta: { ui: { csp: options.csp ?? {}, prefersBorder: true } },

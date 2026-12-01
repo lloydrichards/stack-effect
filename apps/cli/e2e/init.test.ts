@@ -97,9 +97,44 @@ describe("init", () => {
           );
           yield* cli.expectFileContaining(
             "generated-preview.txt",
-            '"mcp-ui-dashboard/mcp-app.html"',
+            'appView("mcp-ui-dashboard")',
           );
         }
+      }),
+    );
+
+    it.effect("serves every MCP UI from one shared server", () =>
+      Effect.gen(function* () {
+        const cli = yield* CLI;
+        yield* cli.run(
+          "create",
+          "shared-app",
+          ...labsCatalogArgs,
+          "--target",
+          "mcp-ui/dashboard:mcp-ui-react,mcp-ui-react-counter",
+          "--target",
+          "mcp-ui/reports:mcp-ui-lit",
+          "--root",
+          cli.workdir,
+          "--dry-run",
+          "--show-files",
+          "--no-git",
+          ">",
+          "shared-preview.txt",
+        );
+        yield* cli.expectExitCode(0);
+        // The preview wraps long lines, so check the server's page dependencies.
+        for (const text of [
+          '"mcp-ui-dashboard": "workspace:*"',
+          '"mcp-ui-reports": "workspace:*"',
+          'renderedBy("mcp-ui-dashboard")',
+        ])
+          yield* cli.expectFileContaining("shared-preview.txt", text);
+        // Matches only when no second server was added.
+        yield* cli.expectFileContaining(
+          "shared-preview.txt",
+          /^(?![\s\S]*server-mcp-2)/,
+        );
       }),
     );
 
@@ -120,13 +155,13 @@ describe("init", () => {
         );
         yield* cli.expectExitCode(1);
         yield* cli.expectErrorContaining(
-          "needs exactly one connected mcp-ui target",
+          "needs at least one connected mcp-ui target",
         );
       }),
     );
 
     it.effect(
-      "rejects a view binding that points away from the connected MCP UI",
+      "rejects a view binding because the server takes every connected MCP UI",
       () =>
         Effect.gen(function* () {
           const cli = yield* CLI;
@@ -147,7 +182,7 @@ describe("init", () => {
           );
           yield* cli.expectExitCode(1);
           yield* cli.expectErrorContaining(
-            "must match its connected target mcp-ui/dashboard",
+            "Invalid or duplicate target binding for server-mcp/#server-mcp-app-view/view",
           );
         }),
     );

@@ -61,11 +61,13 @@ export const mcpApp = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: mcpServer.kind }],
     dependencies: [
       { _tag: "required-module", target: "self", moduleId: "server-mcp-apps" },
+      // Every MCP UI connected to this server gets its own page here.
       {
         _tag: "required-target",
         identity: mcpUi,
         role: "view",
         fromModule: "mcp-ui-connect",
+        cardinality: "many",
       },
     ],
     contributions: [
@@ -76,6 +78,7 @@ export const mcpApp = defineModules(import.meta.url, [
       },
       {
         _tag: "pkg-json-entry",
+        forEach: "view",
         path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
         name: viewPackage,
@@ -83,13 +86,14 @@ export const mcpApp = defineModules(import.meta.url, [
       },
       {
         _tag: "ts-call-arg",
+        forEach: "view",
         path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "McpCapabilities",
         functionName: "Layer.mergeAll",
-        argument: "AppView",
+        argument: `appView("${viewPackage}")`,
         import: {
           moduleSpecifier: "./apps/AppView",
-          namedImports: ["AppView"],
+          namedImports: ["appView"],
         },
       },
     ],

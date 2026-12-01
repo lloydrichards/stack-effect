@@ -83,11 +83,13 @@ export const mcpUiRelationship = (
       item.identity.kind === target.kind &&
       item.role === "view",
   );
-  if (!reverse) return undefined;
+  if (reverse?._tag !== "required-target") return undefined;
   return {
     fallback: dependency.target,
     forwardRole: "server",
     reverseRole: "view",
+    // A server that accepts many connected UIs is shared instead of claimed.
+    shared: reverse.cardinality === "many",
   } as const;
 };
 
@@ -139,7 +141,9 @@ const assignMcpServers = (
     ];
   });
   const occupied = new Set(
-    views.flatMap(({ server }) => (server ? [keyFor(server)] : [])),
+    views.flatMap(({ relationship, server }) =>
+      server && !relationship.shared ? [keyFor(server)] : [],
+    ),
   );
   const explicit = new Set(selection.targets.map(keyFor));
   return views
@@ -171,7 +175,7 @@ const assignMcpServers = (
           });
         }
       }
-      occupied.add(keyFor(companion));
+      if (!relationship.shared) occupied.add(keyFor(companion));
       return { target, relationship, server: companion, choices };
     });
 };
@@ -213,15 +217,17 @@ const companionBindings = (
   relationship: Relationship,
   server: TargetIdentity,
 ): DependencyBinding[] => {
-  const view = identityFor(target);
-  const bindings: DependencyBinding[] = [
-    {
-      owner: server,
-      moduleId: viewId,
-      role: relationship.reverseRole,
-      target: view,
-    },
-  ];
+  // A shared server finds each UI through its connection, so it takes no binding.
+  const bindings: DependencyBinding[] = relationship.shared
+    ? []
+    : [
+        {
+          owner: server,
+          moduleId: viewId,
+          role: relationship.reverseRole,
+          target: identityFor(target),
+        },
+      ];
   const keyFor = (owner: Owner) => identityKey(catalog, owner);
   if (keyFor(server) === keyFor(relationship.fallback)) return bindings;
 
@@ -246,9 +252,21 @@ export const mcpUiPreviewSelection = (
   const omitted = new Set(
     values.targets.filter((target) => !targets.includes(target)).map(keyFor),
   );
+  // A shared server's UI binding from an older recipe becomes the UI's server binding.
+  const sharedViews = new Set(
+    assignments.flatMap(({ target, relationship }) =>
+      relationship.shared ? [keyFor(target)] : [],
+    ),
+  );
   const explicit = (values.bindings ?? []).filter(
-    ({ owner, target }) =>
-      !omitted.has(keyFor(owner)) && !omitted.has(keyFor(target)),
+    ({ owner, moduleId, role, target }) =>
+      !omitted.has(keyFor(owner)) &&
+      !omitted.has(keyFor(target)) &&
+      !(
+        moduleId === viewId &&
+        role === "view" &&
+        sharedViews.has(keyFor(target))
+      ),
   );
   const bindings = [...explicit];
   for (const { target, relationship, server } of assignments) {
