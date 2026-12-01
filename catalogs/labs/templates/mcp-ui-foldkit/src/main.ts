@@ -117,39 +117,8 @@ const hostSubscriptions = Subscription.make<Model, Message, HostService>()(
 // View modules add their own subscriptions here.
 export const subscriptions = Subscription.aggregate(hostSubscriptions);
 
-// The host sends structured content as JSON, so it always encodes back.
-const encodeResult = S.encodeOption(
-  S.fromJsonString(S.Unknown, { space: 2 }),
-);
-
 const note = (h: HtmlBuilder<Message>, text: string) =>
   h.p([h.Class("text-muted-foreground text-sm")], [text]);
-
-const toolCallView = (
-  h: HtmlBuilder<Message>,
-  toolCall: Option.Option<typeof ToolCall.Type>,
-): Html => {
-  if (Option.isNone(toolCall)) {
-    return note(h, "Waiting for the host to call a tool.");
-  }
-
-  const { name, result } = toolCall.value;
-
-  return h.section(
-    [h.Class("flex flex-col gap-2 rounded-lg border border-border p-4")],
-    [
-      h.h2(
-        [h.Class("font-semibold text-sm")],
-        [Option.getOrElse(name, () => "Unnamed tool")],
-      ),
-      Option.match(Option.flatMap(result, encodeResult), {
-        onNone: () => note(h, "Waiting for the tool result."),
-        onSome: (json) =>
-          h.pre([h.Class("overflow-x-auto bg-muted p-2 text-xs")], [json]),
-      }),
-    ],
-  );
-};
 
 export const view = (model: Model, h: HtmlBuilder<Message>): Document => ({
   title: "{{stack:targetName}}",
@@ -158,7 +127,14 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Document => ({
     [
       M.valueTags(model.host, {
         Connecting: () => note(h, "Connecting to the host."),
-        Connected: ({ toolCall }) => toolCallView(h, toolCall),
+        // Once a call exists, view modules render it below.
+        Connected: ({ toolCall }) =>
+          Option.exists(
+            toolCall,
+            ({ name, result }) => Option.isSome(name) || Option.isSome(result),
+          )
+            ? h.empty
+            : note(h, "Waiting for the host to call a tool."),
         Unavailable: () =>
           h.p(
             [h.Class("text-destructive text-sm")],

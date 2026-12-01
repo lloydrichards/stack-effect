@@ -26,6 +26,8 @@ export const Model = Schema.Struct({
   shown: Schema.Boolean,
   id: Schema.String,
   pending: Schema.Boolean,
+  // Counts host calls, so a result from a superseded submission is ignored.
+  call: Schema.Int,
   status: Schema.String,
   counters: CounterHistory,
 });
@@ -37,8 +39,11 @@ const ToolCalled = message("ToolCalled", {
 });
 const InputChanged = message("InputChanged", { id: Schema.String });
 const Submitted = message("Submitted");
-const Incremented = message("Incremented", { result: CounterState });
-const Failed = message("Failed", { error: Schema.String });
+const Incremented = message("Incremented", {
+  call: Schema.Int,
+  result: CounterState,
+});
+const Failed = message("Failed", { call: Schema.Int, error: Schema.String });
 const Message = Schema.Union([
   ToolCalled,
   InputChanged,
@@ -52,9 +57,9 @@ export const GotMessage = message("GotCounterMessage", { message: Message });
 
 // The app page has no network access, so the form increments through the host.
 const Increment = Command.define("IncrementCounter", {
-  args: { id: Schema.String },
+  args: { id: Schema.String, call: Schema.Int },
   messages: [Incremented, Failed],
-  execute: ({ id }) =>
+  execute: ({ id, call }) =>
     Effect.gen(function* () {
       const counterId = yield* CounterId.makeEffect(id).pipe(
         Effect.mapError((cause) => new InvalidCounterId({ cause })),
@@ -64,8 +69,8 @@ const Increment = Command.define("IncrementCounter", {
     }).pipe(
       Effect.tap((result) => Effect.sync(() => saveCounter(result))),
       Effect.match({
-        onSuccess: (result) => Incremented({ result }),
-        onFailure: (failure) => Failed({ error: counterError(failure) }),
+        onSuccess: (result) => Incremented({ call, result }),
+        onFailure: (failure) => Failed({ call, error: counterError(failure) }),
       }),
     ),
 });
@@ -79,6 +84,7 @@ export const init = (): Model => ({
   shown: false,
   id: "",
   pending: false,
+  call: 0,
   status: "",
   counters: loadCounters(),
 });
@@ -88,37 +94,50 @@ export const update = (model: Model, event: Message): Update =>
     Match.withReturnType<Update>(),
     Match.tagsExhaustive({
       // A new call clears the form until its result seeds it with that counter.
-      ToolCalled: ({ shown, result }) => [
-        Option.match(result, {
-          onNone: () => ({ ...model, shown, id: "", status: "" }),
-          onSome: (counter) => ({
-            ...model,
-            shown,
-            id: counter.id,
-            status: `${counter.id}: ${counter.count}`,
-            counters: upsertCounter(model.counters, counter),
+      ToolCalled: ({ shown, result }) => {
+        const called = {
+          ...model,
+          shown,
+          pending: false,
+          call: model.call + 1,
+        };
+        return [
+          Option.match(result, {
+            onNone: () => ({ ...called, id: "", status: "" }),
+            onSome: (counter) => ({
+              ...called,
+              id: counter.id,
+              status: `${counter.id}: ${counter.count}`,
+              counters: upsertCounter(model.counters, counter),
+            }),
           }),
-        }),
-        [],
-      ],
+          [],
+        ];
+      },
       InputChanged: ({ id }) => [{ ...model, id }, []],
       Submitted: () =>
         model.pending || model.id === ""
           ? [model, []]
           : [
               { ...model, pending: true, status: "Incrementing…" },
-              [Increment({ id: model.id })],
+              [Increment({ id: model.id, call: model.call })],
             ],
-      Incremented: ({ result }) => [
-        {
-          ...model,
-          pending: false,
-          status: `${result.id}: ${result.count}`,
-          counters: upsertCounter(model.counters, result),
-        },
-        [],
-      ],
-      Failed: ({ error }) => [{ ...model, pending: false, status: error }, []],
+      Incremented: ({ call, result }) =>
+        call !== model.call
+          ? [model, []]
+          : [
+              {
+                ...model,
+                pending: false,
+                status: `${result.id}: ${result.count}`,
+                counters: upsertCounter(model.counters, result),
+              },
+              [],
+            ],
+      Failed: ({ call, error }) =>
+        call !== model.call
+          ? [model, []]
+          : [{ ...model, pending: false, status: error }, []],
     }),
   );
 
