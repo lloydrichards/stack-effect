@@ -247,7 +247,7 @@ const promptForScripts = (
       title: script.command,
       description: script.origin,
       value: script,
-      selected: !needsTrust(script, loaded),
+      selected: !needsTrust(scripts, loaded),
       group:
         customSources.length === 0 || script.source === undefined
           ? script.phase
@@ -273,7 +273,7 @@ const selectScripts = Effect.fnUntraced(function* (
   yield* Effect.forEach(trustNotes(scripts, loaded), (note) =>
     Console.error(note),
   );
-  return scripts.filter((script) => !needsTrust(script, loaded));
+  return needsTrust(scripts, loaded) ? [] : scripts;
 });
 
 const runScript = Effect.fnUntraced(function* (

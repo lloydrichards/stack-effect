@@ -42,38 +42,28 @@ export const sourceLabel = (
     loaded.find((entry) => entry.name === source)?.sourceUrl ?? "unknown URL"
   })`;
 
-type TrustScript = {
-  readonly source?: string | undefined;
-  readonly phase: string;
-};
-
-const loadsCustomCatalog = (loaded: ReadonlyArray<LoadedCatalogSource>) =>
-  loaded.some(({ name }) => isCustomCatalogSource(name));
-
 /**
- * Custom catalog scripts need --trust. So do install, lint, and format once a
- * custom catalog is loaded, because they run package.json scripts it may have written.
+ * Every Finalize script needs --trust once a custom catalog is loaded. Official
+ * steps such as install or Git hooks run package.json scripts it may have written.
  */
 export const needsTrust = (
-  script: TrustScript,
+  scripts: ReadonlyArray<{ readonly source?: string | undefined }>,
   loaded: ReadonlyArray<LoadedCatalogSource>,
 ) =>
-  isCustomCatalogSource(script.source) ||
-  (script.phase === "config" && loadsCustomCatalog(loaded));
+  loaded.some(({ name }) => isCustomCatalogSource(name)) ||
+  scripts.some(({ source }) => isCustomCatalogSource(source));
 
-/** One line per custom source whose scripts wait for --trust. */
+/** Why scripts wait for --trust: one line per custom source, then the project-code rule. */
 export const trustNotes = (
-  scripts: ReadonlyArray<TrustScript>,
+  scripts: ReadonlyArray<{ readonly source?: string | undefined }>,
   loaded: ReadonlyArray<LoadedCatalogSource>,
-) => [
-  ...customSourcesOf(scripts).map(
-    (source) =>
-      `${sourceLabel(loaded, source)}: finalize scripts from this catalog run only with --trust.`,
-  ),
-  ...(scripts.some((script) => script.phase === "config") &&
-  loadsCustomCatalog(loaded)
-    ? [
-        "Install, lint, and format run package.json scripts that custom catalogs can write, so they run only with --trust. Review the project, then run them yourself.",
-      ]
-    : []),
-];
+) =>
+  scripts.length === 0 || !needsTrust(scripts, loaded)
+    ? []
+    : [
+        ...customSourcesOf(scripts).map(
+          (source) =>
+            `${sourceLabel(loaded, source)}: finalize scripts from this catalog run only with --trust.`,
+        ),
+        "With a custom catalog loaded, every Finalize script can run project code that catalog wrote, so none run without --trust. Review the project, then run them yourself.",
+      ];

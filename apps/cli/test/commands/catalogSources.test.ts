@@ -109,17 +109,32 @@ describe("catalog sources", () => {
     );
 
     it.effect(
-      "should skip custom scripts and the project install when --yes is given without --trust",
+      "should run no Finalize script when --yes is given without --trust and a custom catalog is loaded",
       () =>
         withNodeServices(
           Effect.gen(function* () {
             const { run, directory } = yield* catalogSourcesFixture;
-            const { executed } = yield* run(createAcme("untrusted", directory));
-            const commands = executed.map(({ command }) => command);
-            assert.isFalse(
-              commands.some((command) => command.includes("install")),
-            );
-            assert.notInclude(commands, "acme generate");
+            const custom = yield* run(createAcme("untrusted", directory));
+            assert.deepStrictEqual(custom.executed, []);
+
+            // Official steps such as install and Git hooks run project code too.
+            const mixed = yield* run([
+              "create",
+              "mixed",
+              "--catalog",
+              "official",
+              "--catalog",
+              `ext=${urls.ext}`,
+              "--target",
+              "package/domain:ext-audit",
+              "--target",
+              "workspace/mixed:workspace-devenv-husky",
+              "--yes",
+              "--root",
+              directory,
+            ]);
+            assert.include(mixed.stdout.join("\n"), "Install Git hooks");
+            assert.deepStrictEqual(mixed.executed, []);
           }),
         ),
     );
