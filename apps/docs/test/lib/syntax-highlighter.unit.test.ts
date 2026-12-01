@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, beforeAll, describe, it } from "@effect/vitest";
 import { createHighlighter } from "shiki";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { highlightSource } from "../../app/lib/syntax-highlighter";
@@ -38,6 +38,16 @@ const referenceColors = async (
     .map((line) => line.map(({ content, color }) => [content, color]));
 
 describe("highlightSource", () => {
+  // shiki stops tokenizing a line after 500ms and colors the rest as one
+  // token. A cold highlighter compiles its grammar on the first line, which
+  // can pass that limit on a slow runner, so warm both before comparing.
+  beforeAll(async () => {
+    for (const [path, language, source] of cases) {
+      await highlightSource(path, source);
+      await referenceColors(language, source);
+    }
+  });
+
   it.each(cases)(
     "highlights %s with the %s grammar",
     async (path, language, source) => {
