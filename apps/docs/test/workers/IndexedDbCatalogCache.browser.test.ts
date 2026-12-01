@@ -2,17 +2,14 @@ import { assert, it } from "@effect/vitest";
 import { CatalogCache } from "@repo/scaffold/Catalog";
 import { Clock, Effect } from "effect";
 import { IndexedDbCatalogCache } from "../../app/workers/IndexedDbCatalogCache";
-import { registryUrl } from "../../app/workers/recipe-builder/registry-url";
+import { officialRegistryUrl } from "../../app/workers/recipe-builder/registry-url";
 
 it.live(
   "should keep the official entry and the newest 10 custom entries when 12 custom sources are written",
   () =>
     Effect.gen(function* () {
       const cache = yield* CatalogCache;
-      const officialUrl = registryUrl(
-        window.location.origin,
-        import.meta.env.BASE_URL,
-      );
+      const officialUrl = officialRegistryUrl();
       const entry = (sourceUrl: string, validatedAt: number) => ({
         sourceUrl,
         bytes: new Uint8Array([1]),

@@ -10,3 +10,7 @@ export const registryUrl = (
       appOrigin,
     ),
   ).toString();
+
+/** The official catalog URL on the page's own origin and base path. */
+export const officialRegistryUrl = () =>
+  registryUrl(globalThis.location.origin, import.meta.env.BASE_URL);

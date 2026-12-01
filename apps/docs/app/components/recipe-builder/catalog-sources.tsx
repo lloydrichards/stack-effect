@@ -21,7 +21,7 @@ import {
 } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { recipeBuilderRpcError } from "../../atom/recipe-builder-atom";
-import { registryUrl } from "../../workers/recipe-builder/registry-url";
+import { officialRegistryUrl } from "../../workers/recipe-builder/registry-url";
 import { usesOfficialCatalog } from "./form";
 import {
   useRecipeBuilderCatalog,
@@ -60,9 +60,7 @@ export const CatalogSourcesPanel = () => {
     ? selected
     : [{ name: OFFICIAL_CATALOG_SOURCE }, ...selected];
   const officialUrl =
-    typeof window === "undefined"
-      ? undefined
-      : registryUrl(window.location.origin, import.meta.env.BASE_URL);
+    typeof window === "undefined" ? undefined : officialRegistryUrl();
 
   const statusFor = (sourceName: string) => {
     const loaded =

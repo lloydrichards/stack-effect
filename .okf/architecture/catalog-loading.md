@@ -23,8 +23,8 @@ sources:
   - id: worker
     resource: ../../apps/docs/app/workers/recipe-builder/recipe-builder.worker.ts
   - id: browser-cache
-    resource: ../../apps/docs/app/workers/recipe-builder/IndexedDbCatalogCache.ts
-generated: { by: claude, at: "2026-09-29T18:00:00+02:00" }
+    resource: ../../apps/docs/app/workers/IndexedDbCatalogCache.ts
+generated: { by: claude, at: "2026-12-01T21:30:00+01:00" }
 ---
 
 # Catalog loading
@@ -48,7 +48,7 @@ The CLI resolves a `CatalogSelection` before it loads anything. `apps/cli/src/li
 - enforces a 15-second timeout and an 8 MiB response limit;
 - requires a JSON content type, UTF-8 text, `formatVersion` 1, and a valid `CatalogDocument` with supported capabilities.
 
-A `304` response reuses the cached document as `current`. If any source has no usable document, the whole operation fails and reports the first failing source in selection order.
+A `304` response reuses the cached document as `current` and merges any new `ETag` or `Last-Modified` from the response into the cache entry, so the next request sends the rotated validators. If any source has no usable document, the whole operation fails and reports the first failing source in selection order.
 
 ## Fall back only on transient failures
 
@@ -67,6 +67,6 @@ Cache entries are written only after the selection composes, so an entry is neve
 `CatalogCache` is the runtime-neutral port: `read(sourceUrl)` and an atomic `write(entry)`. An entry holds the URL, bytes, digest, validators, and validation time. `CatalogCache.layerMemory` serves tests.
 
 - The CLI's `fileCatalogCacheLayer` stores one JSON file per source, named by the SHA-256 hash of its URL, and writes through a temporary file and a rename. Its root is `stack-effect/registry` under `$XDG_CACHE_HOME`, else `~/Library/Caches` on macOS or `~/.cache` elsewhere. On Windows it uses `%LOCALAPPDATA%`.
-- The Recipe Builder worker stores entries in the IndexedDB database `stack-effect-catalog`. The worker supplies the same-origin registry URL as the official URL. It keeps one load per session and source set. Script trust comes from source names, never from the worker.
+- The Recipe Builder worker stores entries in the IndexedDB database `stack-effect-catalog`. The worker supplies the same-origin registry URL as the official URL. Each write keeps the official entry and the 10 most recently validated custom entries, and deletes the rest, so a selection of more than 10 custom sources evicts its own oldest source. It keeps one load per session and source set. Script trust comes from source names, never from the worker.
 
 The [distribution decision](catalog-distribution.md "sets the freshness and fallback policy") and the source selection decision record the policy this implements.
