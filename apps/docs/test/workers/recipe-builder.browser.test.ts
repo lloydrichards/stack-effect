@@ -19,6 +19,10 @@ import {
   previewAtom,
 } from "../../app/atom/recipe-builder-atom";
 import { toRecipePreviewInput } from "../../app/components/recipe-builder/form";
+import {
+  decodeRecipeBuilderUrl,
+  encodeRecipeBuilderUrl,
+} from "../../app/components/recipe-builder/recipe-builder-url";
 import { RecipeBuilderRpcError } from "../../app/workers/recipe-builder/domain";
 import { fullStackRecipeFixture } from "../components/recipe-builder/recipe-fixtures";
 import { registryParityCases } from "../fixtures/registry-parity";
@@ -183,31 +187,54 @@ for (const [name, input] of Object.entries(registryParityCases)) {
   );
 }
 
-it.live("preserves cleared catalog tooling in the copied CLI command", () =>
-  Effect.gen(function* () {
-    const session = yield* makeSession;
-    const sources = sourcesOf(customSource("project"));
-    yield* session.catalog({ sources });
-    const recipeInput = customOnlyInput("tool-clear", sources, [
-      {
-        target: new TargetIdentity({ kind: TargetKind.make("data"), name: "" }),
-        modules: [ModuleId.make("project-local-data")],
-      },
-    ]);
-    const input = {
-      ...recipeInput,
-      config: new StackConfig({ ...recipeInput.config, typescript: "6" }),
-    };
-    const result = yield* session.preview({
-      sessionId: 1,
-      targetIdentityKey: "tool-clear",
-      input,
-    });
-    assert.include(result.preview.command, "--lint ''");
-    const cli = yield* cliParity(input, result.preview.command);
-    assert.deepEqual(cli.files, result.preview.files);
-    assert.isFalse(cli.files.some(({ path }) => path === "check.txt"));
-  }).pipe(Effect.scoped),
+it.live(
+  "shares inherited, chosen, and cleared tooling and replays it in the CLI",
+  () =>
+    Effect.gen(function* () {
+      const session = yield* makeSession;
+      const source = customSource("project");
+      const sources = sourcesOf(source);
+      const { catalog } = yield* session.catalog({ sources });
+
+      for (const { lint, flag, generated } of [
+        { lint: undefined, flag: undefined, generated: "check.txt" },
+        { lint: "oxlint", flag: "--lint oxlint", generated: "oxlint.txt" },
+        { lint: "", flag: "--lint ''", generated: undefined },
+      ]) {
+        const params = new URLSearchParams({
+          name: "shared-tooling",
+          catalog: `${source.name}=${source.url}`,
+          target: "data/:project-local-data",
+        });
+        if (lint !== undefined) params.set("lint", lint);
+
+        const sourceRecipe = decodeRecipeBuilderUrl(params);
+        assert.isUndefined(sourceRecipe.issue);
+        const shared = encodeRecipeBuilderUrl(sourceRecipe.initialValues);
+        assert.strictEqual(shared.get("lint"), lint ?? null);
+        const restored = decodeRecipeBuilderUrl(shared);
+        assert.isUndefined(restored.issue);
+        const input = toRecipePreviewInput(restored.initialValues, catalog);
+        assert.strictEqual(
+          input.config.lint,
+          lint === "" ? undefined : (lint ?? "check"),
+        );
+        const { preview } = yield* session.preview({
+          sessionId: 1,
+          targetIdentityKey: "shared-tooling",
+          input,
+        });
+        if (flag === undefined)
+          assert.notInclude(preview.command, "--lint", preview.command);
+        else assert.include(preview.command, flag);
+        const toolFiles = preview.files
+          .filter(({ path }) => path === "check.txt" || path === "oxlint.txt")
+          .map(({ path }) => path);
+        assert.deepEqual(toolFiles, generated ? [generated] : []);
+        const cli = yield* cliParity(input, preview.command);
+        assert.deepEqual(cli.files, preview.files);
+      }
+    }).pipe(Effect.scoped),
 );
 
 it.live(

@@ -6,7 +6,7 @@ import { page } from "vitest/browser";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
 
 test.each(["client-react", "client-foldkit"])(
-  "uses the Project setup database for the %s receipt form",
+  "chooses a database when selecting the %s receipt form",
   async (target) => {
     const labs = new URL("/registry/v1/labs.json", window.location.origin);
     const params = new URLSearchParams([
@@ -23,34 +23,21 @@ test.each(["client-react", "client-foldkit"])(
 
     const showTargets = () =>
       page.getByRole("button", { name: /Targets & files/u }).click();
-    const showDatabase = async () => {
-      await page.getByRole("button", { name: /Project setup/u }).click();
-      const database = page.getByRole("button", { name: /^Database/u });
-      if (database.element().getAttribute("aria-expanded") === "false") {
-        await database.click();
-      }
-    };
-
+    const client = page.getByRole("button", {
+      name: `Configure modules for web, ${target}`,
+    });
     await showTargets();
-    await page
-      .getByRole("button", { name: `Configure modules for web, ${target}` })
-      .click();
-
+    await client.click();
     const form = page.getByRole("checkbox", { name: /Receipt Workflow Form/u });
-    await expect.element(form).toBeDisabled();
-
-    await showDatabase();
-    await page.getByRole("button", { name: "SQLite", exact: true }).click();
-    await showTargets();
     await expect.element(form).toBeEnabled();
     await page.getByText("Receipt Workflow Form", { exact: true }).click();
-
-    await showDatabase();
+    await page.getByRole("radio", { name: "SQLite", exact: true }).click();
+    await page.getByText("Target settings", { exact: true }).click();
     await expect
-      .element(page.getByRole("button", { name: "None", exact: true }))
+      .element(page.getByRole("button", { name: "Remove db", exact: true }))
       .toBeDisabled();
-    await page.getByRole("button", { name: "Postgres", exact: true }).click();
-    await showTargets();
+    await page.getByRole("radio", { name: "Postgres", exact: true }).click();
+    await client.click();
 
     await expect.element(form).toBeChecked();
     await expect

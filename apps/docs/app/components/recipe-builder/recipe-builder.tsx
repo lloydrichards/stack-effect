@@ -188,13 +188,8 @@ const RecipeNotices = () => {
   const { catalog, catalogFailed, compatibilityNotice } =
     useRecipeBuilderCatalog();
   const { previewResult } = useRecipeBuilderPreview();
-  const {
-    urlIssue,
-    unconfirmedCatalogs,
-    confirmCatalogs,
-    setCatalogs,
-    labsMigration,
-  } = useRecipeBuilderUrl();
+  const { urlIssue, unconfirmedCatalogs, confirmCatalogs, setCatalogs } =
+    useRecipeBuilderUrl();
   const awaitingConfirmation = unconfirmedCatalogs.length > 0;
   return (
     <>
@@ -230,31 +225,8 @@ const RecipeNotices = () => {
         </Alert>
       ) : null}
 
-      {labsMigration && urlIssue === undefined && !awaitingConfirmation ? (
-        <Alert role="alert">
-          <AlertCircle />
-          <AlertTitle>This recipe uses modules that moved to Labs</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            <span>
-              Add Labs to keep the selected modules and generate the recipe.
-            </span>
-            <Button type="button" onClick={labsMigration.addLabs}>
-              Add Labs
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={labsMigration.discardMovedModules}
-            >
-              Remove moved modules
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
       {urlIssue === undefined &&
       !awaitingConfirmation &&
-      labsMigration === undefined &&
       catalog === undefined &&
       !catalogFailed ? (
         <Alert role="status">

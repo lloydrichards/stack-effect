@@ -83,51 +83,45 @@ test("shows the API target and dependencies required by Cluster Counter Form", a
   await expect.element(renamedApi).toBeVisible();
 });
 
-test("keeps the database provider under Project setup control", async () => {
+test("adds and configures Database from the target picker", async () => {
   await render(
     <MemoryRouter initialEntries={["/builder"]}>
       <RecipeBuilder />
     </MemoryRouter>,
   );
 
-  const chooseDatabase = async (name: string) => {
-    await page.getByRole("button", { name: /Project setup/u }).click();
-    const database = page.getByRole("button", { name: /^Database/u });
-    await expect.element(database).toBeVisible();
-    if (database.element().getAttribute("aria-expanded") === "false")
-      await database.click();
-    await page.getByRole("button", { name, exact: true }).click();
-    await page.getByRole("button", { name: /Targets & files/u }).click();
-    await page
-      .getByRole("button", { name: "Configure modules for db, package-db" })
-      .click();
-  };
-
-  await chooseDatabase("SQLite");
+  await page.getByRole("button", { name: /Targets & files/u }).click();
+  await page.getByRole("radio", { name: "Database", exact: true }).click();
+  await page.getByRole("button", { name: "Add target", exact: true }).click();
+  const sqlite = page.getByRole("radio", { name: "SQLite" });
+  await expect.element(sqlite).not.toBeChecked();
+  await expect
+    .element(page.getByRole("button", { name: "Copy command" }))
+    .toBeDisabled();
+  const postgres = page.getByRole("radio", { name: "Postgres" });
+  await sqlite.click();
+  await expect.element(sqlite).toBeChecked();
+  await expect.element(postgres).toBeEnabled();
   await expect
     .element(page.getByText("SQLite Database", { exact: true }))
-    .toBeVisible();
-  await expect
-    .element(page.getByRole("checkbox", { name: /^SQLite Database/u }))
     .not.toBeInTheDocument();
-  await expect
-    .element(page.getByRole("checkbox", { name: /^Postgres Database/u }))
-    .toBeDisabled();
-
-  await page
-    .getByRole("button", { name: "Configure modules for db, package-db" })
-    .click();
-  await chooseDatabase("Postgres");
   await expect
     .element(page.getByText("Postgres Database", { exact: true }))
-    .toBeVisible();
-  await expect
-    .element(page.getByRole("checkbox", { name: /^Postgres Database/u }))
     .not.toBeInTheDocument();
-  await expect
-    .element(page.getByRole("checkbox", { name: /^SQLite Database/u }))
-    .toBeDisabled();
+
+  await postgres.click();
+  await expect.element(postgres).toBeChecked();
+  await expect.element(sqlite).not.toBeChecked();
   await expect
     .element(page.getByRole("button", { name: "Copy command" }))
     .toBeEnabled();
+  await page.getByText("Target settings", { exact: true }).click();
+  await page.getByRole("button", { name: "Remove db", exact: true }).click();
+  await expect
+    .element(
+      page.getByRole("button", {
+        name: "Configure modules for db, package-db",
+      }),
+    )
+    .not.toBeInTheDocument();
 });

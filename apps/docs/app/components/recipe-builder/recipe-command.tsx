@@ -1,9 +1,12 @@
+import { useSelector } from "@tanstack/react-form";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useLocation } from "react-router";
 import { CommandDock } from "~/components/molecules/command-dock";
 import { Badge } from "~/components/ui/badge";
 import { trackEvent } from "~/lib/analytics";
+import { mcpUiPending } from "./mcp-ui-selection";
+import { needsDatabaseProvider, needsModuleChoice } from "./module-choices";
 import {
   useRecipeBuilderCatalog,
   useRecipeBuilderFormContext,
@@ -19,21 +22,33 @@ export const RecipeCommand = () => {
   const location = useLocation();
   const preview = Option.getOrUndefined(AsyncResult.value(previewResult));
 
+  const pendingChoice = useSelector(form.store, ({ values }) => {
+    if (values.targets.some((target) => needsDatabaseProvider(catalog, target)))
+      return "Choose a database provider in Targets & files";
+    if (values.targets.some((target) => needsModuleChoice(catalog, target)))
+      return "Choose a module for each target in Targets & files";
+    if (mcpUiPending(values, catalog))
+      return "Complete the MCP UI configuration to generate a command";
+    return undefined;
+  });
   const commandReady =
+    pendingChoice === undefined &&
     canPreview &&
     AsyncResult.isSuccess(previewResult) &&
     !previewResult.waiting;
   const resolvedTargetCount = preview?.blueprint.nodes.filter(
     (node) => node._tag === "target",
   ).length;
-  const command = !canPreview
-    ? "Complete every target configuration to generate a command"
-    : AsyncResult.builder(previewResult)
-        .onInitialOrWaiting(() => "Generating command…")
-        .onSuccess((current) => current.command)
-        .onInterrupt(() => "Generating command…")
-        .onFailure(() => "Command unavailable until the preview recovers")
-        .exhaustive();
+  const command =
+    pendingChoice ??
+    (!canPreview
+      ? "Complete every target configuration to generate a command"
+      : AsyncResult.builder(previewResult)
+          .onInitialOrWaiting(() => "Generating command…")
+          .onSuccess((current) => current.command)
+          .onInterrupt(() => "Generating command…")
+          .onFailure(() => "Command unavailable until the preview recovers")
+          .exhaustive());
   const recipeEventData = () => {
     const { config, targets } = form.store.state.values;
     return {

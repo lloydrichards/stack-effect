@@ -6,10 +6,7 @@ import {
   CatalogSources,
   selectsOfficialCatalog,
 } from "@repo/domain/Catalog";
-import {
-  RecipeTargetString,
-  type RecipePreviewInput,
-} from "@repo/domain/Recipe";
+import { type RecipePreviewInput } from "@repo/domain/Recipe";
 import { DependencyBinding } from "@repo/domain/Selection";
 import {
   defaultsForRuntime,
@@ -23,6 +20,8 @@ import {
 import { useForm } from "@tanstack/react-form";
 import { Array as Arr, Context, Option, Schema } from "effect";
 import type { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
+import { mcpUiPreviewSelection } from "./mcp-ui-selection";
+import { needsDatabaseProvider } from "./module-choices";
 
 export const ProjectName = Schema.String.check(
   Schema.makeFilter((name) => {
@@ -77,6 +76,7 @@ const TargetInstance = Schema.Struct({
   modules: Schema.Array(Schema.String),
   requirements: Schema.optional(Schema.Array(TargetModuleRequirement)),
   addedByDependency: Schema.optional(Schema.Boolean),
+  requestedDatabaseCapability: Schema.optional(Schema.String),
 });
 
 export type TargetInstance = typeof TargetInstance.Type;
@@ -110,7 +110,6 @@ export type SupportSelection = typeof SupportSelection.Type;
 
 const RecipeBuilderFormFields = Schema.Struct({
   config: StackConfiguration,
-  databaseTarget: Schema.optional(Schema.toType(RecipeTargetString)),
   gitEnabled: Schema.Boolean,
   developerExperienceModules: Schema.Array(Schema.String),
   targets: Schema.Array(TargetInstance),
@@ -150,11 +149,6 @@ export const initialRecipeBuilderValues: RecipeBuilderFormValues = {
   config: {
     name: "my-effect-app",
     runtime: stackConfigDefaults.runtime,
-    typescript: stackConfigDefaults.typescript,
-    monorepo: stackConfigDefaults.monorepo,
-    lint: stackConfigDefaults.lint,
-    format: stackConfigDefaults.format,
-    test: stackConfigDefaults.test,
   },
   gitEnabled: true,
   developerExperienceModules: [],
@@ -165,34 +159,29 @@ export const initialRecipeBuilderValues: RecipeBuilderFormValues = {
 export const catalogToolDefaults = (
   catalog: RecipeBuilderCatalog,
   runtime: RuntimeName,
-): RuntimeDefaults => {
-  const choices = catalog.configuration;
-  const tools = [
-    choices.typescript,
-    choices.monorepo,
-    choices.lint,
-    choices.format,
-    choices.test,
-  ];
-  if (
-    catalog.sources.some(({ name }) => name === "official") &&
-    !tools.some((options) =>
-      options.some(
+): ReturnType<typeof defaultsForRuntime> => {
+  const legacy = defaultsForRuntime(stackConfigDefaults, runtime);
+  const official = catalog.sources.some(({ name }) => name === "official");
+  const selected = (field: keyof RuntimeDefaults) => {
+    const options = catalog.configuration[field];
+    if (
+      !options.some(
         ({ configurationDefaults }) => configurationDefaults !== undefined,
-      ),
+      )
     )
-  )
-    return defaultsForRuntime(initialRecipeBuilderValues.config, runtime);
-  const selected = (options: typeof choices.monorepo) =>
-    options.find((choice) => choice.configurationDefaults?.includes(runtime))
-      ?.value;
-  const version = selected(choices.typescript);
+      return official ? legacy[field] : undefined;
+    return options.find(({ configurationDefaults }) =>
+      configurationDefaults?.includes(runtime),
+    )?.value;
+  };
+  const version = selected("typescript");
   return {
-    typescript: version === "6" || version === "7" ? version : undefined,
-    monorepo: selected(choices.monorepo),
-    lint: selected(choices.lint),
-    format: selected(choices.format),
-    test: selected(choices.test),
+    typescript:
+      version === "6" || version === "7" ? version : legacy.typescript,
+    monorepo: selected("monorepo"),
+    lint: selected("lint"),
+    format: selected("format"),
+    test: selected("test"),
   };
 };
 
@@ -207,44 +196,25 @@ export const useRecipeBuilderForm = (
 
 export type RecipeBuilderFormApi = ReturnType<typeof useRecipeBuilderForm>;
 
-/**
- * Custom-only recipes do not inherit the official tooling defaults.
- */
-const withoutOfficialChoices = (
+export const toRecipePreviewInput = (
   values: RecipeBuilderFormValues,
   catalog?: RecipeBuilderCatalog,
-): RecipeBuilderFormValues => {
-  const defaults = defaultsForRuntime(
-    initialRecipeBuilderValues.config,
-    values.config.runtime._tag,
-  );
-  const config = { ...values.config };
-  for (const key of ["monorepo", "lint", "format", "test"] as const) {
-    if (
-      config[key] === defaults[key] &&
-      !catalog?.configuration[key].some(({ value }) => value === config[key])
-    )
-      delete config[key];
-  }
-  return {
-    ...values,
-    config,
-    gitEnabled: values.gitEnabled && Boolean(catalog?.configuration.git.length),
-  };
-};
-
-export const toRecipePreviewInput = (
-  formValues: RecipeBuilderFormValues,
-  catalog?: RecipeBuilderCatalog,
 ): RecipePreviewInput => {
-  const values = usesOfficialCatalog(formValues.config.catalogs)
-    ? formValues
-    : withoutOfficialChoices(formValues, catalog);
+  const official = usesOfficialCatalog(values.config.catalogs);
+  const runtime = values.config.runtime._tag;
+  const inherited = catalog
+    ? catalogToolDefaults(catalog, runtime)
+    : defaultsForRuntime(
+        official
+          ? stackConfigDefaults
+          : { typescript: stackConfigDefaults.typescript },
+        runtime,
+      );
   const gitModule =
     values.gitEnabled &&
     (catalog
       ? catalog.configuration.git[0]?.id
-      : ModuleId.make("workspace-devenv-git"));
+      : official && ModuleId.make("workspace-devenv-git"));
   const supportTargets: ReadonlyArray<TargetInstance> =
     values.supportSelections.flatMap((selection) =>
       selection.selected.length > 0
@@ -257,17 +227,19 @@ export const toRecipePreviewInput = (
           ]
         : [],
     );
-  const databaseTargets: ReadonlyArray<TargetInstance> = values.databaseTarget
-    ? [
+  const selection = catalog
+    ? mcpUiPreviewSelection(
         {
-          id: "database",
-          ...values.databaseTarget.target,
-          modules: values.databaseTarget.modules,
+          ...values,
+          targets: values.targets.filter(
+            (target) => !needsDatabaseProvider(catalog, target),
+          ),
         },
-      ]
-    : [];
+        catalog,
+      )
+    : values;
   const targets = Arr.fromIterable(
-    [...values.targets, ...supportTargets, ...databaseTargets]
+    [...selection.targets, ...supportTargets]
       .reduce((merged, target) => {
         const defaultName = catalog?.targets.find(
           ({ kind }) => kind === target.kind,
@@ -288,14 +260,15 @@ export const toRecipePreviewInput = (
   return {
     config: new StackConfig({
       ...values.config,
-      monorepo: values.config.monorepo || undefined,
-      lint: values.config.lint || undefined,
-      format: values.config.format || undefined,
-      test: values.config.test || undefined,
+      typescript: values.config.typescript ?? inherited.typescript,
+      monorepo: (values.config.monorepo ?? inherited.monorepo) || undefined,
+      lint: (values.config.lint ?? inherited.lint) || undefined,
+      format: (values.config.format ?? inherited.format) || undefined,
+      test: (values.config.test ?? inherited.test) || undefined,
       $schema: STACK_CONFIG_SCHEMA_URL,
     }),
     recipe: {
-      ...(values.bindings?.length ? { bindings: values.bindings } : {}),
+      ...(selection.bindings?.length ? { bindings: selection.bindings } : {}),
       targets: [
         ...(gitModule || values.developerExperienceModules.length > 0
           ? [

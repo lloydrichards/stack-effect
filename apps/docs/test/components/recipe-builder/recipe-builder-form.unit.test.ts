@@ -4,7 +4,6 @@ import {
   TargetKind,
   CustomCatalogSource,
 } from "@repo/domain/Catalog";
-import { RecipeTargetString } from "@repo/domain/Recipe";
 import { Option, Schema } from "effect";
 import {
   initialRecipeBuilderValues,
@@ -89,9 +88,15 @@ describe("recipe preview input", () => {
         ...fullStackRecipeFixture.config,
         catalogs: [{ name: "official" }, ext],
       },
-      databaseTarget: Schema.decodeSync(RecipeTargetString)(
-        "package-db/db:package-db-sqlite",
-      ),
+      targets: [
+        ...fullStackRecipeFixture.targets,
+        {
+          id: "db",
+          kind: "package-db",
+          name: "db",
+          modules: ["package-db-sqlite"],
+        },
+      ],
       gitEnabled: true,
     });
     const targets = input.recipe.targets.map(({ target }) => target.kind);
@@ -107,9 +112,15 @@ describe("recipe preview input", () => {
     const input = toRecipePreviewInput({
       ...fullStackRecipeFixture,
       config: { ...fullStackRecipeFixture.config, catalogs: [ext] },
-      databaseTarget: Schema.decodeSync(RecipeTargetString)(
-        "package-db/db:package-db-sqlite",
-      ),
+      targets: [
+        ...fullStackRecipeFixture.targets,
+        {
+          id: "db",
+          kind: "package-db",
+          name: "db",
+          modules: ["package-db-sqlite"],
+        },
+      ],
       gitEnabled: true,
       developerExperienceModules: ["workspace-devenv-husky"],
     });

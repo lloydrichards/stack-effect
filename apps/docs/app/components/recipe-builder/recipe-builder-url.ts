@@ -2,9 +2,6 @@ import {
   CatalogSources,
   formatCatalogSource,
   OFFICIAL_CATALOG_SOURCE,
-  TargetIdentity,
-  TargetKind,
-  ModuleId,
 } from "@repo/domain/Catalog";
 import {
   encodeRecipeTargetSpecs,
@@ -13,7 +10,6 @@ import {
 } from "@repo/domain/Recipe";
 import { DependencyBinding } from "@repo/domain/Selection";
 import {
-  defaultsForRuntime,
   makeRuntime,
   runtimeForPackageManager,
 } from "@repo/domain/StackConfig";
@@ -31,7 +27,6 @@ const defaults = initialRecipeBuilderValues.config;
 const RecipeUrl = Schema.Struct({
   name: Schema.optional(Schema.String),
   target: Schema.Array(RecipeTargetString),
-  cafeTargets: Schema.Array(Schema.String),
   bindings: Schema.Array(Schema.fromJsonString(DependencyBinding)),
   dependencies: Schema.Array(
     Schema.fromJsonString(
@@ -55,17 +50,10 @@ const RecipeUrl = Schema.Struct({
   format: Schema.optional(Schema.String),
   test: Schema.optional(Schema.String),
   noGit: Schema.Boolean,
-  databaseTarget: Schema.optional(RecipeTargetString),
 }).check(
   Schema.makeFilter(({ runtime, packageManager }) =>
-    (runtime === "bun" &&
-      packageManager !== undefined &&
-      packageManager !== "bun") ||
-    (runtime === "deno" &&
-      packageManager !== undefined &&
-      packageManager !== "deno") ||
-    (runtime === "node" &&
-      (packageManager === "bun" || packageManager === "deno"))
+    packageManager !== undefined &&
+    runtimeForPackageManager(packageManager) !== (runtime ?? "bun")
       ? "Runtime and package manager conflict."
       : undefined,
   ),
@@ -83,7 +71,6 @@ const scalarRecipeParameters = [
   "format",
   "test",
   "no-git",
-  "database-target",
 ] as const;
 
 const knownRecipeParameters = new Set([
@@ -91,7 +78,6 @@ const knownRecipeParameters = new Set([
   "target",
   "catalog",
   "dependency",
-  "cafe-target",
   "bind-target",
 ]);
 
@@ -152,57 +138,17 @@ const decodeCatalogParameters = (
   };
 };
 
-const isDatabaseModule = (module: string) =>
-  module === "package-db-sqlite" || module === "package-db-postgres";
-
-const isDatabaseTarget = ({ target }: RecipeTargetString) =>
-  target.kind === "package-db" && (target.name === "db" || target.name === "");
-
-const legacyDatabaseTarget = (
-  targets: ReadonlyArray<RecipeTargetString>,
-): RecipeTargetString | null | undefined => {
-  const modules = Arr.dedupe(
-    targets
-      .filter(isDatabaseTarget)
-      .flatMap((target) => target.modules.filter(isDatabaseModule)),
-  );
-  if (modules.length > 1) return null;
-  return modules.length
-    ? {
-        target: new TargetIdentity({
-          kind: TargetKind.make("package-db"),
-          name: "db",
-        }),
-        modules,
-      }
-    : undefined;
-};
-
-// Non-workspace targets without database modules, which the form selects separately.
 const toFormTargets = (
   targets: ReadonlyArray<RecipeTargetString>,
 ): ReadonlyArray<TargetInstance> =>
   targets
-    .filter((target) => target.target.kind !== "workspace")
-    .flatMap((target, index) => {
-      const modules = target.modules
-        .map(String)
-        .filter(
-          (module) => !isDatabaseTarget(target) || !isDatabaseModule(module),
-        );
-      return modules.length === 0 &&
-        target.modules.length > 0 &&
-        isDatabaseTarget(target)
-        ? []
-        : [
-            {
-              id: `url-${target.target.kind}-${target.target.name || "default"}-${index + 1}`,
-              kind: target.target.kind,
-              name: target.target.name,
-              modules,
-            },
-          ];
-    });
+    .filter(({ target }) => target.kind !== "workspace")
+    .map(({ target, modules }, index) => ({
+      id: `url-${target.kind}-${target.name || "default"}-${index + 1}`,
+      kind: target.kind,
+      name: target.name,
+      modules,
+    }));
 
 // Attach each dependency edge to the target it requires, or undefined when an
 // edge names a module its targets do not select.
@@ -239,86 +185,23 @@ const withDependencies = (
   return [...targetsByOwner.values()];
 };
 
-// Upgrade the unpublished Builder URL format at the input boundary.
-const migrateCafeBindings = (
-  formTargets: ReadonlyArray<TargetInstance>,
-  cafeTargets: ReadonlySet<string>,
-  workspaceModules: ReadonlyArray<string>,
-) => {
-  const moduleId = ModuleId.make("workspace-alchemy-cafe");
-  const marker = "cafe-app-binding";
-  const marked = formTargets.filter(({ modules }) => modules.includes(marker));
-  if (
-    (marked.length > 0 && !workspaceModules.includes(moduleId)) ||
-    [...cafeTargets].some(
-      (key) => !marked.some((target) => ownerKey(target) === key),
-    )
-  )
-    return undefined;
-  const bindings = marked.map((target) => {
-    const role =
-      target.kind === "client-foldkit"
-        ? "website"
-        : target.kind === "cloudflare-worker"
-          ? "api"
-          : undefined;
-    if (role === undefined) return undefined;
-    return {
-      owner: new TargetIdentity({
-        kind: TargetKind.make("workspace"),
-        name: "",
-      }),
-      moduleId,
-      role,
-      target: new TargetIdentity({
-        kind: TargetKind.make(target.kind),
-        name: target.name,
-      }),
-    };
-  });
-  if (bindings.some((binding) => binding === undefined)) return undefined;
-  return {
-    bindings: bindings.filter((binding) => binding !== undefined),
-    targets: formTargets.flatMap((target) => {
-      const modules = target.modules.filter((id) => id !== marker);
-      if (modules.length === 0 && cafeTargets.has(ownerKey(target))) return [];
-      return [{ ...target, modules }];
-    }),
-  };
-};
-
 const toInitialValues = (
   recipe: RecipeUrl,
   catalogs: CatalogSources | undefined,
 ): RecipeBuilderFormValues | undefined => {
   const packageManager = recipe.packageManager ?? "bun";
-  const runtime = recipe.runtime ?? runtimeForPackageManager(packageManager);
-  const runtimeDefaults = defaultsForRuntime(defaults, runtime);
+  const runtime = recipe.runtime ?? "bun";
   const config = {
     name: recipe.name ?? defaults.name,
     runtime: makeRuntime(runtime, packageManager),
-    typescript: recipe.typescript ?? runtimeDefaults.typescript,
-    monorepo: recipe.monorepo ?? runtimeDefaults.monorepo,
-    lint: recipe.lint ?? runtimeDefaults.lint,
-    format: recipe.format ?? runtimeDefaults.format,
-    test: recipe.test ?? runtimeDefaults.test,
+    typescript: recipe.typescript,
+    monorepo: recipe.monorepo,
+    lint: recipe.lint,
+    format: recipe.format,
+    test: recipe.test,
     catalogs,
   };
-  const targets = mergeRecipeTargets(
-    recipe.target.map((spec) =>
-      spec.target.kind === "package" &&
-      spec.target.name === "db" &&
-      spec.modules.some(isDatabaseModule)
-        ? {
-            ...spec,
-            target: new TargetIdentity({
-              kind: TargetKind.make("package-db"),
-              name: "db",
-            }),
-          }
-        : spec,
-    ),
-  );
+  const targets = mergeRecipeTargets(recipe.target);
   const workspaceTargets = targets.filter(
     (target) => target.target.kind === "workspace",
   );
@@ -328,8 +211,6 @@ const toInitialValues = (
   const workspaceModules = Arr.dedupe(
     workspaceTargets.flatMap((target) => target.modules.map(String)),
   );
-  const databaseTarget = recipe.databaseTarget ?? legacyDatabaseTarget(targets);
-  if (databaseTarget === null) return undefined;
   if (
     recipe.noGit &&
     (workspaceModules.includes("workspace-devenv-git") ||
@@ -338,36 +219,18 @@ const toInitialValues = (
     return undefined;
   }
   const formTargets = withDependencies(
-    toFormTargets(targets).flatMap((target) => {
-      const managed = recipe.databaseTarget;
-      if (!managed || ownerKey(target) !== ownerKey(managed.target))
-        return [target];
-      const modules = target.modules.filter(
-        (id) => !managed.modules.some((module) => module === id),
-      );
-      return modules.length || target.modules.length === 0
-        ? [{ ...target, modules }]
-        : [];
-    }),
+    toFormTargets(targets),
     recipe.dependencies,
   );
   if (formTargets === undefined) return undefined;
-  const migrated = migrateCafeBindings(
-    formTargets,
-    new Set(recipe.cafeTargets),
-    workspaceModules,
-  );
-  if (migrated === undefined) return undefined;
-  const bindings = [...recipe.bindings, ...migrated.bindings];
   const decoded = Schema.decodeOption(RecipeBuilderFormValues)({
     config,
-    ...(databaseTarget ? { databaseTarget } : {}),
     gitEnabled: !recipe.noGit,
     developerExperienceModules: workspaceModules.filter(
       (module) => module !== "workspace-devenv-git",
     ),
-    targets: migrated.targets,
-    ...(bindings.length ? { bindings } : {}),
+    targets: formTargets,
+    ...(recipe.bindings.length ? { bindings: recipe.bindings } : {}),
     supportSelections: [],
   });
 
@@ -395,8 +258,6 @@ export const decodeRecipeBuilderUrl = (
     name: searchParams.get("name") ?? undefined,
     target: searchParams.getAll("target"),
     dependencies: searchParams.getAll("dependency"),
-    databaseTarget: searchParams.get("database-target") ?? undefined,
-    cafeTargets: searchParams.getAll("cafe-target"),
     bindings: searchParams.getAll("bind-target"),
     runtime: searchParams.get("runtime") ?? undefined,
     packageManager: searchParams.get("package-manager") ?? undefined,
@@ -426,16 +287,14 @@ export const decodeRecipeBuilderUrl = (
 export const encodeRecipeBuilderUrl = (
   values: RecipeBuilderFormValues,
 ): URLSearchParams => {
-  const runtimeDefaults = defaultsForRuntime(
-    defaults,
-    values.config.runtime._tag,
-  );
   const params = new URLSearchParams();
-  const previewInput = toRecipePreviewInput(values);
-  if (values.databaseTarget) {
-    const [databaseTarget] = encodeRecipeTargetSpecs([values.databaseTarget]);
-    if (databaseTarget) params.set("database-target", databaseTarget);
-  }
+  const previewInput = toRecipePreviewInput({
+    ...values,
+    targets: values.targets.filter(
+      ({ requestedDatabaseCapability, modules }) =>
+        !requestedDatabaseCapability || modules.length > 0,
+    ),
+  });
   const targets = previewInput.recipe.targets.flatMap((target) =>
     target.target.kind === "workspace"
       ? [
@@ -492,14 +351,12 @@ export const encodeRecipeBuilderUrl = (
         : values.config.runtime.packageManager,
     );
   }
-  if (values.config.typescript !== runtimeDefaults.typescript) {
-    params.set("typescript", values.config.typescript ?? "6");
-  }
-  (["monorepo", "lint", "format", "test"] as const).forEach((field) => {
-    const value = values.config[field];
-    const defaultValue = runtimeDefaults[field];
-    if (value !== undefined && value !== defaultValue) params.set(field, value);
-  });
+  (["typescript", "monorepo", "lint", "format", "test"] as const).forEach(
+    (field) => {
+      const value = values.config[field];
+      if (value !== undefined) params.set(field, value);
+    },
+  );
   if (!values.gitEnabled) params.set("no-git", "");
   return params;
 };

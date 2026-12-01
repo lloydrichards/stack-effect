@@ -1,156 +1,200 @@
 "use client";
 
 import { useSelector } from "@tanstack/react-form";
-import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
-import { Field, FieldDescription, FieldLabel } from "~/components/ui/field";
-import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
-import { resolvedOwnerKey } from "./form";
+import { useState } from "react";
+import type { CatalogModule } from "../../workers/recipe-builder/domain";
+import type { TargetInstance } from "./form";
+import { modulesForTarget, projectDatabaseOptions } from "./module-choices";
 import {
   useRecipeBuilderCatalog,
   useRecipeBuilderFormContext,
 } from "./recipe-builder-context";
 import { moduleRequiresCapability } from "./target-selector/state";
 
+type Owner = Pick<TargetInstance, "kind" | "name">;
+
 const moduleTitleList = new Intl.ListFormat("en", {
   style: "long",
   type: "conjunction",
 });
 
-export const DatabaseSelector = () => {
+export const useDatabaseOptions = (database: TargetInstance | undefined) => {
   const form = useRecipeBuilderFormContext();
   const { catalog, catalogOwnersByTargetId } = useRecipeBuilderCatalog();
-  const targets = useSelector(form.store, (state) => state.values.targets);
-  const databaseTarget = useSelector(
-    form.store,
-    (state) => state.values.databaseTarget,
-  );
-  const runtime = useSelector(
-    form.store,
-    (state) => state.values.config.runtime._tag,
-  );
-  const providers = catalog?.configuration.databases ?? [];
-  const selected = providers.find(({ moduleId }) =>
-    databaseTarget?.modules.includes(moduleId),
-  );
-  const selectedValue = selected?.moduleId ?? "none";
-  const keyFor = (target: (typeof providers)[number]["target"]) =>
-    resolvedOwnerKey(
-      target,
-      catalog?.targets.find(({ kind }) => kind === target.kind)?.defaultName,
-    );
+  const { targets, config } = useSelector(form.store, (state) => state.values);
+  const providers = database ? projectDatabaseOptions(catalog, database) : [];
+
+  const databaseModules = database ? modulesForTarget(catalog, database) : [];
   const selectedModules = targets.flatMap((target) => {
     const owner = catalogOwnersByTargetId.get(target.id) ?? target;
-    const modules = catalog?.targetModules.find(
-      (entry) =>
-        entry.owner.kind === owner.kind && entry.owner.name === owner.name,
-    )?.modules;
-
-    return target.modules.flatMap((moduleId) => {
-      const module = modules?.find(({ id }) => id === moduleId);
-      return module === undefined ? [] : [{ target, owner, module }];
-    });
+    return modulesForTarget(catalog, owner)
+      .filter(({ id }) => target.modules.includes(id))
+      .map((module) => ({ target, owner, module }));
   });
   const impliedModuleKeys = new Set(
     selectedModules.flatMap(({ module }) =>
       module.implies.flatMap(({ targetKind, moduleId }) => {
-        const matchingTargets = targets.filter(
-          ({ kind }) => kind === targetKind,
-        );
-        return matchingTargets.length === 1
-          ? [`${matchingTargets[0]?.id}#${moduleId}`]
-          : [];
+        const matching = targets.filter(({ kind }) => kind === targetKind);
+        return matching.length === 1 ? [`${matching[0]?.id}#${moduleId}`] : [];
       }),
     ),
   );
-  const databaseRequirementTitles = Array.from(
-    new Set(
-      selectedModules.flatMap(({ target, owner, module }) => {
-        const dependencyAddedModuleIds = new Set(
-          target.requirements
-            ?.filter(({ addedModule }) => addedModule)
-            .map(({ moduleId }) => moduleId),
-        );
-        return !dependencyAddedModuleIds.has(module.id) &&
-          !impliedModuleKeys.has(`${target.id}#${module.id}`) &&
-          providers.some((provider) =>
-            moduleRequiresCapability(module, owner, provider, catalog),
-          )
+  const requiredBy = moduleTitleList.format([
+    ...new Set(
+      selectedModules.flatMap(({ target, owner, module }) =>
+        !target.requirements?.some(
+          ({ moduleId, addedModule }) => addedModule && moduleId === module.id,
+        ) &&
+        !impliedModuleKeys.has(`${target.id}#${module.id}`) &&
+        providers.some((provider) =>
+          moduleRequiresCapability(module, owner, provider, catalog),
+        )
           ? [module.title]
-          : [];
-      }),
+          : [],
+      ),
     ),
+  ]);
+  return {
+    removalReason: requiredBy
+      ? `Remove ${requiredBy} to remove the database.`
+      : undefined,
+    groups: [...Map.groupBy(providers, ({ capability }) => capability)].map(
+      ([capability, options]) => {
+        const attached = databaseModules.find(
+          (module) =>
+            database?.modules.includes(module.id) &&
+            module.provides?.includes(capability),
+        );
+        const selected =
+          attached?.id ??
+          options.find(({ moduleId }) => database?.modules.includes(moduleId))
+            ?.moduleId;
+        return {
+          capability,
+          selected,
+          choices: [
+            ...(attached &&
+            !options.some(({ moduleId }) => moduleId === attached.id)
+              ? [{ value: attached.id, label: attached.title, disabled: false }]
+              : []),
+            ...options.map((provider) => ({
+              value: provider.moduleId,
+              label: provider.title,
+              disabled: !provider.supportedRuntimes.includes(
+                config.runtime._tag,
+              ),
+            })),
+          ],
+        };
+      },
+    ),
+  };
+};
+
+export const useDatabaseTarget = (keyFor: (target: Owner) => string) => {
+  const form = useRecipeBuilderFormContext();
+  const { catalog, catalogOwnersByTargetId } = useRecipeBuilderCatalog();
+  const { targets, config } = useSelector(form.store, (state) => state.values);
+  const [pending, setPending] = useState<{
+    target: TargetInstance;
+    module: CatalogModule;
+    owner: Owner;
+    previous: TargetInstance | undefined;
+    options: ReadonlySet<string>;
+  }>();
+  const providers = catalog?.configuration.databases ?? [];
+  const available = providers.filter(({ supportedRuntimes }) =>
+    supportedRuntimes.includes(config.runtime._tag),
   );
-  const databaseRequired = databaseRequirementTitles.length > 0;
-  const databaseRequirementMessage = databaseRequired
-    ? `Remove ${moduleTitleList.format(databaseRequirementTitles)} to choose None.`
-    : "Database-backed modules become available after you select a database.";
-  const choices = [
-    { value: "none", label: "None", disabled: databaseRequired },
-    ...providers.map((provider) => ({
-      value: provider.moduleId,
-      label: provider.title,
-      disabled:
-        !provider.supportedRuntimes.includes(runtime) ||
-        (databaseRequired &&
-          selected !== undefined &&
-          (provider.capability !== selected.capability ||
-            keyFor(provider.target) !== keyFor(selected.target))),
-    })),
-  ];
-  const selectedLabel = choices.find(
-    ({ value }) => value === selectedValue,
-  )?.label;
+  const addableProvider = available.find(
+    ({ target }) => !targets.some((entry) => keyFor(entry) === keyFor(target)),
+  );
+  const isDatabaseTarget = (target: TargetInstance) =>
+    projectDatabaseOptions(catalog, target).length > 0;
 
-  if (providers.length === 0) return null;
-
-  return (
-    <DisclosurePanel
-      title="Database"
-      description="Choose the provider shared by database-backed features."
-      headingLevel="h3"
-      meta={
-        <span className="font-mono text-xs text-muted-foreground">
-          {selectedLabel}
-        </span>
+  const clearDraft = (
+    remaining: ReadonlyArray<TargetInstance>,
+    request: NonNullable<typeof pending>,
+  ) =>
+    remaining.flatMap((target) => {
+      if (keyFor(target) !== keyFor(request.owner)) return [target];
+      if (!request.previous && !target.modules.length) return [];
+      return [
+        {
+          ...target,
+          requestedDatabaseCapability:
+            request.previous?.requestedDatabaseCapability,
+        },
+      ];
+    });
+  return {
+    isDatabaseTarget,
+    canAdd: addableProvider !== undefined,
+    add: () => addableProvider,
+    acceptsDatabaseProvider: (target: TargetInstance, id: string) =>
+      !pending ||
+      keyFor(pending.owner) !== keyFor(target) ||
+      pending.options.has(id),
+    requestProvider: (target: TargetInstance, module: CatalogModule) => {
+      if (target.modules.includes(module.id)) return;
+      const requester = catalogOwnersByTargetId.get(target.id) ?? target;
+      const choices = providers.filter((provider) =>
+        moduleRequiresCapability(module, requester, provider, catalog),
+      );
+      const first = choices.find(
+        ({ target: owner, capability, supportedRuntimes }) => {
+          if (!supportedRuntimes.includes(config.runtime._tag)) return false;
+          const selected = targets.find(
+            (entry) => keyFor(entry) === keyFor(owner),
+          );
+          if (!selected) return true;
+          const spec = catalogOwnersByTargetId.get(selected.id) ?? selected;
+          return !modulesForTarget(catalog, spec).some(
+            ({ id, provides }) =>
+              selected.modules.includes(id) && provides?.includes(capability),
+          );
+        },
+      );
+      if (!first) return;
+      const sameOwner =
+        pending && keyFor(pending.owner) === keyFor(first.target);
+      if (pending && !sameOwner)
+        form.setFieldValue("targets", (current) =>
+          clearDraft(current, pending),
+        );
+      setPending({
+        target,
+        module,
+        owner: first.target,
+        previous: sameOwner
+          ? pending.previous
+          : targets.find((entry) => keyFor(entry) === keyFor(first.target)),
+        options: new Set(
+          choices
+            .filter(
+              ({ target, capability }) =>
+                keyFor(target) === keyFor(first.target) &&
+                capability === first.capability,
+            )
+            .map(({ moduleId }) => moduleId),
+        ),
+      });
+      return first;
+    },
+    complete: (owner: Owner) => {
+      if (!pending || keyFor(pending.owner) !== keyFor(owner)) return;
+      setPending(undefined);
+      return pending;
+    },
+    cancelRemoved: (remaining: ReadonlyArray<TargetInstance>) => {
+      if (!pending) return remaining;
+      if (!remaining.some(({ id }) => id === pending.target.id)) {
+        setPending(undefined);
+        return clearDraft(remaining, pending);
       }
-    >
-      <div className="p-4 md:p-5">
-        <Field>
-          <FieldLabel id="database-provider-label">
-            Database provider
-          </FieldLabel>
-          <ToggleGroup
-            aria-labelledby="database-provider-label"
-            value={[selectedValue]}
-            variant="outline"
-            className="flex w-full flex-wrap"
-            onValueChange={(values) => {
-              if (!values[0]) return;
-              const provider = providers.find(
-                ({ moduleId }) => moduleId === values[0],
-              );
-              form.setFieldValue(
-                "databaseTarget",
-                provider
-                  ? { target: provider.target, modules: [provider.moduleId] }
-                  : undefined,
-              );
-            }}
-          >
-            {choices.map((choice) => (
-              <ToggleGroupItem
-                key={choice.value}
-                value={choice.value}
-                className="flex-1"
-                disabled={choice.disabled}
-              >
-                {choice.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          <FieldDescription>{databaseRequirementMessage}</FieldDescription>
-        </Field>
-      </div>
-    </DisclosurePanel>
-  );
+      if (!remaining.some((target) => keyFor(target) === keyFor(pending.owner)))
+        setPending(undefined);
+      return remaining;
+    },
+  };
 };

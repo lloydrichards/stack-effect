@@ -3,6 +3,8 @@ import { useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import { ownerKey, type TargetInstance } from "../form";
+import { mcpUiRelationship } from "../mcp-ui-selection";
+import { moduleChoiceGroups } from "../module-choices";
 import { ActiveTargetConfiguration } from "./target-configuration";
 import { AddTargetPicker } from "./target-options";
 import { type useTargetEditor } from "./use-target-editor";
@@ -132,14 +134,31 @@ export const TargetWorkspace = ({
         </div>
         <AddTargetPicker
           targets={catalog?.targets.filter(
-            ({ kind, visibility }) =>
-              kind !== "workspace" && visibility !== "internal",
+            ({ kind, visibility, defaultName }) =>
+              kind !== "workspace" &&
+              visibility !== "internal" &&
+              !catalog.configuration.databases.some(
+                ({ target }) =>
+                  target.kind === kind &&
+                  (target.name === "" || target.name === defaultName),
+              ),
           )}
           instances={targets}
           catalogFailed={editor.catalogFailed}
+          onAddDatabase={
+            editor.canAddDatabase
+              ? () => {
+                  editor.addDatabase();
+                  setAdding(false);
+                  focusHeading();
+                }
+              : undefined
+          }
           onAddTarget={(kind) => {
-            editor.addTarget(kind);
-            showOverview();
+            if (editor.addTarget(kind)) {
+              setAdding(false);
+              focusHeading();
+            } else showOverview();
           }}
         />
       </section>
@@ -170,6 +189,14 @@ export const TargetWorkspace = ({
               catalog?.targets.find(({ kind }) => kind === target.kind)
                 ?.defaultName ||
               target.kind;
+            const framework = mcpUiRelationship(catalog, target)
+              ? moduleChoiceGroups(catalog, target).find(
+                  ({ required }) => required,
+                )?.selected
+              : undefined;
+            const displayName = framework
+              ? `${name} (${framework.title})`
+              : name;
             const expanded = activeTarget?.id === target.id;
             const presetName = editor.presetNameFor(target);
             const origin = getTargetOrigin(target, editor, presetName);
@@ -180,8 +207,8 @@ export const TargetWorkspace = ({
             const identity = (
               <span className="flex min-w-0 flex-col gap-1 text-left">
                 <span className="break-all font-heading text-base font-semibold">
-                  {name}
-                  {!target.name.trim() && " (default)"}
+                  {displayName}
+                  {!framework && !target.name.trim() && " (default)"}
                 </span>
                 <span className="break-words text-xs text-muted-foreground">
                   {titleOf(target)}
@@ -230,7 +257,7 @@ export const TargetWorkspace = ({
                   ]
                     .filter(Boolean)
                     .join(" ")}
-                  aria-label={`Configure modules for ${name}, ${target.kind}`}
+                  aria-label={`Configure modules for ${displayName}, ${target.kind}`}
                   onClick={() => (expanded ? showOverview() : edit(target))}
                   className="flex min-h-14 w-full items-center justify-between gap-4 py-3 text-left"
                 >

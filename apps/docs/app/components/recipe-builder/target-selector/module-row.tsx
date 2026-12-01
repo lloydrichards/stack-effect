@@ -11,6 +11,7 @@ export const ModuleRow = ({
   children,
   details,
   reason,
+  conflict = false,
 }: {
   required: boolean;
   checked: boolean;
@@ -19,6 +20,7 @@ export const ModuleRow = ({
   children: ReactNode;
   details?: ReactNode;
   reason?: string | undefined;
+  conflict?: boolean;
 }) => {
   const id = useId();
   return (
@@ -45,7 +47,7 @@ export const ModuleRow = ({
                 aria-describedby={reason ? id + "-reason" : undefined}
                 onCheckedChange={onToggle}
               />
-              {disabled && !checked && reason && (
+              {disabled && !checked && conflict && (
                 <X
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0.5 size-3 text-muted-foreground"

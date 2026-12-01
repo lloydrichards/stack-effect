@@ -314,33 +314,6 @@ test("keeps an existing recipe link without sources on the official catalog", as
   await expect.poll(lastRequestedSources).toEqual(["official"]);
 });
 
-test("preserves a moved selection until the visitor adds Labs", async () => {
-  await renderRecipeBuilder(
-    "/builder?name=legacy&target=client-react/web:client-react-web-worker",
-  );
-  await expect
-    .element(page.getByText("This recipe uses modules that moved to Labs"))
-    .toBeVisible();
-  const selectedTarget = () =>
-    new URLSearchParams(
-      page.getByLabelText("Recipe URL search").element().textContent ?? "",
-    ).get("target");
-  assert.strictEqual(
-    selectedTarget(),
-    "client-react/web:client-react-web-worker",
-  );
-  assert.lengthOf(workerCalls.catalogRequests, 0);
-
-  await page.getByRole("button", { name: "Add Labs", exact: true }).click();
-  await expect.poll(lastRequestedSources).toEqual(["official", "labs"]);
-  await expect
-    .poll(selectedTarget)
-    .toBe("client-react/web:client-react-web-worker");
-  await expect
-    .element(page.getByRole("button", { name: "Copy command" }))
-    .toBeEnabled();
-});
-
 test("allows an explicit fallback when the default Labs catalog fails", async () => {
   workerCalls.catalogFailure = new RecipeBuilderRpcError({
     message: "Labs unavailable",
@@ -477,18 +450,27 @@ test("adds a target before editing its modules in the inline overview", async ()
   await expect.element(dependencies).not.toBeInTheDocument();
 });
 
-test("opens with the project fields and keeps secondary settings collapsed", async () => {
+test("opens with project fields and Tooling while Catalogs stays collapsed", async () => {
   await renderRecipeBuilder();
 
   await expect
     .element(page.getByRole("heading", { name: "Recipe builder", level: 1 }))
     .toBeVisible();
   await expect.element(page.getByLabelText("Project name")).toBeVisible();
-  for (const name of [/^Tooling/u, /^Catalogs/u, /^Database/u]) {
-    await expect
-      .element(page.getByRole("button", { name }))
-      .toHaveAttribute("aria-expanded", "false");
-  }
+  const tooling = page.getByRole("button", { name: /^Tooling/u });
+  await expect.element(tooling).toHaveAttribute("aria-expanded", "true");
+  await expect.element(page.getByLabelText("TypeScript")).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: /^Catalogs/u }))
+    .toHaveAttribute("aria-expanded", "false");
+  await tooling.click();
+  await expect.element(tooling).toHaveAttribute("aria-expanded", "false");
+  await expect
+    .element(page.getByRole("checkbox", { name: /^Database/u }))
+    .not.toBeInTheDocument();
+  await expect
+    .element(page.getByRole("radio", { name: "SQLite" }))
+    .not.toBeInTheDocument();
 });
 
 test("should leave an invalid shared recipe URL visible without previewing a fallback", async () => {
@@ -565,12 +547,17 @@ test("should keep Bun selected after rapidly changing the Node package manager",
 test("should expose Deno configuration choices", async () => {
   await renderRecipeBuilder();
 
+  await expect
+    .element(page.getByRole("button", { name: /^Tooling.*TS 7\b/u }))
+    .toBeVisible();
   await page.getByRole("button", { name: "Deno" }).click();
 
   await expect
     .element(page.getByLabelText("Package manager"))
     .not.toBeInTheDocument();
-  await page.getByRole("button", { name: /^Tooling/u }).click();
+  await expect
+    .element(page.getByRole("button", { name: /^Tooling.*TS 6\b/u }))
+    .toBeVisible();
   await expect.element(page.getByLabelText("TypeScript")).toBeEnabled();
   await expect
     .element(page.getByLabelText("TypeScript"))
@@ -591,30 +578,41 @@ test("should expose Deno configuration choices", async () => {
     .toContain("runtime=deno");
 });
 
-test("should clear Turbo when switching a recipe to Deno", async () => {
+test("keeps compatible and cleared tooling when switching to Deno", async () => {
   await renderRecipeBuilder();
 
-  await page.getByRole("button", { name: /^Tooling/u }).click();
   await page.getByLabelText("Monorepo").click();
   await page.getByRole("option", { name: "Turborepo" }).click();
   await expect
     .element(page.getByLabelText("Monorepo"))
     .toHaveTextContent("Turborepo");
 
+  await page.getByLabelText("Lint").click();
+  await page.getByRole("option", { name: "Biome" }).click();
+  await page.getByLabelText("Test", { exact: true }).click();
+  await page.getByRole("option", { name: "None" }).click();
+
   await page.getByRole("button", { name: "Deno" }).click();
 
   await expect
     .element(page.getByLabelText("Monorepo"))
     .toHaveTextContent("None");
+  await expect.element(page.getByLabelText("Lint")).toHaveTextContent("Biome");
   await expect
-    .poll(() => page.getByLabelText("Recipe URL search").element().textContent)
-    .not.toContain("monorepo=turbo");
+    .element(page.getByLabelText("Test", { exact: true }))
+    .toHaveTextContent("None");
+  const shared = () =>
+    new URLSearchParams(
+      page.getByLabelText("Recipe URL search").element().textContent ?? "",
+    );
+  await expect.poll(() => shared().get("monorepo")).toBeNull();
+  await expect.poll(() => shared().get("lint")).toBe("biome");
+  await expect.poll(() => shared().get("test")).toBe("");
 });
 
 test("should disable and clear Husky when Git is turned off", async () => {
   await renderRecipeBuilder();
 
-  await page.getByRole("button", { name: /^Tooling/u }).click();
   const git = page.getByRole("button", { name: /^Git/u });
   const husky = page.getByRole("button", {
     name: /^Husky \+ lint-stagedRun staged-file format and lint tasks before each commit$/u,
@@ -666,31 +664,41 @@ test("should generate a usable preview when the user completes a valid Selection
   await expect.element(domainTarget).not.toBeInTheDocument();
 });
 
-test("should require a database before selecting a database-backed module", async () => {
+test("selects a database-backed module after choosing its provider", async () => {
   await renderRecipeBuilder();
-
   await openReactTarget();
+
   const todoModule = page.getByRole("checkbox", { name: /Todo List/u });
-
-  await expect.element(todoModule).toBeDisabled();
-  await expect
-    .element(page.getByText("Select a database to enable this module."))
-    .toBeVisible();
-
-  await setupStep();
-  await page.getByRole("button", { name: /^Database/u }).click();
-  await page.getByRole("button", { name: "SQLite" }).click();
-  await targetsStep();
   await expect.element(todoModule).toBeEnabled();
   await page.getByText("Todo List", { exact: true }).click();
-
-  await setupStep();
-  await page.getByRole("button", { name: /^Database/u }).click();
   await expect
-    .element(page.getByRole("button", { name: "None" }))
+    .element(page.getByRole("radio", { name: "SQLite" }))
+    .not.toBeChecked();
+  await expect
+    .element(page.getByRole("radio", { name: "Postgres" }))
+    .not.toBeChecked();
+  await expect
+    .element(page.getByRole("button", { name: "Copy command" }))
     .toBeDisabled();
   await expect
-    .element(page.getByText("Remove Todo List to choose None."))
+    .element(page.getByLabelText("Command to run locally"))
+    .toHaveTextContent("Choose a database provider in Targets & files");
+
+  await page.getByText("Target settings", { exact: true }).click();
+  await page.getByRole("button", { name: "Remove db", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Configure modules for web, client-react" })
+    .click();
+  await expect.element(todoModule).not.toBeChecked();
+  await page.getByText("Todo List", { exact: true }).click();
+
+  await page.getByRole("radio", { name: "SQLite" }).click();
+  await page.getByText("Target settings", { exact: true }).click();
+  await expect
+    .element(page.getByRole("button", { name: "Remove db", exact: true }))
+    .toBeDisabled();
+  await expect
+    .element(page.getByText("Remove Todo List to remove the database."))
     .toBeVisible();
   const selectedTargets = () =>
     new URLSearchParams(
@@ -700,7 +708,7 @@ test("should require a database before selecting a database-backed module", asyn
     .poll(selectedTargets)
     .toContain("package-db/db:package-db-sqlite");
 
-  await page.getByRole("button", { name: "Postgres" }).click();
+  await page.getByRole("radio", { name: "Postgres" }).click();
   await expect
     .poll(selectedTargets)
     .toContain("package-db/db:package-db-postgres");
@@ -713,11 +721,13 @@ test("should name only the source module after restoring an implied database rec
   await renderRecipeBuilder(
     "/builder?name=shared&target=client-react%2Fweb%3Aconfig-typescript-vite%2Cclient-react-http-api-todos&target=package-db%2Fdb%3Apackage-db-sqlite&target=server%2Fapi%3Aserver-http-api-todos",
   );
-  await setupStep();
-  await page.getByRole("button", { name: /^Database/u }).click();
+  await targetsStep();
+  await page
+    .getByRole("button", { name: "Configure modules for db, package-db" })
+    .click();
 
   await expect
-    .element(page.getByText("Remove Todo List to choose None."))
+    .element(page.getByText("Remove Todo List to remove the database."))
     .toBeVisible();
   await expect
     .element(page.getByText(/Todo List and Todo Endpoints \(HTTP API\)/u))
@@ -1138,12 +1148,11 @@ test("should load a shared link without the official catalog", async () => {
 
   await expect.poll(lastRequestedSources).toEqual(["ext"]);
 
-  await page.getByRole("button", { name: /^Tooling/u }).click();
   await expect
     .element(page.getByRole("combobox", { name: "Monorepo" }))
     .not.toBeInTheDocument();
   await expect
-    .element(page.getByRole("button", { name: /^Database/u }))
+    .element(page.getByRole("checkbox", { name: /^Database/u }))
     .not.toBeInTheDocument();
   await expect.poll(sharedCatalogParams).toEqual([`ext=${extUrl}`]);
 });
@@ -1167,7 +1176,6 @@ test("keeps an unavailable lint choice clearable after removing its catalog", as
   await page.getByRole("button", { name: "Load these catalogs" }).click();
   await page.getByRole("button", { name: /^Catalogs/u }).click();
   await page.getByRole("button", { name: "Remove catalog official" }).click();
-  await page.getByRole("button", { name: /^Tooling/u }).click();
   const lint = page.getByRole("combobox", { name: "Lint" });
   await expect.element(lint).toHaveAttribute("aria-invalid", "true");
   await lint.click();

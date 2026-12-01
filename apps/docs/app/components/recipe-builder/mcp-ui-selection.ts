@@ -1,0 +1,267 @@
+import { ModuleId, TargetIdentity, TargetKind } from "@repo/domain/Catalog";
+import type { DependencyBinding } from "@repo/domain/Selection";
+import { Option, Schema } from "effect";
+import type { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
+import type { RecipeBuilderFormValues, TargetInstance } from "./form";
+import { needsModuleChoice } from "./module-choices";
+
+const connectionId = ModuleId.make("mcp-ui-connect");
+const viewId = ModuleId.make("server-mcp-app-view");
+
+type Owner = Pick<TargetInstance, "kind" | "name">;
+type ServerSelection = Pick<RecipeBuilderFormValues, "targets" | "bindings">;
+type BindingRole = Pick<DependencyBinding, "owner" | "moduleId" | "role">;
+
+const identityFor = ({ kind, name }: Owner) =>
+  new TargetIdentity({ kind: TargetKind.make(kind), name });
+
+const decodeIdentity = Schema.decodeUnknownOption(TargetIdentity);
+
+const identityKey = (catalog: RecipeBuilderCatalog, target: Owner) => {
+  const identity = decodeIdentity(target);
+  return Option.isSome(identity)
+    ? identity.value
+        .withDefaultName(
+          catalog.targets.find(({ kind }) => kind === target.kind)?.defaultName,
+        )
+        .toKey()
+    : `${target.kind}/${target.name}`;
+};
+
+export const sameBindingRole = (
+  left: BindingRole,
+  right: BindingRole,
+  keyFor: (owner: TargetIdentity) => string,
+) =>
+  left.moduleId === right.moduleId &&
+  left.role === right.role &&
+  keyFor(left.owner) === keyFor(right.owner);
+
+const modulesOn = (catalog: RecipeBuilderCatalog, target: Owner) => {
+  const ownerKey = identityKey(catalog, target);
+  return (
+    catalog.targetModules.find(
+      ({ owner }) => identityKey(catalog, owner) === ownerKey,
+    )?.modules ?? []
+  );
+};
+
+// The owner may not have been projected yet while it is in the Add target picker.
+export const declaresMcpUiConnection = (
+  catalog: RecipeBuilderCatalog | undefined,
+  kind: string,
+) =>
+  catalog?.targets
+    .find((target) => target.kind === kind)
+    ?.requiredModules.includes(connectionId) ?? false;
+
+export const mcpUiRelationship = (
+  catalog: RecipeBuilderCatalog | undefined,
+  target: Owner,
+) => {
+  if (!catalog || !declaresMcpUiConnection(catalog, target.kind))
+    return undefined;
+  const connection = modulesOn(catalog, target).find(
+    ({ id }) => id === connectionId,
+  );
+  const dependency = connection?.dependencies.find(
+    (item) =>
+      item._tag === "required-module" &&
+      item.moduleId === viewId &&
+      item.target !== "self" &&
+      item.role === "server",
+  );
+  if (dependency?._tag !== "required-module" || dependency.target === "self")
+    return undefined;
+
+  const view = modulesOn(catalog, dependency.target).find(
+    ({ id }) => id === viewId,
+  );
+  const reverse = view?.dependencies.find(
+    (item) =>
+      item._tag === "required-target" &&
+      item.identity.kind === target.kind &&
+      item.role === "view",
+  );
+  if (!reverse) return undefined;
+  return {
+    fallback: dependency.target,
+    forwardRole: "server",
+    reverseRole: "view",
+  } as const;
+};
+
+type Relationship = NonNullable<ReturnType<typeof mcpUiRelationship>>;
+
+const forwardRole = (
+  target: Owner,
+  relationship: Relationship,
+): BindingRole => ({
+  owner: identityFor(target),
+  moduleId: connectionId,
+  role: relationship.forwardRole,
+});
+
+export const bindMcpUiServer = (
+  catalog: RecipeBuilderCatalog | undefined,
+  target: TargetInstance,
+  server: TargetIdentity,
+): DependencyBinding | undefined => {
+  const relationship = mcpUiRelationship(catalog, target);
+  return (
+    relationship && { ...forwardRole(target, relationship), target: server }
+  );
+};
+
+const assignMcpServers = (
+  catalog: RecipeBuilderCatalog,
+  selection: ServerSelection,
+) => {
+  const keyFor = (target: Owner) => identityKey(catalog, target);
+  const bindings = selection.bindings ?? [];
+  const views = selection.targets.flatMap((target) => {
+    const relationship = mcpUiRelationship(catalog, target);
+    if (!relationship) return [];
+    const forward = bindings.find(
+      (binding) =>
+        sameBindingRole(binding, forwardRole(target, relationship), keyFor) &&
+        binding.target.kind === relationship.fallback.kind,
+    );
+    const reverse = bindings.find(
+      (binding) =>
+        binding.moduleId === viewId &&
+        binding.role === relationship.reverseRole &&
+        binding.owner.kind === relationship.fallback.kind &&
+        keyFor(binding.target) === keyFor(target),
+    );
+    return [
+      { target, relationship, server: forward?.target ?? reverse?.owner },
+    ];
+  });
+  const occupied = new Set(
+    views.flatMap(({ server }) => (server ? [keyFor(server)] : [])),
+  );
+  const explicit = new Set(selection.targets.map(keyFor));
+  return views
+    .sort((left, right) =>
+      keyFor(left.target).localeCompare(keyFor(right.target)),
+    )
+    .map(({ target, relationship, server }) => {
+      const { fallback } = relationship;
+      const choices = selection.targets
+        .filter(
+          (candidate) =>
+            candidate.kind === fallback.kind &&
+            !occupied.has(keyFor(candidate)) &&
+            modulesOn(catalog, candidate).some(({ id }) => id === viewId),
+        )
+        .map(identityFor);
+      if (!server && choices.length > 1)
+        return { target, relationship, server, choices };
+
+      let companion = server ?? choices[0] ?? fallback;
+      if (!server && choices.length === 0) {
+        const unavailable = (candidate: TargetIdentity) =>
+          occupied.has(keyFor(candidate)) || explicit.has(keyFor(candidate));
+        let suffix = 2;
+        while (unavailable(companion)) {
+          companion = identityFor({
+            kind: fallback.kind,
+            name: `${fallback.kind}-${suffix++}`,
+          });
+        }
+      }
+      occupied.add(keyFor(companion));
+      return { target, relationship, server: companion, choices };
+    });
+};
+
+const configuredTargets = (
+  catalog: RecipeBuilderCatalog,
+  selection: ServerSelection,
+) =>
+  selection.targets.filter(
+    (target) =>
+      Option.isSome(decodeIdentity(target)) &&
+      !needsModuleChoice(catalog, target),
+  );
+
+export const mcpServerAssignment = (
+  catalog: RecipeBuilderCatalog | undefined,
+  target: TargetInstance,
+  selection: ServerSelection,
+) =>
+  catalog &&
+  assignMcpServers(catalog, {
+    ...selection,
+    targets: configuredTargets(catalog, selection),
+  }).find((assignment) => assignment.target.id === target.id);
+
+export const mcpUiPending = (
+  values: RecipeBuilderFormValues,
+  catalog: RecipeBuilderCatalog | undefined,
+) =>
+  catalog !== undefined &&
+  assignMcpServers(catalog, {
+    ...values,
+    targets: configuredTargets(catalog, values),
+  }).some(({ server }) => server === undefined);
+
+const companionBindings = (
+  catalog: RecipeBuilderCatalog,
+  target: TargetInstance,
+  relationship: Relationship,
+  server: TargetIdentity,
+): DependencyBinding[] => {
+  const view = identityFor(target);
+  const bindings: DependencyBinding[] = [
+    {
+      owner: server,
+      moduleId: viewId,
+      role: relationship.reverseRole,
+      target: view,
+    },
+  ];
+  const keyFor = (owner: Owner) => identityKey(catalog, owner);
+  if (keyFor(server) === keyFor(relationship.fallback)) return bindings;
+
+  bindings.push({ ...forwardRole(target, relationship), target: server });
+  return bindings;
+};
+
+export const mcpUiPreviewSelection = (
+  values: RecipeBuilderFormValues,
+  catalog: RecipeBuilderCatalog,
+) => {
+  const configured = configuredTargets(catalog, values);
+  const assignments = assignMcpServers(catalog, {
+    ...values,
+    targets: configured,
+  });
+  const pending = new Set(
+    assignments.flatMap(({ target, server }) => (server ? [] : [target.id])),
+  );
+  const targets = configured.filter(({ id }) => !pending.has(id));
+  const keyFor = (owner: Owner) => identityKey(catalog, owner);
+  const omitted = new Set(
+    values.targets.filter((target) => !targets.includes(target)).map(keyFor),
+  );
+  const explicit = (values.bindings ?? []).filter(
+    ({ owner, target }) =>
+      !omitted.has(keyFor(owner)) && !omitted.has(keyFor(target)),
+  );
+  const bindings = [...explicit];
+  for (const { target, relationship, server } of assignments) {
+    if (!server) continue;
+    for (const binding of companionBindings(
+      catalog,
+      target,
+      relationship,
+      server,
+    )) {
+      if (!explicit.some((entry) => sameBindingRole(entry, binding, keyFor)))
+        bindings.push(binding);
+    }
+  }
+  return { targets, bindings };
+};

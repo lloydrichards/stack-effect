@@ -103,6 +103,7 @@ const todoRepositoryModuleFixture = makeCatalogModule({
 
 const sqliteModuleFixture = makeCatalogModule({
   id: "package-db-sqlite",
+  provides: ["db-sql"],
   title: "SQLite Database",
   description: "Reusable Effect SQL SQLite package with migrations",
   visibility: "public",
@@ -113,6 +114,7 @@ const sqliteModuleFixture = makeCatalogModule({
 
 const postgresModuleFixture = makeCatalogModule({
   id: "package-db-postgres",
+  provides: ["db-sql"],
   title: "Postgres Database",
   description: "Reusable Effect SQL Postgres package with migrations",
   visibility: "public",

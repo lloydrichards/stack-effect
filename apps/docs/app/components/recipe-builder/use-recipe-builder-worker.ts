@@ -7,7 +7,6 @@ import {
   defaultCatalogSources,
   formatCatalogSources,
 } from "@repo/domain/Catalog";
-import { defaultsForRuntime } from "@repo/domain/StackConfig";
 import { useSelector } from "@tanstack/react-form";
 import { batch } from "@tanstack/store";
 import { Option, Schema } from "effect";
@@ -16,7 +15,6 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
-  useRef,
   useMemo,
   useState,
 } from "react";
@@ -31,11 +29,8 @@ import {
   ownerKey,
   resolvedOwnerKey,
   type RecipeBuilderFormApi,
-  type RecipeBuilderFormValues,
   type TargetInstance,
   toRecipePreviewInput,
-  catalogToolDefaults,
-  initialRecipeBuilderValues,
 } from "./form";
 import { retainCatalogSupportSelections } from "./target-selector/state";
 
@@ -86,73 +81,6 @@ const reconcileTargetsWithCatalog = (
     removedModules: reconciliation.flatMap(
       ({ removedModules }) => removedModules,
     ),
-  };
-};
-
-const reconcileDatabase = (
-  targets: ReadonlyArray<TargetInstance>,
-  selected: RecipeBuilderFormValues["databaseTarget"],
-  catalog: RecipeBuilderCatalog,
-) => {
-  const keyFor = (target: Pick<TargetInstance, "kind" | "name">) =>
-    resolvedOwnerKey(
-      target,
-      catalog.targets.find(({ kind }) => kind === target.kind)?.defaultName,
-    );
-  const providers = catalog.configuration.databases;
-  if (selected) {
-    const supported = providers.some(
-      ({ target, moduleId }) =>
-        keyFor(target) === keyFor(selected.target) &&
-        selected.modules.includes(moduleId),
-    );
-    if (supported) return { targets, selected };
-    const existing = targets.find(
-      (target) => keyFor(target) === keyFor(selected.target),
-    );
-    return {
-      targets: existing
-        ? targets.map((target) =>
-            target === existing
-              ? {
-                  ...target,
-                  modules: [
-                    ...new Set([...target.modules, ...selected.modules]),
-                  ],
-                }
-              : target,
-          )
-        : [
-            ...targets,
-            {
-              id: `restored:${ownerKey(selected.target)}`,
-              ...selected.target,
-              modules: selected.modules,
-            },
-          ],
-      selected: undefined,
-    };
-  }
-  const candidates = providers.flatMap(({ moduleId, target }) => {
-    const owner = targets.find(
-      (item) =>
-        keyFor(item) === keyFor(target) && item.modules.includes(moduleId),
-    );
-    return owner ? [{ owner, moduleId, kind: target.kind }] : [];
-  });
-  const [candidate] = candidates;
-  if (candidates.length !== 1 || !candidate) return { targets, selected };
-  const { owner, moduleId, kind } = candidate;
-  return {
-    targets: targets.flatMap((item) => {
-      if (item !== owner) return [item];
-      const modules = item.modules.filter((id) => id !== moduleId);
-      return modules.length ? [{ ...item, modules }] : [];
-    }),
-    selected: {
-      target: new TargetIdentity({ kind, name: owner.name }),
-      modules: [moduleId],
-    },
   };
 };
 
@@ -226,7 +154,8 @@ export const useRecipeBuilderWorker = (
     formValid &&
     identitiesValid &&
     !duplicateTarget &&
-    catalog !== undefined;
+    catalog !== undefined &&
+    catalogSnapshot?.request.targetIdentityKey === targetIdentityKey;
   const catalogOwnersByTargetId = useMemo(
     () =>
       new Map(
@@ -272,10 +201,6 @@ export const useRecipeBuilderWorker = (
     // targetIdentityKey and sessionId capture the fields used by this effect.
   }, [enabled, identitiesValid, requestCatalog, sessionId, targetIdentityKey]);
 
-  const configuredSession = useRef<{
-    id: number;
-    catalog: RecipeBuilderCatalog;
-  }>(undefined);
   const reconcileCatalog = useEffectEvent(
     (result: typeof catalogRequestResult) => {
       if (result.waiting || !AsyncResult.isSuccess(result)) return;
@@ -301,47 +226,8 @@ export const useRecipeBuilderWorker = (
         }),
       );
       batch(() => {
-        if (configuredSession.current?.id !== sessionId) {
-          const previous = configuredSession.current?.catalog;
-          configuredSession.current = { id: sessionId, catalog: nextCatalog };
-          const runtime = values.config.runtime._tag;
-          const legacy = previous
-            ? catalogToolDefaults(previous, runtime)
-            : defaultsForRuntime(initialRecipeBuilderValues.config, runtime);
-          const defaults = catalogToolDefaults(nextCatalog, runtime);
-          form.setFieldValue(
-            "config",
-            (config) => ({
-              ...config,
-              typescript:
-                config.typescript === legacy.typescript
-                  ? (defaults.typescript ?? config.typescript)
-                  : config.typescript,
-              monorepo:
-                config.monorepo === legacy.monorepo
-                  ? defaults.monorepo
-                  : config.monorepo,
-              lint: config.lint === legacy.lint ? defaults.lint : config.lint,
-              format:
-                config.format === legacy.format
-                  ? defaults.format
-                  : config.format,
-              test: config.test === legacy.test ? defaults.test : config.test,
-            }),
-            { dontUpdateMeta: true },
-          );
-        }
-        const database = reconcileDatabase(
-          reconciliation.targets,
-          values.databaseTarget,
-          nextCatalog,
-        );
-        if (database.targets !== targets)
-          form.setFieldValue("targets", database.targets, {
-            dontUpdateMeta: true,
-          });
-        if (database.selected !== values.databaseTarget)
-          form.setFieldValue("databaseTarget", database.selected, {
+        if (reconciliation.targets !== targets)
+          form.setFieldValue("targets", reconciliation.targets, {
             dontUpdateMeta: true,
           });
         if (support.selections !== values.supportSelections)

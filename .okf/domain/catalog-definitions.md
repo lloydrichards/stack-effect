@@ -14,7 +14,7 @@ sources:
     resource: ../../apps/docs/app/content/alchemy.mdx
   - id: source-5
     resource: ../../catalogs/official/src/targetRegistry.ts
-generated: { by: codex, at: "2026-11-29T17:12:53Z" }
+generated: { by: codex, at: "2026-12-01T10:54:00Z" }
 ---
 
 # Catalog definitions
@@ -49,8 +49,9 @@ Catalog entity that describes attachable capability, compatibility, dependencies
 Invariants:
 
 - A dependency may name a role on its requesting module. Dependencies sharing a role declare the same default target. Recipe and Selection can bind that role to a different identity of the same kind. Blueprint retains the role on the required-target edge and rejects unknown, incompatible, or duplicate bindings.
+- A required-module dependency can set `bindingModule` to share another module's role binding on the same target. Require that module on `self` and use the same role and default target. Bind the role on the source module. Catalogs using this field declare `dependency:shared-binding`.
 - CAFE supplies the Worker URL as `VITE_HTTP_API_URL`. WebSocket Presence and HTTP RPC or AI Chat use the separate Effect server through `VITE_WS_URL` or `VITE_RPC_URL`. See the Alchemy guide [^source-4].
-- Workspace file contents and manifest entry names can resolve packages with `{{stack:dependencyPackage=<module-id>/<role>}}`. The requesting module must be on the same workspace target. Plan uses its named required-target edge. Catalogs with named dependency roles declare the `dependency:role` interpreter capability.
+- Generated file contents and manifest entry names can resolve packages with `{{stack:dependencyPackage=<module-id>/<role>}}`. The requesting module must belong to the target that writes the contribution. Plan uses its named required-target edge. Catalogs with named dependency roles declare `dependency:role`. Using the token on an app or package target also declares `token:dependencyPackage:target-output`.
 - Builder and the CLI carry portable role bindings. Builder uses ownership conflicts from Plan to offer target changes and keeps the resolved graph visible during a conflict.
 - Identity is `id: ModuleId`.
 - Compatibility is declared via `SupportedOn` rules.
@@ -94,4 +95,4 @@ See the [catalog architecture](../architecture/catalog.md "implemented by").
 
 Target definitions can declare a placement root (`apps` or `packages`) and a default directory. Explicit names remain relative to that root. Builder, Plan, and Finalize use the same placement metadata. Catalogs without placement metadata retain the legacy directory rules.
 
-A module can declare a configuration value for its tooling category and choose the runtimes for which Builder uses it by default. Recipe resolution checks that value in the composed catalog before applying legacy CLI mappings. A module with `projectDatabase` declares its setup label, provider capability, and owning target. Builder adds the selected provider to the recipe as a concrete target and module. Catalogs that use these fields declare the `target:placement` or `module:configuration` capabilities as applicable.
+A module can declare a configuration value for its tooling category and choose the runtimes for which Builder uses it by default. A shared recipe inherits that default when the field is omitted. A supplied value records the user’s choice, and an empty value clears an optional tool. The copied command resolves omissions against the same catalog defaults. Recipe resolution checks that value in the composed catalog before applying legacy CLI mappings. A module with `projectDatabase` declares its setup label, provider capability, and owning target. Builder adds the selected provider to the recipe as a concrete target and module. Catalogs that use these fields declare the `target:placement` or `module:configuration` capabilities as applicable.

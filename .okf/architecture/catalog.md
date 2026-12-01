@@ -41,7 +41,13 @@ sources:
   - id: scaffold-integration
     resource: ../../catalogs/official-integration/test/Scaffold.test.ts
     title: Official catalog scaffolding integration tests
-generated: { by: codex, at: "2026-11-29T00:00:00+00:00" }
+  - id: mcp-ui-target
+    resource: ../../catalogs/labs/src/mcp-app.ts
+  - id: module-choices
+    resource: ../../apps/docs/app/components/recipe-builder/module-choices.ts
+  - id: database-picker
+    resource: ../../apps/docs/app/components/recipe-builder/database-selector.tsx
+generated: { by: codex, at: "2026-12-01T11:30:27+00:00" }
 ---
 
 # Catalog architecture
@@ -95,6 +101,16 @@ A module contributes only to its owning target. Cross-target effects use tagged 
 
 `required-target` requires a target identity. `required-module` requires a module attachment and its target. `required-capability` asks for a provider on a target; recipe or selection handling must resolve that provider before Blueprint resolution. `provides`, `conflictsWith`, and categories describe selectable alternatives.
 
+Recipe Builder uses inline radio groups for public modules that provide the same capability on a target. It also shows a single provider as a radio option when a module on that target requires the capability. Switching removes the previous provider and selected modules that require it. Other module conflicts appear in the module list. [^module-choices]
+
+When recipe resolution reports an ambiguous capability provider, Builder shows the resolver's candidates on the required target. A concrete module dependency locks that module. A capability dependency allows replacing its provider. Builder uses the same runtime compatibility defaults as Blueprint.
+
+Recipe Builder discovers database choices from catalog metadata. Selecting a feature with an unmet advertised database requirement opens a provider choice on that target. Builder adds the feature to the recipe after the user chooses a provider. Each choice is stored as an ordinary module selection on its owning target. Share links record that selection with the ordinary `target` parameter. [^database-picker]
+
+## MCP UI targets
+
+The Labs `mcp-ui` target requires one `mcp-ui-renderer` provider. Each framework exports the same built `mcp-app.html` from the UI package. The MCP server serves that export through its named `view` dependency. The UI requires the page-serving module on its associated MCP server. Optional features supply their own UI components and host adapters. Their server modules reuse the connection module's `server` binding so the page and tools resolve together. [^mcp-ui-target] Builder checks the loaded forward and reverse declarations before applying the Labs pairing behavior.
+
 ## Capability provider resolution
 
 `RecipeResolver.resolve` resolves providers before it returns the Selection. It walks every module the Blueprint would attach: selected modules, target required modules, `required-module` dependencies, and providers it adds, until nothing changes. A requirement is met when the Selection already has a module on the dependency target that provides the capability. A non-package dependency on the requester's own kind means the requester's target, as in Blueprint.
@@ -116,3 +132,5 @@ Children organize same-target selection UI. Required children are selected by th
 Definitions contain arrays of tagged `Contribution` values. Full files, package JSON entries, call arguments, object fields, and JSX slots remain semantic inputs to planning and composition. A package module publishes its entry points as `package.json` `exports` subpaths, not as re-exports in a composed `src/index.ts`; the v1 protocol rejects the retired `barrel-export` kind. See the [contribution contract](../domain/contributions.md "defines package entry points") for the rule and how existing projects are treated. Token resolution uses `ContributionTokenContext` and `StackConfig`.
 
 See [contribution contracts](../domain/contributions.md "defines payloads"), [ID naming](catalog-id-semantics.md "guides identifiers"), and [compiled catalog research](../research/compiled-catalog-profiles.md "explores optional snapshots").
+
+[^module-choices]: See the `module-choices` source.

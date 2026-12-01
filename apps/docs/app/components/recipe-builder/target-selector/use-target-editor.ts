@@ -8,22 +8,36 @@ import { useSelector } from "@tanstack/react-form";
 import { batch } from "@tanstack/store";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "~/lib/analytics";
 import { recipeBuilderRpcError } from "../../../atom/recipe-builder-atom";
 import { CatalogModule } from "../../../workers/recipe-builder/domain";
+import { useDatabaseTarget } from "../database-selector";
 import {
   ownerKey,
   resolvedOwnerKey,
   type SupportConfiguration,
   type TargetInstance,
 } from "../form";
+import {
+  bindMcpUiServer,
+  declaresMcpUiConnection,
+  mcpServerAssignment,
+  sameBindingRole,
+} from "../mcp-ui-selection";
+import {
+  modulesDependingOn,
+  modulesForTarget,
+  projectDatabaseOptions,
+  sharesCapability,
+} from "../module-choices";
 import { usePresetTargets } from "../preset-targets";
 import {
   useRecipeBuilderCatalog,
   useRecipeBuilderFormContext,
   useRecipeBuilderPreview,
 } from "../recipe-builder-context";
+import { foreignRequirements } from "./dependency-requirements";
 import {
   makeTargetInstance,
   removeModuleSupportSelections,
@@ -32,6 +46,35 @@ import {
   toggleSupportSelection,
   toggleTargetModule,
 } from "./state";
+
+const targetRows = (
+  explicit: ReadonlyArray<TargetInstance>,
+  visible: ReadonlyArray<TargetIdentity>,
+  keyFor: (owner: Pick<TargetInstance, "kind" | "name">) => string,
+  workspaceModules: ReadonlyArray<string> | undefined,
+): ReadonlyArray<TargetInstance> => {
+  const owned = new Set(explicit.map(keyFor));
+  const resolved = new Map(
+    visible.map((identity) => [keyFor(identity), identity]),
+  );
+  return [
+    ...explicit,
+    ...[...resolved].flatMap(([key, identity]) =>
+      owned.has(key) || (identity.kind === "workspace" && !workspaceModules)
+        ? []
+        : [
+            {
+              id: `resolved:${key}`,
+              kind: identity.kind,
+              name: identity.name,
+              modules:
+                identity.kind === "workspace" ? (workspaceModules ?? []) : [],
+              addedByDependency: true,
+            },
+          ],
+    ),
+  ];
+};
 
 export const useTargetEditor = () => {
   const form = useRecipeBuilderFormContext();
@@ -93,47 +136,49 @@ export const useTargetEditor = () => {
     ({ identity }) => keyFor(identity),
   );
   const isPresetTarget = (target: TargetInstance) => roles.has(keyFor(target));
-  const requiredModuleNodes = new Set(
-    blueprint?.edges
-      .filter(({ reason }) => reason === "required-module")
-      .map(({ to }) => to),
-  );
+  const requiredEdges =
+    blueprint?.edges.filter(({ reason }) => reason === "required-module") ?? [];
+  const requiredModuleNodes = new Set(requiredEdges.map(({ to }) => to));
   const resolvedTargets =
     blueprint?.nodes.filter(BlueprintNode.guards.target) ?? [];
   const requiredModulesByTarget = new Map<string, string[]>();
-  for (const node of blueprint?.nodes ?? []) {
-    if (node._tag !== "attached-module" || !requiredModuleNodes.has(node.id))
-      continue;
+  const attachedNodes =
+    blueprint?.nodes.filter(BlueprintNode.guards["attached-module"]) ?? [];
+  const attachedModules = new Map<string, (typeof attachedNodes)[number]>(
+    attachedNodes.map((node) => [node.id, node]),
+  );
+  for (const id of requiredModuleNodes) {
+    const node = attachedModules.get(id);
+    if (!node) continue;
     const modules = requiredModulesByTarget.get(node.targetId) ?? [];
     modules.push(node.moduleId);
     requiredModulesByTarget.set(node.targetId, modules);
   }
-
-  const targets = [...explicitTargets];
-  const explicitOwners = new Set(explicitTargets.map(keyFor));
-  const visibleTargets = new Map<string, TargetIdentity>(
-    resolvedTargets.map(({ id, identity }) => [id, identity]),
+  const foreign = foreignRequirements(blueprint, catalog, bindings);
+  const providerChoice = failure?.providerChoice;
+  const database = useDatabaseTarget(keyFor);
+  const { isDatabaseTarget } = database;
+  const workspace = { kind: "workspace", name: "" };
+  const workspaceProviderSelected = modulesForTarget(catalog, workspace).some(
+    ({ id, provides }) =>
+      Boolean(provides?.length) && selectedPresets.includes(id),
   );
-  for (const [id, entries] of roles) {
-    const identity = entries[0]?.identity;
-    if (identity && !visibleTargets.has(id)) visibleTargets.set(id, identity);
-  }
-  for (const [id, identity] of visibleTargets) {
-    const rowId = `resolved:${id}`;
-    if (
-      identity.kind === "workspace" ||
-      explicitOwners.has(keyFor(identity)) ||
-      explicitTargets.some((target) => target.id === rowId)
-    )
-      continue;
-    targets.push({
-      id: rowId,
-      kind: identity.kind,
-      name: identity.name,
-      modules: [],
-      addedByDependency: true,
-    });
-  }
+  const workspaceModules =
+    providerChoice?.target.kind === workspace.kind || workspaceProviderSelected
+      ? selectedPresets
+      : undefined;
+  const targets = targetRows(
+    explicitTargets,
+    [
+      ...Array.from(roles.values()).flatMap(([entry]) =>
+        entry ? [entry.identity] : [],
+      ),
+      ...resolvedTargets.map(({ identity }) => identity),
+      ...(providerChoice ? [providerChoice.target] : []),
+    ],
+    keyFor,
+    workspaceModules,
+  );
   const conflict = failure?.ownershipConflict;
   const conflictingOwner = (target: TargetInstance) => {
     const id = keyFor(target);
@@ -147,6 +192,13 @@ export const useTargetEditor = () => {
     (state) => state.values.supportSelections,
   );
   const [activeId, setActiveId] = useState<string>();
+  const pendingProviderTarget =
+    providerChoice &&
+    targets.find((target) => keyFor(target) === keyFor(providerChoice.target))
+      ?.id;
+  useEffect(() => {
+    if (pendingProviderTarget) setActiveId(pendingProviderTarget);
+  }, [pendingProviderTarget]);
   const [settingsTargetId, setSettingsTargetId] = useState<string>();
   const nextTargetRef = useRef(0);
   const nextId = () => {
@@ -209,49 +261,91 @@ export const useTargetEditor = () => {
     return path;
   };
 
-  const toggleModule = (module: CatalogModule) => {
-    if (activeTarget === undefined || catalog === undefined) return;
-    const activeModules =
-      catalog.targetModules.find(
-        (entry) =>
-          ownerKey(entry.owner) ===
-          ownerKey(
-            catalogOwnersByTargetId.get(activeTarget.id) ?? activeTarget,
-          ),
-      )?.modules ?? [];
-    const selected = activeTarget.modules.includes(module.id);
+  const applyModuleToggle = (
+    activeTarget: TargetInstance,
+    module: CatalogModule | undefined,
+    removals: ReadonlySet<string> = new Set(),
+  ) => {
+    if (catalog === undefined) return;
+    const activeModules = modulesForTarget(
+      catalog,
+      catalogOwnersByTargetId.get(activeTarget.id) ?? activeTarget,
+    );
+    const toggles = activeModules.filter(({ id }) => removals.has(id));
+    if (module) toggles.push(module);
 
-    const target =
-      activeTargetIndex >= 0
-        ? activeTarget
-        : {
-            ...activeTarget,
-            id: `${activeTarget.kind}-${nextId()}`,
-            addedByDependency: undefined,
-          };
-    batch(() => {
-      form.setFieldValue("supportSelections", (current) =>
-        selected
-          ? removeModuleSupportSelections(
-              current,
-              activeTarget,
-              module,
-              activeModules,
-            )
-          : current,
+    const currentTargets = form.store.state.values.targets;
+    const existing =
+      currentTargets.find(({ id }) => id === activeTarget.id) ??
+      currentTargets.find(
+        (candidate) => keyFor(candidate) === keyFor(activeTarget),
       );
-      form.setFieldValue("targets", (current) =>
-        toggleTargetModule(
-          target === activeTarget ? current : [...current, target],
-          target,
-          module,
+    const target = existing ?? {
+      ...activeTarget,
+      id: `${activeTarget.kind}-${nextId()}`,
+      addedByDependency: undefined,
+    };
+    batch(() => {
+      let updated = existing ? currentTargets : [...currentTargets, target];
+      for (const toggle of toggles) {
+        const current = updated.find(({ id }) => id === target.id);
+        if (!current) break;
+        const selected = current.modules.includes(toggle.id);
+        if (selected) {
+          form.setFieldValue("supportSelections", (selections) =>
+            removeModuleSupportSelections(
+              selections,
+              activeTarget,
+              toggle,
+              activeModules,
+            ),
+          );
+        }
+        if (toggle !== module && !selected) continue;
+        updated = toggleTargetModule(
+          updated,
+          current,
+          toggle,
           activeModules,
           catalog,
           nextId,
-        ),
-      );
+        );
+      }
+      const currentBindings = form.store.state.values.bindings;
+      if (currentBindings?.length) {
+        const removed = new Map(
+          currentTargets.map((previous) => [
+            keyFor(previous),
+            new Set(
+              previous.modules.filter(
+                (id) =>
+                  !updated.some(
+                    (entry) =>
+                      entry.id === previous.id && entry.modules.includes(id),
+                  ),
+              ),
+            ),
+          ]),
+        );
+        const retained = currentBindings.filter(
+          ({ owner, moduleId }) => !removed.get(keyFor(owner))?.has(moduleId),
+        );
+        if (retained.length !== currentBindings.length)
+          form.setFieldValue("bindings", retained);
+      }
+      form.setFieldValue("targets", updated);
     });
-    if (target !== activeTarget) setActiveId(target.id);
+    if (!existing) setActiveId(target.id);
+  };
+
+  const toggleModule = (module: CatalogModule) => {
+    if (!activeTarget) return;
+    const requiredDatabase = database.requestProvider(activeTarget, module);
+    if (requiredDatabase) {
+      openDatabaseTarget(requiredDatabase.target, requiredDatabase.capability);
+    } else {
+      applyModuleToggle(activeTarget, module);
+    }
   };
 
   const toggleSupportModule = (
@@ -266,17 +360,79 @@ export const useTargetEditor = () => {
     const definitions = catalog?.targets ?? [];
     const definition = definitions.find((target) => target.kind === kind);
     if (definition === undefined || definition.visibility === "internal")
-      return;
+      return false;
+    const opensConfiguration = declaresMcpUiConnection(catalog, kind);
     const id = `${kind}-${nextId()}`;
     form.setFieldValue("targets", (current) => [
       ...current,
       makeTargetInstance(id, definition, targets, definitions),
     ]);
+    if (opensConfiguration) setActiveId(id);
     trackEvent("recipe-target-added", {
       target_kind: kind,
       target_count: targets.length + 1,
       first_target: targets.length === 0,
     });
+    return opensConfiguration;
+  };
+
+  const setMcpServer = (target: TargetInstance, server: TargetIdentity) => {
+    const addition = bindMcpUiServer(catalog, target, server);
+    if (!addition) return;
+    form.setFieldValue("bindings", (current) => [
+      ...(current ?? []).filter(
+        (binding) => !sameBindingRole(binding, addition, keyFor),
+      ),
+      addition,
+    ]);
+  };
+
+  const selectModuleChoice = (
+    target: TargetInstance,
+    module: CatalogModule | undefined,
+    removals: ReadonlySet<string>,
+  ) => {
+    if (module && target.modules.includes(module.id)) return;
+    if (target.kind === "workspace") {
+      form.setFieldValue("developerExperienceModules", (current) => [
+        ...current.filter((id) => !removals.has(id)),
+        ...(module ? [module.id] : []),
+      ]);
+      return;
+    }
+    batch(() => {
+      applyModuleToggle(target, module, removals);
+      const server = mcpServerAssignment(
+        catalog,
+        target,
+        form.store.state.values,
+      )?.server;
+      if (server) setMcpServer(target, server);
+    });
+  };
+
+  const renameTargetBindings = (
+    target: TargetInstance,
+    previous: string,
+    name: string,
+  ) => {
+    if (previous === name) return;
+    const next = Schema.decodeOption(TargetIdentity)({
+      kind: target.kind,
+      name,
+    });
+    if (Option.isNone(next)) return;
+    const key = keyFor({ kind: target.kind, name: previous });
+    const current = form.store.state.values.bindings;
+    if (!current?.length) return;
+    form.setFieldValue(
+      "bindings",
+      current.map((binding) => ({
+        ...binding,
+        owner: keyFor(binding.owner) === key ? next.value : binding.owner,
+        target: keyFor(binding.target) === key ? next.value : binding.target,
+      })),
+    );
   };
 
   const renamePresetTarget = (target: TargetInstance, name: string) => {
@@ -293,6 +449,7 @@ export const useTargetEditor = () => {
     );
     const existing = explicitTargets.some(({ id }) => id === target.id);
     batch(() => {
+      renameTargetBindings(target, target.name, name);
       form.setFieldValue("bindings", (current) => [
         ...(current ?? []).filter(
           (binding) =>
@@ -325,20 +482,157 @@ export const useTargetEditor = () => {
       setActiveId(`resolved:${keyFor(next.value)}`);
   };
 
+  const openDatabaseTarget = (owner: TargetIdentity, capability: string) => {
+    const current = form.store.state.values.targets;
+    const existing = current.find((target) => keyFor(target) === keyFor(owner));
+    const id = existing?.id ?? `${owner.kind}-${nextId()}`;
+    form.setFieldValue(
+      "targets",
+      existing
+        ? current.map((target) =>
+            target.id === id
+              ? { ...target, requestedDatabaseCapability: capability }
+              : target,
+          )
+        : [
+            ...current,
+            {
+              id,
+              kind: owner.kind,
+              name: owner.name,
+              modules: [],
+              requestedDatabaseCapability: capability,
+            },
+          ],
+    );
+    setActiveId(id);
+  };
+
+  const addDatabase = () => {
+    const provider = database.add();
+    if (provider) openDatabaseTarget(provider.target, provider.capability);
+  };
+
+  const selectDatabaseProvider = (target: TargetInstance, id: string) => {
+    const modules = modulesForTarget(
+      catalog,
+      catalogOwnersByTargetId.get(target.id) ?? target,
+    );
+    const provider = modules.find((module) => module.id === id);
+    const options = projectDatabaseOptions(catalog, target);
+    const choice = options.find(({ moduleId }) => moduleId === id);
+    if (!choice || !provider || target.modules.includes(provider.id)) return;
+    const removals = modulesDependingOn(
+      modules,
+      new Set(
+        modules
+          .filter(
+            (module) =>
+              target.modules.includes(module.id) &&
+              sharesCapability(provider, module),
+          )
+          .map(({ id }) => id),
+      ),
+      target,
+      defaultNameFor(target.kind),
+    );
+    batch(() => {
+      applyModuleToggle(target, provider, removals);
+      if (target.requestedDatabaseCapability !== choice.capability) return;
+      form.setFieldValue("targets", (current) =>
+        current.map((candidate) =>
+          candidate.id === target.id
+            ? { ...candidate, requestedDatabaseCapability: undefined }
+            : candidate,
+        ),
+      );
+      const pending = database.complete(target);
+      if (pending) applyModuleToggle(pending.target, pending.module);
+    });
+  };
+
+  const chooseProvider = (target: TargetInstance, id: string) => {
+    const choice = providerChoice?.providers.find(
+      ({ moduleId }) => moduleId === id,
+    );
+    if (
+      !choice ||
+      !providerChoice ||
+      keyFor(providerChoice.target) !== keyFor(target)
+    )
+      return;
+    if (target.kind === "workspace") {
+      form.setFieldValue("developerExperienceModules", (current) =>
+        current.includes(choice.moduleId)
+          ? current
+          : [...current, choice.moduleId],
+      );
+      return;
+    }
+    const module = modulesForTarget(catalog, target).find(
+      ({ id }) => id === choice.moduleId,
+    );
+    if (module) {
+      applyModuleToggle(target, module);
+      return;
+    }
+    const existing = explicitTargets.find(
+      (candidate) => keyFor(candidate) === keyFor(target),
+    );
+    if (existing) {
+      form.setFieldValue("targets", (current) =>
+        current.map((candidate) =>
+          candidate.id === existing.id
+            ? { ...candidate, modules: [...candidate.modules, choice.moduleId] }
+            : candidate,
+        ),
+      );
+    } else {
+      const id = `${target.kind}-${nextId()}`;
+      form.setFieldValue("targets", (current) => [
+        ...current,
+        {
+          id,
+          kind: target.kind,
+          name: target.name,
+          modules: [choice.moduleId],
+        },
+      ]);
+      setActiveId(id);
+    }
+  };
+
   const removeTarget = (id: string) => {
+    const target = targets.find((candidate) => candidate.id === id);
     const index = explicitTargets.findIndex((target) => target.id === id);
-    const remaining = removeTargetAndDependencies(explicitTargets, id);
+    const remaining = database.cancelRemoved(
+      removeTargetAndDependencies(explicitTargets, id),
+    );
     const removed = explicitTargets.filter(
       (target) => !remaining.some((candidate) => candidate.id === target.id),
     );
     const focusId = remaining[Math.min(index, remaining.length - 1)]?.id;
     batch(() => {
       form.setFieldValue("targets", remaining);
+      const removedKeys = new Set(
+        removed.map(keyFor).filter((key) => !roles.has(key)),
+      );
+      const currentBindings = form.store.state.values.bindings;
+      if (removedKeys.size > 0 && currentBindings?.length)
+        form.setFieldValue(
+          "bindings",
+          currentBindings.filter(
+            ({ owner, target }) =>
+              !removedKeys.has(keyFor(owner)) &&
+              !removedKeys.has(keyFor(target)),
+          ),
+        );
       form.setFieldValue("supportSelections", (current) =>
         removeTargetSupportSelections(current, removed),
       );
     });
-    if (id === activeId) setActiveId(focusId);
+    if (id === activeId)
+      setActiveId(target?.requestedDatabaseCapability ? undefined : focusId);
     window.requestAnimationFrame(() =>
       targetButtons.current.get(focusId ?? "")?.focus(),
     );
@@ -348,6 +642,16 @@ export const useTargetEditor = () => {
     activeRequiredModules: activeTarget
       ? requiredModulesByTarget.get(keyFor(activeTarget))
       : undefined,
+    activeForeignRequirements: activeTarget
+      ? foreign.get(keyFor(activeTarget))
+      : undefined,
+    activeProviderChoice:
+      activeTarget &&
+      providerChoice &&
+      keyFor(activeTarget) === keyFor(providerChoice.target)
+        ? providerChoice
+        : undefined,
+    chooseProvider,
     activeTarget,
     activeTargetPath: resolvedActiveTarget?.identity.toPath(
       defaultNameFor(resolvedActiveTarget.identity.kind),
@@ -358,6 +662,14 @@ export const useTargetEditor = () => {
       presetTargets.get(keyFor(target))?.title ??
       roles.get(keyFor(target))?.[0]?.preset.title,
     addTarget,
+    addDatabase,
+    canAddDatabase: database.canAdd,
+    isDatabaseTarget,
+    selectDatabaseProvider,
+    acceptsDatabaseProvider: database.acceptsDatabaseProvider,
+    selectModuleChoice,
+    setMcpServer,
+    renameTargetBindings,
     targetPathFor,
     requiredBy: (target: TargetInstance) => {
       const id = keyFor(target);
