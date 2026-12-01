@@ -47,7 +47,7 @@ export const compose: (
 
     const tsOps = operations.filter(isTypeScriptOp);
     return isTypeScriptFile(path) && tsOps.length > 0
-      ? yield* composeTypeScript(jsonComposed, tsOps)
+      ? yield* composeTypeScript(path, jsonComposed, tsOps)
       : jsonComposed;
   },
 );

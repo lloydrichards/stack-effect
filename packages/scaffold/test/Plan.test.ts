@@ -592,6 +592,25 @@ describe("Planner", () => {
         }).pipe(Effect.provide(layerFor([call], []))),
     );
 
+    it.effect(
+      "should plan a named import beside a namespace import of the same module as modify",
+      () =>
+        Effect.gen(function* () {
+          yield* writeFiles({
+            [artifact]:
+              'import * as Api from "./api";\n\nconst program = Command.withSubcommands([]);\n',
+          });
+
+          const planned = yield* plan(app("base"));
+
+          assert.strictEqual(
+            outcomeAt(planned, artifact).classification,
+            "modify",
+          );
+          assert.deepStrictEqual(conflictsAt(planned, artifact), []);
+        }).pipe(Effect.provide(layerFor([call], []))),
+    );
+
     const missingCall = [
       {
         _tag: "compositionTargetNotFound",
