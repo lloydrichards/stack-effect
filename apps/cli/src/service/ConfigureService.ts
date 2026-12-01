@@ -79,14 +79,11 @@ export class ConfigureService extends Context.Service<ConfigureService>()(
           yield* fs.writeFileString(configPath(repositoryRoot), `${json}\n`);
         });
 
-      const requireConfig = readConfig;
-
       return {
         configPath,
         readConfig,
         readConfigDocument,
         writeConfig,
-        requireConfig,
       } as const;
     }),
   },
