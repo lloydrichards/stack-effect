@@ -792,23 +792,25 @@ describe("Applier", () => {
       );
     }
 
+    const nestedManifest =
+      '{"name":"@repo/sdk-client","scripts":{"type-check":"custom"}}';
+    const planWithBomRootManifest = Effect.gen(function* () {
+      yield* writeFiles({
+        "package.json":
+          '\uFEFF{"name":"project","workspaces":["apps/**","packages/**"]}',
+        "packages/sdk/client/package.json": nestedManifest,
+      });
+      return selection(
+        selected("workspace", "project"),
+        selected("package", "sdk/client"),
+      );
+    });
+
     it.effect(
       "should apply a skipped package manifest beside a root manifest with a byte order mark",
       () =>
         Effect.gen(function* () {
-          const nestedManifest =
-            '{"name":"@repo/sdk-client","scripts":{"type-check":"custom"}}';
-          yield* writeFiles({
-            "package.json":
-              '\uFEFF{"name":"project","workspaces":["apps/**","packages/**"]}',
-            "packages/sdk/client/package.json": nestedManifest,
-          });
-          const planned = yield* plan(
-            selection(
-              selected("workspace", "project"),
-              selected("package", "sdk/client"),
-            ),
-          );
+          const planned = yield* plan(yield* planWithBomRootManifest);
           assert.include(
             planned.conflicts.map((conflict) => conflict.path),
             RepositoryPath.make("packages/sdk/client/package.json"),
@@ -821,6 +823,24 @@ describe("Applier", () => {
             yield* readFile("packages/sdk/client/package.json"),
             nestedManifest,
           );
+        }).pipe(Effect.provide(officialLayer)),
+    );
+
+    it.effect(
+      "should resolve a captured Plan that skips a package manifest beside a root manifest with a byte order mark",
+      () =>
+        Effect.gen(function* () {
+          const captured = yield* capture(yield* planWithBomRootManifest);
+
+          const result = yield* captured.resolve(
+            decideAll(captured.plan, "skip"),
+          );
+
+          assert.include(
+            result.apply.skipped,
+            RepositoryPath.make("packages/sdk/client/package.json"),
+          );
+          assert.deepStrictEqual(result.apply.failed, []);
         }).pipe(Effect.provide(officialLayer)),
     );
 

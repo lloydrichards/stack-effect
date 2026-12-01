@@ -37,11 +37,8 @@ const formatSchemaIssue = SchemaIssue.makeFormatterDefault();
 
 const BYTE_ORDER_MARK = "\uFEFF";
 
-// Capture keeps the byte order mark for drift checks, but Apply reads files without it.
-const withoutByteOrderMark = (entry: RepositoryEntry): RepositoryEntry =>
-  entry._tag === "file" && entry.contents.startsWith(BYTE_ORDER_MARK)
-    ? { ...entry, contents: entry.contents.slice(BYTE_ORDER_MARK.length) }
-    : entry;
+const withoutByteOrderMark = (text: string) =>
+  text.startsWith(BYTE_ORDER_MARK) ? text.slice(BYTE_ORDER_MARK.length) : text;
 
 const assessPlanningPath = Effect.fnUntraced(function* (
   snapshotPaths: ReadonlyMap<string, RepositoryEntry>,
@@ -148,6 +145,18 @@ export const makePlanner = Effect.gen(function* () {
   ) {
     const { blueprint, repositoryRoot, config, configContents } = input;
     const repository = repositoryState.at(repositoryRoot);
+    // Capture fingerprints raw bytes for drift checks, but Apply reads text without the byte order mark.
+    const captureText = (paths: ReadonlyArray<RepositoryPath>) =>
+      repository.capture(paths).pipe(
+        Effect.map(({ baseline, entries }) => ({
+          baseline,
+          entries: entries.map((entry): RepositoryEntry =>
+            entry._tag === "file"
+              ? { ...entry, contents: withoutByteOrderMark(entry.contents) }
+              : entry,
+          ),
+        })),
+      );
     const owners = yield* repository.discoverOwners;
     const locations = yield* resolvePackagePaths(blueprint, owners, catalog);
     const normalizedContributions = yield* contribute.resolve(
@@ -171,14 +180,14 @@ export const makePlanner = Effect.gen(function* () {
         ]),
       ].filter((path) => path !== undefined),
     );
-    const initial = yield* repository.capture(paths);
+    const initial = yield* captureText(paths);
     if (configContents !== undefined && additionalPaths.includes(configPath)) {
       const configEntry = initial.entries.find(
         ({ path }) => path === configPath,
       );
       if (
         configEntry?._tag !== "file" ||
-        configEntry.contents !== configContents
+        configEntry.contents !== withoutByteOrderMark(configContents)
       ) {
         return yield* new CaptureDrift({
           message:
@@ -205,7 +214,7 @@ export const makePlanner = Effect.gen(function* () {
     const captured =
       ignorePaths.length === 0
         ? initial
-        : yield* repository.capture(
+        : yield* captureText(
             Arr.dedupe([
               ...paths,
               ...ignorePaths.flatMap((path) => [
@@ -227,10 +236,9 @@ export const makePlanner = Effect.gen(function* () {
     }
     // Keep the owners validated above so drift since validation fails the recheck below.
     const baseline = { ...captured.baseline, packageOwners: owners };
-    const entries = captured.entries.map(withoutByteOrderMark);
     const projection = yield* projectPlan({
       planningPaths,
-      repositoryEntries: entries,
+      repositoryEntries: captured.entries,
       baseline,
     });
 
@@ -255,7 +263,7 @@ export const makePlanner = Effect.gen(function* () {
         });
       }
     }
-    return { ...projection, entries };
+    return { ...projection, entries: captured.entries };
   });
 
   const capture = Effect.fnUntraced(function* (
