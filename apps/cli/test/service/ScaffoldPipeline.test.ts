@@ -287,6 +287,11 @@ describe("ScaffoldPipeline", () => {
         );
 
         assert.deepStrictEqual(executed, [selected]);
+        // The cursor never reaches the second row, so its folder must be in the title.
+        assert.include(
+          (yield* TestConsole.logLines).join("\n"),
+          "c, in pkg::b",
+        );
       }).pipe(
         Effect.provide(MockTerminal.layer),
         Effect.provide(TestConsole.layer),
