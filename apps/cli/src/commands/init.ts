@@ -17,13 +17,14 @@ import {
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
 import { Confirm, MultiSelect, Select, TextInput } from "@repo/tui";
-import { Console, Effect, Option } from "effect";
+import { Console, Effect, Option, Schema } from "effect";
 import { Ansi, Box } from "effect-boxes";
 import { Command } from "effect/cli";
 import {
   catalogFlag,
   dryRunFlag,
   noGitFlag,
+  ProjectName,
   projectNameArg,
   rootFlag,
   RUNTIME_BY_PACKAGE_MANAGER,
@@ -190,9 +191,9 @@ export const init = Command.make(
         : yield* TextInput({
             message: "What is your project name?",
             validate: (v) =>
-              v.trim().length > 0
-                ? Effect.succeed(v.trim())
-                : Effect.fail("Name cannot be empty"),
+              Schema.decodeUnknownEffect(ProjectName)(v).pipe(
+                Effect.mapError((error) => error.message),
+              ),
           });
 
       const { projectName, repositoryRoot } = yield* resolveNameAndRoot(

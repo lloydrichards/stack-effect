@@ -8,10 +8,22 @@ import {
 import { Effect, Option, Schema } from "effect";
 import { Argument, Flag } from "effect/cli";
 
-const TrimNonEmptyString = Schema.Trim.check(Schema.isNonEmpty());
+/** `.` or one directory name, which also becomes the package name. */
+export const ProjectName = Schema.Trim.check(
+  Schema.makeFilter(
+    (name) =>
+      name === "." ||
+      (name !== "" &&
+        name !== ".." &&
+        !/[/\\]/.test(name) &&
+        // A leading dash would parse as a flag where the name becomes a CLI argument.
+        !name.startsWith("-")) ||
+      "Project name must be '.' or a single directory name without '/', '\\', '..', or a leading '-'",
+  ),
+);
 
 export const projectNameArg = Argument.String("project-name").pipe(
-  Argument.withSchema(TrimNonEmptyString),
+  Argument.withSchema(ProjectName),
   Argument.optional,
 );
 
