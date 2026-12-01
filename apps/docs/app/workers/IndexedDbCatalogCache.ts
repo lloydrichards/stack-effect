@@ -4,9 +4,12 @@ import {
 } from "@repo/domain/Catalog";
 import { CatalogCache } from "@repo/scaffold/Catalog";
 import { Effect, Layer } from "effect";
+import { registryUrl } from "./recipe-builder/registry-url";
 
 const databaseName = "stack-effect-catalog";
 const storeName = "documents";
+// Custom sources and their query-string variants would otherwise pile up forever.
+const maxCustomEntries = 10;
 const failure = (message: string, cause: unknown) =>
   new CatalogCacheError({ message, cause });
 
@@ -83,12 +86,22 @@ const write = (entry: CatalogCacheEntry) =>
     Effect.callback<void, CatalogCacheError>((resume) => {
       try {
         const transaction = database.transaction(storeName, "readwrite");
-        transaction
-          .objectStore(storeName)
-          .put(
-            { ...entry, bytes: new Uint8Array(entry.bytes) },
-            entry.sourceUrl,
-          );
+        const store = transaction.objectStore(storeName);
+        store.put(
+          { ...entry, bytes: new Uint8Array(entry.bytes) },
+          entry.sourceUrl,
+        );
+        const officialUrl = registryUrl(
+          globalThis.location.origin,
+          import.meta.env.BASE_URL,
+        );
+        const entries = store.getAll();
+        entries.onsuccess = () =>
+          (entries.result as Array<CatalogCacheEntry>)
+            .filter(({ sourceUrl }) => sourceUrl !== officialUrl)
+            .sort((a, b) => b.validatedAt - a.validatedAt)
+            .slice(maxCustomEntries)
+            .forEach(({ sourceUrl }) => store.delete(sourceUrl));
         transaction.oncomplete = () => resume(Effect.void);
         transaction.onerror = () =>
           resume(

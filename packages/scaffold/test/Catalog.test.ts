@@ -251,6 +251,27 @@ describe("CatalogLoader", () => {
   );
 
   it.effect(
+    "should send the validator from a 304 when the next request revalidates",
+    () => {
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+      const layer = testLayer((request) => {
+        requests.push(request);
+        return requests.length === 1
+          ? response(request, 200, document, { etag: '"v1"' })
+          : response(request, 304, null, { etag: '"v2"' });
+      });
+      return Effect.gen(function* () {
+        const loader = yield* CatalogLoader;
+        yield* loader.load({ sourceUrl });
+        yield* loader.load({ sourceUrl });
+        yield* loader.load({ sourceUrl });
+
+        assert.strictEqual(requests[2]?.headers["if-none-match"], '"v2"');
+      }).pipe(Effect.provide(layer));
+    },
+  );
+
+  it.effect(
     "should send only the accept header when fetching a catalog so no CORS preflight is needed",
     () => {
       const requests: Array<HttpClientRequest.HttpClientRequest> = [];

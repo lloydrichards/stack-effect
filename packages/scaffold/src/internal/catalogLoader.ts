@@ -238,6 +238,13 @@ export const make = (cache: CatalogCache["Service"]) =>
           ),
         );
 
+    const validatorsOf = (response: HttpClientResponse.HttpClientResponse) => ({
+      ...(response.headers["etag"] ? { etag: response.headers["etag"] } : {}),
+      ...(response.headers["last-modified"]
+        ? { lastModified: response.headers["last-modified"] }
+        : {}),
+    });
+
     const readCurrent = Effect.fnUntraced(function* <A>(
       request: DocumentRequest<A>,
       response: HttpClientResponse.HttpClientResponse,
@@ -269,10 +276,7 @@ export const make = (cache: CatalogCache["Service"]) =>
         bytes,
         digest,
         validatedAt,
-        ...(response.headers["etag"] ? { etag: response.headers["etag"] } : {}),
-        ...(response.headers["last-modified"]
-          ? { lastModified: response.headers["last-modified"] }
-          : {}),
+        ...validatorsOf(response),
       });
       return { value, freshness: DocumentFreshness.current({ entry }) };
     });
@@ -288,7 +292,7 @@ export const make = (cache: CatalogCache["Service"]) =>
         return {
           value: cached.value,
           freshness: DocumentFreshness.current({
-            entry: { ...cached.entry, validatedAt },
+            entry: { ...cached.entry, validatedAt, ...validatorsOf(response) },
           }),
         };
       }
