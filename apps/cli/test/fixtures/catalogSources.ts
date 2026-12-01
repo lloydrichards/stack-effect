@@ -124,6 +124,7 @@ export const documents: Readonly<Record<string, string>> = {
       "syntax:stack-template",
       "contribution:file",
       "token:targetPath",
+      "dependency:role",
     ],
     targets: [
       { ...target("api", "api.txt"), defaultName: "svc" },
@@ -181,6 +182,7 @@ export const documents: Readonly<Record<string, string>> = {
               name: "api",
             }),
             capability: ModuleCapability.make("http-server"),
+            role: "server",
           },
         ],
       }),
