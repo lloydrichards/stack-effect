@@ -70,4 +70,33 @@ describe("catalog workspace reset", () => {
       ),
     60_000,
   );
+
+  it.effect(
+    "should refuse to reset a folder that is not a generated workspace",
+    () =>
+      withNodeServices(
+        Effect.gen(function* () {
+          const { runFailing, directory, fs, path } =
+            yield* catalogSourcesFixture;
+          const root = path.join(directory, "project");
+          const keep = path.join(root, "keep.txt");
+          yield* fs.makeDirectory(root, { recursive: true });
+          yield* fs.writeFileString(keep, "mine");
+
+          const { error, executed } = yield* runFailing([
+            "catalog",
+            "workspace",
+            "reset",
+            "--root",
+            root,
+          ]);
+
+          assert.propertyVal(error, "_tag", "WorkspaceResetRefused");
+          assert.strictEqual(yield* fs.readFileString(keep), "mine");
+          assert.deepStrictEqual(yield* fs.readDirectory(root), ["keep.txt"]);
+          assert.deepStrictEqual(executed, []);
+        }),
+      ),
+    60_000,
+  );
 });

@@ -1,5 +1,5 @@
 import { CatalogReader } from "@repo/catalog/Catalog";
-import { Apply } from "@repo/domain/Apply";
+import { Apply, ApplyError } from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
 import {
   ModuleId,
@@ -109,6 +109,15 @@ class WorkspaceValidationFailed extends Schema.TaggedError<WorkspaceValidationFa
 ) {
   override get message(): string {
     return `Workspace validation failed: ${this.command} exited with code ${this.exitCode}.`;
+  }
+}
+
+class WorkspaceResetRefused extends Schema.TaggedError<WorkspaceResetRefused>()(
+  "WorkspaceResetRefused",
+  { root: Schema.String },
+) {
+  override get message(): string {
+    return `Refusing to reset ${this.root}: it is not empty and has no .catalog-build-manifest.json.`;
   }
 }
 
@@ -629,6 +638,19 @@ const reset = Command.make(
         Option.getOrElse(flags.root, () => defaultWorkspaceRoot),
       );
 
+      // Only delete a missing, empty, or previously generated workspace.
+      const entries = yield* fs.readDirectory(repositoryRoot).pipe(
+        Effect.catchIf(
+          (error) => error.reason._tag === "NotFound",
+          () => Effect.succeed<ReadonlyArray<string>>([]),
+        ),
+      );
+      if (
+        entries.length > 0 &&
+        !entries.includes(".catalog-build-manifest.json")
+      ) {
+        return yield* new WorkspaceResetRefused({ root: repositoryRoot });
+      }
       yield* fs.remove(repositoryRoot, { recursive: true }).pipe(
         Effect.catchIf(
           (error) => error.reason._tag === "NotFound",
@@ -670,6 +692,14 @@ const reset = Command.make(
         apply: new Apply({ plan, decisions: [] }),
         repositoryRoot,
       });
+      if (result.failed.length > 0) {
+        return yield* new ApplyError({
+          message: [
+            `Catalog workspace apply failed for ${result.failed.length} path(s):`,
+            ...result.failed.map(({ path, reason }) => `  ${path}: ${reason}`),
+          ].join("\n"),
+        });
+      }
 
       const manifest = yield* buildManifest({ blueprint, config });
       yield* annotateWorkspace({ repositoryRoot, manifest });
@@ -702,9 +732,6 @@ const reset = Command.make(
       yield* Console.log(`Catalog workspace reset at ${repositoryRoot}`);
       yield* Console.log(`Created: ${result.created.length}`);
       yield* Console.log(`Modified: ${result.modified.length}`);
-      if (result.failed.length > 0) {
-        yield* Console.log(`Failed: ${result.failed.length}`);
-      }
     }),
 ).pipe(
   Command.provide(
