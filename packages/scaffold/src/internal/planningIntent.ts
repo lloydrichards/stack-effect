@@ -1,4 +1,4 @@
-import { Contribution, targetPathsOverlap } from "@repo/domain/Catalog";
+import { Contribution } from "@repo/domain/Catalog";
 import {
   Contributor,
   PlanError,
@@ -448,14 +448,28 @@ export const compile = Effect.fnUntraced(function* (
 
   const byPath = Arr.groupBy(entries, (entry) => entry.path);
   const paths = Object.keys(byPath).sort();
-  // Apply cannot write a file and a path beneath it, so reject before Apply.
-  for (const [index, path] of paths.entries()) {
-    const nested = paths
-      .slice(index + 1)
-      .find((other) => targetPathsOverlap(path, other));
-    if (nested !== undefined) {
+  // Apply cannot write a file and a path beneath it, and case-insensitive
+  // filesystems alias paths that differ only by case, so reject before Apply.
+  const pathsByKey = new Map<string, string>();
+  for (const path of paths) {
+    if (!pathsByKey.has(path.toLowerCase())) {
+      pathsByKey.set(path.toLowerCase(), path);
+    }
+  }
+  for (const path of paths) {
+    const segments = path.toLowerCase().split("/");
+    const keys = [
+      segments.join("/"),
+      ...segments
+        .slice(1)
+        .map((_, depth) => segments.slice(0, depth + 1).join("/")),
+    ];
+    const other = keys
+      .map((key) => pathsByKey.get(key))
+      .find((candidate) => candidate !== undefined && candidate !== path);
+    if (other !== undefined) {
       return yield* new PlanError({
-        message: `Planned path ${path} overlaps planned path ${nested} (same path ignoring case, or a parent folder).`,
+        message: `Planned path ${other} overlaps planned path ${path} (same path ignoring case, or a parent folder).`,
       });
     }
   }

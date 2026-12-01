@@ -529,28 +529,46 @@ describe("Planner", () => {
       );
     }
 
-    it.effect("should reject a planned file that is a parent of another", () =>
-      Effect.gen(function* () {
-        yield* writeFiles({});
-        const failure = yield* Effect.flip(plan(app("base", "extra")));
+    for (const { name, first, second } of [
+      { name: "is a parent of another", first: "docs", second: "docs/a.md" },
+      {
+        name: "differs from another only by case",
+        first: "README.md",
+        second: "readme.md",
+      },
+    ]) {
+      it.effect(`should reject a planned file that ${name}`, () =>
+        Effect.gen(function* () {
+          yield* writeFiles({});
+          const failure = yield* Effect.flip(plan(app("base", "extra")));
 
-        assert.strictEqual(failure._tag, "PlanError");
-        assert.include(failure.message, "packages/app/docs/a.md");
-      }).pipe(
-        Effect.provide(
-          layerFor(
-            [{ _tag: "file", path: "{{stack:targetPath}}/docs", contents: "" }],
-            [
-              {
-                _tag: "file",
-                path: "{{stack:targetPath}}/docs/a.md",
-                contents: "",
-              },
-            ],
+          assert.strictEqual(failure._tag, "PlanError");
+          assert.include(
+            failure.message,
+            `packages/app/${first} overlaps planned path packages/app/${second}`,
+          );
+        }).pipe(
+          Effect.provide(
+            layerFor(
+              [
+                {
+                  _tag: "file",
+                  path: `{{stack:targetPath}}/${first}`,
+                  contents: "",
+                },
+              ],
+              [
+                {
+                  _tag: "file",
+                  path: `{{stack:targetPath}}/${second}`,
+                  contents: "",
+                },
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+    }
 
     for (const { name, contribution, existing } of [
       {
