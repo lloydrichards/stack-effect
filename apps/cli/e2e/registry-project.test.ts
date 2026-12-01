@@ -142,8 +142,8 @@ describe("registry project", () => {
 
               const manifest = yield* read(`${registry}/package.json`);
               const local = manifest
-                .replace('"~0.7.0"', `"file:${author}"`)
-                .replace('"~0.22.0"', `"file:${stackEffect}"`);
+                .replace('"~0.8.0"', `"file:${author}"`)
+                .replace('"~0.23.0"', `"file:${stackEffect}"`);
               assert.notInclude(local, '"~0.', "every pinned range replaced");
               yield* project.writeFile(
                 "apps/catalog-registry/package.json",
