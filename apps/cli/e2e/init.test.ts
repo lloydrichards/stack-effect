@@ -303,6 +303,33 @@ describe("init", () => {
     );
 
     it.effect(
+      "refuses to re-initialize a project under --yes",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const init = cli.run(
+            "init",
+            "reinit-app",
+            "--yes",
+            "--no-git",
+            "--root",
+            cli.workdir,
+          );
+
+          yield* init;
+          yield* cli.expectExitCode(0);
+
+          yield* init;
+          yield* cli.expectExitCode(1);
+          yield* cli.expectErrorContaining("already initialized in");
+          yield* cli.expectErrorContaining(
+            "re-run without --yes to re-initialize",
+          );
+        }),
+      { timeout: 120_000 },
+    );
+
+    it.effect(
       "should remain valid and idempotent when an Oxfmt workspace is generated",
       () =>
         Effect.gen(function* () {

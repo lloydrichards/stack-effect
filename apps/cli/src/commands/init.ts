@@ -206,21 +206,21 @@ export const init = Command.make(
       );
 
       if (Option.isSome(existing)) {
-        yield* Console.log(
-          `Project '${existing.value.name}' already initialized in ${repositoryRoot}`,
-        );
-        const reinit = yield* askOr(
-          confirm,
-          Confirm({
-            message: "Re-initialize? This will overwrite stack.effect.json.",
-            initial: false,
-            label: {
-              confirm: "Re-initialize",
-              deny: "Cancel",
-            },
-          }),
-          false,
-        );
+        const initialized = `Project '${existing.value.name}' already initialized in ${repositoryRoot}`;
+        if (confirm === "assume-yes") {
+          return yield* Effect.fail(
+            `${initialized}; re-run without --yes to re-initialize.`,
+          );
+        }
+        yield* Console.log(initialized);
+        const reinit = yield* Confirm({
+          message: "Re-initialize? This will overwrite stack.effect.json.",
+          initial: false,
+          label: {
+            confirm: "Re-initialize",
+            deny: "Cancel",
+          },
+        });
         if (!reinit) {
           yield* Console.log("Aborted.");
           return;
