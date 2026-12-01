@@ -268,6 +268,12 @@ describe("ProjectName", () => {
       "-app",
       "node_modules",
       "con",
+      "con.txt",
+      "nul.md",
+      "a?b",
+      "a<b",
+      "a|b",
+      "a*b",
       " my-app ",
     ].map((name) => ({
       name,

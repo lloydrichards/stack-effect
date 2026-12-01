@@ -52,7 +52,7 @@ describe("project name argument", () => {
 
             assert.strictEqual(
               errorMessage(error),
-              "The current folder name '.hidden' is not a valid project name; pass a name instead of '.'",
+              "The folder name '.hidden' is not a valid project name. Rename the folder to set up in place, or pass a name to create a subdirectory.",
             );
           }),
         ),
