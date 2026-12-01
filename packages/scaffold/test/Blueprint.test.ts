@@ -895,6 +895,10 @@ describe("BlueprintResolver", () => {
         });
 
         assert.strictEqual(error._tag, "BlueprintError");
+        assert.include(
+          error.message,
+          "Ignored custom-sql from catalog custom, which repository cannot reference.",
+        );
         const db = selected("package", "db").identity.toKey();
         assert.deepInclude(
           [...blueprint.edges],

@@ -363,28 +363,36 @@ const resolveSelection = Effect.fnUntraced(function* (
         selection.targets,
         (selected) => selected.identity.toKey() === identity.toKey(),
       );
+      const candidates = { capability, target: identity };
       // Only providers the requester's catalog may reference, as in compose.
       const referenceable = catalog
-        .getCapabilityProviders({
-          capability,
-          target: identity,
-          requestingModuleId: moduleId,
-        })
+        .getCapabilityProviders({ ...candidates, requestingModuleId: moduleId })
         .map(({ id }) => id);
-      const providers = Option.isSome(selectedTarget)
-        ? selectedTarget.value.modules.filter((selectedModule) =>
-            referenceable.includes(selectedModule.id),
+      const selectedProviders = Option.isSome(selectedTarget)
+        ? Arr.intersection(
+            selectedTarget.value.modules.map(({ id }) => id),
+            catalog.getCapabilityProviders(candidates).map(({ id }) => id),
           )
         : [];
+      const providers = selectedProviders.filter((id) =>
+        referenceable.includes(id),
+      );
+      const unreachable = selectedProviders.filter(
+        (id) => !referenceable.includes(id),
+      );
 
-      const providerDefinition = providers[0];
-      if (providers.length !== 1 || providerDefinition === undefined) {
+      const providerId = providers[0];
+      if (providers.length !== 1 || providerId === undefined) {
+        const ignored = unreachable.map(
+          (id) =>
+            ` Ignored ${id} from catalog ${Option.getOrUndefined(catalog.getSource({ _tag: "module", id })) ?? "unknown"}, which ${moduleId} cannot reference.`,
+        );
         return yield* new BlueprintError({
-          message: `Unresolved capability dependency: ${target.toKey()} requires module ${moduleId}, which needs ${capability} on ${dependencyTarget.toKey()}. Select exactly one provider module explicitly, from a catalog it can reference.`,
+          message: `Unresolved capability dependency: ${target.toKey()} requires module ${moduleId}, which needs ${capability} on ${dependencyTarget.toKey()}. Select exactly one provider module explicitly, from a catalog it can reference.${ignored.join("")}`,
         });
       }
 
-      yield* requireModule(dependencyTarget, providerDefinition.id, role);
+      yield* requireModule(dependencyTarget, providerId, role);
     });
 
     const requireConnectedTarget = Effect.fnUntraced(function* (
