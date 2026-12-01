@@ -1,4 +1,4 @@
-import { Contribution } from "@repo/domain/Catalog";
+import { Contribution, targetPathsOverlap } from "@repo/domain/Catalog";
 import {
   Contributor,
   PlanError,
@@ -446,8 +446,19 @@ export const compile = Effect.fnUntraced(function* (
       ),
   );
 
-  return yield* Effect.forEach(
-    Object.values(Arr.groupBy(entries, (entry) => entry.path)),
-    derivePlanningIntentPath,
-  );
+  const byPath = Arr.groupBy(entries, (entry) => entry.path);
+  const paths = Object.keys(byPath).sort();
+  // Apply cannot write a file and a path beneath it, so reject before Apply.
+  for (const [index, path] of paths.entries()) {
+    const nested = paths
+      .slice(index + 1)
+      .find((other) => targetPathsOverlap(path, other));
+    if (nested !== undefined) {
+      return yield* new PlanError({
+        message: `Planned path ${path} overlaps planned path ${nested} (same path ignoring case, or a parent folder).`,
+      });
+    }
+  }
+
+  return yield* Effect.forEach(Object.values(byPath), derivePlanningIntentPath);
 });

@@ -529,6 +529,29 @@ describe("Planner", () => {
       );
     }
 
+    it.effect("should reject a planned file that is a parent of another", () =>
+      Effect.gen(function* () {
+        yield* writeFiles({});
+        const failure = yield* Effect.flip(plan(app("base", "extra")));
+
+        assert.strictEqual(failure._tag, "PlanError");
+        assert.include(failure.message, "packages/app/docs/a.md");
+      }).pipe(
+        Effect.provide(
+          layerFor(
+            [{ _tag: "file", path: "{{stack:targetPath}}/docs", contents: "" }],
+            [
+              {
+                _tag: "file",
+                path: "{{stack:targetPath}}/docs/a.md",
+                contents: "",
+              },
+            ],
+          ),
+        ),
+      ),
+    );
+
     for (const { name, contribution, existing } of [
       {
         name: "a call argument",
