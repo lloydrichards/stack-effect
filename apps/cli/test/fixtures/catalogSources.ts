@@ -50,6 +50,7 @@ export const urls = {
   down: "https://down.test/v1.json",
   sneaky: "https://sneaky.test/v1.json",
   providers: "https://providers.test/v1.json",
+  extraSql: "https://extra-sql.test/v1.json",
   implications: "https://implications.test/v1.json",
 } as const;
 
@@ -202,6 +203,23 @@ export const documents: Readonly<Record<string, string>> = {
         provides: [ModuleCapability.make("db-sql")],
       }),
       module("sql-postgres", "package", {
+        provides: [ModuleCapability.make("db-sql")],
+      }),
+    ],
+  }),
+  // Official modules cannot reference this provider.
+  [urls.extraSql]: encode({
+    formatVersion: 1,
+    catalogId: Schema.NonEmptyString.make("extra-sql"),
+    requiredCapabilities: [
+      "syntax:stack-template",
+      "contribution:file",
+      "token:targetPath",
+    ],
+    requires: ["official"],
+    targets: [],
+    modules: [
+      module("sql-extra", "package-db", {
         provides: [ModuleCapability.make("db-sql")],
       }),
     ],

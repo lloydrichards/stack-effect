@@ -853,6 +853,64 @@ describe("BlueprintResolver", () => {
   );
 
   it.effect(
+    "should reject a capability provider from a catalog the requester cannot reference",
+    () => {
+      const capability = ModuleCapability.make("db-sql");
+      const catalog = CatalogReader.fromFragments(
+        [
+          {
+            targets: [target("package")],
+            modules: [
+              module("repository", "package", {
+                dependencies: [
+                  { _tag: "required-capability", target: "self", capability },
+                ],
+              }),
+              module("official-sql", "package", { provides: [capability] }),
+            ],
+          },
+          {
+            targets: [],
+            modules: [
+              module("custom-sql", "package", { provides: [capability] }),
+            ],
+          },
+        ],
+        {
+          sources: [
+            { name: "official", requires: [] },
+            { name: "custom", requires: ["official"] },
+          ],
+        },
+      );
+      return Effect.gen(function* () {
+        const resolver = yield* BlueprintResolver;
+        const error = yield* Effect.flip(
+          resolver.resolve({
+            targets: [selected("package", "db", "repository", "custom-sql")],
+          }),
+        );
+        const blueprint = yield* resolver.resolve({
+          targets: [selected("package", "db", "repository", "official-sql")],
+        });
+
+        assert.strictEqual(error._tag, "BlueprintError");
+        const db = selected("package", "db").identity.toKey();
+        assert.deepInclude(
+          [...blueprint.edges],
+          makeBlueprintEdge(
+            "required-module",
+            toAttachedModuleNodeId(db, ModuleId.make("repository")),
+            toAttachedModuleNodeId(db, ModuleId.make("official-sql")),
+          ),
+        );
+      }).pipe(
+        Effect.provide(BlueprintResolver.layer.pipe(Layer.provide(catalog))),
+      );
+    },
+  );
+
+  it.effect(
     "should reject a capability dependency when its target was not selected",
     () =>
       Effect.gen(function* () {
