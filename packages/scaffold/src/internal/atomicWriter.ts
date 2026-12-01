@@ -50,6 +50,15 @@ type InspectedPath = Data.TaggedEnum<{
 const InspectedPath = Data.taggedEnum<InspectedPath>();
 
 /**
+ * A staging directory that could not be removed after a write.
+ *
+ * @internal
+ */
+export type StagingCleanup =
+  | { path: RepositoryPath; cause: PlatformError.PlatformError }
+  | undefined;
+
+/**
  * Reads and atomically writes files under one repository root.
  *
  * @internal
@@ -66,15 +75,16 @@ export type RepositoryFiles = {
     },
   ) => Effect.Effect<{
     readonly outcome: Result.Result<ReadonlyArray<StalePlanChange>, ApplyError>;
-    readonly cleanup:
-      | { path: RepositoryPath; cause: PlatformError.PlatformError }
-      | undefined;
+    readonly cleanup: StagingCleanup;
   }>;
   // `onParentDirectoryReady` runs once the parent directory exists, before the file is written.
   readonly write: (
     request: WriteRequest,
     onParentDirectoryReady: Effect.Effect<void>,
-  ) => Effect.Effect<WriteAttempt, ApplyError>;
+  ) => Effect.Effect<{
+    readonly outcome: Result.Result<WriteAttempt, ApplyError>;
+    readonly cleanup: StagingCleanup;
+  }>;
 };
 
 const expectedAttempt = (
@@ -183,9 +193,7 @@ export class AtomicWriter extends Context.Service<
       ) {
         const destination = path.join(root, request.path);
         const parent = path.dirname(destination);
-        let cleanup:
-          | { path: RepositoryPath; cause: PlatformError.PlatformError }
-          | undefined;
+        let cleanup: StagingCleanup;
 
         const useStage = Effect.fnUntraced(function* (stage: string) {
           const file = path.join(stage, "contents");
@@ -246,23 +254,28 @@ export class AtomicWriter extends Context.Service<
         request: WriteRequest,
         onParentDirectoryReady: Effect.Effect<void>,
       ) {
-        const existing = yield* inspect(
-          path.join(repositoryRoot, request.path),
-        );
-        const attempt = yield* expectedAttempt(request, existing);
-        if (attempt._tag === "unchanged") {
-          return attempt;
-        }
+        let cleanup: StagingCleanup;
+        const outcome = yield* Effect.gen(function* () {
+          const existing = yield* inspect(
+            path.join(repositoryRoot, request.path),
+          );
+          const attempt = yield* expectedAttempt(request, existing);
+          if (attempt._tag === "unchanged") {
+            return attempt;
+          }
 
-        // The caller already rechecked this path, and unguarded Apply does not report staging residue.
-        const { outcome } = yield* publish(repositoryRoot, request, {
-          parentsReady: onParentDirectoryReady,
-          recheck: Effect.succeed([]),
-        });
-        if (Result.isFailure(outcome)) {
-          return yield* outcome.failure;
-        }
-        return attempt;
+          // The caller already rechecked this path before the write.
+          const published = yield* publish(repositoryRoot, request, {
+            parentsReady: onParentDirectoryReady,
+            recheck: Effect.succeed([]),
+          });
+          cleanup = published.cleanup;
+          if (Result.isFailure(published.outcome)) {
+            return yield* published.outcome.failure;
+          }
+          return attempt;
+        }).pipe(Effect.result);
+        return { outcome, cleanup };
       });
 
       return AtomicWriter.of({
