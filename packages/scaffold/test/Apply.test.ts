@@ -792,6 +792,38 @@ describe("Applier", () => {
       );
     }
 
+    it.effect(
+      "should apply a skipped package manifest beside a root manifest with a byte order mark",
+      () =>
+        Effect.gen(function* () {
+          const nestedManifest =
+            '{"name":"@repo/sdk-client","scripts":{"type-check":"custom"}}';
+          yield* writeFiles({
+            "package.json":
+              '\uFEFF{"name":"project","workspaces":["apps/**","packages/**"]}',
+            "packages/sdk/client/package.json": nestedManifest,
+          });
+          const planned = yield* plan(
+            selection(
+              selected("workspace", "project"),
+              selected("package", "sdk/client"),
+            ),
+          );
+          assert.include(
+            planned.conflicts.map((conflict) => conflict.path),
+            RepositoryPath.make("packages/sdk/client/package.json"),
+          );
+
+          const result = yield* apply(planned, decideAll(planned, "skip"));
+
+          assert.deepStrictEqual(result.failed, []);
+          assert.strictEqual(
+            yield* readFile("packages/sdk/client/package.json"),
+            nestedManifest,
+          );
+        }).pipe(Effect.provide(officialLayer)),
+    );
+
     for (const [label, path, contents] of [
       [
         "invalid YAML with a packages sequence",

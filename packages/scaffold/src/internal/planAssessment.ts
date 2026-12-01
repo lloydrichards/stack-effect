@@ -16,19 +16,6 @@ import { findJsxSlotMarker, makeJsxSourceFile } from "./jsxSlot";
 import type { RepositoryEntry } from "./repositoryState";
 import { findMissingCompositionTargets } from "./typeScriptComposition";
 
-const BYTE_ORDER_MARK = "\uFEFF";
-
-/**
- * Apply reads files without the byte order mark that capture keeps for the
- * baseline fingerprint, so Plan compares contents without it too.
- *
- * @internal
- */
-export const withoutByteOrderMark = (contents: string) =>
-  contents.startsWith(BYTE_ORDER_MARK)
-    ? contents.slice(BYTE_ORDER_MARK.length)
-    : contents;
-
 /** @internal */
 export const PlanningIntentImport = Schema.Struct({
   moduleSpecifier: Schema.String,
@@ -981,7 +968,7 @@ const getExistingFileContents = (
     ? Effect.undefined
     : Match.valueTags(snapshotPath, {
         missing: () => Effect.undefined,
-        file: ({ contents }) => Effect.succeed(withoutByteOrderMark(contents)),
+        file: ({ contents }) => Effect.succeed(contents),
         directory: () =>
           Effect.fail(
             new PlanError({

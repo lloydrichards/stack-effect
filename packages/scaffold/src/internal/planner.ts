@@ -35,6 +35,14 @@ const configPath = RepositoryPath.make("stack.effect.json");
 
 const formatSchemaIssue = SchemaIssue.makeFormatterDefault();
 
+const BYTE_ORDER_MARK = "\uFEFF";
+
+// Capture keeps the byte order mark for drift checks, but Apply reads files without it.
+const withoutByteOrderMark = (entry: RepositoryEntry): RepositoryEntry =>
+  entry._tag === "file" && entry.contents.startsWith(BYTE_ORDER_MARK)
+    ? { ...entry, contents: entry.contents.slice(BYTE_ORDER_MARK.length) }
+    : entry;
+
 const assessPlanningPath = Effect.fnUntraced(function* (
   snapshotPaths: ReadonlyMap<string, RepositoryEntry>,
   intent: PlanningIntentPath,
@@ -91,14 +99,7 @@ const projectPlan = Effect.fnUntraced(function* ({
   );
   const existingFiles = new Map(
     repositoryEntries.flatMap((entry) =>
-      entry._tag === "file"
-        ? [
-            [
-              entry.path,
-              PlanAssessment.withoutByteOrderMark(entry.contents),
-            ] as const,
-          ]
-        : [],
+      entry._tag === "file" ? [[entry.path, entry.contents] as const] : [],
     ),
   );
   const outcomes = yield* PlanAssessment.settleComposedOutcomes(
@@ -226,9 +227,10 @@ export const makePlanner = Effect.gen(function* () {
     }
     // Keep the owners validated above so drift since validation fails the recheck below.
     const baseline = { ...captured.baseline, packageOwners: owners };
+    const entries = captured.entries.map(withoutByteOrderMark);
     const projection = yield* projectPlan({
       planningPaths,
-      repositoryEntries: captured.entries,
+      repositoryEntries: entries,
       baseline,
     });
 
@@ -253,7 +255,7 @@ export const makePlanner = Effect.gen(function* () {
         });
       }
     }
-    return { ...projection, entries: captured.entries };
+    return { ...projection, entries };
   });
 
   const capture = Effect.fnUntraced(function* (

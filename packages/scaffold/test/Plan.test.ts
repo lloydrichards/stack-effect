@@ -598,7 +598,7 @@ describe("Planner", () => {
         () =>
           Effect.gen(function* () {
             yield* writeFiles({
-              [artifact]: "﻿export const program = 1;\n",
+              [artifact]: "\uFEFFexport const program = 1;\n",
             });
 
             const planned = yield* plan(app("base"));
