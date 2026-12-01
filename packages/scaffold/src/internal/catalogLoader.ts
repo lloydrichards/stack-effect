@@ -238,6 +238,13 @@ export const make = (cache: CatalogCache["Service"]) =>
           ),
         );
 
+    const validatorsOf = (response: HttpClientResponse.HttpClientResponse) => ({
+      ...(response.headers["etag"] ? { etag: response.headers["etag"] } : {}),
+      ...(response.headers["last-modified"]
+        ? { lastModified: response.headers["last-modified"] }
+        : {}),
+    });
+
     const readCurrent = Effect.fnUntraced(function* <A>(
       request: DocumentRequest<A>,
       response: HttpClientResponse.HttpClientResponse,
@@ -269,10 +276,7 @@ export const make = (cache: CatalogCache["Service"]) =>
         bytes,
         digest,
         validatedAt,
-        ...(response.headers["etag"] ? { etag: response.headers["etag"] } : {}),
-        ...(response.headers["last-modified"]
-          ? { lastModified: response.headers["last-modified"] }
-          : {}),
+        ...validatorsOf(response),
       });
       return { value, freshness: DocumentFreshness.current({ entry }) };
     });
@@ -283,17 +287,23 @@ export const make = (cache: CatalogCache["Service"]) =>
     ) {
       const response = yield* execute(request.sourceUrl, cached?.entry);
       if (response.status !== 304) return yield* readCurrent(request, response);
-      if (cached !== undefined) {
+      const etag = response.headers["etag"];
+      // RFC 9111 §4.3.4: a 304 whose strong ETag differs from ours cannot vouch for our bytes.
+      const etagMismatch =
+        etag !== undefined &&
+        !etag.startsWith("W/") &&
+        etag !== cached?.entry.etag;
+      if (cached !== undefined && !etagMismatch) {
         const validatedAt = yield* Clock.currentTimeMillis;
         return {
           value: cached.value,
           freshness: DocumentFreshness.current({
-            entry: { ...cached.entry, validatedAt },
+            entry: { ...cached.entry, validatedAt, ...validatorsOf(response) },
           }),
         };
       }
 
-      // A 304 to a request without validators has nothing to revalidate; ask once more.
+      // A 304 without cached data or with a foreign strong ETag cannot revalidate; ask once more.
       const retried = yield* execute(request.sourceUrl, undefined);
       if (retried.status === 304)
         return yield* new LoadIssue({

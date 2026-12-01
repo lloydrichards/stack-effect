@@ -24,7 +24,7 @@ import {
   previewAtom,
 } from "../../atom/recipe-builder-atom";
 import { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
-import { registryUrl } from "../../workers/recipe-builder/registry-url";
+import { officialRegistryUrl } from "../../workers/recipe-builder/registry-url";
 import {
   ownerKey,
   resolvedOwnerKey,
@@ -184,10 +184,7 @@ export const useRecipeBuilderWorker = (
     const request = {
       sessionId,
       sources: catalogSources,
-      officialUrl: registryUrl(
-        window.location.origin,
-        import.meta.env.BASE_URL,
-      ),
+      officialUrl: officialRegistryUrl(),
       targetIdentityKey,
       targets: [
         ...targets.map(({ id, kind, name }) => ({

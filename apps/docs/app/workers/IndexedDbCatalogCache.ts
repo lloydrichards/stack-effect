@@ -4,9 +4,13 @@ import {
 } from "@repo/domain/Catalog";
 import { CatalogCache } from "@repo/scaffold/Catalog";
 import { Effect, Layer } from "effect";
+import { officialRegistryUrl } from "./recipe-builder/registry-url";
 
 const databaseName = "stack-effect-catalog";
 const storeName = "documents";
+// Custom sources and their query-string variants would otherwise pile up forever.
+// A selection of more than 10 custom sources evicts its own oldest source.
+const maxCustomEntries = 10;
 const failure = (message: string, cause: unknown) =>
   new CatalogCacheError({ message, cause });
 
@@ -83,12 +87,31 @@ const write = (entry: CatalogCacheEntry) =>
     Effect.callback<void, CatalogCacheError>((resume) => {
       try {
         const transaction = database.transaction(storeName, "readwrite");
-        transaction
-          .objectStore(storeName)
-          .put(
-            { ...entry, bytes: new Uint8Array(entry.bytes) },
-            entry.sourceUrl,
-          );
+        const store = transaction.objectStore(storeName);
+        store.put(
+          { ...entry, bytes: new Uint8Array(entry.bytes) },
+          entry.sourceUrl,
+        );
+        const officialUrl = officialRegistryUrl();
+        // Keyed by record so an entry whose value lost its URL still evicts.
+        const custom: Array<{ key: IDBValidKey; validatedAt: number }> = [];
+        const cursor = store.openCursor();
+        cursor.onsuccess = () => {
+          const current = cursor.result;
+          if (current === null) {
+            custom
+              .sort((a, b) => b.validatedAt - a.validatedAt)
+              .slice(maxCustomEntries)
+              .forEach(({ key }) => store.delete(key));
+            return;
+          }
+          if (current.primaryKey !== officialUrl)
+            custom.push({
+              key: current.primaryKey,
+              validatedAt: (current.value as CatalogCacheEntry).validatedAt,
+            });
+          current.continue();
+        };
         transaction.oncomplete = () => resume(Effect.void);
         transaction.onerror = () =>
           resume(

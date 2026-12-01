@@ -251,6 +251,54 @@ describe("CatalogLoader", () => {
   );
 
   it.effect(
+    "should send the weak validator from a 304 when the next request revalidates",
+    () => {
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+      const layer = testLayer((request) => {
+        requests.push(request);
+        return requests.length === 1
+          ? response(request, 200, document, { etag: 'W/"v1"' })
+          : response(request, 304, null, { etag: 'W/"v2"' });
+      });
+      return Effect.gen(function* () {
+        const loader = yield* CatalogLoader;
+        yield* loader.load({ sourceUrl });
+        yield* loader.load({ sourceUrl });
+        yield* loader.load({ sourceUrl });
+
+        assert.strictEqual(requests[2]?.headers["if-none-match"], 'W/"v2"');
+      }).pipe(Effect.provide(layer));
+    },
+  );
+
+  it.effect(
+    "should refetch the body when a 304 carries a different strong ETag",
+    () => {
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+      const next = document.replace('"fixture"', '"fixture-next"');
+      const layer = testLayer((request) => {
+        requests.push(request);
+        if (requests.length === 1)
+          return response(request, 200, document, { etag: '"v1"' });
+        if (request.headers["if-none-match"] === undefined)
+          return response(request, 200, next, { etag: '"v2"' });
+        return response(request, 304, null, { etag: '"v2"' });
+      });
+      return Effect.gen(function* () {
+        const loader = yield* CatalogLoader;
+        const first = yield* loader.load({ sourceUrl });
+        const refetched = yield* loader.load({ sourceUrl });
+        yield* loader.load({ sourceUrl });
+
+        assert.notStrictEqual(refetched.digest, first.digest);
+        assert.strictEqual(refetched.freshness, "current");
+        assert.isUndefined(requests[2]?.headers["if-none-match"]);
+        assert.strictEqual(requests[3]?.headers["if-none-match"], '"v2"');
+      }).pipe(Effect.provide(layer));
+    },
+  );
+
+  it.effect(
     "should send only the accept header when fetching a catalog so no CORS preflight is needed",
     () => {
       const requests: Array<HttpClientRequest.HttpClientRequest> = [];
