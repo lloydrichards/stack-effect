@@ -739,6 +739,53 @@ describe("Official catalog scaffolding", () => {
     }
 
     it.effect(
+      "D1 Database adds a migrated database route through the Worker anchors",
+      () =>
+        Effect.gen(function* () {
+          const plain = yield* preview("cloudflare-worker", [
+            "alchemy-worker-deployment",
+          ]);
+          const result = yield* preview("cloudflare-worker", [
+            "alchemy-worker-deployment",
+            "alchemy-worker-d1",
+            "alchemy-worker-tracing",
+          ]);
+          const fileOf = (
+            files: ReadonlyArray<{ path: string; contents: string }>,
+            path: string,
+          ) => files.find((file) => file.path === path)?.contents ?? "";
+
+          assert.include(
+            fileOf(plain.files, "apps/app/alchemy.ts"),
+            "const WorkerRoutes = Layer.mergeAll(ApiRoutes);",
+          );
+          const worker = fileOf(result.files, "apps/app/alchemy.ts");
+          assert.include(
+            worker,
+            'import { DatabaseRoutes } from "./src/Database";',
+          );
+          assert.include(worker, "Cloudflare.D1.QueryDatabaseBinding");
+          assert.include(worker, "Cloudflare.Telemetry()");
+          assert.include(worker, "Layer.mergeAll(ApiRoutes, DatabaseRoutes)");
+          assert.include(
+            fileOf(result.files, "apps/app/src/Database.ts"),
+            'migrations: "apps/app" + "/migrations",',
+          );
+          assert.include(
+            fileOf(
+              result.files,
+              "apps/app/migrations/0001_create_db_health.sql",
+            ),
+            "CREATE TABLE IF NOT EXISTS db_health",
+          );
+          assert.include(
+            fileOf(result.files, "apps/app/package.json"),
+            '"@alchemy.run/cloudflare": "2.0.0-beta.87"',
+          );
+        }),
+    );
+
+    it.effect(
       "Worker Tracing composes into an already deployed Worker without a conflict",
       () =>
         Effect.gen(function* () {

@@ -168,6 +168,61 @@ export const alchemyModules = defineModules(import.meta.url, [
       "Worker Tracing turns on Cloudflare Workers traces and logs when the Worker deploys. Each request's Effect spans appear in its trace under Workers Observability. Cloudflare's default head sampling applies. To keep 10% of requests, leave `Cloudflare.Telemetry()` as generated and add `observability: { enabled: true, traces: { enabled: true, headSamplingRate: 0.1 } }` to the Worker's props in alchemy.ts.",
     ],
   },
+  {
+    id: "alchemy-worker-d1",
+    title: "D1 Database",
+    description:
+      "Worker-owned Cloudflare D1 database with Alchemy migrations and an example query",
+    supportedOn: [{ _tag: "kind", kind: "cloudflare-worker" }],
+    supportedRuntimes: ["bun", "node"],
+    dependencies: [
+      {
+        _tag: "required-module",
+        target: "self",
+        moduleId: "alchemy-worker-deployment",
+      },
+    ],
+    contributions: [
+      entry("dependencies", "@alchemy.run/cloudflare", "2.0.0-beta.87"),
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/src/Database.ts",
+        contents: template("./cloudflare-worker/src/Database.ts"),
+      },
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/migrations/0001_create_db_health.sql",
+        contents: template(
+          "./cloudflare-worker/migrations/0001_create_db_health.sql",
+        ),
+      },
+      {
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/alchemy.ts",
+        targetVariable: "WorkerBindings",
+        functionName: "Layer.mergeAll",
+        argument: "Cloudflare.D1.QueryDatabaseBinding",
+        import: {
+          moduleSpecifier: "@alchemy.run/cloudflare",
+          namespaceImport: "Cloudflare",
+        },
+      },
+      {
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/alchemy.ts",
+        targetVariable: "WorkerRoutes",
+        functionName: "Layer.mergeAll",
+        argument: "DatabaseRoutes",
+        import: {
+          moduleSpecifier: "./src/Database",
+          namedImports: ["DatabaseRoutes"],
+        },
+      },
+    ],
+    nextSteps: [
+      "D1 Database: Alchemy creates the database and applies `{{stack:targetPath}}/migrations/*.sql` in order on `infra:dev` and `infra:deploy`, so add a new file for each schema change. `GET /db/health` on the Worker reads the row the first migration writes.",
+    ],
+  },
   ...(["client-foldkit", "client-react"] as const).map((kind) => ({
     id: `alchemy-${kind}-website`,
     title: "Alchemy Website Deployment",

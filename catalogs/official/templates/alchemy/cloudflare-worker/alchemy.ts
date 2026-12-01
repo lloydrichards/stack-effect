@@ -7,13 +7,16 @@ import { ApiRoutes } from "./src/Api";
 // NOTE: Catalog composition appends Worker binding layers to this merge call.
 const WorkerBindings = Layer.mergeAll(Layer.empty);
 
+// NOTE: Catalog composition appends route layers to this merge call.
+const WorkerRoutes = Layer.mergeAll(ApiRoutes);
+
 export default Cloudflare.Worker(
   "{{stack:packageName}}",
   { main: import.meta.url },
   Effect.gen(function* () {
     return {
       fetch: yield* HttpRouter.toHttpEffect(
-        ApiRoutes.pipe(Layer.provide(Platform)),
+        WorkerRoutes.pipe(Layer.provide(Platform)),
       ),
     };
   }).pipe(Effect.provide(WorkerBindings)),
