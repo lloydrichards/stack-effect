@@ -432,7 +432,7 @@ describe("ScaffoldPipeline", () => {
           .map(String)
           .find((frame) =>
             frame.includes(
-              "Conflict at package.json (completeFile, scripts) from workspace, package/app:deno-dev. Override?",
+              "Conflict at package.json: completeFile (from workspace/root), scripts (from package/app:deno-dev). Override?",
             ),
           );
 
@@ -607,10 +607,15 @@ describe("ScaffoldPipeline", () => {
 
         const failure = squashFailure(exit);
         assert.containSubset(failure, { _tag: "DependencyConflict" });
-        assert.include(String(failure), "foldkit");
-        assert.include(String(failure), "0.1.0");
-        assert.include(String(failure), "0.2.0");
-        assert.include(String(failure), "from package/app:deno-dev");
+        // Each dependency names the contributor that requires its version.
+        assert.include(
+          String(failure),
+          'foldkit (declared "0.1.0", requires "0.2.0") (from package/app:deno-dev)',
+        );
+        assert.include(
+          String(failure),
+          'effect (declared "4.0.0", requires "4.1.7") (from workspace/root)',
+        );
       }).pipe(
         Effect.provide(
           Layer.merge(
@@ -629,6 +634,15 @@ describe("ScaffoldPipeline", () => {
                         name: "foldkit",
                         currentVersion: "0.1.0",
                         requiredVersion: "0.2.0",
+                      },
+                      {
+                        _tag: "dependencies",
+                        contributors: [workspace],
+                        path: RepositoryPath.make("package.json"),
+                        section: "dependencies",
+                        name: "effect",
+                        currentVersion: "4.0.0",
+                        requiredVersion: "4.1.7",
                       },
                     ],
                   }),

@@ -1,6 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import { ModuleId, TargetKey } from "@repo/domain/Catalog";
 import { RepositoryPath } from "@repo/domain/Plan";
+import { RecipeTargetString } from "@repo/domain/Recipe";
+import { Result, Schema } from "effect";
 import * as LlmPlan from "../../src/lib/LlmPlan";
 
 describe("LlmPlan.render", () => {
@@ -37,8 +39,18 @@ describe("LlmPlan.render", () => {
         kind: "jsx-slot-target-not-found",
         description:
           "Cannot find JSX slot `@slot:components` in apps/web/src/App.tsx; add the content manually",
-        contributors: ["workspace", "client-react/web:client-react-http-api"],
+        contributors: [
+          "workspace/root",
+          "client-react/web:client-react-http-api",
+        ],
       },
     ]);
+    // Contributor names are valid `--target` values, so a reader can pass them back to the CLI.
+    const decode = Schema.decodeUnknownResult(RecipeTargetString);
+    for (const name of rendered.conflicts.flatMap(
+      ({ contributors }) => contributors,
+    )) {
+      assert.isTrue(Result.isSuccess(decode(name)), name);
+    }
   });
 });
