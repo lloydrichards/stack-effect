@@ -847,6 +847,20 @@ describe("init", () => {
     );
 
     it.effect(
+      "exits 130 when the name prompt is interrupted",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+
+          yield* cli.run("init", "--root", cli.workdir, "< /dev/null");
+
+          yield* cli.expectExitCode(130);
+          yield* cli.expectOutputContaining("Interrupted.");
+        }),
+      { timeout: 15_000 },
+    );
+
+    it.effect(
       "dry-run does not write files",
       () =>
         Effect.gen(function* () {
