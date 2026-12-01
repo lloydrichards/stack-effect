@@ -4,7 +4,7 @@ import { Config, Effect, Layer } from "effect";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
-import { renderedByApp } from "./McpApp";
+import { renderedBy } from "./McpApp";
 
 const CounterAppConfig = Config.all({
   apiUrl: Config.String("COUNTER_API_URL").pipe(
@@ -13,7 +13,10 @@ const CounterAppConfig = Config.all({
 });
 
 const CounterToolkit = Toolkit.make(
-  IncrementCounter.annotate(Tool.Meta, renderedByApp),
+  IncrementCounter.annotate(
+    Tool.Meta,
+    renderedBy("{{stack:dependencyPackage=server-mcp-counter-app/view}}"),
+  ),
 );
 
 const CounterHandlers = CounterToolkit.toLayer(

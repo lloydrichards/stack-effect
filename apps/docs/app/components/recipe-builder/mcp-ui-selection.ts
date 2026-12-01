@@ -83,15 +83,55 @@ export const mcpUiRelationship = (
       item.identity.kind === target.kind &&
       item.role === "view",
   );
-  if (!reverse) return undefined;
+  if (reverse?._tag !== "required-target") return undefined;
   return {
     fallback: dependency.target,
     forwardRole: "server",
     reverseRole: "view",
+    // A server that accepts many connected UIs is shared instead of claimed.
+    shared: reverse.cardinality === "many",
   } as const;
 };
 
 type Relationship = NonNullable<ReturnType<typeof mcpUiRelationship>>;
+
+const selectedModuleIds = (
+  catalog: RecipeBuilderCatalog,
+  target: TargetInstance,
+) => {
+  const modules = modulesOn(catalog, target);
+  const selected = new Set<string>([
+    ...(catalog.targets.find(({ kind }) => kind === target.kind)
+      ?.requiredModules ?? []),
+    ...target.modules,
+  ]);
+  for (const id of selected)
+    for (const dependency of modules.find((module) => module.id === id)
+      ?.dependencies ?? [])
+      if (dependency._tag === "required-module" && dependency.target === "self")
+        selected.add(dependency.moduleId);
+  return selected;
+};
+
+// A server role that takes one target is claimed by each UI whose modules fill it.
+const singleRoleClaims = (
+  catalog: RecipeBuilderCatalog,
+  target: TargetInstance,
+  server: TargetIdentity,
+) => {
+  const selected = selectedModuleIds(catalog, target);
+  return modulesOn(catalog, server).flatMap(({ id, dependencies }) =>
+    dependencies.flatMap((dependency) =>
+      dependency._tag === "required-target" &&
+      dependency.identity.kind === target.kind &&
+      dependency.cardinality !== "many" &&
+      (dependency.fromModule === undefined ||
+        selected.has(dependency.fromModule))
+        ? [`${id}/${dependency.role}`]
+        : [],
+    ),
+  );
+};
 
 const forwardRole = (
   target: Owner,
@@ -134,46 +174,59 @@ const assignMcpServers = (
         binding.owner.kind === relationship.fallback.kind &&
         keyFor(binding.target) === keyFor(target),
     );
+    const claims = singleRoleClaims(catalog, target, relationship.fallback);
     return [
-      { target, relationship, server: forward?.target ?? reverse?.owner },
+      {
+        target,
+        relationship,
+        claims,
+        server: forward?.target ?? reverse?.owner,
+      },
     ];
   });
-  const occupied = new Set(
-    views.flatMap(({ server }) => (server ? [keyFor(server)] : [])),
+  views.sort((left, right) =>
+    keyFor(left.target).localeCompare(keyFor(right.target)),
   );
+  const claimed = new Set<string>();
+  for (const view of views) {
+    const { server } = view;
+    if (!server) continue;
+    const slots = view.claims.map((claim) => `${keyFor(server)} ${claim}`);
+    // A saved server whose single role another UI already fills is chosen again.
+    if (slots.some((slot) => claimed.has(slot))) view.server = undefined;
+    else for (const slot of slots) claimed.add(slot);
+  }
   const explicit = new Set(selection.targets.map(keyFor));
-  return views
-    .sort((left, right) =>
-      keyFor(left.target).localeCompare(keyFor(right.target)),
-    )
-    .map(({ target, relationship, server }) => {
-      const { fallback } = relationship;
-      const choices = selection.targets
-        .filter(
-          (candidate) =>
-            candidate.kind === fallback.kind &&
-            !occupied.has(keyFor(candidate)) &&
-            modulesOn(catalog, candidate).some(({ id }) => id === viewId),
-        )
-        .map(identityFor);
-      if (!server && choices.length > 1)
-        return { target, relationship, server, choices };
+  return views.map(({ target, relationship, claims, server }) => {
+    const { fallback } = relationship;
+    const occupied = (candidate: Owner) =>
+      claims.some((claim) => claimed.has(`${keyFor(candidate)} ${claim}`));
+    const choices = selection.targets
+      .filter(
+        (candidate) =>
+          candidate.kind === fallback.kind &&
+          !occupied(candidate) &&
+          modulesOn(catalog, candidate).some(({ id }) => id === viewId),
+      )
+      .map(identityFor);
+    if (!server && choices.length > 1)
+      return { target, relationship, server, choices };
 
-      let companion = server ?? choices[0] ?? fallback;
-      if (!server && choices.length === 0) {
-        const unavailable = (candidate: TargetIdentity) =>
-          occupied.has(keyFor(candidate)) || explicit.has(keyFor(candidate));
-        let suffix = 2;
-        while (unavailable(companion)) {
-          companion = identityFor({
-            kind: fallback.kind,
-            name: `${fallback.kind}-${suffix++}`,
-          });
-        }
+    let companion = server ?? choices[0] ?? fallback;
+    if (!server && choices.length === 0) {
+      const unavailable = (candidate: TargetIdentity) =>
+        occupied(candidate) || explicit.has(keyFor(candidate));
+      let suffix = 2;
+      while (unavailable(companion)) {
+        companion = identityFor({
+          kind: fallback.kind,
+          name: `${fallback.kind}-${suffix++}`,
+        });
       }
-      occupied.add(keyFor(companion));
-      return { target, relationship, server: companion, choices };
-    });
+    }
+    for (const claim of claims) claimed.add(`${keyFor(companion)} ${claim}`);
+    return { target, relationship, server: companion, choices };
+  });
 };
 
 const configuredTargets = (
@@ -213,15 +266,17 @@ const companionBindings = (
   relationship: Relationship,
   server: TargetIdentity,
 ): DependencyBinding[] => {
-  const view = identityFor(target);
-  const bindings: DependencyBinding[] = [
-    {
-      owner: server,
-      moduleId: viewId,
-      role: relationship.reverseRole,
-      target: view,
-    },
-  ];
+  // A shared server finds each UI through its connection, so it takes no binding.
+  const bindings: DependencyBinding[] = relationship.shared
+    ? []
+    : [
+        {
+          owner: server,
+          moduleId: viewId,
+          role: relationship.reverseRole,
+          target: identityFor(target),
+        },
+      ];
   const keyFor = (owner: Owner) => identityKey(catalog, owner);
   if (keyFor(server) === keyFor(relationship.fallback)) return bindings;
 
@@ -246,9 +301,29 @@ export const mcpUiPreviewSelection = (
   const omitted = new Set(
     values.targets.filter((target) => !targets.includes(target)).map(keyFor),
   );
+  // A shared server's UI binding from an older recipe becomes the UI's server binding.
+  const sharedViews = new Set(
+    assignments.flatMap(({ target, relationship }) =>
+      relationship.shared ? [keyFor(target)] : [],
+    ),
+  );
+  const reassigned = assignments.flatMap(({ target, relationship, server }) =>
+    server ? [{ ...forwardRole(target, relationship), server }] : [],
+  );
   const explicit = (values.bindings ?? []).filter(
-    ({ owner, target }) =>
-      !omitted.has(keyFor(owner)) && !omitted.has(keyFor(target)),
+    (binding) =>
+      !reassigned.some(
+        (assignment) =>
+          sameBindingRole(binding, assignment, keyFor) &&
+          keyFor(binding.target) !== keyFor(assignment.server),
+      ) &&
+      !omitted.has(keyFor(binding.owner)) &&
+      !omitted.has(keyFor(binding.target)) &&
+      !(
+        binding.moduleId === viewId &&
+        binding.role === "view" &&
+        sharedViews.has(keyFor(binding.target))
+      ),
   );
   const bindings = [...explicit];
   for (const { target, relationship, server } of assignments) {

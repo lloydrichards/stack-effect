@@ -116,10 +116,10 @@ test("connects to the selected existing MCP server", async () => {
     .toBeVisible();
 });
 
-test("gives each named UI its own automatically added server", async () => {
+test("serves every UI from one automatically added server", async () => {
   await renderBuilder([
     "mcp-ui/dashboard:mcp-ui-react",
-    "mcp-ui/reports:mcp-ui-react",
+    "mcp-ui/reports:mcp-ui-lit",
   ]);
   await expect
     .element(page.getByRole("button", { name: "Copy command" }))
@@ -131,6 +131,60 @@ test("gives each named UI its own automatically added server", async () => {
       }),
     )
     .toBeVisible();
+  await expect
+    .element(
+      page.getByRole("button", {
+        name: "Configure modules for server-mcp-2, server-mcp",
+      }),
+    )
+    .not.toBeInTheDocument();
+});
+
+test("adds a second server when two UIs each choose Counter", async () => {
+  await renderBuilder([
+    "mcp-ui/dashboard:mcp-ui-react,mcp-ui-react-counter",
+    "mcp-ui/reports:mcp-ui-react",
+  ]);
+  const copy = page.getByRole("button", { name: "Copy command" });
+  await expect.element(copy).toBeEnabled();
+  await page
+    .getByRole("button", {
+      name: "Configure modules for reports (React), mcp-ui",
+    })
+    .click();
+  await page.getByText("Cluster Counter Form", { exact: true }).click();
+  await expect.element(copy).toBeEnabled();
+  await expect
+    .element(
+      page.getByRole("button", {
+        name: "Configure modules for server-mcp-2, server-mcp",
+      }),
+    )
+    .toBeVisible();
+  assert.include(
+    page.getByLabelText("Command to run locally").element().textContent,
+    '"role":"server","target":{"kind":"server-mcp","name":"server-mcp-2"}',
+  );
+});
+
+test("gives the second Counter UI its own server after adding both UIs", async () => {
+  await renderBuilder(["client-react/web"]);
+  const copy = page.getByRole("button", { name: "Copy command" });
+  for (let added = 0; added < 2; added++) {
+    await page.getByRole("button", { name: "Add another target" }).click();
+    await page.getByRole("radio", { name: /^MCP UI/u }).click();
+    await page.getByRole("button", { name: "Add target", exact: true }).click();
+    await page.getByRole("radio", { name: "React", exact: true }).click();
+    await expect.element(copy).toBeEnabled();
+  }
+  const uis = page.getByRole("button", {
+    name: /^Configure modules for .+ \(React\), mcp-ui$/u,
+  });
+  for (const ui of uis.elements()) {
+    if (ui.getAttribute("aria-expanded") === "false") await userEvent.click(ui);
+    await page.getByText("Cluster Counter Form", { exact: true }).click();
+    await expect.element(copy).toBeEnabled();
+  }
   await expect
     .element(
       page.getByRole("button", {
@@ -165,10 +219,8 @@ test("honors a shared server-to-UI binding when multiple servers exist", async (
     command(),
     '"role":"server","target":{"kind":"server-mcp","name":"tools"}',
   );
-  assert.include(
-    command(),
-    '"role":"view","target":{"kind":"mcp-ui","name":"dashboard"}',
-  );
+  // The server takes every connected UI, so the older UI binding is not replayed.
+  assert.notInclude(command(), '"role":"view"');
 
   assert.notInclude(command(), '"moduleId":"mcp-ui-react-counter"');
   await expect
@@ -194,7 +246,7 @@ test("honors a shared server-to-UI binding when multiple servers exist", async (
   await expect
     .poll(command)
     .toContain(
-      '"owner":{"kind":"server-mcp","name":"renamed-tools"},"moduleId":"server-mcp-app-view"',
+      '"role":"server","target":{"kind":"server-mcp","name":"renamed-tools"}',
     );
 });
 
