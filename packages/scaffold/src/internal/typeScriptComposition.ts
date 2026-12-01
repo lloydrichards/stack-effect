@@ -157,10 +157,18 @@ const toOuterCurriedCall = (call: CallExpression): CallExpression => {
   return call;
 };
 
-const findTargetCall = (
-  sourceFile: SourceFile,
-  op: TsAppendCallArgOp | TsObjectFieldOp,
-) =>
+/** The call a `ts-call-arg` or `ts-object-field` contribution composes into. */
+type CompositionTarget = {
+  readonly targetVariable: string;
+  readonly functionName: string;
+};
+
+const describeCompositionTarget = ({
+  targetVariable,
+  functionName,
+}: CompositionTarget) => `const ${targetVariable} = ${functionName}(...)`;
+
+const findTargetCall = (sourceFile: SourceFile, op: CompositionTarget) =>
   pipe(
     getTargetInitializer(sourceFile, op.targetVariable),
     Option.flatMap((initializer) =>
@@ -175,7 +183,7 @@ const applyTsAppendCallArg = Effect.fnUntraced(function* (
   const call = findTargetCall(sourceFile, op);
   if (Option.isNone(call))
     return yield* new ApplyError({
-      message: `Could not find ${op.functionName} on ${op.targetVariable} during TypeScript composition.`,
+      message: `Could not find \`${describeCompositionTarget(op)}\` during TypeScript composition.`,
     });
 
   const target = toOuterCurriedCall(call.value);
@@ -285,7 +293,7 @@ const applyTsObjectField = Effect.fnUntraced(function* (
   );
   if (Option.isNone(objectLiteral))
     return yield* new ApplyError({
-      message: `Could not find ${op.functionName} on ${op.targetVariable} during TypeScript composition.`,
+      message: `Could not find \`${describeCompositionTarget(op)}\` during TypeScript composition.`,
     });
 
   const existingValue = objectFieldValue(
@@ -388,6 +396,20 @@ const applyOperation = (
         composition.previousJsxSlotContents,
       ),
   });
+
+/** @internal */
+export const findMissingCompositionTargets = <T extends CompositionTarget>(
+  contents: string,
+  targets: ReadonlyArray<T>,
+): ReadonlyArray<T> => {
+  const sourceFile = new Project({
+    useInMemoryFileSystem: true,
+    skipAddingFilesFromTsConfig: true,
+  }).createSourceFile("temp.ts", contents);
+  return targets.filter((target) =>
+    Option.isNone(findTargetCall(sourceFile, target)),
+  );
+};
 
 /** @internal */
 export const composeTypeScript: (

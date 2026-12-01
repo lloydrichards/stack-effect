@@ -338,8 +338,9 @@ const formatConflictLine = (conflict: PlanConflict) =>
         scripts: (c) => `merge: scripts ${c.name}`,
         tsconfig: () => "merge: tsconfig",
         compositionTargetNotFound: (c) =>
-          `composition target not found: ${c.targetVariable} (${c.functionName})`,
-        jsxSlotTargetNotFound: (c) => `JSX slot target not found: ${c.slotId}`,
+          `missing anchor: const ${c.targetVariable} = ${c.functionName}(...)`,
+        jsxSlotTargetNotFound: (c) =>
+          `missing anchor: {/* @slot:${c.slotId} */}`,
       }),
       Match.exhaustive,
     ),
