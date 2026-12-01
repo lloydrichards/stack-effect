@@ -173,10 +173,14 @@ layer(NodeServices.layer)("buildCatalog requires", (it) => {
     Effect.gen(function* () {
       const issues = yield* issuesOf({ ...options, root: packageRoot });
 
-      assert.deepStrictEqual(
-        issues.map(({ code, message }) => ({ code, message })),
-        [{ code: "invalid-options", message }],
-      );
+      assert.deepStrictEqual(issues, [
+        {
+          subject: { _tag: "document" },
+          code: "invalid-options",
+          message,
+          sources: [],
+        },
+      ]);
     }),
   );
 
@@ -213,6 +217,41 @@ layer(NodeServices.layer)("buildCatalog requires", (it) => {
               code: "finalize-script",
             },
           ],
+        );
+      }),
+  );
+
+  it.effect(
+    "should publish the extension's Finalize scripts when it requires official and allows scripts",
+    () =>
+      Effect.gen(function* () {
+        const { document } = yield* buildCatalog(
+          {
+            targets: [],
+            modules: [
+              defineModules(import.meta.url, [
+                {
+                  ...extAuth,
+                  scripts: [{ label: "Seed", command: "bun run seed" }],
+                },
+              ]),
+            ],
+          },
+          {
+            catalogId: "ext",
+            root: packageRoot,
+            requires: ["official"],
+            official,
+            finalizeScripts: "allow",
+          },
+        );
+
+        assert.deepStrictEqual(
+          document.modules.map(({ id, scripts }) => ({
+            id,
+            commands: scripts?.map(({ command }) => command),
+          })),
+          [{ id: ModuleId.make("ext-auth"), commands: ["bun run seed"] }],
         );
       }),
   );

@@ -370,19 +370,24 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
           }),
         );
         assert.deepStrictEqual(
-          issues.map(({ code, sources, template }) => ({
+          issues.map(({ code, message, sources, template }) => ({
             code,
+            message,
             sources,
             template,
           })),
           [
             {
               code: "missing-template",
+              message:
+                "Module acme-extra contribution 0 contents template was not found",
               sources: ["test/Build.test.ts"],
               template: "test/fixtures/invalid/missing-a.txt",
             },
             {
               code: "missing-template",
+              message:
+                "Module acme-extra contribution 1 contents template was not found",
               sources: ["test/Build.test.ts"],
               template: "test/fixtures/invalid/missing-b.txt",
             },
@@ -441,6 +446,47 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
       subject: "acme-null",
     },
     {
+      condition: "a module id is not a string",
+      definitions: '[{"id":7,"title":"t"}]',
+      subject: "(unnamed module 1 in test/Build.test.ts)",
+    },
+    {
+      condition: "a contribution names a template without its tag",
+      definitions: JSON.stringify([
+        {
+          ...standaloneModule,
+          id: "acme-ref",
+          contributions: [
+            {
+              _tag: "file",
+              path: "x.txt",
+              contents: {
+                url: template("./standalone/templates/app/src/greeting.ts").url,
+              },
+            },
+          ],
+        },
+      ]),
+      subject: "acme-ref",
+    },
+    {
+      condition: "a template reference has no url string",
+      definitions: JSON.stringify([
+        {
+          ...standaloneModule,
+          id: "acme-ref",
+          contributions: [
+            {
+              _tag: "file",
+              path: "x.txt",
+              contents: { _tag: "TemplateRef", url: 7 },
+            },
+          ],
+        },
+      ]),
+      subject: "acme-ref",
+    },
+    {
       condition: "a module is null",
       definitions: "[null]",
       subject: "(unnamed module 1 in test/Build.test.ts)",
@@ -482,16 +528,38 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
       const error = yield* Effect.flip(
         buildCatalog(catalog, { catalogId: "acme", root: "./relative/" }),
       );
-      assert.deepStrictEqual(
-        error.issues.map(({ code, message }) => ({ code, message })),
-        [
-          {
-            code: "invalid-options",
-            message: "root ./relative/ is not a file URL or absolute path",
-          },
-        ],
-      );
+      assert.deepStrictEqual(error.issues, [
+        {
+          subject: { _tag: "document" },
+          code: "invalid-options",
+          message: "root ./relative/ is not a file URL or absolute path",
+          sources: [],
+        },
+      ]);
     }),
+  );
+
+  it.effect(
+    "should reject the root when it is a URL outside the file scheme",
+    () =>
+      Effect.gen(function* () {
+        const error = yield* Effect.flip(
+          buildCatalog(catalog, {
+            catalogId: "acme",
+            root: "https://example.com/catalog/",
+          }),
+        );
+        assert.deepStrictEqual(
+          error.issues.map(({ code, message }) => ({ code, message })),
+          [
+            {
+              code: "invalid-options",
+              message:
+                "root https://example.com/catalog/ is not a file URL or absolute path",
+            },
+          ],
+        );
+      }),
   );
 
   it.effect("should reject the root when it does not exist", () =>
@@ -500,15 +568,14 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
       const error = yield* Effect.flip(
         buildCatalog(catalog, { catalogId: "acme", root: missing }),
       );
-      assert.deepStrictEqual(
-        error.issues.map(({ code, message }) => ({ code, message })),
-        [
-          {
-            code: "invalid-options",
-            message: `root ${missing.href} is not an existing directory`,
-          },
-        ],
-      );
+      assert.deepStrictEqual(error.issues, [
+        {
+          subject: { _tag: "document" },
+          code: "invalid-options",
+          message: `root ${missing.href} is not an existing directory`,
+          sources: [],
+        },
+      ]);
     }),
   );
 
@@ -522,16 +589,15 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             { source: "hand-written.ts", definitions: [standaloneModule] },
           ],
         });
-        assert.deepStrictEqual(
-          issues.map(({ code, message }) => ({ code, message })),
-          [
-            {
-              code: "invalid-options",
-              message:
-                "Definition source hand-written.ts is not a file URL or absolute path",
-            },
-          ],
-        );
+        assert.deepStrictEqual(issues, [
+          {
+            subject: { _tag: "document" },
+            code: "invalid-options",
+            message:
+              "Definition source hand-written.ts is not a file URL or absolute path",
+            sources: [],
+          },
+        ]);
       }),
   );
 
@@ -545,16 +611,15 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             defineModules("file:///elsewhere/a.ts", [standaloneModule]),
           ],
         });
-        assert.deepStrictEqual(
-          issues.map(({ code, message }) => ({ code, message })),
-          [
-            {
-              code: "invalid-options",
-              message:
-                "Definition source file:///elsewhere/a.ts is outside the catalog root",
-            },
-          ],
-        );
+        assert.deepStrictEqual(issues, [
+          {
+            subject: { _tag: "document" },
+            code: "invalid-options",
+            message:
+              "Definition source file:///elsewhere/a.ts is outside the catalog root",
+            sources: [],
+          },
+        ]);
       }),
   );
 
@@ -713,6 +778,147 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
         const aliased = yield* build("./..dots.txt", alias);
         assert.strictEqual(aliased.json, direct.json);
         assert.deepStrictEqual(aliased.provenance, direct.provenance);
+      }),
+  );
+
+  it.effect(
+    "should reject a template that names the catalog root or its parent directory",
+    () =>
+      Effect.gen(function* () {
+        const { build, catalogDir } = yield* symlinkedCatalog;
+        for (const templatePath of ["./", "../"]) {
+          const error = yield* Effect.flip(build(templatePath, catalogDir));
+          assert.deepStrictEqual(
+            error.issues.map(({ code, message }) => ({ code, message })),
+            [
+              {
+                code: "invalid-template",
+                message:
+                  "Module acme-extra contribution 0 contents template is outside the catalog root",
+              },
+            ],
+          );
+        }
+      }),
+  );
+
+  // Permission bits do not restrict a root user, so the read failures cannot occur.
+  it.effect.skipIf(process.getuid?.() === 0)(
+    "should report a template that exists but cannot be read",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const { build, catalogDir } = yield* symlinkedCatalog;
+        const lockedFile = path.join(catalogDir, "locked.txt");
+        const lockedDir = path.join(catalogDir, "locked");
+        yield* fs.writeFileString(lockedFile, "secret\n");
+        yield* fs.makeDirectory(lockedDir);
+        yield* fs.writeFileString(path.join(lockedDir, "t.txt"), "secret\n");
+        yield* Effect.acquireRelease(
+          Effect.all([fs.chmod(lockedFile, 0o000), fs.chmod(lockedDir, 0o000)]),
+          () =>
+            Effect.all([
+              fs.chmod(lockedFile, 0o644),
+              fs.chmod(lockedDir, 0o755),
+            ]).pipe(Effect.ignore),
+        );
+
+        for (const templatePath of ["./locked.txt", "./locked/t.txt"]) {
+          const error = yield* Effect.flip(build(templatePath, catalogDir));
+          assert.deepStrictEqual(
+            error.issues.map(({ code, message }) => ({ code, message })),
+            [
+              {
+                code: "missing-template",
+                message:
+                  "Module acme-extra contribution 0 contents template could not be read",
+              },
+            ],
+          );
+        }
+      }),
+  );
+
+  it.effect(
+    "should attribute an unknown token to each module that uses it inline or in a template",
+    () =>
+      Effect.gen(function* () {
+        const issues = yield* buildFailure({
+          targets: catalog.targets,
+          modules: [
+            ...catalog.modules,
+            defineModules(import.meta.url, [
+              {
+                ...standaloneModule,
+                id: "acme-templated",
+                contributions: [
+                  {
+                    _tag: "file",
+                    path: "unknown.txt",
+                    contents: template("./invalid/unknown-token.txt"),
+                  },
+                ],
+              },
+              {
+                ...standaloneModule,
+                id: "acme-inline",
+                contributions: [
+                  {
+                    _tag: "file",
+                    path: "{{stack:acmeToken}}.txt",
+                    contents: "inline\n",
+                  },
+                ],
+              },
+            ]),
+          ],
+        });
+        assert.deepStrictEqual(
+          issues.map(({ subject, template }) => ({ subject, template })),
+          [
+            {
+              subject: { _tag: "module", id: "acme-templated" },
+              template: "test/fixtures/invalid/unknown-token.txt",
+            },
+            {
+              subject: { _tag: "module", id: "acme-inline" },
+              template: undefined,
+            },
+          ],
+        );
+      }),
+  );
+
+  it.effect(
+    "should declare a template capability only when a definition uses it",
+    () =>
+      Effect.gen(function* () {
+        const plain = yield* buildCatalog(withModule(standaloneModule), {
+          catalogId: "acme",
+          root: packageRoot,
+        });
+        const conditional = yield* buildCatalog(
+          withModule({
+            ...standaloneModule,
+            contributions: [
+              {
+                _tag: "file",
+                path: "extra.txt",
+                contents: "{{stack:#if module=acme-extra}}yes{{stack:/if}}\n",
+              },
+            ],
+          }),
+          { catalogId: "acme", root: packageRoot },
+        );
+        assert.notInclude(
+          plain.document.requiredCapabilities,
+          "condition:module",
+        );
+        assert.include(
+          conditional.document.requiredCapabilities,
+          "condition:module",
+        );
       }),
   );
 
