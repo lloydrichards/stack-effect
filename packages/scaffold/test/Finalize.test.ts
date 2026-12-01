@@ -565,6 +565,49 @@ describe("Finalizer", () => {
       ),
     );
 
+    it.effect("passes a project name with shell syntax as one argument", () =>
+      Effect.gen(function* () {
+        const finalizer = yield* Finalizer;
+        const blueprint = new Blueprint({
+          nodes: [
+            {
+              _tag: "target",
+              id: serverIdentity.toKey(),
+              identity: serverIdentity,
+            },
+          ],
+          edges: [],
+        });
+        const [script] = yield* finalizer.scripts(
+          blueprint,
+          makeConfig(
+            new StackConfig({ ...bunConfig, name: "app$(echo injected)" }),
+          ),
+        );
+        assert.isDefined(script);
+        assert.strictEqual(
+          execFileSync("sh", ["-c", script.command], { encoding: "utf8" }),
+          "app$(echo injected)\n",
+        );
+      }).pipe(
+        Effect.provide(
+          makeFinalizeLayer({
+            targets: {
+              server: {
+                scripts: [
+                  {
+                    label: "Print project",
+                    command: "printf '%s\\n' {{stack:projectName}}",
+                    phase: "finalize",
+                  },
+                ],
+              },
+            },
+          }),
+        ),
+      ),
+    );
+
     it.effect(
       "should run in the target directory and return stdout and stderr",
       () =>

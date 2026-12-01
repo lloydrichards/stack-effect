@@ -666,7 +666,10 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
     ),
   ),
 }) {
-  /** Render namespaced directives using the current target and configuration. */
+  /**
+   * Render namespaced directives using the current target and configuration.
+   * `renderPath` also wraps user-chosen names, so Finalize can shell-quote them.
+   */
   resolve(
     template: string,
     renderPath: (path: string) => string = (path) => path,
@@ -692,14 +695,14 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
     const renderedTargetPath = targetPath === "." ? "" : renderPath(targetPath);
     const values = {
       targetKind: this.identity.kind,
-      targetName: resolvedTargetName,
-      packageName: this.identity.toPackageName(),
+      targetName: renderPath(resolvedTargetName),
+      packageName: renderPath(this.identity.toPackageName()),
       runtime: this.config.runtimeName,
       packageManager: this.config.packageManagerName,
       packageManagerSpec: this.config.packageManagerSpec,
       typescript: this.config.typescriptVersion,
       workspaceDependency: this.config.workspaceDependency,
-      projectName: this.config.name,
+      projectName: renderPath(this.config.name),
       lint: this.config.lint ?? "",
       format: this.config.format ?? "",
       test: this.config.test ?? "",
