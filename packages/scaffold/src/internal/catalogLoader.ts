@@ -29,7 +29,7 @@ import {
 import { Clock, Data, Effect, Predicate, Result, Schema, Stream } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-import type { CatalogCache, CatalogLoader, LoadedCatalog } from "../Catalog";
+import type { CatalogCache, CatalogLoader } from "../Catalog";
 
 const MIB = 1024 * 1024;
 const MAX_CATALOG_BYTES = 8 * MIB;
@@ -42,12 +42,7 @@ class LoadIssue extends Schema.TaggedError<LoadIssue>()("LoadIssue", {
   cause: Schema.optional(Schema.Defect()),
 }) {}
 
-type DocumentRequest<A> = {
-  sourceUrl: CatalogSourceUrl;
-  check: (document: CatalogDocument) => Effect.Effect<A, LoadIssue>;
-};
-
-type CachedDocument<A> = { value: A; entry: CatalogCacheEntry };
+type CachedDocument = { value: CatalogDocument; entry: CatalogCacheEntry };
 
 // `current` holds the entry to cache once the caller accepts the document.
 type DocumentFreshness = Data.TaggedEnum<{
@@ -103,11 +98,10 @@ export const make = (cache: CatalogCache["Service"]) =>
     const client = yield* HttpClient.HttpClient;
     const crypto = yield* Digest.Digest;
 
-    const decodeBytes = Effect.fnUntraced(function* <A>(
-      request: DocumentRequest<A>,
+    const decodeBytes = Effect.fnUntraced(function* (
+      sourceUrl: CatalogSourceUrl,
       bytes: Uint8Array,
     ) {
-      const { sourceUrl } = request;
       const text = yield* Effect.try({
         try: () => new TextDecoder("utf-8", { fatal: true }).decode(bytes),
         catch: (cause) =>
@@ -137,7 +131,7 @@ export const make = (cache: CatalogCache["Service"]) =>
           reason: new CatalogFormatUnsupported(),
           message: `Catalog from ${sourceUrl} uses an unsupported formatVersion.`,
         });
-      const document = yield* decodeDocument(json).pipe(
+      return yield* decodeDocument(json).pipe(
         Effect.mapError((error) =>
           error instanceof CatalogCapabilityError
             ? new LoadIssue({
@@ -154,7 +148,6 @@ export const make = (cache: CatalogCache["Service"]) =>
               }),
         ),
       );
-      return yield* request.check(document);
     });
 
     const readBounded = Effect.fnUntraced(function* (
@@ -195,16 +188,16 @@ export const make = (cache: CatalogCache["Service"]) =>
       return bytes;
     });
 
-    const readCached = Effect.fnUntraced(function* <A>(
-      request: DocumentRequest<A>,
+    const readCached = Effect.fnUntraced(function* (
+      sourceUrl: CatalogSourceUrl,
     ) {
-      const entry = yield* cache.read(request.sourceUrl);
-      if (entry === undefined || entry.sourceUrl !== request.sourceUrl)
+      const entry = yield* cache.read(sourceUrl);
+      if (entry === undefined || entry.sourceUrl !== sourceUrl)
         return undefined;
       const bytes = new Uint8Array(entry.bytes);
       const digest = yield* crypto.digestHex(Digest.sha256, bytes);
       if (digest !== entry.digest) return undefined;
-      const value = yield* decodeBytes(request, bytes);
+      const value = yield* decodeBytes(sourceUrl, bytes);
       return { value, entry: { ...entry, bytes } };
     });
 
@@ -245,11 +238,10 @@ export const make = (cache: CatalogCache["Service"]) =>
         : {}),
     });
 
-    const readCurrent = Effect.fnUntraced(function* <A>(
-      request: DocumentRequest<A>,
+    const readCurrent = Effect.fnUntraced(function* (
+      sourceUrl: CatalogSourceUrl,
       response: HttpClientResponse.HttpClientResponse,
     ) {
-      const { sourceUrl } = request;
       if (isRetryableStatus(response.status))
         return yield* new LoadIssue({
           reason: new CatalogUnavailable({ status: response.status }),
@@ -269,7 +261,7 @@ export const make = (cache: CatalogCache["Service"]) =>
 
       const bytes = yield* readBounded(sourceUrl, response);
       const digest = yield* crypto.digestHex(Digest.sha256, bytes);
-      const value = yield* decodeBytes(request, bytes);
+      const value = yield* decodeBytes(sourceUrl, bytes);
       const validatedAt = yield* Clock.currentTimeMillis;
       const entry = CatalogCacheEntry.make({
         sourceUrl,
@@ -281,12 +273,13 @@ export const make = (cache: CatalogCache["Service"]) =>
       return { value, freshness: DocumentFreshness.current({ entry }) };
     });
 
-    const fetchCurrent = Effect.fnUntraced(function* <A>(
-      request: DocumentRequest<A>,
-      cached: CachedDocument<A> | undefined,
+    const fetchCurrent = Effect.fnUntraced(function* (
+      sourceUrl: CatalogSourceUrl,
+      cached: CachedDocument | undefined,
     ) {
-      const response = yield* execute(request.sourceUrl, cached?.entry);
-      if (response.status !== 304) return yield* readCurrent(request, response);
+      const response = yield* execute(sourceUrl, cached?.entry);
+      if (response.status !== 304)
+        return yield* readCurrent(sourceUrl, response);
       if (cached !== undefined) {
         const validatedAt = yield* Clock.currentTimeMillis;
         return {
@@ -298,22 +291,21 @@ export const make = (cache: CatalogCache["Service"]) =>
       }
 
       // A 304 to a request without validators has nothing to revalidate; ask once more.
-      const retried = yield* execute(request.sourceUrl, undefined);
+      const retried = yield* execute(sourceUrl, undefined);
       if (retried.status === 304)
         return yield* new LoadIssue({
           reason: new CatalogUnavailable(),
-          message: `Catalog server returned 304 without usable cached data at ${request.sourceUrl}.`,
+          message: `Catalog server returned 304 without usable cached data at ${sourceUrl}.`,
         });
-      return yield* readCurrent(request, retried);
+      return yield* readCurrent(sourceUrl, retried);
     });
 
     // Callers persist a `current` document once they accept it, so a selection
     // that fails to compose never replaces a source's last validated entry.
-    const loadDocument = <A>(request: DocumentRequest<A>) =>
+    const loadDocument = (sourceUrl: CatalogSourceUrl) =>
       Effect.gen(function* () {
-        const { sourceUrl } = request;
         const startedAt = yield* Clock.currentTimeMillis;
-        const cached = yield* readCached(request).pipe(
+        const cached = yield* readCached(sourceUrl).pipe(
           Effect.timeout(CATALOG_TIMEOUT_MILLIS),
           Effect.orElseSucceed(() => undefined),
         );
@@ -332,7 +324,7 @@ export const make = (cache: CatalogCache["Service"]) =>
         const current =
           remaining <= 0
             ? timedOut
-            : fetchCurrent(request, cached).pipe(
+            : fetchCurrent(sourceUrl, cached).pipe(
                 Effect.timeoutOrElse({
                   duration: remaining,
                   orElse: () => timedOut,
@@ -361,7 +353,7 @@ export const make = (cache: CatalogCache["Service"]) =>
           (issue) =>
             new CatalogLoadError({
               reason: issue.reason,
-              sourceUrl: request.sourceUrl,
+              sourceUrl,
               message: issue.message,
               cause: issue.cause,
             }),
@@ -383,10 +375,7 @@ export const make = (cache: CatalogCache["Service"]) =>
       function* (source: CatalogSource, officialUrl: string) {
         const sourceUrl =
           "url" in source ? source.url : yield* decodeSourceUrl(officialUrl);
-        const { value: document, freshness } = yield* loadDocument({
-          sourceUrl,
-          check: (document: CatalogDocument) => Effect.succeed(document),
-        });
+        const { value: document, freshness } = yield* loadDocument(sourceUrl);
         const staleWarning = DocumentFreshness.$is("cached")(freshness)
           ? freshness.warning
           : undefined;
@@ -414,37 +403,6 @@ export const make = (cache: CatalogCache["Service"]) =>
           ),
         ),
     );
-
-    const load = Effect.fn("CatalogLoader.load")(function* ({
-      sourceUrl,
-      allowFinalizeScripts = false,
-    }: Parameters<CatalogLoader["Service"]["load"]>[0]): Effect.fn.Return<
-      LoadedCatalog,
-      CatalogLoadError
-    > {
-      const url = yield* decodeSourceUrl(sourceUrl);
-      const { value, freshness } = yield* loadDocument({
-        sourceUrl: url,
-        check: (document) =>
-          CatalogReader.pipe(
-            Effect.provide(
-              CatalogReader.fromFragments(
-                [document],
-                allowFinalizeScripts ? { trustedFragmentIndex: 0 } : {},
-              ),
-            ),
-            Effect.mapError(
-              (error: CatalogValidationError) =>
-                new LoadIssue({
-                  reason: new CatalogDocumentInvalid(),
-                  message: error.message,
-                  cause: error,
-                }),
-            ),
-          ),
-      });
-      return { catalog: value, ...(yield* persist(freshness)) };
-    });
 
     const loadSources = Effect.fn("CatalogLoader.loadSources")(function* ({
       sources,
@@ -508,5 +466,5 @@ export const make = (cache: CatalogCache["Service"]) =>
       return { catalog, sources: persisted };
     });
 
-    return { load, loadSources };
+    return { loadSources };
   });

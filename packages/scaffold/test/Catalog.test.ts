@@ -88,6 +88,22 @@ describe("CatalogLoader", () => {
 
   const encode = Schema.encodeSync(Schema.fromJsonString(CatalogDocument));
 
+  /** Loads `sourceUrl` as the only selected source. */
+  const loadOne = loadSources(select({ name: "fixture", url: sourceUrl })).pipe(
+    Effect.map(({ catalog, sources: [source] }) => {
+      assert.isDefined(source);
+      return { catalog, ...source };
+    }),
+    // These fixtures compose on their own, so only load failures are expected.
+    Effect.catchTag("CatalogCompositionError", (error) => Effect.die(error)),
+  );
+
+  /** Every message along an error's cause chain, however deeply it is wrapped. */
+  const causeMessages = (error: unknown): string =>
+    error instanceof Error
+      ? `${error.message}\n${causeMessages(error.cause)}`
+      : "";
+
   type RejectionCase = {
     readonly reason: CatalogLoadError["reason"]["_tag"];
     readonly condition: string;
@@ -119,33 +135,6 @@ describe("CatalogLoader", () => {
             requiredCapabilities: ["syntax:stack-template", "token:future"],
             targets: [],
             modules: [],
-          }),
-        ),
-    },
-    {
-      reason: "CatalogDocumentInvalid",
-      condition: "is structurally valid but has unresolved references",
-      respond: (request) =>
-        response(
-          request,
-          200,
-          encode({
-            formatVersion: 1,
-            catalogId: Schema.NonEmptyString.make("broken"),
-            requiredCapabilities: ["syntax:stack-template"],
-            targets: [],
-            modules: [
-              {
-                id: ModuleId.make("missing-target-module"),
-                title: "Missing target",
-                description: "The workspace target is absent",
-                supportedOn: [
-                  { _tag: "kind", kind: TargetKind.make("workspace") },
-                ],
-                dependencies: [],
-                contributions: [],
-              },
-            ],
           }),
         ),
     },
@@ -227,13 +216,12 @@ describe("CatalogLoader", () => {
         return response(request, requests.length === 2 ? 304 : 503);
       });
       return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
         yield* TestClock.setTime(1_000);
-        const first = yield* loader.load({ sourceUrl });
+        const first = yield* loadOne;
         yield* TestClock.setTime(2_000);
-        const revalidated = yield* loader.load({ sourceUrl });
+        const revalidated = yield* loadOne;
         yield* TestClock.setTime(3_000);
-        const stale = yield* loader.load({ sourceUrl });
+        const stale = yield* loadOne;
 
         assert.strictEqual(first.freshness, "current");
         assert.strictEqual(revalidated.freshness, "current");
@@ -261,10 +249,9 @@ describe("CatalogLoader", () => {
           : response(request, 304, null, { etag: '"v2"' });
       });
       return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
-        yield* loader.load({ sourceUrl });
-        yield* loader.load({ sourceUrl });
-        yield* loader.load({ sourceUrl });
+        yield* loadOne;
+        yield* loadOne;
+        yield* loadOne;
 
         assert.strictEqual(requests[2]?.headers["if-none-match"], '"v2"');
       }).pipe(Effect.provide(layer));
@@ -280,8 +267,7 @@ describe("CatalogLoader", () => {
         return response(request, 200, document);
       });
       return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
-        yield* loader.load({ sourceUrl });
+        yield* loadOne;
         assert.deepStrictEqual(
           { ...requests[0]?.headers },
           {
@@ -303,11 +289,10 @@ describe("CatalogLoader", () => {
           : response(request, status);
       });
       return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
         yield* TestClock.setTime(1_000);
-        yield* loader.load({ sourceUrl });
+        yield* loadOne;
         yield* TestClock.setTime(2_000);
-        const stale = yield* loader.load({ sourceUrl });
+        const stale = yield* loadOne;
         assert.strictEqual(stale.freshness, "cached");
         assert.isDefined(stale.warning);
         assert.strictEqual(stale.warning.kind, "stale");
@@ -341,9 +326,8 @@ describe("CatalogLoader", () => {
         response(request, 200, ++calls === 1 ? document : changed),
       );
       return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
-        const first = yield* loader.load({ sourceUrl });
-        const second = yield* loader.load({ sourceUrl });
+        const first = yield* loadOne;
+        const second = yield* loadOne;
         assert.strictEqual(first.catalog.toCatalogTree.targets.length, 0);
         assert.strictEqual(second.catalog.toCatalogTree.targets.length, 1);
         assert.notStrictEqual(first.digest, second.digest);
@@ -356,12 +340,7 @@ describe("CatalogLoader", () => {
     () =>
       Effect.gen(function* () {
         const official = yield* exportOfficialCatalog;
-        const loaded = yield* Effect.gen(function* () {
-          return yield* (yield* CatalogLoader).load({
-            sourceUrl,
-            allowFinalizeScripts: true,
-          });
-        }).pipe(
+        const loaded = yield* loadOne.pipe(
           Effect.provide(
             testLayer((request) => response(request, 200, official)),
           ),
@@ -369,40 +348,6 @@ describe("CatalogLoader", () => {
         assert.isAbove(loaded.catalog.toCatalogTree.targets.length, 0);
         assert.strictEqual(loaded.freshness, "current");
       }),
-  );
-
-  it.effect(
-    "should load a script-bearing document only when the caller grants permission",
-    () => {
-      const script = {
-        label: "Generate client",
-        command: "bun run generate",
-        phase: "finalize" as const,
-      };
-      const documentWithScript = json("scripts", {
-        targets: [target("api")],
-        modules: [module("api-client", "api", { scripts: [script] })],
-      });
-      return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
-        const denied = yield* Effect.flip(loader.load({ sourceUrl }));
-        const trusted = yield* loader.load({
-          sourceUrl,
-          allowFinalizeScripts: true,
-        });
-        const loaded = yield* trusted.catalog.getModule(
-          ModuleId.make("api-client"),
-        );
-
-        assert.strictEqual(denied.reason._tag, "CatalogDocumentInvalid");
-        assert.strictEqual(denied.sourceUrl, sourceUrl);
-        assert.deepStrictEqual(loaded.scripts, [script]);
-      }).pipe(
-        Effect.provide(
-          testLayer((request) => response(request, 200, documentWithScript)),
-        ),
-      );
-    },
   );
 
   it.effect(
@@ -416,9 +361,8 @@ describe("CatalogLoader", () => {
           : response(request, 404);
       });
       return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
-        yield* loader.load({ sourceUrl });
-        const error = yield* Effect.flip(loader.load({ sourceUrl }));
+        yield* loadOne;
+        const error = yield* Effect.flip(loadOne);
         assert.instanceOf(error.reason, CatalogHttpStatusRejected);
         assert.strictEqual(error.reason.status, 404);
       }).pipe(Effect.provide(layer));
@@ -436,7 +380,7 @@ describe("CatalogLoader", () => {
           : response(request, 200, document);
       });
       return Effect.gen(function* () {
-        const loaded = yield* (yield* CatalogLoader).load({ sourceUrl });
+        const loaded = yield* loadOne;
         assert.strictEqual(loaded.freshness, "current");
         assert.strictEqual(requests.length, 2);
         assert.isUndefined(requests[1]?.headers["if-none-match"]);
@@ -453,7 +397,7 @@ describe("CatalogLoader", () => {
           Effect.fail(new CatalogCacheError({ message: "storage full" })),
       });
       return Effect.gen(function* () {
-        const loaded = yield* (yield* CatalogLoader).load({ sourceUrl });
+        const loaded = yield* loadOne;
         assert.strictEqual(loaded.freshness, "current");
         assert.strictEqual(loaded.warning?.kind, "persistence");
       }).pipe(
@@ -477,8 +421,7 @@ describe("CatalogLoader", () => {
             ),
         });
         const fiber = yield* Effect.forkChild(
-          CatalogLoader.pipe(
-            Effect.flatMap((loader) => loader.load({ sourceUrl })),
+          loadOne.pipe(
             Effect.provide(
               testLayer((request) => response(request, 200, document), cache),
             ),
@@ -501,7 +444,7 @@ describe("CatalogLoader", () => {
       write: (_entry: CatalogCacheEntry) => Effect.void,
     });
     return Effect.gen(function* () {
-      const loaded = yield* (yield* CatalogLoader).load({ sourceUrl });
+      const loaded = yield* loadOne;
       assert.strictEqual(loaded.freshness, "current");
     }).pipe(
       Effect.provide(
@@ -526,7 +469,7 @@ describe("CatalogLoader", () => {
         write: (_entry: CatalogCacheEntry) => Effect.void,
       });
       return Effect.gen(function* () {
-        const loaded = yield* (yield* CatalogLoader).load({ sourceUrl });
+        const loaded = yield* loadOne;
         assert.strictEqual(loaded.freshness, "current");
         assert.isUndefined(requests[0]?.headers["if-none-match"]);
       }).pipe(
@@ -566,8 +509,7 @@ describe("CatalogLoader", () => {
       return response(request, 503);
     }, cache);
     return Effect.gen(function* () {
-      const loader = yield* CatalogLoader;
-      const error = yield* Effect.flip(loader.load({ sourceUrl }));
+      const error = yield* Effect.flip(loadOne);
 
       assert.strictEqual(error.reason._tag, "CatalogUnavailable");
       assert.strictEqual(error.sourceUrl, sourceUrl);
@@ -579,28 +521,28 @@ describe("CatalogLoader", () => {
     "should fail with $reason when the response $condition",
     ({ reason, respond, detail }) =>
       Effect.gen(function* () {
-        const error = yield* Effect.flip(
-          (yield* CatalogLoader).load({ sourceUrl }),
-        );
+        const error = yield* Effect.flip(loadOne);
         assert.strictEqual(error.reason._tag, reason);
         if (detail !== undefined) {
-          assert.instanceOf(error.cause, Error);
-          assert.include(error.cause.message, detail);
+          assert.include(causeMessages(error), detail);
         }
       }).pipe(Effect.provide(testLayer(respond))),
   );
 
   it.effect(
-    "should reject an invalid source URL before making an HTTP request",
+    "should reject an invalid official URL before making an HTTP request",
     () =>
       Effect.gen(function* () {
         const invalidUrl = "relative/catalog.json";
         const loader = yield* CatalogLoader;
         const error = yield* Effect.flip(
-          loader.load({ sourceUrl: invalidUrl }),
+          loader.loadSources({
+            sources: select("official"),
+            officialUrl: invalidUrl,
+          }),
         );
 
-        assert.strictEqual(error._tag, "CatalogLoadError");
+        assert(error._tag === "CatalogLoadError");
         assert.strictEqual(error.reason._tag, "CatalogSourceInvalid");
         assert.strictEqual(error.sourceUrl, invalidUrl);
       }).pipe(
@@ -614,8 +556,7 @@ describe("CatalogLoader", () => {
 
   it.effect("should reject a response without a content type", () =>
     Effect.gen(function* () {
-      const loader = yield* CatalogLoader;
-      const error = yield* Effect.flip(loader.load({ sourceUrl }));
+      const error = yield* Effect.flip(loadOne);
 
       assert(error.reason._tag === "CatalogContentTypeInvalid");
       assert.strictEqual(error.reason.contentType, "");
@@ -635,8 +576,7 @@ describe("CatalogLoader", () => {
       const bytes = new TextEncoder().encode(document);
       bytes[document.indexOf("fixture")] = 0xff;
       return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
-        const error = yield* Effect.flip(loader.load({ sourceUrl }));
+        const error = yield* Effect.flip(loadOne);
 
         assert.strictEqual(error.reason._tag, "CatalogJsonInvalid");
         assert.strictEqual(error.sourceUrl, sourceUrl);
@@ -660,8 +600,7 @@ describe("CatalogLoader", () => {
     });
 
     return Effect.gen(function* () {
-      const loader = yield* CatalogLoader;
-      const loaded = yield* loader.load({ sourceUrl });
+      const loaded = yield* loadOne;
 
       assert.strictEqual(loaded.freshness, "current");
       assert.deepStrictEqual(
@@ -684,8 +623,7 @@ describe("CatalogLoader", () => {
         ),
       );
       return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
-        const error = yield* Effect.flip(loader.load({ sourceUrl }));
+        const error = yield* Effect.flip(loadOne);
 
         assert.strictEqual(error.reason._tag, "CatalogUnavailable");
         assert.strictEqual(error.sourceUrl, sourceUrl);
@@ -707,9 +645,8 @@ describe("CatalogLoader", () => {
         return response(request, 200, body);
       });
       return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
-        const first = yield* loader.load({ sourceUrl });
-        const stale = yield* loader.load({ sourceUrl });
+        const first = yield* loadOne;
+        const stale = yield* loadOne;
 
         assert.strictEqual(stale.freshness, "cached");
         assert.strictEqual(stale.digest, first.digest);
@@ -727,8 +664,7 @@ describe("CatalogLoader", () => {
         return response(request, 304);
       });
       return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
-        const error = yield* Effect.flip(loader.load({ sourceUrl }));
+        const error = yield* Effect.flip(loadOne);
 
         assert.strictEqual(error.reason._tag, "CatalogUnavailable");
         assert.strictEqual(error.sourceUrl, sourceUrl);
@@ -750,9 +686,7 @@ describe("CatalogLoader", () => {
         },
       });
       return Effect.gen(function* () {
-        const error = yield* Effect.flip(
-          (yield* CatalogLoader).load({ sourceUrl }),
-        );
+        const error = yield* Effect.flip(loadOne);
         assert(error.reason._tag === "CatalogContentTooLarge");
         assert.strictEqual(error.reason.maxBytes, 8 * 1024 * 1024);
         assert.isTrue(canceled);
@@ -792,8 +726,7 @@ describe("CatalogLoader", () => {
         ),
       );
       return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
-        const fiber = yield* Effect.forkChild(loader.load({ sourceUrl }));
+        const fiber = yield* Effect.forkChild(loadOne);
         yield* TestClock.adjust("15 seconds");
         const error = yield* Effect.flip(Fiber.join(fiber));
         assert.strictEqual(error.reason._tag, "CatalogTimedOut");
@@ -826,10 +759,7 @@ describe("CatalogLoader", () => {
         );
         yield* TestClock.setTime(10_000);
         const fiber = yield* Effect.forkChild(
-          Effect.gen(function* () {
-            const loader = yield* CatalogLoader;
-            return yield* Effect.flip(loader.load({ sourceUrl }));
-          }).pipe(
+          Effect.flip(loadOne).pipe(
             Effect.provide(testLayer(client, cache)),
             Effect.ensuring(Deferred.succeed(finished, undefined)),
           ),
@@ -860,9 +790,8 @@ describe("CatalogLoader", () => {
             ),
       );
       yield* Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
-        const current = yield* loader.load({ sourceUrl });
-        const retry = yield* Effect.forkChild(loader.load({ sourceUrl }));
+        const current = yield* loadOne;
+        const retry = yield* Effect.forkChild(loadOne);
         yield* Deferred.await(revalidating);
         yield* TestClock.adjust(15_000);
         const cached = yield* Fiber.join(retry);
@@ -892,9 +821,7 @@ describe("CatalogLoader", () => {
         );
         const layer = testLayer(client);
         const fiber = yield* Effect.forkChild(
-          Effect.gen(function* () {
-            return yield* (yield* CatalogLoader).load({ sourceUrl });
-          }).pipe(Effect.provide(layer)),
+          loadOne.pipe(Effect.provide(layer)),
           { startImmediately: true },
         );
         yield* Deferred.await(started);

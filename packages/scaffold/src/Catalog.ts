@@ -8,7 +8,6 @@ import type {
   CatalogCacheError,
   CatalogCompositionError,
   CatalogLoadError,
-  CatalogLoadWarning,
   CatalogSources,
   LoadedCatalogSource,
 } from "@repo/domain/Catalog";
@@ -71,21 +70,6 @@ export class CatalogCache extends Context.Service<
 }
 
 /**
- * One catalog document loaded as a `CatalogReader`, with where it came from.
- *
- * **When to use**
- *
- * Read it from `CatalogLoader.load` when one URL is the whole catalog.
- */
-export type LoadedCatalog = {
-  readonly catalog: CatalogReader["Service"];
-  readonly sourceUrl: string;
-  readonly digest: string;
-  readonly freshness: "current" | "cached";
-  readonly warning?: CatalogLoadWarning | undefined;
-};
-
-/**
  * The selected sources composed into one catalog, with how each loaded.
  *
  * **When to use**
@@ -99,7 +83,7 @@ export type LoadedCatalogSet = {
 };
 
 /**
- * Loads one catalog URL, or every selected catalog source, through the cache.
+ * Loads every selected catalog source through the cache.
  *
  * **When to use**
  *
@@ -110,17 +94,13 @@ export type LoadedCatalogSet = {
  *
  * A source that cannot be fetched falls back to its cached copy with a
  * `stale` warning. A source with no usable copy fails the whole selection.
- * Finalize scripts are allowed only when the caller says so; a downloaded
- * catalog cannot grant itself that authority.
+ * The composed catalog keeps every source's Finalize scripts. Callers gate
+ * them at run time by source and user consent; a downloaded catalog cannot
+ * grant itself that authority.
  */
 export class CatalogLoader extends Context.Service<
   CatalogLoader,
   {
-    readonly load: (input: {
-      readonly sourceUrl: string;
-      // Application-owned authority. Never inferred from a downloaded catalogId.
-      readonly allowFinalizeScripts?: boolean;
-    }) => Effect.Effect<LoadedCatalog, CatalogLoadError>;
     // Loads every selected source, then composes them once. Any source without
     // usable data fails the whole selection.
     readonly loadSources: (input: {
