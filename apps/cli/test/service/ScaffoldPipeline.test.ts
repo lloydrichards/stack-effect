@@ -141,7 +141,6 @@ const configureWith = (
     configPath: (root) => `${root}/stack.effect.json`,
     readConfig: () => Effect.die("Unexpected config read"),
     readConfigDocument: () => Effect.die("Unexpected config read"),
-    requireConfig: () => Effect.die("Unexpected config read"),
     writeConfig,
   });
 
