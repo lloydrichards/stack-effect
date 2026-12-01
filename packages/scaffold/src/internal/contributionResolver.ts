@@ -136,29 +136,46 @@ const resolveContributionTokens = (
   );
 };
 
+const identifierWords = (text: string): ReadonlyArray<string> =>
+  text
+    .split("/")
+    .flatMap((segment) => Str.kebabCase(segment.trim()).split("-"));
+
+const markWord = (word: string): string => {
+  const head = word.charAt(0);
+  const capital = head.toUpperCase();
+  // Only a capital that lowercases back to the same letter marks a word.
+  return capital !== head && capital.toLowerCase() === head
+    ? capital + word.slice(1)
+    : `_${word}`;
+};
+
+// `$` never survives kebabCase, so an encoded character cannot match a name's own text.
+const encodeIdentifier = (text: string): string =>
+  text.replace(
+    /[^\p{ID_Continue}]/gu,
+    (char) => `$${char.codePointAt(0)?.toString(16)}$`,
+  );
+
 /**
  * A name for a connected target, usable in paths and TypeScript identifiers.
- * Each word of the target's kebab-case slug is capitalized, or marked with `_`
- * when it has no capital, such as a number: `admin` is `Admin`, `2-shop` is
- * `_2Shop`, and `target-2-shop` is `Target_2Shop`. Every word starts at a
- * capital or `_`, so distinct slugs get distinct names, and Plan rejects
- * connected targets whose slugs match because their package names collide.
- * An unnamed target uses its kind, so it shares a name with a sibling named
- * after that kind.
+ * Each word of a named target's kebab-case slug is capitalized, or marked with
+ * `_` when it has no capital, such as a number: `admin` is `Admin`, `2-shop` is
+ * `_2Shop`, and `target-2-shop` is `Target_2Shop`. A character that cannot
+ * continue an identifier becomes `$<hex code point>$`, so `a²` is `A_$b2$`.
+ * Every word starts at a capital or `_`, so distinct slugs get distinct names,
+ * and Plan rejects connected targets whose slugs match because their package
+ * names collide. An unnamed target uses its kind behind a `$`, such as
+ * `$ClientReact`, which no named target can produce, even ignoring case.
  */
-const connectionIdentifier = (identity: TargetIdentity): string =>
-  (identity.hasExplicitName() ? identity.name : identity.kind)
-    .split("/")
-    .flatMap((segment) => Str.kebabCase(segment.trim()).split("-"))
-    .map((word) => {
-      const head = word.charAt(0);
-      const capital = head.toUpperCase();
-      // Only a capital that lowercases back to the same letter marks a word.
-      return capital !== head && capital.toLowerCase() === head
-        ? capital + word.slice(1)
-        : `_${word}`;
-    })
-    .join("");
+const connectionIdentifier = (identity: TargetIdentity): string => {
+  const name = encodeIdentifier(
+    identifierWords(identity.hasExplicitName() ? identity.name : identity.kind)
+      .map(markWord)
+      .join(""),
+  );
+  return identity.hasExplicitName() ? name : `$${name}`;
+};
 
 /** Resolves a module's contributions, repeating `forEach` ones per connected target. */
 const resolveModuleContributions = (

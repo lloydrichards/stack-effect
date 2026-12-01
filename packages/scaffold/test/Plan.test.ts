@@ -345,6 +345,36 @@ describe("ContributionResolver forEach", () => {
     }).pipe(Effect.provide(layer)),
   );
 
+  it.effect("names an unnamed target apart from one named after its kind", () =>
+    Effect.gen(function* () {
+      const { result } = yield* serverView(["", "page"]);
+      const view = result.modules.find(
+        ({ moduleId }) => moduleId === "server-view",
+      );
+      assert.deepStrictEqual(
+        view?.contributions
+          .filter(({ _tag }) => _tag === "file")
+          .map(({ path }) => path),
+        ["apps/server/views/$Page.ts", "apps/server/views/Page.ts"],
+      );
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("encodes name characters that cannot continue an identifier", () =>
+    Effect.gen(function* () {
+      const { result } = yield* serverView(["a²"]);
+      const view = result.modules.find(
+        ({ moduleId }) => moduleId === "server-view",
+      );
+      assert.deepStrictEqual(
+        view?.contributions.flatMap((contribution) =>
+          contribution._tag === "ts-call-arg" ? [contribution.argument] : [],
+        ),
+        ["A_$b2$View"],
+      );
+    }).pipe(Effect.provide(layer)),
+  );
+
   it.effect("rejects a binding for a role that connects many targets", () =>
     Effect.gen(function* () {
       const blueprints = yield* BlueprintResolver;

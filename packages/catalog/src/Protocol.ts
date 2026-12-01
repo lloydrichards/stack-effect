@@ -78,12 +78,12 @@ const importStrings = (spec: ImportSpec | undefined) =>
         ...(spec.namespaceImport === undefined ? [] : [spec.namespaceImport]),
       ];
 
-/** Strings a contribution interprets. A `forEach` repetition also interprets its code. */
-const contributionTemplateStrings = (
+/** A contribution's strings, with its code fields when `code` is set. */
+const contributionStrings = (
   contribution: Contribution,
-): ReadonlyArray<string> => {
-  const code = contribution.forEach !== undefined;
-  return Contribution.match(contribution, {
+  code: boolean,
+): ReadonlyArray<string> =>
+  Contribution.match(contribution, {
     file: ({ path, contents }) => [path, contents],
     "pkg-json-entry": ({ path, name, value }) => [path, name, value],
     "ts-call-arg": (c) =>
@@ -93,7 +93,12 @@ const contributionTemplateStrings = (
     "jsx-slot": (c) =>
       code ? [c.path, c.content, ...importStrings(c.import)] : [c.path],
   });
-};
+
+/** Strings a contribution interprets. A `forEach` repetition also interprets its code. */
+const contributionTemplateStrings = (
+  contribution: Contribution,
+): ReadonlyArray<string> =>
+  contributionStrings(contribution, contribution.forEach !== undefined);
 
 /** Strings interpreted by Plan and Finalize. Other fields are literal. */
 export const definitionTemplateStrings = (
@@ -135,6 +140,7 @@ const connectionTokenCapabilities = (definition: CatalogDefinition) =>
 
 // A many-target role names one package per repetition of its own `forEach`, so
 // any other use of `<module>/<role>`, in any definition, would stay a raw token.
+// Literal code fields are scanned too, since Apply would write the token verbatim.
 const manyRolePackageCapabilities = (
   definition: CatalogDefinition,
   manyRoles: ReadonlySet<string>,
@@ -148,7 +154,7 @@ const manyRolePackageCapabilities = (
         part.key !== allowed,
     ) ?? false;
   return definition.contributions.some((contribution) =>
-    contributionTemplateStrings(contribution).some(
+    contributionStrings(contribution, true).some(
       leaks(
         owner === undefined || contribution.forEach === undefined
           ? undefined

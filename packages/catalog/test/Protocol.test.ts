@@ -191,6 +191,26 @@ describe("CatalogProtocol", () => {
         failure.details.map(({ capability }) => capability),
         "token:dependencyPackage:outside-for-each",
       );
+      // Code fields stay literal outside `forEach`, so Apply would write the token verbatim.
+      const literalImport = yield* Effect.flip(
+        validateCapabilities(
+          document([
+            repeated,
+            {
+              _tag: "ts-call-arg",
+              path: "src/index.ts",
+              targetVariable: "layers",
+              functionName: "Layer.mergeAll",
+              argument: "View",
+              import: { moduleSpecifier: view, namedImports: ["View"] },
+            },
+          ]),
+        ),
+      );
+      assert.include(
+        literalImport.details.map(({ capability }) => capability),
+        "token:dependencyPackage:outside-for-each",
+      );
 
       const [owner, ...targets] = original.targets;
       assert.isDefined(owner);
