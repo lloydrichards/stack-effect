@@ -3,25 +3,6 @@
 import { AnsiHtml } from "fancy-ansi/react";
 import { cn } from "~/lib/utils";
 
-const vscodePalette = {
-  "--ansi-black": "#1a1a2e",
-  "--ansi-red": "#cd3131",
-  "--ansi-green": "#0dbc79",
-  "--ansi-yellow": "#e5e510",
-  "--ansi-blue": "#2473c8",
-  "--ansi-magenta": "#bc3fbc",
-  "--ansi-cyan": "#11a7cd",
-  "--ansi-white": "#e5e5e5",
-  "--ansi-bright-black": "#666666",
-  "--ansi-bright-red": "#f14c4c",
-  "--ansi-bright-green": "#23d18b",
-  "--ansi-bright-yellow": "#f5f543",
-  "--ansi-bright-blue": "#3b8dea",
-  "--ansi-bright-magenta": "#d670d6",
-  "--ansi-bright-cyan": "#29b7db",
-  "--ansi-bright-white": "#e5e5e5",
-} as React.CSSProperties;
-
 export type AnsiTerminalProps = {
   input: string;
   title?: string;
@@ -59,7 +40,7 @@ export const AnsiTerminal = ({
       tabIndex={0}
       aria-label={title ? `${title} output` : "Terminal output"}
     >
-      <AnsiHtml text={input} style={vscodePalette} />
+      <AnsiHtml text={input} />
     </pre>
     <p className="border-t border-code-block-border px-3 py-2 text-xs text-muted-foreground sm:hidden">
       Swipe horizontally to inspect long lines.

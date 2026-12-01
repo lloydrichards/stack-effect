@@ -24,7 +24,7 @@ export const TableOfContents = ({ toc, desktopOnly }: TableOfContentsProps) => {
   if (desktopOnly) {
     return (
       <nav className="hidden xl:block fixed top-16 right-8 max-h-[calc(100vh-4rem)] w-48 overflow-y-auto scrollbar-none">
-        <p className="mb-3 font-heading text-xs font-medium uppercase tracking-[0.05em] text-muted-foreground">
+        <p className="mb-3 font-heading text-xs font-medium uppercase tracking-wider text-muted-foreground">
           On this page
         </p>
         <TOCList toc={toc} activeId={activeId} />

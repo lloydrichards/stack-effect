@@ -83,7 +83,7 @@ export const CommandDock = ({
       </h2>
       <div className="hidden min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 sm:flex">
         <span
-          className="font-heading text-sm font-semibold tracking-[-0.01em]"
+          className="font-heading text-sm font-semibold tracking-tight"
           aria-hidden="true"
         >
           CLI command
