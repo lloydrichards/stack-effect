@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { ReactNode } from "react";
-import { toolCallAtom } from "./atoms";
+import { toolCallAtom } from "../lib/atom";
 
 /**
  * Renders its children while the host shows this page for `tool`, passing the

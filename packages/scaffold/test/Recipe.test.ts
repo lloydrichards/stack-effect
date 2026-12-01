@@ -4,6 +4,7 @@ import { CatalogReader } from "@repo/catalog/Catalog";
 import {
   type CatalogFragment,
   ModuleCapability,
+  DependencyRole,
   type ModuleDefinition,
   ModuleId,
   TargetIdentity,
@@ -77,6 +78,97 @@ describe("RecipeResolver", () => {
     target: new TargetIdentity({ kind: TargetKind.make(kind), name }),
     capability: ModuleCapability.make("sql"),
   });
+
+  it.effect(
+    "places a companion module on the server bound to its connection",
+    () => {
+      const client = recipeTarget("client", "dashboard", "counter");
+      const tools = recipeTarget("server", "tools");
+      const fallback = recipeTarget("server", "").target;
+      const role = DependencyRole.make("server");
+      const connection = ModuleId.make("connect");
+      const catalog = CatalogReader.fromFragments([
+        {
+          targets: [
+            target("workspace"),
+            target("client"),
+            target("server", { defaultName: "api" }),
+          ],
+          modules: [
+            module("connect", "client", {
+              dependencies: [
+                {
+                  _tag: "required-module",
+                  target: fallback,
+                  moduleId: ModuleId.make("page"),
+                  role,
+                },
+              ],
+            }),
+            module("counter", "client", {
+              dependencies: [
+                {
+                  _tag: "required-module",
+                  target: fallback,
+                  moduleId: ModuleId.make("counter-tool"),
+                  role,
+                  bindingModule: connection,
+                },
+                {
+                  _tag: "required-module",
+                  target: "self",
+                  moduleId: connection,
+                },
+              ],
+            }),
+            module("page", "server"),
+            module("counter-tool", "server", {
+              dependencies: [
+                {
+                  _tag: "required-capability",
+                  target: "self",
+                  capability: ModuleCapability.make("sql"),
+                },
+              ],
+            }),
+            sqlProvider("sql-tools", "server"),
+          ],
+        },
+      ]);
+      return Effect.gen(function* () {
+        const recipes = yield* RecipeResolver;
+        const blueprints = yield* BlueprintResolver;
+        const selection = yield* recipes.resolve(
+          {
+            targets: [client, tools],
+            bindings: [
+              {
+                owner: client.target,
+                moduleId: connection,
+                role,
+                target: tools.target,
+              },
+            ],
+          },
+          { config, providerStrategy: { _tag: "first-provider" } },
+        );
+        const blueprint = yield* blueprints.resolve(selection, config);
+        assert.deepStrictEqual(modulesOn(selection, "server/tools"), [
+          ModuleId.make("sql-tools"),
+        ]);
+        assert.sameMembers(
+          blueprint.nodes
+            .filter(
+              (node) =>
+                node._tag === "attached-module" &&
+                (node.moduleId === "page" || node.moduleId === "counter-tool"),
+            )
+            .map((node) => node.id),
+          ["server/tools#page", "server/tools#counter-tool"],
+        );
+      }).pipe(Effect.provide(resolveLayer(catalog)));
+    },
+  );
 
   const DefaultAppCatalogLayer = resolveLayer(
     CatalogReader.fromFragments([
@@ -1343,7 +1435,6 @@ describe("RecipeResolver with the official catalog", () => {
         const config = Schema.decodeUnknownSync(StackConfig)({
           name: "recipe-app",
           runtime: { _tag: "bun" },
-          test: "vitest",
           catalogs: [
             { name: "custom", url: "https://example.test/it's/catalog.json" },
           ],
@@ -1352,7 +1443,6 @@ describe("RecipeResolver with the official catalog", () => {
           config,
           selection: { targets: [] },
         });
-        assert.match(command, / --test vitest(?: |$)/);
         assert.include(
           command,
           String.raw`--catalog 'custom=https://example.test/it'\''s/catalog.json'`,
@@ -1361,7 +1451,7 @@ describe("RecipeResolver with the official catalog", () => {
     );
 
     it.effect(
-      "should omit values supplied by an injected default StackConfig",
+      "emits tool flags when effective values differ from the catalog defaults",
       () => {
         const injectedDefaults = new StackConfig({
           name: "injected-defaults",
@@ -1388,7 +1478,7 @@ describe("RecipeResolver with the official catalog", () => {
               config: injectedDefaults,
               selection,
             }),
-            "bunx stack-effect@latest create injected-defaults --no-git",
+            "bunx stack-effect@latest create injected-defaults --typescript 6 --monorepo turbo --lint biome --format biome --no-git",
           );
         }).pipe(Effect.provide(makeTestLayer(injectedDefaults)));
       },

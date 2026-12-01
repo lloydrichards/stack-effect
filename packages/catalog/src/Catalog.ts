@@ -87,6 +87,7 @@ export type BuilderCatalogModule = {
   readonly implies: ReadonlyArray<ModuleImplication>;
   readonly children: ReadonlyArray<ModuleChild>;
   readonly conflictsWith: ReadonlyArray<ModuleId>;
+  readonly provides?: NonNullable<ModuleDefinition["provides"]>;
 };
 
 export type BuilderCatalogTargetModules = {

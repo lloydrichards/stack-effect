@@ -4,7 +4,6 @@ import {
   applyHostFonts,
   applyHostStyleVariables,
   type McpUiHostContext,
-  type McpUiStyleVariableKey,
 } from "@modelcontextprotocol/ext-apps";
 import {
   Context,
@@ -34,37 +33,10 @@ export type ToolCall = {
   readonly result: Option.Option<unknown>;
 };
 
-// Host tokens that stand in for the page's own theme tokens when the host sends them.
-const HOST_TOKENS: Readonly<Record<string, McpUiStyleVariableKey>> = {
-  "--background": "--color-background-primary",
-  "--card": "--color-background-primary",
-  "--popover": "--color-background-primary",
-  "--muted": "--color-background-secondary",
-  "--foreground": "--color-text-primary",
-  "--card-foreground": "--color-text-primary",
-  "--popover-foreground": "--color-text-primary",
-  "--muted-foreground": "--color-text-secondary",
-  "--border": "--color-border-primary",
-  "--input": "--color-border-primary",
-  "--ring": "--color-ring-primary",
-  "--destructive": "--color-text-danger",
-};
-
 const applyHostContext = (context: McpUiHostContext) => {
-  const root = document.documentElement;
-  if (context.theme !== undefined) {
-    applyDocumentTheme(context.theme);
-    root.classList.toggle("dark", context.theme === "dark");
-  }
-
-  const variables = context.styles?.variables;
-  if (variables !== undefined) {
-    applyHostStyleVariables(variables);
-    Object.entries(HOST_TOKENS)
-      .filter(([, host]) => variables[host])
-      .forEach(([token, host]) =>
-        root.style.setProperty(token, `var(${host})`),
-      );
+  if (context.theme !== undefined) applyDocumentTheme(context.theme);
+  if (context.styles?.variables !== undefined) {
+    applyHostStyleVariables(context.styles.variables);
   }
   if (context.styles?.css?.fonts !== undefined) {
     applyHostFonts(context.styles.css.fonts);

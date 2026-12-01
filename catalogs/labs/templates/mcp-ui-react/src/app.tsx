@@ -1,9 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { toolCallAtom } from "./atoms";
+import { toolCallAtom } from "./lib/atom";
 
-export const McpAppShell = () => {
+const App = () => {
   const call = useAtomValue(toolCallAtom);
 
   return (
@@ -33,3 +33,5 @@ export const McpAppShell = () => {
     </main>
   );
 };
+
+export default App;

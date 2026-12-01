@@ -262,11 +262,12 @@ const resolveSelection = Effect.fnUntraced(function* (
     const dependencyTargetOf = (
       reference: ModuleDependencyTarget,
       role?: string,
+      bindingModule = definition.id,
     ) => {
       const fallback = bindModuleDependencyTarget(target, reference);
       const binding = dependencyBindingFor(
         selection.bindings ?? [],
-        { owner: target, moduleId: definition.id, role },
+        { owner: target, moduleId: bindingModule, role },
         fallback,
       );
       if (binding !== undefined) {
@@ -279,6 +280,7 @@ const resolveSelection = Effect.fnUntraced(function* (
     const requireTarget = Effect.fnUntraced(function* (
       requested: TargetIdentity,
       role?: string,
+      bindingModule = definition.id,
     ) {
       const identity = yield* placedReference(requested);
       const requiredTarget = yield* ensureTarget(identity, requested);
@@ -286,7 +288,7 @@ const resolveSelection = Effect.fnUntraced(function* (
       const bound = [...usedBindings].some(
         (binding) =>
           binding.owner.toKey() === target.toKey() &&
-          binding.moduleId === definition.id &&
+          binding.moduleId === bindingModule &&
           binding.role === role,
       );
       if (bound && identity.kind !== "workspace") {
@@ -317,9 +319,14 @@ const resolveSelection = Effect.fnUntraced(function* (
       dependencyTarget: TargetIdentity,
       requiredModuleId: ModuleId,
       role?: string,
+      bindingModule?: ModuleId,
     ) {
       // NOTE: Required modules emit both target and module edges so graph consumers can see the full closure.
-      const identity = yield* requireTarget(dependencyTarget, role);
+      const identity = yield* requireTarget(
+        dependencyTarget,
+        role,
+        bindingModule,
+      );
 
       const requiredModule = yield* ensureAttachedModule(
         identity,
@@ -369,9 +376,10 @@ const resolveSelection = Effect.fnUntraced(function* (
           requireTarget(dependencyTargetOf(dep.identity, dep.role), dep.role),
         "required-module": (dep) =>
           requireModule(
-            dependencyTargetOf(dep.target, dep.role),
+            dependencyTargetOf(dep.target, dep.role, dep.bindingModule),
             dep.moduleId,
             dep.role,
+            dep.bindingModule,
           ),
         "required-capability": (dep) =>
           requireCapability(

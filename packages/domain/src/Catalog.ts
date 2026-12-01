@@ -404,6 +404,7 @@ export const ModuleDependency = Schema.TaggedUnion({
     target: ModuleDependencyTarget,
     moduleId: ModuleId,
     role: Schema.optionalKey(DependencyRole),
+    bindingModule: Schema.optionalKey(ModuleId),
   },
 
   /**

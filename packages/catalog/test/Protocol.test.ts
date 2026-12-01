@@ -9,6 +9,7 @@ import {
 import {
   CatalogCapabilityError,
   CatalogDocument,
+  DependencyRole,
   ModuleCapability,
   ModuleId,
   TargetIdentity,
@@ -40,6 +41,36 @@ const tokenContext = new ContributionTokenContext({
 });
 
 describe("CatalogProtocol", () => {
+  it.effect("requires the shared binding capability on the wire", () =>
+    Effect.gen(function* () {
+      const original = yield* decodedTestCatalog;
+      const document = {
+        ...original,
+        requiredCapabilities: original.requiredCapabilities.filter(
+          (capability) => capability !== "dependency:shared-binding",
+        ),
+        modules: original.modules.map((module) => ({
+          ...module,
+          dependencies: [
+            ...module.dependencies,
+            {
+              _tag: "required-module" as const,
+              target: "self" as const,
+              moduleId: ModuleId.make("server-tool"),
+              role: DependencyRole.make("server"),
+              bindingModule: ModuleId.make("connection"),
+            },
+          ],
+        })),
+      };
+      const failure = yield* Effect.flip(validateCapabilities(document));
+      assert.include(
+        failure.details.map(({ capability }) => capability),
+        "dependency:shared-binding",
+      );
+    }),
+  );
+
   it.effect("rejects CAFE dependency package tokens in Finalize commands", () =>
     Effect.gen(function* () {
       const original = yield* decodedTestCatalog;
@@ -62,7 +93,7 @@ describe("CatalogProtocol", () => {
       assert.isTrue(
         failure.details.some(
           ({ capability }) =>
-            capability === "token:dependencyPackage:workspace-output-only",
+            capability === "token:dependencyPackage:output-only",
         ),
       );
     }),

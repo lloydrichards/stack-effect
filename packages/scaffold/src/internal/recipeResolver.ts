@@ -374,7 +374,10 @@ export const make = Effect.gen(function* () {
               bindings,
               {
                 owner: requester.target,
-                moduleId: requester.moduleId,
+                moduleId:
+                  reference._tag === "required-module"
+                    ? (reference.bindingModule ?? requester.moduleId)
+                    : requester.moduleId,
                 role: reference.role,
               },
               fallback,
@@ -523,21 +526,20 @@ export const make = Effect.gen(function* () {
     const packageManager = configPackageManager(config.runtime);
     const official = config.usesOfficialCatalog;
     const legacy = defaultsForRuntime(defaults, config.runtime._tag);
-    const toolFlags = (field: "monorepo" | "lint" | "format" | "test") => {
-      const value = config[field];
-      const fallback = workspaceToolDefault(
+    const catalogDefault = (field: keyof typeof legacy) =>
+      workspaceToolDefault(
         catalog,
         config.runtime._tag,
         field,
-        official ? legacy[field] : undefined,
+        official || field === "typescript" ? legacy[field] : undefined,
       );
-      if (!value && fallback) return [`--${field}`, quoteShellArg("")];
-      return renderChangedFlag(
+    const toolFlags = (field: "monorepo" | "lint" | "format" | "test") =>
+      renderChangedFlag(
         `--${field}`,
-        value,
-        official ? (legacy[field] ?? "") : "",
+        config[field] ?? "",
+        catalogDefault(field) ?? "",
       );
-    };
+    const typescriptDefault = catalogDefault("typescript");
     const configModuleIds = new Set(configuredModules(config));
     const targetSpecs = selection.targets.flatMap(
       (target): Array<RecipeTargetSpec> => {
@@ -587,7 +589,9 @@ export const make = Effect.gen(function* () {
       ...renderChangedFlag(
         "--typescript",
         config.typescriptVersion,
-        legacy.typescript,
+        typescriptDefault === "6" || typescriptDefault === "7"
+          ? typescriptDefault
+          : legacy.typescript,
       ),
       ...toolFlags("monorepo"),
       ...toolFlags("lint"),

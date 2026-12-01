@@ -502,6 +502,8 @@ export const buildCatalog = Effect.fnUntraced(function* (
     requiredCapabilities: V1_INTERPRETER_CAPABILITIES.filter((capability) =>
       capability === "target:hierarchical-name" ||
       capability === "dependency:role" ||
+      capability === "dependency:shared-binding" ||
+      capability === "token:dependencyPackage:target-output" ||
       capability === "target:placement" ||
       capability === "module:configuration"
         ? usedTargetCapabilities.includes(capability)

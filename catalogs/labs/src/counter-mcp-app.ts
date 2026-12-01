@@ -4,7 +4,7 @@ import {
   browserContributions,
   reactFormContributions,
 } from "./cluster-counter-clients";
-import { mcpServer, reactView } from "./mcp-app";
+import { mcpServer } from "./mcp-app";
 
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
@@ -50,7 +50,6 @@ export const counterMcpApp = defineModules(import.meta.url, [
     title: "Cluster Counter MCP App",
     description:
       "Increment a cluster counter from an MCP tool that the app page renders",
-    // Its tool links to the app page, so it comes with a view module that serves one.
     visibility: "internal",
     supportedRuntimes: ["bun", "node"],
     supportedOn: [{ _tag: "kind", kind: "server-mcp" }],
@@ -90,21 +89,28 @@ export const counterMcpApp = defineModules(import.meta.url, [
     ],
   },
   {
-    id: "client-react-counter-mcp-app",
+    id: "mcp-ui-react-counter",
     title: "Cluster Counter Form",
     description:
       "Show the cluster counter form when an MCP host renders the increment tool",
     supportedRuntimes: ["bun", "node"],
-    supportedOn: [{ _tag: "identity", identity: reactView }],
+    supportedOn: [{ _tag: "kind", kind: "mcp-ui" }],
     dependencies: [
       {
         _tag: "required-module",
         target: "self",
-        moduleId: "client-react-mcp-app",
+        moduleId: "mcp-ui-react",
+      },
+      {
+        _tag: "required-module",
+        target: "self",
+        moduleId: "mcp-ui-connect",
       },
       {
         _tag: "required-module",
         target: mcpServer,
+        role: "server",
+        bindingModule: "mcp-ui-connect",
         moduleId: "server-mcp-counter-app",
       },
       counterMcpContract,
@@ -112,27 +118,39 @@ export const counterMcpApp = defineModules(import.meta.url, [
     contributions: [
       ...browserContributions,
       ...reactFormContributions,
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/lib/atoms/counter-atom.ts",
-        contents: template(
-          "./client-react-counter-mcp-app/src/lib/atoms/counter-atom.ts",
-        ),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/components/counter-view.tsx",
-        contents: template(
-          "./client-react-counter-mcp-app/src/components/counter-view.tsx",
-        ),
-      },
+      // Published Labs catalogs ship the shadcn Base Lyra files without running a Finalize script.
+      ...Object.entries({
+        "@base-ui/react": "^1.9.0",
+        "class-variance-authority": "^0.7.1",
+        clsx: "^2.1.1",
+        "tailwind-merge": "^3.3.1",
+      }).map(([name, value]) => ({
+        _tag: "pkg-json-entry" as const,
+        path: "{{stack:targetPath}}/package.json",
+        field: "dependencies" as const,
+        name,
+        value,
+      })),
+      ...[
+        "src/components/counter-view.tsx",
+        "src/components/ui/button.tsx",
+        "src/components/ui/card.tsx",
+        "src/components/ui/input.tsx",
+        "src/lib/atoms/counter-atom.ts",
+        "src/lib/utils.ts",
+        "src/mcp-app/tool-view.tsx",
+      ].map((file) => ({
+        _tag: "file" as const,
+        path: `{{stack:targetPath}}/${file}`,
+        contents: template(`./mcp-ui-react-counter/${file}`),
+      })),
       {
         _tag: "jsx-slot",
-        path: "{{stack:targetPath}}/src/mcp-app/shell.tsx",
+        path: "{{stack:targetPath}}/src/app.tsx",
         slotId: "views",
         content: "<CounterView />",
         import: {
-          moduleSpecifier: "../components/counter-view",
+          moduleSpecifier: "./components/counter-view",
           namedImports: ["CounterView"],
         },
       },
