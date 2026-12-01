@@ -84,6 +84,39 @@ const quotePathArgument = (path: string) =>
     ? path
     : "'" + path.replaceAll("'", "'\\''") + "'";
 
+// cmd.exe runs `shell: true` scripts on Windows, and single quotes do not stop
+// `&` or `%VAR%` there. Refuse a command whose tokens needed quoting.
+const resolveCommand = (
+  context: ContributionTokenContext,
+  script: { label: string; command: string },
+  subject: CatalogIssueSubject,
+  platform: string,
+) => {
+  const quoted: Array<string> = [];
+  const resolved = context.resolve(script.command, (value) => {
+    const rendered = quotePathArgument(value);
+    if (rendered !== value) quoted.push(value);
+    return rendered;
+  });
+  // `resolve` renders every name token, so keep only values the command uses.
+  const unsafe = quoted.find((value) =>
+    resolved.includes(quotePathArgument(value)),
+  );
+  return platform === "win32" && unsafe !== undefined
+    ? Effect.fail(
+        new CatalogValidationError({
+          details: [
+            {
+              subject,
+              code: "invalid-shape",
+              message: `${catalogIssueLabel(subject)} Finalize script "${script.label}" substitutes '${unsafe}', which cmd.exe cannot keep literal; rename it or run Stack Effect in WSL`,
+            },
+          ],
+        }),
+      )
+    : Effect.succeed(resolved);
+};
+
 // The workspace root renders `{{stack:targetPath}}` as "", which is the root.
 const resolveWorkdir = (
   context: ContributionTokenContext,
@@ -178,19 +211,23 @@ export const make = Effect.gen(function* () {
     scripts: TargetDefinition["scripts"],
     context: ContributionTokenContext,
     owner: Exclude<CatalogIssueSubject, { _tag: "document" }>,
+    platform: string,
   ) => {
     const origin = `${owner._tag}: ${owner._tag === "target" ? owner.kind : owner.id}`;
     const source = sourceField(catalog.getSource(owner));
     return Effect.forEach(scripts ?? [], (script) =>
-      resolveWorkdir(
-        context,
-        script.workdir ?? "{{stack:targetPath}}",
-        owner,
-      ).pipe(
-        Effect.map((workdir) =>
+      Effect.all({
+        command: resolveCommand(context, script, owner, platform),
+        workdir: resolveWorkdir(
+          context,
+          script.workdir ?? "{{stack:targetPath}}",
+          owner,
+        ),
+      }).pipe(
+        Effect.map(({ command, workdir }) =>
           FinalizeScript.make({
             label: script.label,
-            command: context.resolve(script.command, quotePathArgument),
+            command,
             workdir,
             phase: script.phase,
             origin,
@@ -210,6 +247,7 @@ export const make = Effect.gen(function* () {
       definition.scripts,
       createTokenContext(config, node, definition),
       CatalogIssueSubject.cases.target.make({ kind: node.identity.kind }),
+      config.platform ?? process.platform,
     );
   });
 
@@ -229,6 +267,7 @@ export const make = Effect.gen(function* () {
       scripts,
       createTokenContext(config, targetNode, targetDefinition),
       CatalogIssueSubject.cases.module.make({ id: moduleNode.moduleId }),
+      config.platform ?? process.platform,
     );
   });
 

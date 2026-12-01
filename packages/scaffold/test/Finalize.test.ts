@@ -568,6 +568,72 @@ describe("Finalizer", () => {
           );
         }).pipe(Effect.provide(layer)),
     );
+
+    describe("on Windows", () => {
+      const serverBlueprint = new Blueprint({
+        nodes: [
+          {
+            _tag: "target",
+            id: serverIdentity.toKey(),
+            identity: serverIdentity,
+          },
+        ],
+        edges: [],
+      });
+      const windowsConfig = (name: string) => ({
+        ...makeConfig(new StackConfig({ ...bunConfig, name })),
+        platform: "win32",
+      });
+      const printProject = makeFinalizeLayer({
+        targets: {
+          server: {
+            scripts: [
+              {
+                label: "Print project",
+                command: "echo {{stack:projectName}}",
+                phase: "finalize",
+              },
+            ],
+          },
+        },
+      });
+
+      it.effect(
+        "should refuse a script whose name needs quoting for cmd.exe",
+        () =>
+          Effect.gen(function* () {
+            const finalizer = yield* Finalizer;
+            const error = yield* Effect.flip(
+              finalizer.scripts(
+                serverBlueprint,
+                windowsConfig("app & echo injected %PATH%"),
+              ),
+            );
+            assert(error._tag === "CatalogValidationError");
+            assert.deepStrictEqual(
+              error.details.map(({ code, message }) => ({ code, message })),
+              [
+                {
+                  code: "invalid-shape",
+                  message:
+                    "Target server Finalize script \"Print project\" substitutes 'app & echo injected %PATH%', which cmd.exe cannot keep literal; rename it or run Stack Effect in WSL",
+                },
+              ],
+            );
+          }).pipe(Effect.provide(printProject)),
+      );
+
+      it.effect("should keep a plain name as written", () =>
+        Effect.gen(function* () {
+          const finalizer = yield* Finalizer;
+          const [script] = yield* finalizer.scripts(
+            serverBlueprint,
+            windowsConfig("my-app"),
+          );
+          assert.strictEqual(script?.command, "echo my-app");
+        }).pipe(Effect.provide(printProject)),
+      );
+    });
   });
 
   const checkScript = FinalizeScript.make({
