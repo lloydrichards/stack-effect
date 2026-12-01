@@ -99,4 +99,71 @@ describe("catalog workspace reset", () => {
       ),
     60_000,
   );
+
+  it.effect(
+    "should refuse a root whose marker is not a regular file",
+    () =>
+      withNodeServices(
+        Effect.gen(function* () {
+          const { runFailing, directory, fs, path } =
+            yield* catalogSourcesFixture;
+          const root = path.join(directory, "project");
+          yield* fs.makeDirectory(
+            path.join(root, ".catalog-build-manifest.json"),
+            { recursive: true },
+          );
+          yield* fs.writeFileString(path.join(root, "keep.txt"), "mine");
+
+          const { error } = yield* runFailing([
+            "catalog",
+            "workspace",
+            "reset",
+            "--root",
+            root,
+          ]);
+
+          assert.propertyVal(error, "_tag", "WorkspaceResetRefused");
+          assert.strictEqual(
+            yield* fs.readFileString(path.join(root, "keep.txt")),
+            "mine",
+          );
+        }),
+      ),
+    60_000,
+  );
+
+  it.effect(
+    "should refuse a symlinked root and leave its target intact",
+    () =>
+      withNodeServices(
+        Effect.gen(function* () {
+          const { runFailing, directory, fs, path } =
+            yield* catalogSourcesFixture;
+          const target = path.join(directory, "elsewhere");
+          const root = path.join(directory, "link");
+          yield* fs.makeDirectory(target);
+          yield* fs.writeFileString(
+            path.join(target, ".catalog-build-manifest.json"),
+            "",
+          );
+          yield* fs.writeFileString(path.join(target, "keep.txt"), "mine");
+          yield* fs.symlink(target, root);
+
+          const { error } = yield* runFailing([
+            "catalog",
+            "workspace",
+            "reset",
+            "--root",
+            root,
+          ]);
+
+          assert.propertyVal(error, "_tag", "WorkspaceResetRefused");
+          assert.strictEqual(
+            yield* fs.readFileString(path.join(target, "keep.txt")),
+            "mine",
+          );
+        }),
+      ),
+    60_000,
+  );
 });
