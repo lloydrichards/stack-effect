@@ -7,7 +7,11 @@
     "apps/docs/app/content/reference/cli/**"
   ],
   "production": {
-    "ignore": ["**/test/**", "**/e2e/**"]
+    "ignore": [
+      "**/test/**",
+      "**/e2e/**",
+      "apps/docs/app/components/ui/{avatar,dropdown-menu,input-group,kbd,radio-group,slider,switch,table,textarea}.tsx"
+    ]
   },
   "publicPackages": ["@stack-effect/author", "@repo/authoring"],
   "ignoreExports": [

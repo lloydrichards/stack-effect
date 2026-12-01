@@ -15,6 +15,7 @@
     "func-style": ["error", "expression"],
     "typescript/no-non-null-assertion": "error",
     "layout/no-src-tests": "error",
+    "layout/stories-dir": "error",
     "effecttsgo/crypto-random-uuid": "error",
     "effecttsgo/crypto-random-uuid-in-effect": "error",
     "effecttsgo/effect-try-without-catch": "error",

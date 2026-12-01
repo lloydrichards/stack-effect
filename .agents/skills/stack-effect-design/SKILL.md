@@ -22,6 +22,7 @@ Build deep modules with narrow public APIs, as Effect and `@effect-vfs` do.
 - **Contracts in domain.** Put data contracts and service-free helpers that clients import in `@repo/domain`, so a client such as the Recipe Builder UI does not load a service to read a default or parse a target spec. Name its modules after the lifecycle concepts, `Selection`, `Blueprint`, `Plan`, `Apply`, `Finalize`, `Recipe`, and `Catalog`, plus `StackConfig` for the persisted `stack.effect.json`. Keep each schema, error, and helper, such as an `Order`, in the concept it serves, not in a utility or grab-bag module. Define any data a package returns to another package as a Schema there, even when nothing decodes it yet, and build values with its `make` so the contract is checked where it is produced.
 - **Presentation stays in apps.** Shared packages return data. Put presentation, such as terminal layout, colours, prompts, and UI, in the app that presents it. Delete presentation code that has no caller instead of moving it.
 - **Tests.** Tests live in `test/`, outside `src/`, and import only public modules. Use the [test design skill](../stack-effect-testing/SKILL.md) for file placement and naming.
+- **Stories.** Storybook stories live in the workspace's `stories/` directory, beside `src/` (or `app/`) and `test/`, and mirror the path of the component they cover. A story for `apps/docs/app/components/ui/button.tsx` is `apps/docs/stories/components/ui/button.stories.tsx`. Stories import components through the workspace alias, such as `~/components/ui/button`, never by relative path into the source tree.
 - **Generated code.** The same rules apply. Modules add a package's public entry points as `package.json` `exports` subpaths through `pkg-json-entry` contributions with `field: "exports"`, not as `export *` lines in a composed `src/index.ts`.
 
 ## Keep exports honest
@@ -35,6 +36,7 @@ When Fallow cannot see a class member that production code calls through an infe
 | Rule | Where | What it rejects |
 | --- | --- | --- |
 | `layout/no-src-tests` | [`tools/oxlint/layout.mjs`](../../../tools/oxlint/layout.mjs) | A `.test` or `.fixture` file under `src/` |
+| `layout/stories-dir` | [`tools/oxlint/layout.mjs`](../../../tools/oxlint/layout.mjs) | A `.stories` file outside `stories/` |
 | `oxc/no-barrel-file` | [`.oxlintrc.json`](../../../.oxlintrc.json) | `export *` re-exports, outside the `author` and `tui` entries |
 | `no-restricted-imports` | `.oxlintrc.json`, test override | A test importing `**/internal/**` |
 | Fallow dead code | [`.fallowrc.json`](../../../.fallowrc.json) | Unused exports, duplicate exports, and circular dependencies |
