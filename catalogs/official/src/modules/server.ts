@@ -23,6 +23,14 @@ const dbTarget = {
   name: "db",
 };
 
+// Modules that serve HTTP API groups append them here, so the OpenAPI document
+// and the docs page cover them in either install order.
+const documentedApiSeam = {
+  path: "{{stack:targetPath}}/src/api/DocumentedApi.ts",
+  targetVariable: "DocumentedApi",
+  functionName: "ServerApi.add",
+} as const;
+
 const todoRepositoryWiring = [
   {
     _tag: "file",
@@ -80,6 +88,22 @@ export const serverModules = defineModules(import.meta.url, [
         contents: template("./server-http-api/src/Api/Hello.ts"),
       },
       {
+        _tag: "file",
+        path: "{{stack:targetPath}}/src/api/DocumentedApi.ts",
+        contents: template("./server-http-api/src/Api/DocumentedApi.ts"),
+      },
+      // Composing into its own seed keeps the groups other modules appended
+      // when a later add plans this module again, instead of rewriting them.
+      {
+        _tag: "ts-call-arg",
+        ...documentedApiSeam,
+        argument: "HelloGroup",
+        import: {
+          moduleSpecifier: "@repo/domain/Api",
+          namedImports: ["HelloGroup"],
+        },
+      },
+      {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
@@ -103,14 +127,6 @@ export const serverModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      // The docs module contributes the same file, so either module works alone.
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/api/DocumentedApi.ts",
-        contents: template(
-          "./server-http-api-openapi/src/Api/DocumentedApi.ts",
-        ),
-      },
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/api/OpenApi.ts",
@@ -129,7 +145,7 @@ export const serverModules = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "HTTP API OpenAPI Document: GET /openapi.json on the server returns the generated document for the domain Api, plus the Todo API when it is selected.",
+      "HTTP API OpenAPI Document: GET /openapi.json on the server returns the generated document for the groups in src/api/DocumentedApi.ts. Modules such as the Todo HTTP API add their groups there; add any group you serve yourself.",
     ],
   },
   {
@@ -149,13 +165,6 @@ export const serverModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{stack:targetPath}}/src/api/DocumentedApi.ts",
-        contents: template(
-          "./server-http-api-openapi/src/Api/DocumentedApi.ts",
-        ),
-      },
-      {
-        _tag: "file",
         path: "{{stack:targetPath}}/src/api/Docs.ts",
         contents: template("./server-http-api-docs/src/Api/Docs.ts"),
       },
@@ -172,7 +181,7 @@ export const serverModules = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "HTTP API Documentation: open /docs on the server for the Scalar API reference. It uses Effect's bundled Scalar build, so it works offline.",
+      "HTTP API Documentation: open /docs on the server for the Scalar API reference of the groups in src/api/DocumentedApi.ts. It uses Effect's bundled Scalar build without Scalar's hosted fonts, so it loads without network access.",
     ],
   },
   {
@@ -242,6 +251,15 @@ export const serverModules = defineModules(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/src/api/Todo.ts",
         contents: template("./server-http-api-todos/src/Api/Todo.ts"),
+      },
+      {
+        _tag: "ts-call-arg",
+        ...documentedApiSeam,
+        argument: "TodoGroup",
+        import: {
+          moduleSpecifier: "@repo/domain/TodoApi",
+          namedImports: ["TodoGroup"],
+        },
       },
       {
         _tag: "pkg-json-entry",
