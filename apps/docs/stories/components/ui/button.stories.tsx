@@ -209,3 +209,29 @@ export const Disabled: Story = {
     disabled: true,
   },
 };
+
+/**
+ * Use `ghost-destructive` for a quiet remove action that turns destructive on hover.
+ */
+export const GhostDestructive: Story = {
+  args: { variant: "ghost-destructive", size: "sm", children: "Remove" },
+};
+
+/**
+ * Use `icon-responsive` for an action that shows only its icon on small screens and adds its label from `sm`.
+ */
+export const IconResponsive: Story = {
+  render: (args) => (
+    <Button {...args} size="icon-responsive" aria-label="Login with Email">
+      <Mail data-icon="inline-start" />
+      <span className="hidden sm:inline">Login with Email</span>
+    </Button>
+  ),
+};
+
+/**
+ * Use `xl` for a page's primary step action.
+ */
+export const ExtraLarge: Story = {
+  args: { size: "xl", children: "Next: Explore targets" },
+};

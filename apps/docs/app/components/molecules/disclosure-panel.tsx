@@ -58,10 +58,7 @@ export const DisclosurePanel = ({
             className="m-0 flex min-w-0 flex-1"
             aria-labelledby={titleId}
           >
-            <CollapsibleTrigger
-              ref={triggerRef ?? null}
-              className="group flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 px-4 py-2 text-left hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none md:px-5"
-            >
+            <CollapsibleTrigger ref={triggerRef ?? null} variant="panel">
               <span
                 id={titleId}
                 className="shrink-0 font-heading text-base font-semibold"

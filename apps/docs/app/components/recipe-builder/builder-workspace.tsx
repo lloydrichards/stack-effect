@@ -244,7 +244,8 @@ export const BuilderWorkspace = () => {
               <ProjectFields section="project" />
               <ToolSettings />
               <Button
-                className="h-12 w-full justify-between px-4 text-sm lg:h-12"
+                size="xl"
+                className="w-full justify-between"
                 disabled={!canContinue}
                 onClick={() => go("targets")}
               >

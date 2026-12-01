@@ -311,7 +311,6 @@ const PrimaryNavigation = ({ className }: { className?: string }) => {
             <NavigationMenuLink
               render={<Link to={item.href} />}
               size="header"
-              className="max-[360px]:px-1"
               data-active={
                 isPrimaryNavigationActive(pathname, item.href) || undefined
               }

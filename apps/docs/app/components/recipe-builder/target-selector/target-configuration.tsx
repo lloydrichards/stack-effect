@@ -148,8 +148,7 @@ const TargetRemoval = ({
   <div className="mt-3 flex justify-end">
     <Button
       size="sm"
-      variant="ghost"
-      className="text-muted-foreground hover:text-destructive"
+      variant="ghost-destructive"
       aria-label={
         target.requirements?.length
           ? `Remove ${name} and dependent selections`
@@ -464,10 +463,7 @@ const TargetModuleList = ({
           </span>
         </span>
       </FieldLegend>
-      <FieldGroup
-        data-slot="checkbox-group"
-        className="divide-y border-y data-[slot=checkbox-group]:gap-0"
-      >
+      <FieldGroup data-slot="checkbox-group" variant="divided">
         {roots.map((module) => (
           <div key={module.id} className="px-2">
             <ModuleBranch

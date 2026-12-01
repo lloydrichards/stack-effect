@@ -32,10 +32,7 @@ export const CodeBlock = ({
       >
         {children}
       </pre>
-      <CopyButton
-        getValue={getValue}
-        className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
-      />
+      <CopyButton getValue={getValue} />
     </div>
   );
 };

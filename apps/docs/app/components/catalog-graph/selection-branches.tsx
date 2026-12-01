@@ -23,7 +23,7 @@ const BranchLabel = ({
         type="button"
         variant="ghost"
         size="icon-xs"
-        className="h-7 min-h-0 w-8 min-w-0 rounded-md"
+        className="h-7 min-h-0 w-8 min-w-0"
         aria-label={`Remove ${node.title}`}
         onClick={(event) => remove(node.id, event.detail === 0)}
       >

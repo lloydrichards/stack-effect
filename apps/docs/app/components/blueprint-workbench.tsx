@@ -336,7 +336,6 @@ export const BlueprintWorkbench = () => {
             <Button
               size="sm"
               variant="outline"
-              className="px-3"
               onClick={() => setStepIndex((index) => Math.max(0, index - 1))}
               disabled={stepIndex === 0}
             >
@@ -345,7 +344,6 @@ export const BlueprintWorkbench = () => {
             <Button
               size="sm"
               variant="ghost"
-              className="px-3"
               onClick={() => setStepIndex(0)}
               disabled={stepIndex === 0}
             >
@@ -353,7 +351,6 @@ export const BlueprintWorkbench = () => {
             </Button>
             <Button
               size="sm"
-              className="px-3"
               onClick={() =>
                 setStepIndex((index) => Math.min(steps.length - 1, index + 1))
               }

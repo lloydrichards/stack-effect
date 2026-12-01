@@ -109,3 +109,27 @@ export const ShouldNavigateWithKeyboard: Story = {
     await expect(src).toHaveFocus();
   },
 };
+
+/**
+ * `FileTreeLabel` colors a row by its change `status`, and `active` marks the folder the current context points at.
+ */
+export const WithStatus: Story = {
+  args: {
+    defaultExpanded: ["src"],
+    children: (
+      <FileTreeFolder value="src">
+        <FileTreeFolderTrigger active>
+          <FileTreeLabel>src</FileTreeLabel>
+        </FileTreeFolderTrigger>
+        <FileTreeFolderContent>
+          <FileTreeFile value="src/main.ts">
+            <FileTreeLabel status="added">main.ts</FileTreeLabel>
+          </FileTreeFile>
+          <FileTreeFile value="src/Api.ts">
+            <FileTreeLabel status="changed">Api.ts</FileTreeLabel>
+          </FileTreeFile>
+        </FileTreeFolderContent>
+      </FileTreeFolder>
+    ),
+  },
+};

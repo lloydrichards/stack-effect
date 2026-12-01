@@ -251,8 +251,8 @@ export const CatalogSourceBadge = ({
 }) => {
   const { catalog } = useRecipeBuilderCatalog();
   return source === undefined || (catalog?.sources.length ?? 0) < 2 ? null : (
-    <Badge variant="outline" className="font-mono">
-      {source}
+    <Badge variant="outline">
+      <code>{source}</code>
     </Badge>
   );
 };

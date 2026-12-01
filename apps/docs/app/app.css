@@ -40,6 +40,9 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-code: var(--code);
@@ -87,6 +90,10 @@
   --warning-foreground: oklch(0.18 0.012 250);
   --success: oklch(0.62 0.17 155);
   --success-foreground: oklch(0.18 0.012 250);
+  /* Status colors legible as text; the fills above are too light on light backgrounds. */
+  --success-text: oklch(0.48 0.13 155);
+  --warning-text: oklch(0.48 0.137 55);
+  --destructive-foreground: oklch(0.985 0.002 25);
   --info: oklch(0.62 0.1 245);
   --info-foreground: oklch(0.98 0.004 250);
   --code: oklch(0.95 0.005 255);
@@ -133,6 +140,9 @@
   --warning-foreground: oklch(0.16 0.012 250);
   --success: oklch(0.65 0.15 160);
   --success-foreground: oklch(0.16 0.012 250);
+  --success-text: var(--success);
+  --warning-text: var(--warning);
+  --destructive-foreground: oklch(0.16 0.012 250);
   --info: oklch(0.7 0.1 245);
   --info-foreground: oklch(0.16 0.012 250);
   --code: oklch(0.235 0.006 255);

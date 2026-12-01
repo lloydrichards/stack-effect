@@ -11,6 +11,8 @@ const toggleVariants = cva(
       variant: {
         default: "bg-transparent",
         outline: "border border-input bg-transparent hover:bg-muted",
+        // A borderless square tile for option grids drawn by a divided FieldGroup.
+        tile: "rounded-none border-0 bg-background whitespace-normal hover:bg-muted",
       },
       size: {
         default:
@@ -19,6 +21,7 @@ const toggleVariants = cva(
         lg: "h-11 min-w-11 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 lg:h-9 lg:min-w-9",
       },
     },
+    compoundVariants: [{ variant: "tile", className: "px-2 py-2" }],
     defaultVariants: {
       variant: "default",
       size: "default",
