@@ -7,7 +7,24 @@ import {
   CatalogSources,
   defaultCatalogSources,
   OFFICIAL_CATALOG_SOURCE,
+  TargetName,
 } from "./Catalog";
+
+/**
+ * A project name entered at `init` or `create`: `.` for the root directory, or
+ * one directory name that also becomes the package name.
+ */
+export const ProjectName = Schema.String.check(
+  Schema.makeFilter((name) => {
+    const trimmed = name.trim();
+    if (trimmed === "") return "Name cannot be empty";
+    return (
+      trimmed === "." ||
+      (!trimmed.includes("/") && Schema.is(TargetName)(trimmed)) ||
+      "Project name must be '.' or a single safe directory name, such as 'my-app'"
+    );
+  }),
+);
 
 export const Runtime = Schema.TaggedUnion({
   bun: {},

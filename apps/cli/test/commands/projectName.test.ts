@@ -6,11 +6,11 @@ import {
 } from "../fixtures/catalogSources";
 
 const message =
-  "Project name must be '.' or a single directory name without '/', '\\', '..', or a leading '-'";
+  "Project name must be '.' or a single safe directory name, such as 'my-app'";
 
 describe("project name argument", () => {
   for (const command of ["init", "create"]) {
-    for (const name of ["a/b", "../x"]) {
+    for (const name of ["a/b", "../x", "node_modules", "C:foo"]) {
       it.effect(`${command} rejects ${name} before planning`, () =>
         withNodeServices(
           Effect.gen(function* () {

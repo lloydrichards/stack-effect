@@ -1069,7 +1069,7 @@ test("should show a validation error for a dot project name and recover", async 
   await expect
     .element(
       page.getByText(
-        "Use a project name with safe, non-empty directory segments.",
+        "Use a project name that is a single safe directory name.",
       ),
     )
     .toBeVisible();

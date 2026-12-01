@@ -3,6 +3,7 @@ import { CatalogSources } from "@repo/domain/Catalog";
 import {
   defaultsForRuntime,
   makeRuntime,
+  ProjectName,
   STACK_CONFIG_SCHEMA_URL,
   StackConfig,
   toTypeScriptModuleId,
@@ -249,4 +250,30 @@ describe("StackConfig workspace modules", () => {
       assert.strictEqual(toTypeScriptModuleId(version), moduleId);
     },
   );
+});
+
+describe("ProjectName", () => {
+  it.each([".", "my-app", "chat_app"])("should accept %s", (name) => {
+    assert.isTrue(Schema.is(ProjectName)(name));
+  });
+
+  it.each([
+    { name: "  ", message: "Name cannot be empty" },
+    ...[
+      "a/b",
+      "../x",
+      "a\\b",
+      "C:foo",
+      ".foo",
+      "-app",
+      "node_modules",
+      "con",
+    ].map((name) => ({
+      name,
+      message:
+        "Project name must be '.' or a single safe directory name, such as 'my-app'",
+    })),
+  ])("should reject $name with a readable message", ({ name, message }) => {
+    assert.throws(() => Schema.decodeUnknownSync(ProjectName)(name), message);
+  });
 });
