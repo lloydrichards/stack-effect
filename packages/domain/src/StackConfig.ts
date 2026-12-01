@@ -19,8 +19,9 @@ export const ProjectName = Schema.String.check(
     const trimmed = name.trim();
     if (trimmed === "") return "Name cannot be empty";
     return (
-      trimmed === "." ||
-      (!trimmed.includes("/") && Schema.is(TargetName)(trimmed)) ||
+      (name === trimmed &&
+        (name === "." ||
+          (!name.includes("/") && Schema.is(TargetName)(name)))) ||
       "Project name must be '.' or a single safe directory name, such as 'my-app'"
     );
   }),
