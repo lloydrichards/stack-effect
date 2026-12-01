@@ -248,8 +248,9 @@ const promptForScripts = (
             { key: "config", label: "Install & Format" },
           ],
     choices: scripts.map((script) => ({
-      title: script.command,
-      description: `${script.origin}${workdirNote(script)}`,
+      // A description shows only on the focused row, so the folder goes in the title.
+      title: `${script.command}${workdirNote(script)}`,
+      description: script.origin,
       value: script,
       selected: !needsTrust(scripts, loaded),
       group:
