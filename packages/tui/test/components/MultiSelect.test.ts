@@ -20,6 +20,8 @@ describe("MultiSelect", () => {
 
       yield* MockTerminal.inputKey("enter");
 
+      yield* MockTerminal.endInput;
+
       const result = yield* Prompt.run(prompt);
       assert.deepStrictEqual(result, []);
     }).pipe(Effect.provide(TestLayer)),
@@ -48,6 +50,8 @@ describe("MultiSelect", () => {
         yield* MockTerminal.inputKey("space"); // Select Alpha again.
         yield* MockTerminal.inputKey("enter");
 
+        yield* MockTerminal.endInput;
+
         const result = yield* Prompt.run(prompt);
         assert.deepStrictEqual(result, ["alpha", "gamma"]);
         const frames = (yield* TestConsole.logLines).map((line) =>
@@ -72,6 +76,8 @@ describe("MultiSelect", () => {
       yield* MockTerminal.inputKey("a"); // select all
       yield* MockTerminal.inputKey("enter");
 
+      yield* MockTerminal.endInput;
+
       const result = yield* Prompt.run(prompt);
       assert.deepStrictEqual(result, ["alpha", "beta", "gamma"]);
     }).pipe(Effect.provide(TestLayer)),
@@ -84,6 +90,8 @@ describe("MultiSelect", () => {
       yield* MockTerminal.inputKey("a"); // select all
       yield* MockTerminal.inputKey("a"); // deselect all
       yield* MockTerminal.inputKey("enter");
+
+      yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
       assert.deepStrictEqual(result, []);
@@ -108,6 +116,8 @@ describe("MultiSelect", () => {
         yield* MockTerminal.inputKey("space"); // A second choice exceeds the maximum.
         yield* MockTerminal.inputKey("enter");
 
+        yield* MockTerminal.endInput;
+
         const result = yield* Prompt.run(prompt);
         assert.deepStrictEqual(result, ["alpha"]);
       }).pipe(Effect.provide(TestLayer)),
@@ -125,6 +135,8 @@ describe("MultiSelect", () => {
       });
 
       yield* MockTerminal.inputKey("enter");
+
+      yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
       assert.deepStrictEqual(result, ["alpha", "gamma"]);

@@ -19,6 +19,8 @@ export type MockTerminal = {
     key: string,
     modifiers?: Partial<MockTerminal.Modifiers>,
   ) => Effect.Effect<void>;
+  /** Ends input after the keys already sent, so a prompt still waiting fails with QuitError. */
+  readonly endInput: Effect.Effect<void>;
 } & Terminal.Terminal;
 
 export declare namespace MockTerminal {
@@ -62,6 +64,10 @@ export const make = Effect.gen(function* () {
       : Queue.offer(queue, input).pipe(Effect.asVoid);
   };
 
+  const endInput: MockTerminal["endInput"] = Queue.end(queue).pipe(
+    Effect.asVoid,
+  );
+
   const display: MockTerminal["display"] = (input) => Console.log(input);
 
   const readInput: MockTerminal["readInput"] = Effect.succeed(
@@ -85,6 +91,7 @@ export const make = Effect.gen(function* () {
   return Object.assign(terminal, {
     inputKey,
     inputText,
+    endInput,
   });
 });
 
@@ -121,6 +128,13 @@ export const inputKey = (
   modifiers?: Partial<MockTerminal.Modifiers>,
 ): Effect.Effect<void, never, Terminal.Terminal> =>
   Effect.flatMap(MockTerminal, (terminal) => terminal.inputKey(key, modifiers));
+
+/**
+ * Ends input after the scripted keys. Run it before `Prompt.run` so a prompt
+ * that ignores its keys fails immediately instead of waiting for more input.
+ */
+export const endInput: Effect.Effect<void, never, Terminal.Terminal> =
+  Effect.flatMap(MockTerminal, (terminal) => terminal.endInput);
 
 export const inputText = (
   text: string,

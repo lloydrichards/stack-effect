@@ -19,6 +19,8 @@ describe("Confirm", () => {
         yield* MockTerminal.inputKey("left"); // move to "Yes" (index 0)
         yield* MockTerminal.inputKey("enter");
 
+        yield* MockTerminal.endInput;
+
         const result = yield* Prompt.run(prompt);
         assert.strictEqual(result, true);
       }).pipe(Effect.provide(TestLayer)),
@@ -30,6 +32,8 @@ describe("Confirm", () => {
 
       // initial defaults to false, cursor at index 1 (No)
       yield* MockTerminal.inputKey("enter");
+
+      yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, false);
@@ -73,6 +77,8 @@ describe("Confirm", () => {
       yield* MockTerminal.inputKey("down");
       yield* MockTerminal.inputKey("enter");
 
+      yield* MockTerminal.endInput;
+
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, true);
       const frames = (yield* TestConsole.logLines).map((line) =>
@@ -102,6 +108,8 @@ describe("Confirm", () => {
 
       yield* MockTerminal.inputKey("escape");
 
+      yield* MockTerminal.endInput;
+
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, false);
     }).pipe(Effect.provide(TestLayer)),
@@ -114,6 +122,8 @@ describe("Confirm", () => {
       // initial=true -> cursor at 0 (Yes), tab moves to 1 (No)
       yield* MockTerminal.inputKey("tab");
       yield* MockTerminal.inputKey("enter");
+
+      yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, false);

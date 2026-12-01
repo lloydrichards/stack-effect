@@ -18,6 +18,8 @@ describe("TextInput", () => {
       yield* MockTerminal.inputText("llo");
       yield* MockTerminal.inputKey("enter");
 
+      yield* MockTerminal.endInput;
+
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "hello");
     }).pipe(Effect.provide(TestLayer)),
@@ -28,6 +30,8 @@ describe("TextInput", () => {
       const prompt = TextInput({ message: "Name", default: "world" });
 
       yield* MockTerminal.inputKey("enter");
+
+      yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "world");
@@ -40,6 +44,8 @@ describe("TextInput", () => {
 
       yield* MockTerminal.inputText("ignored");
       yield* MockTerminal.inputKey("escape");
+
+      yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "fallback");
@@ -58,6 +64,8 @@ describe("TextInput", () => {
       yield* MockTerminal.inputText("l");
       yield* MockTerminal.inputKey("enter");
 
+      yield* MockTerminal.endInput;
+
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "hello");
     }).pipe(Effect.provide(TestLayer)),
@@ -75,6 +83,8 @@ describe("TextInput", () => {
       yield* MockTerminal.inputText("c");
       yield* MockTerminal.inputKey("enter");
 
+      yield* MockTerminal.endInput;
+
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "abcde");
     }).pipe(Effect.provide(TestLayer)),
@@ -90,6 +100,8 @@ describe("TextInput", () => {
       yield* MockTerminal.inputKey("end");
       yield* MockTerminal.inputText("d");
       yield* MockTerminal.inputKey("enter");
+
+      yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "abcd");
@@ -108,6 +120,8 @@ describe("TextInput", () => {
       yield* MockTerminal.inputKey("enter"); // rejected
       yield* MockTerminal.inputText("c");
       yield* MockTerminal.inputKey("enter"); // accepted
+
+      yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "abc");
