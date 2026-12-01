@@ -1,22 +1,22 @@
 import type { Terminal } from "effect";
 import { Effect, Match, Schema } from "effect";
 
+// Absent flags default on decode as well as construction, so bindings written
+// as plain data keep the same defaults as `new KeyBinding`.
+const flag = (defaultValue: boolean) =>
+  Schema.Boolean.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(defaultValue)),
+    Schema.withConstructorDefault(Effect.succeed(defaultValue)),
+  );
+
 export class KeyBinding extends Schema.Class<KeyBinding>("KeyBinding")({
   keys: Schema.Array(Schema.String),
   label: Schema.String,
   action: Schema.String,
-  enabled: Schema.Boolean.pipe(
-    Schema.withConstructorDefault(Effect.succeed(true)),
-  ),
-  ctrl: Schema.Boolean.pipe(
-    Schema.withConstructorDefault(Effect.succeed(false)),
-  ),
-  meta: Schema.Boolean.pipe(
-    Schema.withConstructorDefault(Effect.succeed(false)),
-  ),
-  shift: Schema.Boolean.pipe(
-    Schema.withConstructorDefault(Effect.succeed(false)),
-  ),
+  enabled: flag(true),
+  ctrl: flag(false),
+  meta: flag(false),
+  shift: flag(false),
 }) {
   /**
    * Returns true when the user input satisfies this binding's key names and
