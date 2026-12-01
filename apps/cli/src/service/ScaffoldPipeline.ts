@@ -1,6 +1,8 @@
 import {
   Apply,
+  type ApplyError,
   type ApplyResult,
+  type MaterializedApply,
   type PublicationError,
 } from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
@@ -12,8 +14,19 @@ import { Applier } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
 import { Planner, type CapturedPublication } from "@repo/scaffold/Plan";
 import { Confirm, MultiSelect } from "@repo/tui";
-import { Array as Arr, Console, Effect, Result, Schema, Stream } from "effect";
+import {
+  Array as Arr,
+  Console,
+  Effect,
+  FileSystem,
+  Option,
+  Path,
+  Result,
+  Schema,
+  Stream,
+} from "effect";
 import { Ansi, Box } from "effect-boxes";
+import { ConflictDiff } from "../components/ConflictDiff";
 import { DryRunPreview } from "../components/DryRunPreview";
 import { NextStepsPreview } from "../components/NextStepsPreview";
 import * as ScaffoldTree from "../components/ScaffoldTree";
@@ -31,7 +44,11 @@ import {
   sourceLabel,
   trustNotes,
 } from "./CatalogSelection";
-import { prepareFinalize, prepareScaffold } from "./ScaffoldPreparation";
+import {
+  prepareCapturedScaffold,
+  prepareFinalize,
+  type prepareScaffold,
+} from "./ScaffoldPreparation";
 
 export class ScaffoldAborted extends Schema.TaggedError<ScaffoldAborted>()(
   "ScaffoldAborted",
@@ -64,6 +81,14 @@ type ScaffoldRequest = {
 };
 
 type PreparedScaffold = Effect.Success<ReturnType<typeof prepareScaffold>>;
+
+/** A prepared write that can materialize any set of decisions in memory before Apply. */
+type PreparedWrite = PreparedScaffold & {
+  readonly preview: (
+    decisions: Apply["decisions"],
+  ) => Effect.Effect<MaterializedApply, ApplyError>;
+  readonly captured?: CapturedPublication;
+};
 
 const heading = (title: string) =>
   Box.text(title).pipe(Box.annotate(Ansi.combine(Ansi.bold, Ansi.cyan)));
@@ -103,10 +128,18 @@ const decisionFor = (
   value: override ? "override" : "skip",
 });
 
-const decideConflict = Effect.fnUntraced(function* (
+/** How a conflict is put to the user: whether to ask, and what the prompt shows. */
+type ConflictPrompt<E, R> = {
+  readonly confirm: Confirmation;
+  readonly planBox: Box.Box<Ansi.AnsiStyle>;
+  readonly overrideDiff: (
+    path: ConflictGroup["path"],
+  ) => Effect.Effect<Box.Box<Ansi.AnsiStyle>, E, R>;
+};
+
+const decideConflict = Effect.fnUntraced(function* <E, R>(
   { path, conflicts }: ConflictGroup,
-  confirm: Confirmation,
-  planBox: Box.Box<Ansi.AnsiStyle>,
+  prompt: ConflictPrompt<E, R>,
 ) {
   const dependencyConflicts = conflicts.filter(
     (conflict): conflict is Extract<PlanConflict, { _tag: "dependencies" }> =>
@@ -122,14 +155,16 @@ const decideConflict = Effect.fnUntraced(function* (
     });
   }
   const override = yield* askOr(
-    confirm,
-    Confirm({
-      message: `Conflict at ${path} (${conflicts
-        .map((conflict) => conflict._tag)
-        .join(", ")}). Override?`,
-      children: planBox,
-      initial: false,
-    }),
+    prompt.confirm,
+    Effect.flatMap(prompt.overrideDiff(path), (diff) =>
+      Confirm({
+        message: `Conflict at ${path} (${conflicts
+          .map((conflict) => conflict._tag)
+          .join(", ")}). Override?`,
+        children: Box.vsep([diff, prompt.planBox], 1, Box.left),
+        initial: false,
+      }),
+    ),
     false,
   );
   return decisionFor(path, override);
@@ -342,7 +377,13 @@ const prepareAddPublication = Effect.fnUntraced(function* (
   const planner = yield* Planner;
   const captured = yield* planner.capturePublication(request);
   const scripts = yield* prepareFinalize(request, captured.plan);
-  return { plan: captured.plan, scripts, captured };
+  return {
+    plan: captured.plan,
+    scripts,
+    captured,
+    preview: (decisions: Apply["decisions"]) =>
+      captured.resolve(decisions).pipe(Effect.map(({ preview }) => preview)),
+  };
 });
 
 const landedLines = (result: ApplyResult) => [
@@ -373,15 +414,42 @@ const formatPublication = (error: PublicationError) =>
 
 const writeScaffold = Effect.fnUntraced(function* (
   request: ScaffoldRequest,
-  prepared: PreparedScaffold & { readonly captured?: CapturedPublication },
+  prepared: PreparedWrite,
   mode: WriteMode,
 ) {
   const applier = yield* Applier;
+  const fs = yield* FileSystem.FileSystem;
+  const paths = yield* Path.Path;
   const { plan } = prepared;
   const planBox = planBoxOf(plan);
+  const groups = conflictGroupsFrom(plan);
 
-  const decisions = yield* Effect.forEach(conflictGroupsFrom(plan), (group) =>
-    decideConflict(group, mode.confirm, planBox),
+  // Materializes this path's override alone, so the diff shows exactly what answering yes writes.
+  const overrideDiff = Effect.fnUntraced(function* (
+    path: ConflictGroup["path"],
+  ) {
+    const preview = yield* prepared.preview(
+      groups.map((group) => decisionFor(group.path, group.path === path)),
+    );
+    const current = yield* fs
+      .readFileString(paths.join(request.repositoryRoot, path))
+      .pipe(
+        Effect.asSome,
+        Effect.catchReason(
+          "PlatformError",
+          "NotFound",
+          () => Effect.succeedNone,
+        ),
+      );
+    return ConflictDiff({
+      path,
+      current: Option.getOrUndefined(current),
+      overridden: preview.files.find((file) => file.path === path)?.contents,
+    });
+  });
+
+  const decisions = yield* Effect.forEach(groups, (group) =>
+    decideConflict(group, { confirm: mode.confirm, planBox, overrideDiff }),
   );
 
   const resolved = yield* (
@@ -494,7 +562,7 @@ export const runScaffold = Effect.fn("ScaffoldPipeline.run")(function* (
       Effect.gen(function* () {
         const prepared =
           request.guarded !== true
-            ? yield* prepareScaffold(request)
+            ? yield* prepareCapturedScaffold(request)
             : yield* prepareAddPublication(request);
         return yield* writeScaffold(request, prepared, write);
       }),

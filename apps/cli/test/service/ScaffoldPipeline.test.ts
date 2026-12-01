@@ -434,6 +434,101 @@ describe("ScaffoldPipeline", () => {
   );
 
   it.effect(
+    "should show what an override writes before asking about a conflict",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* fs.makeTempDirectoryScoped();
+        yield* fs.writeFileString(`${root}/package.json`, '{"name":"app"}\n');
+        const resolved: Array<Apply["decisions"]> = [];
+
+        yield* Effect.gen(function* () {
+          yield* MockTerminal.inputKey("enter"); // Continue with these changes
+          yield* MockTerminal.inputKey("enter"); // Conflict at package.json: keep default skip
+          yield* MockTerminal.inputKey("enter"); // Apply changes
+          return yield* runScaffold({ ...request, repositoryRoot: root }, ask);
+        }).pipe(
+          Effect.provide(
+            Layer.merge(
+              scenario({
+                planner: Layer.succeed(Planner, {
+                  ...plannerFor(conflictPlan),
+                  capture: () =>
+                    Effect.succeed({
+                      plan: conflictPlan,
+                      resolve: (decisions) => {
+                        resolved.push(decisions);
+                        return Effect.succeed({
+                          apply: applyResult,
+                          files: decisions.some(
+                            ({ value }) => value === "override",
+                          )
+                            ? [
+                                {
+                                  path: RepositoryPath.make("package.json"),
+                                  contents: '{"name":"app","private":true}\n',
+                                  status: "modified" as const,
+                                },
+                              ]
+                            : [],
+                        });
+                      },
+                    }),
+                }),
+                finalizer: Layer.succeed(Finalizer, {
+                  ...finalizer,
+                  scripts: () => Effect.succeed([]),
+                }),
+              }),
+              MockTerminal.layer,
+            ),
+          ),
+        );
+        const conflictPrompt = (yield* TestConsole.logLines)
+          .map(String)
+          .find((frame) => frame.includes("Conflict at package.json"));
+
+        // The diff previews this path's override alone, before the user decides.
+        assert.deepStrictEqual(resolved, [
+          [{ path: RepositoryPath.make("package.json"), value: "override" }],
+        ]);
+        assert.include(conflictPrompt, "+++ package.json (override)");
+        assert.include(conflictPrompt, '-{"name":"app"}');
+        assert.include(conflictPrompt, '+{"name":"app","private":true}');
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(Layer.merge(TestConsole.layer, NodeServices.layer)),
+      ),
+  );
+
+  it.effect(
+    "should not preview overrides when conflicts are decided without a prompt",
+    () =>
+      Effect.gen(function* () {
+        const exit = yield* Effect.exit(runScaffold(request, assumeYes));
+
+        assert.isTrue(Exit.isSuccess(exit));
+      }).pipe(
+        Effect.provide(
+          scenario({
+            planner: Layer.succeed(Planner, {
+              ...plannerFor(conflictPlan),
+              capture: () =>
+                Effect.succeed({
+                  plan: conflictPlan,
+                  resolve: () => Effect.die("Unexpected override preview"),
+                }),
+            }),
+            finalizer: Layer.succeed(Finalizer, {
+              ...finalizer,
+              scripts: () => Effect.succeed([]),
+            }),
+          }),
+        ),
+      ),
+  );
+
+  it.effect(
     "should reject incompatible required dependencies without an override prompt",
     () =>
       Effect.gen(function* () {
