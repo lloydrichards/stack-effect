@@ -330,7 +330,8 @@ export const describeDependencyConflict = ({
 
 /** Names a contributor as the `--target` flag does: `<kind>/<name>:<moduleId>`. */
 const formatContributor = ({ targetKey, moduleId }: Contributor) => {
-  const target = targetKey === "." ? "workspace" : targetKey;
+  // The workspace target's key is ".", which `--target` spells `workspace/root`.
+  const target = targetKey === "." ? "workspace/root" : targetKey;
   return moduleId === undefined ? target : `${target}:${moduleId}`;
 };
 
@@ -344,13 +345,11 @@ export const contributorNames = (
     ),
   );
 
-/** The contributors of some conflicts as one line, or an empty string when none are known. */
-export const describeContributors = (
-  conflicts: ReadonlyArray<Pick<PlanConflict, "contributors">>,
-) => contributorNames(conflicts).join(", ");
-
-const fromContributors = (conflict: PlanConflict) => {
-  const contributors = describeContributors([conflict]);
+/** Names who raised one conflict, as ` (from …)`, or an empty string when none are known. */
+export const fromContributors = (
+  conflict: Pick<PlanConflict, "contributors">,
+) => {
+  const contributors = contributorNames([conflict]).join(", ");
   return contributors === "" ? "" : ` (from ${contributors})`;
 };
 
