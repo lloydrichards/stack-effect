@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
@@ -42,6 +44,25 @@ export default defineConfig({
           // The registry fixture has one shared outage/revision mode.
           fileParallelism: false,
           include: ["test/**/*.browser.test.{ts,tsx}"],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
+      {
+        // Renders every story, runs its play function, and checks a11y.
+        // storybookTest ignores the builder's viteConfigPath, so extend it here for Tailwind.
+        extends: "./.storybook/vite.config.ts",
+        plugins: [
+          storybookTest({
+            configDir: fileURLToPath(new URL(".storybook", import.meta.url)),
+          }),
+        ],
+        test: {
+          name: "storybook",
           browser: {
             enabled: true,
             headless: true,

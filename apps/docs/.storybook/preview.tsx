@@ -9,7 +9,8 @@ const preview: Preview = {
         date: /Date$/i,
       },
     },
-    a11y: { test: "todo" },
+    // Fail story tests on a11y violations, in Storybook and in `bun run test`.
+    a11y: { test: "error" },
   },
   globalTypes: {
     theme: {
