@@ -398,7 +398,7 @@ const landedLines = (result: ApplyResult) => [
   ...result.modified.map((path) => `  Modified: ${path}`),
 ];
 
-const failedLines = (result: ApplyResult) =>
+export const failedLines = (result: ApplyResult) =>
   result.failed.flatMap(({ path, reason, causes }) => [
     `  Failed: ${path}: ${reason}`,
     ...causes.map((cause) => `    Caused by: ${cause}`),

@@ -50,9 +50,11 @@ import {
   typescriptFlag,
 } from "../flags";
 import { selectionFromFlags } from "../lib/catalogSources";
+import { failedLines } from "../service/ScaffoldPipeline";
 import { commandServicesLayer } from "../services";
 
 const defaultWorkspaceRoot = "workspace/catalog-built";
+const manifestFileName = ".catalog-build-manifest.json";
 
 const defaultTargetNames = new Map<string, string>([
   ["server", "api"],
@@ -117,7 +119,7 @@ class WorkspaceResetRefused extends Schema.TaggedError<WorkspaceResetRefused>()(
   { root: Schema.String },
 ) {
   override get message(): string {
-    return `Refusing to reset ${this.root}: it is not empty and has no .catalog-build-manifest.json.`;
+    return `Refusing to reset ${this.root}: it is neither an empty folder nor a generated catalog workspace with ${manifestFileName}. If it is a broken workspace, delete it by hand and run reset again.`;
   }
 }
 
@@ -639,17 +641,20 @@ const reset = Command.make(
       );
 
       // Only delete a missing, empty, or previously generated workspace.
+      const refused = new WorkspaceResetRefused({ root: repositoryRoot });
       const entries = yield* fs.readDirectory(repositoryRoot).pipe(
         Effect.catchIf(
           (error) => error.reason._tag === "NotFound",
           () => Effect.succeed<ReadonlyArray<string>>([]),
         ),
+        // A root that is a file.
+        Effect.catchIf(
+          (error) => error.reason._tag === "BadResource",
+          () => refused,
+        ),
       );
-      if (
-        entries.length > 0 &&
-        !entries.includes(".catalog-build-manifest.json")
-      ) {
-        return yield* new WorkspaceResetRefused({ root: repositoryRoot });
+      if (entries.length > 0 && !entries.includes(manifestFileName)) {
+        return yield* refused;
       }
       yield* fs.remove(repositoryRoot, { recursive: true }).pipe(
         Effect.catchIf(
@@ -658,6 +663,9 @@ const reset = Command.make(
         ),
       );
       yield* fs.makeDirectory(repositoryRoot, { recursive: true });
+      const manifestPath = path.join(repositoryRoot, manifestFileName);
+      // Mark the folder before Apply so a failed or interrupted reset stays resettable.
+      yield* fs.writeFileString(manifestPath, "");
 
       const config = new StackConfig({
         name: "catalog-built",
@@ -695,8 +703,8 @@ const reset = Command.make(
       if (result.failed.length > 0) {
         return yield* new ApplyError({
           message: [
-            `Catalog workspace apply failed for ${result.failed.length} path(s):`,
-            ...result.failed.map(({ path, reason }) => `  ${path}: ${reason}`),
+            `Catalog workspace apply failed for ${result.failed.length} path(s); fix the cause and run reset again.`,
+            ...failedLines(result),
           ].join("\n"),
         });
       }
@@ -706,10 +714,7 @@ const reset = Command.make(
       const encodedManifest = yield* Schema.encodeEffect(
         CatalogWorkspaceManifestFromJsonString,
       )(manifest);
-      yield* fs.writeFileString(
-        path.join(repositoryRoot, ".catalog-build-manifest.json"),
-        `${encodedManifest}\n`,
-      );
+      yield* fs.writeFileString(manifestPath, `${encodedManifest}\n`);
 
       yield* runGit(repositoryRoot, ["init", "--initial-branch=main"]);
       yield* runFinalizeScripts({ blueprint, config, repositoryRoot });
