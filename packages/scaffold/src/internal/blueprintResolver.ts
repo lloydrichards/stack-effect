@@ -129,19 +129,6 @@ const validateSelection = Effect.fnUntraced(function* (
   }
 });
 
-const providesCapability = (
-  catalog: CatalogReader["Service"],
-  moduleId: ModuleId,
-  capability: ModuleCapability,
-) =>
-  catalog
-    .getModule(moduleId)
-    .pipe(
-      Effect.map((definition) =>
-        (definition.provides ?? []).includes(capability),
-      ),
-    );
-
 const ensureRuntimeSupported = Effect.fnUntraced(function* (
   catalog: CatalogReader["Service"],
   config: StackConfig,
@@ -371,21 +358,29 @@ const resolveSelection = Effect.fnUntraced(function* (
       capability: ModuleCapability,
       role?: string,
     ) {
-      const key = (yield* placedReference(dependencyTarget)).toKey();
+      const identity = yield* placedReference(dependencyTarget);
       const selectedTarget = Arr.findFirst(
         selection.targets,
-        ({ identity }) => identity.toKey() === key,
+        (selected) => selected.identity.toKey() === identity.toKey(),
       );
+      // Only providers the requester's catalog may reference, as in compose.
+      const referenceable = catalog
+        .getCapabilityProviders({
+          capability,
+          target: identity,
+          requestingModuleId: moduleId,
+        })
+        .map(({ id }) => id);
       const providers = Option.isSome(selectedTarget)
-        ? yield* Effect.filter(selectedTarget.value.modules, (selectedModule) =>
-            providesCapability(catalog, selectedModule.id, capability),
+        ? selectedTarget.value.modules.filter((selectedModule) =>
+            referenceable.includes(selectedModule.id),
           )
         : [];
 
       const providerDefinition = providers[0];
       if (providers.length !== 1 || providerDefinition === undefined) {
         return yield* new BlueprintError({
-          message: `Unresolved capability dependency: ${target.toKey()} requires module ${moduleId}, which needs ${capability} on ${dependencyTarget.toKey()}. Select exactly one provider module explicitly.`,
+          message: `Unresolved capability dependency: ${target.toKey()} requires module ${moduleId}, which needs ${capability} on ${dependencyTarget.toKey()}. Select exactly one provider module explicitly, from a catalog it can reference.`,
         });
       }
 

@@ -493,6 +493,7 @@ const provideCapability = Effect.fnUntraced(function* (
   const providers = catalog.getCapabilityProviders({
     capability: dependency.capability,
     target: owner,
+    requestingModuleId: definition.id,
   });
   if (!Arr.isReadonlyArrayNonEmpty(providers)) {
     return yield* Effect.fail(
