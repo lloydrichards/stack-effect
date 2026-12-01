@@ -104,9 +104,9 @@ export const WithTextarea: Story = {
 export const WithSelect: Story = {
   render: (args) => (
     <Field {...args}>
-      <FieldLabel>Department</FieldLabel>
+      <FieldLabel htmlFor="department">Department</FieldLabel>
       <Select>
-        <SelectTrigger>
+        <SelectTrigger id="department">
           <SelectValue placeholder="Choose department" />
         </SelectTrigger>
         <SelectContent>

@@ -64,6 +64,10 @@ export const WithBadge: Story = {
  * Input Group can have spinners inside InputGroupAddon.
  */
 export const WithInputGroup: Story = {
+  parameters: {
+    // WCAG exempts text in disabled controls, but axe cannot tell this addon belongs to one.
+    a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } },
+  },
   render: (args) => (
     <div className="flex w-full max-w-md flex-col gap-4">
       <InputGroup>
