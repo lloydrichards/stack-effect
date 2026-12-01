@@ -8,6 +8,7 @@ import {
   PublicationError,
 } from "@repo/domain/Apply";
 import { Blueprint } from "@repo/domain/Blueprint";
+import { ModuleId, TargetKey } from "@repo/domain/Catalog";
 import type { FinalizeScript } from "@repo/domain/Finalize";
 import { Plan, RepositoryPath } from "@repo/domain/Plan";
 import { StackConfig } from "@repo/domain/StackConfig";
@@ -22,6 +23,11 @@ import { runScaffold } from "../../src/service/ScaffoldPipeline";
 
 const blueprint = new Blueprint({ nodes: [], edges: [] });
 const baseline = { root: "/tmp/pipeline-app", paths: [] };
+const workspace = { targetKey: TargetKey.make(".") };
+const denoDev = {
+  targetKey: TargetKey.make("package/app"),
+  moduleId: ModuleId.make("deno-dev"),
+};
 const plan = new Plan({ baseline, outcomes: [], conflicts: [] });
 const conflictPlan = new Plan({
   baseline: {
@@ -37,9 +43,14 @@ const conflictPlan = new Plan({
     },
   ],
   conflicts: [
-    { _tag: "completeFile", path: RepositoryPath.make("package.json") },
+    {
+      _tag: "completeFile",
+      contributors: [workspace],
+      path: RepositoryPath.make("package.json"),
+    },
     {
       _tag: "scripts",
+      contributors: [denoDev],
       path: RepositoryPath.make("package.json"),
       name: "test",
     },
@@ -421,7 +432,7 @@ describe("ScaffoldPipeline", () => {
           .map(String)
           .find((frame) =>
             frame.includes(
-              "Conflict at package.json (completeFile, scripts). Override?",
+              "Conflict at package.json (completeFile, scripts) from workspace, package/app:deno-dev. Override?",
             ),
           );
 
@@ -599,6 +610,7 @@ describe("ScaffoldPipeline", () => {
         assert.include(String(failure), "foldkit");
         assert.include(String(failure), "0.1.0");
         assert.include(String(failure), "0.2.0");
+        assert.include(String(failure), "from package/app:deno-dev");
       }).pipe(
         Effect.provide(
           Layer.merge(
@@ -611,6 +623,7 @@ describe("ScaffoldPipeline", () => {
                     conflicts: [
                       {
                         _tag: "dependencies",
+                        contributors: [denoDev],
                         path: RepositoryPath.make("package.json"),
                         section: "dependencies",
                         name: "foldkit",

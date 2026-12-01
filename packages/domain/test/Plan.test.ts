@@ -1,9 +1,15 @@
 import { assert, describe, it } from "@effect/vitest";
-import { TargetIdentity, TargetKind } from "@repo/domain/Catalog";
+import {
+  ModuleId,
+  TargetIdentity,
+  TargetKey,
+  TargetKind,
+} from "@repo/domain/Catalog";
 import {
   ContributionTokenContext,
   Plan,
   RepositoryPath,
+  sortedContributors,
 } from "@repo/domain/Plan";
 import { StackConfig } from "@repo/domain/StackConfig";
 import { Schema } from "effect";
@@ -110,20 +116,24 @@ describe("@repo/domain Plan", () => {
       conflicts: [
         {
           _tag: "jsxSlotTargetNotFound",
+          contributors: [],
           path: RepositoryPath.make("apps/web/src/App.tsx"),
           slotId: "footer",
         },
         {
           _tag: "jsxSlotTargetNotFound",
+          contributors: [],
           path: RepositoryPath.make("apps/web/src/App.tsx"),
           slotId: "components",
         },
         {
           _tag: "tsconfig",
+          contributors: [],
           path: RepositoryPath.make("packages/domain/tsconfig.json"),
         },
         {
           _tag: "completeFile",
+          contributors: [],
           path: RepositoryPath.make("packages/domain/src/index.ts"),
         },
       ],
@@ -161,11 +171,13 @@ describe("@repo/domain Plan", () => {
     assert.deepStrictEqual(plan.conflicts.slice(1, 3), [
       {
         _tag: "jsxSlotTargetNotFound",
+        contributors: [],
         path: RepositoryPath.make("apps/web/src/App.tsx"),
         slotId: "components",
       },
       {
         _tag: "jsxSlotTargetNotFound",
+        contributors: [],
         path: RepositoryPath.make("apps/web/src/App.tsx"),
         slotId: "footer",
       },
@@ -234,11 +246,13 @@ describe("@repo/domain Plan", () => {
           conflicts: [
             {
               _tag: "scripts",
+              contributors: [],
               path: RepositoryPath.make("package.json"),
               name: "test",
             },
             {
               _tag: "scripts",
+              contributors: [],
               path: RepositoryPath.make("package.json"),
               name: "test",
             },
@@ -253,7 +267,11 @@ describe("@repo/domain Plan", () => {
           baseline,
           outcomes: [],
           conflicts: [
-            { _tag: "completeFile", path: RepositoryPath.make("README.md") },
+            {
+              _tag: "completeFile",
+              contributors: [],
+              path: RepositoryPath.make("README.md"),
+            },
           ],
         }),
     },
@@ -330,36 +348,41 @@ describe("@repo/domain Plan", () => {
     const manifest = RepositoryPath.make("package.json");
     const index = RepositoryPath.make("src/index.ts");
     const conflicts = [
-      { _tag: "exports", path: manifest, name: "./b" },
-      { _tag: "exports", path: manifest, name: "./a" },
+      { _tag: "exports", contributors: [], path: manifest, name: "./b" },
+      { _tag: "exports", contributors: [], path: manifest, name: "./a" },
       {
         _tag: "dependencies",
+        contributors: [],
         path: manifest,
         section: "dependencies",
         name: "effect",
       },
       {
         _tag: "dependencies",
+        contributors: [],
         path: manifest,
         section: "devDependencies",
         name: "effect",
       },
       {
         _tag: "dependencies",
+        contributors: [],
         path: manifest,
         section: "dependencies",
         name: "alpha",
       },
-      { _tag: "scripts", path: manifest, name: "test" },
-      { _tag: "scripts", path: manifest, name: "build" },
+      { _tag: "scripts", contributors: [], path: manifest, name: "test" },
+      { _tag: "scripts", contributors: [], path: manifest, name: "build" },
       {
         _tag: "compositionTargetNotFound",
+        contributors: [],
         path: index,
         targetVariable: "layer",
         functionName: "pipe",
       },
       {
         _tag: "compositionTargetNotFound",
+        contributors: [],
         path: index,
         targetVariable: "app",
         functionName: "pipe",
@@ -982,6 +1005,28 @@ describe("ContributionTokenContext.resolve", () => {
         "{{stack:#if lint=biome}}line1\nline2\nline3{{stack:/if}}",
       ),
       "line1\nline2\nline3",
+    );
+  });
+});
+
+describe("sortedContributors", () => {
+  it("lists each contributor once, with a target before its modules", () => {
+    const web = TargetKey.make("client-react/web");
+    const api = TargetKey.make("server/api");
+    const http = { targetKey: api, moduleId: ModuleId.make("server-http-api") };
+
+    assert.deepStrictEqual(
+      sortedContributors([
+        http,
+        { targetKey: web, moduleId: ModuleId.make("client-react-http-api") },
+        { targetKey: api },
+        http,
+      ]),
+      [
+        { targetKey: web, moduleId: ModuleId.make("client-react-http-api") },
+        { targetKey: api },
+        http,
+      ],
     );
   });
 });

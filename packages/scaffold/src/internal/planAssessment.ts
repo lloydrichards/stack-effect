@@ -1,10 +1,12 @@
 import {
   type CompositionOperation,
+  Contributor,
   PlanConflict,
   type PlanEntryClassification,
   PlanError,
   PlanOutcome,
   RepositoryPath,
+  sortedContributors,
 } from "@repo/domain/Plan";
 import { Array as Arr, Effect, Match, Option, Predicate, Schema } from "effect";
 import { minimatch } from "minimatch";
@@ -29,6 +31,7 @@ const PlanningIntentComposition = Schema.Struct({
   functionName: Schema.String,
   argument: Schema.String,
   import: PlanningIntentImport,
+  contributors: Schema.Array(Contributor),
 });
 
 type PlanningIntentComposition = typeof PlanningIntentComposition.Type;
@@ -39,6 +42,7 @@ const PlanningIntentObjectField = Schema.Struct({
   field: Schema.String,
   value: Schema.String,
   import: Schema.Union([PlanningIntentImport, Schema.Undefined]),
+  contributors: Schema.Array(Contributor),
 });
 
 type PlanningIntentObjectField = typeof PlanningIntentObjectField.Type;
@@ -47,6 +51,7 @@ const PlanningIntentJsxSlot = Schema.Struct({
   slotId: Schema.String,
   content: Schema.String,
   import: Schema.Union([PlanningIntentImport, Schema.Undefined]),
+  contributors: Schema.Array(Contributor),
 });
 
 type PlanningIntentJsxSlot = typeof PlanningIntentJsxSlot.Type;
@@ -54,12 +59,14 @@ type PlanningIntentJsxSlot = typeof PlanningIntentJsxSlot.Type;
 const PlanningIntentNamedValue = Schema.Struct({
   name: Schema.String,
   value: Schema.String,
+  contributors: Schema.Array(Contributor),
 });
 
 const PlanningIntentPackageJsonDependency = Schema.Struct({
   section: Schema.Literals(["dependencies", "devDependencies"]),
   name: Schema.String,
   value: Schema.String,
+  contributors: Schema.Array(Contributor),
 });
 
 type PlanningIntentPackageJsonDependency =
@@ -79,6 +86,7 @@ const PlanningIntentConflictOnModifyPath = Schema.TaggedStruct(
   {
     path: RepositoryPath,
     contents: Schema.String,
+    contributors: Schema.Array(Contributor),
   },
 );
 
@@ -551,7 +559,9 @@ export const assess = Effect.fnUntraced(function* ({
       return assessment.classification === "modify"
         ? createPathAssessment({
             classification: "conflict",
-            conflicts: [planConflict.completeFile(intent.path)],
+            conflicts: [
+              planConflict.completeFile(intent.path, intent.contributors),
+            ],
           })
         : assessment;
     },
@@ -567,11 +577,7 @@ export const assess = Effect.fnUntraced(function* ({
       assessTypeScriptTarget({
         intent,
         missingTargetConflicts: (contents) =>
-          collectMissingJsxSlotConflicts(
-            intent.path,
-            intent.jsxSlots,
-            contents,
-          ),
+          collectMissingJsxSlotConflicts(intent, contents),
         existingContents,
       }),
   });
@@ -682,42 +688,60 @@ const assessTypeScriptTarget = ({
     : createPathAssessment({ classification: "modify" });
 };
 
+const sameCompositionTarget = (
+  a: { targetVariable: string; functionName: string },
+  b: { targetVariable: string; functionName: string },
+) => a.targetVariable === b.targetVariable && a.functionName === b.functionName;
+
 const collectMissingCompositionConflicts = (
   intent: PlanningIntentTsCompositionPath,
   contents: string | undefined,
 ) => {
-  const targets = Arr.dedupeWith(
-    [...intent.compositions, ...intent.objectFields],
-    (a, b) =>
-      a.targetVariable === b.targetVariable &&
-      a.functionName === b.functionName,
-  );
+  const entries = [...intent.compositions, ...intent.objectFields];
+  const targets = Arr.dedupeWith(entries, sameCompositionTarget);
   const missing =
     contents === undefined
       ? targets
       : findMissingCompositionTargets(contents, targets);
-  return missing.map(({ targetVariable, functionName }) =>
+  return missing.map((target) =>
     planConflict.compositionTargetNotFound(
       intent.path,
-      targetVariable,
-      functionName,
+      target.targetVariable,
+      target.functionName,
+      sortedContributors(
+        entries
+          .filter((entry) => sameCompositionTarget(entry, target))
+          .flatMap(({ contributors }) => contributors),
+      ),
     ),
   );
 };
 
+// Modules that fill one slot share its anchor, so a missing slot is one conflict naming each of them.
 const collectMissingJsxSlotConflicts = (
-  path: RepositoryPath,
-  jsxSlots: ReadonlyArray<PlanningIntentJsxSlot>,
+  {
+    path,
+    jsxSlots,
+  }: { path: RepositoryPath; jsxSlots: ReadonlyArray<PlanningIntentJsxSlot> },
   contents: string | undefined,
 ) => {
   const sourceFile =
     contents === undefined ? undefined : makeJsxSourceFile(contents);
 
-  return jsxSlots.flatMap(({ slotId }) =>
-    sourceFile !== undefined &&
-    findJsxSlotMarker(sourceFile, slotId) !== undefined
-      ? []
-      : [planConflict.jsxSlotTargetNotFound(path, slotId)],
+  return Object.entries(Arr.groupBy(jsxSlots, ({ slotId }) => slotId)).flatMap(
+    ([slotId, slots]) =>
+      sourceFile !== undefined &&
+      findJsxSlotMarker(sourceFile, slotId) !== undefined
+        ? []
+        : [
+            planConflict.jsxSlotTargetNotFound(
+              path,
+              slotId,
+              sortedContributors(
+                slots.flatMap(({ contributors }) => contributors),
+              ),
+            ),
+          ],
   );
 };
 
@@ -727,12 +751,24 @@ const versionDeclaration =
   /^(?:[vV]?[0-9xX*]|[~^<>=])[a-zA-Z0-9.*~^<>=+| \t-]*$/u;
 
 const planConflict = {
-  completeFile: (path: RepositoryPath) =>
-    PlanConflict.cases.completeFile.make({ path }),
-  exports: (path: RepositoryPath, name: string) =>
-    PlanConflict.cases.exports.make({ path, name }),
-  scripts: (path: RepositoryPath, name: string) =>
-    PlanConflict.cases.scripts.make({ path, name }),
+  completeFile: (
+    path: RepositoryPath,
+    contributors: ReadonlyArray<Contributor>,
+  ) => PlanConflict.cases.completeFile.make({ path, contributors }),
+  exports: (
+    path: RepositoryPath,
+    {
+      name,
+      contributors,
+    }: { name: string; contributors: ReadonlyArray<Contributor> },
+  ) => PlanConflict.cases.exports.make({ path, name, contributors }),
+  scripts: (
+    path: RepositoryPath,
+    {
+      name,
+      contributors,
+    }: { name: string; contributors: ReadonlyArray<Contributor> },
+  ) => PlanConflict.cases.scripts.make({ path, name, contributors }),
   dependencies: (
     path: RepositoryPath,
     dep: PlanningIntentPackageJsonDependency,
@@ -742,6 +778,7 @@ const planConflict = {
       path,
       section: dep.section,
       name: dep.name,
+      contributors: dep.contributors,
       requiredVersion: dep.value,
       ...(currentVersion !== undefined &&
       versionDeclaration.test(currentVersion)
@@ -752,14 +789,24 @@ const planConflict = {
     path: RepositoryPath,
     targetVariable: string,
     functionName: string,
+    contributors: ReadonlyArray<Contributor>,
   ) =>
     PlanConflict.cases.compositionTargetNotFound.make({
       path,
       targetVariable,
       functionName,
+      contributors,
     }),
-  jsxSlotTargetNotFound: (path: RepositoryPath, slotId: string) =>
-    PlanConflict.cases.jsxSlotTargetNotFound.make({ path, slotId }),
+  jsxSlotTargetNotFound: (
+    path: RepositoryPath,
+    slotId: string,
+    contributors: ReadonlyArray<Contributor>,
+  ) =>
+    PlanConflict.cases.jsxSlotTargetNotFound.make({
+      path,
+      slotId,
+      contributors,
+    }),
 };
 
 const collectInvalidPackageJsonConflicts = (
@@ -772,9 +819,9 @@ const collectInvalidPackageJsonConflicts = (
     scripts: requiredScripts,
   } = intent;
   return [
-    ...requiredExports.map((e) => planConflict.exports(path, e.name)),
+    ...requiredExports.map((e) => planConflict.exports(path, e)),
     ...requiredDependencies.map((d) => planConflict.dependencies(path, d)),
-    ...requiredScripts.map((s) => planConflict.scripts(path, s.name)),
+    ...requiredScripts.map((s) => planConflict.scripts(path, s)),
   ];
 };
 
@@ -793,7 +840,7 @@ const assessPackageJsonEntries = ({
   const exportAssessment = assessFlatStringRecordEntries(
     packageJson["exports"],
     intent.exports,
-    (plannedExport) => planConflict.exports(path, plannedExport.name),
+    (plannedExport) => planConflict.exports(path, plannedExport),
   );
   const dependencyAssessments = DEPENDENCY_SECTIONS.flatMap((section) => {
     const sectionDependencies = dependenciesBySection[section];
@@ -815,7 +862,7 @@ const assessPackageJsonEntries = ({
   const scriptAssessment = assessFlatStringRecordEntries(
     packageJson["scripts"],
     intent.scripts,
-    (script) => planConflict.scripts(path, script.name),
+    (script) => planConflict.scripts(path, script),
   );
 
   return {

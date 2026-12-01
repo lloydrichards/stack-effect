@@ -1,14 +1,17 @@
 import { Contribution } from "@repo/domain/Catalog";
 import {
+  Contributor,
   PlanError,
   RepositoryPath,
-  type NormalizedContributions,
+  sortedContributors,
 } from "@repo/domain/Plan";
 import { Array as Arr, Effect, Equivalence, Option, Schema } from "effect";
+import type { NormalizedContributions } from "./contributionResolver";
 import { PlanningIntentImport, PlanningIntentPath } from "./planAssessment";
 
 const PlanningIntentAuthoritativeEntry = Schema.TaggedStruct("authoritative", {
   path: RepositoryPath,
+  contributor: Contributor,
   contents: Schema.String,
   conflictOnModify: Schema.Boolean,
 });
@@ -18,6 +21,7 @@ type PlanningIntentAuthoritativeEntry =
 
 const PlanningIntentPackageJsonEntry = Schema.TaggedStruct("packageJsonEntry", {
   path: RepositoryPath,
+  contributor: Contributor,
   field: Schema.Literals([
     "exports",
     "dependencies",
@@ -33,6 +37,7 @@ type PlanningIntentPackageJsonEntry =
 
 const PlanningIntentTsCallArgEntry = Schema.TaggedStruct("tsCallArg", {
   path: RepositoryPath,
+  contributor: Contributor,
   targetVariable: Schema.String,
   functionName: Schema.String,
   argument: Schema.String,
@@ -43,6 +48,7 @@ type PlanningIntentTsCallArgEntry = typeof PlanningIntentTsCallArgEntry.Type;
 
 const PlanningIntentTsObjectFieldEntry = Schema.TaggedStruct("tsObjectField", {
   path: RepositoryPath,
+  contributor: Contributor,
   targetVariable: Schema.String,
   functionName: Schema.String,
   field: Schema.String,
@@ -55,6 +61,7 @@ type PlanningIntentTsObjectFieldEntry =
 
 const PlanningIntentJsxSlotEntry = Schema.TaggedStruct("jsxSlot", {
   path: RepositoryPath,
+  contributor: Contributor,
   slotId: Schema.String,
   content: Schema.String,
   import: Schema.Union([PlanningIntentImport, Schema.Undefined]),
@@ -75,17 +82,20 @@ type PlanningIntentEntry = typeof PlanningIntentEntry.Type;
 const toPlanningIntentEntry = (
   contribution: Contribution,
   path: RepositoryPath,
+  contributor: Contributor,
 ): PlanningIntentEntry =>
   Contribution.match(contribution, {
     file: (c) =>
       PlanningIntentEntry.cases.authoritative.make({
         path,
+        contributor,
         contents: c.contents,
         conflictOnModify: c.conflictOnModify ?? false,
       }),
     "pkg-json-entry": (c) =>
       PlanningIntentEntry.cases.packageJsonEntry.make({
         path,
+        contributor,
         field: c.field,
         name: c.name,
         value: c.value,
@@ -93,6 +103,7 @@ const toPlanningIntentEntry = (
     "ts-call-arg": (c) =>
       PlanningIntentEntry.cases.tsCallArg.make({
         path,
+        contributor,
         targetVariable: c.targetVariable,
         functionName: c.functionName,
         argument: c.argument,
@@ -106,6 +117,7 @@ const toPlanningIntentEntry = (
     "ts-object-field": (c) =>
       PlanningIntentEntry.cases.tsObjectField.make({
         path,
+        contributor,
         targetVariable: c.targetVariable,
         functionName: c.functionName,
         field: c.field,
@@ -122,6 +134,7 @@ const toPlanningIntentEntry = (
     "jsx-slot": (c) =>
       PlanningIntentEntry.cases.jsxSlot.make({
         path,
+        contributor,
         slotId: c.slotId,
         content: c.content,
         import: c.import
@@ -232,7 +245,8 @@ const SamePackageJsonKey = Equivalence.make<PlanningIntentPackageJsonEntry>(
   (self, that) => self.field === that.field && self.name === that.name,
 );
 
-// Keeps the first entry for each key and fails when entries with one key disagree on their value.
+// Keeps the first entry for each key with every contributor of that key, and
+// fails when entries with one key disagree on their value.
 const collectUniqueEntries = Effect.fnUntraced(function* <
   Entry extends PlanningIntentPackageJsonEntry,
 >(entries: ReadonlyArray<Entry>, errorMessage: string) {
@@ -244,7 +258,14 @@ const collectUniqueEntries = Effect.fnUntraced(function* <
     ),
   );
   if (disagrees) return yield* new PlanError({ message: errorMessage });
-  return firsts;
+  return firsts.map((first) => ({
+    ...first,
+    contributors: sortedContributors(
+      entries
+        .filter((entry) => SamePackageJsonKey(first, entry))
+        .map(({ contributor }) => contributor),
+    ),
+  }));
 });
 
 const resolveContents = ({ path, groups }: PathEntries) =>
@@ -289,13 +310,22 @@ const packageJsonPath = Effect.fnUntraced(function* (
   return PlanningIntentPath.cases.packageJson.make({
     path,
     seed,
-    exports: exports.map(({ name, value }) => ({ name, value })),
-    dependencies: dependencies.map(({ field, name, value }) => ({
+    exports: exports.map(({ name, value, contributors }) => ({
+      name,
+      value,
+      contributors,
+    })),
+    dependencies: dependencies.map(({ field, name, value, contributors }) => ({
       section: field,
       name,
       value,
+      contributors,
     })),
-    scripts: scripts.map(({ name, value }) => ({ name, value })),
+    scripts: scripts.map(({ name, value, contributors }) => ({
+      name,
+      value,
+      contributors,
+    })),
   });
 });
 
@@ -311,6 +341,7 @@ const tsCompositionPath = (
       functionName: entry.functionName,
       argument: entry.argument,
       import: entry.import,
+      contributors: [entry.contributor],
     })),
     objectFields: groups.tsObjectField.map((entry) => ({
       targetVariable: entry.targetVariable,
@@ -318,6 +349,7 @@ const tsCompositionPath = (
       field: entry.field,
       value: entry.value,
       import: entry.import,
+      contributors: [entry.contributor],
     })),
   });
 
@@ -329,6 +361,7 @@ const jsxSlotPath = ({ path, groups }: PathEntries, seed: string | undefined) =>
       slotId: entry.slotId,
       content: entry.content,
       import: entry.import,
+      contributors: [entry.contributor],
     })),
   });
 
@@ -345,7 +378,15 @@ const derivePlanningIntentPath = Effect.fnUntraced(function* (
       return pathEntries.groups.authoritative.some(
         (entry) => entry.conflictOnModify,
       )
-        ? PlanningIntentPath.cases.conflictOnModify.make({ path, contents })
+        ? PlanningIntentPath.cases.conflictOnModify.make({
+            path,
+            contents,
+            contributors: sortedContributors(
+              pathEntries.groups.authoritative.map(
+                ({ contributor }) => contributor,
+              ),
+            ),
+          })
         : PlanningIntentPath.cases.authoritative.make({ path, contents });
     }
     case "packageJson":
@@ -374,20 +415,35 @@ export const compile = Effect.fnUntraced(function* (
   normalizedContributions: NormalizedContributions,
 ): Effect.fn.Return<ReadonlyArray<PlanningIntentPath>, PlanError> {
   const contributions = [
-    ...normalizedContributions.targets,
-    ...normalizedContributions.modules,
-  ].flatMap((entry) => entry.contributions);
-  const entries = yield* Effect.forEach(contributions, (contribution) =>
-    Schema.decodeEffect(RepositoryPath)(contribution.path).pipe(
-      Effect.map((path) => toPlanningIntentEntry(contribution, path)),
-      Effect.mapError(
-        (cause) =>
-          new PlanError({
-            message: `Invalid contribution path ${contribution.path}`,
-            cause,
-          }),
-      ),
+    ...normalizedContributions.targets.map(({ targetKey, contributions }) =>
+      contributions.map((contribution) => ({
+        contribution,
+        contributor: { targetKey },
+      })),
     ),
+    ...normalizedContributions.modules.map(
+      ({ targetKey, moduleId, contributions }) =>
+        contributions.map((contribution) => ({
+          contribution,
+          contributor: { targetKey, moduleId },
+        })),
+    ),
+  ].flat();
+  const entries = yield* Effect.forEach(
+    contributions,
+    ({ contribution, contributor }) =>
+      Schema.decodeEffect(RepositoryPath)(contribution.path).pipe(
+        Effect.map((path) =>
+          toPlanningIntentEntry(contribution, path, contributor),
+        ),
+        Effect.mapError(
+          (cause) =>
+            new PlanError({
+              message: `Invalid contribution path ${contribution.path}`,
+              cause,
+            }),
+        ),
+      ),
   );
 
   return yield* Effect.forEach(

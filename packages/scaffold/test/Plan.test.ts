@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { OfficialCatalogLayer } from "@repo/catalog-official/service";
 import { CatalogReader } from "@repo/catalog/Catalog";
-import { ModuleId, type Contribution } from "@repo/domain/Catalog";
+import { ModuleId, TargetKey, type Contribution } from "@repo/domain/Catalog";
 import { type Plan, type PlanOutcome, RepositoryPath } from "@repo/domain/Plan";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { ContributionResolver } from "@repo/scaffold/Plan";
@@ -338,7 +338,16 @@ describe("Planner", () => {
         path: "packages/domain/package.json",
         contents:
           '{"name":"@repo/domain","exports":{"./Api":"./src/Other.ts"}}',
-        conflict: { _tag: "exports", name: "./Api" },
+        conflict: {
+          _tag: "exports",
+          name: "./Api",
+          contributors: [
+            {
+              targetKey: TargetKey.make("package/domain"),
+              moduleId: ModuleId.make("domain-api-contracts"),
+            },
+          ],
+        },
       },
     ]) {
       it.effect(`should report a conflict when ${name}`, () =>
@@ -526,6 +535,12 @@ describe("Planner", () => {
         path: artifact,
         targetVariable: "program",
         functionName: "Command.withSubcommands",
+        contributors: [
+          {
+            targetKey: TargetKey.make("package/app"),
+            moduleId: ModuleId.make("base"),
+          },
+        ],
       },
     ];
     for (const { name, existing, classification, conflicts } of [
@@ -580,8 +595,22 @@ describe("Planner", () => {
             outcomeAt(protectedPlan, artifact).classification,
             "conflict",
           );
+          // Both modules contributed the file, so the conflict names both.
           assert.deepEqual(conflictsAt(protectedPlan, artifact), [
-            { _tag: "completeFile", path: artifact },
+            {
+              _tag: "completeFile",
+              path: artifact,
+              contributors: [
+                {
+                  targetKey: TargetKey.make("package/app"),
+                  moduleId: ModuleId.make("base"),
+                },
+                {
+                  targetKey: TargetKey.make("package/app"),
+                  moduleId: ModuleId.make("extra"),
+                },
+              ],
+            },
           ]);
           assert.strictEqual(yield* readFile(artifact), existing);
         }).pipe(
@@ -715,7 +744,16 @@ describe("Planner", () => {
           );
           assert.sameDeepMembers(
             [...conflictsAt(planned, path)],
-            conflicts.map((conflict) => ({ ...conflict, path })),
+            conflicts.map((conflict) => ({
+              ...conflict,
+              path,
+              contributors: [
+                {
+                  targetKey: TargetKey.make("package/app"),
+                  moduleId: ModuleId.make("base"),
+                },
+              ],
+            })),
           );
           assert.strictEqual(yield* readFile(path), existing);
         }).pipe(
@@ -728,6 +766,36 @@ describe("Planner", () => {
         ),
       );
     }
+
+    it.effect(
+      "should name every module that adds a conflicting manifest entry",
+      () =>
+        Effect.gen(function* () {
+          yield* writeFiles({
+            [manifest]: '{"name":"@repo/app","scripts":{"test":"jest"}}',
+          });
+          const planned = yield* plan(app("base", "extra"));
+
+          assert.deepStrictEqual(conflictsAt(planned, manifest), [
+            {
+              _tag: "scripts",
+              path: RepositoryPath.make(manifest),
+              name: "test",
+              contributors: ["base", "extra"].map((moduleId) => ({
+                targetKey: TargetKey.make("package/app"),
+                moduleId: ModuleId.make(moduleId),
+              })),
+            },
+          ]);
+        }).pipe(
+          Effect.provide(
+            layerFor(
+              [manifestEntry("scripts", "test", "vitest run")],
+              [manifestEntry("scripts", "test", "vitest run")],
+            ),
+          ),
+        ),
+    );
   });
 
   describe("with the test catalog", () => {
@@ -824,6 +892,12 @@ describe("Planner", () => {
             {
               _tag: "completeFile",
               path: RepositoryPath.make("packages/app/tsconfig.json"),
+              contributors: [
+                {
+                  targetKey: TargetKey.make("package/app"),
+                  moduleId: ModuleId.make("tsconfig"),
+                },
+              ],
             },
           ]);
         }).pipe(Effect.provide(testPipeline)),
@@ -832,8 +906,18 @@ describe("Planner", () => {
     const appFile = "packages/app/src/App.tsx";
     const slotted =
       "export const App = () => <>\n{/* @slot:components */}\n</>;\n";
+    const slotContributor = (moduleId: string) => ({
+      targetKey: TargetKey.make("package/app"),
+      moduleId: ModuleId.make(moduleId),
+    });
     const missingSlot = [
-      { _tag: "jsxSlotTargetNotFound", path: appFile, slotId: "components" },
+      {
+        _tag: "jsxSlotTargetNotFound",
+        path: appFile,
+        slotId: "components",
+        // app-shell writes the file, but only the slot module needs the marker.
+        contributors: [slotContributor("card-slot")],
+      },
     ];
     for (const { name, modules, existing, classification, conflicts } of [
       {
@@ -878,6 +962,23 @@ describe("Planner", () => {
         existing: "export const App = () => <></>;\n",
         classification: "conflict",
         conflicts: missingSlot,
+      },
+      {
+        name: "two modules filling one missing marker",
+        modules: ["beta-slot", "alpha-slot"],
+        existing: "export const App = () => <></>;\n",
+        classification: "conflict",
+        conflicts: [
+          {
+            _tag: "jsxSlotTargetNotFound",
+            path: appFile,
+            slotId: "components",
+            contributors: [
+              slotContributor("alpha-slot"),
+              slotContributor("beta-slot"),
+            ],
+          },
+        ],
       },
     ] as const) {
       it.effect(`should plan ${name} as ${classification}`, () =>
@@ -945,6 +1046,13 @@ describe("Planner", () => {
               _tag: "scripts",
               path: RepositoryPath.make(manifest),
               name: "dev",
+              // db-dependency also writes this manifest, but only deno-dev adds the script.
+              contributors: [
+                {
+                  targetKey: TargetKey.make("package/app"),
+                  moduleId: ModuleId.make("deno-dev"),
+                },
+              ],
             },
           ]);
         }).pipe(Effect.provide(testPipeline)),

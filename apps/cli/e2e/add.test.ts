@@ -426,6 +426,11 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
             rejected.stdout + rejected.stderr,
             /required dependency conflicts/,
           );
+          // The conflict names the module whose dependency it raised.
+          assert.include(
+            rejected.stdout + rejected.stderr,
+            "from server/api:server-cluster-counter",
+          );
           assert.deepStrictEqual(
             yield* Effect.forEach(manifests, ({ path }) =>
               fs.readFileString(path),
