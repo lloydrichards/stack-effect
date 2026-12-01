@@ -626,6 +626,95 @@ describe("Official catalog scaffolding", () => {
     );
   });
 
+  describe("HTTP API documentation", () => {
+    const previewServer = (
+      modules: ReadonlyArray<string>,
+      others: ReadonlyArray<ReturnType<typeof target>> = [],
+    ) =>
+      Effect.gen(function* () {
+        const previews = yield* RecipePreviewer;
+        const preview = yield* previews.preview({
+          config: new StackConfig({
+            name: Schema.NonEmptyString.make("documented"),
+            runtime: { _tag: "bun" },
+          }),
+          recipe: { targets: [target("server", "api", ...modules), ...others] },
+        });
+        return (path: string) =>
+          preview.files.find((file) => file.path === path)?.contents;
+      }).pipe(Effect.provide(TestLayer));
+
+    it.effect(
+      "serves the OpenAPI document for the base Api without the docs page",
+      () =>
+        Effect.gen(function* () {
+          const fileAt = yield* previewServer([
+            "server-http-api",
+            "server-http-api-openapi",
+          ]);
+          assert.include(
+            fileAt("apps/api/src/api/DocumentedApi.ts"),
+            "export const DocumentedApi = Api;",
+          );
+          assert.notInclude(
+            fileAt("apps/api/src/api/DocumentedApi.ts"),
+            "TodoApi",
+          );
+          assert.include(
+            fileAt("apps/api/src/api/OpenApi.ts"),
+            '"/openapi.json"',
+          );
+          assert.include(fileAt("apps/api/src/index.ts"), "OpenApiRoutes");
+          assert.isUndefined(fileAt("apps/api/src/api/Docs.ts"));
+        }),
+    );
+
+    it.effect(
+      "documents the Todo API too when the Todo HTTP API is selected",
+      () =>
+        Effect.gen(function* () {
+          const fileAt = yield* previewServer(
+            [
+              "server-http-api",
+              "server-http-api-todos",
+              "server-http-api-openapi",
+              "server-http-api-docs",
+            ],
+            // The Todo repository needs one database provider.
+            [target("package-db", "db", "package-db-sqlite")],
+          );
+          const documented = fileAt("apps/api/src/api/DocumentedApi.ts");
+          assert.include(
+            documented,
+            'import { TodoApi } from "@repo/domain/TodoApi";',
+          );
+          assert.include(
+            documented,
+            "export const DocumentedApi = Api.addHttpApi(TodoApi);",
+          );
+          assert.include(
+            fileAt("apps/api/src/api/Docs.ts"),
+            'HttpApiScalar.layer(DocumentedApi, {\n  path: "/docs",',
+          );
+          const index = fileAt("apps/api/src/index.ts") ?? "";
+          assert.include(index, "OpenApiRoutes");
+          assert.include(index, "ApiDocsRoutes");
+        }),
+    );
+
+    it.effect("serves the docs page without the OpenAPI document route", () =>
+      Effect.gen(function* () {
+        const fileAt = yield* previewServer([
+          "server-http-api",
+          "server-http-api-docs",
+        ]);
+        assert.isDefined(fileAt("apps/api/src/api/DocumentedApi.ts"));
+        assert.include(fileAt("apps/api/src/index.ts"), "ApiDocsRoutes");
+        assert.isUndefined(fileAt("apps/api/src/api/OpenApi.ts"));
+      }),
+    );
+  });
+
   describe("Alchemy deployment", () => {
     const preview = (kind: string, modules: ReadonlyArray<string>) =>
       Effect.gen(function* () {

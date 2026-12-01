@@ -89,6 +89,93 @@ export const serverModules = defineModules(import.meta.url, [
     ],
   },
   {
+    id: "server-http-api-openapi",
+    supportedRuntimes: ["bun", "node", "deno"],
+    title: "HTTP API OpenAPI Document",
+    description:
+      "Serve the OpenAPI document for the server's typed HTTP APIs at /openapi.json",
+    supportedOn: [{ _tag: "kind", kind: serverKind }],
+    dependencies: [
+      {
+        _tag: "required-module",
+        target: "self",
+        moduleId: "server-http-api",
+      },
+    ],
+    contributions: [
+      // The docs module contributes the same file, so either module works alone.
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/src/api/DocumentedApi.ts",
+        contents: template(
+          "./server-http-api-openapi/src/Api/DocumentedApi.ts",
+        ),
+      },
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/src/api/OpenApi.ts",
+        contents: template("./server-http-api-openapi/src/Api/OpenApi.ts"),
+      },
+      {
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/src/index.ts",
+        targetVariable: "AllRouters",
+        functionName: "Layer.mergeAll",
+        argument: "OpenApiRoutes",
+        import: {
+          moduleSpecifier: "./api/OpenApi",
+          namedImports: ["OpenApiRoutes"],
+        },
+      },
+    ],
+    nextSteps: [
+      "HTTP API OpenAPI Document: GET /openapi.json on the server returns the generated document for the domain Api, plus the Todo API when it is selected.",
+    ],
+  },
+  {
+    id: "server-http-api-docs",
+    supportedRuntimes: ["bun", "node", "deno"],
+    title: "HTTP API Documentation",
+    description:
+      "Interactive Scalar API reference for the server's typed HTTP APIs at /docs",
+    supportedOn: [{ _tag: "kind", kind: serverKind }],
+    dependencies: [
+      {
+        _tag: "required-module",
+        target: "self",
+        moduleId: "server-http-api",
+      },
+    ],
+    contributions: [
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/src/api/DocumentedApi.ts",
+        contents: template(
+          "./server-http-api-openapi/src/Api/DocumentedApi.ts",
+        ),
+      },
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/src/api/Docs.ts",
+        contents: template("./server-http-api-docs/src/Api/Docs.ts"),
+      },
+      {
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/src/index.ts",
+        targetVariable: "AllRouters",
+        functionName: "Layer.mergeAll",
+        argument: "ApiDocsRoutes",
+        import: {
+          moduleSpecifier: "./api/Docs",
+          namedImports: ["ApiDocsRoutes"],
+        },
+      },
+    ],
+    nextSteps: [
+      "HTTP API Documentation: open /docs on the server for the Scalar API reference. It uses Effect's bundled Scalar build, so it works offline.",
+    ],
+  },
+  {
     id: "server-http-rpc",
     supportedRuntimes: ["bun", "node", "deno"],
     title: "HTTP RPC Streaming Handler",
