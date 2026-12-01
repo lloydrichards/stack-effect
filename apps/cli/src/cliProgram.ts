@@ -36,13 +36,9 @@ export const cliProgram = stackEffectCommand.pipe(
         Box.border("rounded", { annotation: Ansi.yellow }),
         Box.moveDown(1),
       );
+      // Re-raise so runMain's teardown exits with 130 instead of success.
       return Console.log(`\n${Box.renderPrettySync(message)}`).pipe(
-        Effect.andThen(
-          Effect.sync(() => {
-            // 128 + SIGINT, so scripts and CI do not read an interrupt as success.
-            process.exitCode = 130;
-          }),
-        ),
+        Effect.andThen(Effect.interrupt),
       );
     }
 

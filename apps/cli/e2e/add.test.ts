@@ -565,29 +565,6 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
     );
 
     it.effect(
-      "fails instead of prompting when --yes has no --target",
-      () =>
-        Effect.gen(function* () {
-          const cli = yield* CLI;
-
-          yield* cli.run("init", "no-target", "--yes", "--root", cli.workdir);
-          yield* cli.expectExitCode(0);
-
-          yield* cli.run(
-            "add",
-            "--yes",
-            "--dry-run",
-            "--root",
-            `${cli.workdir}/no-target`,
-            "< /dev/null",
-          );
-          yield* cli.expectExitCode(1);
-          yield* cli.expectErrorContaining("provide --target");
-        }).pipe(Effect.provide(CLI.layer)),
-      { timeout: 60_000 },
-    );
-
-    it.effect(
       "prints why a --catalog selection is invalid under its message",
       () =>
         Effect.gen(function* () {

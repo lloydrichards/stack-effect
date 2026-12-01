@@ -207,6 +207,22 @@ describe("add", () => {
     ),
   );
 
+  it.effect("fails instead of prompting when --yes has no --target", () =>
+    withNodeServices(
+      Effect.gen(function* () {
+        const { runFailing, directory } = yield* catalogSourcesFixture;
+        const rejected = yield* runFailing([
+          "add",
+          "--yes",
+          "--dry-run",
+          "--root",
+          directory,
+        ]);
+        assert.include(String(rejected.error), "provide --target");
+      }),
+    ),
+  );
+
   it.effect(
     "reports the occupied client directory and accepts a second client at an explicit nested path",
     () =>
