@@ -1,7 +1,11 @@
 {
   "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
   "extends": ["./node_modules/@effect/tsgo/oxlint-presets/recommended.json"],
-  "jsPlugins": ["./tools/oxlint/layout.mjs", "./tools/oxlint/shape.mjs"],
+  "jsPlugins": [
+    "./tools/oxlint/layout.mjs",
+    "./tools/oxlint/shape.mjs",
+    "@shadcn/lint"
+  ],
   "rules": {
     "eslint/require-yield": "off",
     "effecttsgo/unnecessary-typeof-type": "off",

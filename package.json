@@ -31,6 +31,7 @@
     "@effect/language-service": "^0.87.5",
     "@effect/platform-bun": "4.1.7",
     "@effect/tsgo": "0.68.1",
+    "@shadcn/lint": "^0.2.5",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/bun": "^1.4.4",
