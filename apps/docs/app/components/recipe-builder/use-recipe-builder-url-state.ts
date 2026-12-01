@@ -83,15 +83,24 @@ export const useRecipeBuilderUrlState = () => {
   );
   const setCatalogs = useCallback(
     (next: CatalogSources | undefined) => {
+      // Approve only URLs the visitor adds here. Editing the list must not
+      // approve URLs that came from the link.
+      const current = new Set(
+        (catalogs ?? []).flatMap((source) =>
+          "url" in source ? [source.url] : [],
+        ),
+      );
       approveCatalogUrls(
-        (next ?? []).flatMap((source) => ("url" in source ? [source.url] : [])),
+        (next ?? []).flatMap((source) =>
+          "url" in source && !current.has(source.url) ? [source.url] : [],
+        ),
       );
       form.setFieldValue("config", (config) => {
         const { catalogs: _previous, ...rest } = config;
         return next === undefined ? rest : { ...rest, catalogs: next };
       });
     },
-    [approveCatalogUrls, form],
+    [approveCatalogUrls, catalogs, form],
   );
   const selectedSources = catalogs ?? defaultCatalogSources;
   const labsMigration =

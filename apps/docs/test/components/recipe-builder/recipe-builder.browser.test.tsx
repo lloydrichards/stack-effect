@@ -1115,6 +1115,18 @@ test("should ask before loading when a shared link names a custom catalog", asyn
   await expect.poll(sharedCatalogParams).toEqual(["official", `ext=${extUrl}`]);
 });
 
+test("should keep asking when a visitor edits the catalogs before loading a shared link", async () => {
+  await renderRecipeBuilder(sharedExtLink);
+  await page.getByRole("button", { name: /^Catalogs/u }).click();
+
+  await page.getByRole("button", { name: "Remove catalog official" }).click();
+
+  await expect
+    .element(page.getByText("Load catalogs from this link?"))
+    .toBeVisible();
+  assert.lengthOf(workerCalls.catalogRequests, 0);
+});
+
 test("should start over with the official catalog when a visitor declines", async () => {
   await renderRecipeBuilder(sharedExtLink);
 
