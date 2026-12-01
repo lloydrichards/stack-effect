@@ -5,17 +5,12 @@ import { AsyncResult } from "effect/reactivity";
 import { ChevronDown, FileCode2 } from "lucide-react";
 import { type CSSProperties, useId, useMemo, useState } from "react";
 import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
-import {
-  FileTree,
-  type FileTreeNodeData,
-} from "~/components/organisms/file-tree";
 import { Empty, EmptyDescription, EmptyMedia } from "~/components/ui/empty";
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "~/components/ui/resizable";
-import { ScrollArea } from "~/components/ui/scroll-area";
 import { Spinner } from "~/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import type {
@@ -23,6 +18,7 @@ import type {
   SyntaxToken,
 } from "../../lib/syntax-highlighter";
 import { useRecipeBuilderPreview } from "./recipe-builder-context";
+import { RepositoryFileTree } from "./repository-file-tree";
 import {
   compareFiles,
   fileTree,
@@ -290,40 +286,6 @@ const SourceEditor = ({ activeFile, highlightedSource }: SourceEditorProps) => {
           <HighlightedSourceCode source={highlightedSource} />
         </code>
       </pre>
-    </div>
-  );
-};
-
-type RepositoryFileTreeProps = {
-  activeFolder?: string | undefined;
-  readonly activeFile: string;
-  readonly nodes: ReadonlyArray<FileTreeNodeData>;
-  readonly onSelect: (path: string) => void;
-  readonly showHeading?: boolean;
-};
-
-const RepositoryFileTree = ({
-  activeFolder,
-  activeFile,
-  nodes,
-  onSelect,
-  showHeading = false,
-}: RepositoryFileTreeProps) => {
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      {showHeading ? (
-        <div className="border-b px-3 py-2 text-xs font-medium text-muted-foreground">
-          Files
-        </div>
-      ) : null}
-      <ScrollArea className="min-h-0 flex-1" viewportClassName="p-2">
-        <FileTree
-          activeFolder={activeFolder}
-          nodes={nodes}
-          selectedPath={activeFile}
-          onSelect={onSelect}
-        />
-      </ScrollArea>
     </div>
   );
 };

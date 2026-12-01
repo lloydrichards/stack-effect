@@ -1,7 +1,16 @@
 import type { RecipePreview } from "@repo/domain/Recipe";
-import type { FileTreeNodeData } from "~/components/organisms/file-tree";
 
 export type Files = NonNullable<RecipePreview["files"]>;
+export type FileTreeNodeData = {
+  readonly name: string;
+  readonly change?: "Added" | "Changed" | undefined;
+  readonly folderChanges?:
+    | Readonly<Record<"Added" | "Changed" | "Removed", number>>
+    | undefined;
+  readonly path?: string;
+  readonly children?: ReadonlyArray<FileTreeNodeData>;
+};
+
 export type FileChange = {
   path: string;
   status: "Added" | "Changed" | "Removed";
