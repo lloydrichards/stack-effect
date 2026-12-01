@@ -393,10 +393,7 @@ export const init = Command.make(
       const blueprints = yield* BlueprintResolver;
       const blueprint = yield* blueprints.resolve(selection, config);
 
-      yield* runScaffold(
-        { blueprint, repositoryRoot, config, saveConfig: true },
-        mode,
-      );
+      yield* runScaffold({ blueprint, repositoryRoot, config }, mode);
     }),
 ).pipe(
   Command.withDescription(

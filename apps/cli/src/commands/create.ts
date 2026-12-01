@@ -219,7 +219,7 @@ export const create = Command.make(
       }
 
       yield* runScaffold(
-        { blueprint, repositoryRoot, config, createCommand, saveConfig: true },
+        { blueprint, repositoryRoot, config, createCommand },
         mode,
       );
     }),

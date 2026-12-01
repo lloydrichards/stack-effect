@@ -76,8 +76,6 @@ class FinalizeScriptError extends Schema.TaggedError<FinalizeScriptError>()(
 type ScaffoldRequest = {
   readonly configContents?: string;
   readonly guarded?: true;
-  /** Save `config` to the project once Apply succeeds, so a declined or failed run leaves none behind. */
-  readonly saveConfig?: true;
   readonly blueprint: Blueprint;
   readonly repositoryRoot: string;
   readonly config: StackConfig;
@@ -566,9 +564,21 @@ const writeScaffold = Effect.fnUntraced(function* (
     });
   }
 
-  if (request.saveConfig === true) {
+  // init and create save the config only now, so a declined or failed Apply leaves none behind.
+  if (request.guarded !== true) {
     const configure = yield* ConfigureService;
-    yield* configure.writeConfig(request.repositoryRoot, request.config);
+    yield* configure.writeConfig(request.repositoryRoot, request.config).pipe(
+      Effect.mapError(
+        (cause) =>
+          new ApplyWriteError({
+            message: [
+              `Could not write ${CONFIG_FILENAME} after Apply. Finalize did not run.`,
+              ...landedLines(result),
+            ].join("\n"),
+            cause,
+          }),
+      ),
+    );
     yield* Console.log(`\nWritten ${CONFIG_FILENAME}`);
   }
 

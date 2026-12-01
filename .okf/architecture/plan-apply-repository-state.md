@@ -71,7 +71,7 @@ Replacement checks and rename are separate operations. The filesystem API uses p
 
 The final check and the actual write are separate operations. Another process can change a file between them. Writes also remain per file, so an execution failure can leave a partial result. This decision does not promise a repository-wide transaction.
 
-Configuration written before Plan and commands run after Apply have their own lifecycle contracts. The repository state rule here covers Plan, preview, and Apply, not those separate actions.
+Configuration written after Apply and commands run after Apply have their own lifecycle contracts. The repository state rule here covers Plan, preview, and Apply, not those separate actions.
 
 ## Evidence required for implementation
 
