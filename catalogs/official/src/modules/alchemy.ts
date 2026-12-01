@@ -137,6 +137,37 @@ export const alchemyModules = defineModules(import.meta.url, [
       file("{{stack:targetPath}}/alchemy.ts", "./cloudflare-worker/alchemy.ts"),
     ],
   },
+  {
+    id: "alchemy-worker-tracing",
+    title: "Worker Tracing",
+    description:
+      "Mirror the Worker's Effect spans into Cloudflare Workers Observability traces",
+    supportedOn: [{ _tag: "kind", kind: "cloudflare-worker" }],
+    supportedRuntimes: ["bun", "node"],
+    dependencies: [
+      {
+        _tag: "required-module",
+        target: "self",
+        moduleId: "alchemy-worker-deployment",
+      },
+    ],
+    contributions: [
+      {
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/alchemy.ts",
+        targetVariable: "WorkerBindings",
+        functionName: "Layer.mergeAll",
+        argument: "Cloudflare.Telemetry()",
+        import: {
+          moduleSpecifier: "@alchemy.run/cloudflare",
+          namespaceImport: "Cloudflare",
+        },
+      },
+    ],
+    nextSteps: [
+      "Worker Tracing turns on Cloudflare Workers traces and logs when the Worker deploys. Each request's Effect spans appear in its trace under Workers Observability. Cloudflare's default head sampling applies; pass `Cloudflare.Telemetry({ headSamplingRate: 0.1 })` in alchemy.ts to keep 10% of requests.",
+    ],
+  },
   ...(["client-foldkit", "client-react"] as const).map((kind) => ({
     id: `alchemy-${kind}-website`,
     title: "Alchemy Website Deployment",
