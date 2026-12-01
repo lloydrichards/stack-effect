@@ -11,6 +11,7 @@ import {
 import { Array as Arr, Effect, Match, Option, Predicate, Schema } from "effect";
 import { minimatch } from "minimatch";
 import { ts } from "ts-morph";
+import * as Composition from "./composition";
 import { findJsxSlotMarker, makeJsxSourceFile } from "./jsxSlot";
 import type { RepositoryEntry } from "./repositoryState";
 import { findMissingCompositionTargets } from "./typeScriptComposition";
@@ -582,6 +583,37 @@ export const assess = Effect.fnUntraced(function* ({
       }),
   });
 });
+
+/**
+ * Classifies an existing composed file as unchanged when composing it would
+ * reproduce its contents, so Plan reports only writes Apply would make. A
+ * composition that fails stays modify, and Apply reports the failure.
+ *
+ * @internal
+ */
+export const settleComposedOutcomes = (
+  outcomes: ReadonlyArray<PlanOutcome>,
+  existingFiles: ReadonlyMap<string, string>,
+) =>
+  Effect.forEach(outcomes, (outcome) => {
+    const existing = existingFiles.get(outcome.path);
+    if (
+      outcome._tag !== "composed" ||
+      outcome.classification !== "modify" ||
+      existing === undefined
+    ) {
+      return Effect.succeed(outcome);
+    }
+    // Apply composes a modified file onto its current contents, as here.
+    return Composition.compose(outcome.path, existing, outcome.operations).pipe(
+      Effect.map((composed): PlanOutcome =>
+        composed === existing
+          ? { ...outcome, classification: "unchanged" }
+          : outcome,
+      ),
+      Effect.orElseSucceed(() => outcome),
+    );
+  });
 
 /** @internal */
 export const collectAncestorPaths = (
