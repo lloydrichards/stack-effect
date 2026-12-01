@@ -43,7 +43,7 @@ export const AppSidebar = () => {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton render={<Link to="/" />}>
-              <span className="font-heading text-base font-bold tracking-[-0.02em]">
+              <span className="font-heading text-base font-bold tracking-tight">
                 Stack Effect
               </span>
             </SidebarMenuButton>

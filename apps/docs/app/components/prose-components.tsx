@@ -178,6 +178,7 @@ export const proseComponents = {
     return (
       <code
         className={cn(
+          // oxlint-disable-next-line shadcn/no-arbitrary-values -- em keeps inline code relative to its heading or paragraph
           "bg-code text-code-foreground border border-code-border rounded-sm px-1.5 py-0.5 font-mono text-[0.875em] break-words",
           className,
         )}

@@ -247,31 +247,6 @@
     },
     {
       "files": [
-        "apps/docs/app/components/tokens/typeface.ts",
-        "apps/docs/app/components/blueprint-workbench.tsx",
-        "apps/docs/app/components/molecules/command-dock.tsx",
-        "apps/docs/app/components/molecules/table-of-contents.tsx",
-        "apps/docs/app/components/organisms/app-sidebar.tsx",
-        "apps/docs/app/components/prose-components.tsx",
-        "apps/docs/app/root.tsx"
-      ],
-      "rules": {
-        "shadcn/no-arbitrary-values": [
-          "warn",
-          {
-            "allow": ["layout", "transition-*"]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["apps/docs/app/components/ui/ansi-terminal.tsx"],
-      "rules": {
-        "shadcn/no-inline-styles": "warn"
-      }
-    },
-    {
-      "files": [
         "apps/docs/app/components/ui/file-tree.tsx",
         "apps/docs/app/components/blueprint-workbench.tsx",
         "apps/docs/app/components/prose-components.tsx",

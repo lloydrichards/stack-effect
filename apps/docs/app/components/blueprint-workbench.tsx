@@ -247,12 +247,12 @@ export const BlueprintWorkbench = () => {
     >
       <div className="grid border-b xl:grid-cols-[minmax(22rem,1fr)_minmax(34rem,40rem)] xl:items-stretch">
         <div className="min-w-0 p-5 md:p-7">
-          <p className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-primary">
+          <p className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
             <LayersArrowUp aria-hidden="true" /> Interactive dry run
           </p>
           <h2
             id="workbench-title"
-            className="mt-2 font-heading text-[1.44rem] font-semibold leading-[1.3] tracking-[-0.01em]"
+            className="mt-2 font-heading text-h4 font-semibold"
           >
             See a selection become a repository.
           </h2>
@@ -299,7 +299,7 @@ export const BlueprintWorkbench = () => {
                 onClick={() => setStepIndex(index)}
                 aria-current={candidate === step ? "step" : undefined}
                 className={cn(
-                  "min-h-11 w-full border-r px-2 py-3 text-left font-mono text-xs transition-colors last:border-r-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:px-3 lg:min-h-0 lg:border-r-0 lg:border-b lg:px-5 lg:py-4",
+                  "min-h-11 w-full border-r px-2 py-3 text-left font-mono text-xs transition-colors last:border-r-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-3 lg:min-h-0 lg:border-r-0 lg:border-b lg:px-5 lg:py-4",
                   candidate === step
                     ? "bg-accent font-semibold text-accent-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -383,7 +383,7 @@ const AnimatedHeight = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <div
-      className="overflow-hidden transition-[height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+      className="overflow-hidden transition-[height] duration-300 ease-out-expo motion-reduce:transition-none"
       style={{ height: height === undefined ? "auto" : height }}
     >
       <div ref={contentRef}>{children}</div>
@@ -590,12 +590,10 @@ const StepHeading = ({
 }) => {
   return (
     <div>
-      <p className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-primary">
+      <p className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
         {eyebrow}
       </p>
-      <h3 className="mt-1 font-heading text-[1.44rem] font-semibold leading-[1.3] tracking-[-0.01em]">
-        {title}
-      </h3>
+      <h3 className="mt-1 font-heading text-h4 font-semibold">{title}</h3>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
         {detail}
       </p>

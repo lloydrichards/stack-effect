@@ -145,7 +145,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
             <AppSidebar />
             <div className="flex-1 flex flex-col min-w-0">
               <SiteHeader />
-              <main className="w-full flex-1 px-6 py-10 xl:pr-[14rem] xl:pl-12">
+              <main className="w-full flex-1 px-6 py-10 xl:pr-56 xl:pl-12">
                 {children}
               </main>
             </div>
@@ -252,7 +252,7 @@ const SiteHeader = () => {
       {!sidebarVisible && (
         <Link
           to="/"
-          className="hidden h-11 items-center font-heading text-base font-bold tracking-[-0.02em] whitespace-nowrap min-[30rem]:flex lg:h-9"
+          className="hidden h-11 items-center font-heading text-base font-bold tracking-tight whitespace-nowrap min-[30rem]:flex lg:h-9"
         >
           Stack Effect
         </Link>
@@ -278,7 +278,7 @@ const LandingHeader = () => {
       <div className="mx-auto flex h-14 w-full max-w-[90rem] items-center gap-4 px-2 sm:px-8 lg:px-12">
         <Link
           to="/"
-          className="hidden h-11 items-center font-heading text-base font-bold tracking-[-0.02em] min-[30rem]:flex lg:h-9"
+          className="hidden h-11 items-center font-heading text-base font-bold tracking-tight min-[30rem]:flex lg:h-9"
         >
           Stack Effect
         </Link>
