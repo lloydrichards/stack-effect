@@ -129,8 +129,11 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
       const folder = segments.join("/") || placement.defaultDirectory;
       return RepositoryPath.make(`${placement.root}/${folder}`);
     }
+    // Without a name or default, a package lives under its kind, as apps do.
     if (isPackageTargetKind(this.kind))
-      return RepositoryPath.make(`packages/${this.canonicalName(defaultName)}`);
+      return RepositoryPath.make(
+        `packages/${this.canonicalName(defaultName) || this.kind}`,
+      );
 
     if (segments.length > 0)
       return RepositoryPath.make(`apps/${segments.join("/")}`);
