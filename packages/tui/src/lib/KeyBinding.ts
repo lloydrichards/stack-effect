@@ -6,19 +6,15 @@ export class KeyBinding extends Schema.Class<KeyBinding>("KeyBinding")({
   label: Schema.String,
   action: Schema.String,
   enabled: Schema.Boolean.pipe(
-    Schema.optional,
     Schema.withConstructorDefault(Effect.succeed(true)),
   ),
   ctrl: Schema.Boolean.pipe(
-    Schema.optional,
     Schema.withConstructorDefault(Effect.succeed(false)),
   ),
   meta: Schema.Boolean.pipe(
-    Schema.optional,
     Schema.withConstructorDefault(Effect.succeed(false)),
   ),
   shift: Schema.Boolean.pipe(
-    Schema.optional,
     Schema.withConstructorDefault(Effect.succeed(false)),
   ),
 }) {
@@ -29,10 +25,10 @@ export class KeyBinding extends Schema.Class<KeyBinding>("KeyBinding")({
    */
   matches(input: Terminal.UserInput): boolean {
     return (
-      this["keys"].includes(input.key.name) &&
-      (this["ctrl"] ?? false) === input.key.ctrl &&
-      (this["meta"] ?? false) === input.key.meta &&
-      (this["shift"] ?? false) === input.key.shift
+      this.keys.includes(input.key.name) &&
+      this.ctrl === input.key.ctrl &&
+      this.meta === input.key.meta &&
+      this.shift === input.key.shift
     );
   }
 }

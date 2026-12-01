@@ -20,6 +20,8 @@ describe("HorizontalSelect", () => {
 
       yield* MockTerminal.inputKey("enter");
 
+      yield* MockTerminal.endInput;
+
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "client");
     }).pipe(Effect.provide(TestLayer)),
@@ -31,6 +33,8 @@ describe("HorizontalSelect", () => {
 
       yield* MockTerminal.inputKey("right");
       yield* MockTerminal.inputKey("enter");
+
+      yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "server");
@@ -63,6 +67,8 @@ describe("HorizontalSelect", () => {
       yield* MockTerminal.inputKey("left"); // wraps to last
       yield* MockTerminal.inputKey("enter");
 
+      yield* MockTerminal.endInput;
+
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "package");
     }).pipe(Effect.provide(TestLayer)),
@@ -75,6 +81,8 @@ describe("HorizontalSelect", () => {
       yield* MockTerminal.inputKey("right");
       yield* MockTerminal.inputKey("right");
       yield* MockTerminal.inputKey("escape");
+
+      yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "client");

@@ -20,6 +20,8 @@ describe("Select", () => {
 
       yield* MockTerminal.inputKey("enter");
 
+      yield* MockTerminal.endInput;
+
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "alpha");
     }).pipe(Effect.provide(TestLayer)),
@@ -37,6 +39,8 @@ describe("Select", () => {
 
       yield* MockTerminal.inputKey("down");
       yield* MockTerminal.inputKey("enter");
+
+      yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "beta");
@@ -68,6 +72,8 @@ describe("Select", () => {
       yield* MockTerminal.inputKey("k");
       yield* MockTerminal.inputKey("enter");
 
+      yield* MockTerminal.endInput;
+
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "beta");
     }).pipe(Effect.provide(TestLayer)),
@@ -82,6 +88,8 @@ describe("Select", () => {
       yield* MockTerminal.inputKey("down"); // wraps to 0
       yield* MockTerminal.inputKey("enter");
 
+      yield* MockTerminal.endInput;
+
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "alpha");
     }).pipe(Effect.provide(TestLayer)),
@@ -93,6 +101,8 @@ describe("Select", () => {
 
       yield* MockTerminal.inputKey("up"); // wraps to last
       yield* MockTerminal.inputKey("enter");
+
+      yield* MockTerminal.endInput;
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "gamma");
