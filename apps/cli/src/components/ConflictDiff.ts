@@ -7,9 +7,51 @@ const lineStyles = {
   Insert: { prefix: "+", style: Ansi.green },
 } as const;
 
+// Marks the carriage return of a CRLF line, which would otherwise render like an LF line.
+const CARRIAGE_RETURN = "␍";
+const NO_NEWLINE = "\\ No newline at end of file";
+
 // Mirrors `diff -u`: a hunk header counts lines from 1, and an empty side keeps its 0-based start.
 const hunkRange = (start: number, count: number) =>
   count === 0 ? `${start},0` : `${start + 1},${count}`;
+
+// Splits by code point so a wrapped row never cuts a surrogate pair.
+const chunksOf = (text: string, size: number) => {
+  const characters = Array.from(text);
+  return characters.length === 0
+    ? [""]
+    : Array.from({ length: Math.ceil(characters.length / size) }, (_, i) =>
+        characters.slice(i * size, (i + 1) * size).join(""),
+      );
+};
+
+// The prompt clips rows wider than its viewport, so a long line wraps onto prefixed continuation rows.
+const diffRows = ({ _tag, text }: TextDiff.HunkLine, width: number) => {
+  const { prefix, style } = lineStyles[_tag];
+  const crlf = text.endsWith("\r\n");
+  const body = text.replace(/\r?\n$/, "");
+  const chunks = chunksOf(
+    crlf ? `${body}${CARRIAGE_RETURN}` : body,
+    Math.max(width - prefix.length, 1),
+  );
+  const rows = chunks.map((chunk, i) =>
+    crlf && i === chunks.length - 1
+      ? Box.hcat(
+          [
+            Box.text(
+              `${prefix}${chunk.slice(0, -CARRIAGE_RETURN.length)}`,
+            ).pipe(Box.annotate(style)),
+            Box.text(CARRIAGE_RETURN).pipe(Box.annotate(Ansi.dim)),
+          ],
+          Box.top,
+        )
+      : Box.text(`${prefix}${chunk}`).pipe(Box.annotate(style)),
+  );
+
+  return text.endsWith("\n")
+    ? rows
+    : [...rows, Box.text(NO_NEWLINE).pipe(Box.annotate(Ansi.dim))];
+};
 
 /**
  * Renders the change an override would make to a conflicted file.
@@ -20,12 +62,15 @@ export const ConflictDiff = ({
   path,
   current,
   overridden,
+  width,
 }: {
   path: string;
   /** The repository file as captured by Plan; absent when the path holds no file. */
   current: string | undefined;
   /** The file Apply would write on override; absent when override leaves it unchanged. */
   overridden: string | undefined;
+  /** The widest row the prompt shows; longer diff rows wrap. */
+  width: number;
 }) => {
   const hunks =
     overridden === undefined
@@ -46,11 +91,7 @@ export const ConflictDiff = ({
           Box.text(
             `@@ -${hunkRange(beforeStart, beforeLines)} +${hunkRange(afterStart, afterLines)} @@`,
           ).pipe(Box.annotate(Ansi.cyan)),
-          ...lines.map(({ _tag, text }) =>
-            Box.text(
-              `${lineStyles[_tag].prefix}${text.replace(/\r?\n$/, "")}`,
-            ).pipe(Box.annotate(lineStyles[_tag].style)),
-          ),
+          ...lines.flatMap((line) => diffRows(line, width)),
         ],
       ),
     ],

@@ -502,6 +502,64 @@ describe("ScaffoldPipeline", () => {
   );
 
   it.effect(
+    "should keep skip available when an override cannot be previewed",
+    () =>
+      Effect.gen(function* () {
+        const decisions: Array<Apply["decisions"]> = [];
+        const exit = yield* Effect.gen(function* () {
+          yield* MockTerminal.inputKey("enter"); // Continue with these changes
+          yield* MockTerminal.inputKey("enter"); // Conflict at package.json: keep default skip
+          yield* MockTerminal.inputKey("enter"); // Apply changes
+          return yield* Effect.exit(runScaffold(request, ask));
+        }).pipe(
+          Effect.provide(
+            Layer.merge(
+              scenario({
+                planner: Layer.succeed(Planner, {
+                  ...plannerFor(conflictPlan),
+                  capture: () =>
+                    Effect.succeed({
+                      plan: conflictPlan,
+                      resolve: (resolving) =>
+                        resolving.some(({ value }) => value === "override")
+                          ? Effect.fail(
+                              new ApplyError({
+                                message: "Missing JSX slot",
+                              }),
+                            )
+                          : Effect.succeed({ apply: applyResult, files: [] }),
+                    }),
+                }),
+                applier: Layer.succeed(Applier, {
+                  ...applier,
+                  apply: ({ apply }) => {
+                    decisions.push(apply.decisions);
+                    return Effect.succeed(applyResult);
+                  },
+                }),
+                finalizer: Layer.succeed(Finalizer, {
+                  ...finalizer,
+                  scripts: () => Effect.succeed([]),
+                }),
+              }),
+              MockTerminal.layer,
+            ),
+          ),
+        );
+        const conflictPrompt = (yield* TestConsole.logLines)
+          .map(String)
+          .find((frame) => frame.includes("Conflict at package.json"));
+
+        assert.isTrue(Exit.isSuccess(exit));
+        assert.include(conflictPrompt, "Missing JSX slot");
+        assert.include(conflictPrompt, "Answer No to skip this path.");
+        assert.deepStrictEqual(decisions, [
+          [{ path: RepositoryPath.make("package.json"), value: "skip" }],
+        ]);
+      }).pipe(Effect.provide(TestConsole.layer)),
+  );
+
+  it.effect(
     "should not preview overrides when conflicts are decided without a prompt",
     () =>
       Effect.gen(function* () {
