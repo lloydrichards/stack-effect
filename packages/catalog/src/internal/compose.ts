@@ -231,21 +231,32 @@ const targetIssues = (
     subject: CatalogIssueSubject.cases.target.make({ kind: target.kind }),
     fragment: entry.fragment,
   };
-  return (target.requiredModules ?? []).flatMap((id) => {
-    const required = context.moduleById.get(id);
-    return [
-      ...moduleReferenceIssues(context, owner, id),
-      ...(required && !supportsKind(required, target.kind)
-        ? [
-            issue(
-              owner,
-              "unsupported-target",
-              `Target ${target.kind} requires module ${id} on another target`,
-            ),
-          ]
-        : []),
-    ];
-  });
+  return [
+    ...(target.contributions.some(({ forEach }) => forEach !== undefined)
+      ? [
+          issue(
+            owner,
+            "invalid-shape",
+            `Target ${target.kind} repeats a contribution with forEach; only module contributions can`,
+          ),
+        ]
+      : []),
+    ...(target.requiredModules ?? []).flatMap((id) => {
+      const required = context.moduleById.get(id);
+      return [
+        ...moduleReferenceIssues(context, owner, id),
+        ...(required && !supportsKind(required, target.kind)
+          ? [
+              issue(
+                owner,
+                "unsupported-target",
+                `Target ${target.kind} requires module ${id} on another target`,
+              ),
+            ]
+          : []),
+      ];
+    }),
+  ];
 };
 
 const defaultNameFor = (context: Composition, kind: TargetKind) =>
@@ -354,7 +365,16 @@ const connectedTargetIssues = (
   dependency: Extract<ModuleDependency, { _tag: "required-target" }>,
 ): ReadonlyArray<CatalogIssue> => {
   const { fromModule, identity, role } = dependency;
-  if (fromModule === undefined) return [];
+  if (fromModule === undefined)
+    return dependency.cardinality === undefined
+      ? []
+      : [
+          issue(
+            owner,
+            "invalid-shape",
+            `Module ${module.id} sets a cardinality on a target dependency without fromModule`,
+          ),
+        ];
   const source = context.moduleById.get(fromModule);
   return [
     ...moduleReferenceIssues(context, owner, fromModule),
@@ -447,6 +467,47 @@ const dependencyIssues = (
       }),
     ];
   });
+
+const forEachIssues = (
+  owner: Owner,
+  module: ModuleDefinition,
+): ReadonlyArray<CatalogIssue> => [
+  // A literal field would be composed once per connection with different values.
+  ...(module.contributions.some(
+    (contribution) =>
+      contribution._tag === "ts-object-field" &&
+      contribution.forEach !== undefined &&
+      !contribution.field.includes("{{stack:connectionIdentifier}}"),
+  )
+    ? [
+        issue(
+          owner,
+          "invalid-shape",
+          `Module ${module.id} repeats a ts-object-field whose field does not use {{stack:connectionIdentifier}}`,
+        ),
+      ]
+    : []),
+  ...Arr.dedupe(
+    module.contributions.flatMap(({ forEach }) =>
+      forEach === undefined ? [] : [forEach],
+    ),
+  ).flatMap((role) =>
+    module.dependencies.some(
+      (dependency) =>
+        dependency._tag === "required-target" &&
+        dependency.role === role &&
+        dependency.cardinality === "many",
+    )
+      ? []
+      : [
+          issue(
+            owner,
+            "invalid-shape",
+            `Module ${module.id} repeats contributions for role ${role}, which is not a target dependency with cardinality many`,
+          ),
+        ],
+  ),
+];
 
 const implicationIssues = (
   context: Composition,
@@ -614,6 +675,7 @@ const moduleIssues = (
     ...toolingIssues(context, owner, module),
     ...projectDatabaseIssues(context, owner, module),
     ...dependencyIssues(context, owner, module),
+    ...forEachIssues(owner, module),
     ...implicationIssues(context, owner, module),
     ...childIssues(context, owner, module),
     ...conflictIssues(context, owner, module),

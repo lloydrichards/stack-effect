@@ -71,6 +71,177 @@ describe("CatalogProtocol", () => {
     }),
   );
 
+  it.effect(
+    "requires the for-each and many-target capabilities on the wire",
+    () =>
+      Effect.gen(function* () {
+        const original = yield* decodedTestCatalog;
+        const [first, ...rest] = original.modules;
+        assert.isDefined(first);
+        if (first === undefined) return;
+        const capabilities = [
+          "dependency:connected-target:many",
+          "contribution:for-each",
+          "token:connectionIdentifier",
+        ];
+        const failure = yield* Effect.flip(
+          validateCapabilities({
+            ...original,
+            requiredCapabilities: original.requiredCapabilities.filter(
+              (capability) => !capabilities.includes(capability),
+            ),
+            modules: [
+              {
+                ...first,
+                dependencies: [
+                  ...first.dependencies,
+                  {
+                    _tag: "required-target",
+                    identity: new TargetIdentity({
+                      kind: TargetKind.make("workspace"),
+                      name: "",
+                    }),
+                    role: DependencyRole.make("view"),
+                    fromModule: ModuleId.make("connection"),
+                    cardinality: "many",
+                  },
+                ],
+                contributions: [
+                  ...first.contributions,
+                  {
+                    _tag: "file",
+                    forEach: DependencyRole.make("view"),
+                    path: "{{stack:connectionIdentifier}}.txt",
+                    contents: "",
+                  },
+                ],
+              },
+              ...rest,
+            ],
+          }),
+        );
+        assert.includeMembers(
+          failure.details.map(({ capability }) => capability),
+          capabilities,
+        );
+      }),
+  );
+
+  it.effect("rejects the connection identifier outside forEach", () =>
+    Effect.gen(function* () {
+      const original = yield* decodedTestCatalog;
+      const failure = yield* Effect.flip(
+        validateCapabilities(
+          withModuleContribution(original, [
+            extraFile("{{stack:connectionIdentifier}}"),
+          ]),
+        ),
+      );
+      assert.include(
+        failure.details.map(({ capability }) => capability),
+        "token:connectionIdentifier:outside-for-each",
+      );
+    }),
+  );
+
+  it.effect("rejects a many-target package outside its forEach", () =>
+    Effect.gen(function* () {
+      const original = yield* decodedTestCatalog;
+      const [first, ...rest] = original.modules;
+      assert.isDefined(first);
+      if (first === undefined) return;
+      const view = `{{stack:dependencyPackage=${first.id}/view}}`;
+      const document = (
+        contributions: ReadonlyArray<(typeof first.contributions)[number]>,
+      ) => ({
+        ...original,
+        modules: [
+          {
+            ...first,
+            dependencies: [
+              ...first.dependencies,
+              {
+                _tag: "required-target" as const,
+                identity: new TargetIdentity({
+                  kind: TargetKind.make("workspace"),
+                  name: "",
+                }),
+                role: DependencyRole.make("view"),
+                fromModule: ModuleId.make("connection"),
+                cardinality: "many" as const,
+              },
+            ],
+            contributions: [...first.contributions, ...contributions],
+          },
+          ...rest,
+        ],
+      });
+      const repeated = {
+        _tag: "file" as const,
+        forEach: DependencyRole.make("view"),
+        path: "{{stack:connectionIdentifier}}.txt",
+        contents: view,
+      };
+
+      yield* validateCapabilities(document([repeated]));
+      const failure = yield* Effect.flip(
+        validateCapabilities(document([repeated, extraFile(view)])),
+      );
+      assert.include(
+        failure.details.map(({ capability }) => capability),
+        "token:dependencyPackage:outside-for-each",
+      );
+      // Code fields stay literal outside `forEach`, so Apply would write the token verbatim.
+      const literalImport = yield* Effect.flip(
+        validateCapabilities(
+          document([
+            repeated,
+            {
+              _tag: "ts-call-arg",
+              path: "src/index.ts",
+              targetVariable: "layers",
+              functionName: "Layer.mergeAll",
+              argument: "View",
+              import: { moduleSpecifier: view, namedImports: ["View"] },
+            },
+          ]),
+        ),
+      );
+      assert.include(
+        literalImport.details.map(({ capability }) => capability),
+        "token:dependencyPackage:outside-for-each",
+      );
+
+      const [owner, ...targets] = original.targets;
+      assert.isDefined(owner);
+      if (owner === undefined) return;
+      const fromTarget = yield* Effect.flip(
+        validateCapabilities({
+          ...document([repeated]),
+          targets: [
+            {
+              ...owner,
+              contributions: [...owner.contributions, extraFile(view)],
+            },
+            ...targets,
+          ],
+        }),
+      );
+      assert.deepStrictEqual(
+        fromTarget.details.map(({ subject, capability }) => ({
+          subject,
+          capability,
+        })),
+        [
+          {
+            subject: { _tag: "target", kind: owner.kind },
+            capability: "token:dependencyPackage:outside-for-each",
+          },
+        ],
+      );
+    }),
+  );
+
   it.effect("rejects CAFE dependency package tokens in Finalize commands", () =>
     Effect.gen(function* () {
       const original = yield* decodedTestCatalog;

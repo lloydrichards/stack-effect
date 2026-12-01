@@ -43,6 +43,8 @@ export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
   "dependency:role",
   "dependency:shared-binding",
   "dependency:connected-target",
+  "dependency:connected-target:many",
+  "contribution:for-each",
 ];
 
 /** Interpreter capabilities one template string needs, including syntax faults. */
@@ -59,24 +61,110 @@ export const templateCapabilities = (text: string): ReadonlyArray<string> => {
       });
 };
 
+type ImportSpec = {
+  readonly moduleSpecifier: string;
+  readonly namedImports?: ReadonlyArray<string> | undefined;
+  readonly defaultImport?: string | undefined;
+  readonly namespaceImport?: string | undefined;
+};
+
+const importStrings = (spec: ImportSpec | undefined) =>
+  spec === undefined
+    ? []
+    : [
+        spec.moduleSpecifier,
+        ...(spec.namedImports ?? []),
+        ...(spec.defaultImport === undefined ? [] : [spec.defaultImport]),
+        ...(spec.namespaceImport === undefined ? [] : [spec.namespaceImport]),
+      ];
+
+/** A contribution's strings, with its code fields when `code` is set. */
+const contributionStrings = (
+  contribution: Contribution,
+  code: boolean,
+): ReadonlyArray<string> =>
+  Contribution.match(contribution, {
+    file: ({ path, contents }) => [path, contents],
+    "pkg-json-entry": ({ path, name, value }) => [path, name, value],
+    "ts-call-arg": (c) =>
+      code ? [c.path, c.argument, ...importStrings(c.import)] : [c.path],
+    "ts-object-field": (c) =>
+      code ? [c.path, c.field, c.value, ...importStrings(c.import)] : [c.path],
+    "jsx-slot": (c) =>
+      code ? [c.path, c.content, ...importStrings(c.import)] : [c.path],
+  });
+
+/** Strings a contribution interprets. A `forEach` repetition also interprets its code. */
+const contributionTemplateStrings = (
+  contribution: Contribution,
+): ReadonlyArray<string> =>
+  contributionStrings(contribution, contribution.forEach !== undefined);
+
 /** Strings interpreted by Plan and Finalize. Other fields are literal. */
 export const definitionTemplateStrings = (
   definition: CatalogDefinition,
 ): ReadonlyArray<string> => [
-  ...definition.contributions.flatMap(
-    Contribution.match({
-      file: ({ path, contents }) => [path, contents],
-      "pkg-json-entry": ({ path, name, value }) => [path, name, value],
-      "ts-call-arg": ({ path }) => [path],
-      "ts-object-field": ({ path }) => [path],
-      "jsx-slot": ({ path }) => [path],
-    }),
-  ),
+  ...definition.contributions.flatMap(contributionTemplateStrings),
   ...(definition.scripts ?? []).flatMap(({ command, workdir }) =>
     workdir === undefined ? [command] : [command, workdir],
   ),
   ...(definition.nextSteps ?? []),
 ];
+
+const usesConnectionIdentifier = (text: string) =>
+  parseTemplate(text)?.some(
+    (part) => part.kind === "token" && part.name === "connectionIdentifier",
+  ) ?? false;
+
+// Strings a definition interprets outside the `forEach` repetitions `repeats` accepts.
+const templateStringsOutside = (
+  definition: CatalogDefinition,
+  repeats: (forEach: string | undefined) => boolean,
+) => [
+  ...definition.contributions
+    .filter(({ forEach }) => !repeats(forEach))
+    .flatMap(contributionTemplateStrings),
+  ...(definition.scripts ?? []).flatMap(({ command, workdir }) =>
+    workdir === undefined ? [command] : [command, workdir],
+  ),
+  ...(definition.nextSteps ?? []),
+];
+
+// Only a `forEach` repetition has a connection to name.
+const connectionTokenCapabilities = (definition: CatalogDefinition) =>
+  templateStringsOutside(definition, (forEach) => forEach !== undefined).some(
+    usesConnectionIdentifier,
+  )
+    ? ["token:connectionIdentifier:outside-for-each"]
+    : [];
+
+// A many-target role names one package per repetition of its own `forEach`, so
+// any other use of `<module>/<role>`, in any definition, would stay a raw token.
+// Literal code fields are scanned too, since Apply would write the token verbatim.
+const manyRolePackageCapabilities = (
+  definition: CatalogDefinition,
+  manyRoles: ReadonlySet<string>,
+) => {
+  const owner = "supportedOn" in definition ? definition.id : undefined;
+  const leaks = (allowed: string | undefined) => (text: string) =>
+    parseTemplate(text)?.some(
+      (part) =>
+        part.kind === "dependency-package" &&
+        manyRoles.has(part.key) &&
+        part.key !== allowed,
+    ) ?? false;
+  return definition.contributions.some((contribution) =>
+    contributionStrings(contribution, true).some(
+      leaks(
+        owner === undefined || contribution.forEach === undefined
+          ? undefined
+          : `${owner}/${contribution.forEach}`,
+      ),
+    ),
+  ) || templateStringsOutside(definition, () => true).some(leaks(undefined))
+    ? ["token:dependencyPackage:outside-for-each"]
+    : [];
+};
 
 const hasDependencyPackage = (text: string) =>
   parseTemplate(text)?.some(({ kind }) => kind === "dependency-package") ??
@@ -143,17 +231,27 @@ export const hierarchicalNameCapabilities = (
 
 const definitionDependencyRoleCapabilities = (definition: CatalogDefinition) =>
   "supportedOn" in definition
-    ? definition.dependencies.flatMap((dependency) => [
-        ...(dependency.role !== undefined ? ["dependency:role"] : []),
-        ...(dependency._tag === "required-module" &&
-        dependency.bindingModule !== undefined
-          ? ["dependency:shared-binding"]
-          : []),
-        ...(dependency._tag === "required-target" &&
-        dependency.fromModule !== undefined
-          ? ["dependency:connected-target"]
-          : []),
-      ])
+    ? definition.dependencies
+        .flatMap((dependency) => [
+          ...(dependency.role !== undefined ? ["dependency:role"] : []),
+          ...(dependency._tag === "required-module" &&
+          dependency.bindingModule !== undefined
+            ? ["dependency:shared-binding"]
+            : []),
+          ...(dependency._tag === "required-target" &&
+          dependency.fromModule !== undefined
+            ? ["dependency:connected-target"]
+            : []),
+          ...(dependency._tag === "required-target" &&
+          dependency.cardinality === "many"
+            ? ["dependency:connected-target:many"]
+            : []),
+        ])
+        .concat(
+          definition.contributions.some(({ forEach }) => forEach !== undefined)
+            ? ["contribution:for-each"]
+            : [],
+        )
     : [];
 
 /** Capabilities needed by named target dependencies. */
@@ -191,6 +289,7 @@ export const configurationCapabilities = (
 
 const definitionCapabilities = (
   definition: CatalogDefinition,
+  manyRoles: ReadonlySet<string>,
 ): ReadonlySet<string> =>
   new Set([
     ...definition.contributions.map(
@@ -201,6 +300,8 @@ const definitionCapabilities = (
     ...definitionConfigurationCapabilities(definition),
     ...definitionTemplateStrings(definition).flatMap(templateCapabilities),
     ...dependencyPackageCapabilities(definition),
+    ...connectionTokenCapabilities(definition),
+    ...manyRolePackageCapabilities(definition, manyRoles),
   ]);
 
 /** Reject unsupported operations and undeclared capabilities used by definitions. */
@@ -212,14 +313,26 @@ export const validateCapabilities = Effect.fn("Catalog.validateCapabilities")(
     const supported = new Set(interpreterCapabilities);
     const declared = new Set(document.requiredCapabilities);
     const documentSubject = CatalogIssueSubject.cases.document.make({});
+    // shortcut: sees only this document's modules, so a reference to another
+    // catalog's many-target role is not caught; check the composed catalog if that matters.
+    const manyRoles = new Set(
+      document.modules.flatMap((module) =>
+        module.dependencies.flatMap((dependency) =>
+          dependency._tag === "required-target" &&
+          dependency.cardinality === "many"
+            ? [`${module.id}/${dependency.role}`]
+            : [],
+        ),
+      ),
+    );
     const users = [
       ...document.targets.map((target) => ({
         subject: CatalogIssueSubject.cases.target.make({ kind: target.kind }),
-        capabilities: definitionCapabilities(target),
+        capabilities: definitionCapabilities(target, manyRoles),
       })),
       ...document.modules.map((module) => ({
         subject: CatalogIssueSubject.cases.module.make({ id: module.id }),
-        capabilities: definitionCapabilities(module),
+        capabilities: definitionCapabilities(module, manyRoles),
       })),
     ];
     const details = [

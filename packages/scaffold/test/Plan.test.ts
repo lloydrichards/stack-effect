@@ -184,6 +184,231 @@ describe("ContributionResolver", () => {
   );
 });
 
+describe("ContributionResolver forEach", () => {
+  const catalog = CatalogReader.fromFragments([
+    {
+      targets: [
+        target("server"),
+        target("page", { requiredModules: [ModuleId.make("page-connect")] }),
+      ],
+      modules: [
+        module("page-connect", "page", {
+          dependencies: [
+            {
+              _tag: "required-module",
+              target: selected("server", "").identity,
+              role: "server",
+              moduleId: ModuleId.make("server-view"),
+            },
+          ],
+        }),
+        module("server-view", "server", {
+          dependencies: [
+            {
+              _tag: "required-target",
+              identity: selected("page", "").identity,
+              role: "view",
+              fromModule: ModuleId.make("page-connect"),
+              cardinality: "many",
+            },
+          ],
+          contributions: [
+            {
+              _tag: "file",
+              forEach: "view",
+              path: "{{stack:targetPath}}/views/{{stack:connectionIdentifier}}.ts",
+              contents: "{{stack:dependencyPackage=server-view/view}}",
+            },
+            {
+              _tag: "ts-call-arg",
+              forEach: "view",
+              path: "{{stack:targetPath}}/index.ts",
+              targetVariable: "layers",
+              functionName: "Layer.mergeAll",
+              argument: "{{stack:connectionIdentifier}}View",
+              import: {
+                moduleSpecifier: "./views/{{stack:connectionIdentifier}}",
+                namedImports: ["{{stack:connectionIdentifier}}View"],
+              },
+            },
+            {
+              _tag: "ts-object-field",
+              forEach: "view",
+              path: "{{stack:targetPath}}/index.ts",
+              targetVariable: "cfg",
+              functionName: "defineViews",
+              field: "{{stack:connectionIdentifier}}",
+              value: '"{{stack:dependencyPackage=server-view/view}}"',
+            },
+          ],
+        }),
+      ],
+    },
+  ]);
+  const layer = Layer.mergeAll(
+    BlueprintResolver.layer,
+    ContributionResolver.layer,
+  ).pipe(Layer.provide(catalog));
+
+  const serverView = (pages: ReadonlyArray<string>) =>
+    Effect.gen(function* () {
+      const blueprints = yield* BlueprintResolver;
+      const resolver = yield* ContributionResolver;
+      const blueprint = yield* blueprints.resolve(
+        selection(...pages.map((name) => selected("page", name))),
+        config,
+      );
+      const result = yield* resolver.resolve(blueprint, config);
+      return { blueprint, result };
+    });
+
+  it.effect("repeats a contribution once per connected target", () =>
+    Effect.gen(function* () {
+      const { blueprint, result } = yield* serverView(["admin", "shop-2"]);
+      assert.deepStrictEqual(
+        blueprint.nodes
+          .filter(({ _tag }) => _tag === "target")
+          .map(({ id }) => id)
+          .filter((id) => id.startsWith("server/")),
+        ["server/"],
+      );
+      const view = result.modules.find(
+        ({ moduleId }) => moduleId === "server-view",
+      );
+      assert.deepStrictEqual(view?.contributions, [
+        {
+          _tag: "file",
+          path: "apps/server/views/Admin.ts",
+          contents: "page-admin",
+          conflictOnModify: undefined,
+        },
+        {
+          _tag: "file",
+          path: "apps/server/views/Shop_2.ts",
+          contents: "page-shop-2",
+          conflictOnModify: undefined,
+        },
+        {
+          _tag: "ts-call-arg",
+          path: "apps/server/index.ts",
+          targetVariable: "layers",
+          functionName: "Layer.mergeAll",
+          argument: "AdminView",
+          import: {
+            moduleSpecifier: "./views/Admin",
+            namedImports: ["AdminView"],
+          },
+        },
+        {
+          _tag: "ts-call-arg",
+          path: "apps/server/index.ts",
+          targetVariable: "layers",
+          functionName: "Layer.mergeAll",
+          argument: "Shop_2View",
+          import: {
+            moduleSpecifier: "./views/Shop_2",
+            namedImports: ["Shop_2View"],
+          },
+        },
+        {
+          _tag: "ts-object-field",
+          path: "apps/server/index.ts",
+          targetVariable: "cfg",
+          functionName: "defineViews",
+          field: "Admin",
+          value: '"page-admin"',
+        },
+        {
+          _tag: "ts-object-field",
+          path: "apps/server/index.ts",
+          targetVariable: "cfg",
+          functionName: "defineViews",
+          field: "Shop_2",
+          value: '"page-shop-2"',
+        },
+      ]);
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("names connected targets apart when digits lead a word", () =>
+    Effect.gen(function* () {
+      const { result } = yield* serverView(["2-shop", "target-2-shop"]);
+      const view = result.modules.find(
+        ({ moduleId }) => moduleId === "server-view",
+      );
+      assert.deepStrictEqual(
+        view?.contributions
+          .filter(({ _tag }) => _tag === "file")
+          .map(({ path }) => path),
+        ["apps/server/views/_2Shop.ts", "apps/server/views/Target_2Shop.ts"],
+      );
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("names an unnamed target apart from one named after its kind", () =>
+    Effect.gen(function* () {
+      const { result } = yield* serverView(["", "page"]);
+      const view = result.modules.find(
+        ({ moduleId }) => moduleId === "server-view",
+      );
+      assert.deepStrictEqual(
+        view?.contributions
+          .filter(({ _tag }) => _tag === "file")
+          .map(({ path }) => path),
+        ["apps/server/views/_Page.ts", "apps/server/views/Page.ts"],
+      );
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("encodes name characters that cannot continue an identifier", () =>
+    Effect.gen(function* () {
+      const { result } = yield* serverView(["a²"]);
+      const view = result.modules.find(
+        ({ moduleId }) => moduleId === "server-view",
+      );
+      assert.deepStrictEqual(
+        view?.contributions.flatMap((contribution) =>
+          contribution._tag === "ts-call-arg" ? [contribution.argument] : [],
+        ),
+        ["A__xb2_View"],
+      );
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("rejects connected targets named alike ignoring case", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(serverView(["a-b-c", "abc"]));
+      assert.strictEqual(error._tag, "PlanError");
+      assert.include(error.message, "page/a-b-c and page/abc");
+      assert.include(error.message, "ABC and Abc");
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("rejects a binding for a role that connects many targets", () =>
+    Effect.gen(function* () {
+      const blueprints = yield* BlueprintResolver;
+      const admin = selected("page", "admin");
+      const error = yield* Effect.flip(
+        blueprints.resolve(
+          {
+            ...selection(admin),
+            bindings: [
+              {
+                owner: selected("server", "").identity,
+                moduleId: ModuleId.make("server-view"),
+                role: "view",
+                target: admin.identity,
+              },
+            ],
+          },
+          config,
+        ),
+      );
+      assert.include(error.message, "Invalid or duplicate target binding");
+    }).pipe(Effect.provide(layer)),
+  );
+});
+
 describe("Planner", () => {
   const officialLayer = pipelineLayer(OfficialCatalogLayer);
 
