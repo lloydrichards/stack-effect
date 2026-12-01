@@ -520,6 +520,48 @@ describe("Planner", () => {
       );
     }
 
+    const missingCall = [
+      {
+        _tag: "compositionTargetNotFound",
+        path: artifact,
+        targetVariable: "program",
+        functionName: "Command.withSubcommands",
+      },
+    ];
+    for (const { name, existing, classification, conflicts } of [
+      {
+        name: "into an existing anchor",
+        existing: "const program = Command.withSubcommands([]);\n",
+        classification: "modify",
+        conflicts: [],
+      },
+      {
+        name: "into a file without the anchor",
+        existing: "const program = Command.make([]);\n",
+        classification: "conflict",
+        conflicts: missingCall,
+      },
+      {
+        name: "into a file that keeps the call under another name",
+        existing: "const app = Command.withSubcommands([]);\n",
+        classification: "conflict",
+        conflicts: missingCall,
+      },
+    ] as const) {
+      it.effect(`should plan a call ${name} as ${classification}`, () =>
+        Effect.gen(function* () {
+          yield* writeFiles({ [artifact]: existing });
+          const planned = yield* plan(app("base"));
+
+          assert.strictEqual(
+            outcomeAt(planned, artifact).classification,
+            classification,
+          );
+          assert.deepStrictEqual(conflictsAt(planned, artifact), conflicts);
+        }).pipe(Effect.provide(layerFor([call], []))),
+      );
+    }
+
     it.effect(
       "should retain protection when identical file contributions are combined",
       () =>

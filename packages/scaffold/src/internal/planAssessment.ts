@@ -11,6 +11,7 @@ import { minimatch } from "minimatch";
 import { ts } from "ts-morph";
 import { findJsxSlotMarker, makeJsxSourceFile } from "./jsxSlot";
 import type { RepositoryEntry } from "./repositoryState";
+import { findMissingCompositionTargets } from "./typeScriptComposition";
 
 /** @internal */
 export const PlanningIntentImport = Schema.Struct({
@@ -97,6 +98,9 @@ const PlanningIntentTsCompositionPath = Schema.TaggedStruct("tsComposition", {
   compositions: Schema.Array(PlanningIntentComposition),
   objectFields: Schema.Array(PlanningIntentObjectField),
 });
+
+type PlanningIntentTsCompositionPath =
+  typeof PlanningIntentTsCompositionPath.Type;
 
 const PlanningIntentJsxSlotPath = Schema.TaggedStruct("jsxSlot", {
   path: RepositoryPath,
@@ -555,25 +559,19 @@ export const assess = Effect.fnUntraced(function* ({
     tsComposition: (intent) =>
       assessTypeScriptTarget({
         intent,
-        jsxSlots: [],
-        missingTargetConflicts: intent.compositions.map((composition) =>
-          planConflict.compositionTargetNotFound(
-            intent.path,
-            composition.targetVariable,
-            composition.functionName,
-          ),
-        ),
+        missingTargetConflicts: (contents) =>
+          collectMissingCompositionConflicts(intent, contents),
         existingContents,
       }),
     jsxSlot: (intent) =>
       assessTypeScriptTarget({
         intent,
-        jsxSlots: intent.jsxSlots,
-        missingTargetConflicts: collectMissingJsxSlotConflicts(
-          intent.path,
-          intent.jsxSlots,
-          undefined,
-        ),
+        missingTargetConflicts: (contents) =>
+          collectMissingJsxSlotConflicts(
+            intent.path,
+            intent.jsxSlots,
+            contents,
+          ),
         existingContents,
       }),
   });
@@ -664,38 +662,47 @@ const assessPackageJson = (
  */
 const assessTypeScriptTarget = ({
   intent,
-  jsxSlots,
   missingTargetConflicts,
   existingContents,
 }: {
   intent: { path: RepositoryPath; seed: string | undefined };
-  jsxSlots: ReadonlyArray<PlanningIntentJsxSlot>;
-  missingTargetConflicts: ReadonlyArray<PlanConflict>;
+  missingTargetConflicts: (
+    contents: string | undefined,
+  ) => ReadonlyArray<PlanConflict>;
   existingContents: string | undefined;
 }): PathAssessment => {
-  if (existingContents === undefined) {
-    return intent.seed === undefined
-      ? createPathAssessment({
-          classification: "conflict",
-          conflicts: missingTargetConflicts,
-        })
-      : createPathAssessment({ classification: "create" });
+  if (existingContents === undefined && intent.seed !== undefined) {
+    return createPathAssessment({ classification: "create" });
   }
 
-  const jsxSlotConflicts = collectMissingJsxSlotConflicts(
-    intent.path,
-    jsxSlots,
-    existingContents,
+  // An existing file wins over the seed, so its anchors decide whether Apply can compose.
+  const conflicts = missingTargetConflicts(existingContents);
+  return conflicts.length > 0
+    ? createPathAssessment({ classification: "conflict", conflicts })
+    : createPathAssessment({ classification: "modify" });
+};
+
+const collectMissingCompositionConflicts = (
+  intent: PlanningIntentTsCompositionPath,
+  contents: string | undefined,
+) => {
+  const targets = Arr.dedupeWith(
+    [...intent.compositions, ...intent.objectFields],
+    (a, b) =>
+      a.targetVariable === b.targetVariable &&
+      a.functionName === b.functionName,
   );
-
-  if (jsxSlotConflicts.length > 0) {
-    return createPathAssessment({
-      classification: "conflict",
-      conflicts: jsxSlotConflicts,
-    });
-  }
-
-  return createPathAssessment({ classification: "modify" });
+  const missing =
+    contents === undefined
+      ? targets
+      : findMissingCompositionTargets(contents, targets);
+  return missing.map(({ targetVariable, functionName }) =>
+    planConflict.compositionTargetNotFound(
+      intent.path,
+      targetVariable,
+      functionName,
+    ),
+  );
 };
 
 const collectMissingJsxSlotConflicts = (

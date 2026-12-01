@@ -287,7 +287,7 @@ describe("ScaffoldTree", () => {
 
     const result = ScaffoldTree.formatPlan(plan);
     expect(Box.renderPlainSync(result.tree)).toContain(
-      "JSX slot target not found: components",
+      "missing anchor: {/* @slot:components */}",
     );
   });
 });
