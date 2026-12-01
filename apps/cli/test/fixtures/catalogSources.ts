@@ -200,6 +200,19 @@ export const documents: Readonly<Record<string, string>> = {
       module("server-provider", "server", {
         provides: [ModuleCapability.make("http-server")],
       }),
+      module("server-preset", "workspace", {
+        dependencies: [
+          {
+            _tag: "required-module",
+            target: new TargetIdentity({
+              kind: TargetKind.make("server"),
+              name: "api",
+            }),
+            moduleId: ModuleId.make("server-provider"),
+            role: "server",
+          },
+        ],
+      }),
       module("sql-sqlite", "package", {
         provides: [ModuleCapability.make("db-sql")],
       }),

@@ -17,12 +17,33 @@ const decodePlanOutput = Schema.decodeEffect(
 );
 
 const svc = { kind: "api", name: "svc" };
+const workspace = { kind: "workspace", name: "" };
 const backend = { kind: "server", name: "backend" };
+const provider = { identity: backend, modules: [{ id: "server-provider" }] };
+
+const cases = [
+  {
+    name: "a named target",
+    owner: svc,
+    moduleId: "api-web",
+    targets: [
+      { identity: workspace, modules: [] },
+      { identity: svc, modules: [{ id: "api-web" }] },
+      provider,
+    ],
+  },
+  {
+    name: "an unnamed workspace",
+    owner: workspace,
+    moduleId: "server-preset",
+    targets: [{ identity: workspace, modules: [{ id: "server-preset" }] }],
+  },
+];
 
 describe("plan", () => {
-  it.effect(
-    "should plan the same files as create when stdin binds a dependency to a named server",
-    () =>
+  it.effect.each(cases)(
+    "should plan the files create writes when stdin binds $name to a named server",
+    ({ owner, moduleId, targets }) =>
       withNodeServices(
         Effect.gen(function* () {
           const { run, directory, fs, path } = yield* catalogSourcesFixture;
@@ -31,17 +52,9 @@ describe("plan", () => {
             {
               stdin: {
                 selection: {
-                  targets: [
-                    { identity: svc, modules: [{ id: "api-web" }] },
-                    { identity: backend, modules: [{ id: "server-provider" }] },
-                  ],
+                  targets,
                   bindings: [
-                    {
-                      owner: svc,
-                      moduleId: "api-web",
-                      role: "server",
-                      target: backend,
-                    },
+                    { owner, moduleId, role: "server", target: backend },
                   ],
                 },
                 config: {
@@ -55,7 +68,6 @@ describe("plan", () => {
           const { outcomes, createCommand } = yield* decodePlanOutput(
             stdout.join("\n"),
           );
-          const planned = outcomes.map((outcome) => outcome.path);
           assert.include(createCommand, "--bind-target");
 
           const other = path.join(directory, "created");
@@ -66,10 +78,19 @@ describe("plan", () => {
             "--root",
             other,
           ]);
-          const created = yield* fs.readDirectory(path.join(other, "bound"), {
-            recursive: true,
-          });
-          assert.includeMembers(created, planned);
+          const project = path.join(other, "bound");
+          const entries = yield* fs.readDirectory(project, { recursive: true });
+          const files = yield* Effect.filter(entries, (entry) =>
+            Effect.map(
+              fs.stat(path.join(project, entry)),
+              (info) => info.type === "File",
+            ),
+          );
+          // create also writes the config, which Plan leaves to the caller.
+          assert.sameMembers(
+            files.filter((file) => file !== "stack.effect.json"),
+            outcomes.map((outcome) => outcome.path),
+          );
         }),
       ),
     60_000,

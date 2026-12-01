@@ -30,7 +30,7 @@ import { prepareScaffold } from "../service/ScaffoldPreparation";
  * Stdin format:
  * ```json
  * {
- *   "selection": { "targets": [...] },
+ *   "selection": { "targets": [...], "bindings": [...] },
  *   "config": { "name": "my-app", "runtime": { "_tag": "bun" }, ... }
  * }
  * ```
@@ -136,19 +136,7 @@ export const plan = Command.make(
           }),
         ),
       );
-      // Resolve owners like `create` does, so a workspace owner matches its target.
-      const bindings = yield* Effect.forEach(
-        input.selection.bindings ?? [],
-        (binding) =>
-          Effect.map(recipes.resolveTarget(binding.owner, config), (owner) => ({
-            ...binding,
-            owner,
-          })),
-      );
-      const selection = {
-        ...(bindings.length ? { bindings } : {}),
-        targets,
-      };
+      const selection = { ...input.selection, targets };
       const blueprintResolver = yield* BlueprintResolver;
       const blueprint = yield* blueprintResolver.resolve(selection, config);
       const createCommand = recipes.renderCreateCommand({
