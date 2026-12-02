@@ -6,21 +6,31 @@ import { BuilderStoryState } from "../../../test/components/recipe-builder/build
 const meta = {
   title: "recipe-builder/BuilderWorkspace",
   component: BuilderWorkspace,
+  tags: ["!autodocs"],
   parameters: { layout: "padded" },
-  decorators: (Story) => (
-    <BuilderStoryState withTarget>
-      <Story />
-    </BuilderStoryState>
-  ),
 } satisfies Meta<typeof BuilderWorkspace>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** Start a new recipe with project setup beside the generated repository. */
+export const Default: Story = {
+  decorators: (Story) => (
+    <BuilderStoryState>
+      <Story />
+    </BuilderStoryState>
+  ),
+};
+
 /** Edit a recipe next to its generated repository and CLI command. */
 export const TargetsAndFiles: Story = {
   name: "Review targets alongside generated files",
+  decorators: (Story) => (
+    <BuilderStoryState withTarget>
+      <Story />
+    </BuilderStoryState>
+  ),
   play: async ({ canvas }) => {
     const repository = canvas.getByRole("button", {
       name: /Generated repository/,

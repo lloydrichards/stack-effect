@@ -9,6 +9,7 @@ import { BuilderStoryState } from "../../../../test/components/recipe-builder/bu
 const meta = {
   title: "recipe-builder/TargetPanel",
   component: TargetPanel,
+  tags: ["!autodocs"],
   parameters: { layout: "padded" },
   args: {
     id: "client-1",
@@ -43,6 +44,8 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
 
 /** Open one target to see its modules and settings together. */
 export const InlineConfiguration: Story = {

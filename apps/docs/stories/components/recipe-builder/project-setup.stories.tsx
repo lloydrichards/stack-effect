@@ -10,6 +10,7 @@ import { BuilderStoryState } from "../../../test/components/recipe-builder/build
 const meta = {
   title: "recipe-builder/ProjectSetup",
   component: ProjectSetup,
+  tags: ["!autodocs"],
   parameters: { layout: "padded" },
   args: { canContinue: true, onContinue: fn() },
   decorators: (Story) => (
@@ -30,9 +31,8 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Selecting Node reveals the package manager next to the other setup fields. */
-export const NodePackageManager: Story = {
-  name: "Choose a Node package manager",
+/** Show the default tooling for a new Bun project. */
+export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("combobox", { name: "Monorepo" }),
@@ -40,6 +40,13 @@ export const NodePackageManager: Story = {
     await expect(
       canvas.queryByText(/is unavailable\. Choose another option\./),
     ).not.toBeInTheDocument();
+  },
+};
+
+/** Selecting Node reveals the package manager next to the other setup fields. */
+export const NodePackageManager: Story = {
+  name: "Choose a Node package manager",
+  play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Node" }));
     await expect(
       canvas.getByRole("combobox", { name: "Package manager" }),

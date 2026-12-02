@@ -5,7 +5,14 @@ import { TargetCard } from "~/components/recipe-builder/target-selector/target-c
 const meta = {
   title: "recipe-builder/TargetCard",
   component: TargetCard,
+  tags: ["!autodocs"],
   parameters: { layout: "padded" },
+  args: {
+    kind: "package",
+    title: "Shared package",
+    displayName: "domain",
+    path: "packages/domain",
+  },
   argTypes: { triggerRef: { table: { disable: true } } },
   render: (args) => (
     <Accordion.Root
@@ -29,13 +36,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Identify the target and its directory before opening its modules. */
-export const TargetIdentity: Story = {
-  name: "Show a target’s identity",
+export const Default: Story = {};
+
+/** Show which module included a target automatically. */
+export const IncludedAutomatically: Story = {
   args: {
-    kind: "package",
-    title: "Shared package",
-    displayName: "domain",
-    path: "packages/domain",
     origin: "Included by HTTP API Client in client-react/web",
   },
 };

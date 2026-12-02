@@ -18,6 +18,7 @@ const targets = [
 const meta = {
   title: "recipe-builder/TargetOverview",
   component: TargetOverview,
+  tags: ["!autodocs"],
   parameters: { layout: "padded" },
   argTypes: {
     children: { control: false },
@@ -40,8 +41,7 @@ export default meta;
 type Story = StoryObj;
 
 /** Show which target the user selected and why another target was included. */
-export const TargetProvenance: Story = {
-  name: "See why a target was included",
+export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: "Configure modules for api, server" }),
@@ -51,7 +51,7 @@ export const TargetProvenance: Story = {
   },
 };
 
-/** Open one target at a time and close it from its own trigger. */
+/** Close a target from its own trigger, then switch to another target. */
 export const SwitchTargetPanels: Story = {
   name: "Switch between target panels",
   play: async ({ canvas }) => {
@@ -70,13 +70,15 @@ export const SwitchTargetPanels: Story = {
       }),
     ).toBeVisible();
 
+    await userEvent.keyboard(" ");
+    await expect(web).toHaveAttribute("aria-expanded", "false");
+    await expect(web).toHaveFocus();
+
+    await userEvent.keyboard("{Enter}");
+    await expect(web).toHaveAttribute("aria-expanded", "true");
     api.focus();
     await userEvent.keyboard("{Enter}");
     await expect(web).toHaveAttribute("aria-expanded", "false");
     await expect(api).toHaveAttribute("aria-expanded", "true");
-
-    await userEvent.keyboard(" ");
-    await expect(api).toHaveAttribute("aria-expanded", "false");
-    await expect(api).toHaveFocus();
   },
 };

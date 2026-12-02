@@ -7,6 +7,7 @@ import { generatedFiles } from "../../../test/components/recipe-builder/builder-
 const meta = {
   title: "recipe-builder/GeneratedRepository",
   component: GeneratedRepository,
+  tags: ["!autodocs"],
   parameters: {
     layout: "padded",
     viewport: {
@@ -34,8 +35,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Inspect the selected file beside the file tree and latest changes. */
-export const SplitPanes: Story = {
-  name: "Inspect files beside their source",
+export const Default: Story = {
   globals: { viewport: { value: "desktop", isRotated: false } },
 };
 

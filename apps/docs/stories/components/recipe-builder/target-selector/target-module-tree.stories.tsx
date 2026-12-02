@@ -55,6 +55,7 @@ const moduleOwner = { kind: "client-react", name: "web" };
 const meta = {
   title: "recipe-builder/TargetModuleTree",
   component: TargetModuleTree,
+  tags: ["!autodocs"],
   parameters: { layout: "padded" },
   decorators: (Story) => (
     <div className="bg-background p-4">
@@ -100,8 +101,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** See the modules Builder automatically includes for a selected client. */
-export const RequiredDependencies: Story = {
-  name: "See a module’s required dependencies",
+export const Default: Story = {
   args: {
     catalog: {
       sources: [],

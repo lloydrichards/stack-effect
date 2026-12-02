@@ -6,6 +6,7 @@ import { AddTargetPicker } from "~/components/recipe-builder/target-selector/tar
 const meta = {
   title: "recipe-builder/AddTargetPicker",
   component: AddTargetPicker,
+  tags: ["!autodocs"],
   parameters: { layout: "padded" },
   args: {
     catalogFailed: false,
@@ -39,6 +40,8 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
 
 /** Show where the selected target will go before it is added. */
 export const PreviewTargetPath: Story = {

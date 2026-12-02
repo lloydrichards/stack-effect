@@ -31,7 +31,7 @@ const nodes = fileTree(
 const meta = {
   title: "recipe-builder/RepositoryFileTree",
   component: RepositoryFileTree,
-  tags: ["autodocs"],
+  tags: ["!autodocs"],
   parameters: { layout: "padded" },
   args: {
     nodes,

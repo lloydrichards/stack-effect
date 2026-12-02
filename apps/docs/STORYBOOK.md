@@ -8,6 +8,8 @@ Use [Atomic Design](https://atomicdesign.bradfrost.com/chapter-2/) to choose the
 
 Give distinct intentions separate stories so reviewers can open and discuss each one. Use Controls or a playground to explore combinations. Group examples when the comparison itself teaches a rule.
 
+For Recipe Builder components, set `tags: ["!autodocs"]` on the story metadata. Export `Default` first for the typical state, followed by named variants or alternative states.
+
 Use the [CRD authoring guide](https://github.com/lloydrichards/proj_okf-graph/blob/main/.agents/skills/crd/references/authoring.md) to distinguish observed usage from agreed intent. Check real callers for context. Keep API and defaults in the component, the runnable example in the story, and shared visual rules in [DESIGN.md](DESIGN.md). Use OKF for individual design decisions that need durable rationale or requirements. Link to the decision from the story when it helps explain the example.
 
 ## Test what users can observe
