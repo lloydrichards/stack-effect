@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Fragment } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import {
   Select,
@@ -10,6 +11,38 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+
+const foodGroups = [
+  {
+    label: "Fruits",
+    items: [
+      { value: "apple", label: "Apple" },
+      { value: "banana", label: "Banana" },
+      { value: "blueberry", label: "Blueberry" },
+      { value: "grapes", label: "Grapes" },
+      { value: "pineapple", label: "Pineapple" },
+    ],
+  },
+  {
+    label: "Vegetables",
+    items: [
+      { value: "aubergine", label: "Aubergine" },
+      { value: "broccoli", label: "Broccoli" },
+      { value: "carrot", label: "Carrot", disabled: true },
+      { value: "courgette", label: "Courgette" },
+      { value: "leek", label: "Leek" },
+    ],
+  },
+  {
+    label: "Meat",
+    items: [
+      { value: "beef", label: "Beef" },
+      { value: "chicken", label: "Chicken" },
+      { value: "lamb", label: "Lamb" },
+      { value: "pork", label: "Pork" },
+    ],
+  },
+];
 
 /**
  * Displays a list of options for the user to pick from—triggered by a button.
@@ -24,44 +57,37 @@ const meta: Meta<typeof Select> = {
     onValueChange: fn(),
   },
   render: (args) => (
-    <Select {...args}>
-      <SelectTrigger title="Select" className="w-96">
-        <SelectValue placeholder="Select a fruit" />
+    <Select {...args} items={foodGroups}>
+      <SelectTrigger aria-label="Food" className="w-full">
+        <SelectValue placeholder="Choose a food" />
       </SelectTrigger>
       <SelectContent>
-        <SelectGroup>
-          <SelectLabel>Fruits</SelectLabel>
-          <SelectItem value="apple">Apple</SelectItem>
-          <SelectItem value="banana">Banana</SelectItem>
-          <SelectItem value="blueberry">Blueberry</SelectItem>
-          <SelectItem value="grapes">Grapes</SelectItem>
-          <SelectItem value="pineapple">Pineapple</SelectItem>
-        </SelectGroup>
-        <SelectSeparator />
-        <SelectGroup>
-          <SelectLabel>Vegetables</SelectLabel>
-          <SelectItem value="aubergine">Aubergine</SelectItem>
-          <SelectItem value="broccoli">Broccoli</SelectItem>
-          <SelectItem value="carrot" disabled>
-            Carrot
-          </SelectItem>
-          <SelectItem value="courgette">Courgette</SelectItem>
-          <SelectItem value="leek">Leek</SelectItem>
-        </SelectGroup>
-        <SelectSeparator />
-        <SelectGroup>
-          <SelectLabel>Meat</SelectLabel>
-          <SelectItem value="beef">Beef</SelectItem>
-          <SelectItem value="chicken">Chicken</SelectItem>
-          <SelectItem value="lamb">Lamb</SelectItem>
-          <SelectItem value="pork">Pork</SelectItem>
-        </SelectGroup>
+        {foodGroups.map(({ label, items }, index) => (
+          <Fragment key={label}>
+            {index > 0 && <SelectSeparator />}
+            <SelectGroup>
+              <SelectLabel>{label}</SelectLabel>
+              {items.map(({ value, label, disabled }) => (
+                <SelectItem key={value} value={value} disabled={disabled}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </Fragment>
+        ))}
       </SelectContent>
     </Select>
   ),
   parameters: {
-    layout: "centered",
+    layout: "padded",
   },
+  decorators: [
+    (Story) => (
+      <div className="mx-auto w-full max-w-96">
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof Select>;
 
 export default meta;
@@ -69,7 +95,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The default form of the select.
+ * Group related options and mark individual choices as unavailable with `disabled`.
  */
 export const Default: Story = {};
 
@@ -78,27 +104,23 @@ export const ShouldSelectOption: Story = {
   tags: ["!dev", "!autodocs"],
   play: async ({ canvasElement, step }) => {
     const canvasBody = within(canvasElement.ownerDocument.body);
-    const select = await canvasBody.findByRole("combobox");
+    const select = await canvasBody.findByRole("combobox", { name: "Food" });
 
     await step("open and select item", async () => {
       await userEvent.click(select);
       await userEvent.click(
-        await canvasBody.findByRole("option", { name: /banana/i }),
+        await canvasBody.findByRole("option", { name: "Banana" }),
       );
       await waitFor(() => {
-        expect(select).toHaveTextContent(/banana/i);
+        expect(select).toHaveTextContent(/^Banana$/u);
       });
     });
 
     await step("verify the selected option", async () => {
       await userEvent.click(select);
-      const options = await canvasBody.findAllByRole("option");
-      const selectedOption = options.find(
-        (option) =>
-          option.getAttribute("aria-selected") === "true" &&
-          /banana/i.test(option.textContent ?? ""),
-      );
-      expect(selectedOption).toBeDefined();
+      await expect(
+        await canvasBody.findByRole("option", { name: "Banana" }),
+      ).toHaveAttribute("aria-selected", "true");
     });
   },
 };
