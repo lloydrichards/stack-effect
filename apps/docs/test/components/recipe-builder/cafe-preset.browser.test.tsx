@@ -294,7 +294,9 @@ test("uses project choices and placement from a standalone catalog", async () =>
     .element(page.getByRole("radio", { name: "Local records" }))
     .toBeChecked();
   await page.getByText("Target settings", { exact: true }).click();
-  await page.getByRole("button", { name: "Remove data", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Remove target data", exact: true })
+    .click();
   await page.getByRole("radio", { name: "Database", exact: true }).click();
   await page.getByRole("button", { name: "Add target", exact: true }).click();
   await page.getByRole("radio", { name: "Local records" }).click();

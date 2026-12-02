@@ -1,7 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent } from "storybook/test";
-import { TargetOverview } from "~/components/recipe-builder/target-selector/target-overview";
-import { TargetWorkspace } from "~/components/recipe-builder/target-selector/target-workspace";
+import { Plus } from "lucide-react";
+import type { ComponentProps } from "react";
+import { expect, fn, userEvent } from "storybook/test";
+import { Button } from "~/components/atoms/button";
+import { TargetCard } from "~/components/recipe-builder/target-selector/target-card";
+import { ActiveTargetConfiguration } from "~/components/recipe-builder/target-selector/target-configuration";
+import {
+  TargetOverview,
+  TargetOverviewList,
+} from "~/components/recipe-builder/target-selector/target-overview";
+import {
+  TargetPanel,
+  TargetPanelContent,
+} from "~/components/recipe-builder/target-selector/target-panel";
 import { useTargetEditor } from "~/components/recipe-builder/target-selector/use-target-editor";
 import { BuilderStoryState } from "../../../../test/components/recipe-builder/builder-story-fixture";
 import {
@@ -15,26 +26,73 @@ const targets = [
   { ...serverTargetFixture, addedByDependency: true },
 ];
 
+type StoryArgs = ComponentProps<typeof TargetOverview> & {
+  onAddTarget: () => void;
+};
+
 const meta = {
   title: "recipe-builder/TargetOverview",
   component: TargetOverview,
   tags: ["!autodocs"],
   parameters: { layout: "padded" },
+  args: { onAddTarget: fn() },
   argTypes: {
     children: { control: false },
     headingRef: { table: { disable: true } },
-    selectedTargetId: { control: false },
   },
   decorators: (Story) => (
     <BuilderStoryState targets={targets}>
       <Story />
     </BuilderStoryState>
   ),
-  render: function Render() {
+  render: function Render({ onAddTarget }) {
     const editor = useTargetEditor();
-    return <TargetWorkspace editor={editor} runtime="bun" />;
+    const selectedTargetId = editor.activeTarget?.id;
+    return (
+      <TargetOverview>
+        <TargetOverviewList
+          selectedTargetId={selectedTargetId}
+          onSelectTarget={editor.selectTarget}
+        >
+          <TargetPanel id={serverTargetFixture.id}>
+            <TargetCard
+              kind="server"
+              title="Server"
+              displayName="api"
+              path="apps/api"
+              origin="Included by HTTP API Client in client-react/web"
+            />
+            <TargetPanelContent>
+              {selectedTargetId === serverTargetFixture.id && (
+                <ActiveTargetConfiguration editor={editor} />
+              )}
+            </TargetPanelContent>
+          </TargetPanel>
+          <TargetPanel id={clientTargetFixture.id}>
+            <TargetCard
+              kind="client-react"
+              title="React Client"
+              displayName="web"
+              path="apps/web"
+              selectedDirectly
+            />
+            <TargetPanelContent>
+              {selectedTargetId === clientTargetFixture.id && (
+                <ActiveTargetConfiguration editor={editor} />
+              )}
+            </TargetPanelContent>
+          </TargetPanel>
+        </TargetOverviewList>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={onAddTarget}>
+            <Plus />
+            Add another target
+          </Button>
+        </div>
+      </TargetOverview>
+    );
   },
-} satisfies Meta<typeof TargetOverview>;
+} satisfies Meta<StoryArgs>;
 
 export default meta;
 

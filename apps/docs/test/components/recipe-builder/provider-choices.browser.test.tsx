@@ -232,7 +232,7 @@ test("drops a pending database choice when the requesting target is removed", as
   await openTarget("report", "report");
   await report.getByText("Target settings", { exact: true }).click();
   await report
-    .getByRole("button", { name: "Remove report", exact: true })
+    .getByRole("button", { name: "Remove target report", exact: true })
     .click();
   await expect
     .element(

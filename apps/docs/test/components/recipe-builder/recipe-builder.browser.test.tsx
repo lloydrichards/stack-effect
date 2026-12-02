@@ -688,7 +688,9 @@ test("selects a database-backed module after choosing its provider", async () =>
     .toHaveTextContent("Choose a database provider in Targets & files");
 
   await page.getByText("Target settings", { exact: true }).click();
-  await page.getByRole("button", { name: "Remove db", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Remove target db", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Configure modules for web, client-react" })
     .click();
@@ -698,7 +700,9 @@ test("selects a database-backed module after choosing its provider", async () =>
   await page.getByRole("radio", { name: "SQLite" }).click();
   await page.getByText("Target settings", { exact: true }).click();
   await expect
-    .element(page.getByRole("button", { name: "Remove db", exact: true }))
+    .element(
+      page.getByRole("button", { name: "Remove target db", exact: true }),
+    )
     .toBeDisabled();
   await expect
     .element(page.getByText("Remove Todo List to remove the database."))

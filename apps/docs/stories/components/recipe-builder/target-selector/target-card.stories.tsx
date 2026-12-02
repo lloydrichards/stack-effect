@@ -1,6 +1,11 @@
-import { Accordion } from "@base-ui/react/accordion";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { TargetCard } from "~/components/recipe-builder/target-selector/target-card";
+import { TargetOverviewList } from "~/components/recipe-builder/target-selector/target-overview";
+import {
+  TargetPanel,
+  TargetPanelContent,
+} from "~/components/recipe-builder/target-selector/target-panel";
 
 const meta = {
   title: "recipe-builder/TargetCard",
@@ -14,21 +19,24 @@ const meta = {
     path: "packages/domain",
   },
   argTypes: { triggerRef: { table: { disable: true } } },
-  render: (args) => (
-    <Accordion.Root
-      render={<ul aria-label="Selected targets" />}
-      className="border-y"
-    >
-      <Accordion.Item render={<li />} value="domain">
-        <TargetCard {...args} />
-        <Accordion.Panel className="mb-4 border-l-2 border-primary/40 pl-4">
-          <p className="py-2 text-sm text-muted-foreground">
-            No optional modules for this target.
-          </p>
-        </Accordion.Panel>
-      </Accordion.Item>
-    </Accordion.Root>
-  ),
+  render: function Render(args) {
+    const [selectedTargetId, setSelectedTargetId] = useState<string>();
+    return (
+      <TargetOverviewList
+        selectedTargetId={selectedTargetId}
+        onSelectTarget={setSelectedTargetId}
+      >
+        <TargetPanel id="domain">
+          <TargetCard {...args} />
+          <TargetPanelContent>
+            <p className="py-2 text-sm text-muted-foreground">
+              No optional modules for this target.
+            </p>
+          </TargetPanelContent>
+        </TargetPanel>
+      </TargetOverviewList>
+    );
+  },
 } satisfies Meta<typeof TargetCard>;
 
 export default meta;

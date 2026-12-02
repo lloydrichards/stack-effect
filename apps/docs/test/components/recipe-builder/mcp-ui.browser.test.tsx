@@ -59,7 +59,7 @@ test("waits for React and removes the server included by the UI", async () => {
     await mcpUi.click();
   await page.getByText("Target settings", { exact: true }).click();
   await page
-    .getByRole("button", { name: "Remove mcp-ui", exact: true })
+    .getByRole("button", { name: "Remove target mcp-ui", exact: true })
     .click();
   await expect.element(server).not.toBeInTheDocument();
   await expect
@@ -105,7 +105,7 @@ test("connects to the selected existing MCP server", async () => {
     await mcpUi.click();
   await page.getByText("Target settings", { exact: true }).click();
   await page
-    .getByRole("button", { name: "Remove mcp-ui", exact: true })
+    .getByRole("button", { name: "Remove target mcp-ui", exact: true })
     .click();
   await expect
     .element(

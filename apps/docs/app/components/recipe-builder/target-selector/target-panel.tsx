@@ -1,22 +1,20 @@
 import { Accordion } from "@base-ui/react/accordion";
-import type { ComponentProps, ReactNode } from "react";
-import { TargetCard } from "./target-card";
+import type { ReactNode } from "react";
 
 export const TargetPanel = ({
   id,
-  action,
   children,
-  ...card
-}: ComponentProps<typeof TargetCard> & {
+}: {
   readonly id: string;
-  readonly action?: ReactNode;
   readonly children?: ReactNode;
 }) => (
   <Accordion.Item value={id} render={<li />}>
-    <TargetCard {...card} />
-    {action}
-    <Accordion.Panel className="mb-4 border-l-2 border-primary/40 pl-4">
-      {children}
-    </Accordion.Panel>
+    {children}
   </Accordion.Item>
+);
+
+export const TargetPanelContent = ({ children }: { children: ReactNode }) => (
+  <Accordion.Panel className="mb-4 border-l-2 border-primary/40 pl-4">
+    {children}
+  </Accordion.Panel>
 );

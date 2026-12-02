@@ -116,7 +116,9 @@ test("adds and configures Database from the target picker", async () => {
     .element(page.getByRole("button", { name: "Copy command" }))
     .toBeEnabled();
   await page.getByText("Target settings", { exact: true }).click();
-  await page.getByRole("button", { name: "Remove db", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Remove target db", exact: true })
+    .click();
   await expect
     .element(
       page.getByRole("button", {

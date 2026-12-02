@@ -1,13 +1,15 @@
 import type { RuntimeName } from "@repo/domain/StackConfig";
+import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "~/components/atoms/button";
 import { ownerKey, type TargetInstance } from "../form";
 import { mcpUiRelationship } from "../mcp-ui-selection";
 import { moduleChoiceGroups } from "../module-choices";
+import { TargetCard } from "./target-card";
 import { ActiveTargetConfiguration } from "./target-configuration";
 import { AddTargetPicker } from "./target-options";
-import { TargetOverview } from "./target-overview";
-import { TargetPanel } from "./target-panel";
+import { TargetOverview, TargetOverviewList } from "./target-overview";
+import { TargetPanel, TargetPanelContent } from "./target-panel";
 import { type useTargetEditor } from "./use-target-editor";
 
 const targetOrigin = (
@@ -169,56 +171,67 @@ export const TargetWorkspace = ({
     .map((target) => ({ target, path: editor.targetPathFor(target) }))
     .sort((left, right) => (left.path ?? "").localeCompare(right.path ?? ""));
   return (
-    <TargetOverview
-      headingRef={heading}
-      selectedTargetId={activeTarget?.id}
-      onSelectTarget={selectTarget}
-      onAddTarget={() => {
-        selectTarget(undefined);
-        setAdding(true);
-        requestAnimationFrame(() => chooserHeading.current?.focus());
-      }}
-    >
-      {sortedTargets.map(({ target, path }) => {
-        const name =
-          target.name ||
-          catalog?.targets.find(({ kind }) => kind === target.kind)
-            ?.defaultName ||
-          target.kind;
-        const framework = mcpUiRelationship(catalog, target)
-          ? moduleChoiceGroups(catalog, target).find(({ required }) => required)
-              ?.selected
-          : undefined;
-        const displayName = framework ? `${name} (${framework.title})` : name;
-        const expanded = activeTarget?.id === target.id;
-        const presetName = editor.presetNameFor(target);
-        const origin = getTargetOrigin(target, editor, presetName);
-        const nameError = editor.nameErrorFor(target);
-        return (
-          <TargetPanel
-            key={target.id}
-            id={target.id}
-            kind={target.kind}
-            title={titleOf(target)}
-            displayName={displayName}
-            usesDefaultName={!framework && !target.name.trim()}
-            selectedDirectly={
-              !presetName &&
-              !target.addedByDependency &&
-              targets.some((item) => item.addedByDependency)
-            }
-            path={path}
-            origin={origin}
-            nameError={nameError}
-            triggerRef={(element) =>
-              editor.registerTargetButton(target.id, element)
-            }
-            action={<PresetTargetMoveAction target={target} editor={editor} />}
-          >
-            {expanded && <ActiveTargetConfiguration editor={editor} />}
-          </TargetPanel>
-        );
-      })}
+    <TargetOverview headingRef={heading}>
+      <TargetOverviewList
+        selectedTargetId={activeTarget?.id}
+        onSelectTarget={selectTarget}
+      >
+        {sortedTargets.map(({ target, path }) => {
+          const name =
+            target.name ||
+            catalog?.targets.find(({ kind }) => kind === target.kind)
+              ?.defaultName ||
+            target.kind;
+          const framework = mcpUiRelationship(catalog, target)
+            ? moduleChoiceGroups(catalog, target).find(
+                ({ required }) => required,
+              )?.selected
+            : undefined;
+          const displayName = framework ? `${name} (${framework.title})` : name;
+          const expanded = activeTarget?.id === target.id;
+          const presetName = editor.presetNameFor(target);
+          const origin = getTargetOrigin(target, editor, presetName);
+          const nameError = editor.nameErrorFor(target);
+          return (
+            <TargetPanel key={target.id} id={target.id}>
+              <TargetCard
+                kind={target.kind}
+                title={titleOf(target)}
+                displayName={displayName}
+                usesDefaultName={!framework && !target.name.trim()}
+                selectedDirectly={
+                  !presetName &&
+                  !target.addedByDependency &&
+                  targets.some((item) => item.addedByDependency)
+                }
+                path={path}
+                origin={origin}
+                nameError={nameError}
+                triggerRef={(element) =>
+                  editor.registerTargetButton(target.id, element)
+                }
+              />
+              <PresetTargetMoveAction target={target} editor={editor} />
+              <TargetPanelContent>
+                {expanded && <ActiveTargetConfiguration editor={editor} />}
+              </TargetPanelContent>
+            </TargetPanel>
+          );
+        })}
+      </TargetOverviewList>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          onClick={() => {
+            selectTarget(undefined);
+            setAdding(true);
+            requestAnimationFrame(() => chooserHeading.current?.focus());
+          }}
+        >
+          <Plus />
+          Add another target
+        </Button>
+      </div>
     </TargetOverview>
   );
 };

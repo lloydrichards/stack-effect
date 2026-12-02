@@ -34,7 +34,9 @@ test.each(["client-react", "client-foldkit"])(
     await page.getByRole("radio", { name: "SQLite", exact: true }).click();
     await page.getByText("Target settings", { exact: true }).click();
     await expect
-      .element(page.getByRole("button", { name: "Remove db", exact: true }))
+      .element(
+        page.getByRole("button", { name: "Remove target db", exact: true }),
+      )
       .toBeDisabled();
     await page.getByRole("radio", { name: "Postgres", exact: true }).click();
     await client.click();

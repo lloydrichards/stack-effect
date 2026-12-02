@@ -146,8 +146,8 @@ const TargetRemoval = ({
       variant="ghost-destructive"
       aria-label={
         target.requirements?.length
-          ? `Remove ${name} and dependent selections`
-          : `Remove ${name}`
+          ? `Remove target ${name} and dependent selections`
+          : `Remove target ${name}`
       }
       disabled={reason !== undefined}
       aria-describedby={reason && "database-removal-reason"}

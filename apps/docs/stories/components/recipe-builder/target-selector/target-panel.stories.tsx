@@ -1,10 +1,21 @@
-import { Accordion } from "@base-ui/react/accordion";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ComponentProps } from "react";
 import { expect, userEvent } from "storybook/test";
+import { Button } from "~/components/atoms/button";
+import { TargetCard } from "~/components/recipe-builder/target-selector/target-card";
 import { ActiveTargetConfiguration } from "~/components/recipe-builder/target-selector/target-configuration";
-import { TargetPanel } from "~/components/recipe-builder/target-selector/target-panel";
+import { TargetOverviewList } from "~/components/recipe-builder/target-selector/target-overview";
+import {
+  TargetPanel,
+  TargetPanelContent,
+} from "~/components/recipe-builder/target-selector/target-panel";
 import { useTargetEditor } from "~/components/recipe-builder/target-selector/use-target-editor";
 import { BuilderStoryState } from "../../../../test/components/recipe-builder/builder-story-fixture";
+import { clientTargetFixture } from "../../../../test/components/recipe-builder/recipe-fixtures";
+
+type StoryArgs = ComponentProps<typeof TargetPanel> & {
+  showChangeAction?: boolean;
+};
 
 const meta = {
   title: "recipe-builder/TargetPanel",
@@ -12,34 +23,54 @@ const meta = {
   tags: ["!autodocs"],
   parameters: { layout: "padded" },
   args: {
-    id: "client-1",
-    kind: "client-react",
-    title: "React Client",
-    displayName: "web",
-    path: "apps/web",
+    id: clientTargetFixture.id,
+    showChangeAction: false,
+  },
+  argTypes: {
+    children: { control: false },
+    id: { control: false },
   },
   decorators: (Story) => (
     <BuilderStoryState withTarget>
       <Story />
     </BuilderStoryState>
   ),
-  render: function Render(args) {
+  render: function Render({ id, showChangeAction }) {
     const editor = useTargetEditor();
-    const expanded = editor.activeTarget?.id === args.id;
+    const selectedTargetId = editor.activeTarget?.id;
     return (
-      <Accordion.Root<string>
-        render={<ul aria-label="Selected targets" />}
-        className="divide-y border-y"
-        value={expanded ? [args.id] : []}
-        onValueChange={([id]) => editor.selectTarget(id)}
+      <TargetOverviewList
+        selectedTargetId={selectedTargetId}
+        onSelectTarget={editor.selectTarget}
       >
-        <TargetPanel {...args}>
-          {expanded && <ActiveTargetConfiguration editor={editor} />}
+        <TargetPanel id={id}>
+          <TargetCard
+            kind="client-react"
+            title="React Client"
+            displayName="web"
+            path="apps/web"
+          />
+          {showChangeAction && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mb-3"
+              onClick={() => editor.openTargetSettings(id)}
+            >
+              Change target
+            </Button>
+          )}
+          <TargetPanelContent>
+            {selectedTargetId === id && (
+              <ActiveTargetConfiguration editor={editor} />
+            )}
+          </TargetPanelContent>
         </TargetPanel>
-      </Accordion.Root>
+      </TargetOverviewList>
     );
   },
-} satisfies Meta<typeof TargetPanel>;
+} satisfies Meta<StoryArgs>;
 
 export default meta;
 
@@ -60,5 +91,23 @@ export const InlineConfiguration: Story = {
     await expect(
       canvas.getByText("HTTP API Client", { exact: true }),
     ).toBeVisible();
+  },
+};
+
+/** Place a separate action beside the card to open target settings directly. */
+export const WithChangeAction: Story = {
+  args: { showChangeAction: true },
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", {
+      name: "Configure modules for web, client-react",
+    });
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Change target" }),
+    );
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      canvas.getByRole("textbox", { name: "Target name" }),
+    ).toHaveFocus();
   },
 };
