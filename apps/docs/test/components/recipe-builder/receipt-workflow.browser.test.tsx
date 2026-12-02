@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
+import "../../../app/app.css";
 
 test.each(["client-react", "client-foldkit"])(
   "chooses a database when selecting the %s receipt form",

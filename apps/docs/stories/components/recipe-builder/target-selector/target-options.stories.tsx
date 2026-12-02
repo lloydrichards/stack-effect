@@ -4,11 +4,11 @@ import { Plus } from "lucide-react";
 import type { ComponentProps } from "react";
 import { expect, fn, userEvent } from "storybook/test";
 import { Button } from "~/components/atoms/button";
+import { RadioGroup } from "~/components/atoms/radio-group";
 import {
   AddTargetPathPreview,
   AddTargetPicker,
   AddTargetPickerOption,
-  AddTargetPickerOptions,
 } from "~/components/recipe-builder/target-selector/target-options";
 import renderSources from "./target-options.stories.tsx?story-renders";
 
@@ -51,13 +51,19 @@ const meta = {
   render: function RenderAddTargetPicker(args) {
     return (
       <AddTargetPicker {...args}>
-        {({ options, path, canAdd }) => (
+        {({ options, value, onValueChange, path, canAdd }) => (
           <>
-            <AddTargetPickerOptions>
+            <RadioGroup
+              aria-label="Target type"
+              name="target-kind"
+              layout="list"
+              value={value}
+              onValueChange={onValueChange}
+            >
               {options.map((option) => (
-                <AddTargetPickerOption key={option.key} option={option} />
+                <AddTargetPickerOption key={option.value} option={option} />
               ))}
-            </AddTargetPickerOptions>
+            </RadioGroup>
             <div className="flex flex-wrap items-center gap-3">
               <Button type="submit" disabled={!canAdd}>
                 <Plus />
@@ -83,10 +89,15 @@ export const PreviewTargetPath: Story = {
   name: "Preview the target path",
   play: async ({ args, canvas }) => {
     const addTarget = canvas.getByRole("button", { name: "Add target" });
+    const description = canvas.getByText(
+      "A frontend application built with React.",
+    );
     await expect(addTarget).toBeDisabled();
+    await expect(description).not.toBeVisible();
 
     await userEvent.click(canvas.getByText("React Client"));
 
+    await expect(description).toBeVisible();
     await expect(canvas.getByText("apps/web")).toBeVisible();
     await expect(addTarget).toBeEnabled();
     await expect(args.onAddTarget).not.toHaveBeenCalled();
@@ -98,10 +109,12 @@ export const IncompatibleRuntime: Story = {
   name: "Explain an incompatible runtime",
   args: { runtime: "deno" },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole("radio", { name: /React Client/ }),
-    ).toBeDisabled();
+    const react = canvas.getByRole("radio", { name: "React Client" });
+    await expect(react).toHaveAttribute("aria-disabled", "true");
+    await expect(react).toHaveAccessibleDescription("Unavailable on deno.");
     await expect(canvas.getByText("Unavailable on deno.")).toBeVisible();
-    await expect(canvas.getByRole("radio", { name: /CLI/ })).toBeEnabled();
+    await expect(
+      canvas.getByRole("radio", { name: "CLI" }),
+    ).not.toHaveAttribute("aria-disabled", "true");
   },
 };

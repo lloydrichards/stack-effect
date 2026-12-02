@@ -210,7 +210,43 @@ export const useTargetEditor = () => {
     return nextTargetRef.current;
   };
   const targetButtons = useRef(new Map<string, HTMLButtonElement>());
+  const providerFocus = useRef<
+    { targetKey: string; capability: string; moduleId: string } | undefined
+  >(undefined);
   const activeTarget = targets.find((target) => target.id === activeId);
+  const activeTargetKey = activeTarget && keyFor(activeTarget);
+  const pendingProviderKey = providerChoice && keyFor(providerChoice.target);
+
+  useEffect(() => {
+    const choice = providerFocus.current;
+    if (!choice || pendingProviderKey === choice.targetKey) return;
+    providerFocus.current = undefined;
+    if (
+      !activeId ||
+      activeTargetKey !== choice.targetKey ||
+      document.activeElement !== document.body
+    )
+      return;
+
+    // Resolving a provider can replace the active target panel and drop focus.
+    const panel = targetButtons.current.get(activeId)?.closest("li");
+    const input = Array.from(
+      panel?.querySelectorAll<HTMLInputElement>(
+        '[data-provider-capability] input[type="radio"]',
+      ) ?? [],
+    ).find(
+      (radio) =>
+        radio.checked &&
+        radio.value === choice.moduleId &&
+        radio
+          .closest("[data-provider-capability]")
+          ?.getAttribute("data-provider-capability") === choice.capability,
+    );
+    input
+      ?.closest("label")
+      ?.querySelector<HTMLElement>('[role="radio"]')
+      ?.focus();
+  }, [activeId, activeTargetKey, pendingProviderKey]);
 
   const activeTargetIndex = explicitTargets.findIndex(
     (target) => target.id === activeId,
@@ -566,6 +602,11 @@ export const useTargetEditor = () => {
       keyFor(providerChoice.target) !== keyFor(target)
     )
       return;
+    providerFocus.current = {
+      targetKey: keyFor(target),
+      capability: providerChoice.capability,
+      moduleId: id,
+    };
     if (target.kind === "workspace") {
       form.setFieldValue("developerExperienceModules", (current) =>
         current.includes(choice.moduleId)

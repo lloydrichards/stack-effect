@@ -43,7 +43,10 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       "@base-ui/react/accordion",
+      "@base-ui/react/field",
       "@base-ui/react/popover",
+      "@base-ui/react/radio",
+      "@base-ui/react/radio-group",
       "@effect/atom-react",
       "@effect/platform-browser/BrowserWorker",
       "@tanstack/store",

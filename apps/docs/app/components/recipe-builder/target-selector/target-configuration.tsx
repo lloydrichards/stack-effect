@@ -344,7 +344,7 @@ const choiceLabel = (capability: string) => {
 };
 
 const ExclusiveModuleChoices = ({
-  group: { choices, selected, required },
+  group: { capability, choices, selected, required },
   label,
   removalsFor,
   fixedIds,
@@ -381,6 +381,7 @@ const ExclusiveModuleChoices = ({
   return (
     <ProviderChoices
       label={label}
+      capability={capability}
       value={selected?.id ?? (required ? undefined : "")}
       choices={[
         ...(!required
@@ -489,6 +490,7 @@ const TargetProviderControls = ({
         .map(({ capability, choices, selected }) => (
           <ProviderChoices
             key={capability}
+            capability={capability}
             label={
               database.groups.length === 1
                 ? "Database provider"
@@ -789,6 +791,7 @@ export const ActiveTargetConfiguration = ({
         editor.activeProviderChoice && (
           <ProviderChoices
             label={choiceLabel(editor.activeProviderChoice.capability)}
+            capability={editor.activeProviderChoice.capability}
             choices={editor.activeProviderChoice.providers.map(
               ({ moduleId, title }) => ({ value: moduleId, label: title }),
             )}

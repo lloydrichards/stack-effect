@@ -1,4 +1,9 @@
 import { useId } from "react";
+import {
+  RadioGroup,
+  RadioGroupChoice,
+  RadioGroupChoiceLabel,
+} from "~/components/atoms/radio-group";
 
 type ProviderChoice = {
   readonly value: string;
@@ -8,36 +13,43 @@ type ProviderChoice = {
 
 export const ProviderChoices = ({
   label,
+  capability,
   choices,
   value,
   onSelect,
 }: {
   readonly label: string;
+  readonly capability?: string;
   readonly choices: ReadonlyArray<ProviderChoice>;
   readonly value?: string | undefined;
   readonly onSelect: (value: string) => void;
 }) => {
   const name = useId();
   return (
-    <fieldset className="flex flex-wrap gap-x-5 gap-y-2">
-      <legend className="mb-2 text-sm font-medium">{label}</legend>
-      {choices.map((choice) => (
-        <label
-          key={choice.value}
-          className="inline-flex items-center gap-2 text-sm"
-        >
-          <input
-            className="accent-primary"
-            type="radio"
-            name={name}
+    <fieldset>
+      <legend id={name + "-label"} className="mb-2 text-sm font-medium">
+        {label}
+      </legend>
+      <RadioGroup
+        layout="inline"
+        data-provider-capability={capability}
+        aria-labelledby={name + "-label"}
+        name={name}
+        value={value ?? null}
+        onValueChange={(next) => {
+          if (next !== null) onSelect(next);
+        }}
+      >
+        {choices.map((choice) => (
+          <RadioGroupChoice
+            key={choice.value}
             value={choice.value}
-            checked={value === choice.value}
             disabled={choice.disabled}
-            onChange={() => onSelect(choice.value)}
-          />
-          {choice.label}
-        </label>
-      ))}
+          >
+            <RadioGroupChoiceLabel>{choice.label}</RadioGroupChoiceLabel>
+          </RadioGroupChoice>
+        ))}
+      </RadioGroup>
     </fieldset>
   );
 };

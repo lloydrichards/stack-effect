@@ -2,6 +2,7 @@ import type { RuntimeName } from "@repo/domain/StackConfig";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "~/components/atoms/button";
+import { RadioGroup } from "~/components/atoms/radio-group";
 import { ownerKey, type TargetInstance } from "../form";
 import { mcpUiRelationship } from "../mcp-ui-selection";
 import { moduleChoiceGroups } from "../module-choices";
@@ -11,7 +12,6 @@ import {
   AddTargetPathPreview,
   AddTargetPicker,
   AddTargetPickerOption,
-  AddTargetPickerOptions,
 } from "./target-options";
 import { TargetOverview, TargetOverviewList } from "./target-overview";
 import { TargetPanel, TargetPanelContent } from "./target-panel";
@@ -169,13 +169,19 @@ export const TargetWorkspace = ({
             } else showOverview();
           }}
         >
-          {({ options, path, canAdd }) => (
+          {({ options, value, onValueChange, path, canAdd }) => (
             <>
-              <AddTargetPickerOptions>
+              <RadioGroup
+                aria-label="Target type"
+                name="target-kind"
+                layout="list"
+                value={value}
+                onValueChange={onValueChange}
+              >
                 {options.map((option) => (
-                  <AddTargetPickerOption key={option.key} option={option} />
+                  <AddTargetPickerOption key={option.value} option={option} />
                 ))}
-              </AddTargetPickerOptions>
+              </RadioGroup>
               <div className="flex flex-wrap items-center gap-3">
                 <Button type="submit" disabled={!canAdd}>
                   <Plus />

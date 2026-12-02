@@ -16,7 +16,10 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       "@base-ui/react/accordion",
+      "@base-ui/react/field",
       "@base-ui/react/popover",
+      "@base-ui/react/radio",
+      "@base-ui/react/radio-group",
       "@effect/platform-browser/BrowserCrypto",
       "@effect/platform-browser/BrowserWorkerRunner",
       "@effect-vfs/memory",

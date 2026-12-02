@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
+import "../../../app/app.css";
 
 test("shows the API target and dependencies required by Cluster Counter Form", async () => {
   const labs = new URL("/registry/v1/labs.json", window.location.origin);

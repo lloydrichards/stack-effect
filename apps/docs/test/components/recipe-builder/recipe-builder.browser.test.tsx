@@ -13,6 +13,7 @@ import { page, userEvent } from "vitest/browser";
 import type { CatalogAtomRequest } from "../../../app/atom/recipe-builder-atom";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
 import { RecipeBuilderRpcError } from "../../../app/workers/recipe-builder/domain";
+import appStyles from "../../../app/app.css?inline";
 
 /** The request the preview atom receives. */
 type PreviewAtomRequest = {
@@ -237,9 +238,10 @@ beforeEach(() => {
   analytics.trackEvent.mockClear();
 });
 
-const renderRecipeBuilder = (initialEntry = "/builder") =>
+const renderRecipeBuilder = (initialEntry = "/builder", styles?: string) =>
   render(
     <MemoryRouter initialEntries={[initialEntry]}>
+      {styles && <style>{styles}</style>}
       <RecipeBuilder />
       <RecipeBuilderLocationProbe />
     </MemoryRouter>,
@@ -286,8 +288,13 @@ const targetsStep = () =>
   page.getByRole("button", { name: /Targets & files/u }).click();
 const setupStep = () =>
   page.getByRole("button", { name: /Project setup/u }).click();
+const selectTargetOption = (name: string) =>
+  page
+    .getByRole("radiogroup", { name: "Target type" })
+    .getByText(name, { exact: true })
+    .click();
 const chooseTarget = async (name: string) => {
-  await page.getByRole("radio", { name }).click();
+  await selectTargetOption(name);
   await page.getByRole("button", { name: "Add target", exact: true }).click();
 };
 const openReactTarget = async () => {
@@ -365,29 +372,41 @@ test.each([
 test("selects and clears CAFE as a shareable stack preset", async () => {
   await renderRecipeBuilder();
   await targetsStep();
-  const preset = page.getByRole("checkbox", { name: "CAFE Starter" });
+  const picker = page.getByRole("radiogroup", { name: "Stack presets" });
+  const preset = picker.getByRole("radio", { name: "CAFE Starter" });
+  const none = picker.getByRole("radio", { name: "None" });
   const selectedTargets = () =>
     new URLSearchParams(
       page.getByLabelText("Recipe URL search").element().textContent ?? "",
     ).getAll("target");
 
-  await expect.element(preset).not.toBeChecked();
-  await preset.click();
+  await expect.element(none).toBeChecked();
+  await picker.getByText("CAFE Starter", { exact: true }).click();
   await expect.element(preset).toBeChecked();
   await expect
     .poll(selectedTargets)
     .toContain("workspace/my-effect-app:workspace-alchemy-cafe");
-  await preset.click();
+  await expect.element(preset).toHaveFocus();
+  await userEvent.keyboard("{ArrowUp}");
+  await expect.element(none).toBeChecked();
+  await expect.element(none).toHaveFocus();
   await expect.element(preset).not.toBeChecked();
   await expect.poll(selectedTargets).toEqual([]);
 });
 
 test("adds a target before editing its modules in the inline overview", async () => {
-  await renderRecipeBuilder();
+  await renderRecipeBuilder("/builder", appStyles);
   await page.getByRole("button", { name: "Next: Explore targets" }).click();
   const add = page.getByRole("button", { name: "Add target", exact: true });
+  const picker = page.getByRole("radiogroup", { name: "Target type" });
+  const react = picker.getByRole("radio", { name: "React Client" });
+  const targetDescription = "A frontend application built with React";
   await expect.element(add).toBeDisabled();
-  await page.getByRole("radio", { name: "React Client" }).click();
+  await expect.element(picker.getByText(targetDescription)).not.toBeVisible();
+  await selectTargetOption("React Client");
+  await expect.element(react).toBeChecked();
+  await expect.element(picker.getByText(targetDescription)).toBeVisible();
+  await expect.element(react).toHaveAccessibleDescription(targetDescription);
   await expect
     .element(page.getByText("apps/client-web", { exact: true }))
     .toBeVisible();
@@ -672,6 +691,7 @@ test("selects a database-backed module after choosing its provider", async () =>
   await openReactTarget();
 
   const todoModule = page.getByRole("checkbox", { name: /Todo List/u });
+  const providers = page.getByRole("radiogroup", { name: "Database provider" });
   await expect.element(todoModule).toBeEnabled();
   await page.getByText("Todo List", { exact: true }).click();
   await expect
@@ -697,7 +717,7 @@ test("selects a database-backed module after choosing its provider", async () =>
   await expect.element(todoModule).not.toBeChecked();
   await page.getByText("Todo List", { exact: true }).click();
 
-  await page.getByRole("radio", { name: "SQLite" }).click();
+  await providers.getByText("SQLite", { exact: true }).click();
   await page.getByText("Target settings", { exact: true }).click();
   await expect
     .element(
@@ -715,7 +735,7 @@ test("selects a database-backed module after choosing its provider", async () =>
     .poll(selectedTargets)
     .toContain("package-db/db:package-db-sqlite");
 
-  await page.getByRole("radio", { name: "Postgres" }).click();
+  await providers.getByText("Postgres", { exact: true }).click();
   await expect
     .poll(selectedTargets)
     .toContain("package-db/db:package-db-postgres");
