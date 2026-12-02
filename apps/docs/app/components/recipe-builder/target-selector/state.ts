@@ -134,7 +134,7 @@ const descendantIds = (
 export const buildModuleRelationshipNodes = (
   root: CatalogModule,
   rootOwner: Owner,
-  catalog: RecipeBuilderCatalog | undefined,
+  catalog: Pick<RecipeBuilderCatalog, "targets" | "targetModules"> | undefined,
 ): ReadonlyArray<ModuleRelationshipNode> => {
   if (catalog === undefined) return [];
   const visited = new Set([moduleKey(rootOwner, root.id)]);

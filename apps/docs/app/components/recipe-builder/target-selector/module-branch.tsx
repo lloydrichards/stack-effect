@@ -1,11 +1,10 @@
-import { CatalogModule } from "../../../workers/recipe-builder/domain";
+import type { CatalogModule } from "../../../workers/recipe-builder/domain";
 import { CatalogSourceBadge } from "../catalog-source-badge";
 import {
   ownerKey,
   type SupportConfiguration,
   type SupportSelection,
 } from "../form";
-import { useRecipeBuilderCatalog } from "../recipe-builder-context";
 import { ModuleDetails } from "./module-details";
 import { ModuleRow } from "./module-row";
 import { RelationshipBranch } from "./relationship-branch";
@@ -15,6 +14,7 @@ type ModuleBranchProps = {
   readonly module: CatalogModule;
   readonly modules: ReadonlyArray<CatalogModule>;
   readonly selected: ReadonlyArray<string>;
+  readonly showCatalogSources: boolean;
   readonly relationships?: ReadonlyArray<ModuleRelationshipNode>;
   readonly disabled?: boolean;
   readonly getDisabledReason:
@@ -35,6 +35,7 @@ export const ModuleBranch = ({
   module,
   modules,
   selected,
+  showCatalogSources,
   relationships = [],
   disabled = false,
   getDisabledReason,
@@ -43,8 +44,6 @@ export const ModuleBranch = ({
   requirement,
   supportSelections,
 }: ModuleBranchProps) => {
-  const { catalog } = useRecipeBuilderCatalog();
-  const showCatalogSources = (catalog?.sources.length ?? 0) > 1;
   const parentSelected = selected.includes(module.id);
   const required = requirement === "required";
   const checked = required || parentSelected;
@@ -88,6 +87,7 @@ export const ModuleBranch = ({
                   onToggleModule={onToggleModule}
                   onToggleSupportModule={onToggleSupportModule}
                   selected={selected}
+                  showCatalogSources={showCatalogSources}
                   requirement={child.requirement}
                   supportSelections={supportSelections}
                 />
