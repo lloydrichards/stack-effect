@@ -26,13 +26,13 @@ export const Default: Story = {
 };
 
 /** Name the pending decision with an outline treatment. */
-export const AwaitingConfirmation: Story = {
+export const Outline: Story = {
   name: "Mark a catalog awaiting confirmation",
   args: { variant: "outline", children: "Awaiting confirmation" },
 };
 
 /** Use the destructive treatment when the source failed to load. */
-export const Unavailable: Story = {
+export const Destructive: Story = {
   name: "Flag a failed catalog",
   args: { variant: "destructive", children: "Failed" },
 };
