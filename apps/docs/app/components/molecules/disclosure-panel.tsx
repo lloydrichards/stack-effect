@@ -14,7 +14,6 @@ type DisclosurePanelProps = {
   readonly title: ReactNode;
   readonly description?: ReactNode;
   readonly meta?: ReactNode;
-  readonly actions?: ReactNode;
   readonly defaultOpen?: boolean;
   readonly open?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
@@ -29,7 +28,6 @@ export const DisclosurePanel = ({
   title,
   description,
   meta,
-  actions,
   defaultOpen = false,
   open,
   onOpenChange,
@@ -74,9 +72,6 @@ export const DisclosurePanel = ({
               </span>
             </CollapsibleTrigger>
           </Heading>
-          {actions ? (
-            <div className="flex shrink-0 items-center pr-2">{actions}</div>
-          ) : null}
         </header>
         <CollapsibleContent keepMounted={keepMounted}>
           <div className="border-t">{children}</div>

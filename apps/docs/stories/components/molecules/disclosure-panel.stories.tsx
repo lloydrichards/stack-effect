@@ -2,11 +2,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent } from "storybook/test";
 import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
 
 /**
  * A titled card section that expands and collapses its content, with optional
- * meta and action slots in the header.
+ * metadata in the header.
  */
 const meta = {
   title: "molecules/DisclosurePanel",
@@ -35,18 +34,12 @@ export const Open: Story = {
 };
 
 /**
- * Meta renders inside the trigger; actions sit beside it so they stay
- * independently focusable.
+ * Metadata summarizes the panel contents in the trigger.
  */
-export const WithMetaAndActions: Story = {
+export const WithMetadata: Story = {
   args: {
     defaultOpen: true,
     meta: <Badge variant="secondary">2 sources</Badge>,
-    actions: (
-      <Button variant="ghost" size="sm">
-        Add
-      </Button>
-    ),
   },
 };
 
