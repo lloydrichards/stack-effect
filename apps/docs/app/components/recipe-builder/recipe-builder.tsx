@@ -5,7 +5,12 @@ import { useSelector } from "@tanstack/react-form";
 import { AsyncResult } from "effect/reactivity";
 import { AlertCircle } from "lucide-react";
 import { Link } from "react-router";
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "~/components/ui/alert";
 import { Button, buttonVariants } from "~/components/ui/button";
 import {
   recipeBuilderRpcErrorMessage,
@@ -95,9 +100,9 @@ const CatalogFailureNotice = () => {
             ? `Catalog ${catalogFailure.failedSource.name} unavailable`
             : "Recipe catalog unavailable"}
       </AlertTitle>
-      <AlertDescription className="flex flex-wrap items-center gap-3">
+      <AlertDescription className="flex flex-col gap-2">
         {catalogFailure?.issues ? (
-          <ul className="w-full list-disc pl-5">
+          <ul className="list-disc pl-5">
             {catalogFailure.issues.map((issue) => (
               <li key={`${issue.code}:${issue.message}`}>{issue.message}</li>
             ))}
@@ -110,14 +115,17 @@ const CatalogFailureNotice = () => {
           </span>
         )}
         {cachedFailureSources?.length ? (
-          <p className="w-full">
+          <p>
             Used cached catalogs for {cachedFailureSources.join(", ")}. Retry
             when the catalog sources are reachable.
           </p>
         ) : null}
+      </AlertDescription>
+      <AlertAction className="col-start-2 row-span-1 row-start-3 ms-0 mt-2 justify-self-start">
         {missingOfficial ? (
           <Button
             type="button"
+            size="sm"
             onClick={() =>
               setCatalogs([{ name: OFFICIAL_CATALOG_SOURCE }, ...catalogs])
             }
@@ -129,6 +137,7 @@ const CatalogFailureNotice = () => {
           <Button
             type="button"
             variant="outline"
+            size="sm"
             onClick={() =>
               setCatalogs([
                 { name: OFFICIAL_CATALOG_SOURCE },
@@ -143,10 +152,15 @@ const CatalogFailureNotice = () => {
             Continue without Labs
           </Button>
         ) : null}
-        <Button type="button" variant="outline" onClick={retryCatalog}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={retryCatalog}
+        >
           Retry catalog
         </Button>
-      </AlertDescription>
+      </AlertAction>
     </Alert>
   );
 };
@@ -166,20 +180,25 @@ const CatalogWarningNotice = ({
           ? `Using cached catalog ${source.name}`
           : `Catalog ${source.name} could not be saved`}
       </AlertTitle>
-      <AlertDescription className="flex flex-wrap items-center gap-3">
-        <span>
-          {source.sourceUrl} · Last validated{" "}
-          {validatedAtFormat.format(source.warning?.lastValidatedAt)}.
-          {cached
-            ? " The registry is unavailable."
-            : " This preview is current, but may not be available offline."}
-        </span>
-        {cached ? (
-          <Button type="button" variant="outline" onClick={retryCatalog}>
+      <AlertDescription>
+        {source.sourceUrl} · Last validated{" "}
+        {validatedAtFormat.format(source.warning?.lastValidatedAt)}.
+        {cached
+          ? " The registry is unavailable."
+          : " This preview is current, but may not be available offline."}
+      </AlertDescription>
+      {cached ? (
+        <AlertAction>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={retryCatalog}
+          >
             Retry catalog
           </Button>
-        ) : null}
-      </AlertDescription>
+        </AlertAction>
+      ) : null}
     </Alert>
   );
 };
