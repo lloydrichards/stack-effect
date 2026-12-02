@@ -9,7 +9,7 @@ import {
 import { useSelector } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { type FormEvent, useState } from "react";
+import { CatalogSourceForm } from "~/components/molecules/catalog-source-form";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -17,13 +17,7 @@ import {
   DisclosurePanelContent,
   DisclosurePanelTrigger,
 } from "~/components/ui/disclosure-panel";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "~/components/ui/field";
-import { Input } from "~/components/ui/input";
+import { FieldDescription } from "~/components/ui/field";
 import { recipeBuilderRpcError } from "../../atom/recipe-builder-atom";
 import { officialRegistryUrl } from "../../workers/recipe-builder/registry-url";
 import { usesOfficialCatalog } from "./form";
@@ -46,9 +40,6 @@ export const CatalogSourcesPanel = () => {
     form.store,
     (state) => state.values.config.catalogs,
   );
-  const [name, setName] = useState("");
-  const [url, setUrl] = useState("");
-  const [issue, setIssue] = useState<string>();
   const failure =
     !catalogResult.waiting && AsyncResult.isFailure(catalogResult)
       ? recipeBuilderRpcError(catalogResult.cause)
@@ -96,22 +87,12 @@ export const CatalogSourcesPanel = () => {
     );
   };
 
-  const addSource = (event: FormEvent) => {
-    event.preventDefault();
-    const next = Schema.decodeOption(CatalogSources)([
-      ...selected,
-      { name: name.trim(), url: url.trim() },
-    ]);
-    if (Option.isNone(next)) {
-      setIssue(
-        "Use a lowercase name that is not already selected, and an https URL (http only for localhost) that is not already selected.",
-      );
-      return;
-    }
-    setIssue(undefined);
-    setName("");
-    setUrl("");
+  const addSource = (source: { name: string; url: string }) => {
+    const next = Schema.decodeOption(CatalogSources)([...selected, source]);
+    if (Option.isNone(next))
+      return "Use a lowercase name that is not already selected, and an https URL (http only for localhost) that is not already selected.";
     setCatalogs(next.value);
+    return undefined;
   };
 
   const removeSource = (sourceName: string) => {
@@ -170,7 +151,7 @@ export const CatalogSourcesPanel = () => {
       >
         Catalogs
       </DisclosurePanelTrigger>
-      <DisclosurePanelContent>
+      <DisclosurePanelContent keepMounted>
         <div className="flex flex-col gap-4 p-4 md:p-5">
           <ul aria-label="Selected catalogs" className="flex flex-col gap-2">
             {rows.map((source) => (
@@ -209,36 +190,7 @@ export const CatalogSourcesPanel = () => {
               </li>
             ))}
           </ul>
-          <form
-            aria-label="Add a catalog"
-            className="grid gap-3"
-            onSubmit={addSource}
-          >
-            <Field>
-              <FieldLabel htmlFor="catalog-source-name">
-                Catalog name
-              </FieldLabel>
-              <Input
-                id="catalog-source-name"
-                value={name}
-                placeholder="acme"
-                onChange={(event) => setName(event.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="catalog-source-url">Catalog URL</FieldLabel>
-              <Input
-                id="catalog-source-url"
-                value={url}
-                placeholder="https://catalog.example.dev/registry/v1/catalog.json"
-                onChange={(event) => setUrl(event.target.value)}
-              />
-            </Field>
-            <Button type="submit" variant="outline">
-              Add catalog
-            </Button>
-          </form>
-          {issue ? <FieldError>{issue}</FieldError> : null}
+          <CatalogSourceForm onAdd={addSource} noValidate />
           <FieldDescription>
             {requiringOfficial.length > 0
               ? `The official catalog stays selected because ${requiringOfficial.join(", ")} ${requiringOfficial.length === 1 ? "requires" : "require"} it. `
