@@ -2,7 +2,6 @@ import { MDXProvider } from "@mdx-js/react";
 import { useMemo } from "react";
 import {
   isRouteErrorResponse,
-  Link,
   Links,
   Meta,
   Outlet,
@@ -15,20 +14,12 @@ import { TableOfContents } from "~/components/molecules/table-of-contents";
 import { AppSidebar } from "~/components/organisms/app-sidebar";
 import { DocFooter } from "~/components/organisms/doc-footer";
 import { DocMarkdownActions } from "~/components/organisms/doc-markdown-actions";
+import {
+  DocumentationHeader,
+  SiteHeader,
+} from "~/components/organisms/site-header";
 import { proseComponents } from "~/components/prose-components";
-import { GithubIcon } from "~/components/ui/icons";
-import {
-  NavigationMenu,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-} from "~/components/ui/navigation-menu";
-import {
-  SidebarProvider,
-  SidebarTrigger,
-  useSidebar,
-} from "~/components/ui/sidebar";
-import { ThemeToggle } from "~/components/ui/theme-toggle";
+import { SidebarProvider } from "~/components/ui/sidebar";
 import { useActiveHeading } from "~/hooks/use-active-heading";
 import {
   docMarkdownPath,
@@ -37,12 +28,7 @@ import {
 } from "~/lib/docs-manifest";
 import type { TOCItem } from "~/lib/remark-toc-export";
 import { cn } from "~/lib/utils";
-import {
-  isBuilderPath,
-  isCatalogExplorerPath,
-  isPrimaryNavigationActive,
-  primaryNavigation,
-} from "~/nav.config";
+import { isBuilderPath, isCatalogExplorerPath } from "~/nav.config";
 import type { Route } from "./+types/root";
 import "./app.css";
 
@@ -130,7 +116,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
               isCanvas ? "h-dvh overflow-hidden" : "min-h-screen",
             )}
           >
-            <LandingHeader />
+            <SiteHeader />
             <main
               className={cn(
                 "w-full min-w-0 flex-1 overflow-x-clip",
@@ -146,7 +132,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
           <SidebarProvider>
             <AppSidebar />
             <div className="flex-1 flex flex-col min-w-0">
-              <SiteHeader />
+              <DocumentationHeader />
               <main className="w-full flex-1 px-6 py-10 xl:pl-12">
                 {children}
               </main>
@@ -255,92 +241,5 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
         </pre>
       )}
     </main>
-  );
-};
-
-const SiteHeader = () => {
-  const { state, isMobile } = useSidebar();
-  const sidebarVisible = state === "expanded" && !isMobile;
-
-  return (
-    <header className="sticky top-0 z-10 flex items-center gap-1 border-b border-border/50 bg-background/80 backdrop-blur-sm px-2 py-3 sm:gap-3 sm:px-6">
-      <SidebarTrigger />
-      {!sidebarVisible && (
-        <Link
-          to="/"
-          className="hidden h-11 items-center font-heading text-base font-bold tracking-tight whitespace-nowrap min-[30rem]:flex lg:h-9"
-        >
-          Stack Effect
-        </Link>
-      )}
-      <PrimaryNavigation className="ml-auto" />
-      <a
-        href="https://github.com/lloydrichards/stack-effect"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="hidden size-11 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:flex lg:size-9"
-        aria-label="GitHub"
-      >
-        <GithubIcon className="size-5" />
-      </a>
-      <ThemeToggle />
-    </header>
-  );
-};
-
-const LandingHeader = () => {
-  return (
-    <header className="sticky top-0 z-10 shrink-0 border-b bg-background/90 backdrop-blur-sm">
-      <div className="mx-auto flex h-14 w-full max-w-[90rem] items-center gap-4 px-2 sm:px-8 lg:px-12">
-        <Link
-          to="/"
-          className="hidden h-11 items-center font-heading text-base font-bold tracking-tight min-[30rem]:flex lg:h-9"
-        >
-          Stack Effect
-        </Link>
-        <div className="ml-auto flex items-center gap-1">
-          <PrimaryNavigation />
-          <a
-            href="https://github.com/lloydrichards/stack-effect"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden size-11 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground min-[26rem]:flex lg:size-9"
-            aria-label="GitHub"
-          >
-            <GithubIcon className="size-5" />
-          </a>
-          <ThemeToggle />
-        </div>
-      </div>
-    </header>
-  );
-};
-
-const PrimaryNavigation = ({ className }: { className?: string }) => {
-  const pathname = normalizePath(useLocation().pathname);
-
-  return (
-    <NavigationMenu className={className} aria-label="Primary">
-      <NavigationMenuList>
-        {primaryNavigation.map((item) => (
-          <NavigationMenuItem key={item.href}>
-            <NavigationMenuLink
-              render={<Link to={item.href} />}
-              size="header"
-              data-active={
-                isPrimaryNavigationActive(pathname, item.href) || undefined
-              }
-              aria-current={
-                isPrimaryNavigationActive(pathname, item.href)
-                  ? "page"
-                  : undefined
-              }
-            >
-              {item.label}
-            </NavigationMenuLink>
-          </NavigationMenuItem>
-        ))}
-      </NavigationMenuList>
-    </NavigationMenu>
   );
 };
