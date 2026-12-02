@@ -1,18 +1,14 @@
 "use client";
 
 import { useCallback, useRef } from "react";
+import { CodeSurface } from "~/components/atoms/code-surface";
 import { CopyButton } from "~/components/atoms/copy-button";
-import { cn } from "~/lib/utils";
 
 type CodeBlockProps = {
   children: React.ReactNode;
 } & React.HTMLAttributes<HTMLPreElement>;
 
-export const CodeBlock = ({
-  className,
-  children,
-  ...props
-}: CodeBlockProps) => {
+export const CodeBlock = ({ children, ...props }: CodeBlockProps) => {
   const preRef = useRef<HTMLPreElement>(null);
 
   const getValue = useCallback(() => {
@@ -22,16 +18,9 @@ export const CodeBlock = ({
 
   return (
     <div className="group relative mb-4">
-      <pre
-        ref={preRef}
-        className={cn(
-          "bg-code-block text-code-block-foreground border border-code-block-border overflow-x-auto rounded-sm p-4 font-mono text-sm",
-          className,
-        )}
-        {...props}
-      >
+      <CodeSurface ref={preRef} {...props}>
         {children}
-      </pre>
+      </CodeSurface>
       <CopyButton getValue={getValue} />
     </div>
   );

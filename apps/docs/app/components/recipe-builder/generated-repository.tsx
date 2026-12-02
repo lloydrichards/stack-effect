@@ -4,11 +4,16 @@ import { FileCode2 } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { Button } from "~/components/atoms/button";
 import {
+  CodeSurface,
+  CodeSurfaceHeader,
+} from "~/components/atoms/code-surface";
+import {
   DisclosurePanel,
   DisclosurePanelContent,
   DisclosurePanelMeta,
   DisclosurePanelTrigger,
 } from "~/components/atoms/disclosure-panel";
+import { InlineMetadata } from "~/components/atoms/inline-metadata";
 import { cn } from "~/lib/utils";
 import type { HighlightedSource } from "../../lib/syntax-highlighter";
 import { fileTree, type Files, type FileChange } from "./repository-files";
@@ -73,13 +78,15 @@ export const LatestFileChanges = ({
           >
             {changes.map(({ path, status }) => (
               <li key={path} className="flex items-baseline gap-2 py-1">
-                <span className="w-14 shrink-0 text-muted-foreground">
+                <InlineMetadata variant="text" className="w-14 shrink-0">
                   {status}
-                </span>
+                </InlineMetadata>
                 {status === "Removed" || !onSelect ? (
-                  <code className="min-w-0 wrap-anywhere text-muted-foreground">
-                    {path}
-                  </code>
+                  <InlineMetadata>
+                    <code className="min-w-0 whitespace-normal wrap-anywhere">
+                      {path}
+                    </code>
+                  </InlineMetadata>
                 ) : (
                   <Button
                     type="button"
@@ -137,18 +144,16 @@ export const RepositoryFilePreview = ({
 }: RepositoryFilePreviewProps) => {
   const labelId = useId();
   return (
-    <div className="flex h-full min-w-0 flex-col bg-code-block">
-      <div
-        id={labelId}
-        className="flex min-w-0 items-center border-b bg-background px-3 py-2 font-mono text-xs"
-      >
-        <FileCode2 className="mr-2 shrink-0 text-primary" />
+    <div className="flex h-full min-w-0 flex-col">
+      <CodeSurfaceHeader id={labelId}>
+        <FileCode2 data-icon="inline-start" aria-hidden="true" />
         <span className="truncate" title={activeFile}>
           {activeFile || "No file selected"}
         </span>
-      </div>
-      <pre
-        className="min-h-0 flex-1 overflow-auto p-4 font-terminal text-xs leading-6"
+      </CodeSurfaceHeader>
+      <CodeSurface
+        variant="pane"
+        className="min-h-0 flex-1"
         role="region"
         aria-labelledby={labelId}
         tabIndex={0}
@@ -156,7 +161,7 @@ export const RepositoryFilePreview = ({
         <code>
           <HighlightedSourceCode source={highlightedSource} />
         </code>
-      </pre>
+      </CodeSurface>
     </div>
   );
 };

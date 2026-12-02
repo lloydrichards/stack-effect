@@ -38,7 +38,8 @@ type StoryArgs = {
 
 const longPath =
   "apps/web/src/components/generated/preview/repository-latest-changes/generated-configuration-with-a-long-name.ts";
-const removedPath = "apps/web/src/legacy-preview.ts";
+const removedPath =
+  "apps/web/src/components/generated/preview/repository-latest-changes/removed-legacy-preview-configuration.ts";
 
 const meta = {
   title: "recipe-builder/GeneratedRepository",
@@ -210,7 +211,11 @@ export const MobilePreview: Story = {
       name: "apps/web/src/app.tsx",
     });
     const longFile = changes.getByRole("button", { name: longPath });
+    const removedFile = changes.getByText(removedPath);
     await expect(longFile.getBoundingClientRect().height).toBeGreaterThan(
+      shortFile.getBoundingClientRect().height,
+    );
+    await expect(removedFile.getBoundingClientRect().height).toBeGreaterThan(
       shortFile.getBoundingClientRect().height,
     );
     await expect(list.scrollWidth).toBe(list.clientWidth);
