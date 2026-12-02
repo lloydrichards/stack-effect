@@ -1,27 +1,41 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ComponentProps } from "react";
 import { expect, userEvent } from "storybook/test";
-import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { Badge } from "~/components/ui/badge";
+import {
+  DisclosurePanel,
+  DisclosurePanelContent,
+  DisclosurePanelTrigger,
+} from "~/components/ui/disclosure-panel";
+
+type StoryArgs = ComponentProps<typeof DisclosurePanel> &
+  Pick<ComponentProps<typeof DisclosurePanelTrigger>, "meta">;
 
 /**
  * A titled card section that expands and collapses its content, with optional
  * metadata in the header.
  */
 const meta = {
-  title: "molecules/DisclosurePanel",
+  title: "ui/DisclosurePanel",
   component: DisclosurePanel,
   tags: ["autodocs"],
   parameters: { layout: "padded" },
-  args: {
-    title: "Catalog sources",
-    description: "Registries used to resolve targets and modules.",
-    children: (
-      <p className="p-4 text-sm text-muted-foreground">
-        Official catalog, pinned to the latest published digest.
-      </p>
-    ),
-  },
-} satisfies Meta<typeof DisclosurePanel>;
+  render: ({ meta, ...args }) => (
+    <DisclosurePanel {...args}>
+      <DisclosurePanelTrigger
+        description="Registries used to resolve targets and modules."
+        meta={meta}
+      >
+        Catalog sources
+      </DisclosurePanelTrigger>
+      <DisclosurePanelContent>
+        <p className="p-4 text-sm text-muted-foreground">
+          Official catalog, pinned to the latest published digest.
+        </p>
+      </DisclosurePanelContent>
+    </DisclosurePanel>
+  ),
+} satisfies Meta<StoryArgs>;
 
 export default meta;
 

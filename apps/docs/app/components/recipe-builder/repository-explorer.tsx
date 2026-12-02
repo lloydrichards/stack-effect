@@ -4,7 +4,11 @@ import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ChevronDown, FileCode2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
+import {
+  DisclosurePanel,
+  DisclosurePanelContent,
+  DisclosurePanelTrigger,
+} from "~/components/ui/disclosure-panel";
 import { Empty, EmptyDescription, EmptyMedia } from "~/components/ui/empty";
 import {
   ResizableHandle,
@@ -51,51 +55,57 @@ export const RepositoryExplorer = ({
     });
   }
   return (
-    <DisclosurePanel
-      title="Generated repository"
-      meta={
-        files && (
-          <span className="font-mono text-xs text-muted-foreground">
-            {files.length} {files.length === 1 ? "file" : "files"}
-          </span>
-        )
-      }
-      defaultOpen
-      keepMounted
-    >
-      {preview === undefined ? (
-        <Empty
-          className="min-h-80"
-          role="status"
-          aria-live="polite"
-          aria-busy={canPreview && previewResult.waiting}
-        >
-          <EmptyMedia variant="icon">
-            {canPreview && previewResult.waiting ? <Spinner /> : <FileCode2 />}
-          </EmptyMedia>
-          <EmptyDescription>
-            {previewStatusMessage(previewResult, canPreview)}
-          </EmptyDescription>
-        </Empty>
-      ) : !files?.length ? (
-        <>
-          {files && <LatestFileChanges changes={snapshot.changes} />}
-          <Empty className="min-h-80">
+    <DisclosurePanel defaultOpen>
+      <DisclosurePanelTrigger
+        meta={
+          files && (
+            <span className="font-mono text-xs text-muted-foreground">
+              {files.length} {files.length === 1 ? "file" : "files"}
+            </span>
+          )
+        }
+      >
+        Generated repository
+      </DisclosurePanelTrigger>
+      <DisclosurePanelContent keepMounted>
+        {preview === undefined ? (
+          <Empty
+            className="min-h-80"
+            role="status"
+            aria-live="polite"
+            aria-busy={canPreview && previewResult.waiting}
+          >
             <EmptyMedia variant="icon">
-              <FileCode2 />
+              {canPreview && previewResult.waiting ? (
+                <Spinner />
+              ) : (
+                <FileCode2 />
+              )}
             </EmptyMedia>
             <EmptyDescription>
-              The preview completed without generating any files.
+              {previewStatusMessage(previewResult, canPreview)}
             </EmptyDescription>
           </Empty>
-        </>
-      ) : (
-        <RepositoryWorkspace
-          activeFolder={activeFolder}
-          files={files}
-          changes={snapshot.changes}
-        />
-      )}
+        ) : !files?.length ? (
+          <>
+            {files && <LatestFileChanges changes={snapshot.changes} />}
+            <Empty className="min-h-80">
+              <EmptyMedia variant="icon">
+                <FileCode2 />
+              </EmptyMedia>
+              <EmptyDescription>
+                The preview completed without generating any files.
+              </EmptyDescription>
+            </Empty>
+          </>
+        ) : (
+          <RepositoryWorkspace
+            activeFolder={activeFolder}
+            files={files}
+            changes={snapshot.changes}
+          />
+        )}
+      </DisclosurePanelContent>
     </DisclosurePanel>
   );
 };

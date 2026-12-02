@@ -1,6 +1,10 @@
 import { useId } from "react";
-import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { Button } from "~/components/ui/button";
+import {
+  DisclosurePanel,
+  DisclosurePanelContent,
+  DisclosurePanelTrigger,
+} from "~/components/ui/disclosure-panel";
 import {
   forceDefaults,
   type ForceSettings,
@@ -80,74 +84,76 @@ export const GraphDebugPanel = ({
   return (
     <DisclosurePanel
       className="canvas-panel absolute top-14 right-4.5 z-10 max-h-[calc(100%-8rem)] w-[min(18rem,48%)]"
-      title="Graph debug"
       defaultOpen
     >
-      <div className="grid min-h-0 gap-3 overflow-y-auto overscroll-contain p-3 text-sm">
-        <fieldset className="grid gap-2">
-          <legend className="mb-1 font-semibold">Simulation</legend>
-          {(
-            [
-              "alphaDecay",
-              "velocityDecay",
-              "layoutTicks",
-              "selectionTicks",
-            ] as const
-          ).map(slider)}
-        </fieldset>
-        <fieldset className="grid gap-2">
-          <legend className="mb-1 font-semibold">Catalog layout</legend>
-          {(
-            [
-              "layoutAnchor",
-              "layoutCollision",
-              "hubRepulsion",
-              "hubRange",
-            ] as const
-          ).map(slider)}
-        </fieldset>
-        <fieldset className="grid gap-2">
-          <legend className="mb-1 font-semibold">Selection layout</legend>
-          {(
-            [
-              "selectionAnchor",
-              "selectionLink",
-              "selectionCollision",
-              "pathClearance",
-            ] as const
-          ).map(slider)}
-        </fieldset>
-        <fieldset className="grid gap-1">
-          <legend className="mb-1 font-semibold">Canvas overlays</legend>
-          {(
-            [
-              ["cells", "Voronoi pick and hover cells"],
-              ["vectors", "First-tick motion"],
-            ] as const
-          ).map(([key, label]) => (
-            <label key={key} className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={options[key]}
-                onChange={(event) =>
-                  change({ ...options, [key]: event.currentTarget.checked })
-                }
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-      </div>
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t p-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          onClick={() => change(debugDefaults)}
-        >
-          Reset defaults
-        </Button>
-      </div>
+      <DisclosurePanelTrigger>Graph debug</DisclosurePanelTrigger>
+      <DisclosurePanelContent>
+        <div className="grid min-h-0 gap-3 overflow-y-auto overscroll-contain p-3 text-sm">
+          <fieldset className="grid gap-2">
+            <legend className="mb-1 font-semibold">Simulation</legend>
+            {(
+              [
+                "alphaDecay",
+                "velocityDecay",
+                "layoutTicks",
+                "selectionTicks",
+              ] as const
+            ).map(slider)}
+          </fieldset>
+          <fieldset className="grid gap-2">
+            <legend className="mb-1 font-semibold">Catalog layout</legend>
+            {(
+              [
+                "layoutAnchor",
+                "layoutCollision",
+                "hubRepulsion",
+                "hubRange",
+              ] as const
+            ).map(slider)}
+          </fieldset>
+          <fieldset className="grid gap-2">
+            <legend className="mb-1 font-semibold">Selection layout</legend>
+            {(
+              [
+                "selectionAnchor",
+                "selectionLink",
+                "selectionCollision",
+                "pathClearance",
+              ] as const
+            ).map(slider)}
+          </fieldset>
+          <fieldset className="grid gap-1">
+            <legend className="mb-1 font-semibold">Canvas overlays</legend>
+            {(
+              [
+                ["cells", "Voronoi pick and hover cells"],
+                ["vectors", "First-tick motion"],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={options[key]}
+                  onChange={(event) =>
+                    change({ ...options, [key]: event.currentTarget.checked })
+                  }
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+        </div>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t p-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => change(debugDefaults)}
+          >
+            Reset defaults
+          </Button>
+        </div>
+      </DisclosurePanelContent>
     </DisclosurePanel>
   );
 };

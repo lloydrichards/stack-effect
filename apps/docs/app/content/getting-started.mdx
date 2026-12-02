@@ -1,14 +1,13 @@
-import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
+import { DisclosurePanel, DisclosurePanelContent, DisclosurePanelTrigger } from "~/components/ui/disclosure-panel";
 
 # Build your first Stack Effect project
 
 Let us build your first Stack Effect app. We will start with an empty directory and finish with a React client calling an Effect HTTP API. Along the way, you will run the server, preview a second scaffold change, and review every change before Stack Effect writes it.
 
 <div className="mt-8">
-  <DisclosurePanel
-    title="Before you begin"
-    description="Check the tools and local ports used in this tutorial."
-  >
+  <DisclosurePanel>
+    <DisclosurePanelTrigger description="Check the tools and local ports used in this tutorial.">Before you begin</DisclosurePanelTrigger>
+    <DisclosurePanelContent>
 <div className="px-4 py-4 md:px-5">
 
 You will need:
@@ -31,6 +30,7 @@ Both Git configuration commands should print a value. The initializer creates an
 Run this tutorial from a clean parent directory, not from inside an existing project.
 
 </div>
+    </DisclosurePanelContent>
   </DisclosurePanel>
 </div>
 
