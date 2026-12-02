@@ -3,7 +3,7 @@ import { FileCode2 } from "lucide-react";
 import { Empty, EmptyDescription, EmptyMedia } from "~/components/ui/empty";
 import { Spinner } from "~/components/ui/spinner";
 
-/** Explain why the repository file list is empty, including while the preview is busy. */
+/** Explain why a region has no content and what the user can expect next. */
 const meta = {
   id: "ui-base-empty",
   title: "ui/Empty",
@@ -16,33 +16,43 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Use a live status while waiting for files. A completed empty result needs a plain description. */
+/** Tell the user what they need to complete before the preview can start. */
 export const Default: Story = {
-  name: "Repository preview states",
+  name: "Missing selection",
   render: () => (
-    <div className="grid gap-3 md:grid-cols-3">
-      <Empty role="status" aria-live="polite" aria-busy={false}>
-        <EmptyMedia variant="icon">
-          <FileCode2 />
-        </EmptyMedia>
-        <EmptyDescription>
-          Complete the Selection to generate the repository preview.
-        </EmptyDescription>
-      </Empty>
-      <Empty role="status" aria-live="polite" aria-busy>
-        <EmptyMedia variant="icon">
-          <Spinner />
-        </EmptyMedia>
-        <EmptyDescription>Generating the repository preview…</EmptyDescription>
-      </Empty>
-      <Empty>
-        <EmptyMedia variant="icon">
-          <FileCode2 />
-        </EmptyMedia>
-        <EmptyDescription>
-          The preview completed without generating any files.
-        </EmptyDescription>
-      </Empty>
-    </div>
+    <Empty role="status" aria-live="polite" aria-busy={false}>
+      <EmptyMedia variant="icon">
+        <FileCode2 />
+      </EmptyMedia>
+      <EmptyDescription>
+        Complete the Selection to generate the repository preview.
+      </EmptyDescription>
+    </Empty>
+  ),
+};
+
+/** Use a spinner and mark the status as busy while the preview is generating. */
+export const GeneratingPreview: Story = {
+  render: () => (
+    <Empty role="status" aria-live="polite" aria-busy>
+      <EmptyMedia variant="icon">
+        <Spinner />
+      </EmptyMedia>
+      <EmptyDescription>Generating the repository preview…</EmptyDescription>
+    </Empty>
+  ),
+};
+
+/** Explain the result when the preview finishes with no generated files. */
+export const NoFilesGenerated: Story = {
+  render: () => (
+    <Empty>
+      <EmptyMedia variant="icon">
+        <FileCode2 />
+      </EmptyMedia>
+      <EmptyDescription>
+        The preview completed without generating any files.
+      </EmptyDescription>
+    </Empty>
   ),
 };
