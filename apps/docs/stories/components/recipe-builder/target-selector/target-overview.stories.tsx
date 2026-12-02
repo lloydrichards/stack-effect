@@ -20,6 +20,7 @@ import {
   clientTargetFixture,
   serverTargetFixture,
 } from "../../../../test/components/recipe-builder/recipe-fixtures";
+import renderSources from "./target-overview.stories.tsx?story-renders";
 
 const targets = [
   { ...clientTargetFixture, modules: [clientModuleFixture.id] },
@@ -34,7 +35,10 @@ const meta = {
   title: "recipe-builder/TargetOverview",
   component: TargetOverview,
   tags: ["!autodocs"],
-  parameters: { layout: "padded" },
+  parameters: {
+    layout: "padded",
+    docs: { source: { code: renderSources["RenderTargetOverview"] } },
+  },
   args: { onAddTarget: fn() },
   argTypes: {
     children: { control: false },
@@ -45,7 +49,7 @@ const meta = {
       <Story />
     </BuilderStoryState>
   ),
-  render: function Render({ onAddTarget }) {
+  render: function RenderTargetOverview({ onAddTarget }) {
     const editor = useTargetEditor();
     const selectedTargetId = editor.activeTarget?.id;
     return (

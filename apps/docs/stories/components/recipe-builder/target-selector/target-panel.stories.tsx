@@ -12,6 +12,7 @@ import {
 import { useTargetEditor } from "~/components/recipe-builder/target-selector/use-target-editor";
 import { BuilderStoryState } from "../../../../test/components/recipe-builder/builder-story-fixture";
 import { clientTargetFixture } from "../../../../test/components/recipe-builder/recipe-fixtures";
+import renderSources from "./target-panel.stories.tsx?story-renders";
 
 type StoryArgs = ComponentProps<typeof TargetPanel> & {
   showChangeAction?: boolean;
@@ -21,7 +22,10 @@ const meta = {
   title: "recipe-builder/TargetPanel",
   component: TargetPanel,
   tags: ["!autodocs"],
-  parameters: { layout: "padded" },
+  parameters: {
+    layout: "padded",
+    docs: { source: { code: renderSources["RenderTargetPanel"] } },
+  },
   args: {
     id: clientTargetFixture.id,
     showChangeAction: false,
@@ -35,7 +39,7 @@ const meta = {
       <Story />
     </BuilderStoryState>
   ),
-  render: function Render({ id, showChangeAction }) {
+  render: function RenderTargetPanel({ id, showChangeAction }) {
     const editor = useTargetEditor();
     const selectedTargetId = editor.activeTarget?.id;
     return (

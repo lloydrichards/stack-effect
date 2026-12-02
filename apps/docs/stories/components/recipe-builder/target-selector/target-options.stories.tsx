@@ -14,6 +14,16 @@ import renderSources from "./target-options.stories.tsx?story-renders";
 
 type StoryArgs = Omit<ComponentProps<typeof AddTargetPicker>, "children">;
 
+const reactTarget = {
+  kind: TargetKind.make("client-react"),
+  title: "React Client",
+  description: "A frontend application built with React.",
+  defaultName: "web",
+  placement: { root: "apps", defaultDirectory: "web" },
+  supportedRuntimes: ["bun", "node"],
+  requiredModules: [],
+} satisfies NonNullable<StoryArgs["targets"]>[number];
+
 const meta = {
   title: "recipe-builder/AddTargetPicker",
   tags: ["!autodocs"],
@@ -29,15 +39,7 @@ const meta = {
     runtime: "bun",
     showCatalogSources: false,
     targets: [
-      {
-        kind: TargetKind.make("client-react"),
-        title: "React Client",
-        description: "A frontend application built with React.",
-        defaultName: "web",
-        placement: { root: "apps", defaultDirectory: "web" },
-        supportedRuntimes: ["bun", "node"],
-        requiredModules: [],
-      },
+      reactTarget,
       {
         kind: TargetKind.make("cli"),
         title: "CLI",
@@ -83,6 +85,31 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/** Distinguish targets with the same title from different catalogs. */
+export const CatalogSources: Story = {
+  args: {
+    showCatalogSources: true,
+    targets: [
+      { ...reactTarget, source: "official" },
+      {
+        ...reactTarget,
+        kind: TargetKind.make("client-react-labs"),
+        source: "labs",
+      },
+    ],
+  },
+  play: async ({ args, canvas }) => {
+    await expect(
+      canvas.getByRole("radio", { name: "React Client official" }),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("radio", { name: "React Client labs" }),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Add target" }));
+    await expect(args.onAddTarget).toHaveBeenCalledWith("client-react-labs");
+  },
+};
 
 /** Show where the selected target will go before it is added. */
 export const PreviewTargetPath: Story = {

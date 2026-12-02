@@ -121,8 +121,12 @@ export const AddTargetPickerOption = ({ option }: { option: TargetOption }) => {
       value={option.value}
       disabled={option.unavailable !== undefined}
     >
-      <RadioGroupChoiceLabel>{option.title}</RadioGroupChoiceLabel>
-      <CatalogSourceBadge source={option.source} />
+      <RadioGroupChoiceLabel>
+        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>{option.title}</span>
+          <CatalogSourceBadge source={option.source} />
+        </span>
+      </RadioGroupChoiceLabel>
       {description !== undefined && (
         <RadioGroupChoiceDescription
           reveal={option.unavailable === undefined ? "selected" : "always"}
