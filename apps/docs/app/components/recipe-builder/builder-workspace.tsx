@@ -2,13 +2,14 @@ import { useSelector } from "@tanstack/react-form";
 import { Schema } from "effect";
 import { ArrowRight, Check } from "lucide-react";
 import { useRef, useState } from "react";
-import { Button } from "~/components/atoms/button";
+import { Button, buttonVariants } from "~/components/atoms/button";
 import {
   DisclosurePanel,
   DisclosurePanelContent,
   DisclosurePanelMeta,
   DisclosurePanelTrigger,
 } from "~/components/atoms/disclosure-panel";
+import { InlineMetadata } from "~/components/atoms/inline-metadata";
 import { CatalogSourcesPanel } from "./catalog-sources";
 import { ProjectName } from "./form";
 import {
@@ -22,6 +23,7 @@ import {
 } from "./recipe-builder-context";
 import { RecipeCommand } from "./recipe-command";
 import { RepositoryExplorer } from "./repository-explorer";
+import { SetupSummary } from "./setup-summary";
 import { ProjectFields, ToolingFields } from "./stack-configurator";
 import { StackPresetPicker } from "./stack-preset-picker";
 import { TargetWorkspace } from "./target-selector/target-workspace";
@@ -122,21 +124,30 @@ export const BuilderWorkspace = () => {
             </ProjectSetup>
           )}
           <div hidden={!working} className="space-y-4">
-            <div className="flex items-center justify-between gap-3 border-b pb-2 text-xs">
-              <span className="inline-flex min-w-0 items-center gap-2 truncate font-mono text-muted-foreground">
-                <Check className="size-4 shrink-0 text-primary" />
-                {config.name} · {config.runtime._tag}
-              </span>
-              <a
-                href="#repository-files"
-                className="ml-auto inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline lg:hidden"
-              >
-                View files
-              </a>
-              <Button size="sm" variant="ghost" onClick={() => go("project")}>
-                Edit setup
-              </Button>
-            </div>
+            <SetupSummary>
+              <InlineMetadata>
+                <Check data-icon="inline-start" aria-hidden="true" />
+                <span className="truncate">{config.name}</span>
+                <span aria-hidden="true">·</span>
+                <span className="shrink-0">{config.runtime._tag}</span>
+              </InlineMetadata>
+              <div className="flex shrink-0 items-center gap-2">
+                <a
+                  href="#repository-files"
+                  target="_self"
+                  className={buttonVariants({
+                    variant: "link",
+                    size: "sm",
+                    className: "lg:hidden",
+                  })}
+                >
+                  View files
+                </a>
+                <Button size="sm" variant="ghost" onClick={() => go("project")}>
+                  Edit setup
+                </Button>
+              </div>
+            </SetupSummary>
             <StackPresetPicker />
             <TargetWorkspace editor={editor} runtime={config.runtime._tag} />
           </div>
