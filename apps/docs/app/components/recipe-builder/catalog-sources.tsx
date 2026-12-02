@@ -17,6 +17,7 @@ import {
   DisclosurePanelTrigger,
 } from "~/components/atoms/disclosure-panel";
 import { FieldDescription } from "~/components/atoms/field";
+import { CatalogCard } from "~/components/molecules/catalog-card";
 import { CatalogSourceForm } from "~/components/molecules/catalog-source-form";
 import { recipeBuilderRpcError } from "../../atom/recipe-builder-atom";
 import { officialRegistryUrl } from "../../workers/recipe-builder/registry-url";
@@ -154,41 +155,38 @@ export const CatalogSourcesPanel = () => {
       <DisclosurePanelContent keepMounted>
         <div className="flex flex-col gap-4 p-4 md:p-5">
           <ul aria-label="Selected catalogs" className="flex flex-col gap-2">
-            {rows.map((source) => (
-              <li
-                key={formatCatalogSource(source)}
-                data-selected={"url" in source || officialSelected}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 data-[selected=false]:border-dashed data-[selected=false]:opacity-70"
-              >
-                <div className="min-w-0">
-                  <p className="font-mono text-sm font-medium">{source.name}</p>
-                  <p className="truncate font-mono text-xs text-muted-foreground">
-                    {"url" in source ? source.url : officialUrl}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {"url" in source || officialSelected ? (
-                    statusFor(source.name)
-                  ) : (
-                    <Badge variant="outline">Not selected</Badge>
-                  )}
-                  {"url" in source ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={selected.length === 1}
-                      onClick={() => removeSource(source.name)}
-                      aria-label={`Remove catalog ${source.name}`}
-                    >
-                      Remove
-                    </Button>
-                  ) : (
-                    officialAction()
-                  )}
-                </div>
-              </li>
-            ))}
+            {rows.map((source) => {
+              const isSelected = "url" in source || officialSelected;
+              return (
+                <li key={formatCatalogSource(source)}>
+                  <CatalogCard
+                    name={source.name}
+                    url={"url" in source ? source.url : officialUrl}
+                    selected={isSelected}
+                  >
+                    {isSelected ? (
+                      statusFor(source.name)
+                    ) : (
+                      <Badge variant="outline">Not selected</Badge>
+                    )}
+                    {"url" in source ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={selected.length === 1}
+                        onClick={() => removeSource(source.name)}
+                        aria-label={`Remove catalog ${source.name}`}
+                      >
+                        Remove
+                      </Button>
+                    ) : (
+                      officialAction()
+                    )}
+                  </CatalogCard>
+                </li>
+              );
+            })}
           </ul>
           <CatalogSourceForm onAdd={addSource} noValidate />
           <FieldDescription>
