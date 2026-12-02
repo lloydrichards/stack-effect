@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as React from "react";
+import type * as React from "react";
 import { Checkbox } from "~/components/ui/checkbox";
 import {
   Field,
@@ -8,12 +8,9 @@ import {
   FieldGroup,
   FieldLabel,
   FieldLegend,
-  FieldSeparator,
   FieldSet,
-  FieldTitle,
 } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
-import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -21,9 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { Slider } from "~/components/ui/slider";
-import { Switch } from "~/components/ui/switch";
-import { Textarea } from "~/components/ui/textarea";
 
 /**
  * Combine labels, controls, and help text to compose accessible form fields and grouped inputs.
@@ -76,29 +70,6 @@ export const WithInput: Story = {
 };
 
 /**
- * Field with textarea for longer text input.
- */
-export const WithTextarea: Story = {
-  render: (args) => (
-    <FieldSet>
-      <FieldGroup>
-        <Field {...args}>
-          <FieldLabel htmlFor="feedback">Feedback</FieldLabel>
-          <Textarea
-            id="feedback"
-            placeholder="Your feedback helps us improve..."
-            rows={4}
-          />
-          <FieldDescription>
-            Share your thoughts about our service.
-          </FieldDescription>
-        </Field>
-      </FieldGroup>
-    </FieldSet>
-  ),
-};
-
-/**
  * Field with Select component for dropdown selections.
  */
 export const WithSelect: Story = {
@@ -125,36 +96,6 @@ export const WithSelect: Story = {
       </FieldDescription>
     </Field>
   ),
-};
-
-/**
- * Field with Slider component and dynamic value display.
- */
-export const WithSlider: Story = {
-  render: () => {
-    const [value, setValue] = React.useState<number[]>([200, 800]);
-    return (
-      <Field>
-        <FieldTitle>Price Range</FieldTitle>
-        <FieldDescription>
-          Set your budget range ($
-          <span className="font-medium tabular-nums">{value[0]}</span> -{" "}
-          <span className="font-medium tabular-nums">{value[1]}</span>).
-        </FieldDescription>
-        <Slider
-          value={value}
-          onValueChange={(nextValue) =>
-            setValue(Array.isArray(nextValue) ? [...nextValue] : [nextValue])
-          }
-          max={1000}
-          min={0}
-          step={10}
-          className="mt-2 w-full"
-          aria-label="Price Range"
-        />
-      </Field>
-    );
-  },
 };
 
 /**
@@ -239,7 +180,6 @@ export const WithCheckbox: Story = {
           </Field>
         </FieldGroup>
       </FieldSet>
-      <FieldSeparator />
       <Field orientation="horizontal">
         <Checkbox id="finder-pref-9k2-sync-folders-nep" defaultChecked />
         <FieldContent>
@@ -252,100 +192,6 @@ export const WithCheckbox: Story = {
           </FieldDescription>
         </FieldContent>
       </Field>
-    </FieldGroup>
-  ),
-};
-
-/**
- * Field with RadioGroup for single selection.
- */
-export const WithRadio: Story = {
-  render: () => (
-    <FieldSet>
-      <FieldLabel>Subscription Plan</FieldLabel>
-      <FieldDescription>
-        Yearly and lifetime plans offer significant savings.
-      </FieldDescription>
-      <RadioGroup defaultValue="monthly">
-        <Field orientation="horizontal">
-          <RadioGroupItem value="monthly" id="plan-monthly" />
-          <FieldLabel htmlFor="plan-monthly" variant="option">
-            Monthly ($9.99/month)
-          </FieldLabel>
-        </Field>
-        <Field orientation="horizontal">
-          <RadioGroupItem value="yearly" id="plan-yearly" />
-          <FieldLabel htmlFor="plan-yearly" variant="option">
-            Yearly ($99.99/year)
-          </FieldLabel>
-        </Field>
-        <Field orientation="horizontal">
-          <RadioGroupItem value="lifetime" id="plan-lifetime" />
-          <FieldLabel htmlFor="plan-lifetime" variant="option">
-            Lifetime ($299.99)
-          </FieldLabel>
-        </Field>
-      </RadioGroup>
-    </FieldSet>
-  ),
-};
-
-/**
- * Field with Switch in horizontal orientation.
- */
-export const WithSwitch: Story = {
-  render: () => (
-    <Field orientation="horizontal">
-      <FieldContent>
-        <FieldLabel htmlFor="2fa">Multi-factor authentication</FieldLabel>
-        <FieldDescription>
-          Enable multi-factor authentication. If you do not have a two-factor
-          device, you can use a one-time code sent to your email.
-        </FieldDescription>
-      </FieldContent>
-      <Switch id="2fa" />
-    </Field>
-  ),
-};
-
-/**
- * Selectable field groups with RadioItem for choice cards.
- */
-export const ChoiceCard: Story = {
-  render: () => (
-    <FieldGroup>
-      <FieldSet>
-        <FieldLabel htmlFor="compute-environment-p8w">
-          Compute Environment
-        </FieldLabel>
-        <FieldDescription>
-          Select the compute environment for your cluster.
-        </FieldDescription>
-        <RadioGroup defaultValue="kubernetes">
-          <FieldLabel htmlFor="kubernetes-r2h">
-            <Field orientation="horizontal">
-              <FieldContent>
-                <FieldTitle>Kubernetes</FieldTitle>
-                <FieldDescription>
-                  Run GPU workloads on a K8s configured cluster.
-                </FieldDescription>
-              </FieldContent>
-              <RadioGroupItem value="kubernetes" id="kubernetes-r2h" />
-            </Field>
-          </FieldLabel>
-          <FieldLabel htmlFor="vm-z4k">
-            <Field orientation="horizontal">
-              <FieldContent>
-                <FieldTitle>Virtual Machine</FieldTitle>
-                <FieldDescription>
-                  Access a VM configured cluster to run GPU workloads.
-                </FieldDescription>
-              </FieldContent>
-              <RadioGroupItem value="vm" id="vm-z4k" />
-            </Field>
-          </FieldLabel>
-        </RadioGroup>
-      </FieldSet>
     </FieldGroup>
   ),
 };

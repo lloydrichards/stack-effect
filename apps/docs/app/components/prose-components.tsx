@@ -2,7 +2,6 @@ import type React from "react";
 import type { ComponentPropsWithoutRef } from "react";
 import { Link } from "react-router";
 import { CodeBlock } from "~/components/molecules/code-block";
-import { CodeExample } from "~/components/molecules/code-example";
 import {
   typefaceAnchor,
   typefaceBody,
@@ -193,7 +192,6 @@ export const proseComponents = {
     <img className="h-auto w-full" {...props} alt={props.alt ?? ""} />
   ),
   AnsiTerminal,
-  CodeExample,
   Mermaid,
   mermaid: Mermaid,
 };

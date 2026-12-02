@@ -7,7 +7,6 @@ import { PanelLeftIcon } from "lucide-react";
 import * as React from "react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
-import { Separator } from "~/components/ui/separator";
 import {
   Sheet,
   SheetContent,
@@ -15,7 +14,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "~/components/ui/sheet";
-import { Skeleton } from "~/components/ui/skeleton";
 import {
   Tooltip,
   TooltipContent,
@@ -371,20 +369,6 @@ const SidebarFooter = ({
   );
 };
 
-const SidebarSeparator = ({
-  className,
-  ...props
-}: React.ComponentProps<typeof Separator>) => {
-  return (
-    <Separator
-      data-slot="sidebar-separator"
-      data-sidebar="separator"
-      className={cn("mx-2 w-auto bg-sidebar-border", className)}
-      {...props}
-    />
-  );
-};
-
 const SidebarContent = ({
   className,
   ...props
@@ -623,31 +607,6 @@ const SidebarMenuBadge = ({
   );
 };
 
-const SidebarMenuSkeleton = ({
-  className,
-  showIcon = false,
-  ...props
-}: React.ComponentProps<"div"> & {
-  showIcon?: boolean;
-}) => {
-  return (
-    <div
-      data-slot="sidebar-menu-skeleton"
-      data-sidebar="menu-skeleton"
-      className={cn("flex h-8 items-center gap-2 rounded-sm px-2", className)}
-      {...props}
-    >
-      {showIcon && (
-        <Skeleton className="size-4" data-sidebar="menu-skeleton-icon" />
-      )}
-      <Skeleton
-        className="h-4 max-w-[70%] flex-1"
-        data-sidebar="menu-skeleton-text"
-      />
-    </div>
-  );
-};
-
 const SidebarMenuSub = ({
   className,
   ...props
@@ -727,13 +686,11 @@ export {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSkeleton,
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarProvider,
   SidebarRail,
-  SidebarSeparator,
   SidebarTrigger,
   useSidebar,
 };

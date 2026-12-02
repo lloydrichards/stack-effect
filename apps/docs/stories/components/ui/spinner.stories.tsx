@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ArrowUpIcon } from "lucide-react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -10,13 +9,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "~/components/ui/empty";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-  InputGroupTextarea,
-} from "~/components/ui/input-group";
 import { Spinner } from "~/components/ui/spinner";
 
 /**
@@ -57,36 +49,6 @@ export const WithBadge: Story = {
       <Spinner {...args} />
       Syncing
     </Badge>
-  ),
-};
-
-/**
- * Input Group can have spinners inside InputGroupAddon.
- */
-export const WithInputGroup: Story = {
-  parameters: {
-    // WCAG exempts text in disabled controls, but axe cannot tell this addon belongs to one.
-    a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } },
-  },
-  render: (args) => (
-    <div className="flex w-full max-w-md flex-col gap-4">
-      <InputGroup>
-        <InputGroupInput placeholder="Send a message..." disabled />
-        <InputGroupAddon align="inline-end">
-          <Spinner {...args} />
-        </InputGroupAddon>
-      </InputGroup>
-      <InputGroup>
-        <InputGroupTextarea placeholder="Send a message..." disabled />
-        <InputGroupAddon align="block-end">
-          <Spinner /> Validating...
-          <InputGroupButton className="ml-auto" variant="default">
-            <ArrowUpIcon />
-            <span className="sr-only">Send</span>
-          </InputGroupButton>
-        </InputGroupAddon>
-      </InputGroup>
-    </div>
   ),
 };
 

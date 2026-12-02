@@ -10,7 +10,7 @@
     "ignore": [
       "**/test/**",
       "**/e2e/**",
-      "apps/docs/app/components/ui/{avatar,dropdown-menu,input-group,kbd,radio-group,slider,switch,table,textarea}.tsx"
+      "apps/docs/app/components/ui/table.tsx"
     ]
   },
   "publicPackages": ["@stack-effect/author", "@repo/authoring"],
