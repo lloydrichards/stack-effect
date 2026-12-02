@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Loader2, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import { Button } from "~/components/ui/button";
+import { Spinner } from "~/components/ui/spinner";
 
 /**
  * Displays a button or a component that looks like a button.
@@ -20,20 +21,12 @@ const meta: Meta<typeof Button> = {
         "secondary",
         "ghost",
         "link",
+        "ghost-destructive",
       ],
     },
     size: {
       control: "select",
-      options: [
-        "default",
-        "xs",
-        "sm",
-        "lg",
-        "icon",
-        "icon-xs",
-        "icon-sm",
-        "icon-lg",
-      ],
+      options: ["default", "xs", "sm", "lg", "xl"],
       if: { arg: "variant", neq: "link" },
     },
     children: {
@@ -45,6 +38,7 @@ const meta: Meta<typeof Button> = {
   },
   parameters: {
     layout: "centered",
+    docs: { source: { type: "dynamic" } },
   },
   args: {
     variant: "default",
@@ -57,6 +51,8 @@ const meta: Meta<typeof Button> = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+const iconOnlyControls = { controls: { exclude: ["children", "size"] } };
 
 /**
  * The default form of the button, used for primary actions and commands.
@@ -74,8 +70,7 @@ export const Outline: Story = {
 };
 
 /**
- * Use the `ghost` button is minimalistic and subtle, for less intrusive
- * actions.
+ * Use the ghost variant for actions that need little visual emphasis.
  */
 export const Ghost: Story = {
   args: {
@@ -94,18 +89,17 @@ export const Secondary: Story = {
 };
 
 /**
- * Use the `destructive` button to indicate errors, alerts, or the need for
- * immediate attention.
+ * Use the destructive variant for an action that removes data.
  */
 export const Destructive: Story = {
   args: {
     variant: "destructive",
+    children: "Delete",
   },
 };
 
 /**
- * Use the `link` button to reduce emphasis on tertiary actions, such as
- * hyperlink or navigation, providing a text-only interactive element.
+ * Use the link variant for a button with text-link styling.
  */
 export const Link: Story = {
   args: {
@@ -120,8 +114,8 @@ export const Link: Story = {
 export const Loading: Story = {
   render: (args) => (
     <Button {...args}>
-      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-      Button
+      <Spinner data-icon="inline-start" />
+      Saving
     </Button>
   ),
   args: {
@@ -137,7 +131,7 @@ export const Loading: Story = {
 export const WithIcon: Story = {
   render: (args) => (
     <Button {...args}>
-      <Mail className="mr-2 h-4 w-4" /> Login with Email Button
+      <Mail data-icon="inline-start" aria-hidden="true" /> Sign in with email
     </Button>
   ),
   args: {
@@ -169,11 +163,12 @@ export const Large: Story = {
  * Use the "icon" size for a button with only an icon.
  */
 export const Icon: Story = {
+  parameters: iconOnlyControls,
   args: {
     ...Secondary.args,
     size: "icon",
-    title: "Mail",
-    children: <Mail />,
+    "aria-label": "Open mail",
+    children: <Mail aria-hidden="true" />,
   },
 };
 
@@ -181,11 +176,12 @@ export const Icon: Story = {
  * Use the `icon-sm` size for a smaller icon-only button.
  */
 export const IconSmall: Story = {
+  parameters: iconOnlyControls,
   args: {
     variant: "secondary",
     size: "icon-sm",
-    title: "Mail",
-    children: <Mail />,
+    "aria-label": "Open mail",
+    children: <Mail aria-hidden="true" />,
   },
 };
 
@@ -193,11 +189,12 @@ export const IconSmall: Story = {
  * Use the `icon-lg` size for a larger icon-only button.
  */
 export const IconLarge: Story = {
+  parameters: iconOnlyControls,
   args: {
     variant: "secondary",
     size: "icon-lg",
-    title: "Mail",
-    children: <Mail />,
+    "aria-label": "Open mail",
+    children: <Mail aria-hidden="true" />,
   },
 };
 
@@ -221,10 +218,11 @@ export const GhostDestructive: Story = {
  * Use `icon-responsive` for an action that shows only its icon on small screens and adds its label from `sm`.
  */
 export const IconResponsive: Story = {
+  parameters: iconOnlyControls,
   render: (args) => (
-    <Button {...args} size="icon-responsive" aria-label="Login with Email">
-      <Mail data-icon="inline-start" />
-      <span className="hidden sm:inline">Login with Email</span>
+    <Button {...args} size="icon-responsive" aria-label="Sign in with email">
+      <Mail data-icon="inline-start" aria-hidden="true" />
+      <span className="hidden sm:inline">Sign in with email</span>
     </Button>
   ),
 };
@@ -233,5 +231,5 @@ export const IconResponsive: Story = {
  * Use `xl` for a page's primary step action.
  */
 export const ExtraLarge: Story = {
-  args: { size: "xl", children: "Next: Explore targets" },
+  args: { size: "xl", children: "Continue" },
 };

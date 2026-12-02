@@ -1,83 +1,48 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bell, Cloud, RefreshCcwIcon } from "lucide-react";
-import { Button } from "~/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "~/components/ui/empty";
+import { FileCode2 } from "lucide-react";
+import { Empty, EmptyDescription, EmptyMedia } from "~/components/ui/empty";
+import { Spinner } from "~/components/ui/spinner";
 
-/**
- * Use the Empty component to display a empty state.
- */
-const meta: Meta<typeof Empty> = {
+/** Explain why the repository file list is empty, including while the preview is busy. */
+const meta = {
   id: "ui-base-empty",
   title: "ui/Empty",
   component: Empty,
   tags: ["autodocs"],
-  parameters: {
-    layout: "centered",
-  },
+  parameters: { layout: "padded" },
 } satisfies Meta<typeof Empty>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/**
- * The default empty state with icon media and actions.
- */
+/** Use a live status while waiting for files. A completed empty result needs a plain description. */
 export const Default: Story = {
-  args: {
-    className: "border border-dashed",
-  },
-  render: (args) => (
-    <Empty {...args}>
-      <EmptyHeader>
+  name: "Repository preview states",
+  render: () => (
+    <div className="grid gap-3 md:grid-cols-3">
+      <Empty role="status" aria-live="polite" aria-busy={false}>
         <EmptyMedia variant="icon">
-          <Cloud />
+          <FileCode2 />
         </EmptyMedia>
-        <EmptyTitle>Cloud Storage Empty</EmptyTitle>
         <EmptyDescription>
-          Upload files to your cloud storage to access them anywhere.
+          Complete the Selection to generate the repository preview.
         </EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button variant="outline" size="sm">
-          Upload Files
-        </Button>
-      </EmptyContent>
-    </Empty>
-  ),
-};
-
-/**
- * Use the bg-* and bg-gradient-* utilities to add a background to the empty state.
- */
-export const Background: Story = {
-  args: {
-    className: "from-muted/50 to-background h-full bg-gradient-to-b from-30%",
-  },
-  render: (args) => (
-    <Empty {...args}>
-      <EmptyHeader>
+      </Empty>
+      <Empty role="status" aria-live="polite" aria-busy>
         <EmptyMedia variant="icon">
-          <Bell />
+          <Spinner />
         </EmptyMedia>
-        <EmptyTitle>No Notifications</EmptyTitle>
+        <EmptyDescription>Generating the repository preview…</EmptyDescription>
+      </Empty>
+      <Empty>
+        <EmptyMedia variant="icon">
+          <FileCode2 />
+        </EmptyMedia>
         <EmptyDescription>
-          You&apos;re all caught up. New notifications will appear here.
+          The preview completed without generating any files.
         </EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button variant="outline" size="sm">
-          <RefreshCcwIcon />
-          Refresh
-        </Button>
-      </EmptyContent>
-    </Empty>
+      </Empty>
+    </div>
   ),
 };

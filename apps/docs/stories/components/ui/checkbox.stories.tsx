@@ -1,62 +1,90 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { useId, useState } from "react";
+import { expect, userEvent } from "storybook/test";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Label } from "~/components/ui/label";
 
 /**
- * A control that allows the user to toggle between checked and not checked.
+ * Associate each checkbox with a visible label. Add a description for details
+ * such as a registry URL or the reason a module is unavailable.
  */
-const meta: Meta<typeof Checkbox> = {
+const meta = {
   id: "ui-base-checkbox",
   title: "ui/Checkbox",
   component: Checkbox,
   tags: ["autodocs"],
-  argTypes: {},
-  args: {
-    id: "terms",
-    disabled: false,
-  },
-  render: (args) => (
-    <div className="flex space-x-2">
-      <Checkbox {...args} />
-      <Label htmlFor={args.id}>Accept terms and conditions</Label>
-    </div>
-  ),
-  parameters: {
-    layout: "centered",
-  },
+  parameters: { layout: "centered" },
 } satisfies Meta<typeof Checkbox>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/**
- * The default form of the checkbox.
- */
-export const Default: Story = {};
+/** Catalog Explorer controls the selected state and links the registry URL. */
+export const Default: Story = {
+  name: "Catalog choice",
+  render: function Render() {
+    const id = useId();
+    const [enabled, setEnabled] = useState(false);
+    return (
+      <div className="flex items-center gap-2">
+        <Checkbox
+          id={id}
+          checked={enabled}
+          onCheckedChange={setEnabled}
+          aria-describedby={id + "-registry"}
+        />
+        <div>
+          <Label htmlFor={id}>Team catalog</Label>
+          <p id={id + "-registry"} className="text-xs text-muted-foreground">
+            Custom registry · https://example.com/catalog.json
+          </p>
+        </div>
+      </div>
+    );
+  },
+};
 
 /**
- * Use the `disabled` prop to disable the checkbox.
+ * Explain why an optional module is unavailable. The builder presents
+ * automatically included modules separately with a lock and explanatory text.
  */
 export const Disabled: Story = {
-  args: {
-    id: "disabled-terms",
-    disabled: true,
+  name: "Unavailable module",
+  render: function Render() {
+    const id = useId();
+    return (
+      <div className="space-y-1">
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id={id}
+            checked={false}
+            disabled
+            aria-describedby={id + "-reason"}
+          />
+          <label htmlFor={id} className="text-sm text-muted-foreground">
+            Persisted Queue
+          </label>
+        </div>
+        <p id={id + "-reason"} className="pl-6 text-xs text-muted-foreground">
+          Supported runtimes: bun.
+        </p>
+      </div>
+    );
   },
 };
 
 export const ShouldToggleCheck: Story = {
-  name: "when the checkbox is clicked, should toggle between checked and not checked",
+  ...Default,
+  name: "selects a catalog by label and deselects it with Space",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const checkbox = await canvas.getByRole("checkbox");
-    await userEvent.click(checkbox);
-    expect(checkbox).toBeChecked();
-    await userEvent.click(checkbox, { delay: 100 });
-    expect(checkbox).not.toBeChecked();
-    await userEvent.click(checkbox, { delay: 100 });
-    expect(checkbox).toBeChecked();
+  play: async ({ canvas }) => {
+    const checkbox = canvas.getByRole("checkbox", { name: "Team catalog" });
+    await expect(checkbox).not.toBeChecked();
+    await userEvent.click(canvas.getByText("Team catalog", { exact: true }));
+    await expect(checkbox).toBeChecked();
+    checkbox.focus();
+    await userEvent.keyboard(" ");
+    await expect(checkbox).not.toBeChecked();
   },
 };
