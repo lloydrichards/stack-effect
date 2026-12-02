@@ -98,29 +98,22 @@ describe("registry project", () => {
             const author = yield* pack("packages/author");
             const stackEffect = yield* pack("apps/cli");
 
-            const created = yield* cli.run(
-              "create",
-              "reg",
-              "--root",
-              cli.workdir,
-              "--catalog",
-              "official",
-              "--catalog",
-              `author=${url}`,
-              "--target",
-              "catalog/",
-              "--yes",
-              "--trust",
-              "--no-git",
-            );
-            // Until the pinned versions are published, Finalize's install is
-            // the only step allowed to fail; Apply has written every file.
-            // Install the packed packages below before running the generated scripts.
-            if (created.exitCode !== 0)
-              assert.match(
-                created.stdout + created.stderr,
-                /@stack-effect\/author@~0\.7\.0 failed to resolve/,
-              );
+            yield* cli
+              .run(
+                "create",
+                "reg",
+                "--root",
+                cli.workdir,
+                "--catalog",
+                "official",
+                "--catalog",
+                `author=${url}`,
+                "--target",
+                "catalog/",
+                "--yes",
+                "--no-git",
+              )
+              .pipe(Effect.flatMap(expectExit("create registry project")));
             yield* cli.expectFileExists(`${registry}/catalog/starter.ts`);
             yield* cli.expectFileContaining(
               "reg/stack.effect.json",
@@ -143,8 +136,8 @@ describe("registry project", () => {
 
               const manifest = yield* read(`${registry}/package.json`);
               const local = manifest
-                .replace('"~0.8.0"', `"file:${author}"`)
-                .replace('"~0.23.0"', `"file:${stackEffect}"`);
+                .replace('"~0.9.0"', `"file:${author}"`)
+                .replace('"~0.24.0"', `"file:${stackEffect}"`);
               assert.notInclude(local, '"~0.', "every pinned range replaced");
               yield* project.writeFile(
                 "apps/catalog-registry/package.json",
@@ -152,15 +145,7 @@ describe("registry project", () => {
               );
               yield* project.expectInstallSucceeds();
 
-              // The registry project's files arrive formatted; then run the
-              // same lint and format steps as Finalize and the checks.
-              yield* project.expectCommandSucceeds(
-                "Generated files are formatted",
-                "bunx",
-                "oxfmt",
-                "--check",
-                "apps/catalog-registry",
-              );
+              // Run the checks that Finalize skips without catalog trust.
               yield* project.expectLintPasses();
               yield* project.expectCommandSucceeds("Format", "bun", "format");
               yield* project.expectFormatPasses();

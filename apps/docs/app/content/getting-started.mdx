@@ -214,3 +214,16 @@ You now have the full first pass: scaffold a project, inspect the proposed chang
 - Read [How Stack Effect changes your repository](/how-it-works) for the safety model behind the previews and approvals.
 - Follow [Use Stack Effect with coding agents](/use-with-coding-agents) for a non-interactive planning and approval workflow.
 - Use the [CLI reference](/reference/cli) for exact command syntax and flags.
+- Add [OpenAPI and Scalar](#document-your-http-api) to the HTTP server.
+
+## Document your HTTP API
+
+Add either OpenAPI output or the Scalar reference to an existing Effect HTTP server. The following command adds both to the server from this guide.
+
+```bash
+bunx stack-effect@latest add --target server/api:server-http-api-openapi,server-http-api-docs
+```
+
+Restart the server and open `http://localhost:9000/openapi.json` for the OpenAPI document or `http://localhost:9000/docs` for the interactive reference. The reference uses bundled assets and can load offline once the server is running.
+
+The two endpoints describe the HTTP API groups listed in the server's `src/api/DocumentedApi.ts`. Todo added with this release registers its group automatically in either install order. If your server already had Todo, import `TodoGroup` from `@repo/domain/TodoApi` and add it to the `ServerApi.add(...)` call. The reference covers typed HTTP API routes.

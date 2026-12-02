@@ -26,7 +26,7 @@ sources:
     resource: ../../catalogs/labs/src/service.ts
   - id: qualification
     resource: https://github.com/lloydrichards/stack-effect/issues/275
-generated: { by: codex, at: "2026-12-01T11:30:27+00:00" }
+generated: { by: codex, at: "2026-12-02T00:15:07+01:00" }
 ---
 
 # Catalog distribution and freshness
@@ -45,6 +45,8 @@ During beta, v1 adopts explicit `target: "self"` for module and capability depen
 
 The v1 registry now requires `syntax:stack-template`. It marks the shared grammar described in the [contribution contract](../domain/contributions.md). New clients require the capability even for catalogs without directives, and previous clients reject it. Rebuild third-party catalogs with the matching authoring release before using them with the new CLI.
 
+Many-target dependencies and repeated contributions add the `dependency:connected-target:many` and `contribution:for-each` capabilities. The Labs MCP UI uses both. Upgrade the CLI and authoring package before consuming or publishing definitions that use them. See the [connected target contract](../domain/catalog-definitions.md#connected-target-dependencies).
+
 The docs production deployment is staged by the release workflow. After validating the staged assets and publishing the matching npm packages, CI promotes that deployment to the existing public URLs. See the registry deployment runbook (source `registry-release`) for setup and recovery.
 
 Do not require catalog semver, a historical-content archive, a catalog lockfile, or a downloaded catalog committed to each project. Older `stack.effect.json` files use the official source as an internal default. A content digest identifies loaded bytes and detects cache corruption; it does not authenticate the publisher or promise that those bytes remain downloadable.
@@ -53,7 +55,7 @@ This trades cross-date reproducibility for a simpler publishing and user-update 
 
 ## Publish experimental examples as an opt-in extension
 
-Build Labs from `catalogs/labs` and publish it at `/registry/v1/labs.json`. It declares `requires: ["official"]`. The CLI defaults to the official source and selects Labs through the existing custom source mechanism. A fresh Recipe Builder session selects both sources using the same-site Labs URL. Saved links use the current recipe parameters and carry their catalog sources. Selecting a module published in Labs requires the Labs source. If Labs fails to load with Official selected, the Builder offers an explicit way to continue without Labs. The same Finalize consent rules apply to Labs as to other custom sources.
+Build Labs from `catalogs/labs` and publish it at `/registry/v1/labs.json`. It declares `requires: ["official"]`. The CLI defaults to the official source. `--catalog official --catalog labs` also selects Labs and saves its URL as a custom source. A fresh Recipe Builder session selects both sources using the same-site Labs URL. Saved links use the current recipe parameters and carry their catalog sources. Selecting a module published in Labs requires the Labs source. If Labs fails to load with Official selected, the Builder offers an explicit way to continue without Labs. The same Finalize consent rules apply to Labs as to other custom sources.
 
 The pilot includes the new queue example and moves the published browser worker, managed chat runtime, and Web Fetch IDs to Labs. Existing projects that use a moved ID add Labs to their saved source set. Web Fetch requires the official chat service and is selected directly on the AI package. The official chat service has no dependency on Labs.
 
@@ -89,7 +91,7 @@ Do not freeze independently evolving catalog IDs into the configuration schema a
 
 ## Preserve declarative composition across sources
 
-Composition across sources follows the [source selection decision](catalog-source-selection.md "defines composition, provenance, and script consent"): definitions stay declarative, collisions are errors, source names give provenance rather than precedence, and scripts from custom sources run only with consent.
+Composition across sources follows the [source selection decision](catalog-source-selection.md "defines composition, provenance, and script consent"): definitions stay declarative, collisions are errors, source names give provenance rather than precedence, and loading any custom source requires consent for every Finalize command.
 
 ## Keep filesystem artifacts separate from catalog meaning
 

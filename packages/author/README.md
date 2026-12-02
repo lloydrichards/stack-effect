@@ -5,7 +5,7 @@ Author, validate, and build [Stack Effect](https://stack-effect.lloydrichards.de
 ## Install
 
 ```bash
-npm install @stack-effect/author effect@4.0.6 @effect/platform-node@4.0.6
+npm install @stack-effect/author effect@4.1.7 @effect/platform-node@4.1.7
 ```
 
 `effect` is a peer dependency pinned to one exact release. Install the exact Effect version declared by the package to keep authoring schemas and platform services compatible. You provide the platform layer, which supplies `FileSystem` and `Path`: `@effect/platform-node`, `-bun`, or `-browser`.
@@ -14,7 +14,7 @@ Pin the shared platform dependency in `package.json` too so it stays aligned wit
 
 ```json
 {
-  "overrides": { "@effect/platform-node-shared": "4.0.6" }
+  "overrides": { "@effect/platform-node-shared": "4.1.7" }
 }
 ```
 
@@ -22,7 +22,7 @@ With Bun, use `overrides` or `resolutions`. pnpm reads overrides from `pnpm-work
 
 ```yaml
 overrides:
-  "@effect/platform-node-shared": "4.0.6"
+  "@effect/platform-node-shared": "4.1.7"
 ```
 
 ## Build a catalog

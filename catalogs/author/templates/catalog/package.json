@@ -12,12 +12,12 @@
   },
   "dependencies": {
     "{{stack:#if runtime=bun}}@effect/platform-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/platform-node{{stack:/if}}": "4.1.7",
-    "@stack-effect/author": "~0.8.0",
+    "@stack-effect/author": "~0.9.0",
     "effect": "4.1.7"
   },
   "devDependencies": {
     "@repo/config-typescript": "{{stack:workspaceDependency}}",
     {{stack:#if runtime=bun}}"@types/bun": "^1.4.4",{{stack:/if}}{{stack:#if runtime=node}}"@types/node": "^24.0.0",{{stack:/if}}
-    "stack-effect": "~0.23.0"
+    "stack-effect": "~0.24.0"
   }
 }

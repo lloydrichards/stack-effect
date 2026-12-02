@@ -85,6 +85,44 @@ const Applications = Effect.gen(function* () {
 
 Use the actual generated paths when naming targets differently. You can add queues, databases and other Alchemy resources to this same Stack. The CLI preserves modified declarations as file conflicts; repeat additions with `--yes` skip those conflicts. It does not rewrite your registrations or store a second binding configuration.
 
+## Add D1 or tracing to a Worker
+
+Add either module or both to an existing Alchemy Worker. Use the target name from your project in place of `api`.
+
+```sh
+stack-effect add --target cloudflare-worker/api:alchemy-worker-d1,alchemy-worker-tracing
+```
+
+The D1 module provisions a separate database for each Worker and applies that Worker's `migrations/*.sql` during `infra:dev` and `infra:deploy`. Call `GET /db/health` to try the generated query. The tracing module provides `Cloudflare.Telemetry()` so request spans appear in Cloudflare Workers Observability.
+
+A Worker generated before these modules shipped needs composition anchors in `alchemy.ts`. For either module, add `WorkerBindings` and provide it to the Worker initializer. For D1, also add `WorkerRoutes` and use it in the fetch handler. Keep any existing layers and routes.
+
+```ts
+const WorkerBindings = Layer.mergeAll(Layer.empty);
+const WorkerRoutes = Layer.mergeAll(ApiRoutes);
+
+export default Cloudflare.Worker(
+  "cloudflare-worker-api",
+  { main: import.meta.url },
+  Effect.gen(function* () {
+    return {
+      fetch: yield* HttpRouter.toHttpEffect(
+        WorkerRoutes.pipe(Layer.provide(Platform)),
+      ),
+    };
+  }).pipe(Effect.provide(WorkerBindings)),
+);
+```
+
+Cloudflare's default trace sampling applies. To sample 10% of requests, set the following in the Worker's props in `alchemy.ts`. Keep both `enabled` fields because the Worker props replace Alchemy's observability defaults.
+
+```ts
+observability: {
+  enabled: true,
+  traces: { enabled: true, headSamplingRate: 0.1 },
+},
+```
+
 ## Run infrastructure
 
 From the generated workspace, run `bun run infra:check`, then `bun run infra:dev`. Use `npm run` in Node projects configured with npm.
@@ -93,4 +131,4 @@ For CAFE, open the Website URL printed by Alchemy and click **Call REST API**. T
 
 The root also exposes `infra:plan`, `infra:deploy` and `infra:destroy`, initially using the `dev` stage. Edit the scripts or invoke Alchemy directly for other stages. Alchemy and its frontend integration are pinned to `2.0.0-beta.87`.
 
-Local development uses local state. Account-backed plan, deployment and cleanup require a configured Cloudflare profile and may create resources. The initial Worker implements the shared health and hello HTTP contracts; Worker RPC, SQL, chat and presence adapters are outside this version.
+Local development uses local state. Account-backed plan, deployment and cleanup require a configured Cloudflare profile and may create resources. The base Worker implements the shared health and hello HTTP contracts. The D1 module adds its database and health route when selected.

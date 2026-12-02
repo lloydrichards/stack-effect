@@ -65,7 +65,7 @@ export const yesFlag = Flag.Boolean("yes").pipe(
   Flag.withDefault(false),
   Flag.withAlias("y"),
   Flag.withDescription(
-    "Skip confirmation prompts (uses defaults where available); runs only official finalize scripts",
+    "Accept defaults without prompting. With a custom catalog, skip Finalize unless --trust is set.",
   ),
 );
 

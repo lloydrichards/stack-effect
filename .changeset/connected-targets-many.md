@@ -3,13 +3,6 @@
 "@stack-effect/author": minor
 ---
 
-Let a catalog module serve every target connected to it. A `required-target` dependency with `fromModule` can set `cardinality: "many"`, and a module contribution with `forEach: <role>` repeats once per connected target, with `{{stack:connectionIdentifier}}` and `{{stack:dependencyPackage=<module>/<role>}}` naming the current one. Catalogs that use them declare `dependency:connected-target:many` and `contribution:for-each`, so older CLIs reject them.
+Catalog modules can repeat a contribution for every target connected through a named role. Set `cardinality: "many"` on a `required-target` dependency with `fromModule`, then set `forEach` on the contribution. Within each repetition, `connectionIdentifier` and `dependencyPackage` resolve to the current connection.
 
-```ts
-{ _tag: "required-target", identity: { kind: "mcp-ui", name: "" }, role: "view",
-  fromModule: "mcp-ui-connect", cardinality: "many" }
-
-{ _tag: "file", forEach: "view",
-  path: "{{stack:targetPath}}/src/apps/{{stack:connectionIdentifier}}View.ts",
-  contents: "… {{stack:dependencyPackage=server-mcp-app-view/view}} …" }
-```
+Catalogs using these fields require a CLI that supports `dependency:connected-target:many` and `contribution:for-each`. See [Repeat a contribution for each connected target](https://stack-effect.lloydrichards.dev/publish-catalog-registry#repeat-a-contribution-for-each-connected-target).

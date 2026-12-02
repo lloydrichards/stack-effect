@@ -2,4 +2,4 @@
 "stack-effect": patch
 ---
 
-`catalog workspace reset` now refuses to remove a `--root` folder that is not empty and has no `.catalog-build-manifest.json`, and it exits non-zero when any generated file fails to write.
+`catalog workspace reset` requires a build manifest before clearing a non-empty directory and exits with an error if any generated file fails to write.

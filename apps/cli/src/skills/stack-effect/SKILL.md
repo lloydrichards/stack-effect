@@ -74,7 +74,7 @@ For a structured preview, pass the corresponding Selection to `plan` at the same
 - Both `--format llm` and `--format raw` output JSON. Use `llm` for file contents and editing instructions, `raw` for exact operations, or `tree` for a path summary. Plan reads JSON from stdin and leaves project files untouched.
 - Check `sources` and `notes` in structured output for catalog digests, freshness, and trust. Re-plan when the repository or catalog changes before applying edits.
 - Resolve conflicts against the current file contents. `--yes` skips ordinary conflicted paths, and required dependency conflicts can stop Apply. Plan JSON is for inspection. The CLI has no command for replaying it with chosen conflict decisions.
-- `--yes` skips prompts and can run official Finalize scripts. Keep custom scripts out of unattended execution unless the user authorizes them after review. `--trust` permits all Finalize scripts, including custom ones. If authorization covers file edits only, use the Plan to guide those edits and leave the scripts for later.
+- `--yes` runs Finalize scripts when only the official catalog is loaded. With any custom catalog, it skips every script, including install, lint, format, and Git setup. `--trust` runs all Finalize scripts without prompting. If authorization covers file edits only, use the Plan to guide those edits and leave the scripts for later.
 - Review the resulting diff, run the project's checks, and exercise the requested feature. Report skipped paths or setup commands.
 
 [Agent guide and catalog override examples](https://stack-effect.lloydrichards.dev/use-with-coding-agents.md)

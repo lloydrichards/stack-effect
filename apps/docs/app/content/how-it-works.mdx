@@ -75,10 +75,10 @@ Plan classifications and ApplyResult outcomes answer different questions. An `un
 
 If the Plan contains a conflict, the interactive CLI asks what to do with that path before the final Apply confirmation:
 
-- `skip` leaves the path untouched;
-- `override` lets Stack Effect replace the conflicting content.
+- `skip` leaves the path untouched.
+- `override` writes the proposed content shown in the diff.
 
-Those choices belong to Apply, not Plan. The Plan records what Stack Effect found; Apply combines that information with your decision about what may be written. `--yes` skips ordinary file conflicts. A required dependency conflict stops the command before Apply in both interactive and automatic modes. Resolve the dependency versions before adding the modules.
+The Plan records each conflict and identifies the target or module that contributed to it. Apply uses your decision to determine what it can write. `--yes` skips ordinary file conflicts. A required dependency conflict stops the command before Apply in both interactive and automatic modes. Resolve the dependency versions before adding the modules.
 
 A Plan only describes the repository snapshot it inspected. If a person, editor, or another process changes a relevant file before Apply, plan again instead of relying on stale outcomes.
 
@@ -88,7 +88,9 @@ Writing files is not always the last step. Modules can also provide setup comman
 
 In an interactive run, the CLI shows a preselected list before running anything. You can change that selection. A dry run previews the commands without running them.
 
-`--yes` skips the prompt and runs the commands from the official catalog, which is why `init my-app --yes` is fully non-interactive. Commands contributed by a custom catalog run only with `--trust`; without it, `--yes` lists them as next steps. `--trust` skips the prompt and runs every Finalize command.
+`--yes` skips the prompt. With the official catalog alone, it runs all Finalize commands. With any custom catalog loaded, including Labs, it skips every Finalize command and prints the commands as next steps. Official setup commands can run scripts from the generated project too.
+
+When a custom catalog is loaded, the interactive prompt starts with every command unselected. Review the commands and select the ones you want to run. Use `--trust` to run all Finalize commands without a prompt.
 
 The **FinalizeReport** records which attempted commands succeeded or failed. It is not a build report and does not prove that the generated application works. ApplyResult tells you what happened to the files; FinalizeReport tells you what happened to the commands.
 
@@ -124,7 +126,7 @@ The main file-change path is `Catalog -> Selection -> Blueprint -> Plan -> Apply
 
 The same lifecycle powers `init` and `create`, with a few entry-point details worth knowing.
 
-Unless it is a dry run, `init` writes `stack.effect.json` before resolving the scaffold. With `--yes`, it accepts the default configuration, runs every Finalize command without another prompt, and initializes, stages, and commits a Git repository by default. Run `init my-app` interactively to choose the configuration and review those commands. Add `--no-git` when you do not want Stack Effect to initialize and commit the repository. The generated [`init` reference](/reference/cli/init) lists every option.
+`init` saves `stack.effect.json` after Apply succeeds. With the official catalog and `--yes`, it accepts the default configuration, runs Finalize commands without another prompt, and initializes, stages, and commits a Git repository by default. Run `init my-app` interactively to choose the configuration and review those commands. Add `--no-git` when you do not want Stack Effect to initialize and commit the repository. The generated [`init` reference](/reference/cli/init) lists every option.
 
 The [`create` command](/reference/cli/create) combines project configuration with explicit target specifications. Once it has constructed a Selection, it follows the same Blueprint, Plan, Apply, and Finalize lifecycle.
 

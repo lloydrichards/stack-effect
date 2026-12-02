@@ -152,7 +152,14 @@ const program = Effect.gen(function* () {
     });
   yield* Console.log("PASS  stack.effect.json saves official and author");
 
-  const registry = path.join(root, "reg/apps/catalog-registry");
+  const project = path.join(root, "reg");
+  yield* step(
+    "install registry project dependencies",
+    project,
+    "bun",
+    "install",
+  );
+  const registry = path.join(project, "apps/catalog-registry");
   yield* step(
     "validate the standalone catalog",
     registry,
