@@ -15,6 +15,7 @@ const preview: Preview = {
         date: /Date$/i,
       },
     },
+    docs: { codePanel: true },
     // Fail story tests on a11y violations, in Storybook and in `bun run test`.
     a11y: { test: "error" },
   },
