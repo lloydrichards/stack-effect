@@ -15,6 +15,7 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: [
+      "@base-ui/react/accordion",
       "@base-ui/react/popover",
       "@effect/platform-browser/BrowserCrypto",
       "@effect/platform-browser/BrowserWorkerRunner",

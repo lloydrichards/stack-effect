@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [tailwindcss()],
   optimizeDeps: {
     include: [
+      "@base-ui/react/accordion",
       "@base-ui/react/popover",
       "@effect/atom-react",
       "@effect/platform-browser/BrowserWorker",

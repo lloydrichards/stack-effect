@@ -34,6 +34,12 @@ type Story = StoryObj<typeof meta>;
 export const NodePackageManager: Story = {
   name: "Choose a Node package manager",
   play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("combobox", { name: "Monorepo" }),
+    ).toHaveTextContent("Vite+");
+    await expect(
+      canvas.queryByText(/is unavailable\. Choose another option\./),
+    ).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Node" }));
     await expect(
       canvas.getByRole("combobox", { name: "Package manager" }),

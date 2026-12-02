@@ -1,5 +1,6 @@
+import { Accordion } from "@base-ui/react/accordion";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 import { ActiveTargetConfiguration } from "~/components/recipe-builder/target-selector/target-configuration";
 import { TargetPanel } from "~/components/recipe-builder/target-selector/target-panel";
 import { useTargetEditor } from "~/components/recipe-builder/target-selector/use-target-editor";
@@ -15,8 +16,6 @@ const meta = {
     title: "React Client",
     displayName: "web",
     path: "apps/web",
-    expanded: false,
-    onToggle: fn(),
   },
   decorators: (Story) => (
     <BuilderStoryState withTarget>
@@ -27,15 +26,16 @@ const meta = {
     const editor = useTargetEditor();
     const expanded = editor.activeTarget?.id === args.id;
     return (
-      <ul aria-label="Selected targets" className="divide-y border-y">
-        <TargetPanel
-          {...args}
-          expanded={expanded}
-          onToggle={() => editor.selectTarget(expanded ? undefined : args.id)}
-        >
+      <Accordion.Root<string>
+        render={<ul aria-label="Selected targets" />}
+        className="divide-y border-y"
+        value={expanded ? [args.id] : []}
+        onValueChange={([id]) => editor.selectTarget(id)}
+      >
+        <TargetPanel {...args}>
           {expanded && <ActiveTargetConfiguration editor={editor} />}
         </TargetPanel>
-      </ul>
+      </Accordion.Root>
     );
   },
 } satisfies Meta<typeof TargetPanel>;

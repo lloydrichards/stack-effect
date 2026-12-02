@@ -1,57 +1,82 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 import { TargetOverview } from "~/components/recipe-builder/target-selector/target-overview";
-import { TargetPanel } from "~/components/recipe-builder/target-selector/target-panel";
+import { TargetWorkspace } from "~/components/recipe-builder/target-selector/target-workspace";
+import { useTargetEditor } from "~/components/recipe-builder/target-selector/use-target-editor";
+import { BuilderStoryState } from "../../../../test/components/recipe-builder/builder-story-fixture";
+import {
+  clientModuleFixture,
+  clientTargetFixture,
+  serverTargetFixture,
+} from "../../../../test/components/recipe-builder/recipe-fixtures";
+
+const targets = [
+  { ...clientTargetFixture, modules: [clientModuleFixture.id] },
+  { ...serverTargetFixture, addedByDependency: true },
+];
 
 const meta = {
   title: "recipe-builder/TargetOverview",
   component: TargetOverview,
   parameters: { layout: "padded" },
-  args: { onAddTarget: fn() },
+  argTypes: {
+    children: { control: false },
+    headingRef: { table: { disable: true } },
+    selectedTargetId: { control: false },
+  },
+  decorators: (Story) => (
+    <BuilderStoryState targets={targets}>
+      <Story />
+    </BuilderStoryState>
+  ),
+  render: function Render() {
+    const editor = useTargetEditor();
+    return <TargetWorkspace editor={editor} runtime="bun" />;
+  },
 } satisfies Meta<typeof TargetOverview>;
 
 export default meta;
 
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj;
 
 /** Show which target the user selected and why another target was included. */
 export const TargetProvenance: Story = {
   name: "See why a target was included",
-  args: {
-    children: (
-      <>
-        <TargetPanel
-          id="web"
-          kind="client-react"
-          title="React Client"
-          displayName="web"
-          selectedDirectly
-          path="apps/web"
-          expanded={false}
-          onToggle={() => {}}
-        />
-        <TargetPanel
-          id="api"
-          kind="server"
-          title="Server"
-          displayName="api"
-          path="apps/api"
-          origin="Included by HTTP API Client in client-react/web"
-          expanded={false}
-          onToggle={() => {}}
-        />
-      </>
-    ),
-  },
-  play: async ({ args, canvas }) => {
+  play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: "Configure modules for api, server" }),
     ).toHaveAccessibleDescription(
       "apps/api Included by HTTP API Client in client-react/web",
     );
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Add another target" }),
-    );
-    await expect(args.onAddTarget).toHaveBeenCalled();
+  },
+};
+
+/** Open one target at a time and close it from its own trigger. */
+export const SwitchTargetPanels: Story = {
+  name: "Switch between target panels",
+  play: async ({ canvas }) => {
+    const web = canvas.getByRole("button", {
+      name: "Configure modules for web, client-react",
+    });
+    const api = canvas.getByRole("button", {
+      name: "Configure modules for api, server",
+    });
+
+    await userEvent.click(web);
+    await expect(web).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      canvas.getByRole("region", {
+        name: "Configure modules for web, client-react",
+      }),
+    ).toBeVisible();
+
+    api.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(web).toHaveAttribute("aria-expanded", "false");
+    await expect(api).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.keyboard(" ");
+    await expect(api).toHaveAttribute("aria-expanded", "false");
+    await expect(api).toHaveFocus();
   },
 };

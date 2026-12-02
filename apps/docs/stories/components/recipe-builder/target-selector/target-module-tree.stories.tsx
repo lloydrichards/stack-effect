@@ -56,6 +56,11 @@ const meta = {
   title: "recipe-builder/TargetModuleTree",
   component: TargetModuleTree,
   parameters: { layout: "padded" },
+  decorators: (Story) => (
+    <div className="bg-background p-4">
+      <Story />
+    </div>
+  ),
   args: {
     roots: [apiClient],
     modules: [apiClient],

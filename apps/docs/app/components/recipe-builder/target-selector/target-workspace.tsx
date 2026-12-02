@@ -113,10 +113,6 @@ export const TargetWorkspace = ({
   const titleOf = (target: TargetInstance) =>
     catalog?.targets.find(({ kind }) => kind === target.kind)?.title ??
     target.kind;
-  const edit = (target: TargetInstance) => {
-    setAdding(false);
-    selectTarget(target.id);
-  };
   if (showChooser) {
     return (
       <section className="space-y-4" aria-labelledby="add-target-heading">
@@ -175,6 +171,8 @@ export const TargetWorkspace = ({
   return (
     <TargetOverview
       headingRef={heading}
+      selectedTargetId={activeTarget?.id}
+      onSelectTarget={selectTarget}
       onAddTarget={() => {
         selectTarget(undefined);
         setAdding(true);
@@ -212,11 +210,9 @@ export const TargetWorkspace = ({
             path={path}
             origin={origin}
             nameError={nameError}
-            expanded={expanded}
             triggerRef={(element) =>
               editor.registerTargetButton(target.id, element)
             }
-            onToggle={() => (expanded ? showOverview() : edit(target))}
             action={<PresetTargetMoveAction target={target} editor={editor} />}
           >
             {expanded && <ActiveTargetConfiguration editor={editor} />}
