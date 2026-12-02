@@ -118,7 +118,7 @@ export const Mobile: Story = {
 
 export const ShouldCloseOnNavigation: Story = {
   ...Mobile,
-  name: "navigates and closes after selecting a heading",
+  name: "closes and moves focus to the selected heading",
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas }) => {
     const navigation = within(
@@ -126,19 +126,23 @@ export const ShouldCloseOnNavigation: Story = {
     );
     const trigger = navigation.getByRole("button", { name: "On this page" });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(trigger);
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     const article = canvas.getByRole("region", { name: "Example document" });
     const heading = canvas.getByRole("heading", { name: "Next steps" });
     const previousUrl = window.location.href;
     const previousState = window.history.state;
+    const navigationState = { tocStory: true };
+    window.history.replaceState(navigationState, "", previousUrl);
 
     try {
-      await userEvent.click(
-        navigation.getByRole("link", { name: "Next steps" }),
-      );
+      navigation.getByRole("link", { name: "Next steps" }).focus();
+      await userEvent.keyboard("{Enter}");
       await expect(trigger).toHaveAttribute("aria-expanded", "false");
+      await expect(heading).toHaveFocus();
       await expect(window.location.hash).toBe("#next-steps");
+      await expect(window.history.state).toEqual(navigationState);
       await waitFor(() =>
         expect(
           heading.getBoundingClientRect().top -

@@ -122,8 +122,10 @@ const TOCList = ({
       onNavigate?.();
       const el = document.getElementById(id);
       if (el) {
+        if (!el.hasAttribute("tabindex")) el.tabIndex = -1;
+        el.focus({ preventScroll: true });
         el.scrollIntoView({ block: "start", behavior: "smooth" });
-        history.replaceState(null, "", `#${id}`);
+        history.replaceState(history.state, "", `#${id}`);
       }
     },
     [onNavigate],
