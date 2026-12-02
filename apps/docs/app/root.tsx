@@ -1,4 +1,5 @@
 import { MDXProvider } from "@mdx-js/react";
+import { useMemo } from "react";
 import {
   isRouteErrorResponse,
   Link,
@@ -28,6 +29,7 @@ import {
   useSidebar,
 } from "~/components/ui/sidebar";
 import { ThemeToggle } from "~/components/ui/theme-toggle";
+import { useActiveHeading } from "~/hooks/use-active-heading";
 import {
   docMarkdownPath,
   findDocPage,
@@ -145,7 +147,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
             <AppSidebar />
             <div className="flex-1 flex flex-col min-w-0">
               <SiteHeader />
-              <main className="w-full flex-1 px-6 py-10 xl:pr-56 xl:pl-12">
+              <main className="w-full flex-1 px-6 py-10 xl:pl-12">
                 {children}
               </main>
             </div>
@@ -173,29 +175,43 @@ const DocumentOutlet = ({
   const isBuilderPage = isBuilderPath(pathname);
   const isWidePage = isLandingPage || isBuilderPage;
   const showToc = !isWidePage && toc.length > 0;
+  const headingIds = useMemo(
+    () => (showToc ? toc.map(({ id }) => id) : []),
+    [showToc, toc],
+  );
+  const activeId = useActiveHeading(headingIds);
   const docPage = findDocPage(pathname);
+  const content = (
+    <>
+      {docPage ? (
+        <div className={isLandingPage ? "mx-auto max-w-4xl" : undefined}>
+          <DocMarkdownActions
+            key={docPage.route}
+            href={docMarkdownPath(docPage.route)}
+          />
+        </div>
+      ) : null}
+      <Outlet />
+      {!isBuilderPage && <DocFooter />}
+    </>
+  );
 
   return (
     <MDXProvider components={proseComponents}>
-      {showToc && <TableOfContents toc={toc} />}
-      <div
-        className={cn(
-          "mx-auto w-full",
-          isWidePage ? "max-w-[96rem]" : "max-w-[72ch]",
-        )}
-      >
-        {docPage ? (
-          <div className={isLandingPage ? "mx-auto max-w-4xl" : undefined}>
-            <DocMarkdownActions
-              key={docPage.route}
-              href={docMarkdownPath(docPage.route)}
-            />
-          </div>
-        ) : null}
-        <Outlet />
-        {!isBuilderPage && <DocFooter />}
-      </div>
-      {showToc && <TableOfContents toc={toc} desktopOnly />}
+      {showToc ? (
+        <TableOfContents toc={toc} activeId={activeId}>
+          {content}
+        </TableOfContents>
+      ) : (
+        <div
+          className={cn(
+            "mx-auto w-full",
+            isWidePage ? "max-w-[96rem]" : "max-w-[72ch]",
+          )}
+        >
+          {content}
+        </div>
+      )}
     </MDXProvider>
   );
 };
