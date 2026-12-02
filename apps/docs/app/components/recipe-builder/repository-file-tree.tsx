@@ -6,8 +6,8 @@ import {
   FileTreeFolderContent,
   FileTreeFolderTrigger,
   FileTreeLabel,
-} from "~/components/ui/file-tree";
-import { ScrollArea } from "~/components/ui/scroll-area";
+} from "~/components/atoms/file-tree";
+import { ScrollArea } from "~/components/atoms/scroll-area";
 import { cn } from "~/lib/utils";
 import type { FileTreeNodeData } from "./repository-files";
 

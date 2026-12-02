@@ -10,6 +10,7 @@ import {
   useLocation,
   useMatches,
 } from "react-router";
+import { SidebarProvider } from "~/components/atoms/sidebar";
 import { TableOfContents } from "~/components/molecules/table-of-contents";
 import { AppSidebar } from "~/components/organisms/app-sidebar";
 import { DocFooter } from "~/components/organisms/doc-footer";
@@ -19,7 +20,6 @@ import {
   SiteHeader,
 } from "~/components/organisms/site-header";
 import { proseComponents } from "~/components/prose-components";
-import { SidebarProvider } from "~/components/ui/sidebar";
 import { useActiveHeading } from "~/hooks/use-active-heading";
 import {
   docMarkdownPath,

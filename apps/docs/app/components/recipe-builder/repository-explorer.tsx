@@ -8,15 +8,20 @@ import {
   DisclosurePanel,
   DisclosurePanelContent,
   DisclosurePanelTrigger,
-} from "~/components/ui/disclosure-panel";
-import { Empty, EmptyDescription, EmptyMedia } from "~/components/ui/empty";
+} from "~/components/atoms/disclosure-panel";
+import { Empty, EmptyDescription, EmptyMedia } from "~/components/atoms/empty";
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
-} from "~/components/ui/resizable";
-import { Spinner } from "~/components/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+} from "~/components/atoms/resizable";
+import { Spinner } from "~/components/atoms/spinner";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "~/components/atoms/tabs";
 import { cn } from "~/lib/utils";
 import type { HighlightedSource } from "../../lib/syntax-highlighter";
 import { useRecipeBuilderPreview } from "./recipe-builder-context";

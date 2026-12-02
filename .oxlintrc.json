@@ -230,7 +230,7 @@
       }
     },
     {
-      "files": ["apps/docs/app/components/ui/**"],
+      "files": ["apps/docs/app/components/atoms/**"],
       "rules": {
         "shadcn/no-restyle": "off",
         "shadcn/no-arbitrary-values": "off",
@@ -239,7 +239,7 @@
     },
     {
       "files": [
-        "apps/docs/stories/components/ui/{color,radius,shadow,spacing,typography}.stories.tsx"
+        "apps/docs/stories/design/{color,radius,shadow,spacing,typography}.stories.tsx"
       ],
       "rules": {
         "shadcn/no-inline-styles": "off"

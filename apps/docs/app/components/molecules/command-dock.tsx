@@ -2,7 +2,7 @@
 
 import { Check, Clipboard, Share2 } from "lucide-react";
 import { type ReactNode, useEffect, useId } from "react";
-import { Button } from "~/components/ui/button";
+import { Button } from "~/components/atoms/button";
 import { useCopyToClipboard } from "~/hooks/use-copy-to-clipboard";
 import { cn } from "~/lib/utils";
 

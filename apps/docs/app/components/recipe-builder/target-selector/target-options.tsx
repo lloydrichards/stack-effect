@@ -2,7 +2,7 @@ import { defaultSupportedRuntimes, TargetIdentity } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { Button } from "~/components/ui/button";
+import { Button } from "~/components/atoms/button";
 import { RecipeBuilderCatalog } from "../../../workers/recipe-builder/domain";
 import { CatalogSourceBadge } from "../catalog-sources";
 import type { TargetInstance } from "../form";

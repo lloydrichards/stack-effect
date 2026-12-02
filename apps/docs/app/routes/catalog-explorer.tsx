@@ -14,6 +14,15 @@ import {
   catalogExplorerAtom,
   explorerSourcesAtom,
 } from "~/atom/catalog-explorer-atom";
+import { Button, buttonVariants } from "~/components/atoms/button";
+import { Checkbox } from "~/components/atoms/checkbox";
+import {
+  DisclosurePanel,
+  DisclosurePanelContent,
+  DisclosurePanelTrigger,
+} from "~/components/atoms/disclosure-panel";
+import { Label } from "~/components/atoms/label";
+import { Toggle } from "~/components/atoms/toggle";
 import { CatalogCanvas } from "~/components/catalog-graph/catalog-canvas";
 import {
   catalogColorName,
@@ -31,15 +40,6 @@ import {
 import { CatalogSourceForm } from "~/components/molecules/catalog-source-form";
 import { toRecipePreviewInput } from "~/components/recipe-builder/form";
 import { decodeRecipeBuilderUrl } from "~/components/recipe-builder/recipe-builder-url";
-import { Button, buttonVariants } from "~/components/ui/button";
-import { Checkbox } from "~/components/ui/checkbox";
-import {
-  DisclosurePanel,
-  DisclosurePanelContent,
-  DisclosurePanelTrigger,
-} from "~/components/ui/disclosure-panel";
-import { Label } from "~/components/ui/label";
-import { Toggle } from "~/components/ui/toggle";
 import { useIsMobile } from "~/hooks/use-mobile";
 import type { LayoutRequest } from "~/workers/catalog-layout.worker";
 import type { CatalogLayout } from "~/workers/catalog-layout.worker";

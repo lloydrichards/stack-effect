@@ -10,8 +10,8 @@ import {
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "~/components/ui/alert";
-import { Button, buttonVariants } from "~/components/ui/button";
+} from "~/components/atoms/alert";
+import { Button, buttonVariants } from "~/components/atoms/button";
 import {
   recipeBuilderRpcErrorMessage,
   recipeBuilderRpcError,

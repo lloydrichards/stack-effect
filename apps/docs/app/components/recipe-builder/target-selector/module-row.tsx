@@ -1,6 +1,6 @@
 import { LockKeyhole, X } from "lucide-react";
 import { useId, type ReactNode } from "react";
-import { Checkbox } from "~/components/ui/checkbox";
+import { Checkbox } from "~/components/atoms/checkbox";
 import { cn } from "~/lib/utils";
 
 export const ModuleRow = ({

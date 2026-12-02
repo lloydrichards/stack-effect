@@ -1,10 +1,10 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
-import { Button } from "~/components/ui/button";
+import { Button } from "~/components/atoms/button";
 import {
   DisclosurePanel,
   DisclosurePanelContent,
   DisclosurePanelTrigger,
-} from "~/components/ui/disclosure-panel";
+} from "~/components/atoms/disclosure-panel";
 import type { GraphData, GraphLink, GraphNode } from "./data";
 import { SelectionBranches } from "./selection-branches";
 

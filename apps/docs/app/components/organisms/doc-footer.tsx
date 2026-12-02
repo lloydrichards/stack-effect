@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Link, useLocation } from "react-router";
-import { Button } from "~/components/ui/button";
+import { Button } from "~/components/atoms/button";
 import { normalizePath } from "~/lib/docs-manifest";
 import { navigation } from "~/nav.config";
 

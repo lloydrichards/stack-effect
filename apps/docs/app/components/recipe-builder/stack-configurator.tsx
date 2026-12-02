@@ -16,8 +16,8 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "~/components/ui/field";
-import { Input } from "~/components/ui/input";
+} from "~/components/atoms/field";
+import { Input } from "~/components/atoms/input";
 import {
   Select,
   SelectContent,
@@ -25,9 +25,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "~/components/ui/select";
-import { Toggle } from "~/components/ui/toggle";
-import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
+} from "~/components/atoms/select";
+import { Toggle } from "~/components/atoms/toggle";
+import { ToggleGroup, ToggleGroupItem } from "~/components/atoms/toggle-group";
 import type { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
 import { catalogToolDefaults } from "./form";
 import {

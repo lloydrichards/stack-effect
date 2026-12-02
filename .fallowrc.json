@@ -10,13 +10,13 @@
     "ignore": [
       "**/test/**",
       "**/e2e/**",
-      "apps/docs/app/components/ui/table.tsx"
+      "apps/docs/app/components/atoms/table.tsx"
     ]
   },
   "publicPackages": ["@stack-effect/author", "@repo/authoring"],
   "ignoreExports": [
     {
-      "file": "apps/docs/app/components/ui/**",
+      "file": "apps/docs/app/components/atoms/**",
       "exports": ["*"]
     }
   ],

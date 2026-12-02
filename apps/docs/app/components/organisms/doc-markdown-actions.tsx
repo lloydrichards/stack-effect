@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { Check, Copy, FileText } from "lucide-react";
 import { useState } from "react";
-import { Button, buttonVariants } from "~/components/ui/button";
+import { Button, buttonVariants } from "~/components/atoms/button";
 import { useCopyToClipboard } from "~/hooks/use-copy-to-clipboard";
 
 export const DocMarkdownActions = ({ href }: { readonly href: string }) => {

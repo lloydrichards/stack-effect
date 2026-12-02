@@ -1,6 +1,6 @@
 import { LockKeyhole, X } from "lucide-react";
 import { useMemo, type Ref } from "react";
-import { Button } from "~/components/ui/button";
+import { Button } from "~/components/atoms/button";
 import type { GraphData, GraphLink, GraphNode } from "./data";
 import { projectSelection, type Branch } from "./selection-projection";
 

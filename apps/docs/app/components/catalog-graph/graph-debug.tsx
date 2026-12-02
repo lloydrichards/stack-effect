@@ -1,10 +1,10 @@
 import { useId } from "react";
-import { Button } from "~/components/ui/button";
+import { Button } from "~/components/atoms/button";
 import {
   DisclosurePanel,
   DisclosurePanelContent,
   DisclosurePanelTrigger,
-} from "~/components/ui/disclosure-panel";
+} from "~/components/atoms/disclosure-panel";
 import {
   forceDefaults,
   type ForceSettings,

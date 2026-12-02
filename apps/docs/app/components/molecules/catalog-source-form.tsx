@@ -1,7 +1,7 @@
 import { type FormEvent, useId, useState } from "react";
-import { Button } from "~/components/ui/button";
-import { Field, FieldError, FieldLabel } from "~/components/ui/field";
-import { Input } from "~/components/ui/input";
+import { Button } from "~/components/atoms/button";
+import { Field, FieldError, FieldLabel } from "~/components/atoms/field";
+import { Input } from "~/components/atoms/input";
 import { cn } from "~/lib/utils";
 
 type CatalogSourceFormProps = {

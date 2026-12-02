@@ -1,6 +1,6 @@
 import { Check, Copy } from "lucide-react";
+import { Button } from "~/components/atoms/button";
 import { typefaceHeading1 } from "~/components/tokens/typeface";
-import { Button } from "~/components/ui/button";
 import Guide, * as guideModule from "~/content/use-with-coding-agents.mdx";
 import { useCopyToClipboard } from "~/hooks/use-copy-to-clipboard";
 import { docsOrigin } from "~/lib/docs-manifest";

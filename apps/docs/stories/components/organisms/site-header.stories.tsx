@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
+import { SidebarProvider } from "~/components/atoms/sidebar";
 import { AppSidebar } from "~/components/organisms/app-sidebar";
 import {
   DocumentationHeader,
   SiteHeader,
 } from "~/components/organisms/site-header";
-import { SidebarProvider } from "~/components/ui/sidebar";
 
 const meta = {
   title: "organisms/SiteHeader",
