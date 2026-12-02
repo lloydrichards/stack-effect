@@ -8,14 +8,7 @@ import {
 } from "@repo/domain/Catalog";
 import { Cause, Effect, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import {
   catalogExplorerAtom,
@@ -35,6 +28,7 @@ import {
   debugDefaults,
   GraphDebugPanel,
 } from "~/components/catalog-graph/graph-debug";
+import { CatalogSourceForm } from "~/components/molecules/catalog-source-form";
 import { toRecipePreviewInput } from "~/components/recipe-builder/form";
 import { decodeRecipeBuilderUrl } from "~/components/recipe-builder/recipe-builder-url";
 import { Button, buttonVariants } from "~/components/ui/button";
@@ -44,8 +38,6 @@ import {
   DisclosurePanelContent,
   DisclosurePanelTrigger,
 } from "~/components/ui/disclosure-panel";
-import { Field, FieldError, FieldLabel } from "~/components/ui/field";
-import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Toggle } from "~/components/ui/toggle";
 import { useIsMobile } from "~/hooks/use-mobile";
@@ -166,54 +158,6 @@ const toggleSource = (
   });
 };
 
-const AddCatalog = ({
-  add,
-}: {
-  add: (input: FormData) => string | undefined;
-}) => {
-  const formId = useId();
-  const [error, setError] = useState<string>();
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const issue = add(new FormData(form));
-    setError(issue);
-    if (!issue) form.reset();
-  };
-  return (
-    <details className="text-sm">
-      <summary className="cursor-pointer rounded-sm py-1 font-medium focus-visible:outline-ring">
-        Add catalog by URL
-      </summary>
-      <form className="mt-1 grid gap-1 sm:mt-2 sm:gap-2" onSubmit={submit}>
-        <Field className="gap-1 sm:gap-2">
-          <FieldLabel htmlFor={`${formId}-name`}>Catalog name</FieldLabel>
-          <Input
-            id={`${formId}-name`}
-            name="name"
-            placeholder="my-catalog"
-            required
-          />
-        </Field>
-        <Field className="gap-1 sm:gap-2">
-          <FieldLabel htmlFor={`${formId}-url`}>Registry JSON URL</FieldLabel>
-          <Input
-            id={`${formId}-url`}
-            name="url"
-            type="url"
-            placeholder="https://…"
-            required
-          />
-        </Field>
-        <Button variant="outline" size="sm" type="submit">
-          Add catalog
-        </Button>
-        {error && <FieldError>{error}</FieldError>}
-      </form>
-    </details>
-  );
-};
-
 const catalogTitles = new Map([
   ["official", "Official"],
   ["labs", "Labs"],
@@ -295,11 +239,8 @@ const CatalogControls = ({
   highlighted: string | undefined;
   highlight: (name: string) => void;
 }) => {
-  const add = (input: FormData) => {
-    const custom = decodeCustom({
-      name: String(input.get("name") ?? "").trim(),
-      url: String(input.get("url") ?? "").trim(),
-    });
+  const add = (source: { name: string; url: string }) => {
+    const custom = decodeCustom(source);
     if (Option.isNone(custom))
       return "Enter a lowercase catalog name and a valid registry URL.";
     const sources = decodeSources([
@@ -352,7 +293,18 @@ const CatalogControls = ({
           highlight={() => highlight(row.source.name)}
         />
       ))}
-      <AddCatalog add={add} />
+      <details className="text-sm">
+        <summary className="cursor-pointer rounded-sm py-1 font-medium focus-visible:outline-ring">
+          Add catalog by URL
+        </summary>
+        <div className="mt-1 sm:mt-2">
+          <CatalogSourceForm
+            onAdd={add}
+            density="compact"
+            urlLabel="Registry JSON URL"
+          />
+        </div>
+      </details>
     </fieldset>
   );
 };
