@@ -1,5 +1,12 @@
 # @stack-effect/docs
 
+## 0.7.3
+
+### Patch Changes
+
+- 12fb1b0: Recipe Builder shows each target's module and provider choices from the loaded catalogs. Required choices appear with the modules that need them. Shared links with unnamed package targets, such as `target=package-library/`, now open while the catalog loads.
+- 55ea3f5: Light mode now meets WCAG AA contrast for ANSI terminal output, destructive text, inactive tabs, and Recipe Builder's added and changed files. Screen readers announce the Builder command with its label. The code-block copy-error tooltip is readable, and the header menu slides in from the direction you move.
+
 ## 0.7.2
 
 ### Patch Changes

@@ -1,5 +1,17 @@
 # @stack-effect/author
 
+## 0.9.0
+
+### Minor Changes
+
+- 60364d9: Catalog modules can repeat a contribution for every target connected through a named role. Set `cardinality: "many"` on a `required-target` dependency with `fromModule`, then set `forEach` on the contribution. Within each repetition, `connectionIdentifier` and `dependencyPackage` resolve to the current connection.
+  
+  Catalogs using these fields require a CLI that supports `dependency:connected-target:many` and `contribution:for-each`. See [Repeat a contribution for each connected target](https://stack-effect.lloydrichards.dev/publish-catalog-registry#repeat-a-contribution-for-each-connected-target).
+
+### Patch Changes
+
+- f817bfe: Generated projects use Effect 4.1.7. The catalog starter selects compatible authoring and CLI releases. If `add` reports an Effect version conflict in an existing project, update its Effect dependencies and the `@effect/platform-node-shared` override before retrying.
+
 ## 0.8.0
 
 ### Minor Changes

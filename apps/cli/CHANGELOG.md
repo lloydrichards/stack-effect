@@ -1,5 +1,55 @@
 # stack-effect
 
+## 0.24.0
+
+### Minor Changes
+
+- db6a149: Use `--catalog official --catalog labs` to select Labs by name. Saved configurations still record the registry URL. Recipe Builder and `plan` use the shorthand in generated commands when the URL matches production Labs.
+- 60364d9: Catalog modules can repeat a contribution for every target connected through a named role. Set `cardinality: "many"` on a `required-target` dependency with `fromModule`, then set `forEach` on the contribution. Within each repetition, `connectionIdentifier` and `dependencyPackage` resolve to the current connection.
+  
+  Catalogs using these fields require a CLI that supports `dependency:connected-target:many` and `contribution:for-each`. See [Repeat a contribution for each connected target](https://stack-effect.lloydrichards.dev/publish-catalog-registry#repeat-a-contribution-for-each-connected-target).
+- 9d73677: With any custom catalog loaded, including Labs, `--yes` skips all Finalize commands. This includes official install, lint, format, and Git setup because they can run scripts from the generated project. Interactive runs start with every command unselected.
+  
+  Review the generated files and run the commands you need. To run all Finalize commands in trusted automation, pass `--trust`. See [Finalize consent](https://stack-effect.lloydrichards.dev/how-it-works#finalize-runs-setup-commands-separately).
+- 785f0e2: Generate OpenAPI for an Effect HTTP API at `/openapi.json` and an offline-capable Scalar reference at `/docs`.
+  
+  ```sh
+  stack-effect add --target server/api:server-http-api-openapi,server-http-api-docs
+  ```
+  
+  Both document the groups in `src/api/DocumentedApi.ts`. If your server already had Todo before upgrading, add `TodoGroup` to that file. See [Document your HTTP API](https://stack-effect.lloydrichards.dev/getting-started#document-your-http-api).
+- 143cd33: Scaffold MCP Apps from Labs with React, Lit, or Foldkit. The hosted Labs catalog now requires Stack Effect 0.24.0 or later. Several UI targets can share one MCP server, with a separate `ui://stack-effect/<package>` page for each. Add Cluster Counter Form to give the `increment_counter` tool an interactive view. Each server can host one Counter view.
+  
+  ```sh
+  stack-effect create counter-app --catalog official --catalog labs \
+    --target mcp-ui/dashboard:mcp-ui-lit,mcp-ui-lit-counter \
+    --target mcp-ui/reports:mcp-ui-foldkit
+  ```
+  
+  Older CLI recipes must move a server-side `view` binding to the UI's `server` role. Recipe Builder updates older share links when you open them. See [MCP UI setup and migration](https://stack-effect.lloydrichards.dev/catalog-registry#scaffold-an-mcp-ui) for the generated server changes.
+- b2e1e8e: Add D1 or Effect tracing to an Alchemy Cloudflare Worker. D1 applies migrations on `infra:dev` and `infra:deploy`, gives each Worker its own database, and adds a sample `/db/health` route. Tracing sends Effect spans to Cloudflare Workers Observability.
+  
+  ```sh
+  stack-effect add --target cloudflare-worker/api:alchemy-worker-d1,alchemy-worker-tracing
+  ```
+  
+  Existing Workers need composition anchors in `alchemy.ts`. See [Add D1 or tracing to a Worker](https://stack-effect.lloydrichards.dev/alchemy#add-d1-or-tracing-to-a-worker) for the upgrade and sampling settings.
+
+### Patch Changes
+
+- e32ee1f: Catalog caching now carries forward validators from `304` responses. A rotated strong ETag triggers one full fetch so later runs can revalidate against the new ETag.
+- c3175a0: `init` and `create` save `stack.effect.json` after Apply succeeds. Apply preserves executable permissions on replacements and reports a write failure if another process creates a file at a planned path before publication.
+- c252e06: Conflict prompts in `init`, `create`, and `add` show what overriding would write. Prompts, Plan trees, dependency errors, and `plan --format llm` identify the targets or modules that contributed to each conflict, including automatically resolved dependencies.
+- f817bfe: Generated projects use Effect 4.1.7. The catalog starter selects compatible authoring and CLI releases. If `add` reports an Effect version conflict in an existing project, update its Effect dependencies and the `@effect/platform-node-shared` override before retrying.
+- 88d0b99: Interrupted prompts exit with code 130. `add --yes` requires `--target`, and `init --yes` on an initialized project exits with an error. Run `init` interactively to re-initialize. Pressing Esc at a text prompt validates the default before submitting it.
+- 2d1c4cb: Finalize validates each script's working directory relative to the project and shows it in the prompt and audit output when it differs from the project root. On Windows, it rejects substituted names or paths that require shell quoting. Rename those values or use WSL.
+- 5e8877a: Plan marks an existing file unchanged when its composed entries are already present or when its only difference is a leading byte order mark. A package manifest with a byte order mark can receive compiled exports or be skipped during Apply. Plan also rejects a file path that would need to be a directory for another planned file.
+- 2620521: `plan` now keeps `selection.bindings` from stdin, so it plans the same Blueprint as `create --bind-target`, reports unused bindings, and includes `--bind-target` in its create command.
+- 2a5ee06: `init`, `create`, and Recipe Builder validate project names before planning. Use `.` for the current directory or one safe directory name, such as `my-app`. Project and target names that start with `-` are rejected, and Finalize quotes substituted project names.
+- 5fb3a51: `create`, `add`, and `plan` resolve one capability provider per target that all requesting modules can reference. Interactive choices follow the same rule. If a required module brings in a provider that another requester cannot use, the error identifies that provider and the affected requesters.
+- 5bac46d: Catalog modules can contribute Vite plugins to React and Foldkit clients. Plan reports missing TypeScript call and object anchors before Apply. To add a plugin module to an older client, move your existing plugins into the named list in [the Vite upgrade instructions](https://stack-effect.lloydrichards.dev/publish-catalog-registry#contribute-a-vite-plugin).
+- c28ded6: `catalog workspace reset` requires a build manifest before clearing a non-empty directory and exits with an error if any generated file fails to write.
+
 ## 0.23.0
 
 ### Minor Changes
