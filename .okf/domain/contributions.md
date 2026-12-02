@@ -16,7 +16,7 @@ sources:
     resource: ../../packages/scaffold/test/Catalog.test.ts
   - id: contribution-resolver
     resource: ../../packages/scaffold/src/internal/contributionResolver.ts
-generated: { by: claude, at: "2026-12-01T00:00:00+00:00" }
+generated: { by: codex, at: "2026-12-02T00:15:07+01:00" }
 ---
 
 # Contributions and configuration
@@ -31,7 +31,7 @@ Invariants:
 - `Contribution` is a tagged union of `file`, `pkg-json-entry`, `ts-call-arg`, `ts-object-field`, and `jsx-slot`. `NormalizedContributions` groups resolved target and module contributions.
 - `NormalizedContributions`, `TargetContribution`, and `ModuleContribution` are internal to scaffold planning (source `contribution-resolver`). Clients do not import them. Planning keeps each contribution's target and module so a Plan conflict can name its contributors.
 - Values are declarative intent, not direct apply results.
-- A module contribution with `forEach: <role>` repeats once for each target the module reaches through that role, in Blueprint edge order (source `contribution-resolver`). The role must be a `required-target` dependency with `cardinality: "many"`; target contributions cannot repeat (see [catalog definitions](catalog-definitions.md#moduledefinition)). Inside a repetition, `{{stack:dependencyPackage=<module>/<role>}}` names the current connection's package and `{{stack:connectionIdentifier}}` its PascalCase name, for paths, shell commands, and TypeScript identifiers; a word without a capital, such as a number, starts with `_` (`target-2-shop` is `Target_2Shop`), and a character that cannot continue a TypeScript identifier becomes `_x<hex code point>_` (`a²` is `A__xb2_`). An unnamed target uses its kind behind a `_` (`_ClientReact`), so it never matches a sibling named after its kind. Plan fails when two connections of one role get names that match ignoring case (`a-b-c` and `abc` are `ABC` and `Abc`), because repeated files would overwrite each other on case-insensitive filesystems. A repetition also interprets the code fields (`argument`, `value`, `content`, an object `field` name, and import names), which stay literal elsewhere so a catalog cannot depend on a token an older CLI would emit verbatim. `connectionIdentifier` outside `forEach`, and a many-target role's `dependencyPackage` anywhere outside that role's own `forEach`, including in targets, other modules, and the literal code fields of non-repeated contributions, are rejected by capability validation (source `protocol`). Catalogs that repeat contributions declare `contribution:for-each`.
+- A module contribution can [repeat for each connected target](#repeat-a-contribution-for-connected-targets).
 - A generated package exposes each public module as its own `package.json` `exports` subpath, contributed as a `pkg-json-entry` with field `exports`, such as `./Api` mapped to `./src/Api.ts`. Consumers import the subpath, such as `@repo/db/TodoRepository`. Modules do not compose a root `src/index.ts` of re-exports. This follows the layout rule in the package design skill (source `package-layout`, "Lay out a package").
 - The protocol no longer has a `barrel-export` contribution. A registry document that still contains one fails to decode with `CatalogDocumentInvalid`, and one that only declares `contribution:barrel-export` fails with `CatalogCapabilityUnsupported` (sources `protocol` and `loader-tests`). The kind was removed outright because no third-party catalogs depended on it.
 - Existing projects keep any `src/index.ts` that an earlier scaffold composed. Plan no longer targets that path, so `add` neither updates nor deletes it, and no migration runs. Its re-exports keep working until the owner removes them.
@@ -43,6 +43,14 @@ Connected terms:
 In code:
 
 - `Contribution`
+
+## Repeat a contribution for connected targets
+
+Set `forEach: <role>` on a module contribution to repeat it in Blueprint edge order. The role must be a [many-target dependency](catalog-definitions.md#connected-target-dependencies). Target contributions cannot repeat. Catalogs that repeat contributions declare `contribution:for-each`.
+
+Within a repetition, `{{stack:dependencyPackage=<module>/<role>}}` names the current connection's package. `{{stack:connectionIdentifier}}` names the connection for paths, shell commands, and TypeScript identifiers. It uses PascalCase, with an underscore before numeric words (`target-2-shop` becomes `Target_2Shop`). A character that cannot continue a TypeScript identifier becomes `_x<hex code point>_` (`a²` becomes `A__xb2_`). An unnamed target uses its kind prefixed with `_` (for example, `_ClientReact`), so it stays distinct from a sibling explicitly named after its kind. Plan rejects identifiers that match ignoring case within a role (`a-b-c` and `abc` produce `ABC` and `Abc`), because files could collide on case-insensitive filesystems. See source `contribution-resolver`.
+
+Repetitions also interpret templates in code fields (`argument`, `value`, `content`, an object `field` name, and import names). These fields stay literal outside repetitions. The protocol rejects `connectionIdentifier` outside `forEach` and a many-target package token outside that role's own `forEach`, including in another module, on a target, or in a literal code field. See source `protocol`.
 
 ## TargetContribution
 

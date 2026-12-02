@@ -47,7 +47,7 @@ The parts of the command:
 - `create my-catalog` makes a new repository in `./my-catalog`.
 - Each `--catalog` flag selects a source: `official` by its reserved name, and `author` by `name=url`.
 - `--target catalog/registry:catalog-starter` reads as `<kind>/<name>:<module>`. It adds a `catalog` target named `registry`, with the `catalog-starter` module.
-- `--yes` accepts the default choices instead of prompting. It runs the official Finalize scripts, which install dependencies, lint and format the files, and create the first Git commit.
+- `--yes` accepts the default choices and skips Finalize because `author` is a custom source.
 
 Stack Effect saves both sources to `stack.effect.json`. Keep the `author` entry: later `add` commands in this workspace load the same sources.
 
@@ -80,10 +80,12 @@ apps/catalog-registry
 
 The generated registry uses the workspace’s shared TypeScript configuration. The published packages [`@stack-effect/author`](https://www.npmjs.com/package/@stack-effect/author) and `stack-effect` build and preview the document. The catalog ID is your project name, `my-catalog`.
 
-Move into the project for steps 2 to 5:
+Review the scaffold, then install dependencies from the workspace root before moving into the catalog project.
 
 ```bash
-cd my-catalog/apps/catalog-registry
+cd my-catalog
+bun install
+cd apps/catalog-registry
 ```
 
 ## 2. Change the starter module
@@ -381,7 +383,7 @@ An empty `catalogs` list is an error. It never falls back to the official catalo
 
 ### Recipe Builder
 
-Open [Recipe Builder](/builder), expand **Catalogs**, and add a name and URL. The rendered command and shared link include every source. A shared link repeats a `catalog` parameter for each source. Before it loads a link that names a custom URL, the Builder asks the visitor to confirm.
+Open [Recipe Builder](/builder), expand **Catalog sources**, and add a name and URL. The rendered command and shared link include every source. A shared link repeats a `catalog` parameter for each source. Before it loads a link that names a custom URL, the Builder asks the visitor to confirm.
 
 To try a standalone catalog on its own, add it and then remove the official catalog. Builder shows the tooling, database, and Git choices supplied by the selected catalogs. If a tool becomes unavailable after you remove a catalog, choose **None** to clear it. While a selected catalog declares `requires: ["official"]`, the official catalog cannot be removed. A shared link that selects such a catalog without `official` fails to load, and offers **Add the official catalog**.
 
@@ -398,15 +400,55 @@ Use these fields in your target and module definitions to control how Builder an
 
 Upgrade pinned versions of Stack Effect and `@stack-effect/author` before publishing or consuming a catalog that uses the new fields.
 
+### Repeat a contribution for each connected target
+
+A `required-target` dependency can use `fromModule` to follow a connection back to the target that requested it. Add `cardinality: "many"` when several targets can make that connection. Set `forEach` to the role name on a module contribution to repeat it for each resolved target.
+
+For example, an MCP server can add a dependency on each connected UI package.
+
+```ts
+// Server module dependency
+{
+  _tag: "required-target",
+  identity: { kind: "mcp-ui", name: "" },
+  role: "view",
+  fromModule: "mcp-ui-connect",
+  cardinality: "many",
+}
+
+// Server module contribution
+{
+  _tag: "pkg-json-entry",
+  forEach: "view",
+  path: "{{stack:targetPath}}/package.json",
+  field: "dependencies",
+  name: "{{stack:dependencyPackage=server-mcp-app-view/view}}",
+  value: "{{stack:workspaceDependency}}",
+}
+```
+
+The UI's `mcp-ui-connect` module must require `server-mcp-app-view` on the server. Within each repetition, the package token resolves to the connected UI's package and `{{stack:connectionIdentifier}}` resolves to an identifier derived from its name. Blueprint requires at least one connection and derives each target from its incoming module dependency. A CLI needs support for both `dependency:connected-target:many` and `contribution:for-each` to load the resulting document.
+
+### Contribute a Vite plugin
+
+New React and Foldkit clients expose a `plugins` list in `vite.config.ts` for catalog modules to extend with a `ts-call-arg` contribution targeting `Array.of`. To add such a module to a client generated before the list existed, move the existing Vite plugins into the list first. Keep your framework's existing plugins and options.
+
+```diff
+- import { defineConfig } from "vite";
++ import { defineConfig, type PluginOption } from "vite";
++
++ const plugins = Array.of<PluginOption>(react(), tailwindcss());
+
+  export default defineConfig({
+-   plugins: [react(), tailwindcss()],
++   plugins,
+```
+
 ### Finalize scripts from custom catalogs
 
-Consumers decide whether a custom catalog's Finalize scripts run:
+When any custom catalog is loaded, official setup commands can run the project scripts it contributed. The interactive prompt leaves every command unselected. If a custom catalog contributes commands, the prompt groups them by source. Review the commands before selecting which ones to run.
 
-- Interactive runs show custom scripts grouped by source, with their URL and exact commands, and leave them unselected.
-- `--yes` runs official scripts only, and prints custom scripts as next steps. Automation that uses `--yes` skips them.
-- `--trust` runs every script, including custom ones.
-
-Rendered commands never include `--trust`.
+`--yes` skips every Finalize command and prints the skipped commands as next steps. Pass `--trust` to run all Finalize commands without a prompt. Generated create commands omit `--trust`.
 
 ## Extend the official catalog
 
@@ -528,7 +570,7 @@ Catalog build failed:
 
 Validation also rejects an ID that the official catalog already uses, for example `Duplicate module ID mcp-tools in sources official and ext`. The build output declares `"requires":["official"]` and never embeds official definitions. Because the build fetches the official document, it fails with `OfficialCatalogUnavailable` when the official registry is unreachable, and `reportError` prints the HTTP status or decode problem on a `Caused by:` line under it. When official definitions change, the same definitions can also validate differently.
 
-Templates that land in official targets pass through the consumer's official lint and format steps at Finalize. For example, the official oxlint rules reject `console.log` in Effect code, so a template that uses it makes the lint script fail in the consumer's project. Run the preview's generated files through the same checks before you publish.
+When consumers run the official lint and format steps at Finalize, those checks include templates that land in official targets. For example, the official oxlint rules reject `console.log` in Effect code, so a template that uses it makes the lint script fail in the consumer's project. Run the preview's generated files through the same checks before you publish.
 
 ## When a catalog fails to load
 

@@ -14,7 +14,7 @@ sources:
     resource: ../../apps/docs/app/content/alchemy.mdx
   - id: source-5
     resource: ../../catalogs/official/src/targetRegistry.ts
-generated: { by: codex, at: "2026-12-01T10:54:00Z" }
+generated: { by: codex, at: "2026-12-02T00:15:07+01:00" }
 ---
 
 # Catalog definitions
@@ -50,7 +50,7 @@ Invariants:
 
 - A dependency may name a role on its requesting module. Dependencies sharing a role declare the same default target. Recipe and Selection can bind that role to a different identity of the same kind. Blueprint retains the role on the required-target edge and rejects unknown, incompatible, or duplicate bindings.
 - A required-module dependency can set `bindingModule` to share another module's role binding on the same target. Require that module on `self` and use the same role and default target. Bind the role on the source module. Catalogs using this field declare `dependency:shared-binding`.
-- A named required-target dependency can set `fromModule` to use the target whose attached module requires the current module. The identity supplies the expected target kind. Blueprint requires exactly one matching incoming module dependency and checks any explicit binding against it. Catalogs using this field declare `dependency:connected-target`. With `cardinality: "many"`, Blueprint instead requires at least one connected target and keeps a role edge to each, so several targets can share one dependency, such as many MCP UI pages on one MCP server. Each connection supplies its own target, so a binding for that role is rejected as unused. Package tokens for a many-target role resolve only inside a [`forEach` contribution](contributions.md#contribution-and-normalizedcontributions). Catalogs using it declare `dependency:connected-target:many`.
+- A named required-target dependency can [follow incoming module connections](#connected-target-dependencies).
 - CAFE supplies the Worker URL as `VITE_HTTP_API_URL`. WebSocket Presence and HTTP RPC or AI Chat use the separate Effect server through `VITE_WS_URL` or `VITE_RPC_URL`. See the Alchemy guide [^source-4].
 - Generated file contents and manifest entry names can resolve packages with `{{stack:dependencyPackage=<module-id>/<role>}}`. The requesting module must belong to the target that writes the contribution. Plan uses its named required-target edge. Catalogs with named dependency roles declare `dependency:role`. Using the token on an app or package target also declares `token:dependencyPackage:target-output`.
 - Builder and the CLI carry portable role bindings. Builder uses ownership conflicts from Plan to offer target changes and keeps the resolved graph visible during a conflict.
@@ -69,6 +69,12 @@ Connected terms:
 In code:
 
 - `ModuleDefinition`
+
+## Connected target dependencies
+
+A named `required-target` dependency can set `fromModule` to follow an incoming dependency from another module. The declared identity gives the expected target kind. Blueprint requires exactly one matching incoming module dependency and checks any explicit binding against that connection. Catalogs using the field declare `dependency:connected-target`.
+
+With `cardinality: "many"`, Blueprint requires at least one connection and keeps a role edge to each matching target. The connections determine the targets. An explicit binding for the many-target role is rejected as unused. Use its package token inside a [repeated contribution](contributions.md#repeat-a-contribution-for-connected-targets). Catalogs with a many-target role declare `dependency:connected-target:many`.
 
 ## ModuleChild
 

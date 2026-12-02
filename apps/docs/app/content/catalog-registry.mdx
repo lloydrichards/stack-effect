@@ -16,7 +16,9 @@ With no usable cache, the operation stops before generating files. An invalid do
 
 ## Try the Labs catalog
 
-Labs contains experimental examples. A fresh Recipe Builder session loads the official catalog and the Labs catalog from the same site. Remove Labs in **Catalog sources** to work with official modules only. The CLI defaults to the official catalog. To use Labs in a new CLI project, select both sources.
+Labs contains experimental examples. A fresh Recipe Builder session loads the official catalog and the Labs catalog from the same site. Remove Labs in **Catalog sources** to work with official modules only. The CLI defaults to the official catalog. To use Labs in a new CLI project, pass `--catalog official --catalog labs`. The CLI expands `labs` to the production URL and saves the URL in `stack.effect.json`. Use Stack Effect 0.24.0 or later with the hosted Labs catalog.
+
+Labs is a custom source. With Labs loaded, `--yes` writes the scaffold and skips all Finalize commands, including dependency installation. Review the generated files before running the setup commands you need. See [Finalize consent](/how-it-works#finalize-runs-setup-commands-separately).
 
 | Labs module | Target |
 | --- | --- |
@@ -27,16 +29,18 @@ Labs contains experimental examples. A fresh Recipe Builder session loads the of
 | `server-chat-runtime-managed` | HTTP server |
 | `package-ai-toolkit-webfetch` | AI package |
 | `server-slack-bot` | HTTP server with a shared Chat Bot package |
+| `mcp-ui-react`, `mcp-ui-lit`, `mcp-ui-foldkit` | MCP UI |
 
 The queue module uses Effect's PersistedQueue with SQLite. The following command adds it to a CLI target.
 
 ```bash
 bunx stack-effect@latest create queue-demo --runtime bun \
   --catalog official \
-  --catalog labs=https://stack-effect.lloydrichards.dev/registry/v1/labs.json \
+  --catalog labs \
   --target cli/jobs:cli-persisted-queue --yes
 
 cd queue-demo
+bun install
 bun apps/jobs/src/index.ts enqueue --id demo-1 "Effect queues persist jobs"
 bun apps/jobs/src/index.ts consume-once
 ```
@@ -51,11 +55,12 @@ To add just the route and runner, select `server-cluster-counter` on your server
 ```bash
 bunx stack-effect@latest create counter-demo --runtime bun \
   --catalog official \
-  --catalog labs=https://stack-effect.lloydrichards.dev/registry/v1/labs.json \
+  --catalog labs \
   --target cli/counter:cli-cluster-counter --yes
 
 cd counter-demo
-bun apps/server-api/src/index.ts
+bun install
+bun apps/api/src/index.ts
 ```
 
 From the project root in another terminal, run the following commands while the server is running.
@@ -71,6 +76,38 @@ The CLI sends `POST /counters/:id/increment`. The existing health route stays at
 The CLI and server handler share the domain package's HTTP contract. The handler passes the route ID to `CounterEntity.client`, and Cluster routes each call to the handler for that ID.
 
 The HTTP server hosts Effect's SQL-backed `SingleRunner` with a dedicated SQLite database. Set `CLUSTER_DATABASE_FILE` to choose its location. The increment RPC is transient, and each active entity keeps its count in memory. The count resets when the entity idles out or the server restarts. See `CLUSTER.md` in the generated server for a path to add a read endpoint, share the runner between entities, or store counts by ID.
+
+### Scaffold an MCP UI
+
+The MCP UI target builds a single HTML page that an MCP Apps host can show when a tool runs. In Recipe Builder, add **MCP UI**, choose React, Lit, or Foldkit, and enable **Cluster Counter Form** for an interactive example. This command creates a Lit counter page and a Foldkit page on the same MCP server.
+
+```bash
+bunx stack-effect@latest create counter-app --runtime bun --yes \
+  --catalog official --catalog labs \
+  --target mcp-ui/dashboard:mcp-ui-lit,mcp-ui-lit-counter \
+  --target mcp-ui/reports:mcp-ui-foldkit
+```
+
+After reviewing the scaffold, install dependencies at the project root. Build each UI before starting the MCP server.
+
+```bash
+cd counter-app
+bun install
+bun run --cwd apps/dashboard build
+bun run --cwd apps/reports build
+```
+
+Start the Cluster counter HTTP server with `bun apps/api/src/index.ts`. In another terminal, start the MCP server with `bun apps/server-mcp/src/index.ts`. Connect an MCP Apps host to `http://localhost:9009/mcp` and call `increment_counter` to open the dashboard. The reports page is available as `ui://stack-effect/mcp-ui-reports`. To open it from a tool call, annotate that tool with `renderedBy("mcp-ui-reports")`.
+
+If you choose React with Cluster Counter Form, run the **Install shadcn MCP UI components** Finalize command for that UI before building. The interactive prompt lets you select it, or you can run the printed command from its listed directory.
+
+Each server can host one Counter view. Recipe Builder assigns a separate server to a second Counter UI. In a CLI recipe, use `--bind-target` to bind the second UI's `mcp-ui-connect` module and its `server` role to a named `server-mcp` target. If you run both MCP servers at once, set a different `MCP_PORT` on the second server.
+
+#### Upgrade an existing MCP UI
+
+Older CLI recipes can have a `view` binding on the MCP server. Remove that binding. If it selected a named server and UI pair, bind the UI's `mcp-ui-connect` module to that server through its `server` role. Recipe Builder migrates the binding when you open an older share link.
+
+When adding a UI to a generated server that used `ui://stack-effect/app`, review the conflicts in `src/apps/McpApp.ts` and `src/apps/AppView.ts` and merge in the new helpers. In `src/index.ts`, remove the old `AppView` import and replace the `AppView` layer with `appView("mcp-ui-dashboard")`, using your original UI's package name. In existing tools, replace `renderedByApp`, `appOnly`, and `McpAppUri` with `renderedBy("mcp-ui-dashboard")`, `appOnly("mcp-ui-dashboard")`, and `appUri("mcp-ui-dashboard")`, as applicable. `appOnly` allows calls from any UI on that server connection.
 
 ### Update a project that uses a moved module
 
@@ -113,8 +150,8 @@ Add the Slack Integration to a server. Stack Effect also generates a Chat Bot pa
 ```bash
 bunx stack-effect@latest create slack-bot --runtime bun \
   --catalog official \
-  --catalog labs=https://stack-effect.lloydrichards.dev/registry/v1/labs.json \
+  --catalog labs \
   --target server/support:server-slack-bot --yes
 ```
 
-Open `slack-bot/apps/support/SLACK.md` for the Slack app installation and webhook setup. A mention with `ping` gets a threaded `pong`. Edit `slack-bot/packages/chat-bot/src/Bot.ts` to change the response.
+Review the generated project and run `bun install` in `slack-bot`. Open `slack-bot/apps/support/SLACK.md` for the Slack app installation and webhook setup. A mention with `ping` gets a threaded `pong`. Edit `slack-bot/packages/chat-bot/src/Bot.ts` to change the response.

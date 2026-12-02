@@ -32,12 +32,12 @@ sources:
     resource: ../../apps/docs/app/components/recipe-builder/use-recipe-builder-worker.ts
   - id: copied-command
     resource: ../../packages/scaffold/src/internal/recipeResolver.ts
-generated: { by: claude, at: "2026-12-01T21:30:00+01:00" }
+generated: { by: codex, at: "2026-12-02T00:15:07+01:00" }
 ---
 
 # Catalog source selection
 
-Status: Partially implemented: Recipe Builder and `plan --format tree` render the create command without the `--trust` note.
+The source model and execution policy are implemented. Recipe Builder and `plan --format tree` still omit the consent note required by the rendered-command policy.
 
 This decision extends the [distribution decision](catalog-distribution.md "extends its official-source policy"), whose official-only behavior stays the default. [Catalog loading](catalog-loading.md "implements the per-source loading") describes the services that carry it out, and [catalog sources](../domain/catalog-sources.md "defines the source contracts") defines its vocabulary.
 
@@ -121,8 +121,7 @@ A compatible content update takes effect on the next command or session. A runni
 - `--yes` accepts defaults. With only the official source it runs every script. When any custom source is loaded, it runs none, because official steps such as install and Git hooks also run package.json scripts that a custom catalog can write.
 - `--trust` also runs scripts from custom sources.
 - Without `--trust`, an interactive run shows the prompt grouped by source, with each source's name, URL, and exact commands. When a custom source is loaded, every script starts unselected.
-- Without `--trust`, a non-interactive run with a custom source skips every script and prints them as next steps.
-- Rendered commands never include `--trust`. When the selected sources contribute custom scripts, the rendered output adds a note that running them requires `--trust`.
+- Rendered commands omit `--trust`. When a custom source is loaded and there are Finalize commands, structured `plan` output includes a consent note. It also names custom sources that contributed commands. Recipe Builder and `plan --format tree` currently omit the note.
 - A cached document gets no special treatment, because consent happens when a script runs. The source's stale warning and the recorded digest identify what was loaded.
 - The public authoring API supports `finalizeScripts: "allow"` and preserves each script's provenance.
 

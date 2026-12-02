@@ -32,7 +32,7 @@ stack-effect create [flags] [<project-name>]
 | `--format string` | Override the default format tool |
 | `--test string` | Override the default test framework |
 | `--no-git` | Skip git repository initialization |
-| `--yes, -y` | Skip confirmation prompts (uses defaults where available); runs only official finalize scripts |
+| `--yes, -y` | Accept defaults without prompting. With a custom catalog, skip Finalize unless --trust is set. |
 | `--trust` | Run all finalize scripts without a prompt, including scripts from custom catalogs |
 | `--dry-run` | Preview changes without writing to disk |
 | `--show-files` | Include generated file contents in a dry-run preview |

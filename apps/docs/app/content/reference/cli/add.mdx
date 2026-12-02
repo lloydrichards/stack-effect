@@ -18,7 +18,7 @@ stack-effect add [flags]
 | `--target <targetKind>/<targetName>:<moduleId>[,...]` | Target spec as &lt;targetKind&gt;/&lt;targetName&gt;:&lt;moduleId&gt;[,&lt;moduleId&gt;...] |
 | `--bind-target <binding-json>` | Bind a module's named dependency role to a target |
 | `--catalog official\|labs\|<name>=<url>` | Catalog source to load; repeat for several. labs saves the Labs URL as a custom source. init and create save the set to stack.effect.json; other commands must match the saved set |
-| `--yes, -y` | Skip confirmation prompts (uses defaults where available); runs only official finalize scripts |
+| `--yes, -y` | Accept defaults without prompting. With a custom catalog, skip Finalize unless --trust is set. |
 | `--dry-run` | Preview changes without writing to disk |
 | `--show-files` | Include generated file contents in a dry-run preview |
 | `--trust` | Run all finalize scripts without a prompt, including scripts from custom catalogs |

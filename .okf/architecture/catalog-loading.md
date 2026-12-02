@@ -24,7 +24,7 @@ sources:
     resource: ../../apps/docs/app/workers/recipe-builder/recipe-builder.worker.ts
   - id: browser-cache
     resource: ../../apps/docs/app/workers/IndexedDbCatalogCache.ts
-generated: { by: claude, at: "2026-12-01T21:30:00+01:00" }
+generated: { by: codex, at: "2026-12-02T00:15:07+01:00" }
 ---
 
 # Catalog loading
@@ -69,4 +69,4 @@ Cache entries are written only after the selection composes, so an entry is neve
 - The CLI's `fileCatalogCacheLayer` stores one JSON file per source, named by the SHA-256 hash of its URL, and writes through a temporary file and a rename. Its root is `stack-effect/registry` under `$XDG_CACHE_HOME`, else `~/Library/Caches` on macOS or `~/.cache` elsewhere. On Windows it uses `%LOCALAPPDATA%`.
 - The Recipe Builder worker stores entries in the IndexedDB database `stack-effect-catalog`. The worker supplies the same-origin registry URL as the official URL. Each write keeps the official entry and the 10 most recently validated custom entries, and deletes the rest, so a selection of more than 10 custom sources evicts its own oldest source. It keeps one load per session and source set. Script trust comes from source names, never from the worker.
 
-The [distribution decision](catalog-distribution.md "sets the freshness and fallback policy") and the source selection decision record the policy this implements.
+The [distribution decision](catalog-distribution.md) defines freshness and cache fallback. The [source selection decision](catalog-source-selection.md) defines source selection, composition, and consent.
