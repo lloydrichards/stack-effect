@@ -1,12 +1,21 @@
 import { defaultSupportedRuntimes, TargetIdentity } from "@repo/domain/Catalog";
 import type { RuntimeName } from "@repo/domain/StackConfig";
-import { Plus } from "lucide-react";
-import { useState } from "react";
-import { Button } from "~/components/atoms/button";
+import { useState, type ReactNode } from "react";
 import type { RecipeBuilderCatalog } from "../../../workers/recipe-builder/domain";
 import { CatalogSourceBadge } from "../catalog-source-badge";
 import type { TargetInstance } from "../form";
 import { nextTargetName } from "./state";
+
+type TargetOption = {
+  readonly key: string;
+  readonly value: string;
+  readonly title: string;
+  readonly checked: boolean;
+  readonly source?: string | undefined;
+  readonly description?: string | undefined;
+  readonly unavailable?: string | undefined;
+  readonly onSelect: () => void;
+};
 
 type TargetOptionsProps = {
   readonly instances: ReadonlyArray<Pick<TargetInstance, "kind" | "name">>;
@@ -16,6 +25,11 @@ type TargetOptionsProps = {
   readonly catalogFailed: boolean;
   readonly runtime: RuntimeName;
   readonly showCatalogSources: boolean;
+  readonly children: (picker: {
+    readonly options: ReadonlyArray<TargetOption>;
+    readonly path: string | undefined;
+    readonly canAdd: boolean;
+  }) => ReactNode;
 };
 
 export const AddTargetPicker = ({
@@ -26,14 +40,9 @@ export const AddTargetPicker = ({
   catalogFailed,
   runtime,
   showCatalogSources,
+  children,
 }: TargetOptionsProps) => {
   const [kind, setKind] = useState<string | null>();
-  const supportsRuntime = (target: RecipeBuilderCatalog["targets"][number]) =>
-    (target.supportedRuntimes ?? defaultSupportedRuntimes).includes(runtime);
-  const databaseSelected = onAddDatabase !== undefined && kind === null;
-  const choice = targets?.find(
-    (target) => target.kind === kind && supportsRuntime(target),
-  );
   if (catalogFailed) return null;
   if (!targets)
     return (
@@ -47,13 +56,41 @@ export const AddTargetPicker = ({
         The selected catalogs have no application targets.
       </p>
     );
-  const name = choice && nextTargetName(choice, instances, targets);
-  const owner =
+  const supportsRuntime = (target: RecipeBuilderCatalog["targets"][number]) =>
+    (target.supportedRuntimes ?? defaultSupportedRuntimes).includes(runtime);
+  const databaseSelected = onAddDatabase !== undefined && kind === null;
+  const choice = targets.find(
+    (target) => target.kind === kind && supportsRuntime(target),
+  );
+  const path =
     choice &&
     new TargetIdentity({
       kind: choice.kind,
-      name: name ?? "",
+      name: nextTargetName(choice, instances, targets),
+    }).toPath(choice.defaultName, choice.placement);
+  const options: TargetOption[] = targets.map((target) => {
+    const available = supportsRuntime(target);
+    const checked = available && target.kind === kind;
+    return {
+      key: `target:${target.kind}`,
+      value: target.kind,
+      title: target.title,
+      checked,
+      source: showCatalogSources ? target.source : undefined,
+      description: checked ? target.description : undefined,
+      unavailable: available ? undefined : `Unavailable on ${runtime}.`,
+      onSelect: () => setKind(target.kind),
+    };
+  });
+  if (onAddDatabase)
+    options.unshift({
+      key: "database-provider",
+      value: "database-provider",
+      title: "Database",
+      checked: databaseSelected,
+      onSelect: () => setKind(null),
     });
+
   return (
     <form
       className="space-y-4"
@@ -63,71 +100,65 @@ export const AddTargetPicker = ({
         else if (choice) onAddTarget(choice.kind);
       }}
     >
-      <fieldset className="divide-y border-y">
-        <legend className="sr-only">Target type</legend>
-        {onAddDatabase && (
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-3 text-sm hover:bg-muted/30 has-checked:bg-muted/40">
-            <input
-              type="radio"
-              className="mt-1 accent-primary"
-              name="target-kind"
-              value="database-provider"
-              checked={databaseSelected}
-              onChange={() => setKind(null)}
-            />
-            <span className="font-medium">Database</span>
-          </label>
-        )}
-        {targets.map((target) => {
-          const available = supportsRuntime(target);
-          return (
-            <label
-              key={target.kind}
-              className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-3 text-sm hover:bg-muted/30 has-checked:bg-muted/40"
-            >
-              <input
-                type="radio"
-                className="mt-1 accent-primary"
-                name="target-kind"
-                value={target.kind}
-                checked={available && kind === target.kind}
-                disabled={!available}
-                onChange={() => setKind(target.kind)}
-              />
-              <span className="min-w-0">
-                <span className="flex flex-wrap items-center gap-2 font-medium">
-                  {target.title}
-                  {showCatalogSources && (
-                    <CatalogSourceBadge source={target.source} />
-                  )}
-                </span>
-                {!available && (
-                  <span className="mt-1 block text-muted-foreground">
-                    Unavailable on {runtime}.
-                  </span>
-                )}
-                {available && target.kind === kind && (
-                  <span className="mt-1 block leading-5 text-muted-foreground">
-                    {target.description}
-                  </span>
-                )}
-              </span>
-            </label>
-          );
-        })}
-      </fieldset>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={!choice && !databaseSelected}>
-          <Plus />
-          Add target
-        </Button>
-        <span
-          aria-live="polite"
-          className="break-all font-mono text-xs text-muted-foreground"
-        >
-          {owner?.toPath(choice?.defaultName, choice?.placement)}
-        </span>
-      </div>
+      {children({
+        options,
+        path,
+        canAdd: choice !== undefined || databaseSelected,
+      })}
     </form>
   );
 };
+
+export const AddTargetPickerOptions = ({
+  children,
+}: {
+  children: ReactNode;
+}) => (
+  <fieldset className="divide-y border-y">
+    <legend className="sr-only">Target type</legend>
+    {children}
+  </fieldset>
+);
+
+export const AddTargetPickerOption = ({ option }: { option: TargetOption }) => (
+  <label className="flex min-h-11 cursor-pointer items-start gap-3 px-2 py-3 text-sm hover:bg-muted/30 has-checked:bg-muted/40">
+    <input
+      type="radio"
+      className="mt-1 accent-primary"
+      name="target-kind"
+      value={option.value}
+      checked={option.checked}
+      disabled={option.unavailable !== undefined}
+      onChange={option.onSelect}
+    />
+    <span className="min-w-0">
+      <span className="flex flex-wrap items-center gap-2 font-medium">
+        {option.title}
+        <CatalogSourceBadge source={option.source} />
+      </span>
+      {option.unavailable && (
+        <span className="mt-1 block text-muted-foreground">
+          {option.unavailable}
+        </span>
+      )}
+      {option.description !== undefined && (
+        <span className="mt-1 block leading-5 text-muted-foreground">
+          {option.description}
+        </span>
+      )}
+    </span>
+  </label>
+);
+
+export const AddTargetPathPreview = ({
+  path,
+}: {
+  path: string | undefined;
+}) => (
+  <span
+    aria-live="polite"
+    className="break-all font-mono text-xs text-muted-foreground"
+  >
+    {path}
+  </span>
+);

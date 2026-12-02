@@ -1,13 +1,26 @@
 import { TargetKind } from "@repo/domain/Catalog";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Plus } from "lucide-react";
+import type { ComponentProps } from "react";
 import { expect, fn, userEvent } from "storybook/test";
-import { AddTargetPicker } from "~/components/recipe-builder/target-selector/target-options";
+import { Button } from "~/components/atoms/button";
+import {
+  AddTargetPathPreview,
+  AddTargetPicker,
+  AddTargetPickerOption,
+  AddTargetPickerOptions,
+} from "~/components/recipe-builder/target-selector/target-options";
+import renderSources from "./target-options.stories.tsx?story-renders";
+
+type StoryArgs = Omit<ComponentProps<typeof AddTargetPicker>, "children">;
 
 const meta = {
   title: "recipe-builder/AddTargetPicker",
-  component: AddTargetPicker,
   tags: ["!autodocs"],
-  parameters: { layout: "padded" },
+  parameters: {
+    layout: "padded",
+    docs: { source: { code: renderSources["RenderAddTargetPicker"] } },
+  },
   args: {
     catalogFailed: false,
     instances: [],
@@ -35,7 +48,29 @@ const meta = {
       },
     ],
   },
-} satisfies Meta<typeof AddTargetPicker>;
+  render: function RenderAddTargetPicker(args) {
+    return (
+      <AddTargetPicker {...args}>
+        {({ options, path, canAdd }) => (
+          <>
+            <AddTargetPickerOptions>
+              {options.map((option) => (
+                <AddTargetPickerOption key={option.key} option={option} />
+              ))}
+            </AddTargetPickerOptions>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="submit" disabled={!canAdd}>
+                <Plus />
+                Add target
+              </Button>
+              <AddTargetPathPreview path={path} />
+            </div>
+          </>
+        )}
+      </AddTargetPicker>
+    );
+  },
+} satisfies Meta<StoryArgs>;
 
 export default meta;
 

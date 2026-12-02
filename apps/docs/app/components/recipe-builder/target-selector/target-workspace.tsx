@@ -7,7 +7,12 @@ import { mcpUiRelationship } from "../mcp-ui-selection";
 import { moduleChoiceGroups } from "../module-choices";
 import { TargetCard } from "./target-card";
 import { ActiveTargetConfiguration } from "./target-configuration";
-import { AddTargetPicker } from "./target-options";
+import {
+  AddTargetPathPreview,
+  AddTargetPicker,
+  AddTargetPickerOption,
+  AddTargetPickerOptions,
+} from "./target-options";
 import { TargetOverview, TargetOverviewList } from "./target-overview";
 import { TargetPanel, TargetPanelContent } from "./target-panel";
 import { type useTargetEditor } from "./use-target-editor";
@@ -163,7 +168,24 @@ export const TargetWorkspace = ({
               focusHeading();
             } else showOverview();
           }}
-        />
+        >
+          {({ options, path, canAdd }) => (
+            <>
+              <AddTargetPickerOptions>
+                {options.map((option) => (
+                  <AddTargetPickerOption key={option.key} option={option} />
+                ))}
+              </AddTargetPickerOptions>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="submit" disabled={!canAdd}>
+                  <Plus />
+                  Add target
+                </Button>
+                <AddTargetPathPreview path={path} />
+              </div>
+            </>
+          )}
+        </AddTargetPicker>
       </section>
     );
   }
