@@ -36,6 +36,10 @@ type StoryArgs = {
   activeFolder: string;
 };
 
+const longPath =
+  "apps/web/src/components/generated/preview/repository-latest-changes/generated-configuration-with-a-long-name.ts";
+const removedPath = "apps/web/src/legacy-preview.ts";
+
 const meta = {
   title: "recipe-builder/GeneratedRepository",
   tags: ["!autodocs"],
@@ -53,10 +57,19 @@ const meta = {
   },
   args: {
     activeFolder: "apps/web/src",
-    files: generatedFiles,
+    files: [
+      ...generatedFiles,
+      {
+        path: longPath,
+        status: "created",
+        contents: "export const config = 1;\n",
+      },
+    ],
     changes: [
       { path: "apps/web/src/app.tsx", status: "Added" },
       { path: "README.md", status: "Changed" },
+      { path: longPath, status: "Added" },
+      { path: removedPath, status: "Removed" },
     ],
   },
 } satisfies Meta<StoryArgs>;
@@ -101,9 +114,24 @@ export const Default: Story = {
     );
   },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByText("Latest changes", { exact: true }));
+    const trigger = canvas.getByRole("button", { name: /^Latest changes/ });
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    const changes = within(
+      canvas.getByRole("list", { name: "Latest file changes" }),
+    );
+    await expect(changes.getByText(removedPath)).toBeVisible();
+    await expect(
+      changes.queryByRole("button", { name: removedPath }),
+    ).not.toBeInTheDocument();
+    await expect(
+      changes.queryByRole("link", { name: removedPath }),
+    ).not.toBeInTheDocument();
     await userEvent.click(
-      canvas.getByRole("button", { name: "apps/web/src/app.tsx" }),
+      changes.getByRole("button", { name: "apps/web/src/app.tsx" }),
     );
     await expect(
       canvas.getByRole("treeitem", { name: /app\.tsx/ }),
@@ -163,14 +191,34 @@ export const MobilePreview: Story = {
     );
   },
   play: async ({ canvas }) => {
+    const filesTab = canvas.getByRole("tab", { name: "Files" });
+    const previewTab = canvas.getByRole("tab", { name: "Preview" });
+
     await userEvent.click(canvas.getByRole("treeitem", { name: /app\.tsx/ }));
-    await expect(canvas.getByRole("tab", { name: "Preview" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    const preview = within(canvas.getByRole("tabpanel", { name: "Preview" }));
+    await expect(previewTab).toHaveAttribute("aria-selected", "true");
     await expect(
-      preview.getByRole("region", { name: "apps/web/src/app.tsx" }),
+      canvas.getByRole("region", { name: "apps/web/src/app.tsx" }),
     ).toHaveTextContent("Hello, Effect!");
+
+    await userEvent.click(filesTab);
+    await userEvent.click(
+      canvas.getByRole("button", { name: /^Latest changes/ }),
+    );
+    const list = canvas.getByRole("list", { name: "Latest file changes" });
+    const changes = within(list);
+    const shortFile = changes.getByRole("button", {
+      name: "apps/web/src/app.tsx",
+    });
+    const longFile = changes.getByRole("button", { name: longPath });
+    await expect(longFile.getBoundingClientRect().height).toBeGreaterThan(
+      shortFile.getBoundingClientRect().height,
+    );
+    await expect(list.scrollWidth).toBe(list.clientWidth);
+
+    await userEvent.click(longFile);
+    await expect(previewTab).toHaveAttribute("aria-selected", "true");
+    await expect(
+      canvas.getByRole("region", { name: longPath }),
+    ).toHaveTextContent("export const config = 1;");
   },
 };

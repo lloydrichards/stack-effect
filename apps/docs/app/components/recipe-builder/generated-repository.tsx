@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronDown, FileCode2 } from "lucide-react";
+import { FileCode2 } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
+import { Button } from "~/components/atoms/button";
 import {
   DisclosurePanel,
   DisclosurePanelContent,
@@ -44,51 +45,57 @@ export const LatestFileChanges = ({
   onSelect?: (path: string) => void;
 }) => {
   if (!changes.length) return null;
+  const changeSummary = (["Added", "Changed", "Removed"] as const)
+    .flatMap((status) => {
+      const count = changes.filter((change) => change.status === status).length;
+      return count ? [`${count} ${status.toLowerCase()}`] : [];
+    })
+    .join(" · ");
+
   return (
-    <details className="group border-b bg-background">
-      <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs focus-visible:outline-ring">
-        <span className="font-medium">Latest changes</span>
-        <span className="text-muted-foreground" aria-live="polite">
-          {(["Added", "Changed", "Removed"] as const)
-            .flatMap((status) => {
-              const count = changes.filter(
-                (change) => change.status === status,
-              ).length;
-              return count ? [`${count} ${status.toLowerCase()}`] : [];
-            })
-            .join(" · ")}
-        </span>
-        <ChevronDown
-          aria-hidden="true"
-          className="ms-auto size-4 group-open:rotate-180"
-        />
-      </summary>
-      <ul
-        aria-label="Latest file changes"
-        className="max-h-48 overflow-auto border-t px-3 py-1 text-xs"
-      >
-        {changes.map(({ path, status }) => (
-          <li key={path} className="flex items-baseline gap-2 py-1">
-            <span className="w-14 shrink-0 text-muted-foreground">
-              {status}
-            </span>
-            {status === "Removed" || !onSelect ? (
-              <span className="break-all font-mono text-muted-foreground">
-                {path}
-              </span>
-            ) : (
-              <button
-                type="button"
-                className="break-all text-left font-mono text-primary hover:underline focus-visible:underline"
-                onClick={() => onSelect(path)}
-              >
-                {path}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-    </details>
+    <div className="border-b">
+      <DisclosurePanel variant="flush">
+        <DisclosurePanelTrigger
+          density="compact"
+          headingLevel="h3"
+          meta={
+            <DisclosurePanelMeta aria-live="polite">
+              {changeSummary}
+            </DisclosurePanelMeta>
+          }
+        >
+          Latest changes
+        </DisclosurePanelTrigger>
+        <DisclosurePanelContent>
+          <ul
+            aria-label="Latest file changes"
+            className="max-h-48 overflow-auto px-3 py-1 text-xs"
+          >
+            {changes.map(({ path, status }) => (
+              <li key={path} className="flex items-baseline gap-2 py-1">
+                <span className="w-14 shrink-0 text-muted-foreground">
+                  {status}
+                </span>
+                {status === "Removed" || !onSelect ? (
+                  <code className="min-w-0 wrap-anywhere text-muted-foreground">
+                    {path}
+                  </code>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="inline"
+                    onClick={() => onSelect(path)}
+                  >
+                    <code className="wrap-anywhere">{path}</code>
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </DisclosurePanelContent>
+      </DisclosurePanel>
+    </div>
   );
 };
 

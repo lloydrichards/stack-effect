@@ -50,6 +50,7 @@ const DisclosurePanel = ({
 };
 
 type DisclosurePanelTriggerProps = Collapsible.Trigger.Props & {
+  readonly density?: "default" | "compact";
   readonly description?: ReactNode;
   readonly meta?: ReactNode;
   readonly headingLevel?: "h1" | "h2" | "h3" | "h4";
@@ -58,35 +59,59 @@ type DisclosurePanelTriggerProps = Collapsible.Trigger.Props & {
 const DisclosurePanelTrigger = ({
   children,
   description,
+  density = "default",
   meta,
   className,
   headingLevel: Heading = "h2",
   ...props
 }: DisclosurePanelTriggerProps) => {
   const { titleId, variant } = useContext(DisclosurePanelContext);
+  const compact = density === "compact";
 
   return (
-    <header className="flex min-h-12 items-center">
+    <header
+      data-density={density}
+      className={cn(
+        "group/disclosure-header flex items-center",
+        compact ? "min-h-10" : "min-h-12",
+      )}
+    >
       <Heading className="m-0 flex min-w-0 flex-1" aria-labelledby={titleId}>
         <Collapsible.Trigger
           data-slot="collapsible-trigger"
           className={cn(
-            "group flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 px-4 py-2 text-left hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none md:px-5",
-            variant === "flush" && "max-sm:gap-0.5 max-sm:px-2",
+            "group flex min-w-0 flex-1 items-center justify-between gap-3 py-2 text-left hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+            compact ? "min-h-10 px-3" : "min-h-12 px-4 md:px-5",
+            variant === "flush" && !compact && "max-sm:gap-0.5 max-sm:px-2",
             className,
           )}
           {...props}
         >
           <span
             id={titleId}
-            className="shrink-0 font-heading text-base font-semibold"
+            className={cn(
+              "shrink-0",
+              compact
+                ? "text-xs font-medium"
+                : "font-heading text-base font-semibold",
+            )}
           >
             {children}
           </span>
           {description ? <span className="sr-only">{description}</span> : null}
-          <span className="flex min-w-0 items-center justify-end gap-2">
+          <span
+            className={cn(
+              "flex min-w-0 items-center gap-2",
+              compact ? "flex-1" : "justify-end",
+            )}
+          >
             {meta}
-            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-180" />
+            <ChevronDown
+              className={cn(
+                "size-4 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-180",
+                compact && "ms-auto",
+              )}
+            />
           </span>
         </Collapsible.Trigger>
       </Heading>
@@ -102,6 +127,7 @@ const DisclosurePanelMeta = ({
     data-slot="disclosure-panel-meta"
     className={cn(
       "min-w-0 truncate font-mono text-xs text-muted-foreground",
+      "group-data-[density=compact]/disclosure-header:font-sans group-data-[density=compact]/disclosure-header:whitespace-normal",
       className,
     )}
     {...props}
