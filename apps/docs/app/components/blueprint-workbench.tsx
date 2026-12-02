@@ -9,8 +9,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AnsiTerminal } from "~/components/ui/ansi-terminal";
-import { Button } from "~/components/ui/button";
+import { AnsiTerminal } from "~/components/atoms/ansi-terminal";
+import { Button } from "~/components/atoms/button";
 import {
   type CopyStatus as CopyStatusValue,
   useCopyToClipboard,

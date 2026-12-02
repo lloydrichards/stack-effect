@@ -3,12 +3,12 @@ import { batch } from "@tanstack/store";
 import { Schema } from "effect";
 import { ArrowRight, Check } from "lucide-react";
 import { useRef, useState } from "react";
-import { Button } from "~/components/ui/button";
+import { Button } from "~/components/atoms/button";
 import {
   DisclosurePanel,
   DisclosurePanelContent,
   DisclosurePanelTrigger,
-} from "~/components/ui/disclosure-panel";
+} from "~/components/atoms/disclosure-panel";
 import { cn } from "~/lib/utils";
 import { CatalogSourcesPanel } from "./catalog-sources";
 import { catalogToolDefaults, ProjectName } from "./form";

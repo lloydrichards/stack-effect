@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Button } from "~/components/ui/button";
+import { Button } from "~/components/atoms/button";
 import type { CatalogLayout } from "~/workers/catalog-layout.worker";
 import { CanvasInspectors } from "./canvas-inspectors";
 import { edgeKey, useCanvasMotion } from "./canvas-motion";

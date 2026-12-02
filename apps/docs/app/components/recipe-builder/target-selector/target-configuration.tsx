@@ -3,7 +3,7 @@ import { useSelector } from "@tanstack/react-form";
 import { Result, Schema, SchemaIssue } from "effect";
 import { LockKeyhole, Square, SquareX, Trash2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Button } from "~/components/ui/button";
+import { Button } from "~/components/atoms/button";
 import {
   Field,
   FieldDescription,
@@ -12,8 +12,8 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "~/components/ui/field";
-import { Input } from "~/components/ui/input";
+} from "~/components/atoms/field";
+import { Input } from "~/components/atoms/input";
 import {
   CatalogModule,
   RecipeBuilderCatalog,

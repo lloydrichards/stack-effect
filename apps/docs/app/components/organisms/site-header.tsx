@@ -1,13 +1,13 @@
 import { Link, useLocation } from "react-router";
-import { GithubIcon } from "~/components/ui/icons";
+import { GithubIcon } from "~/components/atoms/icons";
 import {
   NavigationMenu,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-} from "~/components/ui/navigation-menu";
-import { SidebarTrigger, useSidebar } from "~/components/ui/sidebar";
-import { ThemeToggle } from "~/components/ui/theme-toggle";
+} from "~/components/atoms/navigation-menu";
+import { SidebarTrigger, useSidebar } from "~/components/atoms/sidebar";
+import { ThemeToggle } from "~/components/atoms/theme-toggle";
 import { normalizePath } from "~/lib/docs-manifest";
 import { cn } from "~/lib/utils";
 import { isPrimaryNavigationActive, primaryNavigation } from "~/nav.config";

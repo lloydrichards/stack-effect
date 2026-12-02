@@ -1,7 +1,7 @@
 import { Package } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router";
-import { GithubIcon } from "~/components/ui/icons";
+import { GithubIcon } from "~/components/atoms/icons";
 import {
   Sidebar,
   SidebarContent,
@@ -14,7 +14,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "~/components/ui/sidebar";
+} from "~/components/atoms/sidebar";
 import { normalizePath } from "~/lib/docs-manifest";
 import { navigation } from "~/nav.config";
 

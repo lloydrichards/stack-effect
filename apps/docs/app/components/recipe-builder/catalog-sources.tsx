@@ -9,15 +9,15 @@ import {
 import { useSelector } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { CatalogSourceForm } from "~/components/molecules/catalog-source-form";
-import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
+import { Badge } from "~/components/atoms/badge";
+import { Button } from "~/components/atoms/button";
 import {
   DisclosurePanel,
   DisclosurePanelContent,
   DisclosurePanelTrigger,
-} from "~/components/ui/disclosure-panel";
-import { FieldDescription } from "~/components/ui/field";
+} from "~/components/atoms/disclosure-panel";
+import { FieldDescription } from "~/components/atoms/field";
+import { CatalogSourceForm } from "~/components/molecules/catalog-source-form";
 import { recipeBuilderRpcError } from "../../atom/recipe-builder-atom";
 import { officialRegistryUrl } from "../../workers/recipe-builder/registry-url";
 import { usesOfficialCatalog } from "./form";

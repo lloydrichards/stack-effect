@@ -1,6 +1,6 @@
 import { CornerDownRight, ChevronDown, Plus } from "lucide-react";
 import { useRef, useState } from "react";
-import { Button } from "~/components/ui/button";
+import { Button } from "~/components/atoms/button";
 import { cn } from "~/lib/utils";
 import { ownerKey, type TargetInstance } from "../form";
 import { mcpUiRelationship } from "../mcp-ui-selection";

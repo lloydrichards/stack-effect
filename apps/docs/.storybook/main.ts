@@ -38,7 +38,7 @@ const config: StorybookConfig & {
     const components = Object.values(manifests?.components?.components ?? {});
     await Promise.all(
       components
-        .filter(({ path }) => path.startsWith("./stories/components/ui/"))
+        .filter(({ path }) => path.startsWith("./stories/components/atoms/"))
         .map(async (component) => {
           const source = await readFile(component.path, "utf8");
           const imports = babelParse(source).program.body.filter(
