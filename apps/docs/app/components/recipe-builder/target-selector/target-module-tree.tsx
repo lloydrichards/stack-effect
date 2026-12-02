@@ -1,114 +1,107 @@
 import { LockKeyhole, Square, SquareX } from "lucide-react";
-import { FieldGroup, FieldLegend, FieldSet } from "~/components/atoms/field";
-import type {
-  CatalogModule,
-  RecipeBuilderCatalog,
-} from "../../../workers/recipe-builder/domain";
-import type {
-  SupportConfiguration,
-  SupportSelection,
-  TargetInstance,
-} from "../form";
-import { modulesConflict } from "../module-choices";
-import { ModuleBranch } from "./module-branch";
-import { buildModuleRelationshipNodes } from "./state";
+import { createContext, useContext, type ReactNode } from "react";
+import { FieldLegend, FieldSet } from "~/components/atoms/field";
+import { CatalogSourceBadge } from "../catalog-source-badge";
+import { ModuleDetails } from "./module-details";
+import { ModuleRow } from "./module-row";
+import type { TargetModuleNode } from "./target-module-nodes";
+
+const EmptyTreeContext = createContext(false);
 
 export const TargetModuleTree = ({
-  roots,
-  modules,
-  catalogFailed,
-  attached,
-  supported,
-  catalog,
-  moduleOwner,
-  requiredModuleIds,
-  selected,
-  supportSelections,
-  onToggleModule,
-  onToggleSupportModule,
+  empty,
+  disabled,
+  children,
 }: {
-  readonly roots: ReadonlyArray<CatalogModule>;
-  readonly modules: ReadonlyArray<CatalogModule>;
-  readonly catalogFailed: boolean;
-  readonly attached: ReadonlyArray<CatalogModule>;
-  readonly supported: (module: CatalogModule) => boolean;
-  readonly catalog:
-    | Pick<RecipeBuilderCatalog, "sources" | "targets" | "targetModules">
-    | undefined;
-  readonly moduleOwner: Pick<TargetInstance, "kind" | "name">;
-  readonly requiredModuleIds: ReadonlySet<string>;
-  readonly selected: ReadonlyArray<string>;
-  readonly supportSelections: ReadonlyArray<SupportSelection>;
-  readonly onToggleModule: (module: CatalogModule) => void;
-  readonly onToggleSupportModule: (
-    configuration: SupportConfiguration,
-    moduleId: string,
-  ) => void;
-}) => {
-  const showCatalogSources = (catalog?.sources.length ?? 0) > 1;
-  const getDisabledReason = (module: CatalogModule) => {
-    if (!supported(module))
-      return {
-        reason: `Supported runtimes: ${module.supportedRuntimes?.join(", ")}.`,
-      };
-    const conflict = attached.find((attachedModule) =>
-      modulesConflict(module, attachedModule),
-    );
-    return conflict
-      ? { reason: `Conflicts with ${conflict.title}.`, conflict: true }
-      : undefined;
-  };
-  return roots.length === 0 ? (
-    <p className="py-2 text-sm text-muted-foreground">
-      No optional modules for this target.
-    </p>
-  ) : (
-    <FieldSet className="gap-1" disabled={catalogFailed}>
-      <FieldLegend
-        variant="label"
-        className="flex w-full flex-wrap items-center justify-between gap-2"
-      >
-        Modules
-        <span className="flex items-center gap-3 text-xs font-normal text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
-            <LockKeyhole aria-hidden="true" className="size-3" />
-            Included automatically
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Square aria-hidden="true" className="size-3" />
-            Optional
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <SquareX aria-hidden="true" className="size-3" />
-            Conflicts
-          </span>
+  readonly empty: boolean;
+  readonly disabled: boolean;
+  readonly children: ReactNode;
+}) => (
+  <EmptyTreeContext value={empty}>
+    {empty ? (
+      children
+    ) : (
+      <FieldSet className="gap-1" disabled={disabled}>
+        {children}
+      </FieldSet>
+    )}
+  </EmptyTreeContext>
+);
+
+export const TargetModuleTreeLegend = () =>
+  useContext(EmptyTreeContext) ? null : (
+    <FieldLegend
+      variant="label"
+      className="flex w-full flex-wrap items-center justify-between gap-2"
+    >
+      Modules
+      <span className="flex items-center gap-3 text-xs font-normal text-muted-foreground">
+        <span className="inline-flex items-center gap-1">
+          <LockKeyhole aria-hidden="true" className="size-3" />
+          Included automatically
         </span>
-      </FieldLegend>
-      <FieldGroup data-slot="checkbox-group" variant="divided">
-        {roots.map((module) => (
-          <div key={module.id} className="px-2">
-            <ModuleBranch
-              module={module}
-              modules={modules}
-              disabled={catalogFailed}
-              getDisabledReason={getDisabledReason}
-              selected={selected}
-              showCatalogSources={showCatalogSources}
-              onToggleModule={onToggleModule}
-              onToggleSupportModule={onToggleSupportModule}
-              relationships={
-                selected.includes(module.id) || requiredModuleIds.has(module.id)
-                  ? buildModuleRelationshipNodes(module, moduleOwner, catalog)
-                  : []
-              }
-              supportSelections={supportSelections}
-              {...(requiredModuleIds.has(module.id)
-                ? { requirement: "required" as const }
-                : {})}
-            />
-          </div>
-        ))}
-      </FieldGroup>
-    </FieldSet>
+        <span className="inline-flex items-center gap-1">
+          <Square aria-hidden="true" className="size-3" />
+          Optional
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <SquareX aria-hidden="true" className="size-3" />
+          Conflicts
+        </span>
+      </span>
+    </FieldLegend>
   );
-};
+
+export const TargetModuleTreeItems = ({ children }: { children: ReactNode }) =>
+  useContext(EmptyTreeContext) ? null : (
+    <ul
+      role="list"
+      data-slot="checkbox-group"
+      className="flex w-full flex-col gap-px overflow-hidden rounded-md border bg-border *:bg-background *:px-2"
+    >
+      {children}
+    </ul>
+  );
+
+export const TargetModuleTreeChildren = ({
+  children,
+  "aria-label": label,
+}: {
+  readonly children: ReactNode;
+  readonly "aria-label": string;
+}) => (
+  <ul aria-label={label} className="module-tree ml-2">
+    {children}
+  </ul>
+);
+
+export const TargetModuleTreeEmpty = ({ children }: { children: ReactNode }) =>
+  useContext(EmptyTreeContext) ? (
+    <div className="py-2 text-sm text-muted-foreground">{children}</div>
+  ) : null;
+
+export const TargetModuleTreeRow = ({ node }: { node: TargetModuleNode }) => (
+  <ModuleRow
+    required={node.required}
+    checked={node.checked}
+    disabled={node.disabled}
+    onToggle={node.onToggle}
+    reason={node.reason}
+    conflict={node.conflict}
+    details={
+      <ModuleDetails
+        title={node.title}
+        description={node.description}
+        {...node.relationship}
+      />
+    }
+  >
+    <span>{node.title}</span>
+    {node.source !== undefined && (
+      <>
+        {" "}
+        <CatalogSourceBadge source={node.source} />
+      </>
+    )}
+  </ModuleRow>
+);

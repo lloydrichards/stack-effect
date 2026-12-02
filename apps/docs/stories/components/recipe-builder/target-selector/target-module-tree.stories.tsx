@@ -1,10 +1,22 @@
 import { TargetIdentity, TargetKind } from "@repo/domain/Catalog";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Schema } from "effect";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { TargetModuleTree } from "~/components/recipe-builder/target-selector/target-module-tree";
+import {
+  buildTargetModuleNodes,
+  type TargetModuleNode,
+} from "~/components/recipe-builder/target-selector/target-module-nodes";
+import {
+  TargetModuleTree,
+  TargetModuleTreeChildren,
+  TargetModuleTreeEmpty,
+  TargetModuleTreeItems,
+  TargetModuleTreeLegend,
+  TargetModuleTreeRow,
+} from "~/components/recipe-builder/target-selector/target-module-tree";
 import { CatalogModule } from "~/workers/recipe-builder/domain";
+import renderSources from "./target-module-tree.stories.tsx?story-renders";
 
 const decodeModule = Schema.decodeUnknownSync(CatalogModule);
 const apiClient = decodeModule({
@@ -52,11 +64,15 @@ const endpoints = decodeModule({
 });
 const moduleOwner = { kind: "client-react", name: "web" };
 
+type StoryArgs = Omit<Parameters<typeof buildTargetModuleNodes>[0], "attached">;
+
 const meta = {
   title: "recipe-builder/TargetModuleTree",
-  component: TargetModuleTree,
   tags: ["!autodocs"],
-  parameters: { layout: "padded" },
+  parameters: {
+    layout: "padded",
+    docs: { source: { code: renderSources["RenderTargetModuleTree"] } },
+  },
   decorators: (Story) => (
     <div className="bg-background p-4">
       <Story />
@@ -65,8 +81,7 @@ const meta = {
   args: {
     roots: [apiClient],
     modules: [apiClient],
-    catalogFailed: false,
-    attached: [],
+    disabled: false,
     supported: () => true,
     catalog: undefined,
     moduleOwner,
@@ -76,25 +91,46 @@ const meta = {
     onToggleModule: fn(),
     onToggleSupportModule: fn(),
   },
-  render: function Render(args) {
+  render: function RenderTargetModuleTree(args) {
     const [selected, setSelected] = useState(args.selected);
+    const nodes = buildTargetModuleNodes({
+      ...args,
+      selected,
+      attached: args.modules.filter(({ id }) => selected.includes(id)),
+      onToggleModule: (module) => {
+        setSelected((current) =>
+          current.includes(module.id)
+            ? current.filter((id) => id !== module.id)
+            : [...current, module.id],
+        );
+        args.onToggleModule(module);
+      },
+    });
+
+    const renderNode = (node: TargetModuleNode): ReactNode => (
+      <li key={node.key}>
+        <TargetModuleTreeRow node={node} />
+        {node.children.length > 0 && (
+          <TargetModuleTreeChildren
+            aria-label={`Dependencies of ${node.title}`}
+          >
+            {node.children.map(renderNode)}
+          </TargetModuleTreeChildren>
+        )}
+      </li>
+    );
+
     return (
-      <TargetModuleTree
-        {...args}
-        selected={selected}
-        attached={args.modules.filter(({ id }) => selected.includes(id))}
-        onToggleModule={(module) => {
-          setSelected((current) =>
-            current.includes(module.id)
-              ? current.filter((id) => id !== module.id)
-              : [...current, module.id],
-          );
-          args.onToggleModule(module);
-        }}
-      />
+      <TargetModuleTree empty={nodes.length === 0} disabled={args.disabled}>
+        <TargetModuleTreeLegend />
+        <TargetModuleTreeItems>{nodes.map(renderNode)}</TargetModuleTreeItems>
+        <TargetModuleTreeEmpty>
+          No optional modules for this target.
+        </TargetModuleTreeEmpty>
+      </TargetModuleTree>
     );
   },
-} satisfies Meta<typeof TargetModuleTree>;
+} satisfies Meta<StoryArgs>;
 
 export default meta;
 
@@ -169,4 +205,8 @@ export const ConflictingChoice: Story = {
     await userEvent.click(client);
     await expect(worker).toHaveAttribute("aria-disabled", "true");
   },
+};
+
+export const NoOptionalModules: Story = {
+  args: { roots: [], modules: [], selected: [] },
 };

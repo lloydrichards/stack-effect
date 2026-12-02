@@ -2,7 +2,7 @@ import { defaultSupportedRuntimes, TargetIdentity } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { Result, Schema, SchemaIssue } from "effect";
 import { Trash2 } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "~/components/atoms/button";
 import {
   Field,
@@ -36,7 +36,18 @@ import { usePresetTargets } from "../preset-targets";
 import { ProviderChoices } from "../provider-choices";
 import { useRecipeBuilderFormContext } from "../recipe-builder-context";
 import { dependencySourceNames, publicRootModules } from "./state";
-import { TargetModuleTree } from "./target-module-tree";
+import {
+  buildTargetModuleNodes,
+  type TargetModuleNode,
+} from "./target-module-nodes";
+import {
+  TargetModuleTree,
+  TargetModuleTreeChildren,
+  TargetModuleTreeEmpty,
+  TargetModuleTreeItems,
+  TargetModuleTreeLegend,
+  TargetModuleTreeRow,
+} from "./target-module-tree";
 import type { useTargetEditor } from "./use-target-editor";
 
 type TargetConfigurationProps = {
@@ -535,6 +546,17 @@ const TargetProviderControls = ({
   );
 };
 
+const renderModuleNode = (node: TargetModuleNode): ReactNode => (
+  <li key={node.key}>
+    <TargetModuleTreeRow node={node} />
+    {node.children.length > 0 && (
+      <TargetModuleTreeChildren aria-label={`Dependencies of ${node.title}`}>
+        {node.children.map(renderModuleNode)}
+      </TargetModuleTreeChildren>
+    )}
+  </li>
+);
+
 const TargetConfiguration = ({
   catalog,
   database,
@@ -612,6 +634,27 @@ const TargetConfiguration = ({
   );
   const supported = (module: CatalogModule) =>
     (module.supportedRuntimes ?? defaultSupportedRuntimes).includes(runtime);
+  const showModuleTree =
+    target.kind !== "workspace" &&
+    !providerOptions &&
+    !needsDatabaseProvider(catalog, target) &&
+    groups.every(({ required, selected }) => !required || selected);
+  const nodes = showModuleTree
+    ? buildTargetModuleNodes({
+        roots,
+        modules,
+        disabled: catalogFailed,
+        attached,
+        supported,
+        catalog,
+        moduleOwner: owner,
+        requiredModuleIds,
+        selected: target.modules,
+        supportSelections,
+        onToggleModule,
+        onToggleSupportModule,
+      })
+    : [];
   return (
     <section className="pt-1">
       <TargetProviderControls
@@ -629,25 +672,17 @@ const TargetConfiguration = ({
         serverOptions={serverOptions}
         onSelectModuleChoice={onSelectModuleChoice}
       />
-      {target.kind !== "workspace" &&
-        !providerOptions &&
-        !needsDatabaseProvider(catalog, target) &&
-        groups.every(({ required, selected }) => !required || selected) && (
-          <TargetModuleTree
-            roots={roots}
-            modules={modules}
-            catalogFailed={catalogFailed}
-            attached={attached}
-            supported={supported}
-            catalog={catalog}
-            moduleOwner={owner}
-            requiredModuleIds={requiredModuleIds}
-            selected={target.modules}
-            supportSelections={supportSelections}
-            onToggleModule={onToggleModule}
-            onToggleSupportModule={onToggleSupportModule}
-          />
-        )}
+      {showModuleTree && (
+        <TargetModuleTree empty={nodes.length === 0} disabled={catalogFailed}>
+          <TargetModuleTreeLegend />
+          <TargetModuleTreeItems>
+            {nodes.map(renderModuleNode)}
+          </TargetModuleTreeItems>
+          <TargetModuleTreeEmpty>
+            No optional modules for this target.
+          </TargetModuleTreeEmpty>
+        </TargetModuleTree>
+      )}
 
       <TargetSettings
         catalog={catalog}
