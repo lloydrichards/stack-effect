@@ -1,6 +1,9 @@
 import { Accordion } from "@base-ui/react/accordion";
 import { ChevronDown, CornerDownRight } from "lucide-react";
 import { useId, type Ref } from "react";
+import { Button } from "~/components/atoms/button";
+import { FieldError } from "~/components/atoms/field";
+import { InlineMetadata } from "~/components/atoms/inline-metadata";
 
 export const TargetCard = ({
   kind,
@@ -30,48 +33,47 @@ export const TargetCard = ({
 
   return (
     <div className="relative flex min-h-14 w-full items-center justify-between gap-4 py-3">
-      <span className="flex min-w-0 flex-col gap-1 text-left">
+      <div className="flex min-w-0 flex-col gap-1 text-left">
         <span className="break-all font-heading text-base font-semibold">
           {displayName}
           {usesDefaultName && " (default)"}
         </span>
-        <span className="break-words text-xs text-muted-foreground">
-          {title}
-          {selectedDirectly && " · Selected directly"}
-        </span>
-        <code id={pathId} className="break-all text-xs text-muted-foreground">
-          {path}
-        </code>
+        <InlineMetadata variant="text">
+          {selectedDirectly ? `${title} · Selected directly` : title}
+        </InlineMetadata>
+        {path && (
+          <InlineMetadata id={pathId}>
+            <code className="min-w-0 whitespace-normal wrap-anywhere">
+              {path}
+            </code>
+          </InlineMetadata>
+        )}
         {origin && (
-          <span
-            id={originId}
-            className="flex items-baseline gap-1.5 text-xs text-muted-foreground"
-          >
-            <CornerDownRight
-              aria-hidden="true"
-              className="size-3 shrink-0 self-start text-primary"
-            />
+          <InlineMetadata id={originId} variant="text">
+            <CornerDownRight aria-hidden="true" data-icon="inline-start" />
             {origin}
-          </span>
+          </InlineMetadata>
         )}
         {nameError && (
-          <span id={errorId} className="text-xs text-destructive">
+          <FieldError id={errorId} role="none">
             {nameError}
-          </span>
+          </FieldError>
         )}
-      </span>
+      </div>
       <Accordion.Header className="m-0 shrink-0">
         <Accordion.Trigger
           ref={triggerRef}
+          render={<Button variant="row-link" />}
           type="button"
-          aria-describedby={[pathId, origin && originId, nameError && errorId]
-            .filter(Boolean)
-            .join(" ")}
+          aria-describedby={
+            [path && pathId, origin && originId, nameError && errorId]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
           aria-label={`Configure modules for ${displayName}, ${kind}`}
-          className="group flex shrink-0 items-center gap-1 text-xs text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-ring"
         >
           Modules
-          <ChevronDown className="size-4 group-data-panel-open:rotate-180" />
+          <ChevronDown aria-hidden="true" data-icon="inline-end" />
         </Accordion.Trigger>
       </Accordion.Header>
     </div>

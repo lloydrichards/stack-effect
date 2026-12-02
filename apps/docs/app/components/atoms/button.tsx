@@ -17,6 +17,9 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // The nearest positioned ancestor defines the hit area and focus outline.
+        "row-link":
+          "border-0 font-normal text-primary after:absolute after:inset-0 focus-visible:ring-0 focus-visible:after:outline-2 focus-visible:after:outline-ring active:not-aria-[haspopup]:translate-none data-panel-open:[&>[data-icon=inline-end]]:rotate-180",
         step: "min-h-11 rounded-none border-x-0 border-t-0 border-b-2 text-sm font-normal text-muted-foreground hover:text-foreground aria-[current=step]:border-primary aria-[current=step]:font-medium aria-[current=step]:text-foreground",
         "ghost-destructive":
           "text-muted-foreground hover:bg-muted hover:text-destructive aria-expanded:bg-muted dark:hover:bg-muted/50",
@@ -44,6 +47,11 @@ const buttonVariants = cva(
     },
     compoundVariants: [
       { variant: "step", size: "default", class: "gap-2 px-0" },
+      {
+        variant: "row-link",
+        size: "default",
+        class: "h-auto gap-1 px-0 has-data-[icon=inline-end]:pr-0 lg:h-auto",
+      },
     ],
     defaultVariants: {
       variant: "default",
