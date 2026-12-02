@@ -3,25 +3,32 @@
 import { Field as FieldPrimitive } from "@base-ui/react/field";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
+import { cva, type VariantProps } from "class-variance-authority";
 import { useId, type ReactNode } from "react";
 import { FieldDescription } from "~/components/atoms/field";
 import { Label } from "~/components/atoms/label";
 import { cn } from "~/lib/utils";
 
-const layouts = {
-  list: "grid divide-y border-y",
-  inline: "flex flex-wrap gap-x-5 gap-y-2",
-};
+const radioGroupVariants = cva("group/radio-group w-full", {
+  variants: {
+    layout: {
+      list: "grid divide-y border-y",
+      inline: "flex flex-wrap gap-x-5 gap-y-2",
+    },
+  },
+  defaultVariants: { layout: "list" },
+});
 
 const RadioGroup = <Value,>({
   className,
   layout = "list",
   ...props
-}: RadioGroupPrimitive.Props<Value> & { layout?: keyof typeof layouts }) => (
+}: RadioGroupPrimitive.Props<Value> &
+  VariantProps<typeof radioGroupVariants>) => (
   <RadioGroupPrimitive
     data-slot="radio-group"
     data-layout={layout}
-    className={cn("group/radio-group w-full", layouts[layout], className)}
+    className={radioGroupVariants({ layout, className })}
     {...props}
   />
 );
@@ -88,21 +95,26 @@ const RadioGroupChoiceLabel = ({ children }: { children: ReactNode }) => (
   </FieldPrimitive.Label>
 );
 
+const radioGroupChoiceDescriptionVariants = cva("w-full", {
+  variants: {
+    reveal: {
+      selected: "hidden group-has-data-checked/radio-group-choice:block",
+      always: "",
+    },
+  },
+  defaultVariants: { reveal: "selected" },
+});
+
 const RadioGroupChoiceDescription = ({
   children,
-  reveal = "selected",
-}: {
-  children: ReactNode;
-  reveal?: "selected" | "always";
-}) => (
+  reveal,
+}: { children: ReactNode } & VariantProps<
+  typeof radioGroupChoiceDescriptionVariants
+>) => (
   // A directly referenced aria-describedby element can be read even when hidden.
   <FieldPrimitive.Description render={<span className="contents" />}>
     <FieldDescription
-      className={cn(
-        "w-full",
-        reveal === "selected" &&
-          "hidden group-has-data-checked/radio-group-choice:block",
-      )}
+      className={radioGroupChoiceDescriptionVariants({ reveal })}
       render={<span />}
     >
       {children}
