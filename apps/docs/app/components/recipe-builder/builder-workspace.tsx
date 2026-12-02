@@ -277,7 +277,7 @@ export const BuilderWorkspace = () => {
               </Button>
             </div>
             <StackPresets />
-            <TargetWorkspace editor={editor} />
+            <TargetWorkspace editor={editor} runtime={config.runtime._tag} />
           </div>
         </section>
 

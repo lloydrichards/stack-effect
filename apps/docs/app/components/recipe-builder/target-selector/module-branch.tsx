@@ -1,10 +1,11 @@
 import { CatalogModule } from "../../../workers/recipe-builder/domain";
-import { CatalogSourceBadge } from "../catalog-sources";
+import { CatalogSourceBadge } from "../catalog-source-badge";
 import {
   ownerKey,
   type SupportConfiguration,
   type SupportSelection,
 } from "../form";
+import { useRecipeBuilderCatalog } from "../recipe-builder-context";
 import { ModuleDetails } from "./module-details";
 import { ModuleRow } from "./module-row";
 import { RelationshipBranch } from "./relationship-branch";
@@ -42,6 +43,8 @@ export const ModuleBranch = ({
   requirement,
   supportSelections,
 }: ModuleBranchProps) => {
+  const { catalog } = useRecipeBuilderCatalog();
+  const showCatalogSources = (catalog?.sources.length ?? 0) > 1;
   const parentSelected = selected.includes(module.id);
   const required = requirement === "required";
   const checked = required || parentSelected;
@@ -64,7 +67,7 @@ export const ModuleBranch = ({
         }
       >
         <span>{module.title}</span>{" "}
-        <CatalogSourceBadge source={module.source} />
+        {showCatalogSources && <CatalogSourceBadge source={module.source} />}
       </ModuleRow>
       {checked && (module.children.length > 0 || relationships.length > 0) && (
         <ul

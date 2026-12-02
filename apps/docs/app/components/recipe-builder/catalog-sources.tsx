@@ -204,17 +204,3 @@ export const CatalogSourcesPanel = () => {
     </DisclosurePanel>
   );
 };
-
-/** Names the supplying catalog once more than one catalog is selected. */
-export const CatalogSourceBadge = ({
-  source,
-}: {
-  readonly source: string | undefined;
-}) => {
-  const { catalog } = useRecipeBuilderCatalog();
-  return source === undefined || (catalog?.sources.length ?? 0) < 2 ? null : (
-    <Badge variant="outline">
-      <code>{source}</code>
-    </Badge>
-  );
-};

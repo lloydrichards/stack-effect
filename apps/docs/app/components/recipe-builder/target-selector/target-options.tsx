@@ -1,20 +1,21 @@
 import { defaultSupportedRuntimes, TargetIdentity } from "@repo/domain/Catalog";
-import { useSelector } from "@tanstack/react-form";
+import type { RuntimeName } from "@repo/domain/StackConfig";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "~/components/atoms/button";
-import { RecipeBuilderCatalog } from "../../../workers/recipe-builder/domain";
-import { CatalogSourceBadge } from "../catalog-sources";
+import type { RecipeBuilderCatalog } from "../../../workers/recipe-builder/domain";
+import { CatalogSourceBadge } from "../catalog-source-badge";
 import type { TargetInstance } from "../form";
-import { useRecipeBuilderFormContext } from "../recipe-builder-context";
 import { nextTargetName } from "./state";
 
 type TargetOptionsProps = {
-  readonly instances: ReadonlyArray<TargetInstance>;
+  readonly instances: ReadonlyArray<Pick<TargetInstance, "kind" | "name">>;
   readonly onAddDatabase: (() => void) | undefined;
   readonly onAddTarget: (kind: string) => void;
   readonly targets: RecipeBuilderCatalog["targets"] | undefined;
   readonly catalogFailed: boolean;
+  readonly runtime: RuntimeName;
+  readonly showCatalogSources: boolean;
 };
 
 export const AddTargetPicker = ({
@@ -23,13 +24,10 @@ export const AddTargetPicker = ({
   onAddTarget,
   onAddDatabase,
   catalogFailed,
+  runtime,
+  showCatalogSources,
 }: TargetOptionsProps) => {
   const [kind, setKind] = useState<string | null>();
-  const form = useRecipeBuilderFormContext();
-  const runtime = useSelector(
-    form.store,
-    (state) => state.values.config.runtime._tag,
-  );
   const supportsRuntime = (target: RecipeBuilderCatalog["targets"][number]) =>
     (target.supportedRuntimes ?? defaultSupportedRuntimes).includes(runtime);
   const databaseSelected = onAddDatabase !== undefined && kind === null;
@@ -99,7 +97,9 @@ export const AddTargetPicker = ({
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-2 font-medium">
                   {target.title}
-                  <CatalogSourceBadge source={target.source} />
+                  {showCatalogSources && (
+                    <CatalogSourceBadge source={target.source} />
+                  )}
                 </span>
                 {!available && (
                   <span className="mt-1 block text-muted-foreground">

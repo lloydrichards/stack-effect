@@ -1,3 +1,4 @@
+import type { RuntimeName } from "@repo/domain/StackConfig";
 import { CornerDownRight, ChevronDown, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "~/components/atoms/button";
@@ -92,8 +93,10 @@ const PresetTargetMoveAction = ({
 
 export const TargetWorkspace = ({
   editor,
+  runtime,
 }: {
   editor: ReturnType<typeof useTargetEditor>;
+  runtime: RuntimeName;
 }) => {
   const { targets, catalog, activeTarget, selectTarget } = editor;
   const [adding, setAdding] = useState(false);
@@ -145,6 +148,8 @@ export const TargetWorkspace = ({
           )}
           instances={targets}
           catalogFailed={editor.catalogFailed}
+          runtime={runtime}
+          showCatalogSources={(catalog?.sources.length ?? 0) > 1}
           onAddDatabase={
             editor.canAddDatabase
               ? () => {
