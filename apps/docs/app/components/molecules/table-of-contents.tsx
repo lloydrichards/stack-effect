@@ -1,10 +1,6 @@
+import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronRight } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "~/components/ui/collapsible";
 import { useActiveHeading } from "~/hooks/use-active-heading";
 import type { TOCItem } from "~/lib/remark-toc-export";
 import { cn } from "~/lib/utils";
@@ -44,12 +40,19 @@ const MobileTOC = ({ toc, activeId }: { toc: TOCItem[]; activeId: string }) => {
       aria-label="On this page"
       className="mb-6 rounded-md border px-4 py-2 xl:hidden"
     >
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger variant="inline">
+      <Collapsible.Root
+        data-slot="collapsible"
+        open={open}
+        onOpenChange={setOpen}
+      >
+        <Collapsible.Trigger
+          data-slot="collapsible-trigger"
+          className="group flex w-full items-center justify-between text-sm font-semibold"
+        >
           On this page
           <ChevronRight className="size-4 transition-transform group-data-panel-open:rotate-90" />
-        </CollapsibleTrigger>
-        <CollapsibleContent>
+        </Collapsible.Trigger>
+        <Collapsible.Panel data-slot="collapsible-content">
           <div className="pt-2">
             <TOCList
               toc={toc}
@@ -57,8 +60,8 @@ const MobileTOC = ({ toc, activeId }: { toc: TOCItem[]; activeId: string }) => {
               onClick={() => setOpen(false)}
             />
           </div>
-        </CollapsibleContent>
-      </Collapsible>
+        </Collapsible.Panel>
+      </Collapsible.Root>
     </nav>
   );
 };

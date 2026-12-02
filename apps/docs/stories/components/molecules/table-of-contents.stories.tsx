@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
 import { TableOfContents } from "~/components/molecules/table-of-contents";
 
 /**
@@ -26,6 +27,22 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Mobile: Story = {};
+
+export const ShouldCloseOnNavigation: Story = {
+  name: "closes after selecting a heading",
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvas }) => {
+    const navigation = within(
+      canvas.getByRole("navigation", { name: "On this page" }),
+    );
+    const trigger = navigation.getByRole("button", { name: "On this page" });
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(trigger);
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(navigation.getByRole("link", { name: "Install" }));
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  },
+};
 
 /** Visible only at the `xl` breakpoint and wider. */
 export const DesktopRail: Story = {
