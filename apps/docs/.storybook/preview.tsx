@@ -3,6 +3,12 @@ import "../app/app.css";
 
 const preview: Preview = {
   parameters: {
+    options: {
+      storySort: {
+        method: "alphabetical",
+        order: ["design", "atoms", "molecules", "organisms", "layouts", "*"],
+      },
+    },
     controls: {
       matchers: {
         color: /(background|color)$/i,
