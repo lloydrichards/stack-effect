@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, fn, userEvent } from "storybook/test";
 import { RepositoryFileTree } from "~/components/recipe-builder/repository-file-tree";
 import { fileTree } from "~/components/recipe-builder/repository-files";
+import renderSources from "./repository-file-tree.stories.tsx?story-renders";
 
 const nodes = fileTree(
   [
@@ -32,7 +33,10 @@ const meta = {
   title: "recipe-builder/RepositoryFileTree",
   component: RepositoryFileTree,
   tags: ["!autodocs"],
-  parameters: { layout: "padded" },
+  parameters: {
+    layout: "padded",
+    docs: { source: { code: renderSources["RenderFileTree"] } },
+  },
   args: {
     nodes,
     activeFile: "stack.effect.json",
@@ -46,7 +50,7 @@ const meta = {
       <Story />
     </div>
   ),
-  render: function Render(args) {
+  render: function RenderFileTree(args) {
     const [activeFile, setActiveFile] = useState(args.activeFile);
     return (
       <RepositoryFileTree

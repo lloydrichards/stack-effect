@@ -25,6 +25,7 @@ import type {
   Files,
 } from "~/components/recipe-builder/repository-files";
 import { generatedFiles } from "../../../test/components/recipe-builder/builder-story-fixture";
+import renderSources from "./generated-repository.stories.tsx?story-renders";
 
 type StoryArgs = {
   files: Files;
@@ -36,7 +37,6 @@ const meta = {
   title: "recipe-builder/GeneratedRepository",
   tags: ["!autodocs"],
   parameters: {
-    docs: { source: { type: "code" } },
     layout: "padded",
     viewport: {
       options: {
@@ -65,7 +65,8 @@ type Story = StoryObj<StoryArgs>;
 /** Inspect the selected file beside the file tree and latest changes. */
 export const Default: Story = {
   globals: { viewport: { value: "desktop", isRotated: false } },
-  render: function Render({ activeFolder, files, changes }) {
+  parameters: { docs: { source: { code: renderSources["RenderDesktop"] } } },
+  render: function RenderDesktop({ activeFolder, files, changes }) {
     const { activeFile, tree, selectFile, highlightedSource } =
       useRepositoryFiles(files, changes);
     return (
@@ -116,7 +117,8 @@ export const Default: Story = {
 export const MobilePreview: Story = {
   name: "Open a file in the mobile preview",
   globals: { viewport: { value: "mobile", isRotated: false } },
-  render: function Render({ activeFolder, files, changes }) {
+  parameters: { docs: { source: { code: renderSources["RenderMobile"] } } },
+  render: function RenderMobile({ activeFolder, files, changes }) {
     const [mobilePane, setMobilePane] = useState("files");
     const { activeFile, tree, selectFile, highlightedSource } =
       useRepositoryFiles(files, changes);
