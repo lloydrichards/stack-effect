@@ -4,6 +4,7 @@
   "jsPlugins": [
     "./tools/oxlint/layout.mjs",
     "./tools/oxlint/shape.mjs",
+    "./tools/oxlint/design.mjs",
     "@shadcn/lint"
   ],
   "rules": {
@@ -227,6 +228,15 @@
             "allow": ["mermaid"]
           }
         ]
+      }
+    },
+    {
+      "files": [
+        "apps/docs/app/components/recipe-builder/**",
+        "apps/docs/stories/components/recipe-builder/**"
+      ],
+      "rules": {
+        "design/color-classes": "warn"
       }
     },
     {
