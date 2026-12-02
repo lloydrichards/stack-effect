@@ -34,7 +34,7 @@ const preview: Preview = {
       return <Story />;
     },
   ],
-  tags: ["autodocs"],
+  tags: ["autodocs", "!manifest"],
 };
 
 export default preview;
