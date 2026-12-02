@@ -1,68 +1,61 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Badge } from "~/components/ui/badge";
 
-/**
- * Displays a badge or a component that looks like a badge.
- */
+/** Use a badge for a short status or source label beside the item it describes. */
 const meta = {
   id: "ui-base-badge",
   title: "ui/Badge",
   component: Badge,
   tags: ["autodocs"],
-  argTypes: {
-    variant: {
-      control: "select",
-      options: ["default", "secondary", "destructive", "outline"],
-    },
-    children: {
-      control: "text",
-      description: "Badge content",
-    },
-  },
-  args: {
-    variant: "default",
-    children: "Badge",
-  },
   parameters: {
     layout: "centered",
+    controls: { include: ["children"] },
+    docs: { source: { type: "dynamic" } },
   },
+  argTypes: { children: { control: "text" } },
 } satisfies Meta<typeof Badge>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/**
- * The default form of the badge.
- */
-export const Default: Story = {};
-
-/**
- * Use the `secondary` badge to call for less urgent information, blending
- * into the interface while still signaling minor updates or statuses.
- */
-export const Secondary: Story = {
-  args: {
-    variant: "secondary",
-  },
+/** Use a neutral fill for a source that is up to date. */
+export const Default: Story = {
+  name: "Mark a current catalog",
+  args: { variant: "secondary", children: "Current" },
 };
 
-/**
- * Use the `destructive` badge to  indicate errors, alerts, or the need for
- * immediate attention.
- */
-export const Destructive: Story = {
+/** Name the pending decision with an outline treatment. */
+export const AwaitingConfirmation: Story = {
+  name: "Mark a catalog awaiting confirmation",
+  args: { variant: "outline", children: "Awaiting confirmation" },
+};
+
+/** Use the destructive treatment when the source failed to load. */
+export const Unavailable: Story = {
+  name: "Flag a failed catalog",
+  args: { variant: "destructive", children: "Failed" },
+};
+
+/** Include the last validation date and time when the recipe can still use cached data. */
+export const Cached: Story = {
+  name: "Show when the cache was validated",
   args: {
     variant: "destructive",
+    children: "Cached · validated Jun 5, 2026, 10:30 AM",
   },
 };
 
-/**
- * Use the `outline` badge for overlaying without obscuring interface details,
- * emphasizing clarity and subtlety..
- */
-export const Outline: Story = {
-  args: {
-    variant: "outline",
-  },
+/** Place the supplying catalog beside a target or module when several catalogs are selected. */
+export const CatalogProvenance: Story = {
+  name: "Name the supplying catalog",
+  parameters: { controls: { include: [] } },
+  render: () => (
+    <div className="flex items-center gap-2 text-sm">
+      Cluster Counter
+      <Badge variant="outline">
+        <code>labs</code>
+      </Badge>
+    </div>
+  ),
 };

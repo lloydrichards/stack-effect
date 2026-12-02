@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type * as React from "react";
-import { Checkbox } from "~/components/ui/checkbox";
+import { Check } from "lucide-react";
+import { useId, useState } from "react";
 import {
   Field,
-  FieldContent,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
   FieldLegend,
@@ -14,202 +14,138 @@ import { Input } from "~/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { Toggle } from "~/components/ui/toggle";
 
-/**
- * Combine labels, controls, and help text to compose accessible form fields and grouped inputs.
- */
-const meta: Meta<Pick<React.ComponentProps<typeof Field>, "orientation">> = {
+/** Pair controls with visible labels, associated help text, and inline errors. */
+const meta = {
   id: "ui-base-field",
   title: "ui/Field",
   component: Field,
   tags: ["autodocs"],
-  argTypes: {
-    orientation: {
-      control: "select",
-      options: ["vertical", "horizontal", "responsive"],
-    },
-  },
-  parameters: {
-    layout: "centered",
-  },
-  args: {
-    orientation: "vertical",
-  },
-  decorators: (Story) => (
-    <div className="w-full min-w-sm max-w-md">
-      <Story />
-    </div>
-  ),
-} satisfies Meta<Pick<React.ComponentProps<typeof Field>, "orientation">>;
+  parameters: { layout: "centered" },
+  decorators: [
+    (Story) => (
+      <div className="w-full max-w-md">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof Field>;
 
 export default meta;
 
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj;
 
-/**
- * Field with Input component for text input.
- */
+/** Link the help and visible validation error to the input. */
 export const WithInput: Story = {
-  render: (args) => (
-    <FieldSet>
-      <FieldGroup>
-        <Field {...args}>
-          <FieldLabel htmlFor="username">Username</FieldLabel>
-          <Input id="username" type="text" placeholder="Max Leiter" />
-          <FieldDescription>
-            Choose a unique username for your account.
-          </FieldDescription>
-        </Field>
-      </FieldGroup>
-    </FieldSet>
-  ),
-};
-
-/**
- * Field with Select component for dropdown selections.
- */
-export const WithSelect: Story = {
-  render: (args) => (
-    <Field {...args}>
-      <FieldLabel htmlFor="department">Department</FieldLabel>
-      <Select>
-        <SelectTrigger id="department">
-          <SelectValue placeholder="Choose department" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="engineering">Engineering</SelectItem>
-          <SelectItem value="design">Design</SelectItem>
-          <SelectItem value="marketing">Marketing</SelectItem>
-          <SelectItem value="sales">Sales</SelectItem>
-          <SelectItem value="support">Customer Support</SelectItem>
-          <SelectItem value="hr">Human Resources</SelectItem>
-          <SelectItem value="finance">Finance</SelectItem>
-          <SelectItem value="operations">Operations</SelectItem>
-        </SelectContent>
-      </Select>
-      <FieldDescription>
-        Select your department or area of work.
-      </FieldDescription>
-    </Field>
-  ),
-};
-
-/**
- * FieldSet with multiple related fields in a grid layout.
- */
-export const WithFieldset: Story = {
-  render: () => (
-    <div className="w-full max-w-md space-y-6">
-      <FieldSet>
-        <FieldLegend>Address Information</FieldLegend>
-        <FieldDescription>
-          We need your address to deliver your order.
+  name: "Target name validation",
+  render: function Render() {
+    const id = useId();
+    const [name, setName] = useState("");
+    const invalid = name.trim() === "";
+    return (
+      <Field data-invalid={invalid}>
+        <FieldLabel htmlFor={id}>Target name</FieldLabel>
+        <Input
+          id={id}
+          value={name}
+          required
+          onChange={(event) => setName(event.target.value)}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? `${id}-help ${id}-error` : id + "-help"}
+        />
+        <FieldDescription id={id + "-help"}>
+          Used in the generated repository, for example apps/api.
         </FieldDescription>
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="street">Street Address</FieldLabel>
-            <Input id="street" type="text" placeholder="123 Main St" />
-          </Field>
-          <div className="grid grid-cols-2 gap-4">
-            <Field>
-              <FieldLabel htmlFor="city">City</FieldLabel>
-              <Input id="city" type="text" placeholder="New York" />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="zip">Postal Code</FieldLabel>
-              <Input id="zip" type="text" placeholder="90502" />
-            </Field>
-          </div>
-        </FieldGroup>
-      </FieldSet>
-    </div>
-  ),
-};
-
-/**
- * Field with checkbox inputs using FieldSet structure.
- */
-export const WithCheckbox: Story = {
-  render: () => (
-    <FieldGroup>
-      <FieldSet>
-        <FieldLegend variant="label">
-          Show these items on the desktop
-        </FieldLegend>
-        <FieldDescription>
-          Select the items you want to show on the desktop.
-        </FieldDescription>
-        <FieldGroup className="gap-3">
-          <Field orientation="horizontal">
-            <Checkbox id="finder-pref-9k2-hard-disks-ljj" />
-            <FieldLabel
-              htmlFor="finder-pref-9k2-hard-disks-ljj"
-              variant="option"
-              defaultChecked
-            >
-              Hard disks
-            </FieldLabel>
-          </Field>
-          <Field orientation="horizontal">
-            <Checkbox id="finder-pref-9k2-external-disks-1yg" />
-            <FieldLabel
-              htmlFor="finder-pref-9k2-external-disks-1yg"
-              variant="option"
-            >
-              External disks
-            </FieldLabel>
-          </Field>
-          <Field orientation="horizontal">
-            <Checkbox id="finder-pref-9k2-cds-dvds-fzt" />
-            <FieldLabel htmlFor="finder-pref-9k2-cds-dvds-fzt" variant="option">
-              CDs, DVDs, and iPods
-            </FieldLabel>
-          </Field>
-          <Field orientation="horizontal">
-            <Checkbox id="finder-pref-9k2-connected-servers-6l2" />
-            <FieldLabel
-              htmlFor="finder-pref-9k2-connected-servers-6l2"
-              variant="option"
-            >
-              Connected servers
-            </FieldLabel>
-          </Field>
-        </FieldGroup>
-      </FieldSet>
-      <Field orientation="horizontal">
-        <Checkbox id="finder-pref-9k2-sync-folders-nep" defaultChecked />
-        <FieldContent>
-          <FieldLabel htmlFor="finder-pref-9k2-sync-folders-nep">
-            Sync Desktop & Documents folders
-          </FieldLabel>
-          <FieldDescription>
-            Your Desktop & Documents folders are being synced with iCloud Drive.
-            You can access them from other devices.
-          </FieldDescription>
-        </FieldContent>
+        <FieldError
+          id={id + "-error"}
+          errors={invalid ? [{ message: "Enter a target name." }] : []}
+        />
       </Field>
-    </FieldGroup>
-  ),
+    );
+  },
 };
 
-/**
- * Use the `divided` FieldGroup to separate options with 1px rules, in a list or a grid.
- */
+/** Keep the saved choice visible when it becomes unavailable and offer None to clear it. */
+export const WithSelect: Story = {
+  name: "Unavailable tooling selection",
+  render: function Render() {
+    const id = useId();
+    const [value, setValue] = useState("legacy");
+    const unavailable = value === "legacy";
+    return (
+      <Field data-invalid={unavailable}>
+        <FieldLabel htmlFor={id}>Lint</FieldLabel>
+        <FieldDescription id={id + "-help"}>
+          Choose a linter for the selected runtime.
+        </FieldDescription>
+        <Select
+          value={value}
+          onValueChange={(next) => setValue(next ?? "none")}
+        >
+          <SelectTrigger
+            id={id}
+            aria-invalid={unavailable}
+            aria-describedby={
+              unavailable ? `${id}-help ${id}-error` : id + "-help"
+            }
+          >
+            <SelectValue>
+              {unavailable
+                ? "Saved linter (unavailable)"
+                : value === "none"
+                  ? "None"
+                  : "Oxlint"}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="none">None</SelectItem>
+              <SelectItem value="oxlint">Oxlint</SelectItem>
+              <SelectItem value="legacy" disabled>
+                Saved linter (unavailable)
+              </SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        {unavailable && (
+          <FieldError id={id + "-error"}>
+            Choose a linter or select None.
+          </FieldError>
+        )}
+      </Field>
+    );
+  },
+};
+
+/** Group related project choices under a legend and use tiles for toggle actions. */
 export const Divided: Story = {
-  render: () => (
-    <FieldGroup variant="divided" className="grid grid-cols-2">
-      {["Git", "Devenv", "Biome", "Changesets"].map((name) => (
-        <div key={name} className="p-3">
-          <Field orientation="horizontal">
-            <Checkbox id={`divided-${name}`} />
-            <FieldLabel htmlFor={`divided-${name}`}>{name}</FieldLabel>
-          </Field>
-        </div>
-      ))}
-    </FieldGroup>
-  ),
+  name: "Repository and DX",
+  render: function Render() {
+    const [git, setGit] = useState(true);
+    const [devenv, setDevenv] = useState(false);
+    return (
+      <FieldSet>
+        <FieldLegend variant="label">Repository and DX</FieldLegend>
+        <FieldGroup
+          variant="divided"
+          className="grid grid-cols-1 sm:grid-cols-2"
+        >
+          <Toggle variant="tile" pressed={git} onPressedChange={setGit}>
+            {git && <Check data-icon="inline-start" aria-hidden="true" />}
+            Git
+          </Toggle>
+          <Toggle variant="tile" pressed={devenv} onPressedChange={setDevenv}>
+            {devenv && <Check data-icon="inline-start" aria-hidden="true" />}
+            Devenv
+          </Toggle>
+        </FieldGroup>
+      </FieldSet>
+    );
+  },
 };
