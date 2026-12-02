@@ -1,6 +1,10 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
-import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { Button } from "~/components/ui/button";
+import {
+  DisclosurePanel,
+  DisclosurePanelContent,
+  DisclosurePanelTrigger,
+} from "~/components/ui/disclosure-panel";
 import type { GraphData, GraphLink, GraphNode } from "./data";
 import { SelectionBranches } from "./selection-branches";
 
@@ -91,61 +95,63 @@ const SelectionTree = ({
       viewport.scrollTop += item.bottom - bounds.bottom;
   }, [reveal, pathLinks]);
   return (
-    <DisclosurePanel
-      triggerRef={selectionTrigger}
-      className="canvas-panel"
-      title="Selection"
-      meta={
-        <span className="font-mono text-xs text-muted-foreground">
-          ({ids.size})
-        </span>
-      }
-      defaultOpen
-    >
-      <SelectionBranches
-        graph={graph}
-        selected={ids}
-        diagramRef={diagram}
-        remove={(id, keyboard) => {
-          if (keyboard) {
-            const destination =
-              ids.size > 1 || reset ? selectionTrigger : catalogTrigger;
-            destination.current?.focus();
-          }
-          remove(id);
-        }}
-        pathLinks={pathLinks}
-        inspect={inspect}
-        focusNode={focusNode}
-        hovered={hovered}
-      />
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t p-2">
-        <Button
-          ref={resetButton}
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={reset}
-          disabled={!reset}
-        >
-          Reset to recipe
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={(event) => {
-            if (event.detail === 0) {
-              if (reset) resetButton.current?.focus();
-              else catalogTrigger.current?.focus();
+    <DisclosurePanel className="canvas-panel" defaultOpen>
+      <DisclosurePanelTrigger
+        ref={selectionTrigger}
+        meta={
+          <span className="font-mono text-xs text-muted-foreground">
+            ({ids.size})
+          </span>
+        }
+      >
+        Selection
+      </DisclosurePanelTrigger>
+      <DisclosurePanelContent>
+        <SelectionBranches
+          graph={graph}
+          selected={ids}
+          diagramRef={diagram}
+          remove={(id, keyboard) => {
+            if (keyboard) {
+              const destination =
+                ids.size > 1 || reset ? selectionTrigger : catalogTrigger;
+              destination.current?.focus();
             }
-            clear();
+            remove(id);
           }}
-          disabled={ids.size === 0}
-        >
-          Clear all
-        </Button>
-      </div>
+          pathLinks={pathLinks}
+          inspect={inspect}
+          focusNode={focusNode}
+          hovered={hovered}
+        />
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t p-2">
+          <Button
+            ref={resetButton}
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={reset}
+            disabled={!reset}
+          >
+            Reset to recipe
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={(event) => {
+              if (event.detail === 0) {
+                if (reset) resetButton.current?.focus();
+                else catalogTrigger.current?.focus();
+              }
+              clear();
+            }}
+            disabled={ids.size === 0}
+          >
+            Clear all
+          </Button>
+        </div>
+      </DisclosurePanelContent>
     </DisclosurePanel>
   );
 };

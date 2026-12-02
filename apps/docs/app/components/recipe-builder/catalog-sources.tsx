@@ -10,9 +10,13 @@ import { useSelector } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { type FormEvent, useState } from "react";
-import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import {
+  DisclosurePanel,
+  DisclosurePanelContent,
+  DisclosurePanelTrigger,
+} from "~/components/ui/disclosure-panel";
 import {
   Field,
   FieldDescription,
@@ -154,91 +158,97 @@ export const CatalogSourcesPanel = () => {
   };
 
   return (
-    <DisclosurePanel
-      title="Catalogs"
-      description="Choose the catalogs that supply targets and modules."
-      headingLevel="h3"
-      meta={
-        <span className="truncate font-mono text-xs text-muted-foreground">
-          {selected.map((source) => source.name).join(", ")}
-        </span>
-      }
-    >
-      <div className="flex flex-col gap-4 p-4 md:p-5">
-        <ul aria-label="Selected catalogs" className="flex flex-col gap-2">
-          {rows.map((source) => (
-            <li
-              key={formatCatalogSource(source)}
-              data-selected={"url" in source || officialSelected}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 data-[selected=false]:border-dashed data-[selected=false]:opacity-70"
-            >
-              <div className="min-w-0">
-                <p className="font-mono text-sm font-medium">{source.name}</p>
-                <p className="truncate font-mono text-xs text-muted-foreground">
-                  {"url" in source ? source.url : officialUrl}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                {"url" in source || officialSelected ? (
-                  statusFor(source.name)
-                ) : (
-                  <Badge variant="outline">Not selected</Badge>
-                )}
-                {"url" in source ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={selected.length === 1}
-                    onClick={() => removeSource(source.name)}
-                    aria-label={`Remove catalog ${source.name}`}
-                  >
-                    Remove
-                  </Button>
-                ) : (
-                  officialAction()
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-        <form
-          aria-label="Add a catalog"
-          className="grid gap-3"
-          onSubmit={addSource}
-        >
-          <Field>
-            <FieldLabel htmlFor="catalog-source-name">Catalog name</FieldLabel>
-            <Input
-              id="catalog-source-name"
-              value={name}
-              placeholder="acme"
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="catalog-source-url">Catalog URL</FieldLabel>
-            <Input
-              id="catalog-source-url"
-              value={url}
-              placeholder="https://catalog.example.dev/registry/v1/catalog.json"
-              onChange={(event) => setUrl(event.target.value)}
-            />
-          </Field>
-          <Button type="submit" variant="outline">
-            Add catalog
-          </Button>
-        </form>
-        {issue ? <FieldError>{issue}</FieldError> : null}
-        <FieldDescription>
-          {requiringOfficial.length > 0
-            ? `The official catalog stays selected because ${requiringOfficial.join(", ")} ${requiringOfficial.length === 1 ? "requires" : "require"} it. `
-            : officialSelected
-              ? "To try a standalone catalog on its own, add it and remove the official catalog. "
-              : "Without the official catalog, tool, database, and Git options are unavailable, and your catalogs must supply the workspace. "}
-          The command and shared link include every selected catalog.
-        </FieldDescription>
-      </div>
+    <DisclosurePanel>
+      <DisclosurePanelTrigger
+        description="Choose the catalogs that supply targets and modules."
+        headingLevel="h3"
+        meta={
+          <span className="truncate font-mono text-xs text-muted-foreground">
+            {selected.map((source) => source.name).join(", ")}
+          </span>
+        }
+      >
+        Catalogs
+      </DisclosurePanelTrigger>
+      <DisclosurePanelContent>
+        <div className="flex flex-col gap-4 p-4 md:p-5">
+          <ul aria-label="Selected catalogs" className="flex flex-col gap-2">
+            {rows.map((source) => (
+              <li
+                key={formatCatalogSource(source)}
+                data-selected={"url" in source || officialSelected}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 data-[selected=false]:border-dashed data-[selected=false]:opacity-70"
+              >
+                <div className="min-w-0">
+                  <p className="font-mono text-sm font-medium">{source.name}</p>
+                  <p className="truncate font-mono text-xs text-muted-foreground">
+                    {"url" in source ? source.url : officialUrl}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {"url" in source || officialSelected ? (
+                    statusFor(source.name)
+                  ) : (
+                    <Badge variant="outline">Not selected</Badge>
+                  )}
+                  {"url" in source ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={selected.length === 1}
+                      onClick={() => removeSource(source.name)}
+                      aria-label={`Remove catalog ${source.name}`}
+                    >
+                      Remove
+                    </Button>
+                  ) : (
+                    officialAction()
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <form
+            aria-label="Add a catalog"
+            className="grid gap-3"
+            onSubmit={addSource}
+          >
+            <Field>
+              <FieldLabel htmlFor="catalog-source-name">
+                Catalog name
+              </FieldLabel>
+              <Input
+                id="catalog-source-name"
+                value={name}
+                placeholder="acme"
+                onChange={(event) => setName(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="catalog-source-url">Catalog URL</FieldLabel>
+              <Input
+                id="catalog-source-url"
+                value={url}
+                placeholder="https://catalog.example.dev/registry/v1/catalog.json"
+                onChange={(event) => setUrl(event.target.value)}
+              />
+            </Field>
+            <Button type="submit" variant="outline">
+              Add catalog
+            </Button>
+          </form>
+          {issue ? <FieldError>{issue}</FieldError> : null}
+          <FieldDescription>
+            {requiringOfficial.length > 0
+              ? `The official catalog stays selected because ${requiringOfficial.join(", ")} ${requiringOfficial.length === 1 ? "requires" : "require"} it. `
+              : officialSelected
+                ? "To try a standalone catalog on its own, add it and remove the official catalog. "
+                : "Without the official catalog, tool, database, and Git options are unavailable, and your catalogs must supply the workspace. "}
+            The command and shared link include every selected catalog.
+          </FieldDescription>
+        </div>
+      </DisclosurePanelContent>
     </DisclosurePanel>
   );
 };

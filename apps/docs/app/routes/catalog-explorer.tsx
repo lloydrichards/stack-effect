@@ -35,11 +35,15 @@ import {
   debugDefaults,
   GraphDebugPanel,
 } from "~/components/catalog-graph/graph-debug";
-import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { toRecipePreviewInput } from "~/components/recipe-builder/form";
 import { decodeRecipeBuilderUrl } from "~/components/recipe-builder/recipe-builder-url";
 import { Button, buttonVariants } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
+import {
+  DisclosurePanel,
+  DisclosurePanelContent,
+  DisclosurePanelTrigger,
+} from "~/components/ui/disclosure-panel";
 import { Field, FieldError, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
@@ -600,27 +604,28 @@ const Explorer = ({
         clearCatalog={highlight.clear}
         controls={
           <DisclosurePanel
-            triggerRef={catalogTrigger}
-            title="Explorer"
-            headingLevel="h1"
             open={
               catalogOpen ??
               (!isMobile ||
                 initial.rows.some(({ awaitingApproval }) => awaitingApproval))
             }
             onOpenChange={setCatalogOpen}
-            keepMounted
           >
-            <div className="p-3 text-sm sm:p-4">
-              <CatalogControls
-                rows={rows}
-                setRows={setRows}
-                graph={graph}
-                loadedSources={catalog.loadedSources}
-                highlighted={highlight.active}
-                highlight={highlight.toggle}
-              />
-            </div>
+            <DisclosurePanelTrigger ref={catalogTrigger} headingLevel="h1">
+              Explorer
+            </DisclosurePanelTrigger>
+            <DisclosurePanelContent keepMounted>
+              <div className="p-3 text-sm sm:p-4">
+                <CatalogControls
+                  rows={rows}
+                  setRows={setRows}
+                  graph={graph}
+                  loadedSources={catalog.loadedSources}
+                  highlighted={highlight.active}
+                  highlight={highlight.toggle}
+                />
+              </div>
+            </DisclosurePanelContent>
           </DisclosurePanel>
         }
       />

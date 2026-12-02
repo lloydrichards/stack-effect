@@ -3,8 +3,12 @@ import { batch } from "@tanstack/store";
 import { Schema } from "effect";
 import { ArrowRight, Check } from "lucide-react";
 import { useRef, useState } from "react";
-import { DisclosurePanel } from "~/components/molecules/disclosure-panel";
 import { Button } from "~/components/ui/button";
+import {
+  DisclosurePanel,
+  DisclosurePanelContent,
+  DisclosurePanelTrigger,
+} from "~/components/ui/disclosure-panel";
 import { cn } from "~/lib/utils";
 import { CatalogSourcesPanel } from "./catalog-sources";
 import { catalogToolDefaults, ProjectName } from "./form";
@@ -59,24 +63,27 @@ const ToolSettings = () => {
   const remaining = tools.length - 3;
   return (
     <div className="border-y max-sm:[&_header_button]:gap-0.5 max-sm:[&_header_button]:px-2 [&>section]:rounded-none [&>section]:border-0 [&>section+section]:border-t [&>section]:bg-transparent">
-      <DisclosurePanel
-        title="Tooling"
-        defaultOpen
-        meta={
-          <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap font-mono text-xs text-muted-foreground">
-            <span className="truncate">{tools.slice(0, 3).join(" · ")}</span>
-            {remaining > 0 && (
-              <span className="shrink-0">
-                +{remaining}
-                <span className="sr-only"> more tools</span>
-              </span>
-            )}
-          </span>
-        }
-      >
-        <div className="p-4">
-          <ProjectFields section="tools" />
-        </div>
+      <DisclosurePanel defaultOpen>
+        <DisclosurePanelTrigger
+          meta={
+            <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap font-mono text-xs text-muted-foreground">
+              <span className="truncate">{tools.slice(0, 3).join(" · ")}</span>
+              {remaining > 0 && (
+                <span className="shrink-0">
+                  +{remaining}
+                  <span className="sr-only"> more tools</span>
+                </span>
+              )}
+            </span>
+          }
+        >
+          Tooling
+        </DisclosurePanelTrigger>
+        <DisclosurePanelContent>
+          <div className="p-4">
+            <ProjectFields section="tools" />
+          </div>
+        </DisclosurePanelContent>
       </DisclosurePanel>
       <CatalogSourcesPanel />
     </div>

@@ -85,7 +85,12 @@ const serializeJsx =
         ? state.containerPhrasing(node, info)
         : state.containerFlow(node, info);
     return Match.value(node.name).pipe(
-      Match.when("div", children),
+      Match.whenOr(
+        "div",
+        "DisclosurePanel",
+        "DisclosurePanelContent",
+        children,
+      ),
       Match.when("h1", () => `# ${children().trim()}`),
       Match.when(
         "Link",
@@ -93,9 +98,9 @@ const serializeJsx =
           `[${children().trim()}](<${markdownUrl(literalAttribute(node, "to"), route)}>)`,
       ),
       Match.when(
-        "DisclosurePanel",
+        "DisclosurePanelTrigger",
         () =>
-          `${state.handle({ type: "heading", depth: 2, children: [{ type: "text", value: literalAttribute(node, "title") }] }, parent, state, info)}\n\n${literalAttribute(node, "description")}\n\n${children()}`,
+          `## ${children().trim()}\n\n${literalAttribute(node, "description")}`,
       ),
       Match.when(
         "AnsiTerminal",
