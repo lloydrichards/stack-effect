@@ -437,6 +437,7 @@ test("adds a target before editing its modules in the inline overview", async ()
     .click();
   await expect.element(description).toBeVisible();
   await userEvent.keyboard("{Escape}");
+  await expect.element(description).not.toBeInTheDocument();
   await page.getByText("HTTP API Client", { exact: true }).click();
   await expect
     .element(
