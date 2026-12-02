@@ -1,35 +1,42 @@
 import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronRight } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
-import { useActiveHeading } from "~/hooks/use-active-heading";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import type { TOCItem } from "~/lib/remark-toc-export";
 import { cn } from "~/lib/utils";
 
 type TableOfContentsProps = {
   toc: TOCItem[];
-  /** Render only the desktop right-rail variant */
-  desktopOnly?: boolean;
+  activeId: string;
+  children: ReactNode;
 };
 
-export const TableOfContents = ({ toc, desktopOnly }: TableOfContentsProps) => {
-  const ids = useMemo(() => toc.map((item) => item.id), [toc]);
-  const activeId = useActiveHeading(ids);
+export const TableOfContents = ({
+  toc,
+  activeId,
+  children,
+}: TableOfContentsProps) => {
+  if (toc.length === 0) return children;
 
-  if (toc.length === 0) return null;
-
-  if (desktopOnly) {
-    return (
-      <nav className="hidden xl:block fixed top-16 right-8 max-h-[calc(100vh-4rem)] w-48 overflow-y-auto scrollbar-none">
-        <p className="mb-3 font-heading text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          On this page
-        </p>
-        <TOCList toc={toc} activeId={activeId} />
-      </nav>
-    );
-  }
-
-  // Mobile-only: collapsible above content
-  return <MobileTOC toc={toc} activeId={activeId} />;
+  return (
+    <div className="@container/toc">
+      <div className="grid @toc-rail/toc:grid-cols-[minmax(0,1fr)_auto] @toc-rail/toc:gap-8">
+        <div className="mx-auto w-full min-w-0 max-w-[72ch]">
+          <MobileTOC toc={toc} activeId={activeId} />
+          {children}
+        </div>
+        <nav
+          aria-label="On this page"
+          className="sticky top-16 hidden max-h-[calc(100vh-4rem)] w-48 self-start overflow-y-auto scrollbar-none @toc-rail/toc:block"
+        >
+          <p className="mb-3 font-heading text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            On this page
+          </p>
+          <TOCList toc={toc} activeId={activeId} />
+        </nav>
+      </div>
+    </div>
+  );
 };
 
 const MobileTOC = ({ toc, activeId }: { toc: TOCItem[]; activeId: string }) => {
@@ -38,7 +45,7 @@ const MobileTOC = ({ toc, activeId }: { toc: TOCItem[]; activeId: string }) => {
   return (
     <nav
       aria-label="On this page"
-      className="mb-6 rounded-md border px-4 py-2 xl:hidden"
+      className="mb-6 rounded-md border px-4 py-2 @toc-rail/toc:hidden"
     >
       <Collapsible.Root
         data-slot="collapsible"
@@ -57,7 +64,7 @@ const MobileTOC = ({ toc, activeId }: { toc: TOCItem[]; activeId: string }) => {
             <TOCList
               toc={toc}
               activeId={activeId}
-              onClick={() => setOpen(false)}
+              onNavigate={() => flushSync(() => setOpen(false))}
             />
           </div>
         </Collapsible.Panel>
@@ -102,23 +109,24 @@ const buildTree = (items: TOCItem[]): TOCNode[] => {
 const TOCList = ({
   toc,
   activeId,
-  onClick,
+  onNavigate,
 }: {
   toc: TOCItem[];
   activeId: string;
-  onClick?: () => void;
+  onNavigate?: () => void;
 }) => {
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
       e.preventDefault();
+      // Close the inline panel before measuring the heading's scroll position.
+      onNavigate?.();
       const el = document.getElementById(id);
       if (el) {
         el.scrollIntoView({ block: "start", behavior: "smooth" });
         history.replaceState(null, "", `#${id}`);
       }
-      onClick?.();
     },
-    [onClick],
+    [onNavigate],
   );
 
   const tree = useMemo(() => buildTree(toc), [toc]);
@@ -153,6 +161,7 @@ const TOCNodeItem = ({
     <li>
       <a
         href={`#${item.id}`}
+        aria-current={isActive ? "location" : undefined}
         onClick={(e) => onClickLink(e, item.id)}
         className={cn(
           "block py-1 transition-colors duration-150 hover:text-foreground",
