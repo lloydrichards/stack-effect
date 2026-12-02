@@ -1,3 +1,4 @@
+import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import { useMemo } from "react";
 import { Label } from "~/components/atoms/label";
@@ -47,7 +48,7 @@ const fieldGroupVariants = cva(
         outlined: "gap-0 overflow-hidden rounded-md border bg-background",
         // 1px gaps over the border color draw dividers in both lists and grids.
         divided:
-          "gap-px overflow-hidden rounded-md border bg-border data-[slot=checkbox-group]:gap-px *:bg-background",
+          "gap-px overflow-hidden rounded-md border bg-border data-[slot=checkbox-group]:gap-px data-[slot=checkbox-group]:*:px-2 *:bg-background",
       },
     },
     defaultVariants: {
@@ -59,17 +60,19 @@ const fieldGroupVariants = cva(
 const FieldGroup = ({
   className,
   variant = "default",
+  render,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof fieldGroupVariants>) => {
-  return (
-    <div
-      data-slot="field-group"
-      data-variant={variant}
-      className={cn(fieldGroupVariants({ variant }), className)}
-      {...props}
-    />
-  );
-};
+}: useRender.ComponentProps<"div"> & VariantProps<typeof fieldGroupVariants>) =>
+  useRender({
+    defaultTagName: "div",
+    render,
+    props: {
+      "data-slot": "field-group",
+      "data-variant": variant,
+      className: cn(fieldGroupVariants({ variant }), className),
+      ...props,
+    },
+  });
 
 const fieldVariants = cva(
   "group/field flex w-full gap-2 data-[invalid=true]:text-destructive",

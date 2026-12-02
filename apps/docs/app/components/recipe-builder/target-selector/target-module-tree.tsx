@@ -1,6 +1,6 @@
 import { LockKeyhole, Square, SquareX } from "lucide-react";
 import { createContext, useContext, type ReactNode } from "react";
-import { FieldLegend, FieldSet } from "~/components/atoms/field";
+import { FieldGroup, FieldLegend, FieldSet } from "~/components/atoms/field";
 import { CatalogSourceBadge } from "../catalog-source-badge";
 import { ModuleDetails } from "./module-details";
 import { ModuleRow } from "./module-row";
@@ -54,13 +54,12 @@ export const TargetModuleTreeLegend = () =>
 
 export const TargetModuleTreeItems = ({ children }: { children: ReactNode }) =>
   useContext(EmptyTreeContext) ? null : (
-    <ul
-      role="list"
-      data-slot="checkbox-group"
-      className="flex w-full flex-col gap-px overflow-hidden rounded-md border bg-border *:bg-background *:px-2"
+    <FieldGroup
+      variant="divided"
+      render={<ul role="list" data-slot="checkbox-group" />}
     >
       {children}
-    </ul>
+    </FieldGroup>
   );
 
 export const TargetModuleTreeChildren = ({
