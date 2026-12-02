@@ -14,14 +14,20 @@ const meta = {
   tags: ["autodocs"],
   argTypes: {},
   args: {
-    className: "w-96",
     type: "email",
     placeholder: "Email",
     disabled: false,
   },
   parameters: {
-    layout: "centered",
+    layout: "padded",
   },
+  decorators: [
+    (Story) => (
+      <div className="mx-auto w-full max-w-96">
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof Input>;
 
 export default meta;
@@ -55,29 +61,36 @@ export const WithLabel: Story = {
 };
 
 /**
- * Use a text element below the input field to provide additional instructions
- * or information to users.
+ * Use `aria-describedby` to associate helper text with the input.
  */
 export const WithHelperText: Story = {
   render: (args) => (
     <div className="grid items-center gap-1.5">
       <Label htmlFor="email-2">{args.placeholder}</Label>
-      <Input {...args} id="email-2" />
-      <p className="text-muted-foreground text-sm">Enter your email address.</p>
+      <Input {...args} id="email-2" aria-describedby="email-2-help" />
+      <p id="email-2-help" className="text-muted-foreground text-sm">
+        Enter your email address.
+      </p>
     </div>
   ),
 };
 
 /**
- * Use the `Button` component to indicate that the input field can be submitted
- * or used to trigger an action.
+ * Pair a labelled input with a submit button inside a form.
  */
 export const WithButton: Story = {
   render: (args) => (
-    <div className="flex items-center space-x-2">
-      <Input {...args} />
-      <Button type="submit">Subscribe</Button>
-    </div>
+    <form
+      aria-label="Email subscription"
+      className="grid gap-1.5"
+      onSubmit={(event) => event.preventDefault()}
+    >
+      <Label htmlFor="subscribe-email">Email</Label>
+      <div className="flex items-center gap-2">
+        <Input {...args} id="subscribe-email" name="email" required />
+        <Button type="submit">Subscribe</Button>
+      </div>
+    </form>
   ),
 };
 
