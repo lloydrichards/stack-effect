@@ -52,12 +52,28 @@ export const WithTargetRequirement: Story = {
 export const ShouldOpenWithHoverAndKeyboard: Story = {
   ...WithTargetRequirement,
   tags: ["!dev", "!autodocs"],
+  parameters: {
+    viewport: {
+      options: {
+        narrowDesktop: {
+          name: "Narrow desktop",
+          styles: { width: "900px", height: "640px" },
+        },
+      },
+    },
+  },
+  globals: { viewport: { value: "narrowDesktop", isRotated: false } },
   play: async ({ args, canvas, canvasElement }) => {
     const trigger = canvas.getByRole("button", {
       name: `Details for ${args.title}`,
     });
     const body = within(canvasElement.ownerDocument.body);
     const dialog = { name: args.title };
+    const row = trigger.closest(".module-row");
+
+    await expect(trigger.getBoundingClientRect().width).toBe(24);
+    await expect(trigger.getBoundingClientRect().height).toBe(24);
+    await expect(row?.getBoundingClientRect().height).toBe(32);
 
     await userEvent.hover(trigger);
     const details = await body.findByRole("dialog", dialog);

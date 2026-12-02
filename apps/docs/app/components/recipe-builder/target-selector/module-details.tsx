@@ -23,7 +23,7 @@ export const ModuleDetails = ({
   return (
     <Popover>
       <PopoverTrigger
-        render={<Button variant="ghost" size="icon-xs" />}
+        render={<Button variant="ghost" size="icon-compact" />}
         openOnHover
         aria-label={`Details for ${title}`}
       >

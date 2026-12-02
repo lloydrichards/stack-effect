@@ -30,6 +30,8 @@ const buttonVariants = cva(
         xl: "h-12 gap-2 px-4 text-sm has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         icon: "size-11 lg:size-8",
         "icon-xs": "size-11 lg:size-6 [&_svg:not([class*='size-'])]:size-3",
+        "icon-compact":
+          "size-6 any-pointer-coarse:size-11 [&_svg:not([class*='size-'])]:size-3.5",
         "icon-sm": "size-11 lg:size-7",
         "icon-lg": "size-11 lg:size-9",
         // Icon-only on small screens, icon and label from sm.
