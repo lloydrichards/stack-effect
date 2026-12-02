@@ -1,20 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  Calendar,
-  ChevronUp,
-  Home,
-  Inbox,
-  Search,
-  Settings,
-  User2,
-} from "lucide-react";
+import { Calendar, Home, Inbox, Search, Settings } from "lucide-react";
 import { userEvent } from "storybook/test";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "~/components/ui/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -133,41 +119,6 @@ export const Simple: Story = {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter />
-    </Sidebar>
-  ),
-};
-
-/**
- * A simple sidebar with a footer menu item.
- */
-export const Footer: Story = {
-  render: (args) => (
-    <Sidebar {...args}>
-      <SidebarHeader />
-      <SidebarContent />
-      <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<SidebarMenuButton />}>
-                <User2 /> Username
-                <ChevronUp className="ml-auto" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent side="top" className="w-(--anchor-width)">
-                <DropdownMenuItem>
-                  <span>Account</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <span>Billing</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <span>Sign out</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
     </Sidebar>
   ),
 };
