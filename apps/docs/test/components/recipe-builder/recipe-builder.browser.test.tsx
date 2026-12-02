@@ -1039,6 +1039,31 @@ test("fits a long registry URL and a retry touch target in the mobile cache noti
   }
 });
 
+test("keeps both desktop repository panes usable when resizing by keyboard", async () => {
+  const { innerWidth, innerHeight } = window;
+  const { default: styles } = await import("../../../app/app.css?inline");
+  const stylesheet = document.createElement("style");
+  stylesheet.textContent = styles;
+  await page.viewport(1550, 900);
+  document.head.append(stylesheet);
+
+  try {
+    await renderRecipeBuilder();
+    const divider = page
+      .getByRole("region", { name: "Generated repository" })
+      .getByRole("separator");
+    await expect.element(divider).toHaveAttribute("aria-valuenow", "25");
+    await divider.click();
+    await userEvent.keyboard("{Home}");
+    await expect.element(divider).toHaveAttribute("aria-valuenow", "18");
+    await userEvent.keyboard("{End}");
+    await expect.element(divider).toHaveAttribute("aria-valuenow", "65");
+  } finally {
+    stylesheet.remove();
+    await page.viewport(innerWidth, innerHeight);
+  }
+});
+
 test("should clear the cached-catalog notice when a retried catalog load is current", async () => {
   workerCalls.catalogWarning = "stale";
   await renderRecipeBuilder();

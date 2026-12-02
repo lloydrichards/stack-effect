@@ -207,7 +207,7 @@ const RepositoryWorkspace = ({
       />
       <div className="hidden h-[max(10rem,calc(100dvh-18rem))] lg:block">
         <ResizablePanelGroup orientation="horizontal">
-          <ResizablePanel defaultSize={25} minSize={18}>
+          <ResizablePanel defaultSize="25%" minSize="18%">
             <RepositoryFileTree
               activeFolder={activeFolder}
               activeFile={activeFile}
@@ -217,7 +217,7 @@ const RepositoryWorkspace = ({
             />
           </ResizablePanel>
           <ResizableHandle withHandle />
-          <ResizablePanel defaultSize={75} minSize={35}>
+          <ResizablePanel defaultSize="75%" minSize="35%">
             <SourceEditor
               activeFile={activeFile}
               highlightedSource={highlightedSource}
