@@ -1,99 +1,45 @@
 "use client";
 
 import { ChevronDown, FileCode2 } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import {
   DisclosurePanel,
   DisclosurePanelContent,
   DisclosurePanelTrigger,
 } from "~/components/atoms/disclosure-panel";
-import { Empty, EmptyDescription, EmptyMedia } from "~/components/atoms/empty";
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "~/components/atoms/resizable";
-import { Spinner } from "~/components/atoms/spinner";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "~/components/atoms/tabs";
 import { cn } from "~/lib/utils";
 import type { HighlightedSource } from "../../lib/syntax-highlighter";
-import { RepositoryFileTree } from "./repository-file-tree";
 import { fileTree, type Files, type FileChange } from "./repository-files";
 import { useHighlightedSource } from "./use-highlighted-source";
 
 export const GeneratedRepository = ({
-  files,
-  changes,
-  activeFolder,
-  busy = false,
-  statusMessage,
+  fileCount,
+  children,
 }: {
-  readonly files?: Files | undefined;
-  readonly changes: FileChange[];
-  readonly activeFolder?: string | undefined;
-  readonly busy?: boolean;
-  readonly statusMessage?: string | undefined;
-}) => {
-  return (
-    <DisclosurePanel defaultOpen>
-      <DisclosurePanelTrigger
-        meta={
-          files && (
-            <span className="font-mono text-xs text-muted-foreground">
-              {files.length} {files.length === 1 ? "file" : "files"}
-            </span>
-          )
-        }
-      >
-        Generated repository
-      </DisclosurePanelTrigger>
-      <DisclosurePanelContent keepMounted>
-        {files === undefined ? (
-          <Empty
-            className="min-h-80"
-            role="status"
-            aria-live="polite"
-            aria-busy={busy}
-          >
-            <EmptyMedia variant="icon">
-              {busy ? <Spinner /> : <FileCode2 />}
-            </EmptyMedia>
-            <EmptyDescription>{statusMessage}</EmptyDescription>
-          </Empty>
-        ) : files.length === 0 ? (
-          <>
-            <LatestFileChanges changes={changes} />
-            <Empty className="min-h-80">
-              <EmptyMedia variant="icon">
-                <FileCode2 />
-              </EmptyMedia>
-              <EmptyDescription>
-                The preview completed without generating any files.
-              </EmptyDescription>
-            </Empty>
-          </>
-        ) : (
-          <RepositoryWorkspace
-            activeFolder={activeFolder}
-            files={files}
-            changes={changes}
-          />
-        )}
-      </DisclosurePanelContent>
-    </DisclosurePanel>
-  );
-};
+  readonly fileCount?: number | undefined;
+  readonly children: ReactNode;
+}) => (
+  <DisclosurePanel defaultOpen>
+    <DisclosurePanelTrigger
+      meta={
+        fileCount !== undefined && (
+          <span className="font-mono text-xs text-muted-foreground">
+            {fileCount} {fileCount === 1 ? "file" : "files"}
+          </span>
+        )
+      }
+    >
+      Generated repository
+    </DisclosurePanelTrigger>
+    <DisclosurePanelContent keepMounted>{children}</DisclosurePanelContent>
+  </DisclosurePanel>
+);
 
-const LatestFileChanges = ({
+export const LatestFileChanges = ({
   changes,
   onSelect,
 }: {
-  changes: FileChange[];
+  changes: ReadonlyArray<FileChange>;
   onSelect?: (path: string) => void;
 }) => {
   if (!changes.length) return null;
@@ -125,7 +71,7 @@ const LatestFileChanges = ({
             <span className="w-14 shrink-0 text-muted-foreground">
               {status}
             </span>
-            {status === "Removed" ? (
+            {status === "Removed" || !onSelect ? (
               <span className="break-all font-mono text-muted-foreground">
                 {path}
               </span>
@@ -133,7 +79,7 @@ const LatestFileChanges = ({
               <button
                 type="button"
                 className="break-all text-left font-mono text-primary hover:underline focus-visible:underline"
-                onClick={() => onSelect?.(path)}
+                onClick={() => onSelect(path)}
               >
                 {path}
               </button>
@@ -145,115 +91,47 @@ const LatestFileChanges = ({
   );
 };
 
-const RepositoryWorkspace = ({
-  activeFolder,
-  files,
-  changes,
-}: {
-  readonly files: Files;
-  activeFolder?: string | undefined;
-  readonly changes: FileChange[];
-}) => {
-  const [mobilePane, setMobilePane] = useState("files");
-  const [selectedFile, setSelectedFile] = useState("");
-  const activeFile = files.some((file) => file.path === selectedFile)
-    ? selectedFile
-    : (files.find((file) => file.path === "README.md")?.path ??
-      files.find((file) => file.path === "stack.effect.json")?.path ??
-      files[0]?.path ??
-      "");
+export const useRepositoryFiles = (
+  files: Files,
+  changes: ReadonlyArray<FileChange>,
+) => {
+  const [selectedFile, selectFile] = useState("");
+  const file =
+    files.find(({ path }) => path === selectedFile) ??
+    files.find(({ path }) => path === "README.md") ??
+    files.find(({ path }) => path === "stack.effect.json") ??
+    files[0];
+  const activeFile = file?.path ?? "";
   const tree = useMemo(
     () =>
       fileTree(
-        files.map((file) => file.path),
+        files.map(({ path }) => path),
         changes,
       ),
     [files, changes],
   );
-  const source =
-    files.find((file) => file.path === activeFile)?.contents ??
-    "// Select a file to inspect its generated contents";
-  const highlightedSource = useHighlightedSource(activeFile, source);
-
-  return (
-    <>
-      <LatestFileChanges
-        changes={changes}
-        onSelect={(path) => {
-          setSelectedFile(path);
-          setMobilePane("preview");
-        }}
-      />
-      <div className="hidden h-[max(10rem,calc(100dvh-18rem))] lg:block">
-        <ResizablePanelGroup orientation="horizontal">
-          <ResizablePanel defaultSize="25%" minSize="18%">
-            <RepositoryFileTree
-              activeFolder={activeFolder}
-              activeFile={activeFile}
-              nodes={tree}
-              onSelect={setSelectedFile}
-              showHeading
-            />
-          </ResizablePanel>
-          <ResizableHandle withHandle />
-          <ResizablePanel defaultSize="75%" minSize="35%">
-            <SourceEditor
-              activeFile={activeFile}
-              highlightedSource={highlightedSource}
-            />
-          </ResizablePanel>
-        </ResizablePanelGroup>
-      </div>
-      <Tabs
-        value={mobilePane}
-        onValueChange={setMobilePane}
-        className="lg:hidden"
-      >
-        <TabsList className="w-full" aria-label="Repository view">
-          <TabsTrigger value="files">Files</TabsTrigger>
-          <TabsTrigger value="preview">Preview</TabsTrigger>
-        </TabsList>
-        <TabsContent
-          value="files"
-          keepMounted
-          className="flex h-[60vh] min-h-80 max-h-120 flex-col overflow-hidden"
-        >
-          <RepositoryFileTree
-            activeFolder={activeFolder}
-            activeFile={activeFile}
-            nodes={tree}
-            onSelect={(path) => {
-              setSelectedFile(path);
-              setMobilePane("preview");
-            }}
-          />
-        </TabsContent>
-        <TabsContent
-          value="preview"
-          keepMounted
-          className="flex h-[60vh] min-h-80 max-h-120 flex-col overflow-hidden"
-        >
-          <SourceEditor
-            activeFile={activeFile}
-            highlightedSource={highlightedSource}
-          />
-        </TabsContent>
-      </Tabs>
-    </>
+  const highlightedSource = useHighlightedSource(
+    activeFile,
+    file?.contents ?? "// Select a file to inspect its generated contents",
   );
+
+  return { activeFile, tree, selectFile, highlightedSource };
 };
 
-type SourceEditorProps = {
+type RepositoryFilePreviewProps = {
   readonly activeFile: string;
   readonly highlightedSource: HighlightedSource;
 };
 
-const SourceEditor = ({ activeFile, highlightedSource }: SourceEditorProps) => {
-  const editorLabelId = useId();
+export const RepositoryFilePreview = ({
+  activeFile,
+  highlightedSource,
+}: RepositoryFilePreviewProps) => {
+  const labelId = useId();
   return (
     <div className="flex h-full min-w-0 flex-col bg-code-block">
       <div
-        id={editorLabelId}
+        id={labelId}
         className="flex min-w-0 items-center border-b bg-background px-3 py-2 font-mono text-xs"
       >
         <FileCode2 className="mr-2 shrink-0 text-primary" />
@@ -264,7 +142,7 @@ const SourceEditor = ({ activeFile, highlightedSource }: SourceEditorProps) => {
       <pre
         className="min-h-0 flex-1 overflow-auto p-4 font-terminal text-xs leading-6"
         role="region"
-        aria-labelledby={editorLabelId}
+        aria-labelledby={labelId}
         tabIndex={0}
       >
         <code>

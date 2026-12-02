@@ -26,6 +26,7 @@ export default defineConfig({
       "shiki/langs/dockerfile.mjs",
       "shiki/langs/dotenv.mjs",
       "shiki/langs/javascript.mjs",
+      "shiki/themes/github-light-high-contrast.mjs",
     ],
   },
   test: {

@@ -16,7 +16,6 @@ type RepositoryFileTreeProps = {
   readonly activeFile: string;
   readonly nodes: ReadonlyArray<FileTreeNodeData>;
   readonly onSelect: (path: string) => void;
-  readonly showHeading?: boolean;
 };
 
 /**
@@ -29,7 +28,6 @@ export const RepositoryFileTree = ({
   activeFile,
   nodes,
   onSelect,
-  showHeading = false,
 }: RepositoryFileTreeProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState<ReadonlyArray<string>>([
@@ -67,11 +65,6 @@ export const RepositoryFileTree = ({
 
   return (
     <div ref={containerRef} className="flex h-full min-h-0 flex-col">
-      {showHeading ? (
-        <div className="border-b px-3 py-2 text-xs font-medium text-muted-foreground">
-          Files
-        </div>
-      ) : null}
       <ScrollArea className="min-h-0 flex-1" viewportClassName="p-2">
         <FileTree
           aria-label="Generated files"

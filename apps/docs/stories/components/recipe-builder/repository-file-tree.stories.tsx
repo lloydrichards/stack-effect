@@ -37,10 +37,12 @@ const meta = {
     nodes,
     activeFile: "stack.effect.json",
     onSelect: fn(),
-    showHeading: true,
   },
   decorators: (Story) => (
-    <div className="h-96 w-72 rounded-md border">
+    <div className="flex h-96 w-72 flex-col rounded-md border">
+      <div className="shrink-0 border-b px-3 py-2 text-xs font-medium text-muted-foreground">
+        Files
+      </div>
       <Story />
     </div>
   ),

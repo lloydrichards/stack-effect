@@ -12,6 +12,7 @@ export default defineConfig({
       "@tanstack/store",
       "effect/reactivity",
       "react-dom",
+      "shiki/themes/github-light-high-contrast.mjs",
       "storybook/viewport",
     ],
   },
