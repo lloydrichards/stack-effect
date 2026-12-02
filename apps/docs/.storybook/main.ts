@@ -24,8 +24,8 @@ const config: StorybookConfig & {
     "@storybook/addon-a11y",
     {
       name: "@storybook/addon-mcp",
-      // The dev toolset searches the full story index, including drafts.
-      options: { toolsets: { dev: false } },
+      // Dev search and test results include stories outside the reviewed manifest.
+      options: { toolsets: { dev: false, test: false } },
     },
     "@storybook/addon-vitest",
   ],
