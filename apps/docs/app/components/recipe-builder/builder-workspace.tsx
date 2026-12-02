@@ -1,18 +1,29 @@
 import { useSelector } from "@tanstack/react-form";
 import { batch } from "@tanstack/store";
 import { Schema } from "effect";
-import { Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "~/components/atoms/button";
+import {
+  DisclosurePanel,
+  DisclosurePanelContent,
+  DisclosurePanelTrigger,
+} from "~/components/atoms/disclosure-panel";
+import { CatalogSourcesPanel } from "./catalog-sources";
 import { ProjectName } from "./form";
 import { usePresetTargets } from "./preset-targets";
-import { ProjectSetup } from "./project-setup";
+import {
+  ProjectSetup,
+  ProjectSetupPanels,
+  ToolingSummary,
+} from "./project-setup";
 import {
   useRecipeBuilderCatalog,
   useRecipeBuilderFormContext,
 } from "./recipe-builder-context";
 import { RecipeCommand } from "./recipe-command";
 import { RepositoryExplorer } from "./repository-explorer";
+import { ProjectFields, ToolingFields } from "./stack-configurator";
 import { TargetWorkspace } from "./target-selector/target-workspace";
 import { useTargetEditor } from "./target-selector/use-target-editor";
 
@@ -171,11 +182,33 @@ export const BuilderWorkspace = () => {
               Targets and files
             </h2>
           ) : (
-            <ProjectSetup
-              canContinue={canContinue}
-              headingRef={heading}
-              onContinue={() => go("targets")}
-            />
+            <ProjectSetup headingRef={heading}>
+              <ProjectFields />
+              <ProjectSetupPanels>
+                <DisclosurePanel defaultOpen>
+                  <DisclosurePanelTrigger
+                    headingLevel="h3"
+                    meta={<ToolingSummary />}
+                  >
+                    Tooling
+                  </DisclosurePanelTrigger>
+                  <DisclosurePanelContent>
+                    <div className="p-4">
+                      <ToolingFields />
+                    </div>
+                  </DisclosurePanelContent>
+                </DisclosurePanel>
+                <CatalogSourcesPanel />
+              </ProjectSetupPanels>
+              <Button
+                size="xl"
+                className="w-full justify-between"
+                disabled={!canContinue}
+                onClick={() => go("targets")}
+              >
+                Next: Explore targets <ArrowRight />
+              </Button>
+            </ProjectSetup>
           )}
           <div hidden={!working} className="space-y-4">
             <div className="flex items-center justify-between gap-3 border-b pb-2 text-xs">

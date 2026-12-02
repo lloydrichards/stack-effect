@@ -1,31 +1,75 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useSelector } from "@tanstack/react-form";
 import { Schema } from "effect";
+import { ArrowRight } from "lucide-react";
 import { expect, fn, userEvent } from "storybook/test";
+import { Button } from "~/components/atoms/button";
+import {
+  DisclosurePanel,
+  DisclosurePanelContent,
+  DisclosurePanelTrigger,
+} from "~/components/atoms/disclosure-panel";
+import { CatalogSourcesPanel } from "~/components/recipe-builder/catalog-sources";
 import { ProjectName } from "~/components/recipe-builder/form";
-import { ProjectSetup } from "~/components/recipe-builder/project-setup";
+import {
+  ProjectSetup,
+  ProjectSetupPanels,
+  ToolingSummary,
+} from "~/components/recipe-builder/project-setup";
 import { useRecipeBuilderFormContext } from "~/components/recipe-builder/recipe-builder-context";
+import {
+  ProjectFields,
+  ToolingFields,
+} from "~/components/recipe-builder/stack-configurator";
 import { BuilderStoryState } from "../../../test/components/recipe-builder/builder-story-fixture";
+import renderSources from "./project-setup.stories.tsx?story-renders";
 
 const meta = {
   title: "recipe-builder/ProjectSetup",
-  component: ProjectSetup,
   tags: ["!autodocs"],
-  parameters: { layout: "padded" },
-  args: { canContinue: true, onContinue: fn() },
+  parameters: {
+    layout: "padded",
+    docs: { source: { code: renderSources["RenderProjectSetup"] } },
+  },
+  args: { onContinue: fn() },
   decorators: (Story) => (
     <BuilderStoryState>
       <Story />
     </BuilderStoryState>
   ),
-  render: function Render(args) {
+  render: function RenderProjectSetup({ onContinue }) {
     const form = useRecipeBuilderFormContext();
     const canContinue = useSelector(form.store, (state) =>
       Schema.is(ProjectName)(state.values.config.name),
     );
-    return <ProjectSetup {...args} canContinue={canContinue} />;
+    return (
+      <ProjectSetup>
+        <ProjectFields />
+        <ProjectSetupPanels>
+          <DisclosurePanel defaultOpen>
+            <DisclosurePanelTrigger headingLevel="h3" meta={<ToolingSummary />}>
+              Tooling
+            </DisclosurePanelTrigger>
+            <DisclosurePanelContent>
+              <div className="p-4">
+                <ToolingFields />
+              </div>
+            </DisclosurePanelContent>
+          </DisclosurePanel>
+          <CatalogSourcesPanel />
+        </ProjectSetupPanels>
+        <Button
+          size="xl"
+          className="w-full justify-between"
+          disabled={!canContinue}
+          onClick={onContinue}
+        >
+          Next: Explore targets <ArrowRight />
+        </Button>
+      </ProjectSetup>
+    );
   },
-} satisfies Meta<typeof ProjectSetup>;
+} satisfies Meta<{ onContinue: () => void }>;
 
 export default meta;
 
