@@ -144,5 +144,3 @@ export const findDocPage = (pathname: string) => {
   const route = normalizePath(pathname);
   return docPages.find((page) => page.route === route);
 };
-
-export const agentBootstrapPrompt = `Read ${docsOrigin}/use-with-coding-agents.md before using Stack Effect. Inspect the repository root and stack.effect.json, if present. If I have not supplied a goal, ask what I want to build or change. Otherwise begin read-only discovery and planning for that goal. Pin one CLI version, discover current target and module IDs using the same catalog sources as planning, and construct a Selection from the emitted input schema. Present the proposed paths, conflicts, catalog source digests and freshness, and Finalize commands. Follow the guide for new or existing repositories. Respect authorization I have already given; request approval for actions outside it. Restart discovery and planning if catalog digests differ between Plan formats. Disclose cached sources. Never invent a command to apply Plan JSON or use interactive prompts.`;
