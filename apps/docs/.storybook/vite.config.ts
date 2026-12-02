@@ -4,7 +4,15 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [tailwindcss()],
   optimizeDeps: {
-    include: ["@base-ui/react/popover", "react-dom", "storybook/viewport"],
+    include: [
+      "@base-ui/react/popover",
+      "@effect/atom-react",
+      "@effect/platform-browser/BrowserWorker",
+      "@tanstack/store",
+      "effect/reactivity",
+      "react-dom",
+      "storybook/viewport",
+    ],
   },
   resolve: {
     tsconfigPaths: true,

@@ -1,10 +1,7 @@
-import { createContext, type ReactNode, use, useMemo } from "react";
+import { createContext, type ReactNode, use } from "react";
 import { type RecipeBuilderFormApi } from "./form";
-import { useRecipeBuilderUrlState } from "./use-recipe-builder-url-state";
-import {
-  type RecipeBuilderWorkerModel,
-  useRecipeBuilderWorker,
-} from "./use-recipe-builder-worker";
+import type { useRecipeBuilderUrlState } from "./use-recipe-builder-url-state";
+import type { RecipeBuilderWorkerModel } from "./use-recipe-builder-worker";
 
 const RecipeBuilderFormContext = createContext<
   RecipeBuilderFormApi | undefined
@@ -46,67 +43,29 @@ const RecipeBuilderUrlContext = createContext<
   RecipeBuilderUrlModel | undefined
 >(undefined);
 
-export const RecipeBuilderProvider = ({
+export const RecipeBuilderState = ({
+  form,
+  catalog,
+  preview,
+  url,
   children,
 }: {
+  readonly form: RecipeBuilderFormApi;
+  readonly catalog: RecipeBuilderCatalogModel;
+  readonly preview: RecipeBuilderPreviewModel;
+  readonly url: RecipeBuilderUrlModel;
   readonly children: ReactNode;
-}) => {
-  const urlState = useRecipeBuilderUrlState();
-  const worker = useRecipeBuilderWorker(urlState.form, urlState.workerEnabled);
-  const catalog = useMemo<RecipeBuilderCatalogModel>(
-    () => ({
-      catalog: worker.catalog,
-      catalogFailed: worker.catalogFailed,
-      catalogOwnersByTargetId: worker.catalogOwnersByTargetId,
-      catalogResult: worker.catalogResult,
-      compatibilityNotice: worker.compatibilityNotice,
-      retryCatalog: worker.retryCatalog,
-    }),
-    [
-      worker.catalog,
-      worker.catalogFailed,
-      worker.catalogOwnersByTargetId,
-      worker.catalogResult,
-      worker.compatibilityNotice,
-      worker.retryCatalog,
-    ],
-  );
-  const preview = useMemo<RecipeBuilderPreviewModel>(
-    () => ({
-      canPreview: worker.canPreview,
-      previewResult: worker.previewResult,
-    }),
-    [worker.canPreview, worker.previewResult],
-  );
-  const url = useMemo<RecipeBuilderUrlModel>(
-    () => ({
-      urlIssue: urlState.urlIssue,
-      shareSearch: urlState.shareSearch,
-      unconfirmedCatalogs: urlState.unconfirmedCatalogs,
-      confirmCatalogs: urlState.confirmCatalogs,
-      setCatalogs: urlState.setCatalogs,
-    }),
-    [
-      urlState.urlIssue,
-      urlState.shareSearch,
-      urlState.unconfirmedCatalogs,
-      urlState.confirmCatalogs,
-      urlState.setCatalogs,
-    ],
-  );
-
-  return (
-    <RecipeBuilderFormContext value={urlState.form}>
-      <RecipeBuilderCatalogContext value={catalog}>
-        <RecipeBuilderPreviewContext value={preview}>
-          <RecipeBuilderUrlContext value={url}>
-            {children}
-          </RecipeBuilderUrlContext>
-        </RecipeBuilderPreviewContext>
-      </RecipeBuilderCatalogContext>
-    </RecipeBuilderFormContext>
-  );
-};
+}) => (
+  <RecipeBuilderFormContext value={form}>
+    <RecipeBuilderCatalogContext value={catalog}>
+      <RecipeBuilderPreviewContext value={preview}>
+        <RecipeBuilderUrlContext value={url}>
+          {children}
+        </RecipeBuilderUrlContext>
+      </RecipeBuilderPreviewContext>
+    </RecipeBuilderCatalogContext>
+  </RecipeBuilderFormContext>
+);
 
 export const useRecipeBuilderFormContext = () => {
   const form = use(RecipeBuilderFormContext);

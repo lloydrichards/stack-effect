@@ -20,12 +20,12 @@ import type { RecipeBuilderCatalogSource } from "../../workers/recipe-builder/do
 import { BuilderWorkspace } from "./builder-workspace";
 import { usesOfficialCatalog } from "./form";
 import {
-  RecipeBuilderProvider,
   useRecipeBuilderCatalog,
   useRecipeBuilderFormContext,
   useRecipeBuilderPreview,
   useRecipeBuilderUrl,
 } from "./recipe-builder-context";
+import { RecipeBuilderProvider } from "./recipe-builder-provider";
 
 export const RecipeBuilder = () => {
   return (

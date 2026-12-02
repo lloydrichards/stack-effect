@@ -1,94 +1,20 @@
 import { useSelector } from "@tanstack/react-form";
 import { batch } from "@tanstack/store";
 import { Schema } from "effect";
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "~/components/atoms/button";
-import {
-  DisclosurePanel,
-  DisclosurePanelContent,
-  DisclosurePanelTrigger,
-} from "~/components/atoms/disclosure-panel";
-import { cn } from "~/lib/utils";
-import { CatalogSourcesPanel } from "./catalog-sources";
-import { catalogToolDefaults, ProjectName } from "./form";
+import { ProjectName } from "./form";
 import { usePresetTargets } from "./preset-targets";
+import { ProjectSetup } from "./project-setup";
 import {
   useRecipeBuilderCatalog,
   useRecipeBuilderFormContext,
 } from "./recipe-builder-context";
 import { RecipeCommand } from "./recipe-command";
 import { RepositoryExplorer } from "./repository-explorer";
-import { ProjectFields } from "./stack-configurator";
 import { TargetWorkspace } from "./target-selector/target-workspace";
 import { useTargetEditor } from "./target-selector/use-target-editor";
-
-const ToolSettings = () => {
-  const form = useRecipeBuilderFormContext();
-  const config = useSelector(form.store, (state) => state.values.config);
-  const gitEnabled = useSelector(
-    form.store,
-    (state) => state.values.gitEnabled,
-  );
-  const extras = useSelector(
-    form.store,
-    (state) => state.values.developerExperienceModules,
-  );
-  const { catalog } = useRecipeBuilderCatalog();
-  const summary: string[] = [];
-  if (catalog) {
-    if (catalog.configuration.typescript.length) {
-      const typescript =
-        config.typescript ??
-        catalogToolDefaults(catalog, config.runtime._tag).typescript;
-      summary.push(`TS ${typescript}`);
-    }
-    for (const field of ["monorepo", "lint", "format", "test"] as const) {
-      const value = config[field];
-      if (value)
-        summary.push(
-          catalog?.configuration[field].find((option) => option.value === value)
-            ?.title ?? value,
-        );
-    }
-    if (gitEnabled && catalog.configuration.git[0])
-      summary.push(catalog.configuration.git[0].title);
-    summary.push(
-      ...(catalog?.configuration.devenv ?? [])
-        .filter((choice) => extras.includes(choice.value))
-        .map((choice) => choice.title),
-    );
-  }
-  const tools = [...new Set(summary)];
-  const remaining = tools.length - 3;
-  return (
-    <div className="border-y max-sm:[&_header_button]:gap-0.5 max-sm:[&_header_button]:px-2 [&>section]:rounded-none [&>section]:border-0 [&>section+section]:border-t [&>section]:bg-transparent">
-      <DisclosurePanel defaultOpen>
-        <DisclosurePanelTrigger
-          meta={
-            <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap font-mono text-xs text-muted-foreground">
-              <span className="truncate">{tools.slice(0, 3).join(" · ")}</span>
-              {remaining > 0 && (
-                <span className="shrink-0">
-                  +{remaining}
-                  <span className="sr-only"> more tools</span>
-                </span>
-              )}
-            </span>
-          }
-        >
-          Tooling
-        </DisclosurePanelTrigger>
-        <DisclosurePanelContent>
-          <div className="p-4">
-            <ProjectFields section="tools" />
-          </div>
-        </DisclosurePanelContent>
-      </DisclosurePanel>
-      <CatalogSourcesPanel />
-    </div>
-  );
-};
 
 const StackPresets = () => {
   const form = useRecipeBuilderFormContext();
@@ -236,29 +162,20 @@ export const BuilderWorkspace = () => {
       </nav>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.3fr)]">
         <section className="min-w-0">
-          <h2
-            ref={heading}
-            tabIndex={-1}
-            className={cn(
-              "mb-5 scroll-mt-20 font-heading text-xl font-semibold tracking-tight focus:outline-none",
-              working && "sr-only",
-            )}
-          >
-            {working ? "Targets and files" : "Set up your project"}
-          </h2>
-          {!working && (
-            <div className="space-y-5">
-              <ProjectFields section="project" />
-              <ToolSettings />
-              <Button
-                size="xl"
-                className="w-full justify-between"
-                disabled={!canContinue}
-                onClick={() => go("targets")}
-              >
-                Next: Explore targets <ArrowRight />
-              </Button>
-            </div>
+          {working ? (
+            <h2
+              ref={heading}
+              tabIndex={-1}
+              className="sr-only scroll-mt-20 focus:outline-none"
+            >
+              Targets and files
+            </h2>
+          ) : (
+            <ProjectSetup
+              canContinue={canContinue}
+              headingRef={heading}
+              onContinue={() => go("targets")}
+            />
           )}
           <div hidden={!working} className="space-y-4">
             <div className="flex items-center justify-between gap-3 border-b pb-2 text-xs">
