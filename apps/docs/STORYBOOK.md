@@ -26,6 +26,6 @@ Expose Controls for props that help someone explore the story's intent. In local
 
 A human reviewer checks the name, canvas, and usage code before a story becomes discoverable through MCP. In the reviewed story export, set `tags: ["manifest"]` and `parameters.controls.disableSaveFromUI: true`. This keeps the Controls interactive while preventing a draft created through Save from inheriting the opt-in tag. Keep the opt-in on individual stories. Stories are excluded from the manifest by default, including test fixtures and playgrounds.
 
-The default MCP connection exposes documentation discovery and test tools. Use the Storybook sidebar to open a draft for review.
+The MCP connection exposes reviewed story documentation. Open drafts in the Storybook sidebar and use its test panel to run stories locally.
 
 Run `bun run --cwd apps/docs test:storybook` and check the reviewed examples with `docs-list` and `docs-show-story`. Check the canvas at widths relevant to the example. [Storybook tags](https://storybook.js.org/docs/10/writing-stories/tags), [Storybook interaction tests](https://storybook.js.org/docs/writing-tests/interaction-testing)
