@@ -34,18 +34,14 @@ const meta: Meta<typeof SheetContent> = {
   },
   render: (args) => (
     <Sheet>
-      <SheetTrigger>Open</SheetTrigger>
+      <SheetTrigger render={<Button variant="outline" />}>Open</SheetTrigger>
       <SheetContent {...args}>
         <SheetHeader>
-          <SheetTitle>Are you absolutely sure?</SheetTitle>
-          <SheetDescription>
-            This action cannot be undone. This will permanently delete your
-            account and remove your data from our servers.
-          </SheetDescription>
+          <SheetTitle>Workspace details</SheetTitle>
+          <SheetDescription>Changes are saved automatically.</SheetDescription>
         </SheetHeader>
         <SheetFooter>
-          <SheetClose render={<Button variant="ghost" />}>Cancel</SheetClose>
-          <SheetClose render={<Button />}>Submit</SheetClose>
+          <SheetClose render={<Button variant="outline" />}>Done</SheetClose>
         </SheetFooter>
       </SheetContent>
     </Sheet>
@@ -64,56 +60,25 @@ type Story = StoryObj<typeof meta>;
  */
 export const Default: Story = {};
 
-export const ShouldOpenCloseWithSubmit: Story = {
-  name: "when clicking Submit button, should close the sheet",
-  tags: ["!dev", "!autodocs"],
-  play: async ({ canvasElement, step }) => {
+/** Hide the built-in close icon when the footer provides a dismissal action. */
+export const WithoutCloseButton: Story = {
+  name: "Without Close Button",
+  args: { showCloseButton: false },
+  play: async ({ canvas, canvasElement }) => {
     const canvasBody = within(canvasElement.ownerDocument.body);
-
-    await step("open the sheet", async () => {
-      await userEvent.click(
-        await canvasBody.findByRole("button", { name: /open/i }),
-      );
-      const sheet = await canvasBody.findByRole("dialog");
-      await waitFor(() => {
-        expect(sheet).toHaveAttribute("data-open");
-      });
+    const trigger = canvas.getByRole("button", { name: "Open" });
+    await userEvent.click(trigger);
+    const sheet = await canvasBody.findByRole("dialog", {
+      name: "Workspace details",
     });
 
-    await step("close the sheet", async () => {
-      await userEvent.click(
-        await canvasBody.findByRole("button", { name: /submit/i }),
-      );
-      await waitFor(() => {
-        expect(canvasBody.queryByRole("dialog")).not.toBeInTheDocument();
-      });
-    });
-  },
-};
-
-export const ShouldOpenCloseWithCancel: Story = {
-  name: "when clicking Cancel button, should close the sheet",
-  tags: ["!dev", "!autodocs"],
-  play: async ({ canvasElement, step }) => {
-    const canvasBody = within(canvasElement.ownerDocument.body);
-
-    await step("open the sheet", async () => {
-      await userEvent.click(
-        await canvasBody.findByRole("button", { name: /open/i }),
-      );
-      const sheet = await canvasBody.findByRole("dialog");
-      await waitFor(() => {
-        expect(sheet).toHaveAttribute("data-open");
-      });
-    });
-
-    await step("close the sheet", async () => {
-      await userEvent.click(
-        await canvasBody.findByRole("button", { name: /cancel/i }),
-      );
-      await waitFor(() => {
-        expect(canvasBody.queryByRole("dialog")).not.toBeInTheDocument();
-      });
+    await expect(
+      within(sheet).queryByRole("button", { name: "Close" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    await waitFor(() => {
+      expect(sheet).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
     });
   },
 };
