@@ -59,6 +59,7 @@ export default defineConfig({
         plugins: [
           storybookTest({
             configDir: fileURLToPath(new URL(".storybook", import.meta.url)),
+            disableAddonDocs: false,
           }),
         ],
         test: {
