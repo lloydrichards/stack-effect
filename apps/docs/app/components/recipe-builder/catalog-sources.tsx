@@ -14,6 +14,7 @@ import { Button } from "~/components/atoms/button";
 import {
   DisclosurePanel,
   DisclosurePanelContent,
+  DisclosurePanelMeta,
   DisclosurePanelTrigger,
 } from "~/components/atoms/disclosure-panel";
 import { FieldDescription } from "~/components/atoms/field";
@@ -140,14 +141,14 @@ export const CatalogSourcesPanel = () => {
   };
 
   return (
-    <DisclosurePanel>
+    <DisclosurePanel variant="flush">
       <DisclosurePanelTrigger
         description="Choose the catalogs that supply targets and modules."
         headingLevel="h3"
         meta={
-          <span className="truncate font-mono text-xs text-muted-foreground">
+          <DisclosurePanelMeta>
             {selected.map((source) => source.name).join(", ")}
-          </span>
+          </DisclosurePanelMeta>
         }
       >
         Catalogs

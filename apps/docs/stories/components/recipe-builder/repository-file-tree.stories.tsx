@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, userEvent } from "storybook/test";
-import { RepositoryFileTree } from "~/components/recipe-builder/repository-file-tree";
+import {
+  RepositoryFileTree,
+  RepositoryFileTreeHeader,
+} from "~/components/recipe-builder/repository-file-tree";
 import { fileTree } from "~/components/recipe-builder/repository-files";
 import renderSources from "./repository-file-tree.stories.tsx?story-renders";
 
@@ -44,9 +47,7 @@ const meta = {
   },
   decorators: (Story) => (
     <div className="flex h-96 w-72 flex-col rounded-md border">
-      <div className="shrink-0 border-b px-3 py-2 text-xs font-medium text-muted-foreground">
-        Files
-      </div>
+      <RepositoryFileTreeHeader />
       <Story />
     </div>
   ),

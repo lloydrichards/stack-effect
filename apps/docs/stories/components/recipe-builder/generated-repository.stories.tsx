@@ -19,7 +19,10 @@ import {
   RepositoryFilePreview,
   useRepositoryFiles,
 } from "~/components/recipe-builder/generated-repository";
-import { RepositoryFileTree } from "~/components/recipe-builder/repository-file-tree";
+import {
+  RepositoryFileTree,
+  RepositoryFileTreeHeader,
+} from "~/components/recipe-builder/repository-file-tree";
 import type {
   FileChange,
   Files,
@@ -76,9 +79,7 @@ export const Default: Story = {
           <ResizablePanelGroup orientation="horizontal">
             <ResizablePanel defaultSize="25%" minSize="18%">
               <div className="flex h-full min-h-0 flex-col">
-                <div className="shrink-0 border-b px-3 py-2 text-xs font-medium text-muted-foreground">
-                  Files
-                </div>
+                <RepositoryFileTreeHeader />
                 <RepositoryFileTree
                   activeFolder={activeFolder}
                   activeFile={activeFile}

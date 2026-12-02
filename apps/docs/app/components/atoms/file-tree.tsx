@@ -1,4 +1,3 @@
-import { cva, type VariantProps } from "class-variance-authority";
 import {
   ChevronDown,
   ChevronRight,
@@ -226,7 +225,7 @@ const FileTreeFolderTrigger = ({
       tabIndex={tree.focused === value ? 0 : -1}
       aria-expanded={open}
       data-active={active || undefined}
-      className={cn(rowClassName, active && "font-semibold", className)}
+      className={cn(rowClassName, "data-active:font-semibold", className)}
       style={{ "--tree-indent": `${depth * 12 + 4}px`, ...style }}
       onFocus={(event) => {
         tree.setFocused(value);
@@ -296,7 +295,7 @@ const FileTreeFile = ({
       aria-current={selected ? "true" : undefined}
       className={cn(
         rowClassName,
-        selected && "bg-accent hover:bg-accent dark:hover:bg-accent",
+        "aria-selected:bg-accent aria-selected:hover:bg-accent dark:aria-selected:hover:bg-accent",
         className,
       )}
       style={{ "--tree-indent": `${depth * 12 + 20}px`, ...style }}
@@ -316,31 +315,55 @@ const FileTreeFile = ({
   );
 };
 
-const fileTreeLabelVariants = cva(
-  "truncate underline-offset-2 group-hover/button:underline",
-  {
-    variants: {
-      status: {
-        none: "",
-        added: "text-success-text",
-        changed: "text-warning-text",
-      },
-    },
-    defaultVariants: { status: "none" },
-  },
-);
+const fileTreeStatusColors = {
+  none: "",
+  added: "text-success-text",
+  changed: "text-warning-text",
+};
+
+type FileTreeStatus = keyof typeof fileTreeStatusColors;
+type FileTreeStatusProps = ComponentProps<"span"> & {
+  status?: FileTreeStatus | null | undefined;
+};
 
 /** The row's name, truncated to one line, underlined on hover, and colored by change status. */
 const FileTreeLabel = ({
   className,
   status,
   ...props
-}: ComponentProps<"span"> & VariantProps<typeof fileTreeLabelVariants>) => (
+}: FileTreeStatusProps) => (
   <span
     data-slot="file-tree-label"
     data-status={status ?? undefined}
-    className={cn(fileTreeLabelVariants({ status }), className)}
+    className={cn(
+      "truncate underline-offset-2 group-hover/button:underline",
+      fileTreeStatusColors[status ?? "none"],
+      className,
+    )}
     {...props}
+  />
+);
+
+/** Add a visual change marker to a row that already describes its status. */
+const FileTreeStatusMarker = ({
+  className,
+  status,
+  variant = "text",
+  ...props
+}: FileTreeStatusProps & { variant?: "text" | "dot" }) => (
+  <span
+    {...props}
+    aria-hidden="true"
+    data-slot="file-tree-status-marker"
+    data-status={status ?? undefined}
+    className={cn(
+      "ms-auto shrink-0",
+      variant === "dot"
+        ? "me-1.5 size-1.5 rounded-full bg-current"
+        : "px-1 font-mono text-xs",
+      fileTreeStatusColors[status ?? "none"],
+      className,
+    )}
   />
 );
 
@@ -351,4 +374,5 @@ export {
   FileTreeFolderContent,
   FileTreeFolderTrigger,
   FileTreeLabel,
+  FileTreeStatusMarker,
 };

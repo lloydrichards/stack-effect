@@ -1,6 +1,7 @@
 import { LockKeyhole, X } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { Checkbox } from "~/components/atoms/checkbox";
+import { FieldDescription } from "~/components/atoms/field";
 import { cn } from "~/lib/utils";
 
 export const ModuleRow = ({
@@ -68,12 +69,9 @@ export const ModuleRow = ({
         {details}
       </div>
       {reason && (
-        <p
-          id={id + "-reason"}
-          className="pb-1 pl-6 text-xs text-muted-foreground"
-        >
-          {reason}
-        </p>
+        <div className="pb-1 pl-6">
+          <FieldDescription id={id + "-reason"}>{reason}</FieldDescription>
+        </div>
       )}
     </>
   );

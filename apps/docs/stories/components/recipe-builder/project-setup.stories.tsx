@@ -7,6 +7,7 @@ import { Button } from "~/components/atoms/button";
 import {
   DisclosurePanel,
   DisclosurePanelContent,
+  DisclosurePanelMeta,
   DisclosurePanelTrigger,
 } from "~/components/atoms/disclosure-panel";
 import { CatalogSourcesPanel } from "~/components/recipe-builder/catalog-sources";
@@ -46,8 +47,15 @@ const meta = {
       <ProjectSetup>
         <ProjectFields />
         <ProjectSetupPanels>
-          <DisclosurePanel defaultOpen>
-            <DisclosurePanelTrigger headingLevel="h3" meta={<ToolingSummary />}>
+          <DisclosurePanel variant="flush" defaultOpen>
+            <DisclosurePanelTrigger
+              headingLevel="h3"
+              meta={
+                <DisclosurePanelMeta>
+                  <ToolingSummary />
+                </DisclosurePanelMeta>
+              }
+            >
               Tooling
             </DisclosurePanelTrigger>
             <DisclosurePanelContent>

@@ -6,10 +6,16 @@ import {
   FileTreeFolderContent,
   FileTreeFolderTrigger,
   FileTreeLabel,
+  FileTreeStatusMarker,
 } from "~/components/atoms/file-tree";
 import { ScrollArea } from "~/components/atoms/scroll-area";
-import { cn } from "~/lib/utils";
 import type { FileTreeNodeData } from "./repository-files";
+
+export const RepositoryFileTreeHeader = () => (
+  <div className="shrink-0 border-b px-3 py-2 text-xs font-medium text-muted-foreground">
+    Files
+  </div>
+);
 
 type RepositoryFileTreeProps = {
   activeFolder?: string | undefined;
@@ -105,17 +111,12 @@ const RepositoryNodes = ({
             {node.name}
           </FileTreeLabel>
           {node.change && (
-            <span
-              aria-hidden="true"
+            <FileTreeStatusMarker
+              status={toStatus(node.change)}
               title={node.change}
-              data-status={toStatus(node.change)}
-              className={cn(
-                markerClassName,
-                "ms-auto shrink-0 px-1 font-mono text-xs",
-              )}
             >
               {node.change === "Added" ? "A" : "M"}
-            </span>
+            </FileTreeStatusMarker>
           )}
         </FileTreeFile>
       );
@@ -150,14 +151,7 @@ const RepositoryNodes = ({
         >
           <FileTreeLabel status={toStatus(change)}>{node.name}</FileTreeLabel>
           {summary && (
-            <span
-              aria-hidden="true"
-              data-status={toStatus(change)}
-              className={cn(
-                markerClassName,
-                "ms-auto me-1.5 size-1.5 shrink-0 rounded-full bg-current",
-              )}
-            />
+            <FileTreeStatusMarker status={toStatus(change)} variant="dot" />
           )}
         </FileTreeFolderTrigger>
         <FileTreeFolderContent>
@@ -174,10 +168,6 @@ const RepositoryNodes = ({
 
 const toStatus = (change: FileTreeNodeData["change"]) =>
   change === "Changed" ? "changed" : change === "Added" ? "added" : undefined;
-
-// Markers match FileTreeLabel's status colors.
-const markerClassName =
-  "data-[status=added]:text-success-text data-[status=changed]:text-warning-text";
 
 /** Adds every folder above `path`, keeping the same array when none are new. */
 const withFolders = (

@@ -22,7 +22,10 @@ import {
   useRepositoryFiles,
 } from "./generated-repository";
 import { useRecipeBuilderPreview } from "./recipe-builder-context";
-import { RepositoryFileTree } from "./repository-file-tree";
+import {
+  RepositoryFileTree,
+  RepositoryFileTreeHeader,
+} from "./repository-file-tree";
 import { compareFiles, type FileChange, type Files } from "./repository-files";
 import type { RecipeBuilderWorkerModel } from "./use-recipe-builder-worker";
 
@@ -114,9 +117,7 @@ const RepositoryWorkspace = ({
         <ResizablePanelGroup orientation="horizontal">
           <ResizablePanel defaultSize="25%" minSize="18%">
             <div className="flex h-full min-h-0 flex-col">
-              <div className="shrink-0 border-b px-3 py-2 text-xs font-medium text-muted-foreground">
-                Files
-              </div>
+              <RepositoryFileTreeHeader />
               <RepositoryFileTree
                 activeFolder={activeFolder}
                 activeFile={activeFile}

@@ -2,32 +2,49 @@
 
 import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronDown } from "lucide-react";
-import { createContext, type ReactNode, useContext, useId } from "react";
+import {
+  createContext,
+  type ComponentProps,
+  type ReactNode,
+  useContext,
+  useId,
+} from "react";
 import { cn } from "~/lib/utils";
 
-const DisclosurePanelTitleId = createContext<string | undefined>(undefined);
+type DisclosurePanelVariant = "card" | "flush";
+
+const DisclosurePanelContext = createContext<{
+  titleId?: string;
+  variant: DisclosurePanelVariant;
+}>({ variant: "card" });
 
 type DisclosurePanelProps = Pick<
   Collapsible.Root.Props,
   "children" | "defaultOpen" | "open" | "onOpenChange"
 > & {
   readonly className?: string;
+  readonly variant?: DisclosurePanelVariant;
 };
 
-const DisclosurePanel = ({ className, ...props }: DisclosurePanelProps) => {
+const DisclosurePanel = ({
+  className,
+  variant = "card",
+  ...props
+}: DisclosurePanelProps) => {
   const titleId = useId();
 
   return (
     <section
       className={cn(
-        "overflow-hidden rounded-md border bg-card text-card-foreground",
+        "overflow-hidden text-card-foreground",
+        variant === "card" && "rounded-md border bg-card",
         className,
       )}
       aria-labelledby={titleId}
     >
-      <DisclosurePanelTitleId value={titleId}>
+      <DisclosurePanelContext value={{ titleId, variant }}>
         <Collapsible.Root data-slot="collapsible" {...props} />
-      </DisclosurePanelTitleId>
+      </DisclosurePanelContext>
     </section>
   );
 };
@@ -46,7 +63,7 @@ const DisclosurePanelTrigger = ({
   headingLevel: Heading = "h2",
   ...props
 }: DisclosurePanelTriggerProps) => {
-  const titleId = useContext(DisclosurePanelTitleId);
+  const { titleId, variant } = useContext(DisclosurePanelContext);
 
   return (
     <header className="flex min-h-12 items-center">
@@ -55,6 +72,7 @@ const DisclosurePanelTrigger = ({
           data-slot="collapsible-trigger"
           className={cn(
             "group flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 px-4 py-2 text-left hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none md:px-5",
+            variant === "flush" && "max-sm:gap-0.5 max-sm:px-2",
             className,
           )}
           {...props}
@@ -76,6 +94,20 @@ const DisclosurePanelTrigger = ({
   );
 };
 
+const DisclosurePanelMeta = ({
+  className,
+  ...props
+}: ComponentProps<"span">) => (
+  <span
+    data-slot="disclosure-panel-meta"
+    className={cn(
+      "min-w-0 truncate font-mono text-xs text-muted-foreground",
+      className,
+    )}
+    {...props}
+  />
+);
+
 const DisclosurePanelContent = ({
   children,
   ...props
@@ -85,4 +117,9 @@ const DisclosurePanelContent = ({
   </Collapsible.Panel>
 );
 
-export { DisclosurePanel, DisclosurePanelContent, DisclosurePanelTrigger };
+export {
+  DisclosurePanel,
+  DisclosurePanelContent,
+  DisclosurePanelMeta,
+  DisclosurePanelTrigger,
+};

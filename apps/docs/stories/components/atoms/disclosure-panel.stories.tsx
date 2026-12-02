@@ -48,6 +48,11 @@ export const Open: Story = {
   args: { defaultOpen: true },
 };
 
+/** Use the flush treatment where the surrounding layout supplies the divider. */
+export const Flush: Story = {
+  args: { variant: "flush", defaultOpen: true },
+};
+
 /**
  * Metadata summarizes the panel contents in the trigger.
  */

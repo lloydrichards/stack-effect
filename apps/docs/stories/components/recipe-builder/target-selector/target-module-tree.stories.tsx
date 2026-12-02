@@ -74,7 +74,7 @@ const meta = {
     docs: { source: { code: renderSources["RenderTargetModuleTree"] } },
   },
   decorators: (Story) => (
-    <div className="bg-background p-4">
+    <div className="p-4">
       <Story />
     </div>
   ),

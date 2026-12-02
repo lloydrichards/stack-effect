@@ -5,6 +5,7 @@ import { useId, useMemo, useState, type ReactNode } from "react";
 import {
   DisclosurePanel,
   DisclosurePanelContent,
+  DisclosurePanelMeta,
   DisclosurePanelTrigger,
 } from "~/components/atoms/disclosure-panel";
 import { cn } from "~/lib/utils";
@@ -23,9 +24,9 @@ export const GeneratedRepository = ({
     <DisclosurePanelTrigger
       meta={
         fileCount !== undefined && (
-          <span className="font-mono text-xs text-muted-foreground">
+          <DisclosurePanelMeta>
             {fileCount} {fileCount === 1 ? "file" : "files"}
-          </span>
+          </DisclosurePanelMeta>
         )
       }
     >

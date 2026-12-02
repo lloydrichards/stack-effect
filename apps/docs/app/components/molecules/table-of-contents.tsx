@@ -3,7 +3,6 @@ import { ChevronRight } from "lucide-react";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import type { TOCItem } from "~/lib/remark-toc-export";
-import { cn } from "~/lib/utils";
 
 type TableOfContentsProps = {
   toc: TOCItem[];
@@ -165,10 +164,7 @@ const TOCNodeItem = ({
         href={`#${item.id}`}
         aria-current={isActive ? "location" : undefined}
         onClick={(e) => onClickLink(e, item.id)}
-        className={cn(
-          "block py-1 transition-colors duration-150 hover:text-foreground",
-          isActive ? "text-primary font-medium" : "text-muted-foreground",
-        )}
+        className="block py-1 text-muted-foreground transition-colors duration-150 hover:text-foreground aria-[current=location]:font-medium aria-[current=location]:text-primary aria-[current=location]:hover:text-foreground"
       >
         {item.value}
       </a>

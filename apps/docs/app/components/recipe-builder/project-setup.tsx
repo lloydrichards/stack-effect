@@ -44,7 +44,7 @@ export const ToolingSummary = () => {
   const tools = [...new Set(summary)];
   const remaining = tools.length - 3;
   return (
-    <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap font-mono text-xs text-muted-foreground">
+    <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap">
       <span className="truncate">{tools.slice(0, 3).join(" · ")}</span>
       {remaining > 0 && (
         <span className="shrink-0">
@@ -57,9 +57,7 @@ export const ToolingSummary = () => {
 };
 
 export const ProjectSetupPanels = ({ children }: { children: ReactNode }) => (
-  <div className="border-y max-sm:[&_header_button]:gap-0.5 max-sm:[&_header_button]:px-2 [&>section]:rounded-none [&>section]:border-0 [&>section+section]:border-t [&>section]:bg-transparent">
-    {children}
-  </div>
+  <div className="divide-y border-y">{children}</div>
 );
 
 export const ProjectSetup = ({
