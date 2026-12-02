@@ -16,7 +16,7 @@ type StoryArgs = ComponentProps<typeof DisclosurePanel> &
  * metadata in the header.
  */
 const meta = {
-  id: "ui-disclosurepanel",
+  id: "molecules-disclosurepanel",
   title: "atoms/DisclosurePanel",
   component: DisclosurePanel,
   tags: ["autodocs"],
