@@ -17,6 +17,7 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        step: "min-h-11 rounded-none border-x-0 border-t-0 border-b-2 text-sm font-normal text-muted-foreground hover:text-foreground aria-[current=step]:border-primary aria-[current=step]:font-medium aria-[current=step]:text-foreground",
         "ghost-destructive":
           "text-muted-foreground hover:bg-muted hover:text-destructive aria-expanded:bg-muted dark:hover:bg-muted/50",
       },
@@ -41,6 +42,9 @@ const buttonVariants = cva(
           "size-11 gap-1.5 p-0 has-data-[icon=inline-start]:pl-0 sm:w-auto sm:px-4 sm:has-data-[icon=inline-start]:pl-4",
       },
     },
+    compoundVariants: [
+      { variant: "step", size: "default", class: "gap-2 px-0" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

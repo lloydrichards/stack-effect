@@ -58,23 +58,25 @@ export const BuilderWorkspace = () => {
   const folder = working ? editor.activeTargetPath : undefined;
   return (
     <div className="space-y-5">
-      <nav
-        aria-label="Builder steps"
-        className="flex flex-wrap gap-x-5 border-b"
-      >
-        {steps.map(([value, label], index) => (
-          <button
-            key={value}
-            type="button"
-            aria-current={step === value ? "step" : undefined}
-            disabled={value !== "project" && !canContinue}
-            onClick={() => go(value)}
-            className="flex min-h-11 items-center gap-2 border-b-2 border-transparent text-sm text-muted-foreground aria-[current=step]:border-primary aria-[current=step]:font-medium aria-[current=step]:text-foreground disabled:opacity-50"
-          >
-            <span className="font-mono text-xs">{index + 1}</span>
-            {label}
-          </button>
-        ))}
+      <nav aria-label="Builder steps">
+        <ol className="flex flex-wrap gap-x-5 border-b">
+          {steps.map(([value, label], index) => (
+            <li key={value}>
+              <Button
+                type="button"
+                variant="step"
+                aria-current={step === value ? "step" : undefined}
+                disabled={value !== "project" && !canContinue}
+                onClick={() => go(value)}
+              >
+                <span aria-hidden="true" className="font-mono text-xs">
+                  {index + 1}
+                </span>
+                {label}
+              </Button>
+            </li>
+          ))}
+        </ol>
       </nav>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.3fr)]">
         <section className="min-w-0">

@@ -22,6 +22,7 @@ const meta: Meta<typeof Button> = {
         "ghost",
         "link",
         "ghost-destructive",
+        "step",
       ],
     },
     size: {
