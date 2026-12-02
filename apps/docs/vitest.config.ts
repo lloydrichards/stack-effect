@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import mdx from "@mdx-js/rollup";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
@@ -39,7 +40,12 @@ export default defineConfig({
       {
         extends: true,
         // Only the browser project fetches the registry fixture.
-        plugins: [mdx(), registryFixtureServer(), docsMarkdown()],
+        plugins: [
+          mdx(),
+          tailwindcss(),
+          registryFixtureServer(),
+          docsMarkdown(),
+        ],
         test: {
           name: "browser",
           // The registry fixture has one shared outage/revision mode.

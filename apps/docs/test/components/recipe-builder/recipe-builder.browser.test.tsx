@@ -27,6 +27,7 @@ const workerCalls = vi.hoisted(() => ({
   /** A worker failure every catalog request returns until the test clears it. */
   catalogFailure: undefined as RecipeBuilderRpcError | undefined,
   catalogWarning: undefined as "stale" | "persistence" | undefined,
+  officialCatalogUrl: undefined as string | undefined,
   /** Custom sources whose documents declare `requires: ["official"]`. */
   requiresOfficial: [] as Array<string>,
   deferIdentityCatalog: false,
@@ -100,7 +101,8 @@ vi.mock("../../../app/atom/recipe-builder-atom", async (importOriginal) => {
       const sourceUrl =
         "url" in source
           ? source.url
-          : "https://docs.example.test/registry/v1/catalog.json";
+          : (workerCalls.officialCatalogUrl ??
+            "https://docs.example.test/registry/v1/catalog.json");
       const warning =
         source.name === "official" ? workerCalls.catalogWarning : undefined;
       return {
@@ -225,6 +227,7 @@ beforeEach(() => {
   workerCalls.failCatalogOnce = false;
   workerCalls.catalogFailure = undefined;
   workerCalls.catalogWarning = undefined;
+  workerCalls.officialCatalogUrl = undefined;
   workerCalls.requiresOfficial = [];
   workerCalls.deferIdentityCatalog = false;
   workerCalls.catalogRequests = [];
@@ -999,6 +1002,41 @@ test("should keep previews usable when the official catalog is served from cache
   await expect
     .element(page.getByRole("button", { name: "Copy command" }))
     .toBeEnabled();
+});
+
+test("fits a long registry URL and a retry touch target in the mobile cache notice", async () => {
+  const { innerWidth, innerHeight } = window;
+  const { default: styles } = await import("../../../app/app.css?inline");
+  const stylesheet = document.createElement("style");
+  stylesheet.textContent = styles;
+  const url = `https://registry.example.test/${"a".repeat(96)}/catalog.json`;
+  workerCalls.officialCatalogUrl = url;
+  workerCalls.catalogWarning = "stale";
+  await page.viewport(320, 720);
+  document.head.append(stylesheet);
+
+  try {
+    await renderRecipeBuilder();
+    const notice = page.getByRole("status").filter({
+      hasText: "Using cached catalog official",
+    });
+    const message = notice.getByText(url, { exact: false });
+    await expect.element(message).toBeVisible();
+    const description = message.element();
+    expect(description.scrollWidth).toBeLessThanOrEqual(
+      description.clientWidth,
+    );
+
+    const alert = notice.element().getBoundingClientRect();
+    const retry = notice.getByRole("button", { name: "Retry catalog" });
+    const target = retry.element().getBoundingClientRect();
+    expect(target.width).toBeGreaterThanOrEqual(44);
+    expect(target.height).toBeGreaterThanOrEqual(44);
+    expect(target.bottom).toBeLessThanOrEqual(alert.bottom);
+  } finally {
+    stylesheet.remove();
+    await page.viewport(innerWidth, innerHeight);
+  }
 });
 
 test("should clear the cached-catalog notice when a retried catalog load is current", async () => {
