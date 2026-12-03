@@ -57,6 +57,19 @@
   },
   "overrides": [
     {
+      "files": [
+        "**/test/**/*.ts",
+        "**/test/**/*.tsx",
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/e2e/**/*.ts"
+      ],
+      "plugins": ["vitest"],
+      "rules": {
+        "vitest/require-awaited-expect-poll": "error"
+      }
+    },
+    {
       "files": ["packages/domain/src/**", "packages/scaffold/src/*.ts"],
       "rules": {
         "anti-slop-effect/no-inline-schema-type-in-exports": "error"

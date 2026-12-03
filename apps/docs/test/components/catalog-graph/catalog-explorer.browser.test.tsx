@@ -246,8 +246,8 @@ test("keeps the Lines of Code legend to scale when zooming and resizing", async 
 
   await expect.element(legend).toBeVisible();
 
-  const expectScaledLegend = () =>
-    expect
+  const expectScaledLegend = () => {
+    return expect
       .poll(() => {
         const svg = graph.element();
         const circle = legend.element().querySelector("circle");
@@ -258,6 +258,7 @@ test("keeps the Lines of Code legend to scale when zooming and resizing", async 
         return circle.getBoundingClientRect().width / graphScale;
       })
       .toBeCloseTo(24);
+  };
 
   await expectScaledLegend();
   const zoomIn = page.getByRole("button", { name: "Zoom in" }).element();
