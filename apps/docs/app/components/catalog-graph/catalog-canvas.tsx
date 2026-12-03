@@ -4,7 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
@@ -1009,14 +1008,12 @@ export const CatalogCanvas = ({
         data-has-selection={hasSelection}
         aria-label="Catalog graph"
         role="group"
-        style={
-          {
-            "--view-width": width,
-            "--view-height": height,
-            "--pan-x": pan.x,
-            "--pan-y": pan.y,
-          } as CSSProperties
-        }
+        style={{
+          "--view-width": width,
+          "--view-height": height,
+          "--pan-x": pan.x,
+          "--pan-y": pan.y,
+        }}
         viewBox={`${bounds.x} ${bounds.y} ${width} ${height}`}
         onPointerDown={startPan}
         onPointerMove={movePointer}

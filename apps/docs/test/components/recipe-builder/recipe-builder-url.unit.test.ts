@@ -345,7 +345,7 @@ describe("recipe builder URL", () => {
       decodeRecipeBuilderUrl(
         new URLSearchParams([
           ["name", "catalog-app"],
-          ...catalogs.map((value) => ["catalog", value] as [string, string]),
+          ...catalogs.map<[string, string]>((value) => ["catalog", value]),
         ]),
       );
 

@@ -1,9 +1,6 @@
-import {
-  type CatalogCacheEntry,
-  CatalogCacheError,
-} from "@repo/domain/Catalog";
+import { CatalogCacheEntry, CatalogCacheError } from "@repo/domain/Catalog";
 import { CatalogCache } from "@repo/scaffold/Catalog";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { officialRegistryUrl } from "./recipe-builder/registry-url";
 
 const databaseName = "stack-effect-catalog";
@@ -11,6 +8,10 @@ const storeName = "documents";
 // Custom sources and their query-string variants would otherwise pile up forever.
 // A selection of more than 10 custom sources evicts its own oldest source.
 const maxCustomEntries = 10;
+const isCacheEntry = Schema.is(CatalogCacheEntry);
+const hasValidationTime = Schema.is(
+  Schema.Struct({ validatedAt: Schema.Finite }),
+);
 const failure = (message: string, cause: unknown) =>
   new CatalogCacheError({ message, cause });
 
@@ -49,10 +50,10 @@ const read = (sourceUrl: string) =>
         try {
           const transaction = database.transaction(storeName, "readonly");
           const request = transaction.objectStore(storeName).get(sourceUrl);
-          request.onsuccess = () =>
-            resume(
-              Effect.succeed(request.result as CatalogCacheEntry | undefined),
-            );
+          request.onsuccess = () => {
+            const result: unknown = request.result;
+            resume(Effect.succeed(isCacheEntry(result) ? result : undefined));
+          };
           request.onerror = () =>
             resume(
               Effect.fail(
@@ -105,11 +106,15 @@ const write = (entry: CatalogCacheEntry) =>
               .forEach(({ key }) => store.delete(key));
             return;
           }
-          if (current.primaryKey !== officialUrl)
+          if (current.primaryKey !== officialUrl) {
+            const value: unknown = current.value;
             custom.push({
               key: current.primaryKey,
-              validatedAt: (current.value as CatalogCacheEntry).validatedAt,
+              validatedAt: hasValidationTime(value)
+                ? value.validatedAt
+                : Number.NEGATIVE_INFINITY,
             });
+          }
           current.continue();
         };
         transaction.oncomplete = () => resume(Effect.void);

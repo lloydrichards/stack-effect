@@ -1,27 +1,4 @@
 {
-  "apps/docs/app/components/atoms/sidebar.tsx": [
-    "anti-slop(require-safety-comment-for-type-assertion) 36f974fcef33dc51",
-    "anti-slop(require-safety-comment-for-type-assertion) 4cad01d677acc906"
-  ],
-  "apps/docs/app/components/atoms/toggle-group.tsx": [
-    "anti-slop(require-safety-comment-for-type-assertion) d1341c42c4d4da19"
-  ],
-  "apps/docs/app/components/catalog-graph/catalog-canvas.tsx": [
-    "anti-slop(require-safety-comment-for-type-assertion) fc2ff4db21d9f78e"
-  ],
-  "apps/docs/app/components/prose-components.tsx": [
-    "anti-slop(require-safety-comment-for-type-assertion) e97304dedd55a3c8"
-  ],
-  "apps/docs/app/root.tsx": [
-    "anti-slop(require-safety-comment-for-type-assertion) a53efcca8150198a"
-  ],
-  "apps/docs/app/workers/IndexedDbCatalogCache.ts": [
-    "anti-slop(require-safety-comment-for-type-assertion) 35f869acc88af0ff",
-    "anti-slop(require-safety-comment-for-type-assertion) a962a218757091ae"
-  ],
-  "apps/docs/test/components/recipe-builder/recipe-builder-url.unit.test.ts": [
-    "anti-slop(require-safety-comment-for-type-assertion) 50773ccc072bc580"
-  ],
   "catalogs/official/src/modules/worker-http-client.ts": [
     "anti-slop(no-array-filter-map) a327ec56c0cfe176"
   ]

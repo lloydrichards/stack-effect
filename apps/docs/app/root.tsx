@@ -1,4 +1,5 @@
 import { MDXProvider } from "@mdx-js/react";
+import { Schema } from "effect";
 import { useMemo } from "react";
 import {
   isRouteErrorResponse,
@@ -146,9 +147,24 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-const pageToc = (matches: ReturnType<typeof useMatches>): TOCItem[] =>
-  // React Router's useMatches handle is untyped.
-  (matches.at(-1)?.handle as any)?.toc ?? [];
+const hasPageToc = Schema.is(
+  Schema.Struct({
+    toc: Schema.mutable(
+      Schema.Array(
+        Schema.Struct({
+          id: Schema.String,
+          value: Schema.String,
+          depth: Schema.Number,
+        }),
+      ),
+    ),
+  }),
+);
+
+const pageToc = (matches: ReturnType<typeof useMatches>): TOCItem[] => {
+  const handle = matches.at(-1)?.handle;
+  return hasPageToc(handle) ? handle.toc : [];
+};
 
 const DocumentOutlet = ({
   pathname,

@@ -4,8 +4,27 @@ import { Clock, Effect } from "effect";
 import { IndexedDbCatalogCache } from "../../app/workers/IndexedDbCatalogCache";
 import { officialRegistryUrl } from "../../app/workers/recipe-builder/registry-url";
 
+const putIncompleteEntry = (sourceUrl: string) =>
+  Effect.callback<void>((resume) => {
+    const request = indexedDB.open("stack-effect-catalog");
+    request.onerror = () => resume(Effect.die(request.error));
+    request.onsuccess = () => {
+      const database = request.result;
+      const transaction = database.transaction("documents", "readwrite");
+      transaction.oncomplete = () => {
+        database.close();
+        resume(Effect.void);
+      };
+      transaction.onabort = () => {
+        database.close();
+        resume(Effect.die(transaction.error));
+      };
+      transaction.objectStore("documents").put({ sourceUrl }, sourceUrl);
+    };
+  });
+
 it.live(
-  "should keep the official entry and the newest 10 custom entries when 12 custom sources are written",
+  "keeps the official entry and the newest 10 custom entries when storage contains an incomplete entry",
   () =>
     Effect.gen(function* () {
       const cache = yield* CatalogCache;
@@ -24,6 +43,10 @@ it.live(
       );
 
       yield* cache.write(entry(officialUrl, 0));
+      const incompleteUrl = "https://broken.example.test/catalog.json";
+      yield* putIncompleteEntry(incompleteUrl);
+      assert.isUndefined(yield* cache.read(incompleteUrl));
+
       yield* Effect.forEach(customUrls, (url, index) =>
         cache.write(entry(url, now + index)),
       );
