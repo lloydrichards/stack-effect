@@ -15,7 +15,7 @@ import {
 } from "./target-options";
 import { TargetOverview, TargetOverviewList } from "./target-overview";
 import { TargetPanel, TargetPanelContent } from "./target-panel";
-import { type useTargetEditor } from "./use-target-editor";
+import type { useTargetEditor } from "./use-target-editor";
 
 const targetOrigin = (
   target: TargetInstance,

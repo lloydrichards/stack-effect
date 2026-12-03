@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, use } from "react";
-import { type RecipeBuilderFormApi } from "./form";
+import type { RecipeBuilderFormApi } from "./form";
 import type { useRecipeBuilderUrlState } from "./use-recipe-builder-url-state";
 import type { RecipeBuilderWorkerModel } from "./use-recipe-builder-worker";
 

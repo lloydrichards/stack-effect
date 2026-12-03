@@ -11,9 +11,9 @@ import {
   TargetIdentity,
   TargetKind,
 } from "@repo/domain/Catalog";
-import {
-  type RecipeProviderStrategy,
-  type RecipeTargetSpec,
+import type {
+  RecipeProviderStrategy,
+  RecipeTargetSpec,
 } from "@repo/domain/Recipe";
 import type { Selection } from "@repo/domain/Selection";
 import { StackConfig, StackConfigDefaults } from "@repo/domain/StackConfig";

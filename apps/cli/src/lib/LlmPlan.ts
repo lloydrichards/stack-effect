@@ -1,7 +1,7 @@
-import {
-  type CompositionOperation,
-  type PlanConflict,
-  type PlanOutcome,
+import type {
+  CompositionOperation,
+  PlanConflict,
+  PlanOutcome,
 } from "@repo/domain/Plan";
 import { Array, Match, pipe } from "effect";
 import { contributorNames } from "../components/ScaffoldTree";

@@ -6,7 +6,7 @@ import {
   CatalogSources,
   selectsOfficialCatalog,
 } from "@repo/domain/Catalog";
-import { type RecipePreviewInput } from "@repo/domain/Recipe";
+import type { RecipePreviewInput } from "@repo/domain/Recipe";
 import { DependencyBinding } from "@repo/domain/Selection";
 import {
   defaultsForRuntime,
