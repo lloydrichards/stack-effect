@@ -56,7 +56,7 @@ const literalAttribute = (node: JsxElement, name: string): string => {
     (entry) => entry.type === "mdxJsxAttribute" && entry.name === name,
   );
 
-  if (!attribute || attribute.type !== "mdxJsxAttribute")
+  if (attribute?.type !== "mdxJsxAttribute")
     return unsupported(node, `Missing ${name} on ${node.name}`);
 
   if (typeof attribute.value === "string") return attribute.value;

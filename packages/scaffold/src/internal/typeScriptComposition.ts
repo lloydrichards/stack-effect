@@ -90,11 +90,7 @@ const localImportBindings = (sourceFile: SourceFile): ReadonlySet<string> =>
 const appendToCallOrArray = (call: CallExpression, argument: string): void => {
   const args = call.getArguments();
 
-  if (
-    args.length === 1 &&
-    args[0] !== undefined &&
-    args[0].isKind(SyntaxKind.ArrayLiteralExpression)
-  ) {
+  if (args.length === 1 && args[0]?.isKind(SyntaxKind.ArrayLiteralExpression)) {
     const array = args[0].asKindOrThrow(SyntaxKind.ArrayLiteralExpression);
 
     const alreadyExists = array

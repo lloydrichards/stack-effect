@@ -28,6 +28,7 @@
       "error",
       { "allowThrowingAny": false, "allowThrowingUnknown": false }
     ],
+    "typescript/prefer-optional-chain": "error",
     "typescript/restrict-template-expressions": [
       "error",
       { "allowNever": true }

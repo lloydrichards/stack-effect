@@ -213,7 +213,7 @@ export const TextInput = (
           submit(state.value || defaultValue),
         ),
         Match.orElse(() => {
-          if (char && char.length === 1 && !input.key.ctrl && !input.key.meta) {
+          if (char.length === 1 && !input.key.ctrl && !input.key.meta) {
             const newValue =
               state.value.slice(0, state.cursor) +
               char +

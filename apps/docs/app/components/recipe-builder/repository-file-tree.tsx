@@ -66,7 +66,7 @@ export const RepositoryFileTree = ({
       '[data-slot="scroll-area-viewport"]',
     );
 
-    if (!row || !viewport || !viewport.clientHeight) return;
+    if (!row || !viewport?.clientHeight) return;
     const bounds = row.getBoundingClientRect();
     const frame = viewport.getBoundingClientRect();
 
