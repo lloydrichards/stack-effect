@@ -207,7 +207,7 @@ describe("ScaffoldPipeline", () => {
         assert.notInclude(output, "unchanged.json");
         assert.include(output, "official script ran");
       }).pipe(
-        Effect.provide(
+        Effect.provide([
           scenario({
             planner: Layer.succeed(Planner, plannerFor(conflictPlan)),
             applier: Layer.succeed(Applier, {
@@ -242,8 +242,8 @@ describe("ScaffoldPipeline", () => {
                 }),
             }),
           }),
-        ),
-        Effect.provide(TestConsole.layer),
+          TestConsole.layer,
+        ]),
       ),
   );
 
@@ -257,7 +257,7 @@ describe("ScaffoldPipeline", () => {
         ["  Root: echo root (test)", "  Nested: echo nested (test, in pkg)"],
       );
     }).pipe(
-      Effect.provide(
+      Effect.provide([
         scenario({
           finalizer: Layer.succeed(Finalizer, {
             ...finalizer,
@@ -278,8 +278,8 @@ describe("ScaffoldPipeline", () => {
               }),
           }),
         }),
-      ),
-      Effect.provide(TestConsole.layer),
+        TestConsole.layer,
+      ]),
     ),
   );
 
@@ -338,10 +338,7 @@ describe("ScaffoldPipeline", () => {
           (yield* TestConsole.logLines).join("\n"),
           "c, in pkg::b",
         );
-      }).pipe(
-        Effect.provide(MockTerminal.layer),
-        Effect.provide(TestConsole.layer),
-      ),
+      }).pipe(Effect.provide([MockTerminal.layer, TestConsole.layer])),
   );
 
   it.effect(
@@ -549,7 +546,7 @@ describe("ScaffoldPipeline", () => {
       assert.include(output, "Open the generated app");
       assert.notInclude(output, "Finalize scripts:");
     }).pipe(
-      Effect.provide(
+      Effect.provide([
         scenario({
           finalizer: Layer.succeed(Finalizer, {
             ...finalizer,
@@ -557,8 +554,8 @@ describe("ScaffoldPipeline", () => {
             collectNextSteps: () => Effect.succeed(["Open the generated app"]),
           }),
         }),
-      ),
-      Effect.provide(TestConsole.layer),
+        TestConsole.layer,
+      ]),
     ),
   );
 

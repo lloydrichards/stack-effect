@@ -86,10 +86,7 @@ describe("add", () => {
             "--show-files",
             "--target",
             "api/customer",
-          ]).pipe(
-            Effect.provide(cliLayer(client)),
-            Effect.provide(output.layer),
-          );
+          ]).pipe(Effect.provide([cliLayer(client), output.layer]));
 
           if (failure === undefined) {
             yield* run;

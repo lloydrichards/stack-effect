@@ -28,6 +28,7 @@ sources:
 | Effect success values | Use `Effect.succeedSome` and `Effect.succeedNone` for an Effect that succeeds with an `Option`. Use `Effect.undefined` for an Effect that succeeds with `undefined`. |
 | Effect defect conversion | Apply `Effect.orDie` once to the generator when every yielded operation uses the same defect policy. |
 | Effect generators | Use the yielded Effect directly when a generator only forwards its result. |
+| Effect Layer composition | Provide independent Layers together in one `Effect.provide` call. Use `Layer.provide` or `Layer.provideMerge` to express dependencies between Layers. |
 | Schemas inside Effect generators | Yield Effect-based schema encoders and decoders so validation failures go through the typed error channel. |
 | Tagged schemas | Use `Schema.TaggedStruct` to declare a struct with a literal `_tag`. Its constructor fills in the tag and its decoder checks the input tag. |
 | Schema class instances | Use the class constructor to create instances. A test that passes malformed structural data to a boundary can document a line-level exception. |

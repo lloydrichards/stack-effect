@@ -41,6 +41,7 @@
     "effecttsgo/global-json-in-effect": "error",
     "effecttsgo/global-random": "error",
     "effecttsgo/global-random-in-effect": "error",
+    "effecttsgo/multiple-effect-provide": "error",
     "effecttsgo/node-builtin-import": "error",
     "effecttsgo/prefer-schema-type-property": "error",
     "effecttsgo/prefer-succeed-some-or-none": "error",
