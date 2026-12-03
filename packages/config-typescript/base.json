@@ -236,6 +236,27 @@
                 "globalJsonInEffect": "off"
               }
             }
+          },
+          {
+            "include": ["../../apps/cli/src/components/ConflictDiff.ts"],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/TextDiff#HunkLine",
+                "effect/TextDiff#hunks",
+                "effect/TextDiff#lines"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../catalogs/official-integration/test/MaterializedWorkspace.test.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/TextDiff#lines",
+                "effect/TextDiff#unified"
+              ]
+            }
           }
         ],
         "ignoreEffectSuggestionsInTscExitCode": true,
