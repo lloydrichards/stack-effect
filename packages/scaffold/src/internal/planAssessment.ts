@@ -320,7 +320,12 @@ const readBuildConfig = (buildConfig: RepositoryEntry | undefined) => {
 };
 
 const packageRelativeDirectory = /^(?:[\w-]+\/)*[\w-]+$/u;
-const generatedBuildExcludes = ["dist", "node_modules", "**/*.test.ts"];
+
+const generatedBuildExcludes = new Set([
+  "dist",
+  "node_modules",
+  "**/*.test.ts",
+]);
 
 const compiledSourceDirectory = (config: BuildConfig | undefined) => {
   const options = config?.compilerOptions;
@@ -333,7 +338,7 @@ const compiledSourceDirectory = (config: BuildConfig | undefined) => {
     include.length !== 1 ||
     include[0] !== "src/**/*.ts" ||
     !isPackageFiles(exclude) ||
-    exclude.some((pattern) => !generatedBuildExcludes.includes(pattern)) ||
+    exclude.some((pattern) => !generatedBuildExcludes.has(pattern)) ||
     config?.files !== undefined
   )
     return undefined;

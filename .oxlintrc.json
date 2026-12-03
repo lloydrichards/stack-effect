@@ -40,7 +40,8 @@
     "effecttsgo/process-env": "error",
     "effecttsgo/process-env-in-effect": "error",
     "effecttsgo/unsafe-effect-type-assertion": "error",
-    "unicorn/prefer-array-flat-map": "error"
+    "unicorn/prefer-array-flat-map": "error",
+    "unicorn/prefer-set-has": "error"
   },
   "overrides": [
     {

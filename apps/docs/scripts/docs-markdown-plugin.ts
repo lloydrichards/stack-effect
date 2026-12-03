@@ -3,10 +3,10 @@ import type { Connect, Plugin } from "vite";
 import { docMarkdownPath, docPages } from "../app/lib/docs-manifest.ts";
 import { generateDocsMarkdown } from "./docs-markdown.ts";
 
-const textPaths = [
+const textPaths = new Set([
   ...docPages.map((page) => docMarkdownPath(page.route)),
   "/llms.txt",
-];
+]);
 
 const discoveryLink = (pathname: string) => {
   const page = docPages.find((entry) => entry.route === pathname);
@@ -34,7 +34,7 @@ const markdownMiddleware =
 
     response.setHeader("Link", discoveryLink(pathname));
 
-    if (!textPaths.includes(pathname)) {
+    if (!textPaths.has(pathname)) {
       response.statusCode = 404;
       response.setHeader("Content-Type", "text/plain; charset=utf-8");
 

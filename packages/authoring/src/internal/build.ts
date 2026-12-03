@@ -530,11 +530,11 @@ export const buildCatalog = Effect.fnUntraced(function* (
       .flatMap(templateCapabilities),
   );
 
-  const usedTargetCapabilities = [
+  const usedTargetCapabilities = new Set([
     ...hierarchicalNameCapabilities(authored),
     ...dependencyRoleCapabilities(authored),
     ...configurationCapabilities(authored),
-  ];
+  ]);
 
   const document: CatalogDocument = {
     formatVersion: 1,
@@ -549,7 +549,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
       capability === "token:dependencyPackage:target-output" ||
       capability === "target:placement" ||
       capability === "module:configuration"
-        ? usedTargetCapabilities.includes(capability)
+        ? usedTargetCapabilities.has(capability)
         : [
               "condition:module",
               "condition:noModule",
