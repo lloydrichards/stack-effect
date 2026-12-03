@@ -1,5 +1,5 @@
 import { StackConfig } from "@repo/domain/StackConfig";
-import { Context, Effect, FileSystem, Layer, Schema } from "effect";
+import { Context, Effect, FileSystem, Layer, Predicate, Schema } from "effect";
 
 export { StackConfig };
 
@@ -48,7 +48,7 @@ export class ConfigureService extends Context.Service<ConfigureService>()(
             .readFile(location)
             .pipe(
               Effect.mapError((error) =>
-                error.reason._tag === "NotFound"
+                Predicate.isTagged(error.reason, "NotFound")
                   ? new MissingConfigError({ path: location })
                   : new ConfigFileError({ path: location, cause: error }),
               ),

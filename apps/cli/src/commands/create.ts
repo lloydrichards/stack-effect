@@ -21,7 +21,7 @@ import {
 } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
-import { Array as Arr, Console, Effect, Option } from "effect";
+import { Array as Arr, Console, Effect, Option, Predicate } from "effect";
 import { Command } from "effect/cli";
 import {
   catalogFlag,
@@ -214,7 +214,7 @@ export const create = Command.make(
         );
       }
 
-      if (mode._tag === "write") {
+      if (Predicate.isTagged(mode, "write")) {
         yield* Console.log(`Create command: ${createCommand}`);
       }
 

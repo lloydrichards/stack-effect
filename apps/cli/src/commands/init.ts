@@ -17,7 +17,7 @@ import {
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
 import { Confirm, MultiSelect, Select, TextInput } from "@repo/tui";
-import { Console, Effect, Option, Schema } from "effect";
+import { Console, Effect, Option, Predicate, Schema } from "effect";
 import { Ansi, Box } from "effect-boxes";
 import { Command } from "effect/cli";
 import {
@@ -348,7 +348,7 @@ export const init = Command.make(
         dxExtras,
       );
 
-      if (mode._tag === "write") {
+      if (Predicate.isTagged(mode, "write")) {
         const proceed = yield* askOr(
           confirm,
           Confirm({

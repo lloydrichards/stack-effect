@@ -34,6 +34,7 @@ import {
   Order,
   Path,
   pipe,
+  Predicate,
   Result,
   Schema,
   Stream,
@@ -138,7 +139,7 @@ const targetIdentityFrom = (
   moduleId: string,
   targetDefaults: ReadonlyMap<TargetKind, string | undefined>,
 ) =>
-  supportedOn._tag === "identity"
+  Predicate.isTagged(supportedOn, "identity")
     ? supportedOn.identity
     : new TargetIdentity({
         kind: supportedOn.kind,
@@ -256,7 +257,8 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
         module.supportedOn
           .filter(
             (supportedOn) =>
-              supportedOn._tag !== "kind" || supportedOn.kind !== "workspace",
+              !Predicate.isTagged(supportedOn, "kind") ||
+              supportedOn.kind !== "workspace",
           )
           .map((supportedOn) => ({ module, supportedOn })),
       );

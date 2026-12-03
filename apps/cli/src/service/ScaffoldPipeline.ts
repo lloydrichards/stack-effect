@@ -8,7 +8,7 @@ import {
 import type { Blueprint } from "@repo/domain/Blueprint";
 import { isCustomCatalogSource } from "@repo/domain/Catalog";
 import { FinalizeReport, type FinalizeScript } from "@repo/domain/Finalize";
-import type { Plan, PlanConflict } from "@repo/domain/Plan";
+import { type Plan, PlanConflict } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import { Applier } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
@@ -21,6 +21,7 @@ import {
   FileSystem,
   Option,
   Path,
+  Predicate,
   Result,
   Schema,
   Stream,
@@ -144,8 +145,7 @@ const decideConflict = Effect.fnUntraced(function* <E, R>(
   prompt: ConflictPrompt<E, R>,
 ) {
   const dependencyConflicts = conflicts.filter(
-    (conflict): conflict is Extract<PlanConflict, { _tag: "dependencies" }> =>
-      conflict._tag === "dependencies",
+    PlanConflict.isAnyOf(["dependencies"]),
   );
   if (dependencyConflicts.length > 0) {
     return yield* new DependencyConflict({
@@ -589,7 +589,7 @@ export const runScaffold = Effect.fn("ScaffoldPipeline.run")(function* (
   request: ScaffoldRequest,
   mode: RunMode,
 ) {
-  if (mode._tag === "write" && request.guarded !== true) {
+  if (Predicate.isTagged(mode, "write") && request.guarded !== true) {
     const proceed = yield* askOr(
       mode.confirm,
       Confirm({

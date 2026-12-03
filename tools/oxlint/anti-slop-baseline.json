@@ -14,24 +14,10 @@
   "apps/cli/src/commands/catalog.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 9dbb3cf03212c051",
     "anti-slop-effect(no-manual-effect-error-tag) 8dfdf92abb1fd519",
-    "anti-slop-effect(no-manual-effect-error-tag) 957ee6082ada14e4",
-    "anti-slop-effect(no-manual-tag-comparison) 3843ed87a237c710",
-    "anti-slop-effect(no-manual-tag-comparison) 5f5f3a9f053d96a1"
-  ],
-  "apps/cli/src/commands/create.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) 9d6f3fad702dbd24"
-  ],
-  "apps/cli/src/commands/graph.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) 0c3af585e9f6845e",
-    "anti-slop-effect(no-manual-tag-comparison) 42064dfe7a775bab",
-    "anti-slop-effect(no-manual-tag-comparison) 5e5a33e6f054ecb5",
-    "anti-slop-effect(no-manual-tag-comparison) 603a765725e3bf91",
-    "anti-slop-effect(no-manual-tag-comparison) ecdc96496db01833",
-    "anti-slop-effect(no-manual-tag-comparison) efe50f3f456728ab"
+    "anti-slop-effect(no-manual-effect-error-tag) 957ee6082ada14e4"
   ],
   "apps/cli/src/commands/init.ts": [
-    "anti-slop(require-safety-comment-for-type-assertion) 60bbf7d937e1a059",
-    "anti-slop-effect(no-manual-tag-comparison) 9d6f3fad702dbd24"
+    "anti-slop(require-safety-comment-for-type-assertion) 60bbf7d937e1a059"
   ],
   "apps/cli/src/components/DryRunPreview.ts": [
     "anti-slop(no-known-value-widening) 343bc1d91dcbe45d"
@@ -45,15 +31,8 @@
   "apps/cli/src/lib/LlmPlan.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 052c19c887332d56"
   ],
-  "apps/cli/src/service/ConfigureService.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) 5f2ac3c44e170737"
-  ],
   "apps/cli/src/service/FileCatalogCache.ts": [
     "anti-slop-effect(no-manual-effect-error-tag) e3ffe8daa2894886"
-  ],
-  "apps/cli/src/service/ScaffoldPipeline.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) 212d7f43a94e09ae",
-    "anti-slop-effect(no-manual-tag-comparison) 6b6f6cc3accd281d"
   ],
   "apps/cli/test/fixtures/catalogSources.ts": [
     "anti-slop(no-known-value-widening) fba96575aecba3ff"

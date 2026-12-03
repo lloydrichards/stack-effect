@@ -14,6 +14,7 @@ import {
   Match,
   Option,
   Order,
+  Predicate,
   Result,
 } from "effect";
 import { Ansi, Box } from "effect-boxes";
@@ -41,8 +42,8 @@ const collectEdges = (g: CatalogGraph) =>
   Array.from(Graph.entries(Graph.edges(g)));
 
 const splitByTag = (nodes: ReadonlyArray<IndexedNode>) => ({
-  targets: Arr.filter(nodes, ([, n]) => n._tag === "target"),
-  modules: Arr.filter(nodes, ([, n]) => n._tag === "module"),
+  targets: Arr.filter(nodes, ([, n]) => Predicate.isTagged(n, "target")),
+  modules: Arr.filter(nodes, ([, n]) => Predicate.isTagged(n, "module")),
 });
 
 const labelsOf = (nodes: ReadonlyArray<IndexedNode>) =>
@@ -280,7 +281,7 @@ const renderTable = (
 
   const sortedRows = Arr.sortBy(
     Order.mapInput(Order.String, (r: RowData) =>
-      r.node._tag === "target" ? "0" : "1",
+      Predicate.isTagged(r.node, "target") ? "0" : "1",
     ),
     Order.mapInput(
       Order.String,
@@ -291,10 +292,12 @@ const renderTable = (
 
   const rows = sortedRows.map((r) => [
     Box.text(nodeLabel(r.node)).pipe(
-      Box.annotate(r.node._tag === "target" ? Ansi.cyan : Ansi.white),
+      Box.annotate(
+        Predicate.isTagged(r.node, "target") ? Ansi.cyan : Ansi.white,
+      ),
     ),
     Box.text(r.node._tag).pipe(
-      Box.annotate(r.node._tag === "target" ? Ansi.cyan : Ansi.dim),
+      Box.annotate(Predicate.isTagged(r.node, "target") ? Ansi.cyan : Ansi.dim),
     ),
     Box.para(Arr.join(r.supportedOn, "\n") || "—", Box.left, 16).pipe(
       Box.annotate(Ansi.dim),
@@ -339,7 +342,7 @@ export const graph = Command.make(
         ? Option.some((node: CatalogNode) =>
             Option.getOrElse(
               catalog.getSource(
-                node._tag === "target"
+                Predicate.isTagged(node, "target")
                   ? { _tag: "target", kind: node.definition.kind }
                   : { _tag: "module", id: node.definition.id },
               ),
