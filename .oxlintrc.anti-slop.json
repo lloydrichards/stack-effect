@@ -59,6 +59,7 @@
       "plugins": ["react"],
       "rules": {
         "react/jsx-key": "error",
+        "react/no-deriving-state-in-effects": "error",
         "react/rules-of-hooks": "error"
       }
     },
