@@ -63,27 +63,30 @@ describe("highlightSource", () => {
     },
   );
 
-  it("leaves unsupported files as plain text", async () => {
-    assert.deepStrictEqual(
-      await highlightSource(".gitignore", "node_modules\ndist"),
-      [
+  it.each([".gitignore", "constructor", "file.constructor"])(
+    "leaves unsupported file %s as plain text",
+    async (path) => {
+      assert.deepStrictEqual(
+        await highlightSource(path, "node_modules\ndist"),
         [
-          {
-            content: "node_modules",
-            light: undefined,
-            dark: undefined,
-            fontStyle: undefined,
-          },
+          [
+            {
+              content: "node_modules",
+              light: undefined,
+              dark: undefined,
+              fontStyle: undefined,
+            },
+          ],
+          [
+            {
+              content: "dist",
+              light: undefined,
+              dark: undefined,
+              fontStyle: undefined,
+            },
+          ],
         ],
-        [
-          {
-            content: "dist",
-            light: undefined,
-            dark: undefined,
-            fontStyle: undefined,
-          },
-        ],
-      ],
-    );
-  });
+      );
+    },
+  );
 });

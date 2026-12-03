@@ -13,12 +13,7 @@
     "anti-slop(require-safety-comment-for-type-assertion) e97304dedd55a3c8"
   ],
   "apps/docs/app/components/recipe-builder/target-selector/state.ts": [
-    "anti-slop(no-known-value-widening) 774ccfb2d800b678",
     "oxc(no-accumulating-spread) 89130d5635e6f944"
-  ],
-  "apps/docs/app/lib/syntax-highlighter.ts": [
-    "anti-slop(no-known-value-widening) 21758a5c9729e293",
-    "anti-slop(no-known-value-widening) d747de913f3605c1"
   ],
   "apps/docs/app/root.tsx": [
     "anti-slop(require-safety-comment-for-type-assertion) a53efcca8150198a"

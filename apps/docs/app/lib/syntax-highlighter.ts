@@ -27,33 +27,35 @@ type Language =
   | "typescript"
   | "yaml";
 
-const languageByExtension: Readonly<Record<string, Language>> = {
-  css: "css",
-  html: "html",
-  js: "javascript",
-  json: "json",
-  jsonc: "jsonc",
-  mjs: "javascript",
-  nix: "nix",
-  sh: "shellscript",
-  ts: "typescript",
-  tsx: "tsx",
-  yaml: "yaml",
-  yml: "yaml",
-};
+const languageByExtension = new Map<string, Language>([
+  ["css", "css"],
+  ["html", "html"],
+  ["js", "javascript"],
+  ["json", "json"],
+  ["jsonc", "jsonc"],
+  ["mjs", "javascript"],
+  ["nix", "nix"],
+  ["sh", "shellscript"],
+  ["ts", "typescript"],
+  ["tsx", "tsx"],
+  ["yaml", "yaml"],
+  ["yml", "yaml"],
+]);
 
-const languageByFilename: Readonly<Record<string, Language>> = {
-  ".env": "dotenv",
-  ".env.example": "dotenv",
-  ".envrc": "shellscript",
-  Dockerfile: "dockerfile",
-};
+const languageByFilename = new Map<string, Language>([
+  [".env", "dotenv"],
+  [".env.example", "dotenv"],
+  [".envrc", "shellscript"],
+  ["Dockerfile", "dockerfile"],
+]);
 
 const languageForPath = (path: string): Language | "text" => {
   const filename = path.split("/").at(-1) ?? path;
   const extension = filename.split(".").at(-1)?.toLowerCase() ?? "";
   return (
-    languageByFilename[filename] ?? languageByExtension[extension] ?? "text"
+    languageByFilename.get(filename) ??
+    languageByExtension.get(extension) ??
+    "text"
   );
 };
 

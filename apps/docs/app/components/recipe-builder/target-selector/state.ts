@@ -444,6 +444,11 @@ export const removeTargetSupportSelections = (
   );
 };
 
+type SupportSelectionReconciliation = {
+  readonly selections: ReadonlyArray<SupportSelection>;
+  readonly removedModules: ReadonlyArray<string>;
+};
+
 /**
  * Keep the support selections the current catalog still resolves. Removing a
  * catalog source can drop a support target or module that a selection names.
@@ -451,10 +456,7 @@ export const removeTargetSupportSelections = (
 export const retainCatalogSupportSelections = (
   selections: ReadonlyArray<SupportSelection>,
   catalog: Pick<RecipeBuilderCatalog, "targetModules">,
-): {
-  readonly selections: ReadonlyArray<SupportSelection>;
-  readonly removedModules: ReadonlyArray<string>;
-} => {
+): SupportSelectionReconciliation => {
   const modulesByOwner = new Map(
     catalog.targetModules.map(({ owner, modules }) => [
       ownerKey(owner),
