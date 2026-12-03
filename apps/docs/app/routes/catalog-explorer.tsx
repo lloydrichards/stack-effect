@@ -361,7 +361,7 @@ const useExplorerCatalog = (
     () =>
       Option.getOrUndefined(
         decodeSources(
-          rows.filter(({ enabled }) => enabled).map(({ source }) => source),
+          rows.flatMap(({ enabled, source }) => (enabled ? [source] : [])),
         ),
       ),
     [rows],

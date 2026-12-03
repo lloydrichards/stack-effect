@@ -140,15 +140,19 @@ const decodeCatalogParameters = (
 
 const toFormTargets = (
   targets: ReadonlyArray<RecipeTargetString>,
-): ReadonlyArray<TargetInstance> =>
-  targets
-    .filter(({ target }) => target.kind !== "workspace")
-    .map(({ target, modules }, index) => ({
-      id: `url-${target.kind}-${target.name || "default"}-${index + 1}`,
+): ReadonlyArray<TargetInstance> => {
+  const formTargets: Array<TargetInstance> = [];
+  targets.forEach(({ target, modules }) => {
+    if (target.kind === "workspace") return;
+    formTargets.push({
+      id: `url-${target.kind}-${target.name || "default"}-${formTargets.length + 1}`,
       kind: target.kind,
       name: target.name,
       modules,
-    }));
+    });
+  });
+  return formTargets;
+};
 
 // Attach each dependency edge to the target it requires, or undefined when an
 // edge names a module its targets do not select.

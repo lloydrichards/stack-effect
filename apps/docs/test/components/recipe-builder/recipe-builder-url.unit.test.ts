@@ -29,6 +29,23 @@ describe("recipe builder URL", () => {
     ).toEqual(params.getAll("target").sort());
   });
 
+  it("numbers form target IDs without counting the workspace target", () => {
+    const params = new URLSearchParams([
+      ["name", "my-app"],
+      ["target", "server/api:server-http-api"],
+      ["target", "workspace/my-app:workspace-alchemy-cafe"],
+      ["target", "client-react/web:client-react-http-api"],
+    ]);
+
+    const decoded = decodeRecipeBuilderUrl(params);
+
+    assert.isUndefined(decoded.issue);
+    assert.deepStrictEqual(
+      decoded.initialValues.targets.map(({ id }) => id),
+      ["url-server-api-1", "url-client-react-web-2"],
+    );
+  });
+
   it("round-trips a named preset role binding", () => {
     const binding = {
       owner: { kind: "workspace", name: "" },

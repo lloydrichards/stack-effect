@@ -563,9 +563,10 @@ const useCanvasSelection = (
   const ids = useMemo(
     () =>
       new Set(
-        [...selection]
-          .map((id) => representative.get(id) ?? id)
-          .filter((id) => visibleIds.has(id)),
+        [...selection].flatMap((id) => {
+          const visibleId = representative.get(id) ?? id;
+          return visibleIds.has(visibleId) ? [visibleId] : [];
+        }),
       ),
     [selection, representative, visibleIds],
   );
@@ -792,9 +793,9 @@ export const CatalogCanvas = ({
   );
   const interactiveNodes = useMemo(
     () =>
-      [...frame.nodes.values()]
-        .map(({ item }) => item)
-        .filter((node) => positions.has(node.id)),
+      [...frame.nodes.values()].flatMap(({ item }) =>
+        positions.has(item.id) ? [item] : [],
+      ),
     [frame.nodes, positions],
   );
   const edgeOpacity = new Map(

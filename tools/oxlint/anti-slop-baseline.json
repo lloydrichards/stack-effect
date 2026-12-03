@@ -7,15 +7,10 @@
     "anti-slop(require-safety-comment-for-type-assertion) d1341c42c4d4da19"
   ],
   "apps/docs/app/components/catalog-graph/catalog-canvas.tsx": [
-    "anti-slop(no-array-filter-map) bfb29d0bee62cc20",
-    "anti-slop(no-array-filter-map) cfce2c91180fe327",
     "anti-slop(require-safety-comment-for-type-assertion) fc2ff4db21d9f78e"
   ],
   "apps/docs/app/components/prose-components.tsx": [
     "anti-slop(require-safety-comment-for-type-assertion) e97304dedd55a3c8"
-  ],
-  "apps/docs/app/components/recipe-builder/recipe-builder-url.ts": [
-    "anti-slop(no-array-filter-map) c270f1871360db7f"
   ],
   "apps/docs/app/components/recipe-builder/target-selector/state.ts": [
     "anti-slop(no-known-value-widening) 774ccfb2d800b678",
@@ -27,9 +22,6 @@
   ],
   "apps/docs/app/root.tsx": [
     "anti-slop(require-safety-comment-for-type-assertion) a53efcca8150198a"
-  ],
-  "apps/docs/app/routes/catalog-explorer.tsx": [
-    "anti-slop(no-array-filter-map) 3bb6f81b32f02c49"
   ],
   "apps/docs/app/workers/IndexedDbCatalogCache.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 35f869acc88af0ff",
@@ -49,9 +41,6 @@
     "anti-slop(require-safety-comment-for-type-assertion) ede7d81c064590b4",
     "anti-slop(require-safety-comment-for-type-assertion) f45ecc2ec9e6b725",
     "anti-slop(require-safety-comment-for-type-assertion) fe56cf80be5f1cc3"
-  ],
-  "apps/docs/test/registry-checks.unit.test.ts": [
-    "anti-slop(no-array-filter-map) b998d9853a5f4748"
   ],
   "catalogs/official/src/modules/worker-http-client.ts": [
     "anti-slop(no-array-filter-map) a327ec56c0cfe176"

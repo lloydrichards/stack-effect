@@ -66,7 +66,7 @@ const stubRegistry = (missingStatus = 404) =>
 
 const failedChecks = (
   results: ReadonlyArray<{ readonly check: string; readonly ok: boolean }>,
-) => results.filter((check) => !check.ok).map((check) => check.check);
+) => results.flatMap(({ check, ok }) => (ok ? [] : [check]));
 
 describe("registry checks", () => {
   it.effect(
