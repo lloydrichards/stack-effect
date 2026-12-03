@@ -272,6 +272,7 @@ describe("Applier", () => {
 
         const exit = yield* Effect.exit(
           applier.apply({
+            // oxlint-disable-next-line effecttsgo/schema-class-object-literal -- Pass the invalid intent to Applier so its boundary validation runs.
             apply: { plan: planned, decisions: [] },
             repositoryRoot,
           }),
