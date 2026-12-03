@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Data, Effect, Option, Schema } from "effect";
+import { Data, Effect, Schema } from "effect";
 import {
   generateCatalogRegistryAssets,
   publishableCatalog,
@@ -25,12 +25,14 @@ await Effect.runPromise(
     const assets = yield* generateCatalogRegistryAssets();
     yield* Effect.forEach(publishedCatalogs, (catalog) =>
       Effect.tryPromise({
-        try: () =>
-          readFile(catalog.build, "utf8").then(Option.some, (cause: unknown) =>
-            isMissingFile(cause) ? Option.none() : Promise.reject(cause),
-          ),
+        try: () => readFile(catalog.build, "utf8"),
         catch: (cause) => new CatalogBuildUnreadable({ cause }),
       }).pipe(
+        Effect.asSome,
+        Effect.catchIf(
+          ({ cause }) => isMissingFile(cause),
+          () => Effect.succeedNone,
+        ),
         Effect.flatMap((built) =>
           publishableCatalog(catalog, built, assets[catalog.asset]),
         ),
