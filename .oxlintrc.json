@@ -18,6 +18,7 @@
       }
     ],
     "func-style": ["error", "expression"],
+    "typescript/await-thenable": ["error", { "allowMixedPromiseArrays": true }],
     "typescript/no-base-to-string": "error",
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
