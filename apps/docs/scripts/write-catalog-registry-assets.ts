@@ -26,8 +26,8 @@ await Effect.runPromise(
     yield* Effect.forEach(publishedCatalogs, (catalog) =>
       Effect.tryPromise({
         try: () =>
-          readFile(catalog.build, "utf8").then(Option.some, (error) =>
-            isMissingFile(error) ? Option.none() : Promise.reject(error),
+          readFile(catalog.build, "utf8").then(Option.some, (cause: unknown) =>
+            isMissingFile(cause) ? Option.none() : Promise.reject(cause),
           ),
         catch: (cause) => new CatalogBuildUnreadable({ cause }),
       }).pipe(

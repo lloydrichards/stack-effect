@@ -75,8 +75,8 @@ const markdownMiddleware =
 
         return response.end(request.method === "HEAD" ? undefined : body);
       },
-      (error) => {
-        Effect.runSync(Effect.logError(error));
+      (cause: unknown) => {
+        Effect.runSync(Effect.logError(cause));
         response.statusCode = 500;
         response.setHeader("Content-Type", "text/plain; charset=utf-8");
         response.end(

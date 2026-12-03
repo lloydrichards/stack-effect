@@ -35,6 +35,7 @@
       { "allowNever": true }
     ],
     "typescript/switch-exhaustiveness-check": "error",
+    "typescript/use-unknown-in-catch-callback-variable": "error",
     "layout/no-src-tests": "error",
     "layout/stories-dir": "error",
     "effecttsgo/any-unknown-in-error-context": "error",
