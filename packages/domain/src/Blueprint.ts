@@ -1,4 +1,4 @@
-import { Order, Schema } from "effect";
+import { Order, Predicate, Schema } from "effect";
 import {
   CatalogNotFound,
   DependencyRole,
@@ -151,7 +151,7 @@ const BlueprintFields = Schema.Struct({
       blueprint.edges.map((edge) => edge.id),
     ).map((id) => `Blueprint edge id must be unique: ${id}`);
     const targetIdentityIssues = blueprint.nodes.flatMap((node) => {
-      if (node._tag !== "target") return [];
+      if (!Predicate.isTagged(node, "target")) return [];
       const { id, identity } = node;
       if (id === identity.toKey()) return [];
 
@@ -175,7 +175,8 @@ const BlueprintFields = Schema.Struct({
       const expectedId = toAttachedModuleNodeId(node.targetId, node.moduleId);
       const matchingTargets = blueprint.nodes.filter(
         (candidate) =>
-          candidate._tag === "target" && candidate.id === node.targetId,
+          Predicate.isTagged(candidate, "target") &&
+          candidate.id === node.targetId,
       );
       const matchingOwnershipEdges = blueprint.edges.filter(
         (edge) =>

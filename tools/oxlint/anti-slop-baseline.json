@@ -138,10 +138,6 @@
   "packages/domain/src/Apply.ts": [
     "anti-slop(no-array-filter-map) bc39ea16d59e4806"
   ],
-  "packages/domain/src/Blueprint.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) 309bdb6c7002b718",
-    "anti-slop-effect(no-manual-tag-comparison) 33ef6d95bf38c817"
-  ],
   "packages/domain/src/Plan.ts": [
     "anti-slop(no-array-filter-map) 6bedda8fe71e2037",
     "anti-slop(no-array-filter-map) edb49e1ea838f442"
