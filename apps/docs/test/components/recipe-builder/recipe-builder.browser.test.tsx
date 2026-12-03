@@ -806,7 +806,7 @@ test("should log a share after copying a valid recipe link", async ({
     .spyOn(navigator.clipboard, "writeText")
     .mockResolvedValue();
 
-  const track = vi.fn();
+  const track = vi.fn<NonNullable<Window["umami"]>["track"]>();
   vi.stubGlobal("umami", { track });
   onTestFinished(() => {
     clipboard.mockRestore();

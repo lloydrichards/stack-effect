@@ -71,7 +71,8 @@
       "plugins": ["vitest"],
       "rules": {
         "vitest/no-conditional-expect": "error",
-        "vitest/require-awaited-expect-poll": "error"
+        "vitest/require-awaited-expect-poll": "error",
+        "vitest/require-mock-type-parameters": "error"
       }
     },
     {
