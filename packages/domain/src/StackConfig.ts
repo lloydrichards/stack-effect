@@ -166,7 +166,7 @@ export const StackConfigDefaults: Context.Reference<StackConfig> =
     defaultValue: () =>
       new StackConfig({
         name: Schema.NonEmptyString.make("my-effect-app"),
-        runtime: { _tag: "bun" },
+        runtime: Runtime.cases.bun.make({}),
         typescript: "7",
         monorepo: "vite-plus",
         lint: "oxlint",
