@@ -15,7 +15,14 @@ import {
   ModuleDependency,
   TargetIdentity,
 } from "@repo/domain/Catalog";
-import { Array as Arr, Context, Effect, Graph, Option } from "effect";
+import {
+  Array as Arr,
+  Context,
+  Effect,
+  Graph,
+  Option,
+  Predicate,
+} from "effect";
 import type {
   BuilderCatalog,
   BuilderCatalogModule,
@@ -389,7 +396,7 @@ export const makeCatalogReader = Effect.gen(function* () {
     subject: { _tag: "target"; kind: string } | { _tag: "module"; id: string },
   ) =>
     Option.fromUndefinedOr(
-      subject._tag === "target"
+      Predicate.isTagged(subject, "target")
         ? origins?.targets.get(subject.kind)
         : origins?.modules.get(subject.id),
     );

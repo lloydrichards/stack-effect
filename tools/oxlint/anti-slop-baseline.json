@@ -136,28 +136,7 @@
     "anti-slop-effect(no-manual-tag-comparison) bca647f780613541"
   ],
   "packages/catalog/src/Protocol.ts": [
-    "anti-slop(no-array-filter-map) ef198768025335ca",
-    "anti-slop-effect(no-manual-tag-comparison) 0d6bcd4c3831edd8",
-    "anti-slop-effect(no-manual-tag-comparison) 13050f7c3ce67c2e",
-    "anti-slop-effect(no-manual-tag-comparison) 5eec21fe41a40a93",
-    "anti-slop-effect(no-manual-tag-comparison) 65c56ceb8d1ce52c",
-    "anti-slop-effect(no-manual-tag-comparison) 79993b998979967a",
-    "anti-slop-effect(no-manual-tag-comparison) eebe2db6da043652",
-    "anti-slop-effect(no-manual-tag-comparison) eebe2db6da043652"
-  ],
-  "packages/catalog/src/internal/catalogReader.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) af21454e18b3e888"
-  ],
-  "packages/catalog/src/internal/compose.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) 07558f2c2697933e",
-    "anti-slop-effect(no-manual-tag-comparison) 1a3ac18139e0729b",
-    "anti-slop-effect(no-manual-tag-comparison) 5a2878e790f79b84",
-    "anti-slop-effect(no-manual-tag-comparison) 60c00af47a258473",
-    "anti-slop-effect(no-manual-tag-comparison) 666ced7fba85d8c8",
-    "anti-slop-effect(no-manual-tag-comparison) 6cd7ab5a29300756",
-    "anti-slop-effect(no-manual-tag-comparison) 7bc66ff12b093fe7",
-    "anti-slop-effect(no-manual-tag-comparison) 8db0e26446bab43c",
-    "anti-slop-effect(no-manual-tag-comparison) 97cbc5a24ea47518"
+    "anti-slop(no-array-filter-map) ef198768025335ca"
   ],
   "packages/domain/src/Apply.ts": [
     "anti-slop(no-array-filter-map) bc39ea16d59e4806"

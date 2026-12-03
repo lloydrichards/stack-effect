@@ -14,7 +14,7 @@ import {
   catalogIssueLabel,
   duplicates,
 } from "@repo/domain/Catalog";
-import { Array as Arr, Effect, Schema } from "effect";
+import { Array as Arr, Effect, Predicate, Schema } from "effect";
 import type { ComposeOptions, FragmentSource } from "../Catalog";
 import { dependencyTarget, supportedOnTargetKind } from "./definitionTargets";
 
@@ -220,7 +220,9 @@ const moduleReferenceIssues = (
 ];
 
 const supportsKind = (module: ModuleDefinition, kind: string) =>
-  module.supportedOn.some((rule) => rule._tag === "kind" && rule.kind === kind);
+  module.supportedOn.some(
+    (rule) => Predicate.isTagged(rule, "kind") && rule.kind === kind,
+  );
 
 const targetIssues = (
   context: Composition,
@@ -270,8 +272,8 @@ const ruleCoveredBy = (
 ): boolean => {
   const kind = supportedOnTargetKind(rule);
   if (kind !== supportedOnTargetKind(other)) return false;
-  if (other._tag === "kind" || kind === "workspace") return true;
-  if (rule._tag === "kind") return false;
+  if (Predicate.isTagged(other, "kind") || kind === "workspace") return true;
+  if (Predicate.isTagged(rule, "kind")) return false;
 
   return rule.identity.matches(other, defaultNameFor(context, kind));
 };
@@ -353,10 +355,14 @@ const sameDependencyTarget = (
 };
 
 const bindingModuleOf = (dependency: ModuleDependency) =>
-  dependency._tag === "required-module" ? dependency.bindingModule : undefined;
+  Predicate.isTagged(dependency, "required-module")
+    ? dependency.bindingModule
+    : undefined;
 
 const fromModuleOf = (dependency: ModuleDependency) =>
-  dependency._tag === "required-target" ? dependency.fromModule : undefined;
+  Predicate.isTagged(dependency, "required-target")
+    ? dependency.fromModule
+    : undefined;
 
 const connectedTargetIssues = (
   context: Composition,
@@ -384,7 +390,8 @@ const connectedTargetIssues = (
     ) &&
     source.dependencies.some(
       (required) =>
-        required._tag === "required-module" && required.moduleId === module.id,
+        Predicate.isTagged(required, "required-module") &&
+        required.moduleId === module.id,
     )
       ? []
       : [
@@ -423,7 +430,7 @@ const dependencyIssues = (
         bindingModule === module.id ||
         !module.dependencies.some(
           (other) =>
-            other._tag === "required-module" &&
+            Predicate.isTagged(other, "required-module") &&
             other.target === "self" &&
             other.moduleId === bindingModule,
         ) ||
@@ -475,7 +482,7 @@ const forEachIssues = (
   // A literal field would be composed once per connection with different values.
   ...(module.contributions.some(
     (contribution) =>
-      contribution._tag === "ts-object-field" &&
+      Predicate.isTagged(contribution, "ts-object-field") &&
       contribution.forEach !== undefined &&
       !contribution.field.includes("{{stack:connectionIdentifier}}"),
   )
@@ -494,7 +501,7 @@ const forEachIssues = (
   ).flatMap((role) =>
     module.dependencies.some(
       (dependency) =>
-        dependency._tag === "required-target" &&
+        Predicate.isTagged(dependency, "required-target") &&
         dependency.role === role &&
         dependency.cardinality === "many",
     )

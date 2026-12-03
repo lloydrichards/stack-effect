@@ -16,8 +16,11 @@ import {
   templateConditionNames,
   templateTokenNames,
 } from "@repo/domain/Plan";
-import { Array as Arr, Effect, Schema } from "effect";
-import { dependencyTarget } from "./internal/definitionTargets";
+import { Array as Arr, Effect, Predicate, Schema } from "effect";
+import {
+  dependencyTarget,
+  supportedOnTargetKind,
+} from "./internal/definitionTargets";
 
 const contributionTags = [
   "file",
@@ -177,16 +180,14 @@ const dependencyPackageCapabilities = (definition: CatalogDefinition) => {
   const workspace =
     "supportedOn" in definition
       ? definition.supportedOn.every(
-          (rule) =>
-            (rule._tag === "kind" ? rule.kind : rule.identity.kind) ===
-            "workspace",
+          (rule) => supportedOnTargetKind(rule) === "workspace",
         )
       : definition.kind === "workspace";
   const invalidOutput =
     definition.contributions.some(
       (contribution) =>
         hasDependencyPackage(contribution.path) ||
-        (contribution._tag === "pkg-json-entry" &&
+        (Predicate.isTagged(contribution, "pkg-json-entry") &&
           hasDependencyPackage(contribution.value)),
     ) ||
     (definition.scripts ?? []).some(
@@ -206,7 +207,7 @@ const definitionHierarchicalNameCapabilities = (
     "supportedOn" in definition
       ? [
           ...definition.supportedOn.flatMap((rule) =>
-            rule._tag === "identity" ? [rule.identity.name] : [],
+            Predicate.isTagged(rule, "identity") ? [rule.identity.name] : [],
           ),
           ...definition.dependencies.flatMap((dependency) => {
             const target = dependencyTarget(dependency);
@@ -234,15 +235,15 @@ const definitionDependencyRoleCapabilities = (definition: CatalogDefinition) =>
     ? definition.dependencies
         .flatMap((dependency) => [
           ...(dependency.role !== undefined ? ["dependency:role"] : []),
-          ...(dependency._tag === "required-module" &&
+          ...(Predicate.isTagged(dependency, "required-module") &&
           dependency.bindingModule !== undefined
             ? ["dependency:shared-binding"]
             : []),
-          ...(dependency._tag === "required-target" &&
+          ...(Predicate.isTagged(dependency, "required-target") &&
           dependency.fromModule !== undefined
             ? ["dependency:connected-target"]
             : []),
-          ...(dependency._tag === "required-target" &&
+          ...(Predicate.isTagged(dependency, "required-target") &&
           dependency.cardinality === "many"
             ? ["dependency:connected-target:many"]
             : []),
@@ -318,7 +319,7 @@ export const validateCapabilities = Effect.fn("Catalog.validateCapabilities")(
     const manyRoles = new Set(
       document.modules.flatMap((module) =>
         module.dependencies.flatMap((dependency) =>
-          dependency._tag === "required-target" &&
+          Predicate.isTagged(dependency, "required-target") &&
           dependency.cardinality === "many"
             ? [`${module.id}/${dependency.role}`]
             : [],
