@@ -356,11 +356,11 @@ export const validateCapabilities = Effect.fn("Catalog.validateCapabilities")(
             !supported.has(capability) || !declared.has(capability),
         )
         .flatMap((capability) =>
-          users
-            .filter((user) => user.capabilities.has(capability))
-            .map(({ subject }) =>
-              CatalogCapabilityIssue.make({ subject, capability }),
-            ),
+          users.flatMap(({ subject, capabilities }) =>
+            capabilities.has(capability)
+              ? [CatalogCapabilityIssue.make({ subject, capability })]
+              : [],
+          ),
         ),
     ];
     if (details.length > 0)

@@ -135,9 +135,6 @@
     "anti-slop-effect(no-manual-tag-comparison) 88da9ed442b8deba",
     "anti-slop-effect(no-manual-tag-comparison) bca647f780613541"
   ],
-  "packages/catalog/src/Protocol.ts": [
-    "anti-slop(no-array-filter-map) ef198768025335ca"
-  ],
   "packages/domain/src/Apply.ts": [
     "anti-slop(no-array-filter-map) bc39ea16d59e4806"
   ],
