@@ -33,6 +33,8 @@ export const Init = {
   >(
     ...children: Children
   ) => {
+    // SAFETY: The Foldkit target and each feature contribution pair every
+    // root Model field with an Init.child call for the same key and child model.
     const model = Record.fromIterableWith(children, (child) => [
       child.key,
       child.model,
