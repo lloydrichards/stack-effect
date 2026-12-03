@@ -26,7 +26,7 @@ sources:
 | Effect packages, CLI source, and Recipe Builder's workers and atom state | Use Effect matching. The runtime `typeof` rule allows explicit type guards. React components and Storybook can still narrow ordinary JavaScript unions and map UI status to labels. |
 | Recipe Builder and Catalog Explorer components and Explorer route | Use schema guards or Effect matching for tagged domain values. UI status labels can still use ternaries. |
 | Domain and scaffold source | Use Effect constructors for tagged values. Catalog declarations and test fixtures can still construct literal tagged data for authoring and decoding. |
-| Scaffold source | Standard Oxlint rejects directly yielding a bare nested `Effect.gen`. The anti-slop `throw-in-effect-gen` rule keeps direct failures in inline Effect bodies in the typed error channel. Use `Effect.try` or `Effect.tryPromise` for exceptions from external code. |
+| Scaffold source | Standard Oxlint rejects directly yielding a bare nested `Effect.gen`. The anti-slop `throw-in-effect-gen` rule keeps direct failures in inline Effect bodies in the typed error channel. Use `Effect.try` or `Effect.tryPromise` for exceptions from external code. Give `Effect.fn` a span name and use `Effect.fnUntraced` for steps that need no span. |
 | Generated templates, template fixtures, and vendored plugin source | Excluded from the anti-slop check. |
 
 The `require-readable-spacing` rule enforces blank lines between syntax groups and preserves runs of single-line bindings. Oxlint can apply its whitespace fixes and Oxfmt preserves them.

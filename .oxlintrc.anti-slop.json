@@ -58,6 +58,7 @@
     {
       "files": ["packages/scaffold/src/**"],
       "rules": {
+        "anti-slop-effect/require-named-effect-fn": "error",
         "anti-slop-effect/throw-in-effect-gen": "error"
       }
     },
