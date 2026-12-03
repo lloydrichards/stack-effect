@@ -233,6 +233,38 @@ describe("recipe builder state", () => {
     ]);
   });
 
+  it("adds two implied modules to one new target in declaration order", () => {
+    const module = makeCatalogModule({
+      ...clientModuleFixture,
+      implies: [
+        { targetKind: "server", moduleId: "server-http-api" },
+        { targetKind: "server", moduleId: "server-http-api-todos" },
+      ],
+    });
+    const targets = [clientTargetFixture];
+
+    const result = toggleTargetModule(
+      targets,
+      clientTargetFixture,
+      module,
+      [module],
+      recipeCatalogFixture,
+      () => 1,
+    );
+
+    assert.deepStrictEqual(targets, [clientTargetFixture]);
+    expect(result.filter(({ kind }) => kind === "server")).toMatchObject([
+      {
+        id: "implied-server-1",
+        modules: ["server-http-api", "server-http-api-todos"],
+        requirements: [
+          { moduleId: "server-http-api", addedModule: true },
+          { moduleId: "server-http-api-todos", addedModule: true },
+        ],
+      },
+    ]);
+  });
+
   it("should preserve an implied module when another source still requires it", () => {
     const secondClient = {
       ...clientTargetFixture,

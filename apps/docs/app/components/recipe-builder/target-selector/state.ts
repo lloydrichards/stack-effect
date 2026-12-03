@@ -295,21 +295,21 @@ export const nextTargetName = (
 };
 
 const addModuleImplications = (
-  targets: ReadonlyArray<TargetInstance>,
+  updatedTargets: Array<TargetInstance>,
   sourceTargetId: string,
   sourceModule: CatalogModule,
   catalog: RecipeBuilderCatalog,
   nextId: () => number,
-): ReadonlyArray<TargetInstance> => {
-  return sourceModule.implies.reduce((current, implication) => {
+): void => {
+  for (const implication of sourceModule.implies) {
     const definition = catalog.targets.find(
       (candidate) => candidate.kind === implication.targetKind,
     );
-    if (definition === undefined) return current;
-    const matchingTargets = current.filter(
+    if (definition === undefined) continue;
+    const matchingTargets = updatedTargets.filter(
       (target) => target.kind === definition.kind,
     );
-    if (matchingTargets.length > 1) return current;
+    if (matchingTargets.length > 1) continue;
     const existingTarget = matchingTargets[0];
     const moduleAlreadySelected =
       existingTarget?.modules.includes(implication.moduleId) ?? false;
@@ -325,30 +325,28 @@ const addModuleImplications = (
       addedModule: moduleWasDependencyAdded || !moduleAlreadySelected,
     };
     if (existingTarget) {
-      return current.map((target) =>
-        target.id === existingTarget.id
-          ? {
-              ...target,
-              modules: Array.from(
-                new Set([...target.modules, implication.moduleId]),
-              ),
-              requirements: [...(target.requirements ?? []), requirement],
-            }
-          : target,
-      );
+      updatedTargets.forEach((target, index) => {
+        if (target.id !== existingTarget.id) return;
+        updatedTargets[index] = {
+          ...target,
+          modules: Array.from(
+            new Set([...target.modules, implication.moduleId]),
+          ),
+          requirements: [...(target.requirements ?? []), requirement],
+        };
+      });
+      continue;
     }
-    return [
-      ...current,
-      {
-        id: `implied-${definition.kind}-${nextId()}`,
-        kind: definition.kind,
-        name: nextTargetName(definition, current, catalog.targets),
-        modules: [implication.moduleId],
-        requirements: [requirement],
-        addedByDependency: true,
-      },
-    ];
-  }, targets);
+
+    updatedTargets.push({
+      id: `implied-${definition.kind}-${nextId()}`,
+      kind: definition.kind,
+      name: nextTargetName(definition, updatedTargets, catalog.targets),
+      modules: [implication.moduleId],
+      requirements: [requirement],
+      addedByDependency: true,
+    });
+  }
 };
 
 const removeModuleImplications = (
@@ -534,7 +532,8 @@ export const toggleTargetModule = (
         ? { ...candidate, modules: [...candidate.modules, module.id] }
         : candidate,
     );
-    return addModuleImplications(updated, target.id, module, catalog, nextId);
+    addModuleImplications(updated, target.id, module, catalog, nextId);
+    return updated;
   }
 
   const descendants = descendantIds(module, modules);

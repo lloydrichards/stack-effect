@@ -12,9 +12,6 @@
   "apps/docs/app/components/prose-components.tsx": [
     "anti-slop(require-safety-comment-for-type-assertion) e97304dedd55a3c8"
   ],
-  "apps/docs/app/components/recipe-builder/target-selector/state.ts": [
-    "oxc(no-accumulating-spread) 89130d5635e6f944"
-  ],
   "apps/docs/app/root.tsx": [
     "anti-slop(require-safety-comment-for-type-assertion) a53efcca8150198a"
   ],
