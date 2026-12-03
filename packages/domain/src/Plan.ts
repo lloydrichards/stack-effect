@@ -361,18 +361,20 @@ const PlanFields = Schema.Struct({
         (conflict) =>
           `Plan conflict diagnostics must be unique; duplicate ${conflict._tag} conflict at ${conflict.path}`,
       ),
-      ...[...conflictPaths]
-        .filter((path) => !conflictedOutcomePaths.has(path))
-        .map(
-          (path) =>
-            `Plan conflict diagnostic path must reference a conflicted outcome: ${path}`,
-        ),
-      ...[...conflictedOutcomePaths]
-        .filter((path) => !conflictPaths.has(path))
-        .map(
-          (path) =>
-            `Plan conflicted outcome must have at least one conflict diagnostic: ${path}`,
-        ),
+      ...[...conflictPaths].flatMap((path) =>
+        conflictedOutcomePaths.has(path)
+          ? []
+          : [
+              `Plan conflict diagnostic path must reference a conflicted outcome: ${path}`,
+            ],
+      ),
+      ...[...conflictedOutcomePaths].flatMap((path) =>
+        conflictPaths.has(path)
+          ? []
+          : [
+              `Plan conflicted outcome must have at least one conflict diagnostic: ${path}`,
+            ],
+      ),
     ];
   }),
   Schema.makeFilter(({ baseline, outcomes }) => {

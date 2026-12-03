@@ -135,13 +135,6 @@
     "anti-slop-effect(no-manual-tag-comparison) 88da9ed442b8deba",
     "anti-slop-effect(no-manual-tag-comparison) bca647f780613541"
   ],
-  "packages/domain/src/Apply.ts": [
-    "anti-slop(no-array-filter-map) bc39ea16d59e4806"
-  ],
-  "packages/domain/src/Plan.ts": [
-    "anti-slop(no-array-filter-map) 6bedda8fe71e2037",
-    "anti-slop(no-array-filter-map) edb49e1ea838f442"
-  ],
   "packages/domain/src/StackConfig.ts": [
     "anti-slop(no-known-value-widening) 14d14b89fddff2fb",
     "anti-slop(no-known-value-widening) 6c7291161fd3dd6b",
