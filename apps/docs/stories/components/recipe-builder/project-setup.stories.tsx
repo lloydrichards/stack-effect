@@ -40,9 +40,11 @@ const meta = {
   ),
   render: function RenderProjectSetup({ onContinue }) {
     const form = useRecipeBuilderFormContext();
+
     const canContinue = useSelector(form.store, (state) =>
       Schema.is(ProjectName)(state.values.config.name),
     );
+
     return (
       <ProjectSetup>
         <ProjectFields />

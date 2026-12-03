@@ -11,7 +11,7 @@ import {
 import {
   CatalogDocument,
   type CatalogIssue,
-  CatalogIssueSubject,
+  type CatalogIssueSubject,
   catalogIssueKey,
   catalogIssueLabel,
   ModuleDefinition,
@@ -73,11 +73,14 @@ const failWhenAny = (issues: ReadonlyArray<CatalogBuildIssue>) =>
  * template scan from crashing; malformed values pass through unchanged so the
  * strict decode reports them against their source.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Read source labels from author input before strict definition decoding.
 const stringField = (input: unknown, key: string): string | undefined => {
   const value = Predicate.hasProperty(input, key) ? input[key] : undefined;
-  return typeof value === "string" ? value : undefined;
+
+  return Predicate.isString(value) ? value : undefined;
 };
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Keep malformed author input available to the source-attributed decoder.
 const definitionsOf = (definitions: unknown): ReadonlyArray<unknown> =>
   Array.isArray(definitions) ? definitions : [definitions];
 
@@ -87,12 +90,14 @@ const contributionsOf = (entry: Entry): ReadonlyArray<unknown> | undefined =>
     ? entry.input.contributions
     : undefined;
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Scan raw template contributions before strict definition decoding.
 const fieldsOf = (contribution: unknown) =>
   Predicate.isObject(contribution) ? Object.entries(contribution) : [];
 
 /** Strings authored inline in a definition, skipping template references. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Scan raw template values before strict definition decoding.
 const inlineStrings = (value: unknown): ReadonlyArray<string> =>
-  typeof value === "string"
+  Predicate.isString(value)
     ? [value]
     : isTemplateRef(value)
       ? []
@@ -124,8 +129,9 @@ const makeLocations = Effect.fn("Authoring.locations")(function* (
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+
   const toFilePath = (location: URL | string) =>
-    typeof location === "string" && path.isAbsolute(location)
+    Predicate.isString(location) && path.isAbsolute(location)
       ? Effect.succeed(path.resolve(location))
       : Effect.try({
           try: () => new URL(location),
@@ -139,6 +145,7 @@ const makeLocations = Effect.fn("Authoring.locations")(function* (
               ),
           ),
         );
+
   /** The real path of a file, or of its parent when the file does not exist. */
   const realPathOf = (file: string) =>
     fs.realPath(file).pipe(
@@ -149,6 +156,7 @@ const makeLocations = Effect.fn("Authoring.locations")(function* (
         ),
       ),
     );
+
   const rootPath = yield* toFilePath(root).pipe(
     Effect.flatMap((file) =>
       fs
@@ -166,12 +174,14 @@ const makeLocations = Effect.fn("Authoring.locations")(function* (
       ]),
     ),
   );
+
   /** A location as a root-relative POSIX path, failing outside the root. */
   const withinRoot = (location: URL | string) =>
     toFilePath(location).pipe(
       Effect.flatMap(realPathOf),
       Effect.flatMap((file) => {
         const relative = path.relative(rootPath, file);
+
         return relative === "" ||
           relative === ".." ||
           relative.startsWith(`..${path.sep}`) ||
@@ -183,6 +193,7 @@ const makeLocations = Effect.fn("Authoring.locations")(function* (
             });
       }),
     );
+
   return { withinRoot };
 });
 
@@ -198,6 +209,7 @@ const collectEntries = Effect.fn("Authoring.collectEntries")(function* (
   ] satisfies ReadonlyArray<
     readonly ["target" | "module", DefinitionGroup<unknown>]
   >;
+
   const [sources, invalid] = yield* Effect.partition(groups, ([, group]) =>
     locations.withinRoot(group.source).pipe(
       Effect.map(({ display }) => display),
@@ -209,13 +221,17 @@ const collectEntries = Effect.fn("Authoring.collectEntries")(function* (
       })),
     ),
   );
+
   yield* failWhenAny(invalid);
+
   return groups.flatMap(([kind, group], index) => {
     const source = sources[index] ?? String(group.source);
+
     return definitionsOf(group.definitions).map((input, position): Entry => {
       const label =
         stringField(input, kind === "target" ? "kind" : "id") ??
         `(unnamed ${kind} ${position + 1} in ${source})`;
+
       return {
         kind,
         subject:
@@ -234,6 +250,7 @@ const resolveTemplates = Effect.fn("Authoring.resolveTemplates")(function* (
   locations: Locations,
 ) {
   const fs = yield* FileSystem.FileSystem;
+
   const fields: ReadonlyArray<TemplateField> = entries.flatMap(
     (entry, entryIndex) =>
       (contributionsOf(entry) ?? []).flatMap((contribution, index) =>
@@ -244,6 +261,7 @@ const resolveTemplates = Effect.fn("Authoring.resolveTemplates")(function* (
         ),
       ),
   );
+
   const [resolved, failed] = yield* Effect.partition(fields, (item) => {
     const issue = (
       code: "missing-template" | "invalid-template",
@@ -256,6 +274,7 @@ const resolveTemplates = Effect.fn("Authoring.resolveTemplates")(function* (
       sources: [item.entry.source],
       template,
     });
+
     return locations.withinRoot(item.ref.url).pipe(
       Effect.mapError((reason) =>
         issue("invalid-template", reason, item.ref.url),
@@ -263,7 +282,7 @@ const resolveTemplates = Effect.fn("Authoring.resolveTemplates")(function* (
       Effect.flatMap(({ file, display }) =>
         fs.stat(file).pipe(
           Effect.mapError((error) =>
-            error.reason._tag === "NotFound"
+            Predicate.isTagged(error.reason, "NotFound")
               ? issue("missing-template", "was not found", display)
               : issue("missing-template", "could not be read", display),
           ),
@@ -296,7 +315,9 @@ const resolveTemplates = Effect.fn("Authoring.resolveTemplates")(function* (
       ),
     );
   });
+
   yield* failWhenAny(failed);
+
   return resolved;
 });
 
@@ -310,8 +331,11 @@ const decodeEntries = Effect.fn("Authoring.decodeEntries")(function* (
       item.text,
     ]),
   );
+
+  // oxlint-disable-next-line anti-slop/no-unknown-returns -- Pass unvalidated definitions to the schema decoder so it can report errors at their source.
   const resolveInput = (entry: Entry, entryIndex: number): unknown => {
     const contributions = contributionsOf(entry);
+
     return contributions && Predicate.isObject(entry.input)
       ? {
           ...entry.input,
@@ -332,11 +356,14 @@ const decodeEntries = Effect.fn("Authoring.decodeEntries")(function* (
         }
       : entry.input;
   };
+
   const options = { onExcessProperty: "error", errors: "all" } as const;
+
   const [decoded, invalid] = yield* Effect.partition(
     entries.map((entry, index) => [entry, index] as const),
     ([entry, index]): Effect.Effect<Decoded, CatalogBuildIssue> => {
       const input = resolveInput(entry, index);
+
       const decode: Effect.Effect<Decoded, Schema.SchemaError> =
         entry.kind === "target"
           ? Schema.decodeUnknownEffect(TargetDefinition)(input, options).pipe(
@@ -345,6 +372,7 @@ const decodeEntries = Effect.fn("Authoring.decodeEntries")(function* (
           : Schema.decodeUnknownEffect(ModuleDefinition)(input, options).pipe(
               Effect.map((module) => ({ _tag: "module", module })),
             );
+
       return decode.pipe(
         Effect.mapError((error) => ({
           subject: entry.subject,
@@ -355,7 +383,9 @@ const decodeEntries = Effect.fn("Authoring.decodeEntries")(function* (
       );
     },
   );
+
   yield* failWhenAny(invalid);
+
   return decoded;
 });
 
@@ -374,6 +404,7 @@ const invalidOptions = (message: string): CatalogBuildIssue => ({
 /** The official document to compose beside this catalog, when it requires one. */
 const officialFragment = (catalogId: string, options: BuildCatalogOptions) => {
   const requiresOfficial = options.requires?.includes("official") ?? false;
+
   const issues = [
     ...(requiresOfficial && options.official === undefined
       ? [
@@ -403,6 +434,7 @@ const officialFragment = (catalogId: string, options: BuildCatalogOptions) => {
       ? [invalidOptions("A catalog cannot require its own source")]
       : []),
   ];
+
   return issues.length > 0
     ? fail(issues)
     : Effect.succeed(requiresOfficial ? options.official : undefined);
@@ -430,9 +462,11 @@ export const buildCatalog = Effect.fnUntraced(function* (
       ]),
     ),
   );
+
   const official = yield* officialFragment(catalogId, options);
   const locations = yield* makeLocations(options.root);
   const entries = yield* collectEntries(catalog, locations);
+
   const sourcesOf = (subject: CatalogIssueSubject) =>
     Arr.dedupe(
       entries
@@ -442,18 +476,21 @@ export const buildCatalog = Effect.fnUntraced(function* (
         )
         .map((entry) => entry.source),
     );
+
   const resolved = yield* resolveTemplates(entries, locations);
   const decoded = yield* decodeEntries(entries, resolved);
 
   const authored = {
     targets: decoded.flatMap((item) =>
-      item._tag === "target" ? [item.target] : [],
+      Predicate.isTagged(item, "target") ? [item.target] : [],
     ),
     modules: decoded.flatMap((item) =>
-      item._tag === "module" ? [item.module] : [],
+      Predicate.isTagged(item, "module") ? [item.module] : [],
     ),
   };
+
   const allowScripts = options.finalizeScripts === "allow";
+
   const composed = yield* compose(
     official === undefined ? [authored] : [official, authored],
     official === undefined
@@ -486,16 +523,19 @@ export const buildCatalog = Effect.fnUntraced(function* (
     origins: ReadonlyMap<string, string> | undefined,
     key: string,
   ) => origins === undefined || origins.get(key) === catalogId;
+
   const usedTemplateCapabilities = new Set(
     [...authored.targets, ...authored.modules]
       .flatMap(definitionTemplateStrings)
       .flatMap(templateCapabilities),
   );
-  const usedTargetCapabilities = [
+
+  const usedTargetCapabilities = new Set([
     ...hierarchicalNameCapabilities(authored),
     ...dependencyRoleCapabilities(authored),
     ...configurationCapabilities(authored),
-  ];
+  ]);
+
   const document: CatalogDocument = {
     formatVersion: 1,
     catalogId,
@@ -509,7 +549,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
       capability === "token:dependencyPackage:target-output" ||
       capability === "target:placement" ||
       capability === "module:configuration"
-        ? usedTargetCapabilities.includes(capability)
+        ? usedTargetCapabilities.has(capability)
         : [
               "condition:module",
               "condition:noModule",
@@ -525,6 +565,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
           ? usedTemplateCapabilities.has(capability)
           : true,
     ),
+    // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Only catalogs composed with Official declare the requires key.
     ...(official === undefined ? {} : { requires: ["official"] }),
     targets: composed.targets.filter((target) =>
       ownedBy(composed.origins?.targets, target.kind),
@@ -533,6 +574,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
       ownedBy(composed.origins?.modules, module.id),
     ),
   };
+
   yield* validateCapabilities(document).pipe(
     Effect.catchTag("CatalogCapabilityError", (error) =>
       fail(
@@ -540,20 +582,22 @@ export const buildCatalog = Effect.fnUntraced(function* (
           const issue: CatalogBuildIssue = {
             subject,
             code: "unsupported-capability",
-            message:
-              subject._tag === "document"
-                ? `Catalog declares unsupported capability ${capability}`
-                : `${catalogIssueLabel(subject)} uses unsupported capability ${capability}`,
+            message: Predicate.isTagged(subject, "document")
+              ? `Catalog declares unsupported capability ${capability}`
+              : `${catalogIssueLabel(subject)} uses unsupported capability ${capability}`,
             sources: sourcesOf(subject),
           };
+
           const owned = (item: { readonly subject: CatalogIssueSubject }) =>
             catalogIssueKey(item.subject) === catalogIssueKey(subject);
+
           const templates = resolved
             .filter((item) => owned(item.entry))
             .filter((item) =>
               templateCapabilities(item.text).includes(capability),
             )
             .map((item) => ({ ...issue, template: item.template }));
+
           const inline = entries
             .filter(owned)
             .some((entry) =>
@@ -561,6 +605,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
                 .flatMap(templateCapabilities)
                 .includes(capability),
             );
+
           return inline || templates.length === 0
             ? [issue, ...templates]
             : templates;
@@ -572,12 +617,14 @@ export const buildCatalog = Effect.fnUntraced(function* (
   const json = yield* Schema.encodeEffect(
     Schema.fromJsonString(CatalogDocument),
   )(document).pipe(Effect.orDie);
+
   const provenance = entries.map((entry, entryIndex): DefinitionProvenance => {
     const definition = Option.fromNullishOr(decoded[entryIndex]).pipe(
       Option.map((item) =>
-        item._tag === "target" ? item.target : item.module,
+        Predicate.isTagged(item, "target") ? item.target : item.module,
       ),
     );
+
     return {
       subject: entry.subject,
       source: entry.source,
@@ -603,6 +650,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
         ),
     };
   });
+
   return {
     json: `${json}\n`,
     document,

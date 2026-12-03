@@ -11,6 +11,7 @@ import { AUTHOR_CATALOG_ID, authorCatalog, authorCatalogRoot } from "./index";
  */
 const buildAuthorCatalog = Effect.gen(function* () {
   const { document: official } = yield* buildOfficialCatalog;
+
   return yield* buildCatalog(authorCatalog, {
     catalogId: AUTHOR_CATALOG_ID,
     root: authorCatalogRoot,

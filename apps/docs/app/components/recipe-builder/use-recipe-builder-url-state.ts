@@ -17,6 +17,7 @@ import {
 export const useRecipeBuilderUrlState = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.toString();
+
   const labsCatalog = useMemo(
     () =>
       typeof window === "undefined"
@@ -33,9 +34,12 @@ export const useRecipeBuilderUrlState = () => {
           ),
     [],
   );
+
   const decoded = useMemo(() => {
-    const result = decodeRecipeBuilderUrl(searchParams);
+    const result = decodeRecipeBuilderUrl(new URLSearchParams(search));
+
     if (search !== "" || labsCatalog === undefined) return result;
+
     return {
       ...result,
       initialValues: {
@@ -50,18 +54,22 @@ export const useRecipeBuilderUrlState = () => {
       },
     };
   }, [search, labsCatalog]);
+
   const initialValuesRef = useRef(decoded.initialValues);
   const form = useRecipeBuilderForm(initialValuesRef.current);
   const values = useSelector(form.store, (state) => state.values);
   const formValid = useSelector(form.store, (state) => state.isValid);
   const formDirty = useSelector(form.store, (state) => state.isDirty);
   const hasRecipeParams = search.length > 0;
+
   // Fetching a URL exposes the visitor to that host, and links come from
   // untrusted places, so custom URLs load only after this page approves them.
   const [approvedCatalogUrls, setApprovedCatalogUrls] = useState<
     ReadonlySet<string>
   >(() => new Set());
+
   const catalogs = values.config.catalogs;
+
   const unconfirmedCatalogs = useMemo(
     () =>
       (catalogs ?? []).flatMap((source) =>
@@ -74,11 +82,13 @@ export const useRecipeBuilderUrlState = () => {
       ),
     [approvedCatalogUrls, catalogs, labsCatalog],
   );
+
   const approveCatalogUrls = useCallback(
     (urls: ReadonlyArray<string>) =>
       setApprovedCatalogUrls((approved) => new Set([...approved, ...urls])),
     [],
   );
+
   const setCatalogs = useCallback(
     (next: CatalogSources | undefined) => {
       // Approve only URLs the visitor adds here. Editing the list must not
@@ -88,6 +98,7 @@ export const useRecipeBuilderUrlState = () => {
           "url" in source ? [source.url] : [],
         ),
       );
+
       approveCatalogUrls(
         (next ?? []).flatMap((source) =>
           "url" in source && !current.has(source.url) ? [source.url] : [],
@@ -95,20 +106,25 @@ export const useRecipeBuilderUrlState = () => {
       );
       form.setFieldValue("config", (config) => {
         const { catalogs: _previous, ...rest } = config;
+
         return next === undefined ? rest : { ...rest, catalogs: next };
       });
     },
     [approveCatalogUrls, catalogs, form],
   );
+
   const confirmCatalogs = useCallback(
     () => approveCatalogUrls(unconfirmedCatalogs.map((source) => source.url)),
     [approveCatalogUrls, unconfirmedCatalogs],
   );
+
   const lastSearchRef = useRef(search);
   const externalNavigationPendingRef = useRef(false);
+
   const decodedSearch = decoded.issue
     ? undefined
     : encodeRecipeBuilderUrl(decoded.initialValues).toString();
+
   const formSearch = formValid
     ? encodeRecipeBuilderUrl(values).toString()
     : undefined;
@@ -116,6 +132,7 @@ export const useRecipeBuilderUrlState = () => {
   useEffect(() => {
     if (search === lastSearchRef.current) return;
     lastSearchRef.current = search;
+
     if (
       decodedSearch !== undefined &&
       (formSearch === undefined || decodedSearch !== formSearch)
@@ -129,8 +146,10 @@ export const useRecipeBuilderUrlState = () => {
   useEffect(() => {
     if (externalNavigationPendingRef.current) {
       externalNavigationPendingRef.current = false;
+
       return;
     }
+
     if (
       decoded.issue !== undefined ||
       formSearch === undefined ||
@@ -138,6 +157,7 @@ export const useRecipeBuilderUrlState = () => {
     ) {
       return;
     }
+
     if (searchParams.toString() !== formSearch) {
       setSearchParams(new URLSearchParams(formSearch), {
         preventScrollReset: true,

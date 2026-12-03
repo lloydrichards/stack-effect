@@ -1,5 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import {
+  CatalogCacheEntry,
+  CatalogLoadWarning,
   CatalogSources,
   formatCatalogSources,
   isCustomCatalogSource,
@@ -12,10 +14,38 @@ import {
 } from "@repo/domain/Catalog";
 import { Result, Schema } from "effect";
 
-const decode = (input: unknown) =>
-  Schema.decodeUnknownResult(CatalogSources)(input);
+const decode = Schema.decodeUnknownResult(CatalogSources);
 
 const acme = { name: "acme", url: "https://catalog.acme.dev/v1.json" };
+
+it.each([
+  { timestamp: 1_700_000_000_000, accepted: true },
+  { timestamp: NaN, accepted: false },
+  { timestamp: Infinity, accepted: false },
+  { timestamp: -Infinity, accepted: false },
+])(
+  "checks validation time $timestamp for cache entries and warnings",
+  ({ timestamp, accepted }) => {
+    assert.strictEqual(
+      Schema.is(CatalogCacheEntry)({
+        sourceUrl: acme.url,
+        bytes: Uint8Array.of(),
+        digest: "digest",
+        validatedAt: timestamp,
+      }),
+      accepted,
+    );
+    assert.strictEqual(
+      Schema.is(CatalogLoadWarning)({
+        kind: "stale",
+        sourceUrl: acme.url,
+        lastValidatedAt: timestamp,
+        message: "Using cached catalog",
+      }),
+      accepted,
+    );
+  },
+);
 
 describe("CatalogSources", () => {
   it.each([
@@ -82,8 +112,8 @@ describe("CatalogSources", () => {
 });
 
 describe("catalog source selections", () => {
-  const sources = (input: unknown) =>
-    Schema.decodeUnknownSync(CatalogSources)(input);
+  const sources = Schema.decodeUnknownSync(CatalogSources);
+
   const official = { name: "official" };
   const mirror = { name: "acme", url: "https://mirror.acme.dev/v1.json" };
 
@@ -188,9 +218,7 @@ describe("TargetDefinition", () => {
     ({ kind, defaultName, valid }) => {
       assert.strictEqual(
         Result.isSuccess(
-          Schema.decodeUnknownResult(TargetDefinition)(
-            definition(kind, defaultName),
-          ),
+          Schema.decodeResult(TargetDefinition)(definition(kind, defaultName)),
         ),
         valid,
       );
@@ -199,6 +227,7 @@ describe("TargetDefinition", () => {
 
   it("should drop the default finalize phase but keep any other phase when a definition is encoded again", () => {
     const codec = Schema.decodeUnknownSync(TargetDefinition);
+
     const decoded = codec({
       kind: "server",
       title: "Target",
@@ -239,6 +268,7 @@ describe("TargetIdentity", () => {
       kind: TargetKind.make("server"),
       name: "",
     });
+
     const alternate = new TargetIdentity({
       kind: TargetKind.make("server-a"),
       name: "",

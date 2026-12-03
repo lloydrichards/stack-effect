@@ -44,8 +44,8 @@ export const byPath = Order.mapInput(
 /** The repository root itself, as a repository path. */
 export const repositoryRootPath = RepositoryPath.make(".");
 
-/** The repository state against which a Plan was computed. */
-const PlanBaselinePath = Schema.TaggedUnion({
+/** Builds and decodes the expected kind and fingerprint of a Plan baseline path. */
+export const PlanBaselinePath = Schema.TaggedUnion({
   missing: {
     path: RepositoryPath,
     configLink: Schema.optional(Schema.Literal(true)),
@@ -58,6 +58,7 @@ const PlanBaselinePath = Schema.TaggedUnion({
   },
 });
 
+/** A {@link PlanBaselinePath} describes one path inspected while building a Plan. */
 export type PlanBaselinePath = typeof PlanBaselinePath.Type;
 
 const PackageOwner = Schema.Struct({
@@ -87,7 +88,10 @@ const PackageOwnershipConflict = Schema.Struct({
   other: ConflictOwner,
 });
 
-export class PlanError extends Schema.TaggedError<PlanError>()("PlanError", {
+export class PlanError extends Schema.TaggedError<
+  PlanError,
+  { readonly brand: unique symbol }
+>()("PlanError", {
   message: Schema.String,
   cause: Schema.optional(Schema.Defect()),
   ownershipConflict: Schema.optionalKey(PackageOwnershipConflict),
@@ -95,10 +99,10 @@ export class PlanError extends Schema.TaggedError<PlanError>()("PlanError", {
 }) {}
 
 /** The repository changed while a plan was being captured. */
-export class CaptureDrift extends Schema.TaggedError<CaptureDrift>()(
-  "CaptureDrift",
-  { message: Schema.String },
-) {}
+export class CaptureDrift extends Schema.TaggedError<
+  CaptureDrift,
+  { readonly brand: unique symbol }
+>()("CaptureDrift", { message: Schema.String }) {}
 
 const JsonPkgExportsOp = Schema.TaggedStruct("json-pkg-exports", {
   fileType: Schema.tag("json"),
@@ -197,11 +201,13 @@ export type JsonCompositionOperation = typeof JsonCompositionOperation.Type;
 export type TypeScriptCompositionOperation =
   typeof TypeScriptCompositionOperation.Type;
 
-const CompositionOperation = Schema.Union([
+/** Builds and decodes Plan operations by their JSON or TypeScript variant. */
+export const CompositionOperation = Schema.Union([
   JsonCompositionOperation,
   TypeScriptCompositionOperation,
-]);
+]).pipe(Schema.toTaggedUnion("_tag"));
 
+/** A {@link CompositionOperation} edits the contents of a planned file. */
 export type CompositionOperation = typeof CompositionOperation.Type;
 
 const PlanEntryClassification = Schema.Literals([
@@ -340,11 +346,13 @@ const PlanFields = Schema.Struct({
   Schema.makeFilter(({ baseline, conflicts, outcomes }) => {
     const baselinePaths = baseline.paths.map((entry) => entry.path);
     const outcomePaths = outcomes.map((outcome) => outcome.path);
+
     const conflictedOutcomePaths = new Set(
       outcomes
         .filter((outcome) => outcome.classification === "conflict")
         .map((outcome) => outcome.path),
     );
+
     const conflictPaths = new Set(conflicts.map((conflict) => conflict.path));
 
     return [
@@ -358,22 +366,25 @@ const PlanFields = Schema.Struct({
         (conflict) =>
           `Plan conflict diagnostics must be unique; duplicate ${conflict._tag} conflict at ${conflict.path}`,
       ),
-      ...[...conflictPaths]
-        .filter((path) => !conflictedOutcomePaths.has(path))
-        .map(
-          (path) =>
-            `Plan conflict diagnostic path must reference a conflicted outcome: ${path}`,
-        ),
-      ...[...conflictedOutcomePaths]
-        .filter((path) => !conflictPaths.has(path))
-        .map(
-          (path) =>
-            `Plan conflicted outcome must have at least one conflict diagnostic: ${path}`,
-        ),
+      ...[...conflictPaths].flatMap((path) =>
+        conflictedOutcomePaths.has(path)
+          ? []
+          : [
+              `Plan conflict diagnostic path must reference a conflicted outcome: ${path}`,
+            ],
+      ),
+      ...[...conflictedOutcomePaths].flatMap((path) =>
+        conflictPaths.has(path)
+          ? []
+          : [
+              `Plan conflicted outcome must have at least one conflict diagnostic: ${path}`,
+            ],
+      ),
     ];
   }),
   Schema.makeFilter(({ baseline, outcomes }) => {
     const baselinePaths = new Set(baseline.paths.map((entry) => entry.path));
+
     return outcomes
       .filter((outcome) => !baselinePaths.has(outcome.path))
       .map((outcome) => `Plan baseline does not cover ${outcome.path}`);
@@ -394,7 +405,9 @@ const PlanFields = Schema.Struct({
  * @category Plan
  * @since 1.0.0
  */
-export class Plan extends Schema.Class<Plan>("Plan")(PlanFields) {
+export class Plan extends Schema.Class<Plan, { readonly brand: unique symbol }>(
+  "Plan",
+)(PlanFields) {
   // fallow-ignore-next-line unused-class-member -- called by projectPlan in Planner
   toSorted(): Plan {
     return new Plan({
@@ -475,24 +488,32 @@ type TemplatePart =
 
 const parseDirective = (directive: string): TemplatePart | undefined => {
   if (directive === "/if") return { kind: "end" };
+
   const dependency = /^dependencyPackage=([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(
     directive,
   );
+
   if (dependency?.[1] && dependency[2])
     return {
       kind: "dependency-package",
       key: `${dependency[1]}/${dependency[2]}`,
     };
+
   if (/^[A-Za-z][A-Za-z0-9]*$/.test(directive))
     return { kind: "token", name: directive };
+
   const match = /^#if[ \t]+([A-Za-z][A-Za-z0-9]*)(?:=([\w-]+))?$/.exec(
     directive,
   );
+
   const field = match?.[1];
   const value = match?.[2];
+
   if (field === undefined) return undefined;
+
   if ((field === "module" || field === "noModule") && value === undefined)
     return undefined;
+
   return { kind: "if", field, value };
 };
 
@@ -503,21 +524,29 @@ export const parseTemplate = (
   const parts: Array<TemplatePart> = [];
   let cursor = 0;
   let inConditional = false;
+
   for (const match of template.matchAll(/\{\{stack:([^{}]*)\}\}|\{\{stack:/g)) {
     const directive =
       match[1] === undefined ? undefined : parseDirective(match[1]);
+
     if (directive === undefined) return undefined;
+
     if (directive.kind === (inConditional ? "if" : "end")) return undefined;
+
     if (directive.kind === "if" || directive.kind === "end")
       inConditional = directive.kind === "if";
+
     if (match.index > cursor)
       parts.push({ kind: "text", text: template.slice(cursor, match.index) });
     parts.push(directive);
     cursor = match.index + match[0].length;
   }
+
   if (inConditional) return undefined;
+
   if (cursor < template.length)
     parts.push({ kind: "text", text: template.slice(cursor) });
+
   return parts;
 };
 
@@ -567,6 +596,7 @@ const workspaceTargetTable = (
   const targets =
     projectTargets?.filter(({ identity }) => identity.kind !== "workspace") ??
     [];
+
   return targets.length === 0
     ? "This workspace has no application yet. Add targets with `stack-effect add`."
     : [
@@ -574,8 +604,9 @@ const workspaceTargetTable = (
         "| --- | --- |",
         ...targets.map(({ targetPath, description }) => {
           const label = targetPath
-            .replace(/[\[\]|]/g, "\\$&")
+            .replace(/[[\]|]/g, "\\$&")
             .replaceAll("\n", " ");
+
           const href = targetPath
             .split("/")
             .map((segment) =>
@@ -584,6 +615,7 @@ const workspaceTargetTable = (
                 .replaceAll(")", "%29"),
             )
             .join("/");
+
           return `| [${label}](${href}) | ${description.replaceAll("|", "\\|").replaceAll("\n", " ")} |`;
         }),
       ].join("\n");
@@ -595,11 +627,14 @@ const conditionMatches = (
 ): boolean => {
   if (value !== undefined && (field === "module" || field === "noModule")) {
     const selected = context.moduleIds?.includes(value) ?? false;
+
     return field === "module" ? selected : !selected;
   }
+
   const actual = isConfigField(field)
     ? CONFIG_FIELD_VALUES[field](context)
     : "";
+
   return value === undefined ? actual.length > 0 : actual === value;
 };
 
@@ -612,22 +647,27 @@ const renderTemplate = (
   let included = true;
   let omitSlash = false;
   let rendered = "";
+
   for (const part of parts) {
     if (part.kind === "if") {
       included = conditionMatches(part, context);
       continue;
     }
+
     if (part.kind === "end") {
       included = true;
       continue;
     }
+
     if (!included) continue;
+
     if (part.kind === "text") {
       rendered +=
         omitSlash && part.text.startsWith("/") ? part.text.slice(1) : part.text;
       omitSlash = false;
       continue;
     }
+
     if (part.kind === "dependency-package") {
       rendered +=
         context.dependencyPackages?.[part.key] ??
@@ -635,6 +675,7 @@ const renderTemplate = (
       omitSlash = false;
       continue;
     }
+
     rendered += isTemplateToken(part.name)
       ? values[part.name]
       : `{{stack:${part.name}}}`;
@@ -643,12 +684,14 @@ const renderTemplate = (
       atWorkspaceRoot &&
       (part.name === "targetDir" || part.name === "targetPath");
   }
+
   return rendered;
 };
 
-export class ContributionTokenContext extends Schema.Class<ContributionTokenContext>(
-  "ContributionTokenContext",
-)({
+export class ContributionTokenContext extends Schema.Class<
+  ContributionTokenContext,
+  { readonly brand: unique symbol }
+>("ContributionTokenContext")({
   identity: TargetIdentity,
   targetPath: RepositoryPath,
   config: StackConfig,
@@ -684,6 +727,7 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
     const targetPath = this.targetPath;
 
     const parts = parseTemplate(template);
+
     if (parts === undefined || parts.every((part) => part.kind === "text"))
       return template;
 
@@ -696,6 +740,7 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
             .join("/");
 
     const renderedTargetPath = targetPath === "." ? "" : renderPath(targetPath);
+
     const values = {
       targetKind: this.identity.kind,
       targetName: renderPath(resolvedTargetName),
@@ -724,6 +769,7 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
       connectionIdentifier:
         this.connectionIdentifier ?? "{{stack:connectionIdentifier}}",
     } satisfies Record<TemplateToken, string>;
+
     return renderTemplate(parts, values, this, targetPath === ".");
   }
 }

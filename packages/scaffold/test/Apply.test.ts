@@ -4,13 +4,13 @@
 import nodePath from "node:path";
 import { MemoryFileSystem } from "@effect-vfs/memory";
 import * as BrowserCrypto from "@effect/platform-browser/BrowserCrypto";
-import { assert, describe, it, layer } from "@effect/vitest";
+import { assert, describe, it } from "@effect/vitest";
 import {
   OfficialCatalogLayer,
   officialCatalogLayerWith,
 } from "@repo/catalog-official/service";
 import { CatalogReader } from "@repo/catalog/Catalog";
-import { Apply, ApplyResult } from "@repo/domain/Apply";
+import { ApplyResult } from "@repo/domain/Apply";
 import {
   type ModuleDefinition,
   ModuleId,
@@ -53,6 +53,7 @@ describe("Applier", () => {
   const manifest = "packages/app/package.json";
   const appFile = "packages/app/src/App.tsx";
   const optionsFile = "packages/app/src/Options.ts";
+
   const decodeJson = Schema.decodeUnknownSync(
     Schema.fromJsonString(Schema.Json),
   );
@@ -64,6 +65,7 @@ describe("Applier", () => {
       assert.deepStrictEqual(planned.conflicts, []);
       const result = yield* apply(planned);
       assert.deepStrictEqual(result.failed, []);
+
       return result;
     });
 
@@ -164,6 +166,7 @@ describe("Applier", () => {
       Effect.gen(function* () {
         const formatted =
           '{\n  "name": "@repo/app",\n  "scripts": {\n    "dev": "vite"\n  }\n}\n';
+
         yield* writeFiles({
           [manifest]: formatted,
           "packages/app/src/a.txt": "A\n",
@@ -181,6 +184,7 @@ describe("Applier", () => {
           method: "rename",
           path: `${repositoryRoot}/${manifest}`,
         });
+
         const result = yield* deniedPublication.provide(apply(planned));
 
         assert.deepStrictEqual(result.failed, []);
@@ -199,6 +203,7 @@ describe("Applier", () => {
       Effect.gen(function* () {
         const existing =
           '{"name":"@repo/app","private":true,"scripts":{"build":"vite build"}}';
+
         yield* writeFiles({ [manifest]: existing });
         const planned = yield* plan(app("manifest"));
 
@@ -219,6 +224,7 @@ describe("Applier", () => {
     () =>
       Effect.gen(function* () {
         yield* writeFiles({});
+
         const planned = yield* plan(
           selection(selected("workspace", "project", "root-scripts")),
         );
@@ -266,6 +272,8 @@ describe("Applier", () => {
 
         const exit = yield* Effect.exit(
           applier.apply({
+            // @ts-expect-error Exercise runtime validation with an intent that bypasses construction.
+            // oxlint-disable-next-line effecttsgo/schema-class-object-literal -- Pass the invalid intent to Applier so its boundary validation runs.
             apply: { plan: planned, decisions: [] },
             repositoryRoot,
           }),
@@ -338,8 +346,10 @@ describe("Applier", () => {
       Effect.gen(function* () {
         const existing =
           "export const App = () => <>\n{/* @slot:components */}\n</>;\n";
+
         yield* writeFiles({ [appFile]: existing });
         const planned = yield* plan(app("api", "card-slot"));
+
         // The first read checks the slot file against the Plan baseline.
         const fault = yield* withFault({
           method: "readFile",
@@ -363,6 +373,7 @@ describe("Applier", () => {
       Effect.gen(function* () {
         yield* writeFiles({});
         const planned = yield* plan(app("pair"));
+
         const fault = yield* withFault({
           method: "link",
           path: `${repositoryRoot}/packages/app/src/a.txt`,
@@ -411,6 +422,7 @@ describe("Applier", () => {
       const raced = "packages/app/src/a.txt";
       yield* writeFiles({});
       const planned = yield* plan(app("pair"));
+
       const fault = yield* withFault({
         method: "link",
         path: `${repositoryRoot}/${raced}`,
@@ -444,6 +456,7 @@ describe("Applier", () => {
         yield* writeFiles({});
         const planned = yield* plan(app("pair"));
         let stage: string | undefined;
+
         const link: FileSystem.FileSystem["link"] = (from, to) =>
           files.link(from, to).pipe(
             Effect.tap(() =>
@@ -453,6 +466,7 @@ describe("Applier", () => {
               }),
             ),
           );
+
         const remove: FileSystem.FileSystem["remove"] = (path, options) =>
           path === stage
             ? Effect.fail(
@@ -504,6 +518,7 @@ describe("Applier", () => {
       Effect.gen(function* () {
         yield* writeFiles({});
         const planned = yield* plan(app("manifest", "pair"));
+
         const fault = yield* withFault({
           method: "link",
           path: `${repositoryRoot}/${manifest}`,
@@ -624,6 +639,7 @@ describe("Applier", () => {
 
             const written = yield* readFile(appFile);
             assert.strictEqual(count(written, /<Card \/>/g), 2);
+
             if (module === "card-slot") {
               assert.match(
                 written,
@@ -673,8 +689,10 @@ describe("Applier", () => {
 
           const computed =
             'const Options = Schema.Struct({ ["input"]: Schema.String });\n';
+
           yield* writeFiles({ [optionsFile]: computed });
           const computedPlan = yield* plan(app("options-field", "pair"));
+
           const computedFailure = yield* Effect.flip(
             apply(computedPlan, decideAll(computedPlan, "override")),
           );
@@ -711,6 +729,7 @@ describe("Applier", () => {
         Effect.gen(function* () {
           const namespaceImport =
             'import * as Toolkits from "@repo/ai/MathToolkit";';
+
           yield* writeFiles({
             [entryPoint]: [
               namespaceImport,
@@ -742,6 +761,7 @@ describe("Applier", () => {
         Effect.gen(function* () {
           const legacyImport =
             'import { MathToolkit, MathToolkitHandlers, Prompts } from "@repo/ai";';
+
           yield* writeFiles({
             [entryPoint]: [
               legacyImport,
@@ -787,6 +807,7 @@ describe("Applier", () => {
     const domain = selection(
       selected("package", "domain", "domain-api-contracts"),
     );
+
     const build = plan(domain);
 
     const packages = (...names: ReadonlyArray<string>) =>
@@ -817,10 +838,12 @@ describe("Applier", () => {
               "pnpm-workspace.yaml":
                 'packages:\n  - "apps/**"\n  - "packages/**"\n\nallowBuilds:\n  esbuild: true\n',
             });
+
             const configuration = new StackConfig({
               name: "project",
               runtime,
             });
+
             const planAt = (name: string) =>
               plan(
                 selection(
@@ -829,6 +852,7 @@ describe("Applier", () => {
                 ),
                 { config: configuration },
               );
+
             for (const name of ["sdk/client", "sdk/codecs"]) {
               const planned = yield* planAt(name);
               assert.deepStrictEqual(
@@ -838,15 +862,18 @@ describe("Applier", () => {
               const result = yield* apply(planned, decideAll(planned, "skip"));
               assert.deepStrictEqual(result.failed, []);
             }
+
             const members = [
               "packages/config-typescript",
               "packages/helper",
               "packages/sdk/client",
               "packages/sdk/codecs",
             ];
+
             const rootManifest = yield* decodeRecord(
               yield* readFile("package.json"),
             );
+
             assert.deepStrictEqual(rootManifest["workspaces"], [
               ...members,
               "tools/*",
@@ -854,9 +881,11 @@ describe("Applier", () => {
             assert.deepStrictEqual(rootManifest["scripts"], {
               custom: "echo custom",
             });
+
             const denoManifest = yield* decodeRecord(
               yield* readFile("deno.json"),
             );
+
             assert.deepStrictEqual(denoManifest["workspace"], members);
             assert.deepStrictEqual(denoManifest["tasks"], {
               custom: "echo custom",
@@ -871,6 +900,7 @@ describe("Applier", () => {
               "  - packages/helper\n",
               "  - packages/helper # maintained separately\n",
             );
+
             yield* writeFiles({ "pnpm-workspace.yaml": withUserComment });
             const repeated = yield* planAt("sdk/codecs");
             const result = yield* apply(repeated, decideAll(repeated, "skip"));
@@ -906,12 +936,14 @@ describe("Applier", () => {
 
     const nestedManifest =
       '{"name":"@repo/sdk-client","scripts":{"type-check":"custom"}}';
+
     const planWithBomRootManifest = Effect.gen(function* () {
       yield* writeFiles({
         "package.json":
           '\uFEFF{"name":"project","workspaces":["apps/**","packages/**"]}',
         "packages/sdk/client/package.json": nestedManifest,
       });
+
       return selection(
         selected("workspace", "project"),
         selected("package", "sdk/client"),
@@ -1044,6 +1076,7 @@ describe("Applier", () => {
         () =>
           Effect.gen(function* () {
             const files = yield* FileSystem.FileSystem;
+
             if (symbolic) {
               yield* files.makeDirectory(`${repositoryRoot}/packages`, {
                 recursive: true,
@@ -1112,6 +1145,7 @@ describe("Applier", () => {
             name: "server-api",
             runtime: { _tag: "bun" },
           });
+
           yield* ownerManifest("apps/server-api", "server-api");
 
           const planned = yield* plan(
@@ -1424,6 +1458,7 @@ describe("Applier", () => {
           const path = RepositoryPath.make("packages/app/src/a.txt");
           yield* writeFiles({ [path]: "A\n" });
           const planned = yield* plan(app("pair"));
+
           const fault = yield* withFault({
             method: "readFile",
             path: `${repositoryRoot}/${path}`,
@@ -1478,11 +1513,13 @@ describe("Applier", () => {
             method: "readFile",
             path: `${repositoryRoot}/${owner}`,
           });
+
           const failure = yield* Effect.flip(fault.provide(apply(planned)));
 
           assert.isTrue(yield* fault.fired);
 
           assert(failure._tag === "StalePlan");
+
           for (const path of [
             "packages/app",
             "packages/app/src",
@@ -1490,6 +1527,7 @@ describe("Applier", () => {
           ]) {
             assert.deepInclude(failure.changes, { path, kind: "created" });
           }
+
           assert.deepInclude(failure.changes, { path: ".", kind: "modified" });
           assert.strictEqual(yield* readFile(owner), manifestContents);
           assert.deepStrictEqual(failure.partialResult.created, []);
@@ -1534,11 +1572,15 @@ describe("Applier", () => {
           const pending = "packages/app/src/a.txt";
           const original = "local content\n";
           const writeOwner = ownerManifest("packages/foreign", "@repo/foreign");
+
           const unreadable =
             scenario === "an owner manifest becomes unreadable";
+
           yield* writeFiles({ [pending]: original });
+
           if (unreadable) yield* writeOwner;
           const planned = yield* plan(app("manifest", "pair"));
+
           const fault = yield* withFault(
             unreadable
               ? {
@@ -1589,6 +1631,7 @@ describe("Applier", () => {
           const files = yield* FileSystem.FileSystem;
           yield* writeFiles({});
           const planned = yield* plan(app("manifest", "pair"));
+
           const fault = yield* withFault({
             method: "link",
             path: `${repositoryRoot}/packages/app/package.json`,
@@ -1632,11 +1675,13 @@ describe("Guarded checkout publication", () => {
     const blueprints = yield* BlueprintResolver;
     const planner = yield* Planner;
     const blueprint = yield* blueprints.resolve(app(...modules), config);
+
     const captured = yield* planner.capturePublication({
       blueprint,
       config,
       repositoryRoot,
     });
+
     return yield* captured.resolve(decideAll(captured.plan, decision));
   });
 
@@ -1644,6 +1689,7 @@ describe("Guarded checkout publication", () => {
     resolved: Effect.Success<ReturnType<typeof resolve>>,
   ) {
     const applier = yield* Applier;
+
     return yield* applier.publish({
       candidate: resolved.candidate,
       repositoryRoot,
@@ -1676,6 +1722,7 @@ describe("Guarded checkout publication", () => {
         const resolved = yield* resolve(["pair"]);
         const files = yield* FileSystem.FileSystem;
         let stage: string | undefined;
+
         const link: FileSystem.FileSystem["link"] = (from, to) =>
           files.link(from, to).pipe(
             Effect.tap(() =>
@@ -1685,6 +1732,7 @@ describe("Guarded checkout publication", () => {
               }),
             ),
           );
+
         const remove: FileSystem.FileSystem["remove"] = (path, options) =>
           path === stage
             ? Effect.fail(
@@ -1734,11 +1782,13 @@ describe("Guarded checkout publication", () => {
       const resolved = yield* resolve(["pair"]);
       const files = yield* FileSystem.FileSystem;
       const destination = `${repositoryRoot}/${first}`;
+
       const link: FileSystem.FileSystem["link"] = (from, to) => {
         const compete =
           to === destination
             ? files.writeFileString(destination, "competing content")
             : Effect.void;
+
         return compete.pipe(Effect.andThen(files.link(from, to)));
       };
 
@@ -1813,6 +1863,7 @@ describe("Guarded checkout publication", () => {
         yield* writeFiles({});
         const resolved = yield* resolve(["manifest", "pair"]);
         const files = yield* FileSystem.FileSystem;
+
         const link: FileSystem.FileSystem["link"] = (from, to) =>
           to === `${repositoryRoot}/${first}`
             ? Effect.fail(
@@ -1858,8 +1909,10 @@ describe("Guarded checkout publication", () => {
       yield* writeFiles({});
       const resolved = yield* resolve(["manifest", "pair"]);
       const files = yield* FileSystem.FileSystem;
+
       const link: FileSystem.FileSystem["link"] = (from, to) => {
         const commit = files.link(from, to);
+
         if (to !== `${repositoryRoot}/${manifest}`) return commit;
 
         return commit.pipe(
@@ -1896,6 +1949,7 @@ describe("Guarded checkout publication", () => {
         const files = yield* FileSystem.FileSystem;
         const destination = `${repositoryRoot}/${first}`;
         let staged = false;
+
         const writeFileString: FileSystem.FileSystem["writeFileString"] = (
           path,
           value,
@@ -1908,6 +1962,7 @@ describe("Guarded checkout publication", () => {
               }),
             ),
           );
+
         const readDirectory: FileSystem.FileSystem["readDirectory"] = (
           path,
           options,
@@ -1917,6 +1972,7 @@ describe("Guarded checkout publication", () => {
               staged = false;
               yield* files.writeFileString(destination, "concurrent edit");
             }
+
             return yield* files.readDirectory(path, options);
           });
 
@@ -1980,6 +2036,7 @@ describe("Captured Plan", () => {
       },
     ]),
   );
+
   const tsconfig = "packages/app/tsconfig.json";
 
   it.effect(
@@ -2158,7 +2215,9 @@ describe("Captured Plan", () => {
       const hostFileSystem = yield* MemoryFileSystem.make.pipe(
         Effect.provide(BrowserCrypto.layer),
       );
+
       const posixPath = yield* Path.Path.pipe(Effect.provide(Path.layer));
+
       const windowsPath = Path.Path.of({
         ...posixPath,
         sep: "\\",
@@ -2174,12 +2233,14 @@ describe("Captured Plan", () => {
         resolve: nodePath.win32.resolve,
         toNamespacedPath: nodePath.win32.toNamespacedPath,
       });
+
       const hostLayer = Layer.mergeAll(
         Layer.succeed(FileSystem.FileSystem, hostFileSystem),
         Layer.succeed(Path.Path, windowsPath),
         BrowserCrypto.layer,
         TestCatalogLayer,
       );
+
       const windowsRoot = "C:\\repo";
       // Root files only: the memory host cannot create Windows directories.
       const original = '{"name":"windows-app"}';
@@ -2193,6 +2254,7 @@ describe("Captured Plan", () => {
             repositoryRoot: windowsRoot,
           },
         );
+
         return yield* captured.resolve([]);
       }).pipe(
         Effect.provide(
@@ -2225,6 +2287,7 @@ describe("Captured Plan", () => {
     Effect.gen(function* () {
       yield* writeFiles({ [manifest]: '{"name":"@repo/app"}' });
       const planned = yield* plan(app("scripts", "pair"));
+
       const legacyPlan = new Plan({
         outcomes: planned.outcomes,
         conflicts: planned.conflicts,
@@ -2280,11 +2343,14 @@ describe("RecipePreviewer", () => {
           },
         ],
       };
+
       const catalogLayer = officialCatalogLayerWith([
         { targets: [], modules: [extra] },
       ]);
+
       return Effect.gen(function* () {
         const previews = yield* RecipePreviewer;
+
         const preview = yield* previews.preview({
           config: new StackConfig({
             name: Schema.NonEmptyString.make("extra-project"),
@@ -2302,6 +2368,7 @@ describe("RecipePreviewer", () => {
             ],
           },
         });
+
         assert.isTrue(
           preview.blueprint.nodes.some(
             (node) =>
@@ -2328,11 +2395,13 @@ describe("RecipePreviewer", () => {
     () =>
       Effect.gen(function* () {
         const previews = yield* RecipePreviewer;
+
         const input = new StackConfig({
           name: "preview-configuration",
           runtime: { _tag: "node", packageManager: "pnpm" },
           typescript: "7",
         });
+
         const result = yield* previews.preview({
           config: input,
           recipe: { targets: [] },
@@ -2341,11 +2410,14 @@ describe("RecipePreviewer", () => {
         const configuration = result.files.find(
           ({ path }) => path === "stack.effect.json",
         );
+
         assert.isDefined(configuration);
         assert.strictEqual(configuration.status, "created");
+
         const decoded = yield* Schema.decodeEffect(
           Schema.fromJsonString(StackConfig),
         )(configuration.contents);
+
         assert.deepStrictEqual(decoded, input);
         const filePaths = result.files.map(({ path }) => path);
         assert.deepStrictEqual(filePaths, [...filePaths].sort());
@@ -2357,6 +2429,7 @@ describe("RecipePreviewer", () => {
     () =>
       Effect.gen(function* () {
         const previews = yield* RecipePreviewer;
+
         const failure = yield* Effect.flip(
           previews.preview({
             config,

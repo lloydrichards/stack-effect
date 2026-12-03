@@ -16,6 +16,7 @@ import { commandServicesLayer } from "./services";
 const projectConfig = (root: Option.Option<string>) =>
   Effect.gen(function* () {
     const configure = yield* ConfigureService;
+
     return yield* configure
       .readConfig(Option.getOrElse(root, () => process.cwd()))
       .pipe(
@@ -33,6 +34,7 @@ const targetProjectConfig = (
     ? Effect.succeedNone
     : Effect.gen(function* () {
         const { repositoryRoot } = yield* resolveNameAndRoot(name.value, root);
+
         return yield* projectConfig(Option.some(repositoryRoot));
       });
 

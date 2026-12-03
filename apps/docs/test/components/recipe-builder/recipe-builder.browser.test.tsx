@@ -1,227 +1,230 @@
-import { assert, beforeEach, expect, test } from "@effect/vitest";
-import { CustomCatalogSource } from "@repo/domain/Catalog";
-import type { RecipePreviewInput } from "@repo/domain/Recipe";
-import { Schema } from "effect";
-// Browser interaction callbacks intentionally use the async APIs exposed by Playwright and Vitest Browser Mode.
+// Browser interaction callbacks use the async APIs exposed by Vitest Browser Mode.
 // @effect-diagnostics asyncFunction:off
+import { RegistryProvider } from "@effect/atom-react";
+import { assert, beforeEach, expect, test, vi } from "@effect/vitest";
+import { Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
+import { CustomCatalogSource, type CatalogSources } from "@repo/domain/Catalog";
+import type { RecipePreview, RecipePreviewInput } from "@repo/domain/Recipe";
+import { Effect, Layer, Schema } from "effect";
+import { RpcTest } from "effect/rpc";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
-// Vitest hoists vi.mock and vi.hoisted only when vi comes from "vitest".
-// oxlint-disable-next-line no-restricted-imports
-import { vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
-import type { CatalogAtomRequest } from "../../../app/atom/recipe-builder-atom";
+import { RecipeBuilderClient } from "../../../app/atom/recipe-builder-client";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
-import { RecipeBuilderRpcError } from "../../../app/workers/recipe-builder/domain";
+import {
+  RecipeBuilderRpc,
+  RecipeBuilderRpcError,
+  type RecipeBuilderCatalog,
+} from "../../../app/workers/recipe-builder/domain";
+import { recipeCatalogFixture } from "./recipe-fixtures";
 import appStyles from "../../../app/app.css?inline";
 
-/** The request the preview atom receives. */
-type PreviewAtomRequest = {
-  readonly sessionId: number;
-  readonly targetIdentityKey: string;
-  readonly input: RecipePreviewInput;
-};
-
-const workerCalls = vi.hoisted(() => ({
-  reconcileModules: false,
-  failCatalogOnce: false,
-  /** A worker failure every catalog request returns until the test clears it. */
-  catalogFailure: undefined as RecipeBuilderRpcError | undefined,
-  catalogWarning: undefined as "stale" | "persistence" | undefined,
-  officialCatalogUrl: undefined as string | undefined,
-  /** Custom sources whose documents declare `requires: ["official"]`. */
-  requiresOfficial: [] as Array<string>,
-  deferIdentityCatalog: false,
-  catalogRequests: [] as Array<CatalogAtomRequest>,
-  pendingIdentityCatalogs: [] as Array<{
+type WorkerCalls = {
+  reconcileModules: boolean;
+  failCatalogOnce: boolean;
+  catalogFailure: RecipeBuilderRpcError | undefined;
+  catalogWarning: "stale" | "persistence" | undefined;
+  officialCatalogUrl: string | undefined;
+  requiresOfficial: Array<string>;
+  deferIdentityCatalog: boolean;
+  catalogRequests: Array<{ sources: CatalogSources }>;
+  pendingIdentityCatalogs: Array<{
     interrupted: boolean;
     complete: () => void;
-  }>,
+  }>;
+  deferPreviews: boolean;
+  pendingPreviews: Array<{ complete: () => void }>;
+};
+
+const workerCalls: WorkerCalls = {
+  reconcileModules: false,
+  failCatalogOnce: false,
+  catalogFailure: undefined,
+  catalogWarning: undefined,
+  officialCatalogUrl: undefined,
+  requiresOfficial: [],
+  deferIdentityCatalog: false,
+  catalogRequests: [],
+  pendingIdentityCatalogs: [],
   deferPreviews: false,
-  pendingPreviews: [] as Array<{
-    complete: () => void;
-  }>,
-}));
+  pendingPreviews: [],
+};
 
-const analytics = vi.hoisted(() => ({ trackEvent: vi.fn() }));
+const previewFor = (input: RecipePreviewInput): RecipePreview => {
+  const targets = input.recipe.targets.map(({ target, modules }) => ({
+    identity: target,
+    modules: modules.map((id) => ({ id })),
+  }));
 
-vi.mock("~/lib/analytics", () => analytics);
+  const requiredServer = targets.find(({ modules }) =>
+    modules.some(({ id }) => id === "server-http-api"),
+  );
 
-vi.mock("~/hooks/use-copy-to-clipboard", () => ({
-  useCopyToClipboard: () => ({
-    status: "idle" as const,
-    copy: () => Promise.resolve(true),
-    reset: vi.fn(),
-  }),
-}));
+  const domain = recipeCatalogFixture.targetModules.find(
+    ({ owner }) => owner.kind === "package" && owner.name === "domain",
+  );
 
-vi.mock("../../../app/atom/recipe-builder-atom", async (importOriginal) => {
-  const [original, { Effect }, { Atom }, { recipeCatalogFixture }] =
-    await Promise.all([
-      // The original module only builds its Worker when an atom first runs.
-      importOriginal<typeof import("../../../app/atom/recipe-builder-atom")>(),
-      import("effect"),
-      import("effect/reactivity"),
-      import("./recipe-fixtures"),
-    ]);
-  const previewFor = ({ input }: PreviewAtomRequest) => {
-    const targets = input.recipe.targets.map(({ target, modules }) => ({
-      identity: target,
-      modules: modules.map((id) => ({ id })),
-    }));
-    const requiredServer = targets.find(({ modules }) =>
-      modules.some(({ id }) => id === "server-http-api"),
-    );
-    const domain = recipeCatalogFixture.targetModules.find(
-      ({ owner }) => owner.kind === "package" && owner.name === "domain",
-    );
-    const resolvedTargets =
-      requiredServer && domain
-        ? [...targets, { identity: domain.owner, modules: [] }]
-        : targets;
-    const blueprintTargets = resolvedTargets.map(({ identity }) => ({
-      _tag: "target" as const,
-      id: identity.toKey(),
-      identity,
-    }));
-    return {
-      command: `bunx stack-effect create ${input.config.name}`,
-      selection: { targets },
-      blueprint: { nodes: blueprintTargets, edges: [] },
-      files: [
-        {
-          path: "stack.effect.json",
-          status: "created" as const,
-          contents: `${JSON.stringify(input.config, null, 2)}\n`,
-        },
-      ],
-    };
-  };
-  const sourcesFor = (sources: CatalogAtomRequest["sources"]) =>
-    sources.map((source) => {
-      const sourceUrl =
-        "url" in source
-          ? source.url
-          : (workerCalls.officialCatalogUrl ??
-            "https://docs.example.test/registry/v1/catalog.json");
-      const warning =
-        source.name === "official" ? workerCalls.catalogWarning : undefined;
-      return {
-        name: source.name,
-        sourceUrl,
-        requires: workerCalls.requiresOfficial.includes(source.name)
-          ? ["official"]
-          : [],
-        freshness:
-          warning === "stale" ? ("cached" as const) : ("current" as const),
-        ...(warning === undefined
-          ? {}
-          : {
-              warning: {
-                kind: warning,
-                sourceUrl,
-                lastValidatedAt: 1_700_000_000_000,
-                message: "Catalog cache notice",
-              },
-            }),
-      };
-    });
+  const resolvedTargets =
+    requiredServer && domain
+      ? [...targets, { identity: domain.owner, modules: [] }]
+      : targets;
+
+  const blueprintTargets = resolvedTargets.map(({ identity }) =>
+    BlueprintNode.cases.target.make({ id: identity.toKey(), identity }),
+  );
+
   return {
-    recipeBuilderRpcErrorMessage: () =>
-      "The preview worker stopped unexpectedly.",
-    recipeBuilderRpcError: original.recipeBuilderRpcError,
-    catalogAtom: Atom.fn((request: CatalogAtomRequest) =>
-      Effect.suspend(() => {
-        workerCalls.catalogRequests.push(request);
-        if (workerCalls.catalogFailure !== undefined)
-          return Effect.fail(workerCalls.catalogFailure);
-        if (workerCalls.failCatalogOnce) {
-          workerCalls.failCatalogOnce = false;
-          return Effect.fail({
-            _tag: "CatalogEnrichmentFailure",
-            message: "Catalog enrichment failed.",
-          });
-        }
-        const requestedOwners = new Set(
-          request.targets.map(({ owner }) => owner.toKey()),
-        );
-        const requestedTargetModules = request.targets.map(({ owner }) => ({
-          owner,
-          modules:
-            recipeCatalogFixture.targetModules.find(
-              (entry) => entry.owner.toKey() === owner.toKey(),
-            )?.modules ??
-            recipeCatalogFixture.targetModules.find(
-              (entry) => entry.owner.kind === owner.kind,
-            )?.modules ??
-            [],
-        }));
-        const catalog = {
-          ...recipeCatalogFixture,
-          sources: sourcesFor(request.sources),
-          configuration: request.sources.some(({ name }) => name === "official")
-            ? recipeCatalogFixture.configuration
-            : {
-                databases: [],
-                git: [],
-                typescript: [],
-                presets: [],
-                monorepo: [],
-                lint: [],
-                format: [],
-                test: [],
-                devenv: [],
-              },
-          targetModules: workerCalls.reconcileModules
-            ? request.targets.map(({ owner }) => ({
-                owner,
-                modules:
-                  owner.kind === "client-react"
-                    ? [
-                        recipeCatalogFixture.targetModules[0]?.modules[0],
-                      ].filter((module) => module !== undefined)
-                    : (recipeCatalogFixture.targetModules.find(
-                        (entry) => entry.owner.kind === owner.kind,
-                      )?.modules ?? []),
-              }))
-            : [
-                ...requestedTargetModules,
-                ...recipeCatalogFixture.targetModules.filter(
-                  (entry) => !requestedOwners.has(entry.owner.toKey()),
-                ),
-              ],
-        };
-        if (!workerCalls.deferIdentityCatalog)
-          return Effect.succeed({ request, catalog });
-        return Effect.callback((resume) => {
-          const pending = {
-            interrupted: false,
-            complete: () => resume(Effect.succeed({ request, catalog })),
-          };
-          workerCalls.pendingIdentityCatalogs.push(pending);
-          return Effect.sync(() => {
-            pending.interrupted = true;
-          });
-        });
-      }),
-    ),
-    previewAtom: Atom.fn((request: PreviewAtomRequest) =>
-      Effect.suspend(() => {
-        if (!workerCalls.deferPreviews) {
-          return Effect.succeed({ request, preview: previewFor(request) });
-        }
-        return Effect.callback((resume) => {
-          const pending = {
-            complete: () =>
-              resume(Effect.succeed({ request, preview: previewFor(request) })),
-          };
-          workerCalls.pendingPreviews.push(pending);
-          return Effect.void;
-        });
-      }),
-    ),
+    command: `bunx stack-effect create ${input.config.name}`,
+    selection: { targets },
+    blueprint: new Blueprint({ nodes: blueprintTargets, edges: [] }),
+    files: [
+      {
+        path: "stack.effect.json",
+        status: "created",
+        contents: `${JSON.stringify(input.config, null, 2)}\n`,
+      },
+    ],
   };
+};
+
+const sourcesFor = (sources: CatalogSources): RecipeBuilderCatalog["sources"] =>
+  sources.map((source) => {
+    const sourceUrl =
+      "url" in source
+        ? source.url
+        : (workerCalls.officialCatalogUrl ??
+          "https://docs.example.test/registry/v1/catalog.json");
+
+    const warning =
+      source.name === "official" ? workerCalls.catalogWarning : undefined;
+
+    return {
+      name: source.name,
+      sourceUrl,
+      requires: workerCalls.requiresOfficial.includes(source.name)
+        ? ["official"]
+        : [],
+      freshness: warning === "stale" ? "cached" : "current",
+      // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Mirror the worker response with no warning key for current catalog data.
+      ...(warning === undefined
+        ? {}
+        : {
+            warning: {
+              kind: warning,
+              sourceUrl,
+              lastValidatedAt: 1_700_000_000_000,
+              message: "Catalog cache notice",
+            },
+          }),
+    };
+  });
+
+const recipeBuilderTestHandlers = RecipeBuilderRpc.toLayer({
+  catalog: (request) =>
+    Effect.suspend(() => {
+      workerCalls.catalogRequests.push(request);
+
+      if (workerCalls.catalogFailure !== undefined)
+        return Effect.fail(workerCalls.catalogFailure);
+
+      if (workerCalls.failCatalogOnce) {
+        workerCalls.failCatalogOnce = false;
+
+        return Effect.fail(
+          new RecipeBuilderRpcError({ message: "Catalog enrichment failed." }),
+        );
+      }
+
+      const requestedOwners = new Set(
+        request.owners.map((owner) => owner.toKey()),
+      );
+
+      const requestedTargetModules = request.owners.map((owner) => ({
+        owner,
+        modules:
+          recipeCatalogFixture.targetModules.find(
+            (entry) => entry.owner.toKey() === owner.toKey(),
+          )?.modules ??
+          recipeCatalogFixture.targetModules.find(
+            (entry) => entry.owner.kind === owner.kind,
+          )?.modules ??
+          [],
+      }));
+
+      const catalog: RecipeBuilderCatalog = {
+        ...recipeCatalogFixture,
+        sources: sourcesFor(request.sources),
+        configuration: request.sources.some(({ name }) => name === "official")
+          ? recipeCatalogFixture.configuration
+          : {
+              databases: [],
+              git: [],
+              typescript: [],
+              presets: [],
+              monorepo: [],
+              lint: [],
+              format: [],
+              test: [],
+              devenv: [],
+            },
+        targetModules: workerCalls.reconcileModules
+          ? request.owners.map((owner) => ({
+              owner,
+              modules:
+                owner.kind === "client-react"
+                  ? [recipeCatalogFixture.targetModules[0]?.modules[0]].filter(
+                      (module) => module !== undefined,
+                    )
+                  : (recipeCatalogFixture.targetModules.find(
+                      (entry) => entry.owner.kind === owner.kind,
+                    )?.modules ?? []),
+            }))
+          : [
+              ...requestedTargetModules,
+              ...recipeCatalogFixture.targetModules.filter(
+                (entry) => !requestedOwners.has(entry.owner.toKey()),
+              ),
+            ],
+      };
+
+      if (!workerCalls.deferIdentityCatalog) return Effect.succeed(catalog);
+
+      return Effect.callback<RecipeBuilderCatalog>((resume) => {
+        const pending = {
+          interrupted: false,
+          complete: () => resume(Effect.succeed(catalog)),
+        };
+
+        workerCalls.pendingIdentityCatalogs.push(pending);
+
+        return Effect.sync(() => {
+          pending.interrupted = true;
+        });
+      });
+    }),
+  preview: (request) =>
+    Effect.suspend(() => {
+      if (!workerCalls.deferPreviews) {
+        return Effect.succeed(previewFor(request));
+      }
+
+      return Effect.callback<RecipePreview>((resume) => {
+        const pending = {
+          complete: () => resume(Effect.succeed(previewFor(request))),
+        };
+
+        workerCalls.pendingPreviews.push(pending);
+
+        return Effect.void;
+      });
+    }),
 });
+
+const recipeBuilderTestClient: Layer.Layer<RecipeBuilderClient> = Layer.effect(
+  RecipeBuilderClient,
+  RpcTest.makeClient(RecipeBuilderRpc, { flatten: true }),
+).pipe(Layer.provide(recipeBuilderTestHandlers));
 
 beforeEach(() => {
   workerCalls.reconcileModules = false;
@@ -235,32 +238,42 @@ beforeEach(() => {
   workerCalls.pendingIdentityCatalogs = [];
   workerCalls.deferPreviews = false;
   workerCalls.pendingPreviews = [];
-  analytics.trackEvent.mockClear();
 });
 
 const renderRecipeBuilder = (initialEntry = "/builder", styles?: string) =>
   render(
     <MemoryRouter initialEntries={[initialEntry]}>
       {styles && <style>{styles}</style>}
-      <RecipeBuilder />
+      <RegistryProvider
+        initialValues={[
+          [RecipeBuilderClient.runtime.layer, recipeBuilderTestClient],
+        ]}
+      >
+        <RecipeBuilder />
+      </RegistryProvider>
       <RecipeBuilderLocationProbe />
     </MemoryRouter>,
   );
 
 const extUrl = "https://ext.example.test/registry/v1/catalog.json";
+
 /** A shared link naming the official catalog and a custom `ext` catalog. */
 const sharedExtLink = `/builder?name=ext-app&catalog=official&catalog=${encodeURIComponent(`ext=${extUrl}`)}`;
+
 /** A shared link naming only the custom `ext` catalog. */
 const customOnlyLink = `/builder?name=ext-app&catalog=${encodeURIComponent(`ext=${extUrl}`)}`;
+
 const sharedCatalogParams = () =>
   new URLSearchParams(
     page.getByLabelText("Recipe URL search").element().textContent ?? "",
   ).getAll("catalog");
+
 const currentCatalogCount = () =>
   page
     .getByRole("list", { name: "Selected catalogs" })
     .getByText("Current", { exact: true })
     .elements().length;
+
 const lastRequestedSources = () =>
   workerCalls.catalogRequests.at(-1)?.sources.map((source) => source.name);
 
@@ -272,11 +285,11 @@ const RecipeBuilderLocationProbe = () => {
     <>
       <button
         type="button"
-        onClick={() => navigate("/builder?name=shared-recipe")}
+        onClick={() => void navigate("/builder?name=shared-recipe")}
       >
         Load shared recipe
       </button>
-      <button type="button" onClick={() => navigate("/builder")}>
+      <button type="button" onClick={() => void navigate("/builder")}>
         Clear shared recipe
       </button>
       <output aria-label="Recipe URL search">{location.search}</output>
@@ -286,17 +299,21 @@ const RecipeBuilderLocationProbe = () => {
 
 const targetsStep = () =>
   page.getByRole("button", { name: /Targets & files/u }).click();
+
 const setupStep = () =>
   page.getByRole("button", { name: /Project setup/u }).click();
+
 const selectTargetOption = (name: string) =>
   page
     .getByRole("radiogroup", { name: "Target type" })
     .getByText(name, { exact: true })
     .click();
+
 const chooseTarget = async (name: string) => {
   await selectTargetOption(name);
   await page.getByRole("button", { name: "Add target", exact: true }).click();
 };
+
 const openReactTarget = async () => {
   await targetsStep();
   await chooseTarget("React Client");
@@ -304,6 +321,7 @@ const openReactTarget = async () => {
     .getByRole("button", { name: "Configure modules for web, client-react" })
     .click();
 };
+
 test("opens a new recipe with the official and same-site Labs catalogs", async () => {
   await renderRecipeBuilder();
   await expect.poll(lastRequestedSources).toEqual(["official", "labs"]);
@@ -347,26 +365,33 @@ test("allows an explicit fallback when the default Labs catalog fails", async ()
     .toBeEnabled();
 });
 
-test.each([
-  ["bun", "", true],
-  ["node", "&runtime=node&package-manager=npm", false],
-  ["deno", "&runtime=deno", false],
-])("shows queue availability under %s", async (_runtime, params, enabled) => {
+const openQueueOptions = async (params = "") => {
   await renderRecipeBuilder(`/builder?name=queue${params}`);
   await targetsStep();
   await chooseTarget("CLI");
   await page
     .getByRole("button", { name: "Configure modules for jobs, cli" })
     .click();
-  const queue = page.getByRole("checkbox", { name: /Persisted Queue/ });
-  if (enabled) {
-    await expect.element(queue).toBeEnabled();
-  } else {
-    await expect.element(queue).toBeDisabled();
-    await expect
-      .element(page.getByText("Supported runtimes: bun."))
-      .toBeVisible();
-  }
+
+  return page.getByRole("checkbox", { name: /Persisted Queue/ });
+};
+
+test("enables Persisted Queue under Bun", async () => {
+  const queue = await openQueueOptions();
+
+  await expect.element(queue).toBeEnabled();
+});
+
+test.each([
+  ["Node", "&runtime=node&package-manager=npm"],
+  ["Deno", "&runtime=deno"],
+])("explains why Persisted Queue is disabled under %s", async (_, params) => {
+  const queue = await openQueueOptions(params);
+
+  await expect.element(queue).toBeDisabled();
+  await expect
+    .element(page.getByText("Supported runtimes: bun."))
+    .toBeVisible();
 });
 
 test("selects and clears CAFE as a shareable stack preset", async () => {
@@ -375,6 +400,7 @@ test("selects and clears CAFE as a shareable stack preset", async () => {
   const picker = page.getByRole("radiogroup", { name: "Stack presets" });
   const preset = picker.getByRole("radio", { name: "CAFE Starter" });
   const none = picker.getByRole("radio", { name: "None" });
+
   const selectedTargets = () =>
     new URLSearchParams(
       page.getByLabelText("Recipe URL search").element().textContent ?? "",
@@ -427,10 +453,12 @@ test("adds a target before editing its modules in the inline overview", async ()
     .element(page.getByLabelText("Target name"))
     .toHaveAccessibleDescription(/Leave blank to use apps\/client-web/);
   await page.getByText("Target settings", { exact: true }).click();
+
   const description = page.getByText(
     "REST API client with Effect Atom and typed HttpApiClient",
     { exact: true },
   );
+
   await expect.element(description).not.toBeInTheDocument();
   await page
     .getByRole("button", { name: "Details for HTTP API Client", exact: true })
@@ -451,9 +479,11 @@ test("adds a target before editing its modules in the inline overview", async ()
       }),
     )
     .toBeVisible();
+
   const dependencies = page.getByRole("list", {
     name: "Dependencies of HTTP API Client",
   });
+
   await expect
     .element(dependencies.getByText("HTTP API Contracts", { exact: true }))
     .toBeVisible();
@@ -624,10 +654,12 @@ test("keeps compatible and cleared tooling when switching to Deno", async () => 
   await expect
     .element(page.getByLabelText("Test", { exact: true }))
     .toHaveTextContent("None");
+
   const shared = () =>
     new URLSearchParams(
       page.getByLabelText("Recipe URL search").element().textContent ?? "",
     );
+
   await expect.poll(() => shared().get("monorepo")).toBeNull();
   await expect.poll(() => shared().get("lint")).toBe("biome");
   await expect.poll(() => shared().get("test")).toBe("");
@@ -637,6 +669,7 @@ test("should disable and clear Husky when Git is turned off", async () => {
   await renderRecipeBuilder();
 
   const git = page.getByRole("button", { name: /^Git/u });
+
   const husky = page.getByRole("button", {
     name: /^Husky \+ lint-stagedRun staged-file format and lint tasks before each commit$/u,
   });
@@ -679,9 +712,11 @@ test("should generate a usable preview when the user completes a valid Selection
   await expect
     .element(page.getByRole("button", { name: "Copy command" }))
     .toBeEnabled();
+
   const domainTarget = page.getByRole("button", {
     name: "Configure modules for domain, package",
   });
+
   await expect.element(domainTarget).toBeVisible();
   await page.getByText("HTTP API Client", { exact: true }).click();
   await expect.element(domainTarget).not.toBeInTheDocument();
@@ -728,10 +763,12 @@ test("selects a database-backed module after choosing its provider", async () =>
   await expect
     .element(page.getByText("Remove Todo List to remove the database."))
     .toBeVisible();
+
   const selectedTargets = () =>
     new URLSearchParams(
       page.getByLabelText("Recipe URL search").element().textContent ?? "",
     ).getAll("target");
+
   await expect
     .poll(selectedTargets)
     .toContain("package-db/db:package-db-sqlite");
@@ -762,7 +799,20 @@ test("should name only the source module after restoring an implied database rec
     .not.toBeInTheDocument();
 });
 
-test("should log a share after copying a valid recipe link", async () => {
+test("should log a share after copying a valid recipe link", async ({
+  onTestFinished,
+}) => {
+  const clipboard = vi
+    .spyOn(navigator.clipboard, "writeText")
+    .mockResolvedValue();
+
+  const track = vi.fn<NonNullable<Window["umami"]>["track"]>();
+  vi.stubGlobal("umami", { track });
+  onTestFinished(() => {
+    clipboard.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   await renderRecipeBuilder();
   await targetsStep();
 
@@ -772,7 +822,7 @@ test("should log a share after copying a valid recipe link", async () => {
   await page.getByRole("button", { name: "Share recipe" }).click();
 
   await vi.waitFor(() => {
-    expect(analytics.trackEvent).toHaveBeenCalledWith("recipe-shared", {
+    expect(track).toHaveBeenCalledWith("recipe-shared", {
       selected_target_count: 0,
       resolved_target_count: 1,
       selected_module_count: 0,
@@ -781,6 +831,9 @@ test("should log a share after copying a valid recipe link", async () => {
       file_count: 1,
     });
   });
+  expect(clipboard).toHaveBeenCalledExactlyOnceWith(
+    new URL("/builder", window.location.origin).href,
+  );
 });
 
 test("blocks preview when a blank and named selection resolve to the same target", async () => {
@@ -1042,9 +1095,11 @@ test("fits a long registry URL and a retry touch target in the mobile cache noti
 
   try {
     await renderRecipeBuilder();
+
     const notice = page.getByRole("status").filter({
       hasText: "Using cached catalog official",
     });
+
     const message = notice.getByText(url, { exact: false });
     await expect.element(message).toBeVisible();
     const description = message.element();
@@ -1074,9 +1129,11 @@ test("keeps both desktop repository panes usable when resizing by keyboard", asy
 
   try {
     await renderRecipeBuilder();
+
     const divider = page
       .getByRole("region", { name: "Generated repository" })
       .getByRole("separator");
+
     await expect.element(divider).toHaveAttribute("aria-valuenow", "25");
     await divider.click();
     await userEvent.keyboard("{Home}");
@@ -1185,6 +1242,7 @@ test("should show the newest preview when an older request completes after it is
   const preview = page
     .getByRole("region", { name: "stack.effect.json", exact: true })
     .first();
+
   await expect
     .poll(() => preview.element().textContent)
     .toContain("my-effect-app");

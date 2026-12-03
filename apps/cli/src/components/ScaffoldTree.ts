@@ -76,7 +76,7 @@ const renderTreeNodes = <A>(
   indent = "",
 ): Box.Box<A> => {
   if (nodes.length === 0) {
-    return Box.nullBox as Box.Box<A>;
+    return Box.nullBox;
   }
 
   return Box.vcat(
@@ -262,8 +262,10 @@ const buildNodes = (
 
   const segmented = entries.flatMap((entry) => {
     const key = entry.segments[depth];
+
     return key === undefined ? [] : [{ key, entry }];
   });
+
   const groups = Array.from(
     Map.groupBy(segmented, ({ key }) => key),
     ([key, items]): PathGroup => ({
@@ -310,6 +312,7 @@ const formatPlanClassificationBadge = (
     Match.when("conflict", () => ["[!]", Ansi.red] as const),
     Match.exhaustive,
   );
+
   return Box.text(text).pipe(Box.annotate(style));
 };
 
@@ -323,6 +326,7 @@ export const describeDependencyConflict = ({
 }: Extract<PlanConflict, { _tag: "dependencies" }>) => {
   if (requiredVersion === undefined) return name;
   const requirement = `requires ${quoteVersion(requiredVersion)}`;
+
   return currentVersion === undefined
     ? `${name} (${requirement})`
     : `${name} (declared ${quoteVersion(currentVersion)}, ${requirement})`;
@@ -332,6 +336,7 @@ export const describeDependencyConflict = ({
 const formatContributor = ({ targetKey, moduleId }: Contributor) => {
   // The workspace target's key is ".", which `--target` spells `workspace/root`.
   const target = targetKey === "." ? "workspace/root" : targetKey;
+
   return moduleId === undefined ? target : `${target}:${moduleId}`;
 };
 
@@ -350,6 +355,7 @@ export const fromContributors = (
   conflict: Pick<PlanConflict, "contributors">,
 ) => {
   const contributors = contributorNames([conflict]).join(", ");
+
   return contributors === "" ? "" : ` (from ${contributors})`;
 };
 

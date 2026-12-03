@@ -27,6 +27,7 @@ describe("RecipeTargetString", () => {
 
   it("should encode every spec in order when a recipe has several targets", () => {
     const decode = Schema.decodeSync(RecipeTargetString);
+
     const values = [
       "server/api:server-http-api",
       "package/core:package-library",
@@ -78,6 +79,7 @@ describe("RecipeTargetString", () => {
     const decoded = Schema.decodeSync(RecipeTargetString)(
       "server/:server-chat-rpc",
     );
+
     const encoded = Schema.encodeUnknownSync(RecipeTargetString)(decoded);
 
     assert.deepStrictEqual(decoded, {
@@ -144,6 +146,7 @@ describe("RecipeTargetString", () => {
 describe("parseRecipeTargetSpecs", () => {
   it("should merge modules under the last identity when target specs share a key", () => {
     const decode = Schema.decodeSync(RecipeTargetString);
+
     const targets = Effect.runSync(
       parseRecipeTargetSpecs([
         decode("server/Api:server-http-api"),
@@ -172,6 +175,7 @@ describe("parseRecipeTargetSpecs", () => {
         const spec = yield* Schema.decodeEffect(RecipeTargetString)(
           "server/api:server-http-api,server-http-api",
         );
+
         const failure = yield* Effect.flip(parseRecipeTargetSpecs([spec]));
 
         assert.include(failure, "server-http-api");

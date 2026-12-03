@@ -1,4 +1,4 @@
-import { Order, Schema } from "effect";
+import { Order, Predicate, Schema } from "effect";
 import {
   CatalogNotFound,
   DependencyRole,
@@ -18,13 +18,13 @@ export const edgeOrder = Order.mapInput(
 
 export { CatalogNotFound };
 
-export class BlueprintError extends Schema.TaggedError<BlueprintError>()(
-  "BlueprintError",
-  {
-    message: Schema.String,
-    cause: Schema.optional(Schema.Defect()),
-  },
-) {}
+export class BlueprintError extends Schema.TaggedError<
+  BlueprintError,
+  { readonly brand: unique symbol }
+>()("BlueprintError", {
+  message: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {}
 
 /**
  * Represents a resolved target workspace in the blueprint graph.
@@ -128,15 +128,15 @@ export const makeBlueprintEdge = (
   from: BlueprintNodeId,
   to: BlueprintNodeId,
   role?: string,
-): BlueprintEdge => ({
-  id: BlueprintEdgeId.make(
+): BlueprintEdge => {
+  const id = BlueprintEdgeId.make(
     `${reason}=>${from}=>${to}${role ? `=>${role}` : ""}`,
-  ),
-  from,
-  to,
-  reason,
-  ...(role === undefined ? {} : { role }),
-});
+  );
+
+  const edge = { id, from, to, reason };
+
+  return role === undefined ? edge : { ...edge, role };
+};
 
 const BlueprintFields = Schema.Struct({
   nodes: Schema.Array(BlueprintNode),
@@ -147,15 +147,19 @@ const BlueprintFields = Schema.Struct({
     const duplicateNodeIds = duplicates(
       blueprint.nodes.map((node) => node.id),
     ).map((id) => `Blueprint node id must be unique: ${id}`);
+
     const duplicateEdgeIds = duplicates(
       blueprint.edges.map((edge) => edge.id),
     ).map((id) => `Blueprint edge id must be unique: ${id}`);
+
     const targetIdentityIssues = blueprint.nodes.flatMap((node) => {
-      if (node._tag !== "target") return [];
+      if (!Predicate.isTagged(node, "target")) return [];
       const { id, identity } = node;
+
       if (id === identity.toKey()) return [];
 
       const name = id.slice(identity.kind.length + 1);
+
       if (
         identity.kind !== "workspace" &&
         !identity.hasExplicitName() &&
@@ -168,15 +172,20 @@ const BlueprintFields = Schema.Struct({
         `Blueprint target id must match its canonical identity: expected ${identity.toKey()}, received ${id}`,
       ];
     });
+
     const attachedModules = blueprint.nodes.filter(
       BlueprintNode.guards["attached-module"],
     );
+
     const attachedModuleIssues = attachedModules.flatMap((node) => {
       const expectedId = toAttachedModuleNodeId(node.targetId, node.moduleId);
+
       const matchingTargets = blueprint.nodes.filter(
         (candidate) =>
-          candidate._tag === "target" && candidate.id === node.targetId,
+          Predicate.isTagged(candidate, "target") &&
+          candidate.id === node.targetId,
       );
+
       const matchingOwnershipEdges = blueprint.edges.filter(
         (edge) =>
           edge.reason === "owns-module" &&
@@ -202,6 +211,7 @@ const BlueprintFields = Schema.Struct({
             ]),
       ];
     });
+
     const contradictoryOwnershipIssues = blueprint.edges
       .filter(
         (edge) =>
@@ -239,9 +249,10 @@ const BlueprintFields = Schema.Struct({
  * @category Blueprint
  * @since 1.0.0
  */
-export class Blueprint extends Schema.Class<Blueprint>("Blueprint")(
-  BlueprintFields,
-) {
+export class Blueprint extends Schema.Class<
+  Blueprint,
+  { readonly brand: unique symbol }
+>("Blueprint")(BlueprintFields) {
   // fallow-ignore-next-line unused-class-member -- called by BlueprintResolver.resolve
   toSorted(): Blueprint {
     return new Blueprint({

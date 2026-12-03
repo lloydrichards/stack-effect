@@ -16,8 +16,11 @@ import {
   templateConditionNames,
   templateTokenNames,
 } from "@repo/domain/Plan";
-import { Array as Arr, Effect, Schema } from "effect";
-import { dependencyTarget } from "./internal/definitionTargets";
+import { Array as Arr, Effect, Predicate, Schema } from "effect";
+import {
+  dependencyTarget,
+  supportedOnTargetKind,
+} from "./internal/definitionTargets";
 
 const contributionTags = [
   "file",
@@ -50,13 +53,17 @@ export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
 /** Interpreter capabilities one template string needs, including syntax faults. */
 export const templateCapabilities = (text: string): ReadonlyArray<string> => {
   const parts = parseTemplate(text);
+
   return parts === undefined
     ? ["syntax:malformed-template"]
     : parts.flatMap((part) => {
         if (part.kind === "token") return [`token:${part.name}`];
+
         if (part.kind === "dependency-package")
           return ["token:dependencyPackage"];
+
         if (part.kind === "if") return [`condition:${part.field}`];
+
         return [];
       });
 };
@@ -146,6 +153,7 @@ const manyRolePackageCapabilities = (
   manyRoles: ReadonlySet<string>,
 ) => {
   const owner = "supportedOn" in definition ? definition.id : undefined;
+
   const leaks = (allowed: string | undefined) => (text: string) =>
     parseTemplate(text)?.some(
       (part) =>
@@ -153,6 +161,7 @@ const manyRolePackageCapabilities = (
         manyRoles.has(part.key) &&
         part.key !== allowed,
     ) ?? false;
+
   return definition.contributions.some((contribution) =>
     contributionStrings(contribution, true).some(
       leaks(
@@ -177,16 +186,15 @@ const dependencyPackageCapabilities = (definition: CatalogDefinition) => {
   const workspace =
     "supportedOn" in definition
       ? definition.supportedOn.every(
-          (rule) =>
-            (rule._tag === "kind" ? rule.kind : rule.identity.kind) ===
-            "workspace",
+          (rule) => supportedOnTargetKind(rule) === "workspace",
         )
       : definition.kind === "workspace";
+
   const invalidOutput =
     definition.contributions.some(
       (contribution) =>
         hasDependencyPackage(contribution.path) ||
-        (contribution._tag === "pkg-json-entry" &&
+        (Predicate.isTagged(contribution, "pkg-json-entry") &&
           hasDependencyPackage(contribution.value)),
     ) ||
     (definition.scripts ?? []).some(
@@ -195,7 +203,9 @@ const dependencyPackageCapabilities = (definition: CatalogDefinition) => {
         (workdir !== undefined && hasDependencyPackage(workdir)),
     ) ||
     (definition.nextSteps ?? []).some(hasDependencyPackage);
+
   if (invalidOutput) return ["token:dependencyPackage:output-only"];
+
   return workspace ? [] : ["token:dependencyPackage:target-output"];
 };
 
@@ -206,14 +216,16 @@ const definitionHierarchicalNameCapabilities = (
     "supportedOn" in definition
       ? [
           ...definition.supportedOn.flatMap((rule) =>
-            rule._tag === "identity" ? [rule.identity.name] : [],
+            Predicate.isTagged(rule, "identity") ? [rule.identity.name] : [],
           ),
           ...definition.dependencies.flatMap((dependency) => {
             const target = dependencyTarget(dependency);
+
             return target === "self" ? [] : [target.name];
           }),
         ]
       : [definition.defaultName ?? ""];
+
   return names.some((name) => name.includes("/"))
     ? ["target:hierarchical-name"]
     : [];
@@ -234,15 +246,15 @@ const definitionDependencyRoleCapabilities = (definition: CatalogDefinition) =>
     ? definition.dependencies
         .flatMap((dependency) => [
           ...(dependency.role !== undefined ? ["dependency:role"] : []),
-          ...(dependency._tag === "required-module" &&
+          ...(Predicate.isTagged(dependency, "required-module") &&
           dependency.bindingModule !== undefined
             ? ["dependency:shared-binding"]
             : []),
-          ...(dependency._tag === "required-target" &&
+          ...(Predicate.isTagged(dependency, "required-target") &&
           dependency.fromModule !== undefined
             ? ["dependency:connected-target"]
             : []),
-          ...(dependency._tag === "required-target" &&
+          ...(Predicate.isTagged(dependency, "required-target") &&
           dependency.cardinality === "many"
             ? ["dependency:connected-target:many"]
             : []),
@@ -274,6 +286,7 @@ const definitionConfigurationCapabilities = (definition: CatalogDefinition) => {
       definition.configurationDefaults
       ? ["module:configuration"]
       : [];
+
   return definition.placement ? ["target:placement"] : [];
 };
 
@@ -313,18 +326,20 @@ export const validateCapabilities = Effect.fn("Catalog.validateCapabilities")(
     const supported = new Set(interpreterCapabilities);
     const declared = new Set(document.requiredCapabilities);
     const documentSubject = CatalogIssueSubject.cases.document.make({});
+
     // shortcut: sees only this document's modules, so a reference to another
     // catalog's many-target role is not caught; check the composed catalog if that matters.
     const manyRoles = new Set(
       document.modules.flatMap((module) =>
         module.dependencies.flatMap((dependency) =>
-          dependency._tag === "required-target" &&
+          Predicate.isTagged(dependency, "required-target") &&
           dependency.cardinality === "many"
             ? [`${module.id}/${dependency.role}`]
             : [],
         ),
       ),
     );
+
     const users = [
       ...document.targets.map((target) => ({
         subject: CatalogIssueSubject.cases.target.make({ kind: target.kind }),
@@ -335,6 +350,7 @@ export const validateCapabilities = Effect.fn("Catalog.validateCapabilities")(
         capabilities: definitionCapabilities(module, manyRoles),
       })),
     ];
+
     const details = [
       ...(declared.has(TEMPLATE_SYNTAX_CAPABILITY)
         ? []
@@ -355,20 +371,23 @@ export const validateCapabilities = Effect.fn("Catalog.validateCapabilities")(
             !supported.has(capability) || !declared.has(capability),
         )
         .flatMap((capability) =>
-          users
-            .filter((user) => user.capabilities.has(capability))
-            .map(({ subject }) =>
-              CatalogCapabilityIssue.make({ subject, capability }),
-            ),
+          users.flatMap(({ subject, capabilities }) =>
+            capabilities.has(capability)
+              ? [CatalogCapabilityIssue.make({ subject, capability })]
+              : [],
+          ),
         ),
     ];
+
     if (details.length > 0)
       return yield* new CatalogCapabilityError({ details });
+
     return document;
   },
 );
 
 /** Validate one source without requiring its references to resolve yet. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Decode raw catalog input before treating it as a protocol document.
 export const decodeDocument = (input: unknown) =>
   Schema.decodeUnknownEffect(CatalogDocument)(input, {
     onExcessProperty: "error",

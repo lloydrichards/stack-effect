@@ -17,6 +17,7 @@ const layout = ({ catalog, sources, debug }: LayoutRequest) => {
   const bundled = bundleInternalBranches(catalog);
   const { graph } = bundled;
   const domain = templateDomain(graph.nodes);
+
   return {
     ...bundled,
     domain,

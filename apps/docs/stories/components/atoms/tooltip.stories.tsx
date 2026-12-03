@@ -108,7 +108,8 @@ export const ShouldShowOnHover: Story = {
         const tooltipElement = canvasElement.ownerDocument.body.querySelector(
           "[data-slot=tooltip-content]",
         );
-        expect(tooltipElement).toBeNull();
+
+        return expect(tooltipElement).toBeNull();
       });
     });
   },

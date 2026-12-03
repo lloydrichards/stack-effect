@@ -9,7 +9,7 @@ import {
   repositoryRootPath,
 } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
-import { Array as Arr, Context, Effect, SchemaIssue } from "effect";
+import { Array as Arr, Context, Effect, Predicate, SchemaIssue } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import type { CheckoutIdentity } from "../Plan";
@@ -41,6 +41,7 @@ const assessPlanningPath = Effect.fnUntraced(function* (
 ) {
   const snapshotPath = snapshotPaths.get(intent.path);
   const configPath = "stack.effect.json";
+
   if (
     (intent.path === configPath || intent.path.startsWith(`${configPath}/`)) &&
     snapshotPaths.get(configPath)?.configLink
@@ -49,18 +50,22 @@ const assessPlanningPath = Effect.fnUntraced(function* (
       message: `Symbolic link in repository path ${configPath} is unsupported.`,
     });
   }
+
   const compiled = yield* PlanAssessment.useCompiledPackageExports(
     intent,
     snapshotPaths,
   );
+
   const planningPath = PlanAssessment.preserveDenoSqlitePermissions(
     compiled,
     snapshotPath,
   );
+
   const assessment = yield* PlanAssessment.assess({
     planningPath,
     snapshotPath,
   });
+
   return { planningPath, assessment };
 });
 
@@ -89,11 +94,15 @@ const projectPlan = Effect.fnUntraced(function* ({
       classification: assessment.classification,
     }),
   );
+
   const existingFiles = new Map(
     repositoryEntries.flatMap((entry) =>
-      entry._tag === "file" ? [[entry.path, entry.contents] as const] : [],
+      Predicate.isTagged(entry, "file")
+        ? [[entry.path, entry.contents] as const]
+        : [],
     ),
   );
+
   const outcomes = yield* PlanAssessment.settleComposedOutcomes(
     yield* registerWorkspaceMembers(
       assessedOutcomes,
@@ -102,6 +111,7 @@ const projectPlan = Effect.fnUntraced(function* ({
     ),
     existingFiles,
   );
+
   const plan = yield* Plan.makeEffect({
     baseline,
     outcomes,
@@ -123,9 +133,11 @@ const projectPlan = Effect.fnUntraced(function* ({
 export const makePlanner = Effect.gen(function* () {
   const contribute = yield* ContributionResolver;
   const catalog = yield* CatalogReader;
+
   const crypto = Context.make(Digest.Digest, yield* Digest.Digest).pipe(
     Context.add(SecureRandom.SecureRandom, yield* SecureRandom.SecureRandom),
   );
+
   const repositoryState = yield* RepositoryState.RepositoryState;
 
   const assess = Effect.fn("Planner.assess")(function* (
@@ -140,13 +152,14 @@ export const makePlanner = Effect.gen(function* () {
   ) {
     const { blueprint, repositoryRoot, config, configContents } = input;
     const repository = repositoryState.at(repositoryRoot);
+
     // Capture fingerprints raw bytes for drift checks, but Apply reads text without the byte order mark.
     const captureText = (paths: ReadonlyArray<RepositoryPath>) =>
       repository.capture(paths).pipe(
         Effect.map(({ baseline, entries }) => ({
           baseline,
           entries: entries.map((entry): RepositoryEntry =>
-            entry._tag === "file"
+            Predicate.isTagged(entry, "file")
               ? {
                   ...entry,
                   contents: PlanAssessment.withoutByteOrderMark(entry.contents),
@@ -155,13 +168,16 @@ export const makePlanner = Effect.gen(function* () {
           ),
         })),
       );
+
     const owners = yield* repository.discoverOwners;
     const locations = yield* resolvePackagePaths(blueprint, owners, catalog);
+
     const normalizedContributions = yield* contribute.resolve(
       blueprint,
       config,
       locations,
     );
+
     const planningPaths = yield* PlanningIntent.compile(
       normalizedContributions,
     );
@@ -178,11 +194,14 @@ export const makePlanner = Effect.gen(function* () {
         ]),
       ].filter((path) => path !== undefined),
     );
+
     const initial = yield* captureText(paths);
+
     if (configContents !== undefined && additionalPaths.includes(configPath)) {
       const configEntry = initial.entries.find(
         ({ path }) => path === configPath,
       );
+
       if (
         configEntry?._tag !== "file" ||
         configEntry.contents !==
@@ -194,22 +213,27 @@ export const makePlanner = Effect.gen(function* () {
         });
       }
     }
+
     const initialPaths = new Map(
       initial.entries.map((entry) => [entry.path, entry] as const),
     );
+
     const ignorePaths = Arr.dedupe(
       planningPaths.flatMap((intent) =>
         PlanAssessment.compiledExportIgnorePaths(intent, initialPaths),
       ),
     );
+
     const plannedIgnore = planningPaths.find((intent) =>
       ignorePaths.includes(intent.path),
     );
+
     if (plannedIgnore !== undefined) {
       return yield* new PlanError({
         message: `Cannot infer packed exports while changing ${plannedIgnore.path}. Apply the pack ignore rules first, then add the export manually if needed.`,
       });
     }
+
     const captured =
       ignorePaths.length === 0
         ? initial
@@ -227,14 +251,17 @@ export const makePlanner = Effect.gen(function* () {
       initial.baseline,
       captured.baseline,
     );
+
     if (layoutChanges.length > 0) {
       return yield* new CaptureDrift({
         message:
           "Repository changed while checking packed exports. Replan and try again.",
       });
     }
+
     // Keep the owners validated above so drift since validation fails the recheck below.
     const baseline = { ...captured.baseline, packageOwners: owners };
+
     const projection = yield* projectPlan({
       planningPaths,
       repositoryEntries: captured.entries,
@@ -244,14 +271,18 @@ export const makePlanner = Effect.gen(function* () {
     const current = yield* repository.capture(
       baseline.paths.map((entry) => entry.path),
     );
+
     const changes = RepositoryState.compare(baseline, current.baseline);
+
     if (changes.length > 0) {
       return yield* new CaptureDrift({
         message: `Repository changed during planning: ${changes.map((change) => `${change.path} (${change.kind})`).join(", ")}. Replan and try again.`,
       });
     }
+
     if (identity !== undefined) {
       const currentIdentity = yield* repository.identity;
+
       if (
         currentIdentity?.device !== identity.device ||
         currentIdentity.inode !== identity.inode
@@ -262,6 +293,7 @@ export const makePlanner = Effect.gen(function* () {
         });
       }
     }
+
     return { ...projection, entries: captured.entries };
   });
 
@@ -274,14 +306,17 @@ export const makePlanner = Effect.gen(function* () {
       [configPath],
       identity,
     );
+
     const baseline =
       identity === undefined ? plan.baseline : structuredClone(plan.baseline);
+
     const resolve = yield* capturePlan(
       plan,
       entries,
       assessedOutcomes,
       baseline,
     );
+
     return { plan, baseline, resolve };
   }, Effect.provideContext(crypto));
 
@@ -301,6 +336,7 @@ export const makePlanner = Effect.gen(function* () {
       input: Parameters<typeof assess>[0],
     ) {
       const { plan, resolve } = yield* capture(input);
+
       return {
         plan,
         resolve: (decisions: Apply["decisions"]) =>
@@ -311,21 +347,26 @@ export const makePlanner = Effect.gen(function* () {
       input: Parameters<typeof assess>[0],
     ) {
       const identity = yield* repositoryState.at(input.repositoryRoot).identity;
+
       if (identity === undefined) {
         return yield* new PlanError({
           message: "Could not identify the checkout directory for publication",
         });
       }
+
       const { plan, baseline, resolve } = yield* capture(input, identity);
+
       return {
         plan,
         resolve: (decisions: Apply["decisions"]) =>
           resolve(decisions).pipe(
             Effect.map(({ preview, writes, owners }) => {
               const changed = new Set(writes.map(({ path }) => path));
+
               const changedOwners = owners.filter((owner) =>
                 changed.has(manifestPathOf(owner)),
               );
+
               const candidate = new PublicationCandidate(
                 {
                   baseline,
@@ -335,6 +376,7 @@ export const makePlanner = Effect.gen(function* () {
                 },
                 identity,
               );
+
               return { preview, candidate };
             }),
           ),

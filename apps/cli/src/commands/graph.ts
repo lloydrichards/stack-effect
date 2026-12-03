@@ -14,6 +14,7 @@ import {
   Match,
   Option,
   Order,
+  Predicate,
   Result,
 } from "effect";
 import { Ansi, Box } from "effect-boxes";
@@ -41,8 +42,8 @@ const collectEdges = (g: CatalogGraph) =>
   Array.from(Graph.entries(Graph.edges(g)));
 
 const splitByTag = (nodes: ReadonlyArray<IndexedNode>) => ({
-  targets: Arr.filter(nodes, ([, n]) => n._tag === "target"),
-  modules: Arr.filter(nodes, ([, n]) => n._tag === "module"),
+  targets: Arr.filter(nodes, ([, n]) => Predicate.isTagged(n, "target")),
+  modules: Arr.filter(nodes, ([, n]) => Predicate.isTagged(n, "module")),
 });
 
 const labelsOf = (nodes: ReadonlyArray<IndexedNode>) =>
@@ -98,6 +99,7 @@ const computeLayers = (g: CatalogGraph): Array<Array<IndexedNode>> => {
   const topoOrder = Array.from(Graph.indices(Graph.topo(g)));
 
   const depth = new Map<number, number>();
+
   for (const idx of topoOrder.reverse()) {
     const deps = (outgoing[String(idx)] ?? []).map(([, e]) => e.target);
     depth.set(
@@ -112,10 +114,12 @@ const computeLayers = (g: CatalogGraph): Array<Array<IndexedNode>> => {
 
   return Arr.filterMap(Arr.range(0, maxLayer), (layerIdx) => {
     const invertedDepth = maxLayer - layerIdx;
+
     const layer = Arr.filter(
       allNodes,
       ([idx]) => depth.get(idx) === invertedDepth,
     );
+
     return layer.length > 0 ? Result.succeed(layer) : Result.fail(undefined);
   });
 };
@@ -126,14 +130,17 @@ const computeClusters = (g: CatalogGraph): Array<Array<IndexedNode>> => {
 
   const nodesByIndex = new Map(allNodes);
   const adj = new Map<number, Set<number>>();
+
   const link = (from: number, to: number) =>
     adj.set(from, (adj.get(from) ?? new Set()).add(to));
+
   for (const [, edge] of allEdges) {
     link(edge.source, edge.target);
     link(edge.target, edge.source);
   }
 
   const visited = new Set<number>();
+
   return Arr.filterMap(allNodes, (start) => {
     if (visited.has(start[0])) return Result.fail(undefined);
 
@@ -147,8 +154,10 @@ const computeClusters = (g: CatalogGraph): Array<Array<IndexedNode>> => {
       entry = queue.shift()
     ) {
       cluster.push(entry);
+
       for (const neighbor of adj.get(entry[0]) ?? []) {
         const node = nodesByIndex.get(neighbor);
+
         if (node !== undefined && !visited.has(neighbor)) {
           visited.add(neighbor);
           queue.push([neighbor, node]);
@@ -193,8 +202,10 @@ const renderLayers = (g: CatalogGraph) => {
 const renderClusters = (g: CatalogGraph) => {
   const clusterRows = Arr.map(computeClusters(g), (cluster, i) => {
     const { targets, modules } = splitByTag(cluster);
+
     const label =
       labelsOf(targets) || labelsOf(modules.slice(0, 1)) || "unknown";
+
     const content = labelsOf(modules) || "(none)";
 
     return Box.vcat(
@@ -226,6 +237,7 @@ const renderClusters = (g: CatalogGraph) => {
 const countEdges = (g: CatalogGraph) => {
   const edges = collectEdges(g);
   const counts = Arr.groupBy(edges, ([, e]) => e.data);
+
   return {
     supportedOn: (counts["supportedOn"] ?? []).length,
     requiredModule: (counts["requiredModule"] ?? []).length,
@@ -280,7 +292,7 @@ const renderTable = (
 
   const sortedRows = Arr.sortBy(
     Order.mapInput(Order.String, (r: RowData) =>
-      r.node._tag === "target" ? "0" : "1",
+      Predicate.isTagged(r.node, "target") ? "0" : "1",
     ),
     Order.mapInput(
       Order.String,
@@ -291,10 +303,12 @@ const renderTable = (
 
   const rows = sortedRows.map((r) => [
     Box.text(nodeLabel(r.node)).pipe(
-      Box.annotate(r.node._tag === "target" ? Ansi.cyan : Ansi.white),
+      Box.annotate(
+        Predicate.isTagged(r.node, "target") ? Ansi.cyan : Ansi.white,
+      ),
     ),
     Box.text(r.node._tag).pipe(
-      Box.annotate(r.node._tag === "target" ? Ansi.cyan : Ansi.dim),
+      Box.annotate(Predicate.isTagged(r.node, "target") ? Ansi.cyan : Ansi.dim),
     ),
     Box.para(Arr.join(r.supportedOn, "\n") || "—", Box.left, 16).pipe(
       Box.annotate(Ansi.dim),
@@ -332,6 +346,7 @@ export const graph = Command.make(
     Effect.gen(function* () {
       const catalog = yield* CatalogReader;
       const selection = yield* CatalogSelection;
+
       // Official-only output stays unchanged; sources appear once custom catalogs are selected.
       const sourceOf = selection.sources.some((source) =>
         isCustomCatalogSource(source.name),
@@ -339,7 +354,7 @@ export const graph = Command.make(
         ? Option.some((node: CatalogNode) =>
             Option.getOrElse(
               catalog.getSource(
-                node._tag === "target"
+                Predicate.isTagged(node, "target")
                   ? { _tag: "target", kind: node.definition.kind }
                   : { _tag: "module", id: node.definition.id },
               ),
@@ -347,8 +362,10 @@ export const graph = Command.make(
             ),
           )
         : Option.none();
+
       const g = catalog.toGraph;
       const fmt = Option.getOrElse(flags.format, () => "table" as const);
+
       const labelWithSource = Option.match(sourceOf, {
         onNone: () => nodeLabel,
         onSome: (source) => (node: CatalogNode) =>
@@ -366,6 +383,7 @@ export const graph = Command.make(
           );
           break;
         }
+
         case "dot": {
           yield* Console.log(
             Graph.toGraphViz(g, {
@@ -375,6 +393,7 @@ export const graph = Command.make(
           );
           break;
         }
+
         case "table": {
           yield* Console.log(Box.renderPrettySync(renderTable(g, sourceOf)));
           break;

@@ -1,3 +1,5 @@
+import { BlueprintNode } from "@repo/domain/Blueprint";
+import { Runtime } from "@repo/domain/StackConfig";
 import { useSelector } from "@tanstack/react-form";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -17,28 +19,36 @@ export const RecipeCommand = () => {
   const form = useRecipeBuilderFormContext();
   const { catalog } = useRecipeBuilderCatalog();
   const { canPreview, previewResult } = useRecipeBuilderPreview();
+
   const cachedSources =
     catalog?.sources.filter((source) => source.freshness === "cached") ?? [];
+
   const location = useLocation();
   const preview = Option.getOrUndefined(AsyncResult.value(previewResult));
 
   const pendingChoice = useSelector(form.store, ({ values }) => {
     if (values.targets.some((target) => needsDatabaseProvider(catalog, target)))
       return "Choose a database provider in Targets & files";
+
     if (values.targets.some((target) => needsModuleChoice(catalog, target)))
       return "Choose a module for each target in Targets & files";
+
     if (mcpUiPending(values, catalog))
       return "Complete the MCP UI configuration to generate a command";
+
     return undefined;
   });
+
   const commandReady =
     pendingChoice === undefined &&
     canPreview &&
     AsyncResult.isSuccess(previewResult) &&
     !previewResult.waiting;
+
   const resolvedTargetCount = preview?.blueprint.nodes.filter(
-    (node) => node._tag === "target",
+    BlueprintNode.guards.target,
   ).length;
+
   const command =
     pendingChoice ??
     (!canPreview
@@ -49,8 +59,10 @@ export const RecipeCommand = () => {
           .onInterrupt(() => "Generating command…")
           .onFailure(() => "Command unavailable until the preview recovers")
           .exhaustive());
+
   const recipeEventData = () => {
     const { config, targets } = form.store.state.values;
+
     return {
       selected_target_count: targets.length,
       resolved_target_count: resolvedTargetCount ?? 0,
@@ -59,15 +71,16 @@ export const RecipeCommand = () => {
         0,
       ),
       runtime: config.runtime._tag,
-      package_manager:
-        config.runtime._tag === "node"
-          ? config.runtime.packageManager
-          : config.runtime._tag,
+      package_manager: Runtime.guards.node(config.runtime)
+        ? config.runtime.packageManager
+        : config.runtime._tag,
       file_count: preview?.files.length ?? 0,
     };
   };
+
   const trackCommandCopy = () =>
     trackEvent("recipe-command-copied", recipeEventData());
+
   const trackRecipeShare = () => trackEvent("recipe-shared", recipeEventData());
 
   return (

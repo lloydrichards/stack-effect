@@ -2,7 +2,7 @@ import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { CatalogReader } from "@repo/catalog/Catalog";
 import {
-  Apply,
+  type Apply,
   ApplyError,
   ApplyResult,
   PublicationError,
@@ -34,11 +34,14 @@ import { runScaffold } from "../../src/service/ScaffoldPipeline";
 const blueprint = new Blueprint({ nodes: [], edges: [] });
 const baseline = { root: "/tmp/pipeline-app", paths: [] };
 const workspace = { targetKey: TargetKey.make(".") };
+
 const denoDev = {
   targetKey: TargetKey.make("package/app"),
   moduleId: ModuleId.make("deno-dev"),
 };
+
 const plan = new Plan({ baseline, outcomes: [], conflicts: [] });
+
 const conflictPlan = new Plan({
   baseline: {
     root: "/tmp/pipeline-app",
@@ -66,16 +69,21 @@ const conflictPlan = new Plan({
     },
   ],
 });
-const applyResult = new ApplyResult({
+
+const emptyResultFields = {
   created: [],
   modified: [],
   skipped: [],
   failed: [],
-});
+};
+
+const applyResult = new ApplyResult(emptyResultFields);
+
 const config = new StackConfig({
   name: "pipeline-app",
   runtime: { _tag: "bun" },
 });
+
 const script = {
   label: "Failing finalize",
   command: "exit 1",
@@ -89,10 +97,12 @@ const request = {
   repositoryRoot: "/tmp/pipeline-app",
   config,
 };
+
 const assumeYes = RunMode.cases.write.make({
   confirm: "assume-yes",
   scripts: "all",
 });
+
 const ask = RunMode.cases.write.make({ confirm: "ask", scripts: "all" });
 const preview = RunMode.cases.preview.make({ showFiles: false });
 
@@ -170,6 +180,7 @@ const squashFailure = (exit: Exit.Exit<unknown, unknown>) => {
   if (!Exit.isFailure(exit)) {
     return assert.fail("Expected effect to fail");
   }
+
   return Cause.squash(exit.cause);
 };
 
@@ -187,6 +198,7 @@ describe("ScaffoldPipeline", () => {
             }),
           ),
         );
+
         assert.containSubset(squashFailure(exit), {
           _tag: "FinalizeScriptError",
         });
@@ -197,7 +209,7 @@ describe("ScaffoldPipeline", () => {
         assert.notInclude(output, "unchanged.json");
         assert.include(output, "official script ran");
       }).pipe(
-        Effect.provide(
+        Effect.provide([
           scenario({
             planner: Layer.succeed(Planner, plannerFor(conflictPlan)),
             applier: Layer.succeed(Applier, {
@@ -206,9 +218,10 @@ describe("ScaffoldPipeline", () => {
                 assert.deepStrictEqual(apply.decisions, [
                   { path: RepositoryPath.make("package.json"), value: "skip" },
                 ]);
+
                 return Effect.succeed(
                   new ApplyResult({
-                    ...applyResult,
+                    ...emptyResultFields,
                     skipped: [
                       RepositoryPath.make("package.json"),
                       RepositoryPath.make("unchanged.json"),
@@ -231,8 +244,8 @@ describe("ScaffoldPipeline", () => {
                 }),
             }),
           }),
-        ),
-        Effect.provide(TestConsole.layer),
+          TestConsole.layer,
+        ]),
       ),
   );
 
@@ -246,7 +259,7 @@ describe("ScaffoldPipeline", () => {
         ["  Root: echo root (test)", "  Nested: echo nested (test, in pkg)"],
       );
     }).pipe(
-      Effect.provide(
+      Effect.provide([
         scenario({
           finalizer: Layer.succeed(Finalizer, {
             ...finalizer,
@@ -267,8 +280,8 @@ describe("ScaffoldPipeline", () => {
               }),
           }),
         }),
-      ),
-      Effect.provide(TestConsole.layer),
+        TestConsole.layer,
+      ]),
     ),
   );
 
@@ -281,11 +294,13 @@ describe("ScaffoldPipeline", () => {
           workdir: RepositoryPath.make("pkg"),
           command: "b::c",
         };
+
         const selected = {
           ...script,
           workdir: RepositoryPath.make("pkg::b"),
           command: "c",
         };
+
         const executed: Array<FinalizeScript> = [];
 
         yield* MockTerminal.inputKey("enter"); // Confirm Blueprint.
@@ -306,6 +321,7 @@ describe("ScaffoldPipeline", () => {
                   executeScoped: (current) =>
                     Effect.sync(() => {
                       executed.push(current);
+
                       return {
                         output: Stream.empty,
                         result: Effect.succeed(Result.succeed(current)),
@@ -324,10 +340,7 @@ describe("ScaffoldPipeline", () => {
           (yield* TestConsole.logLines).join("\n"),
           "c, in pkg::b",
         );
-      }).pipe(
-        Effect.provide(MockTerminal.layer),
-        Effect.provide(TestConsole.layer),
-      ),
+      }).pipe(Effect.provide([MockTerminal.layer, TestConsole.layer])),
   );
 
   it.effect(
@@ -352,7 +365,7 @@ describe("ScaffoldPipeline", () => {
               apply: () =>
                 Effect.succeed(
                   new ApplyResult({
-                    ...applyResult,
+                    ...emptyResultFields,
                     created: [RepositoryPath.make("src/index.ts")],
                     failed: [
                       {
@@ -378,22 +391,26 @@ describe("ScaffoldPipeline", () => {
           const pending = RepositoryPath.make("src/index.ts");
           const fs = yield* FileSystem.FileSystem;
           const repositoryRoot = yield* fs.makeTempDirectoryScoped();
+
           const guardedRequest = {
             ...request,
             repositoryRoot,
             guarded: true,
           } as const;
+
           const changed = RepositoryPath.make("README.md");
           const directory = RepositoryPath.make("src");
           const stage = RepositoryPath.make(".stack-effect-temp");
+
           const cause = new Error(
             "Permission denied removing staging directory",
           );
+
           const failure = new PublicationError({
             message: "Publication stopped.",
             changes: [{ path: changed, kind: "modified" }],
             partialResult: new ApplyResult({
-              ...applyResult,
+              ...emptyResultFields,
               created: [landed],
             }),
             unattempted: [pending],
@@ -451,12 +468,14 @@ describe("ScaffoldPipeline", () => {
   it.effect("should save the config only after Apply writes every file", () =>
     Effect.gen(function* () {
       const written: Array<string> = [];
+
       const created = new ApplyResult({
-        ...applyResult,
+        ...emptyResultFields,
         created: [RepositoryPath.make("package.json")],
       });
+
       const failed = new ApplyResult({
-        ...applyResult,
+        ...emptyResultFields,
         failed: [
           {
             path: RepositoryPath.make("package.json"),
@@ -465,6 +484,7 @@ describe("ScaffoldPipeline", () => {
           },
         ],
       });
+
       const run = (
         result: ApplyResult,
         writeConfig: ConfigureService["Service"]["writeConfig"],
@@ -487,6 +507,7 @@ describe("ScaffoldPipeline", () => {
             }),
           ),
         );
+
       const record: ConfigureService["Service"]["writeConfig"] = (root) =>
         Effect.sync(() => {
           written.push(root);
@@ -509,6 +530,7 @@ describe("ScaffoldPipeline", () => {
           ),
         ),
       );
+
       assert.instanceOf(error, Error);
       assert.include(
         error.message,
@@ -526,7 +548,7 @@ describe("ScaffoldPipeline", () => {
       assert.include(output, "Open the generated app");
       assert.notInclude(output, "Finalize scripts:");
     }).pipe(
-      Effect.provide(
+      Effect.provide([
         scenario({
           finalizer: Layer.succeed(Finalizer, {
             ...finalizer,
@@ -534,8 +556,8 @@ describe("ScaffoldPipeline", () => {
             collectNextSteps: () => Effect.succeed(["Open the generated app"]),
           }),
         }),
-      ),
-      Effect.provide(TestConsole.layer),
+        TestConsole.layer,
+      ]),
     ),
   );
 
@@ -548,6 +570,7 @@ describe("ScaffoldPipeline", () => {
           yield* MockTerminal.inputKey("enter"); // Continue with these changes
           yield* MockTerminal.inputKey("enter"); // Conflict at package.json: keep default skip
           yield* MockTerminal.inputKey("enter"); // Apply changes
+
           return yield* Effect.exit(runScaffold(request, ask));
         }).pipe(
           Effect.provide(
@@ -558,6 +581,7 @@ describe("ScaffoldPipeline", () => {
                   ...applier,
                   apply: ({ apply }) => {
                     decisions.push(apply.decisions);
+
                     return Effect.succeed(applyResult);
                   },
                 }),
@@ -571,6 +595,7 @@ describe("ScaffoldPipeline", () => {
             ),
           ),
         );
+
         const conflictPrompt = (yield* TestConsole.logLines)
           .map(String)
           .find((frame) =>
@@ -600,6 +625,7 @@ describe("ScaffoldPipeline", () => {
           yield* MockTerminal.inputKey("enter"); // Continue with these changes
           yield* MockTerminal.inputKey("enter"); // Conflict at package.json: keep default skip
           yield* MockTerminal.inputKey("enter"); // Apply changes
+
           return yield* runScaffold({ ...request, repositoryRoot: root }, ask);
         }).pipe(
           Effect.provide(
@@ -612,6 +638,7 @@ describe("ScaffoldPipeline", () => {
                       plan: conflictPlan,
                       resolve: (decisions) => {
                         resolved.push(decisions);
+
                         return Effect.succeed({
                           apply: applyResult,
                           files: decisions.some(
@@ -638,6 +665,7 @@ describe("ScaffoldPipeline", () => {
             ),
           ),
         );
+
         const conflictPrompt = (yield* TestConsole.logLines)
           .map(String)
           .find((frame) => frame.includes("Conflict at package.json"));
@@ -660,10 +688,12 @@ describe("ScaffoldPipeline", () => {
     () =>
       Effect.gen(function* () {
         const decisions: Array<Apply["decisions"]> = [];
+
         const exit = yield* Effect.gen(function* () {
           yield* MockTerminal.inputKey("enter"); // Continue with these changes
           yield* MockTerminal.inputKey("enter"); // Conflict at package.json: keep default skip
           yield* MockTerminal.inputKey("enter"); // Apply changes
+
           return yield* Effect.exit(runScaffold(request, ask));
         }).pipe(
           Effect.provide(
@@ -688,6 +718,7 @@ describe("ScaffoldPipeline", () => {
                   ...applier,
                   apply: ({ apply }) => {
                     decisions.push(apply.decisions);
+
                     return Effect.succeed(applyResult);
                   },
                 }),
@@ -700,6 +731,7 @@ describe("ScaffoldPipeline", () => {
             ),
           ),
         );
+
         const conflictPrompt = (yield* TestConsole.logLines)
           .map(String)
           .find((frame) => frame.includes("Conflict at package.json"));
@@ -767,7 +799,8 @@ describe("ScaffoldPipeline", () => {
                 Planner,
                 plannerFor(
                   new Plan({
-                    ...conflictPlan,
+                    baseline: conflictPlan.baseline,
+                    outcomes: conflictPlan.outcomes,
                     conflicts: [
                       {
                         _tag: "dependencies",
@@ -817,6 +850,7 @@ describe("ScaffoldPipeline", () => {
           label: "Later finalize",
           command: "echo ready",
         };
+
         const exit = yield* Effect.exit(
           runScaffold(request, assumeYes).pipe(
             Effect.provide(
@@ -857,9 +891,8 @@ describe("ScaffoldPipeline", () => {
       const failure = new ApplyError({
         message: "Could not resolve the captured Plan",
       });
-      const exit = yield* Effect.gen(function* () {
-        return yield* Effect.exit(runScaffold(request, preview));
-      }).pipe(
+
+      const exit = yield* Effect.exit(runScaffold(request, preview)).pipe(
         Effect.provide(
           scenario({
             planner: Layer.succeed(Planner, {
@@ -873,6 +906,7 @@ describe("ScaffoldPipeline", () => {
           }),
         ),
       );
+
       assert.containSubset(squashFailure(exit), { _tag: "ApplyError" });
       assert.notInclude(
         (yield* TestConsole.logLines).join("\n"),

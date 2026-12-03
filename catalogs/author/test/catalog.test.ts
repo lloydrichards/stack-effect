@@ -12,6 +12,7 @@ const readRelative = (url: URL) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+
     return yield* fs.readFileString(yield* path.fromFileUrl(url));
   }).pipe(Effect.provide(NodeServices.layer));
 
@@ -59,10 +60,12 @@ describe("author catalog", () => {
     () =>
       Effect.gen(function* () {
         const json = yield* exportAuthorCatalog;
+
         // The only @repo package is the generated workspace's own TS config.
         const references = [...json.matchAll(/@repo\/[a-z-]+/g)].map(
           ([match]) => match,
         );
+
         assert.deepStrictEqual(
           [...new Set(references)],
           ["@repo/config-typescript"],
@@ -79,15 +82,19 @@ describe("author catalog", () => {
             new URL("../../../packages/author/package.json", import.meta.url),
           ),
         );
+
         const [template] = yield* contentsOf(
           "{{stack:targetPath}}/package.json",
         );
+
         assert.isDefined(template);
+
         const pins = [
           ...template.matchAll(
             /"((?:@effect\/[^"]+)|effect|\{\{[^"]+)": "([^"]+)"/g,
           ),
         ].map(([, , version]) => version);
+
         assert.isNotEmpty(pins);
         assert.deepStrictEqual(
           [...new Set(pins)],
@@ -102,6 +109,7 @@ describe("nested tool configs", () => {
   // repeats the workspace options. These copies must follow the official ones.
   const official = (path: string) =>
     new URL(`../../official/templates/${path}`, import.meta.url);
+
   const author = (path: string) =>
     new URL(`../templates/catalog/${path}`, import.meta.url);
 
@@ -117,10 +125,12 @@ describe("nested tool configs", () => {
             '"**/.turbo/**"\n  ]\n}',
             '"**/.turbo/**",\n    "templates/**",\n  ],\n}',
           );
+
         const actual = (yield* readRelative(author("_oxfmtrc.jsonc")))
           .split("\n")
           .filter((line) => !line.startsWith("//"))
           .join("\n");
+
         assert.strictEqual(actual, expected);
       }),
   );
@@ -135,13 +145,17 @@ describe("nested tool configs", () => {
             [Schema.Record(Schema.String, Schema.Unknown)],
           ),
         );
+
         const decode = Schema.decodeEffect(Config);
+
         const expected = yield* decode(
           yield* readRelative(official("workspace-quality-dprint/dprint.json")),
         );
+
         const actual = yield* decode(
           yield* readRelative(author("dprint.json")),
         );
+
         assert.deepStrictEqual(actual, {
           ...expected,
           excludes: [...expected.excludes, "templates/**"],

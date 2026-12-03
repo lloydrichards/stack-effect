@@ -26,6 +26,7 @@ test("projects the canvas paths and edge styles through shared branches and disc
       ? "target"
       : "module",
   }));
+
   const graph: GraphData = {
     nodes,
     links: [
@@ -36,6 +37,7 @@ test("projects the canvas paths and edge styles through shared branches and disc
       { source: "cli", target: "tools", kind: "requiredModule" },
     ],
   };
+
   const selected = new Set(["cli", "foldkit", "react", "island"]);
   const paths = selectionPaths(indexSelectionEdges(graph.links), selected);
   expect(paths).toEqual(new Set(graph.links.slice(0, 4)));

@@ -1,0 +1,55 @@
+---
+type: decision
+sources:
+  - resource: ../../.oxlintrc.json
+  - resource: ../../packages/config-typescript/base.json
+  - resource: ../../package.json
+  - resource: ../../.github/workflows/check-cli.yml
+  - resource: ../../.github/workflows/check-docs.yml
+  - resource: ../../.agents/TASTE.md
+  - resource: ../../tools/oxlint/anti-slop/UPSTREAM.md
+  - resource: https://github.com/dmmulroy/anti-slop/tree/63dbb09f73438e550a6991dc6d778f979ffbf183
+  - resource: https://github.com/foldkit/foldkit/blob/@foldkit/oxlint-plugin@0.15.1/packages/oxlint-plugin-foldkit/src/rules/keyed-required-for-mapped-rows.ts
+  - resource: https://github.com/foldkit/foldkit/blob/@foldkit/oxlint-plugin@0.15.1/packages/oxlint-plugin-foldkit/src/rules/no-impure-call-at-decision-time.ts
+---
+
+# Repository lint policy
+
+## Run lint
+
+`bun lint` runs Oxlint with the root `.oxlintrc.json` and then Fallow. CLI and docs CI use the same command. Oxlint includes the vendored anti-slop rules in that pass. Configured errors fail the check. Use `bunx oxlint packages/scaffold/src` to check a smaller scope with the same config.
+
+Fix a rule's existing violations when enabling it as an error. Explain a necessary exception at the reported line. The config owns rule severity and file scope, and the coding taste guide explains how to apply the conventions.
+
+The shared TypeScript config lists accepted unstable Effect APIs in `allowedUnstableApis`. Use exact `package/module#export` entries so the warning still reports other unstable APIs.
+
+## Repository-wide checks
+
+| Area | Convention |
+| --- | --- |
+| Input boundaries | Decode untrusted input at the boundary. Use typed parameters and returns after decoding. Keep `unknown` where decoding, a foreign callback, or a deliberately malformed fixture requires it. Explain local exceptions. Use typed values in open dictionaries, including the fields an operation reads from existing configuration. |
+| Types and imports | Reject explicit `any`, aliases for `unknown`, broad `object` inputs, chained assertions, and unnecessary widening or reflection. Guards and schema decoders narrow types. Give an intentional assertion a nearby `SAFETY` comment. Cover every case in a switch over a union. Use `import type` or inline `type` in mixed imports, and spell intentional runtime side effects as bare imports. |
+| Promises | Await thenables, handle Promise failures in callbacks that return `void`, and keep asynchronous assertions awaited. Use `Error` for throws and Promise rejections. Treat callback rejection causes as `unknown` until narrowed. Preserve caught values when rethrowing and document framework-specific exceptions. Mixed Promise combinator inputs can include values already available. |
+| Strings and fallbacks | Format arrays and objects explicitly for display. Interpolation accepts `never` so a failed schema guard can name the rejected input. Use optional chaining for repeated nullish guards and `??` when absence is the reason for a fallback. Keep boolean conditions and meaningful falsy cases explicit. A blank tool choice clears the selection, and a blank target name uses its display fallback. |
+| Collections and layout | Use a comparator for array sorting. Bare string sorts are allowed outside package and CLI source and the Recipe Builder worker and atom scopes. Favor direct collection passes, avoid repeated accumulator copies, and use `Set.has` for membership-only lookups. Explain conditional spreads that deliberately omit a key. Give symbols descriptive names. Oxlint can fix readable spacing and Oxfmt preserves it. |
+
+## Effect and React scopes
+
+| Where | Convention |
+| --- | --- |
+| Type-checked Effect code | Preserve success, error, and requirements types when wrapping functions. Use tagged failures and carry the original cause. Provide independent Layers together and express dependencies with `Layer.provide` or `Layer.provideMerge`. Use direct success constructors, yield Effect-based schema operations in generators, and put one `Effect.orDie` around a generator with a shared defect policy. |
+| Schemas and exported signatures | Derive type aliases from `typeof X.Type` or `typeof X.Encoded`. Use named aliases in exported signatures in Domain and Scaffold public modules. Decode known encoded inputs with the typed decoder. Construct schema classes with their constructors, use `Schema.TaggedStruct` for tagged structs, and use `Schema.Finite` when a number must be finite. |
+| Package and CLI source, Recipe Builder workers and atom state | Use Effect matching and allow explicit type guards. Misused spreads are errors here. Rebuild class instances with their constructors and fields. Use an explicit comparator for string arrays as well as other arrays. |
+| Scaffold source | Name traced Effect spans. Use `Effect.fnUntraced` where a span adds no value. Keep failures from inline Effect code in the typed channel and catch external exceptions at their boundary. Avoid bare nested generators and redundant conditions. Intentional literal loops such as `while (true)` are allowed. |
+| Domain and Scaffold source | Use Effect constructors for tagged values. Catalog declarations and fixtures can supply literal tagged data for authoring and decoding. |
+| Recipe Builder and Catalog Explorer | Use schema guards or Effect matching for tagged domain values. Ternaries remain useful for UI status labels. |
+| Docs app and Storybook | Keep hooks in call order with accurate dependencies. Memoize context objects, define components at module scope, and derive display values during render. Use stable data keys and explicit native button types. Document the positional keys of read-only text fragments that can repeat. Hook checks stay scoped because Effect service methods such as `CatalogCache.use` can look like hooks. |
+| Tests | Type `vi.fn` with the signature it replaces. Avoid Vitest and Jest module mocking, and explain specific exceptions such as CLI tests replacing command-owned services. Await `expect.poll` and give cases with different expected outcomes their own tests. |
+
+The service-constructor import rule protects the configured implementation modules by path. Their owning Layer modules may import or re-export them. Callers use the service or Layer from its owner.
+
+## Generated projects
+
+The repository pass excludes catalog templates, authoring template fixtures, and vendored lint plugin source. Validate generated code with its own workspace configuration after materializing a representative recipe. Apply repository rules to generated files when reviewing a candidate rule scope.
+
+Use `h.keyed` with a stable model ID for Foldkit rows representing records. Foldkit's `keyed-required-for-mapped-rows` checks mapped callbacks that use an item's `id`. For views and updates, use `no-impure-call-at-decision-time` to audit calls to time and randomness globals outside deferred callbacks. Use Effect's `Clock`, `Random`, or `SecureRandom` inside the command or lifecycle callback that needs it.

@@ -58,6 +58,7 @@ const document = (
     requiredCapabilities: V1_INTERPRETER_CAPABILITIES,
     targets: fragment.targets ?? [],
     modules: fragment.modules ?? [],
+    // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Keep standalone catalog fixtures free of the requires key.
     ...(fragment.requires ? { requires: fragment.requires } : {}),
   });
 
@@ -65,6 +66,7 @@ const reportOutput = new TargetIdentity({
   kind: TargetKind.make("output"),
   name: "results",
 });
+
 const outputFormat = ModuleCapability.make("output-format");
 const reportPolicy = ModuleCapability.make("report-policy");
 const documentRendering = ModuleCapability.make("document-rendering");
@@ -79,6 +81,7 @@ const reportDatabase = (
 ) => {
   const owner = new TargetIdentity({ kind: TargetKind.make(kind), name: kind });
   const capability = ModuleCapability.make(kind);
+
   return [
     module(provider, kind, [], {
       title: providerTitle,

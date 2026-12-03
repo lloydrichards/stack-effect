@@ -48,6 +48,7 @@ export const reactFormContributions = [
 ] as const;
 
 const foldkitMain = "{{stack:targetPath}}/src/main.ts";
+
 const foldkitImport = {
   moduleSpecifier: "./features/counter",
   namespaceImport: "Counter",

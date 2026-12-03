@@ -55,6 +55,7 @@ describe("Deno generated project", () => {
               "--get",
               "core.hooksPath",
             );
+
             expect(hooksPath.exitCode).toBe(0);
             expect(hooksPath.stdout.trim()).toBe(".husky/_");
           });
@@ -137,6 +138,7 @@ describe("Deno generated project", () => {
               "hello",
               "Codex",
             );
+
             expect(hello.exitCode).toBe(0);
             expect(hello.stdout).toContain("Hello, Codex!");
 

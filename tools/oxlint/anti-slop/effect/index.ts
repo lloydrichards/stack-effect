@@ -1,0 +1,27 @@
+import { eslintCompatPlugin } from "@oxlint/plugins";
+
+import { noInlineSchemaTypeInExportsRule } from "./rules/no-inline-schema-type-in-exports.ts";
+import { noManualEffectErrorTagRule } from "./rules/no-manual-effect-error-tag.ts";
+import { noManualTagComparisonRule } from "./rules/no-manual-tag-comparison.ts";
+import { noManualTaggedConstructionRule } from "./rules/no-manual-tagged-construction.ts";
+import { noServiceConstructorImportsRule } from "./rules/no-service-constructor-imports.ts";
+import { preferEffectMatchRule } from "./rules/prefer-effect-match.ts";
+import { requireNamedEffectFnRule } from "./rules/require-named-effect-fn.ts";
+import { throwInEffectGenRule } from "./rules/throw-in-effect-gen.ts";
+
+/** Opt-in Oxlint rules for Effect service and Layer architecture. */
+const antiSlopEffectPlugin = eslintCompatPlugin({
+	meta: { name: "anti-slop-effect" },
+	rules: {
+		"no-inline-schema-type-in-exports": noInlineSchemaTypeInExportsRule,
+		"no-manual-effect-error-tag": noManualEffectErrorTagRule,
+		"no-manual-tag-comparison": noManualTagComparisonRule,
+		"no-manual-tagged-construction": noManualTaggedConstructionRule,
+		"no-service-constructor-imports": noServiceConstructorImportsRule,
+		"prefer-effect-match": preferEffectMatchRule,
+		"require-named-effect-fn": requireNamedEffectFnRule,
+		"throw-in-effect-gen": throwInEffectGenRule,
+	},
+});
+
+export default antiSlopEffectPlugin;

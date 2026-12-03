@@ -88,7 +88,7 @@ const buildTree = (items: TOCItem[]): TOCNode[] => {
     // Pop stack until we find a parent with lower depth
     while (
       stack.length > 0 &&
-      (stack[stack.length - 1]?.item.depth || 0) >= item.depth
+      (stack[stack.length - 1]?.item.depth ?? 0) >= item.depth
     ) {
       stack.pop();
     }
@@ -120,6 +120,7 @@ const TOCList = ({
       // Close the inline panel before measuring the heading's scroll position.
       onNavigate?.();
       const el = document.getElementById(id);
+
       if (el) {
         if (!el.hasAttribute("tabindex")) el.tabIndex = -1;
         el.focus({ preventScroll: true });

@@ -42,6 +42,7 @@ export const RecipeBuilder = () => {
 
 const BuilderHeading = () => {
   const { shareSearch } = useRecipeBuilderUrl();
+
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="font-heading text-2xl font-semibold tracking-tight md:text-3xl">
@@ -72,24 +73,30 @@ const CatalogFailureNotice = () => {
   const form = useRecipeBuilderFormContext();
   const { catalogResult, retryCatalog } = useRecipeBuilderCatalog();
   const { setCatalogs } = useRecipeBuilderUrl();
+
   const catalogFailure = AsyncResult.isFailure(catalogResult)
     ? recipeBuilderRpcError(catalogResult.cause)
     : undefined;
+
   const cachedFailureSources = catalogFailure?.sources
     ?.filter((source) => source.freshness === "cached")
     .map((source) => source.name);
+
   const catalogs = useSelector(
     form.store,
     (state) => state.values.config.catalogs,
   );
+
   const failedLabs =
     catalogFailure?.failedSource?.name === "labs" &&
     catalogs?.some((source) => source.name === "labs") &&
     usesOfficialCatalog(catalogs);
+
   const missingOfficial =
     catalogs !== undefined &&
     !usesOfficialCatalog(catalogs) &&
     catalogFailure?.issues?.some((issue) => issue.code === "missing-source");
+
   return (
     <Alert variant="destructive" role="alert">
       <AlertCircle />
@@ -172,6 +179,7 @@ const CatalogWarningNotice = ({
 }) => {
   const { retryCatalog } = useRecipeBuilderCatalog();
   const cached = source.freshness === "cached";
+
   return (
     <Alert role="status">
       <AlertCircle />
@@ -206,10 +214,14 @@ const CatalogWarningNotice = ({
 const RecipeNotices = () => {
   const { catalog, catalogFailed, compatibilityNotice } =
     useRecipeBuilderCatalog();
+
   const { previewResult } = useRecipeBuilderPreview();
+
   const { urlIssue, unconfirmedCatalogs, confirmCatalogs, setCatalogs } =
     useRecipeBuilderUrl();
+
   const awaitingConfirmation = unconfirmedCatalogs.length > 0;
+
   return (
     <>
       {awaitingConfirmation && urlIssue === undefined ? (

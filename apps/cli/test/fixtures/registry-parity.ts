@@ -34,6 +34,7 @@ const request = Schema.decodeSync(
 
 const sourceUrl = "https://fixture.example.test/registry/v1/catalog.json";
 const document = await Effect.runPromise(exportOfficialCatalog);
+
 // Custom catalogs in the selection are served by the browser test's fixture server.
 const client = Layer.effect(
   HttpClient.HttpClient,
@@ -52,6 +53,7 @@ const client = Layer.effect(
     ),
   ),
 ).pipe(Layer.provide(FetchHttpClient.layer));
+
 const loaderLayer = CatalogLoader.layer.pipe(
   Layer.provideMerge(CatalogCache.layerMemory),
   Layer.provideMerge(client),
@@ -65,6 +67,7 @@ const expectedBlueprint = await Effect.runPromise(
       sources: request.input.config.catalogSources,
       officialUrl: sourceUrl,
     });
+
     return yield* Effect.gen(function* () {
       const selection = yield* (yield* RecipeResolver).resolve(
         request.input.recipe,
@@ -73,6 +76,7 @@ const expectedBlueprint = await Effect.runPromise(
           providerStrategy: { _tag: "fail-on-ambiguous" },
         },
       );
+
       return yield* (yield* BlueprintResolver).resolve(
         selection,
         request.input.config,
@@ -88,9 +92,11 @@ const expectedBlueprint = await Effect.runPromise(
 );
 
 const temporaryRoot = mkdtempSync(join(tmpdir(), "registry-cli-parity-"));
+
 try {
   const stubDirectory = join(temporaryRoot, "stubs");
   mkdirSync(stubDirectory);
+
   // Exercise CLI file application without running generated-project installs.
   for (const binary of ["bun", "npm", "npx", "node", "deno", "git"]) {
     const stub = join(stubDirectory, binary);
@@ -103,35 +109,44 @@ try {
   const words = request.command
     .split(" ")
     .map((word) => (/^'[^']*'$/.test(word) ? word.slice(1, -1) : word));
+
   const createAt = words.indexOf("create");
+
   if (createAt < 0 || words.some((word) => word.includes("'")))
     throw new Error(
       "The controlled recipe must provide an unquoted create command.",
     );
+
   const env = {
     ...Bun.env,
     PATH: `${stubDirectory}:${Bun.env["PATH"] ?? ""}`,
   };
+
   const run = (args: ReadonlyArray<string>) => {
     const result = Bun.spawnSync(
       [process.execPath, "run", "e2e/entrypoint.ts", ...args],
       { cwd: join(import.meta.dir, "../.."), env, timeout: 60_000 },
     );
+
     if (result.exitCode !== 0)
       throw new Error(
         `CLI ${args[0]} failed: ${result.stderr.toString()}\n${result.stdout.toString()}`,
       );
   };
+
   run([...words.slice(createAt), "--yes", "--root", temporaryRoot]);
   const projectRoot = join(temporaryRoot, request.input.config.name);
+
   if (request.addTarget !== undefined)
     run(["add", "--yes", "--root", projectRoot, "--target", request.addTarget]);
 
   const filesIn = (directory: string): ReadonlyArray<string> =>
     readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
       const path = join(directory, entry.name);
+
       return entry.isDirectory() ? filesIn(path) : [path];
     });
+
   const files = filesIn(projectRoot)
     .map((path) => ({
       path: relative(projectRoot, path),
@@ -139,6 +154,7 @@ try {
       contents: readFileSync(path, "utf8"),
     }))
     .sort(byPath);
+
   process.stdout.write(JSON.stringify({ expectedBlueprint, files }));
 } finally {
   rmSync(temporaryRoot, { recursive: true, force: true });

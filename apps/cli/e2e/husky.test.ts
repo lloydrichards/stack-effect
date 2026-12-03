@@ -54,6 +54,7 @@ describe("Husky", () => {
                 "--get",
                 "core.hooksPath",
               );
+
               assert.strictEqual(hooksPath.stdout.trim(), ".husky/_");
               yield* project.expectFileContaining(
                 "package.json",
@@ -107,12 +108,14 @@ describe("Husky", () => {
               yield* Ref.get(initialHead),
               "Adding Husky must not advance HEAD",
             );
+
             const staged = yield* project.exec(
               "git",
               "diff",
               "--cached",
               "--quiet",
             );
+
             assert.strictEqual(
               staged.exitCode,
               0,
@@ -138,16 +141,19 @@ describe("Husky", () => {
               "-m",
               "hook-test",
             );
+
             assert.strictEqual(
               commit.exitCode,
               0,
               `${commit.stdout}\n${commit.stderr}`,
             );
+
             const committedFile = yield* project.exec(
               "git",
               "show",
               "HEAD:staged.ts",
             );
+
             assert.strictEqual(
               committedFile.stdout,
               'export const formatMe = { value: "staged" };\n',

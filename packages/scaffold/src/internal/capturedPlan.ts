@@ -15,7 +15,7 @@ import {
   type PlanOutcome,
   type RepositoryPath,
 } from "@repo/domain/Plan";
-import { Context, Effect, Option, Schema } from "effect";
+import { Context, Effect, Option, Predicate, Schema } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import { WriteRequest } from "./atomicWriter";
@@ -39,28 +39,34 @@ export const capturePlan = Effect.fnUntraced(function* (
 ) {
   const manifests = new Map(
     captured.flatMap((entry) =>
-      entry._tag === "file" && workspaceManifestPaths.includes(entry.path)
+      Predicate.isTagged(entry, "file") &&
+      workspaceManifestPaths.includes(entry.path)
         ? [[entry.path, entry.contents] as const]
         : [],
     ),
   );
+
   const crypto = Context.make(Digest.Digest, yield* Digest.Digest).pipe(
     Context.add(SecureRandom.SecureRandom, yield* SecureRandom.SecureRandom),
   );
+
   const base = yield* Effect.gen(function* () {
     const volume = yield* VirtualFileSystem.make();
     const fs = yield* MemoryFileSystem.bind(volume);
     yield* fs.makeDirectory(capturedRoot);
+
     for (const entry of captured) {
-      if (entry._tag === "missing" || entry.path === ".") continue;
+      if (Predicate.isTagged(entry, "missing") || entry.path === ".") continue;
       const path = capturedPath(entry.path);
-      if (entry._tag === "directory") {
+
+      if (Predicate.isTagged(entry, "directory")) {
         yield* fs.makeDirectory(path, { recursive: true });
       } else {
         // Plan already dropped one byte order mark, and Resolve reads through a decoder that drops one.
         yield* fs.writeFileString(path, `\uFEFF${entry.contents}`);
       }
     }
+
     return yield* volume.snapshot;
   }).pipe(
     Effect.mapError(
@@ -77,6 +83,7 @@ export const capturePlan = Effect.fnUntraced(function* (
       const input = yield* Apply.makeEffect({ plan, decisions });
       const overlay = yield* VirtualFileSystem.makeOverlay(base);
       const fs = yield* MemoryFileSystem.bind(overlay);
+
       const read = (path: RepositoryPath) =>
         fs.readFileString(capturedPath(path)).pipe(
           Effect.asSome,
@@ -86,7 +93,9 @@ export const capturePlan = Effect.fnUntraced(function* (
             () => Effect.succeedNone,
           ),
         );
+
       const owners = baseline.packageOwners ?? [];
+
       const skippedManifests = new Set(
         decisions
           .filter(
@@ -95,30 +104,32 @@ export const capturePlan = Effect.fnUntraced(function* (
           )
           .map(({ path }) => path),
       );
+
       const outcomes =
         skippedManifests.size === 0
           ? plan.outcomes
-          : yield* Effect.gen(function* () {
-              const updated = yield* registerWorkspaceMembers(
-                assessedOutcomes.filter(
-                  ({ path }) => !skippedManifests.has(path),
-                ),
-                manifests,
-                owners.map(({ path }) => path),
-              );
-              return updated.sort(byPath);
-            });
+          : (yield* registerWorkspaceMembers(
+              assessedOutcomes.filter(
+                ({ path }) => !skippedManifests.has(path),
+              ),
+              manifests,
+              owners.map(({ path }) => path),
+            )).sort(byPath);
+
       const prepared = yield* resolveWrites(outcomes, input.decisions, {
         read,
       });
+
       const writes = prepared
         .filter(PreparedApplyAction.$is("write"))
         .map(({ request }) => request);
+
       const ownerWrites = yield* prepareOwnerWrites(owners, writes);
 
       const resolved = yield* Effect.forEach(writes, ({ path, contents }) =>
         Effect.gen(function* () {
           const previous = yield* read(path);
+
           if (Option.contains(previous, contents)) return Option.none();
           const absolutePath = capturedPath(path);
           yield* fs.makeDirectory(
@@ -128,6 +139,7 @@ export const capturePlan = Effect.fnUntraced(function* (
             },
           );
           yield* fs.writeFileString(absolutePath, contents);
+
           return Option.some(
             Option.isSome(previous)
               ? WriteRequest.replace({ path, contents, reason: "modify" })
@@ -135,7 +147,9 @@ export const capturePlan = Effect.fnUntraced(function* (
           );
         }),
       );
+
       const changes = resolved.flatMap(Option.toArray);
+
       const files = changes
         .map(({ path, contents, _tag }) =>
           MaterializedFile.make({
@@ -145,7 +159,9 @@ export const capturePlan = Effect.fnUntraced(function* (
           }),
         )
         .sort(byPath);
+
       const changed = new Set(files.map(({ path }) => path));
+
       const materialized = MaterializedApply.make({
         apply: new ApplyResult({
           created: files
@@ -161,6 +177,7 @@ export const capturePlan = Effect.fnUntraced(function* (
         }),
         files,
       });
+
       return {
         preview: materialized,
         writes: changes,

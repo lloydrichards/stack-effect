@@ -7,9 +7,11 @@ import { useCopyToClipboard } from "~/hooks/use-copy-to-clipboard";
 
 export const DocMarkdownActions = ({ href }: { readonly href: string }) => {
   const { status, copy } = useCopyToClipboard();
+
   const [requestStatus, setRequestStatus] = useState<
     "idle" | "loading" | "error"
   >("idle");
+
   const copyMarkdown = () => {
     setRequestStatus("loading");
     void Effect.runPromise(
@@ -17,6 +19,7 @@ export const DocMarkdownActions = ({ href }: { readonly href: string }) => {
         const response = yield* HttpClient.get(
           new URL(href, window.location.href).href,
         );
+
         if (
           response.status < 200 ||
           response.status >= 300 ||
@@ -24,6 +27,7 @@ export const DocMarkdownActions = ({ href }: { readonly href: string }) => {
         )
           return false;
         const text = yield* response.text;
+
         return yield* Effect.tryPromise({
           try: () => copy(text),
           catch: () => "Clipboard access failed",
@@ -34,6 +38,7 @@ export const DocMarkdownActions = ({ href }: { readonly href: string }) => {
       ),
     ).then((copied) => setRequestStatus(copied ? "idle" : "error"));
   };
+
   const message =
     requestStatus === "error" || status === "error"
       ? "Could not copy Markdown. Try again or use View Markdown."

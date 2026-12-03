@@ -21,6 +21,7 @@ export const findJsxSlotMarker = (
   slotId: string,
 ): JsxExpression | undefined => {
   const marker = jsxSlotMarker(slotId);
+
   return sourceFile
     .getDescendantsOfKind(SyntaxKind.JsxExpression)
     .find((expression) => expression.getText() === marker);

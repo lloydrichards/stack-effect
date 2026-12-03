@@ -7,19 +7,20 @@ import { Effect, Layer } from "effect";
 // Only the first Apply reports a failed write; later runs apply normally.
 let failNextApply = true;
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- Reset constructs Applier inside the command. Replace it here to simulate one failed write before a retry.
 vi.doMock("../../src/services", async (importOriginal) => {
   const services = await importOriginal<typeof import("../../src/services")>();
 
-  return {
+  const mocked: typeof services = {
     ...services,
-    commandServicesLayer: (
-      ...args: Parameters<typeof services.commandServicesLayer>
-    ) => {
-      const base = services.commandServicesLayer(...args);
+    commandServicesLayer: (selection) => {
+      const base = services.commandServicesLayer(selection);
+
       const failingApplier = Layer.effect(
         Applier,
         Effect.gen(function* () {
           const real = yield* Applier;
+
           return {
             ...real,
             apply: (input: Parameters<typeof real.apply>[0]) =>
@@ -27,6 +28,7 @@ vi.doMock("../../src/services", async (importOriginal) => {
                 Effect.map((result) => {
                   if (!failNextApply) return result;
                   failNextApply = false;
+
                   return new ApplyResult({
                     ...result,
                     failed: [
@@ -42,9 +44,12 @@ vi.doMock("../../src/services", async (importOriginal) => {
           };
         }),
       ).pipe(Layer.provide(base));
+
       return Layer.merge(base, failingApplier);
     },
   };
+
+  return mocked;
 });
 
 const { catalogSourcesFixture, errorMessage, withNodeServices } =
@@ -57,6 +62,7 @@ it.effect(
       Effect.gen(function* () {
         const { run, runFailing, directory, fs, path } =
           yield* catalogSourcesFixture;
+
         const root = path.join(directory, "catalog-built");
         const args = ["catalog", "workspace", "reset", "--root", root];
 

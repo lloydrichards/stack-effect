@@ -1,4 +1,4 @@
-import { TargetIdentity } from "@repo/domain/Catalog";
+import { ModuleDependency, TargetIdentity } from "@repo/domain/Catalog";
 import { Option, Schema } from "effect";
 import type {
   CatalogModule,
@@ -25,9 +25,13 @@ const localRequirements = (
   defaultName: string | undefined,
 ) =>
   module.dependencies.filter((dependency) => {
-    if (dependency._tag === "required-target" || dependency.role !== undefined)
+    if (
+      ModuleDependency.guards["required-target"](dependency) ||
+      dependency.role !== undefined
+    )
       return false;
     const reference = dependency.target;
+
     return (
       reference === "self" ||
       (reference.kind === target.kind &&
@@ -43,31 +47,38 @@ export const moduleChoiceGroups = (
 ) => {
   const definition = catalog?.targets.find(({ kind }) => kind === target.kind);
   const modules = modulesForTarget(catalog, owner);
+
   const byId = new Map<string, CatalogModule>(
     modules.map((module) => [module.id, module]),
   );
+
   const attached = new Set([
     ...(definition?.requiredModules ?? []),
     ...target.modules,
   ]);
+
   const requiredCapabilities = new Set<string>();
 
   for (const id of attached) {
     const module = byId.get(id);
+
     if (!module) continue;
+
     for (const dependency of localRequirements(
       module,
       owner,
       definition?.defaultName,
     )) {
-      if (dependency._tag === "required-module")
+      if (ModuleDependency.guards["required-module"](dependency))
         attached.add(dependency.moduleId);
-      if (dependency._tag === "required-capability")
+
+      if (ModuleDependency.guards["required-capability"](dependency))
         requiredCapabilities.add(dependency.capability);
     }
   }
 
   const providers = new Map<string, CatalogModule[]>();
+
   for (const module of modules) {
     for (const capability of module.provides ?? []) {
       const options = providers.get(capability) ?? [];
@@ -78,11 +89,14 @@ export const moduleChoiceGroups = (
 
   return [...providers].flatMap(([capability, options]) => {
     const required = requiredCapabilities.has(capability);
+
     const choices = options.filter(
       ({ id, visibility }) => visibility === "public" && !excludedIds.has(id),
     );
+
     if (choices.length === 0 || (!required && choices.length < 2)) return [];
     const selected = options.find(({ id }) => attached.has(id));
+
     return [{ capability, required, selected, choices }];
   });
 };
@@ -114,19 +128,22 @@ export const modulesDependingOn = (
 ) => {
   const unavailable = new Set(removed);
   let previousSize: number;
+
   do {
     previousSize = unavailable.size;
+
     for (const module of modules) {
       if (
         localRequirements(module, target, defaultName).some(
           (dependency) =>
-            dependency._tag === "required-module" &&
+            ModuleDependency.guards["required-module"](dependency) &&
             unavailable.has(dependency.moduleId),
         )
       )
         unavailable.add(module.id);
     }
   } while (unavailable.size !== previousSize);
+
   return unavailable;
 };
 
@@ -139,7 +156,9 @@ export const projectDatabaseOptions = (
   const defaultName = catalog?.targets.find(
     ({ kind }) => kind === owner.kind,
   )?.defaultName;
+
   const identity = Schema.decodeOption(TargetIdentity)(owner);
+
   return Option.isSome(identity)
     ? (catalog?.configuration.databases ?? []).filter(({ target }) =>
         target.matchesReference(identity.value, defaultName),

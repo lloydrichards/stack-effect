@@ -26,6 +26,7 @@ class DocsMarkdownError extends Data.TaggedError("DocsMarkdownError")<{
 const markdownUrl = (url: string, route: string) => {
   const resolved = new URL(url, `${docsOrigin}${route}`);
   const page = docPages.find((entry) => entry.route === resolved.pathname);
+
   return resolved.origin === docsOrigin && page
     ? `${docsOrigin}${docMarkdownPath(page.route)}${resolved.search}${resolved.hash}`
     : resolved.href;
@@ -54,21 +55,28 @@ const literalAttribute = (node: JsxElement, name: string): string => {
   const attribute = node.attributes.find(
     (entry) => entry.type === "mdxJsxAttribute" && entry.name === name,
   );
-  if (!attribute || attribute.type !== "mdxJsxAttribute")
+
+  if (attribute?.type !== "mdxJsxAttribute")
     return unsupported(node, `Missing ${name} on ${node.name}`);
+
   if (typeof attribute.value === "string") return attribute.value;
   const expression = attribute.value?.data?.estree?.body[0];
+
   if (expression?.type !== "ExpressionStatement")
     return unsupported(node, `Expected literal ${name} on ${node.name}`);
   const value = expression.expression;
+
   if (value.type === "Literal" && typeof value.value === "string")
     return value.value;
+
   if (value.type === "TemplateLiteral" && value.expressions.length === 0) {
     const cooked = value.quasis[0]?.value.cooked;
+
     return (
       cooked ?? unsupported(node, `Invalid literal ${name} on ${node.name}`)
     );
   }
+
   return unsupported(
     node,
     `Dynamic ${name} on ${node.name} needs a Markdown alternative`,
@@ -80,10 +88,12 @@ const serializeJsx =
   (node, parent, state, info) => {
     if (node.type !== "mdxJsxFlowElement" && node.type !== "mdxJsxTextElement")
       return unsupported(node, "Expected JSX");
+
     const children = () =>
       node.type === "mdxJsxTextElement"
         ? state.containerPhrasing(node, info)
         : state.containerFlow(node, info);
+
     return Match.value(node.name).pipe(
       Match.whenOr(
         "div",
@@ -148,6 +158,7 @@ const convertDocMarkdown = Effect.fn("Docs.convertMarkdown")(function* (
             mdxTextExpression: serializeExpression,
           },
         });
+
       const tree = processor.parse(source);
       visit(tree, (node) => {
         if (
@@ -157,6 +168,7 @@ const convertDocMarkdown = Effect.fn("Docs.convertMarkdown")(function* (
         )
           node.url = markdownUrl(node.url, route);
       });
+
       return processor.stringify(tree).trim() + "\n";
     },
     catch: (cause) => new DocsMarkdownError({ source: filename, cause }),
@@ -196,6 +208,7 @@ const loadDocMarkdown = Effect.fn("Docs.loadMarkdown")(function* (
     try: () => readFile(new URL(page.source, contentRoot), "utf8"),
     catch: (cause) => new DocsMarkdownError({ source: page.source, cause }),
   });
+
   return yield* convertDocMarkdown(source, page.route, page.source);
 });
 
@@ -214,13 +227,16 @@ export const generateDocsMarkdown = Effect.fn("Docs.generateMarkdown")(
     const entries = yield* Effect.forEach(pages, (page) =>
       Effect.gen(function* () {
         const markdown = yield* loadDocMarkdown(page, contentRoot);
+
         return [docMarkdownPath(page.route), markdown] as const;
       }),
     );
+
     const assets: Record<string, string> & { readonly "/llms.txt": string } = {
       ...Object.fromEntries(entries),
       "/llms.txt": llmsIndex(pages),
     };
+
     return assets;
   },
 );

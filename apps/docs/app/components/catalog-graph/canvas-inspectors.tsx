@@ -83,17 +83,22 @@ const SelectionTree = ({
   const diagram = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const viewport = diagram.current;
+
     if (!reveal || !viewport?.clientHeight) return;
+
     const row = viewport.querySelector(
       `[data-node-id="${CSS.escape(reveal)}"]`,
     );
+
     if (!row) return;
     const bounds = viewport.getBoundingClientRect();
     const item = row.getBoundingClientRect();
+
     if (item.top < bounds.top) viewport.scrollTop += item.top - bounds.top;
     else if (item.bottom > bounds.bottom)
       viewport.scrollTop += item.bottom - bounds.bottom;
   }, [reveal, pathLinks]);
+
   return (
     <DisclosurePanel className="canvas-panel" defaultOpen>
       <DisclosurePanelTrigger
@@ -115,8 +120,10 @@ const SelectionTree = ({
             if (keyboard) {
               const destination =
                 ids.size > 1 || reset ? selectionTrigger : catalogTrigger;
+
               destination.current?.focus();
             }
+
             remove(id);
           }}
           pathLinks={pathLinks}
@@ -144,6 +151,7 @@ const SelectionTree = ({
                 if (reset) resetButton.current?.focus();
                 else catalogTrigger.current?.focus();
               }
+
               clear();
             }}
             disabled={ids.size === 0}

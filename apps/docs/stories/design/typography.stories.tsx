@@ -27,11 +27,13 @@ const TypographyRow = ({
 }) => {
   const style = window.getComputedStyle(document.body);
   const styleValue = style.getPropertyValue(value);
+
   return (
     <TableRow>
       <TableCell>{name}</TableCell>
       <TableCell>
         {styleValue.split(",").map((v, idx) => (
+          // oxlint-disable-next-line react/no-array-index-key -- CSS font stacks can repeat a name at different positions.
           <p key={`prop-${idx}`}>{v}</p>
         ))}
       </TableCell>

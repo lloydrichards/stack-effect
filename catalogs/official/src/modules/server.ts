@@ -6,18 +6,22 @@ const template = templates(new URL("../../templates/", import.meta.url));
 
 const serverKind = "server";
 const packageKind = "package";
+
 const domainTarget = {
   kind: packageKind,
   name: "domain",
 };
+
 const aiTarget = {
   kind: "package-ai",
   name: "ai",
 };
+
 const presenceTarget = {
   kind: packageKind,
   name: "presence",
 };
+
 const dbTarget = {
   kind: "package-db",
   name: "db",

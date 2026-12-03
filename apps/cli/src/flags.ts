@@ -140,16 +140,20 @@ export const runtimeFromFlags = Effect.fnUntraced(function* (
 ) {
   if (Option.isSome(packageManager)) {
     const implied = RUNTIME_BY_PACKAGE_MANAGER[packageManager.value];
+
     if (Option.isSome(runtime) && runtime.value !== implied._tag) {
       return yield* Effect.fail(
         `Invalid create options: --runtime ${runtime.value} conflicts with --package-manager ${packageManager.value}.`,
       );
     }
+
     return implied;
   }
+
   if (Option.isNone(runtime) || runtime.value === defaults._tag) {
     return defaults;
   }
+
   // A runtime without a package manager takes that runtime's own, or pnpm for node.
   return RUNTIME_BY_PACKAGE_MANAGER[
     runtime.value === "node" ? "pnpm" : runtime.value

@@ -5,6 +5,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "~/components/atoms/resizable";
+
 /**
  * Accessible resizable panel groups and layouts with keyboard support.
  */

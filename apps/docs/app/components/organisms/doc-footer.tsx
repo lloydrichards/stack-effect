@@ -14,6 +14,7 @@ const flatNav = navigation.flatMap((section) => section.items);
 
 const getContentPath = (pathname: string): string => {
   if (pathname === "/") return "index.mdx";
+
   return `${pathname.slice(1)}.mdx`;
 };
 
@@ -26,6 +27,7 @@ export const DocFooter = () => {
 
   const currentIndex = flatNav.findIndex((item) => item.href === pathname);
   const prev = currentIndex > 0 ? flatNav[currentIndex - 1] : null;
+
   const next =
     currentIndex >= 0 && currentIndex < flatNav.length - 1
       ? flatNav[currentIndex + 1]

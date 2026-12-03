@@ -9,18 +9,18 @@ import {
 import {
   type PackageOwner,
   type PlanBaseline,
-  type PlanBaselinePath,
+  PlanBaselinePath,
   type RepositoryPath,
   repositoryRootPath,
   byPath,
 } from "@repo/domain/Plan";
-import { Array as Arr, Effect, Result } from "effect";
+import { Array as Arr, Effect, Predicate, Result } from "effect";
 import type { Applier } from "../Apply";
 import {
   AtomicWriter,
   type RepositoryFiles,
   WriteAttempt,
-  type WriteRequest,
+  WriteRequest,
 } from "./atomicWriter";
 import { prepareOwnerWrites } from "./packageOwnership";
 import {
@@ -30,7 +30,7 @@ import {
   type WriteBatch,
 } from "./publicationCandidate";
 import { type Repository, RepositoryState } from "./repositoryState";
-import { PreparedApplyAction, resolveWrites } from "./resolveWrites";
+import { type PreparedApplyAction, resolveWrites } from "./resolveWrites";
 
 const emptyResult = new ApplyResult({
   created: [],
@@ -44,26 +44,27 @@ const stalePlanMessage = (
   partialResult: ApplyResult,
 ) => {
   const written = [...partialResult.created, ...partialResult.modified];
+
   return `Repository changed since planning: ${changes.map((change) => `${change.path} (${change.kind})`).join(", ")}. ${written.length > 0 ? `Already written: ${written.join(", ")}. ` : ""}Replan and try again.`;
 };
+
+const writeRequests = (prepared: ReadonlyArray<PreparedApplyAction>) =>
+  prepared.flatMap((action) =>
+    Predicate.isTagged(action, "write") ? [action.request] : [],
+  );
 
 const makeWriteBatch = (
   baseline: PlanBaseline,
   prepared: ReadonlyArray<PreparedApplyAction>,
   owners: ReadonlyArray<PackageOwner>,
-): WriteBatch => {
-  const writes = prepared
-    .filter(PreparedApplyAction.$is("write"))
-    .map(({ request }) => request);
-  return {
-    baseline,
-    writes: orderWrites(writes, owners),
-    skipped: prepared
-      .filter(PreparedApplyAction.$is("skip"))
-      .map(({ path }) => path),
-    owners,
-  };
-};
+): WriteBatch => ({
+  baseline,
+  writes: orderWrites(writeRequests(prepared), owners),
+  skipped: prepared.flatMap((action) =>
+    Predicate.isTagged(action, "skip") ? [action.path] : [],
+  ),
+  owners,
+});
 
 const pathsOf = (attempts: ReadonlyArray<{ readonly path: RepositoryPath }>) =>
   attempts.map(({ path }) => path);
@@ -79,9 +80,12 @@ const toApplyResult = (
       ...batch.skipped,
       ...pathsOf(attempts.filter(WriteAttempt.$is("unchanged"))),
     ]),
-    failed: attempts
-      .filter(WriteAttempt.$is("failed"))
-      .map(({ path, reason, causes }) => ({ path, reason, causes })),
+    failed: attempts.flatMap((attempt) => {
+      if (!Predicate.isTagged(attempt, "failed")) return [];
+      const { path, reason, causes } = attempt;
+
+      return [{ path, reason, causes }];
+    }),
   }).toSorted();
 
 const relevantBaseline = (
@@ -101,7 +105,7 @@ const relevantBaseline = (
     )
     .map((entry): PlanBaselinePath =>
       createdDirectories.has(entry.path)
-        ? { _tag: "directory", path: entry.path }
+        ? PlanBaselinePath.cases.directory.make({ path: entry.path })
         : entry,
     ),
 });
@@ -110,7 +114,7 @@ const missingAncestors = (baseline: PlanBaseline, filePath: RepositoryPath) =>
   baseline.paths
     .filter(
       (entry) =>
-        entry._tag === "missing" &&
+        Predicate.isTagged(entry, "missing") &&
         (entry.path === "." || filePath.startsWith(`${entry.path}/`)),
     )
     .map((entry) => entry.path);
@@ -132,6 +136,7 @@ export const makeApplier = Effect.gen(function* () {
     baseline: PlanBaseline,
   ) {
     const changes = yield* repository.verify(baseline);
+
     if (changes.length > 0) {
       return yield* new StalePlan({
         changes,
@@ -149,12 +154,8 @@ export const makeApplier = Effect.gen(function* () {
     ) {
       const existing =
         baseline.packageOwners ?? (yield* repository.discoverOwners);
-      return yield* prepareOwnerWrites(
-        existing,
-        prepared
-          .filter(PreparedApplyAction.$is("write"))
-          .map(({ request }) => request),
-      );
+
+      return yield* prepareOwnerWrites(existing, writeRequests(prepared));
     },
     Effect.mapError(
       (cause) => new ApplyError({ message: cause.message, cause }),
@@ -181,8 +182,10 @@ export const makeApplier = Effect.gen(function* () {
           expectedOwners,
         ),
       );
+
       if (changes.length > 0) {
         const partialResult = toApplyResult(batch, attempts);
+
         return yield* new StalePlan({
           changes,
           partialResult,
@@ -198,6 +201,7 @@ export const makeApplier = Effect.gen(function* () {
           ),
         ),
       );
+
       const attempt = Result.isSuccess(outcome)
         ? outcome.success
         : WriteAttempt.failed({
@@ -205,7 +209,9 @@ export const makeApplier = Effect.gen(function* () {
             reason: outcome.failure.message,
             causes: causeMessages(outcome.failure),
           });
+
       attempts.push(attempt);
+
       // Leftover staging holds a second link to the landed file, so report it and withhold Finalize.
       if (cleanup !== undefined) {
         attempts.push(
@@ -220,10 +226,12 @@ export const makeApplier = Effect.gen(function* () {
       const owner = batch.owners.find(
         (candidate) => manifestPathOf(candidate) === request.path,
       );
+
       if (
         expectedOwners !== undefined &&
         owner !== undefined &&
-        (attempt._tag === "created" || attempt._tag === "modified")
+        (WriteAttempt.$is("created")(attempt) ||
+          WriteAttempt.$is("modified")(attempt))
       ) {
         expectedOwners = [
           ...expectedOwners.filter((existing) => existing.path !== owner.path),
@@ -231,6 +239,7 @@ export const makeApplier = Effect.gen(function* () {
         ].sort(byPath);
       }
     }
+
     return attempts;
   });
 
@@ -241,12 +250,12 @@ export const makeApplier = Effect.gen(function* () {
     apply: Apply;
     repositoryRoot: string;
   }) {
-    // A structural `{ plan, decisions }` type-checks as Apply without the
-    // decision checks, and a missing decision would then override a conflict.
-    // Rebuilding runs them; a value that fails is a defect in the caller.
+    // Rebuild the intent to enforce conflict decisions even when a caller
+    // bypasses TypeScript. Otherwise, a missing decision can override a conflict.
     const applyIntent = yield* Effect.sync(
       () => new Apply({ plan: input.plan, decisions: input.decisions }),
     );
+
     const repository = repositoryState.at(repositoryRoot);
     const files = atomicWriter.at(repositoryRoot);
     const { baseline } = applyIntent.plan;
@@ -258,6 +267,7 @@ export const makeApplier = Effect.gen(function* () {
       applyIntent.decisions,
       files,
     );
+
     yield* verifyBaseline(repository, baseline);
 
     const owners = yield* validateOwnerWrites(repository, baseline, prepared);
@@ -272,20 +282,25 @@ export const makeApplier = Effect.gen(function* () {
     repositoryRoot,
   }: Parameters<Applier["Service"]["publish"]>[0]) {
     const publication = PublicationCandidate.read(candidate);
+
     if (publication === undefined) {
       return yield* new ApplyError({
         message: "Host publication requires the original resolved checkout",
       });
     }
+
     const { batch, identity } = publication;
     const { baseline, owners } = batch;
     const repository = repositoryState.at(repositoryRoot);
     const files = atomicWriter.at(baseline.root);
+
     const verify = Effect.fnUntraced(function* (expected: PlanBaseline) {
       const changes = yield* repository.verify(expected);
+
       const current = yield* repository.identity.pipe(
         Effect.orElseSucceed(() => undefined),
       );
+
       if (
         current?.inode !== identity.inode ||
         current.device !== identity.device
@@ -297,8 +312,10 @@ export const makeApplier = Effect.gen(function* () {
           }),
         ];
       }
+
       return changes;
     });
+
     const attempts: Array<WriteAttempt> = [];
     const directories = new Set<RepositoryPath>();
     let cleanup: PublicationError["cleanup"];
@@ -309,50 +326,64 @@ export const makeApplier = Effect.gen(function* () {
       unattempted: ReadonlyArray<WriteRequest>,
     ) {
       const partialResult = toApplyResult(batch, attempts);
+
       const left = yield* repositoryState
         .at(baseline.root)
         .presentDirectories([...directories]);
+
       const remaining = pathsOf(unattempted);
+
       const reportedDirectories =
         cleanup === undefined ? left : [...left, cleanup.path];
+
       return yield* new PublicationError({
         changes,
         partialResult,
         unattempted: remaining,
         directories: reportedDirectories,
         message: "Publication stopped.",
+        // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Only include cleanup details when releasing the publication lock fails.
         ...(cleanup === undefined ? {} : { cleanup }),
       });
     });
 
     const preflight = yield* verify(baseline);
+
     if (preflight.length > 0) return yield* stopped(preflight, batch.writes);
+
     for (const [index, request] of batch.writes.entries()) {
       const check = Effect.suspend(() =>
         verify(
           relevantBaseline(baseline, request.path, directories, expectedOwners),
         ),
       );
+
       const remaining = batch.writes.slice(index + 1);
       const before = yield* check;
+
       if (before.length > 0)
         return yield* stopped(before, batch.writes.slice(index));
 
       const ancestors = missingAncestors(baseline, request.path);
+
       const published = yield* files.publish(request, {
         parentsReady: Effect.sync(() =>
           ancestors.forEach((path) => directories.add(path)),
         ),
         recheck: check,
       });
+
       const { outcome: result } = published;
       cleanup = published.cleanup;
+
       if (Result.isFailure(result)) {
         const observed = yield* repositoryState
           .at(baseline.root)
           .presentDirectories(ancestors);
+
         observed.forEach((path) => directories.add(path));
         const changes = yield* check;
+
         if (!changes.some(({ path }) => path === request.path)) {
           attempts.push(
             WriteAttempt.failed({
@@ -362,20 +393,25 @@ export const makeApplier = Effect.gen(function* () {
             }),
           );
         }
+
         return yield* stopped(changes, remaining);
       }
+
       if (result.success.length > 0)
         return yield* stopped(result.success, batch.writes.slice(index));
 
       attempts.push(
-        request._tag === "create"
+        WriteRequest.$is("create")(request)
           ? WriteAttempt.created({ path: request.path })
           : WriteAttempt.modified({ path: request.path }),
       );
+
       if (cleanup !== undefined) return yield* stopped([], remaining);
+
       const owner = owners.find(
         (candidate) => manifestPathOf(candidate) === request.path,
       );
+
       if (owner !== undefined && expectedOwners !== undefined) {
         expectedOwners = [
           ...expectedOwners.filter((existing) => existing.path !== owner.path),
@@ -383,6 +419,7 @@ export const makeApplier = Effect.gen(function* () {
         ].sort(byPath);
       }
     }
+
     return toApplyResult(batch, attempts);
   });
 

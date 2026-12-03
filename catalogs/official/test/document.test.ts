@@ -14,6 +14,7 @@ it.effect(
         yield* Schema.encodeEffect(codec)(document),
         json.trim(),
       );
+
       const references = document.modules.flatMap((module) => [
         ...module.dependencies.map((dependency) =>
           dependency._tag === "required-target"
@@ -24,9 +25,11 @@ it.effect(
           rule._tag === "identity" ? [rule.identity] : [],
         ),
       ]);
+
       assert.include(references, "self");
       const identities = references.filter((reference) => reference !== "self");
       assert.isNotEmpty(identities);
+
       for (const identity of identities)
         assert.instanceOf(identity, TargetIdentity);
     }),

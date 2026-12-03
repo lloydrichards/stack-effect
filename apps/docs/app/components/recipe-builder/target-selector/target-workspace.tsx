@@ -15,7 +15,7 @@ import {
 } from "./target-options";
 import { TargetOverview, TargetOverviewList } from "./target-overview";
 import { TargetPanel, TargetPanelContent } from "./target-panel";
-import { type useTargetEditor } from "./use-target-editor";
+import type { useTargetEditor } from "./use-target-editor";
 
 const targetOrigin = (
   target: TargetInstance,
@@ -27,17 +27,21 @@ const targetOrigin = (
 ) => {
   const sources = targets.flatMap((source) => {
     if (source.id === target.id) return [];
+
     const modules = catalog?.targetModules.find(
       ({ owner }) =>
         ownerKey(owner) ===
         ownerKey(catalogOwnersByTargetId.get(source.id) ?? source),
     )?.modules;
+
     return source.modules.flatMap((id) => {
       const module = modules?.find((candidate) => candidate.id === id);
+
       const tracked = target.requirements?.some(
         (edge) =>
           edge.sourceTargetId === source.id && edge.sourceModuleId === id,
       );
+
       const usesTarget =
         module?.implies.some(
           (edge) =>
@@ -46,11 +50,13 @@ const targetOrigin = (
         ) &&
         targets.filter((candidate) => candidate.kind === target.kind).length ===
           1;
+
       return tracked || usesTarget
         ? [`${module?.title ?? id} in ${ownerKey(source)}`]
         : [];
     });
   });
+
   return sources.length
     ? `${target.addedByDependency ? "Included by" : "Used by"} ${sources.join(", ")}`
     : undefined;
@@ -63,7 +69,9 @@ const getTargetOrigin = (
 ) => {
   if (presetName) return `Included by ${presetName}`;
   const requiredBy = editor.requiredBy(target);
+
   if (requiredBy.length) return `Required by ${requiredBy.join(", ")}`;
+
   return (
     targetOrigin(target, editor) ??
     (target.addedByDependency ? "Included automatically" : undefined)
@@ -78,6 +86,7 @@ const PresetTargetMoveAction = ({
   editor: ReturnType<typeof useTargetEditor>;
 }) => {
   const path = editor.movePathFor(target);
+
   return (
     (path !== undefined ||
       (editor.isPresetTarget(target) && editor.nameErrorFor(target))) && (
@@ -110,16 +119,20 @@ export const TargetWorkspace = ({
   const heading = useRef<HTMLHeadingElement>(null);
   const chooserHeading = useRef<HTMLHeadingElement>(null);
   const showChooser = adding || targets.length === 0;
+
   const focusHeading = () =>
     requestAnimationFrame(() => heading.current?.focus());
+
   const showOverview = () => {
     selectTarget(undefined);
     setAdding(false);
     focusHeading();
   };
+
   const titleOf = (target: TargetInstance) =>
     catalog?.targets.find(({ kind }) => kind === target.kind)?.title ??
     target.kind;
+
   if (showChooser) {
     return (
       <section className="space-y-4" aria-labelledby="add-target-heading">
@@ -195,9 +208,11 @@ export const TargetWorkspace = ({
       </section>
     );
   }
+
   const sortedTargets = targets
     .map((target) => ({ target, path: editor.targetPathFor(target) }))
     .sort((left, right) => (left.path ?? "").localeCompare(right.path ?? ""));
+
   return (
     <TargetOverview headingRef={heading}>
       <TargetOverviewList
@@ -208,18 +223,22 @@ export const TargetWorkspace = ({
           const name =
             target.name ||
             catalog?.targets.find(({ kind }) => kind === target.kind)
+              // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- A blank catalog name falls back to the target kind.
               ?.defaultName ||
             target.kind;
+
           const framework = mcpUiRelationship(catalog, target)
             ? moduleChoiceGroups(catalog, target).find(
                 ({ required }) => required,
               )?.selected
             : undefined;
+
           const displayName = framework ? `${name} (${framework.title})` : name;
           const expanded = activeTarget?.id === target.id;
           const presetName = editor.presetNameFor(target);
           const origin = getTargetOrigin(target, editor, presetName);
           const nameError = editor.nameErrorFor(target);
+
           return (
             <TargetPanel key={target.id} id={target.id}>
               <TargetCard

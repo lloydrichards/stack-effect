@@ -1,4 +1,4 @@
-import { catalogColor } from "./catalog-marks";
+import { catalogColor } from "./catalog-colors";
 import { center, ringRadius } from "./layout";
 
 type RingTarget = {
@@ -24,6 +24,7 @@ export const CatalogBands = ({
       angle: Math.atan2(target.y - center.y, target.x - center.x),
     }))
     .sort((a, b) => a.angle - b.angle);
+
   const turn = 2 * Math.PI;
   const circumference = turn * ringRadius;
 
@@ -32,19 +33,25 @@ export const CatalogBands = ({
       {ring.map((target, index) => {
         const previous = ring[index - 1] ?? ring.at(-1);
         const next = ring[index + 1] ?? ring[0];
+
         if (!previous || !next) return null;
         const before = target.angle - previous.angle + (index === 0 ? turn : 0);
+
         const after =
           next.angle - target.angle + (index === ring.length - 1 ? turn : 0);
+
         const start =
           target.angle -
           before *
             (previous.source === target.source && ring.length > 1 ? 0.5 : 0.31);
+
         const end =
           target.angle +
           after *
             (next.source === target.source && ring.length > 1 ? 0.5 : 0.31);
+
         const length = (end - start) * ringRadius;
+
         return (
           <circle
             key={target.id}

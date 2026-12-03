@@ -47,6 +47,7 @@ describe("plan", () => {
       withNodeServices(
         Effect.gen(function* () {
           const { run, directory, fs, path } = yield* catalogSourcesFixture;
+
           const { stdout } = yield* run(
             ["plan", "-f", "raw", "--root", directory],
             {
@@ -65,9 +66,11 @@ describe("plan", () => {
               },
             },
           );
+
           const { outcomes, createCommand } = yield* decodePlanOutput(
             stdout.join("\n"),
           );
+
           assert.include(createCommand, "--bind-target");
 
           const other = path.join(directory, "created");
@@ -80,12 +83,14 @@ describe("plan", () => {
           ]);
           const project = path.join(other, "bound");
           const entries = yield* fs.readDirectory(project, { recursive: true });
+
           const files = yield* Effect.filter(entries, (entry) =>
             Effect.map(
               fs.stat(path.join(project, entry)),
               (info) => info.type === "File",
             ),
           );
+
           // create also writes the config, which Plan leaves to the caller.
           assert.sameMembers(
             files.filter((file) => file !== "stack.effect.json"),

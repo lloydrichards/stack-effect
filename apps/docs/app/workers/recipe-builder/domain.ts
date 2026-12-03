@@ -12,7 +12,7 @@ import {
   RecipePreview,
   RecipePreviewInput,
 } from "@repo/domain/Recipe";
-import { Cause, Option, Predicate, Schema } from "effect";
+import { Cause, Option, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 const CatalogChoice = Schema.Struct({
@@ -106,33 +106,34 @@ export const RecipeBuilderCatalog = Schema.Struct({
 
 export type RecipeBuilderCatalog = typeof RecipeBuilderCatalog.Type;
 
-export class RecipeBuilderRpcError extends Schema.TaggedError<RecipeBuilderRpcError>()(
-  "RecipeBuilderRpcError",
-  {
-    message: Schema.String,
-    ownershipConflict: PlanError.fields.ownershipConflict,
-    blueprint: PlanError.fields.blueprint,
-    providerChoice: Schema.optional(AmbiguousRecipeProvider),
-    /** The selected source that failed to load, when one did. */
-    failedSource: Schema.optional(
-      Schema.Struct({ name: Schema.String, sourceUrl: Schema.String }),
+export class RecipeBuilderRpcError extends Schema.TaggedError<
+  RecipeBuilderRpcError,
+  { readonly brand: unique symbol }
+>()("RecipeBuilderRpcError", {
+  message: Schema.String,
+  ownershipConflict: PlanError.fields.ownershipConflict,
+  blueprint: PlanError.fields.blueprint,
+  providerChoice: Schema.optional(AmbiguousRecipeProvider),
+  /** The selected source that failed to load, when one did. */
+  failedSource: Schema.optional(
+    Schema.Struct({ name: Schema.String, sourceUrl: Schema.String }),
+  ),
+  /** Composition issues across the selected sources. */
+  issues: Schema.optional(
+    Schema.Array(
+      Schema.Struct({ code: CatalogIssueCode, message: Schema.String }),
     ),
-    /** Composition issues across the selected sources. */
-    issues: Schema.optional(
-      Schema.Array(
-        Schema.Struct({ code: CatalogIssueCode, message: Schema.String }),
-      ),
-    ),
-    /** Sources that loaded before composition failed. */
-    sources: Schema.optional(Schema.Array(RecipeBuilderCatalogSource)),
-    /** Messages along the failure's cause chain, outermost first. */
-    causes: Schema.optional(Schema.Array(Schema.String)),
-  },
-) {}
+  ),
+  /** Sources that loaded before composition failed. */
+  sources: Schema.optional(Schema.Array(RecipeBuilderCatalogSource)),
+  /** Messages along the failure's cause chain, outermost first. */
+  causes: Schema.optional(Schema.Array(Schema.String)),
+}) {}
 
 // `Cause.prettyErrors` turns every cause into an `Error` and cuts cycles.
-const chainMessages = (error: unknown): ReadonlyArray<string> => {
-  const cause = Predicate.hasProperty(error, "cause") ? error.cause : undefined;
+const chainMessages = (error: Error): ReadonlyArray<string> => {
+  const { cause } = error;
+
   return cause instanceof Error ? [cause.message, ...chainMessages(cause)] : [];
 };
 
@@ -140,6 +141,7 @@ const chainMessages = (error: unknown): ReadonlyArray<string> => {
  * Messages along the cause chain below `error`, each once, outermost first.
  * The RPC error carries only strings, so the worker sends why with what.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Effect prettyErrors normalizes arbitrary failures before walking the Error chain.
 export const causeMessages = (error: unknown): ReadonlyArray<string> =>
   Cause.prettyErrors(Cause.fail(error)).flatMap((pretty) =>
     [...new Set([pretty.message, ...chainMessages(pretty)])]
@@ -148,8 +150,7 @@ export const causeMessages = (error: unknown): ReadonlyArray<string> =>
   );
 
 const isOwnershipFailure = Schema.is(
-  Schema.Struct({
-    _tag: Schema.Literal("PlanError"),
+  Schema.TaggedStruct("PlanError", {
     ownershipConflict: PlanError.fields.ownershipConflict,
     blueprint: PlanError.fields.blueprint,
   }),
@@ -157,9 +158,10 @@ const isOwnershipFailure = Schema.is(
 
 export const makeRecipeBuilderRpcError = (
   operation: "preview" | "catalog",
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- RPC failure mapping accepts arbitrary causes and decodes the fields it can expose.
   error?: unknown,
-) =>
-  new RecipeBuilderRpcError({
+) => {
+  const base = {
     message: Schema.decodeUnknownOption(
       Schema.Struct({ message: Schema.String }),
     )(error).pipe(
@@ -172,16 +174,22 @@ export const makeRecipeBuilderRpcError = (
       }),
     ),
     causes: causeMessages(error),
-    ...(Schema.is(AmbiguousRecipeProvider)(error)
-      ? { providerChoice: error }
-      : {}),
-    ...(isOwnershipFailure(error) && error.ownershipConflict
-      ? {
-          ownershipConflict: error.ownershipConflict,
-          ...(error.blueprint ? { blueprint: error.blueprint } : {}),
-        }
-      : {}),
-  });
+  };
+
+  if (Schema.is(AmbiguousRecipeProvider)(error)) {
+    return new RecipeBuilderRpcError({ ...base, providerChoice: error });
+  }
+
+  if (isOwnershipFailure(error) && error.ownershipConflict) {
+    const conflict = { ...base, ownershipConflict: error.ownershipConflict };
+
+    return new RecipeBuilderRpcError(
+      error.blueprint ? { ...conflict, blueprint: error.blueprint } : conflict,
+    );
+  }
+
+  return new RecipeBuilderRpcError(base);
+};
 
 export class RecipeBuilderRpc extends RpcGroup.make(
   Rpc.make("preview", {

@@ -18,7 +18,7 @@ import * as Digest from "effect/crypto/Digest";
 import {
   HttpClient,
   HttpClientError,
-  HttpClientRequest,
+  type HttpClientRequest,
   HttpClientResponse,
 } from "effect/http";
 import { TestClock } from "effect/testing";
@@ -36,6 +36,7 @@ import {
 
 describe("CatalogLoader", () => {
   const sourceUrl = "https://catalog.example.test/catalog.json";
+
   const document = Schema.encodeSync(Schema.fromJsonString(CatalogDocument))({
     formatVersion: 1,
     catalogId: Schema.NonEmptyString.make("fixture"),
@@ -51,8 +52,10 @@ describe("CatalogLoader", () => {
     headers: HeadersInit = {},
   ) => {
     const responseHeaders = new Headers(headers);
+
     if (!responseHeaders.has("content-type"))
       responseHeaders.set("content-type", "application/json");
+
     return HttpClientResponse.fromWeb(
       request,
       new Response(body, {
@@ -92,6 +95,7 @@ describe("CatalogLoader", () => {
   const loadOne = loadSources(select({ name: "fixture", url: sourceUrl })).pipe(
     Effect.map(({ catalog, sources: [source] }) => {
       assert.isDefined(source);
+
       return { catalog, ...source };
     }),
     // These fixtures compose on their own, so only load failures are expected.
@@ -99,6 +103,7 @@ describe("CatalogLoader", () => {
   );
 
   /** Every message along an error's cause chain, however deeply it is wrapped. */
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Loader causes may include arbitrary thrown values; only Error messages are relevant.
   const causeMessages = (error: unknown): string =>
     error instanceof Error
       ? `${error.message}\n${causeMessages(error.cause)}`
@@ -205,16 +210,20 @@ describe("CatalogLoader", () => {
     () => {
       const requests: Array<HttpClientRequest.HttpClientRequest> = [];
       const lastModified = "Tue, 24 Nov 2026 10:00:00 GMT";
+
       const layer = testLayer((request) => {
         requests.push(request);
+
         if (requests.length === 1) {
           return response(request, 200, document, {
             etag: '"v1"',
             "last-modified": lastModified,
           });
         }
+
         return response(request, requests.length === 2 ? 304 : 503);
       });
+
       return Effect.gen(function* () {
         yield* TestClock.setTime(1_000);
         const first = yield* loadOne;
@@ -242,12 +251,15 @@ describe("CatalogLoader", () => {
     "should send the weak validator from a 304 when the next request revalidates",
     () => {
       const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
       const layer = testLayer((request) => {
         requests.push(request);
+
         return requests.length === 1
           ? response(request, 200, document, { etag: 'W/"v1"' })
           : response(request, 304, null, { etag: 'W/"v2"' });
       });
+
       return Effect.gen(function* () {
         yield* loadOne;
         yield* loadOne;
@@ -263,14 +275,19 @@ describe("CatalogLoader", () => {
     () => {
       const requests: Array<HttpClientRequest.HttpClientRequest> = [];
       const next = document.replace('"fixture"', '"fixture-next"');
+
       const layer = testLayer((request) => {
         requests.push(request);
+
         if (requests.length === 1)
           return response(request, 200, document, { etag: '"v1"' });
+
         if (request.headers["if-none-match"] === undefined)
           return response(request, 200, next, { etag: '"v2"' });
+
         return response(request, 304, null, { etag: '"v2"' });
       });
+
       return Effect.gen(function* () {
         const first = yield* loadOne;
         const refetched = yield* loadOne;
@@ -288,10 +305,13 @@ describe("CatalogLoader", () => {
     "should send only the accept header when fetching a catalog so no CORS preflight is needed",
     () => {
       const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
       const layer = testLayer((request) => {
         requests.push(request);
+
         return response(request, 200, document);
       });
+
       return Effect.gen(function* () {
         yield* loadOne;
         assert.deepStrictEqual(
@@ -308,12 +328,15 @@ describe("CatalogLoader", () => {
     "should return a stale-labeled cached catalog when the server returns %s",
     (status) => {
       let calls = 0;
+
       const layer = testLayer((request) => {
         calls++;
+
         return calls === 1
           ? response(request, 200, document)
           : response(request, status);
       });
+
       return Effect.gen(function* () {
         yield* TestClock.setTime(1_000);
         yield* loadOne;
@@ -347,10 +370,13 @@ describe("CatalogLoader", () => {
           modules: [],
         },
       );
+
       let calls = 0;
+
       const layer = testLayer((request) =>
         response(request, 200, ++calls === 1 ? document : changed),
       );
+
       return Effect.gen(function* () {
         const first = yield* loadOne;
         const second = yield* loadOne;
@@ -366,11 +392,13 @@ describe("CatalogLoader", () => {
     () =>
       Effect.gen(function* () {
         const official = yield* exportOfficialCatalog;
+
         const loaded = yield* loadOne.pipe(
           Effect.provide(
             testLayer((request) => response(request, 200, official)),
           ),
         );
+
         assert.isAbove(loaded.catalog.toCatalogTree.targets.length, 0);
         assert.strictEqual(loaded.freshness, "current");
       }),
@@ -380,12 +408,15 @@ describe("CatalogLoader", () => {
     "should fail with httpStatus instead of using the cache when the response is permanent",
     () => {
       let calls = 0;
+
       const layer = testLayer((request) => {
         calls++;
+
         return calls === 1
           ? response(request, 200, document)
           : response(request, 404);
       });
+
       return Effect.gen(function* () {
         yield* loadOne;
         const error = yield* Effect.flip(loadOne);
@@ -399,12 +430,15 @@ describe("CatalogLoader", () => {
     "should retry without validators when a 304 arrives without usable cached data",
     () => {
       const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
       const layer = testLayer((request) => {
         requests.push(request);
+
         return requests.length === 1
           ? response(request, 304)
           : response(request, 200, document);
       });
+
       return Effect.gen(function* () {
         const loaded = yield* loadOne;
         assert.strictEqual(loaded.freshness, "current");
@@ -422,6 +456,7 @@ describe("CatalogLoader", () => {
         write: (_entry: CatalogCacheEntry) =>
           Effect.fail(new CatalogCacheError({ message: "storage full" })),
       });
+
       return Effect.gen(function* () {
         const loaded = yield* loadOne;
         assert.strictEqual(loaded.freshness, "current");
@@ -439,6 +474,7 @@ describe("CatalogLoader", () => {
     () =>
       Effect.gen(function* () {
         const writing = yield* Deferred.make<void>();
+
         const cache = Layer.succeed(CatalogCache, {
           read: () => Effect.as(Effect.void, undefined),
           write: (_entry: CatalogCacheEntry) =>
@@ -446,6 +482,7 @@ describe("CatalogLoader", () => {
               Effect.andThen(Effect.never),
             ),
         });
+
         const fiber = yield* Effect.forkChild(
           loadOne.pipe(
             Effect.provide(
@@ -453,6 +490,7 @@ describe("CatalogLoader", () => {
             ),
           ),
         );
+
         // The response body is read in real time, so move the test clock
         // only once the fetch is done and the cache write has started.
         yield* Deferred.await(writing);
@@ -469,6 +507,7 @@ describe("CatalogLoader", () => {
         Effect.fail(new CatalogCacheError({ message: "unavailable" })),
       write: (_entry: CatalogCacheEntry) => Effect.void,
     });
+
     return Effect.gen(function* () {
       const loaded = yield* loadOne;
       assert.strictEqual(loaded.freshness, "current");
@@ -483,6 +522,7 @@ describe("CatalogLoader", () => {
     "should ignore a cached entry when its bytes do not match its digest",
     () => {
       const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
       const cache = Layer.succeed(CatalogCache, {
         read: () =>
           Effect.succeed({
@@ -494,6 +534,7 @@ describe("CatalogLoader", () => {
           }),
         write: (_entry: CatalogCacheEntry) => Effect.void,
       });
+
       return Effect.gen(function* () {
         const loaded = yield* loadOne;
         assert.strictEqual(loaded.freshness, "current");
@@ -502,6 +543,7 @@ describe("CatalogLoader", () => {
         Effect.provide(
           testLayer((request) => {
             requests.push(request);
+
             return response(request, 200, document);
           }, cache),
         ),
@@ -516,6 +558,7 @@ describe("CatalogLoader", () => {
         const crypto = yield* Digest.Digest;
         const bytes = new TextEncoder().encode(document);
         const digest = yield* crypto.digestHex(Digest.sha256, bytes);
+
         return CatalogCache.of({
           read: () =>
             Effect.succeed({
@@ -529,11 +572,15 @@ describe("CatalogLoader", () => {
         });
       }),
     ).pipe(Layer.provide(BrowserCrypto.layer));
+
     const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
     const layer = testLayer((request) => {
       requests.push(request);
+
       return response(request, 503);
     }, cache);
+
     return Effect.gen(function* () {
       const error = yield* Effect.flip(loadOne);
 
@@ -549,6 +596,7 @@ describe("CatalogLoader", () => {
       Effect.gen(function* () {
         const error = yield* Effect.flip(loadOne);
         assert.strictEqual(error.reason._tag, reason);
+
         if (detail !== undefined) {
           assert.include(causeMessages(error), detail);
         }
@@ -561,6 +609,7 @@ describe("CatalogLoader", () => {
       Effect.gen(function* () {
         const invalidUrl = "relative/catalog.json";
         const loader = yield* CatalogLoader;
+
         const error = yield* Effect.flip(
           loader.loadSources({
             sources: select("official"),
@@ -601,6 +650,7 @@ describe("CatalogLoader", () => {
     () => {
       const bytes = new TextEncoder().encode(document);
       bytes[document.indexOf("fixture")] = 0xff;
+
       return Effect.gen(function* () {
         const error = yield* Effect.flip(loadOne);
 
@@ -616,6 +666,7 @@ describe("CatalogLoader", () => {
     const maxBytes = 8 * 1024 * 1024;
     const documentWithTarget = json("bounded", { targets: [target("api")] });
     const bytes = new TextEncoder().encode(documentWithTarget);
+
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(bytes.slice(0, 13));
@@ -648,6 +699,7 @@ describe("CatalogLoader", () => {
           }),
         ),
       );
+
       return Effect.gen(function* () {
         const error = yield* Effect.flip(loadOne);
 
@@ -661,15 +713,19 @@ describe("CatalogLoader", () => {
     "should use cached data when reading a fresh response fails",
     () => {
       let requests = 0;
+
       const layer = testLayer((request) => {
         if (++requests === 1) return response(request, 200, document);
+
         const body = new ReadableStream<Uint8Array>({
           start(controller) {
             controller.error(new Error("connection closed"));
           },
         });
+
         return response(request, 200, body);
       });
+
       return Effect.gen(function* () {
         const first = yield* loadOne;
         const stale = yield* loadOne;
@@ -685,10 +741,13 @@ describe("CatalogLoader", () => {
     "should stop after one retry when both responses are 304 without a cache",
     () => {
       const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
       const layer = testLayer((request) => {
         requests.push(request);
+
         return response(request, 304);
       });
+
       return Effect.gen(function* () {
         const error = yield* Effect.flip(loadOne);
 
@@ -703,6 +762,7 @@ describe("CatalogLoader", () => {
     "should fail with CatalogContentTooLarge and release the stream when the body exceeds 8 MiB",
     () => {
       let canceled = false;
+
       const body = new ReadableStream<Uint8Array>({
         start(controller) {
           controller.enqueue(new Uint8Array(8 * 1024 * 1024 + 1));
@@ -711,6 +771,7 @@ describe("CatalogLoader", () => {
           canceled = true;
         },
       });
+
       return Effect.gen(function* () {
         const error = yield* Effect.flip(loadOne);
         assert(error.reason._tag === "CatalogContentTooLarge");
@@ -737,6 +798,7 @@ describe("CatalogLoader", () => {
     () => {
       let started = false;
       let stopped = false;
+
       const layer = testLayer(
         HttpClient.make(() =>
           Effect.sync(() => {
@@ -751,6 +813,7 @@ describe("CatalogLoader", () => {
           ),
         ),
       );
+
       return Effect.gen(function* () {
         const fiber = yield* Effect.forkChild(loadOne);
         yield* TestClock.adjust("15 seconds");
@@ -771,6 +834,7 @@ describe("CatalogLoader", () => {
       Effect.gen(function* () {
         const finished = yield* Deferred.make<void>();
         let requested = false;
+
         const cache = Layer.succeed(CatalogCache, {
           read: () =>
             cacheReadMillis === undefined
@@ -778,12 +842,15 @@ describe("CatalogLoader", () => {
               : Effect.sleep(cacheReadMillis).pipe(Effect.as(undefined)),
           write: () => Effect.void,
         });
+
         const client = HttpClient.make(() =>
           Effect.sync(() => {
             requested = true;
           }).pipe(Effect.andThen(Effect.never)),
         );
+
         yield* TestClock.setTime(10_000);
+
         const fiber = yield* Effect.forkChild(
           Effect.flip(loadOne).pipe(
             Effect.provide(testLayer(client, cache)),
@@ -808,6 +875,7 @@ describe("CatalogLoader", () => {
     Effect.gen(function* () {
       const revalidating = yield* Deferred.make<void>();
       let requests = 0;
+
       const client = HttpClient.make((request) =>
         ++requests === 1
           ? Effect.succeed(response(request, 200, document))
@@ -815,6 +883,7 @@ describe("CatalogLoader", () => {
               Effect.andThen(Effect.never),
             ),
       );
+
       yield* Effect.gen(function* () {
         const current = yield* loadOne;
         const retry = yield* Effect.forkChild(loadOne);
@@ -835,6 +904,7 @@ describe("CatalogLoader", () => {
       Effect.gen(function* () {
         const started = yield* Deferred.make<void>();
         let stopped = false;
+
         const client = HttpClient.make(() =>
           Deferred.succeed(started, undefined).pipe(
             Effect.andThen(Effect.never),
@@ -845,11 +915,14 @@ describe("CatalogLoader", () => {
             ),
           ),
         );
+
         const layer = testLayer(client);
+
         const fiber = yield* Effect.forkChild(
           loadOne.pipe(Effect.provide(layer)),
           { startImmediately: true },
         );
+
         yield* Deferred.await(started);
         yield* Fiber.interrupt(fiber);
         assert.isTrue(stopped);
@@ -860,11 +933,13 @@ describe("CatalogLoader", () => {
     const official = json("official", {
       targets: [target("workspace"), target("server")],
     });
+
     /** Contributes to the official server target and declares that dependency. */
     const ext = json("ext", {
       requires: ["official"],
       modules: [module("ext-auth", "server")],
     });
+
     /** A standalone catalog with its own workspace. */
     const acme = json("acme", {
       targets: [target("workspace"), target("api")],
@@ -880,6 +955,7 @@ describe("CatalogLoader", () => {
         }),
       ],
     });
+
     const beta = json("beta", { targets: [target("worker")] });
 
     const kinds = (catalog: {
@@ -942,6 +1018,7 @@ describe("CatalogLoader", () => {
         const { layer, requested } = routedLayer({
           [officialUrl]: () => official,
         });
+
         return Effect.gen(function* () {
           const loaded = yield* loadSources(select("official"));
           assert.deepStrictEqual(kinds(loaded.catalog), [
@@ -974,10 +1051,12 @@ describe("CatalogLoader", () => {
           [officialUrl]: () => official,
           [urls.ext]: () => ext,
         });
+
         return Effect.gen(function* () {
           const { catalog, sources } = yield* loadSources(
             select("official", "ext"),
           );
+
           assert.deepStrictEqual(
             sources.map((source) => source.name),
             ["official", "ext"],
@@ -998,13 +1077,16 @@ describe("CatalogLoader", () => {
       "should not request the official source when only a standalone custom catalog is selected",
       () => {
         const { layer, requested } = routedLayer({ [urls.acme]: () => acme });
+
         return Effect.gen(function* () {
           const { catalog } = yield* loadSources(select("acme"));
           assert.deepStrictEqual(kinds(catalog), ["workspace", "api"]);
           assert.deepStrictEqual(requested, [urls.acme]);
+
           const acmeModule = yield* catalog.getModule(
             ModuleId.make("acme-api-rest"),
           );
+
           assert.strictEqual(acmeModule.scripts?.length, 1);
         }).pipe(Effect.provide(layer));
       },
@@ -1017,6 +1099,7 @@ describe("CatalogLoader", () => {
           [urls.acme]: () => acme,
           [urls.beta]: () => beta,
         });
+
         return Effect.gen(function* () {
           const { catalog } = yield* loadSources(select("acme", "beta"));
           assert.deepStrictEqual(kinds(catalog), [
@@ -1035,6 +1118,7 @@ describe("CatalogLoader", () => {
           [urls.acme]: () => acme,
           [urls.beta]: () => json("beta", { targets: [target("api")] }),
         });
+
         return Effect.gen(function* () {
           const error = yield* Effect.flip(loadSources(select("acme", "beta")));
           assert.instanceOf(error, CatalogCompositionError);
@@ -1054,10 +1138,12 @@ describe("CatalogLoader", () => {
           [urls.ext]: () =>
             json("ext", { modules: [module("ext-auth", "server")] }),
         });
+
         return Effect.gen(function* () {
           const error = yield* Effect.flip(
             loadSources(select("official", "ext")),
           );
+
           assert.instanceOf(error, CatalogCompositionError);
           assert.deepStrictEqual(
             error.issues.map(({ code, fragment }) => ({ code, fragment })),
@@ -1079,6 +1165,7 @@ describe("CatalogLoader", () => {
           [urls.beta]: () =>
             json("beta", { modules: [module("beta-job", "api")] }),
         });
+
         return Effect.gen(function* () {
           const error = yield* Effect.flip(loadSources(select("acme", "beta")));
           assert.instanceOf(error, CatalogCompositionError);
@@ -1091,6 +1178,7 @@ describe("CatalogLoader", () => {
       "should fail with $reason naming $sourceName when $condition",
       ({ reason, routes, selection, sourceName, status }) => {
         const { layer } = routedLayer(routes);
+
         return Effect.gen(function* () {
           const error = yield* Effect.flip(loadSources(selection));
           assert.instanceOf(error, CatalogLoadError);
@@ -1119,6 +1207,7 @@ describe("CatalogLoader", () => {
       () =>
         Effect.gen(function* () {
           const laterSourceStarted = yield* Deferred.make<void>();
+
           const client = HttpClient.make((request) =>
             request.url === urls.acme
               ? Deferred.await(laterSourceStarted).pipe(
@@ -1129,6 +1218,7 @@ describe("CatalogLoader", () => {
                   Effect.as(response(request, 503)),
                 ),
           );
+
           const load = yield* Effect.forkChild(
             Effect.flip(
               loadSources(select("acme", "beta")).pipe(
@@ -1137,6 +1227,7 @@ describe("CatalogLoader", () => {
             ),
             { startImmediately: true },
           );
+
           yield* TestClock.adjust(15_000);
           const error = yield* Fiber.join(load);
 
@@ -1152,10 +1243,12 @@ describe("CatalogLoader", () => {
       "should report each source's freshness when one source falls back to its cache",
       () => {
         let extCalls = 0;
+
         const { layer } = routedLayer({
           [officialUrl]: () => official,
           [urls.ext]: () => (++extCalls === 1 ? ext : 503),
         });
+
         return Effect.gen(function* () {
           yield* loadSources(select("official", "ext"));
           const { sources } = yield* loadSources(select("official", "ext"));
@@ -1179,6 +1272,7 @@ describe("CatalogLoader", () => {
       () => {
         let officialCalls = 0;
         let extCalls = 0;
+
         const { layer } = routedLayer({
           [officialUrl]: () =>
             ++officialCalls === 1
@@ -1186,11 +1280,14 @@ describe("CatalogLoader", () => {
               : json("official", { targets: [target("workspace")] }),
           [urls.ext]: () => (++extCalls === 1 ? ext : 503),
         });
+
         return Effect.gen(function* () {
           yield* loadSources(select("official", "ext"));
+
           const error = yield* Effect.flip(
             loadSources(select("official", "ext")),
           );
+
           assert.instanceOf(error, CatalogCompositionError);
           assert.match(
             error.message,
@@ -1220,6 +1317,7 @@ describe("CatalogLoader", () => {
       "should fail with missing-source and suggest --catalog official when a required official source is not selected",
       () => {
         const { layer } = routedLayer({ [urls.ext]: () => ext });
+
         return Effect.gen(function* () {
           const error = yield* Effect.flip(loadSources(select("ext")));
           assert.instanceOf(error, CatalogCompositionError);
@@ -1255,12 +1353,15 @@ describe("CatalogLoader", () => {
               ],
             }),
         });
+
         return Effect.gen(function* () {
           const error = yield* Effect.flip(loadSources(select("acme", "beta")));
           assert.instanceOf(error, CatalogCompositionError);
+
           const missing = error.issues.find(
             (issue) => issue.code === "missing-reference",
           );
+
           assert.match(missing?.message ?? "", /^Source beta:/);
         }).pipe(Effect.provide(layer));
       },
@@ -1276,6 +1377,7 @@ describe("CatalogLoader", () => {
               requires: ["official"],
             }),
         });
+
         return Effect.gen(function* () {
           const error = yield* Effect.flip(loadSources(select("official")));
           assert.instanceOf(error, CatalogCompositionError);
@@ -1306,10 +1408,12 @@ describe("CatalogLoader", () => {
     const official = json("official", {
       targets: [target("workspace"), target("server")],
     });
+
     const acmeGood = json("acme", {
       targets: [target("api")],
       modules: [module("acme-rest", "api")],
     });
+
     /** Invalid on its own: its module is supported on a target nobody defines. */
     const acmeBroken = json("acme", {
       targets: [target("api")],
@@ -1320,9 +1424,11 @@ describe("CatalogLoader", () => {
       "should serve the last validated cache when a source that published an invalid document becomes unavailable",
       () => {
         let calls = 0;
+
         const { layer } = routedLayer({
           [urls.acme]: () => [acmeGood, acmeBroken, 503][calls++] ?? 503,
         });
+
         return Effect.gen(function* () {
           yield* loadSources(select("acme"));
           const broken = yield* Effect.flip(loadSources(select("acme")));
@@ -1341,12 +1447,14 @@ describe("CatalogLoader", () => {
         const { layer, requested } = routedLayer({
           [officialUrl]: () => official,
         });
+
         return Effect.gen(function* () {
           const error = yield* Effect.flip(
             loadSources(
               select("official", { name: "mirror", url: officialUrl }),
             ),
           );
+
           assert.instanceOf(error, CatalogLoadError);
           assert.strictEqual(error.reason._tag, "CatalogSourceInvalid");
           assert.strictEqual(error.sourceName, "mirror");

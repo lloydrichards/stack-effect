@@ -1,4 +1,4 @@
-import { Array as Arr, Data, Effect, Match, pipe, Terminal } from "effect";
+import { Array as Arr, Data, Effect, Match, Terminal } from "effect";
 import { Ansi, Box, Cmd } from "effect-boxes";
 import { Prompt } from "effect/cli";
 import { KeyBinding, whenBinding } from "../lib/KeyBinding.js";
@@ -39,37 +39,33 @@ const wrapItems = <A>(
   items: ReadonlyArray<Box.Box<A>>,
   maxWidth: number,
   gap: number,
-): ReadonlyArray<ReadonlyArray<Box.Box<A>>> =>
-  pipe(
-    items,
-    Arr.reduce(
-      {
-        rows: [] as Array<Array<Box.Box<A>>>,
-        currentRow: [] as Array<Box.Box<A>>,
-        currentWidth: 0,
-      },
-      (acc, item) => {
-        const itemWidth = item.cols;
-        const widthWithGap =
-          acc.currentWidth > 0 ? acc.currentWidth + gap + itemWidth : itemWidth;
+): ReadonlyArray<ReadonlyArray<Box.Box<A>>> => {
+  const rows: Array<Array<Box.Box<A>>> = [];
+  let currentRow: Array<Box.Box<A>> = [];
+  let currentWidth = 0;
 
-        if (widthWithGap <= maxWidth || acc.currentRow.length === 0) {
-          return {
-            ...acc,
-            currentRow: [...acc.currentRow, item],
-            currentWidth: widthWithGap,
-          };
-        }
-        return {
-          rows: [...acc.rows, acc.currentRow],
-          currentRow: [item],
-          currentWidth: itemWidth,
-        };
-      },
-    ),
-    ({ rows, currentRow }) =>
-      currentRow.length > 0 ? [...rows, currentRow] : rows,
-  );
+  items.forEach((item) => {
+    const itemWidth = item.cols;
+
+    const widthWithGap =
+      currentWidth > 0 ? currentWidth + gap + itemWidth : itemWidth;
+
+    if (widthWithGap <= maxWidth || currentRow.length === 0) {
+      currentRow.push(item);
+      currentWidth = widthWithGap;
+
+      return;
+    }
+
+    rows.push(currentRow);
+    currentRow = [item];
+    currentWidth = itemWidth;
+  });
+
+  if (currentRow.length > 0) rows.push(currentRow);
+
+  return rows;
+};
 
 export const HorizontalSelect = <A extends string>(
   options: Prompt.SelectOptions<A>,
@@ -81,6 +77,7 @@ export const HorizontalSelect = <A extends string>(
     submitted: boolean,
   ) {
     const terminal = yield* Terminal.Terminal;
+
     const prefix = submitted
       ? Box.text("✔").pipe(Box.annotate(Ansi.green))
       : Box.text("?").pipe(Box.annotate(Ansi.cyan));
@@ -100,6 +97,7 @@ export const HorizontalSelect = <A extends string>(
 
     if (submitted) {
       const selected = choices[cursor];
+
       return Box.hsep(
         [
           prefix,
@@ -146,12 +144,12 @@ export const HorizontalSelect = <A extends string>(
       const clear = hasRendered
         ? Cmd.clearLines((yield* renderLayout(cursor, false)).rows)
         : Cmd.cursorHide;
+
       hasRendered = true;
 
-      const cmds =
-        action._tag === "Submit"
-          ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))
-          : Cmd.cursorHide;
+      const cmds = Action.$is("Submit")(action)
+        ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))
+        : Cmd.cursorHide;
 
       return yield* Box.renderPretty(
         Box.combine(clear, layout.pipe(Box.combine(cmds))),
@@ -169,16 +167,20 @@ export const HorizontalSelect = <A extends string>(
         ),
         whenBinding(HorizontalSelectKeys.Submit, () => {
           const selected = choices[cursor];
+
           if (selected) {
             return Action.Submit({ value: selected.value });
           }
+
           return Action.Beep();
         }),
         whenBinding(HorizontalSelectKeys.Cancel, () => {
           const [first] = choices;
+
           if (first) {
             return Action.Submit({ value: first.value });
           }
+
           return Action.Beep();
         }),
         Match.orElse(() => Action.NextFrame({ state: cursor })),

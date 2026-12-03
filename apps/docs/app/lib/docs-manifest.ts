@@ -142,5 +142,6 @@ export const normalizePath = (pathname: string) =>
 
 export const findDocPage = (pathname: string) => {
   const route = normalizePath(pathname);
+
   return docPages.find((page) => page.route === route);
 };

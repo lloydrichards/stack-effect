@@ -1,6 +1,8 @@
 import { defaultSupportedRuntimes, TargetIdentity } from "@repo/domain/Catalog";
 import type { RuntimeName } from "@repo/domain/StackConfig";
 import { useState, type ReactNode } from "react";
+import { FieldDescription } from "~/components/atoms/field";
+import { InlineMetadata } from "~/components/atoms/inline-metadata";
 import {
   RadioGroupChoice,
   RadioGroupChoiceDescription,
@@ -50,35 +52,44 @@ export const AddTargetPicker = ({
   children,
 }: TargetOptionsProps) => {
   const [value, setValue] = useState<string | null>(null);
+
   if (catalogFailed) return null;
+
   if (!targets)
     return (
-      <p role="status" className="text-sm text-muted-foreground">
+      <FieldDescription role="status" size="sm">
         Loading target types…
-      </p>
+      </FieldDescription>
     );
+
   if (!targets.length && !onAddDatabase)
     return (
-      <p className="text-sm text-muted-foreground">
+      <FieldDescription size="sm">
         The selected catalogs have no application targets.
-      </p>
+      </FieldDescription>
     );
+
   const supportsRuntime = (target: RecipeBuilderCatalog["targets"][number]) =>
     (target.supportedRuntimes ?? defaultSupportedRuntimes).includes(runtime);
+
   const databaseSelected =
     onAddDatabase !== undefined && value === databaseOption;
+
   const choice = targets.find(
     (target) =>
       targetOptionValue(target.kind) === value && supportsRuntime(target),
   );
+
   const path =
     choice &&
     new TargetIdentity({
       kind: choice.kind,
       name: nextTargetName(choice, instances, targets),
     }).toPath(choice.defaultName, choice.placement);
+
   const options: TargetOption[] = targets.map((target) => {
     const available = supportsRuntime(target);
+
     return {
       value: targetOptionValue(target.kind),
       title: target.title,
@@ -87,6 +98,7 @@ export const AddTargetPicker = ({
       unavailable: available ? undefined : `Unavailable on ${runtime}.`,
     };
   });
+
   if (onAddDatabase)
     options.unshift({
       value: databaseOption,
@@ -98,6 +110,7 @@ export const AddTargetPicker = ({
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
+
         if (databaseSelected) onAddDatabase();
         else if (choice) onAddTarget(choice.kind);
       }}
@@ -143,10 +156,7 @@ export const AddTargetPathPreview = ({
 }: {
   path: string | undefined;
 }) => (
-  <span
-    aria-live="polite"
-    className="break-all font-mono text-xs text-muted-foreground"
-  >
-    {path}
-  </span>
+  <InlineMetadata aria-live="polite">
+    <code className="min-w-0 break-all whitespace-normal">{path}</code>
+  </InlineMetadata>
 );

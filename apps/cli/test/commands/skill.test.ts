@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "@effect/vitest";
 
 const entry = fileURLToPath(new URL("../../src/index.ts", import.meta.url));
+
 const source = new URL(
   "../../src/skills/stack-effect/SKILL.md",
   import.meta.url,
@@ -23,10 +24,12 @@ const run = (cwd: string, ...args: ReadonlyArray<string>) =>
 describe("skill command", () => {
   it("prints the bundled Markdown and replaces a local copy only with --force", () => {
     const repository = mkdtempSync(join(tmpdir(), "stack-effect-skill-"));
+
     const destination = join(
       repository,
       ".agents/skills/stack-effect/SKILL.md",
     );
+
     const markdown = readFileSync(source, "utf8");
 
     try {
@@ -54,6 +57,7 @@ describe("skill command", () => {
 
   it("rejects a symlink in the install path", () => {
     const repository = mkdtempSync(join(tmpdir(), "stack-effect-skill-link-"));
+
     const external = mkdtempSync(
       join(tmpdir(), "stack-effect-skill-external-"),
     );

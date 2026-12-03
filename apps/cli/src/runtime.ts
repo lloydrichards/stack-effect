@@ -14,6 +14,7 @@ const CliConfig = Config.all({
 export const PlatformLayer = Layer.unwrap(
   Effect.gen(function* () {
     const config = yield* CliConfig;
+
     return config.TARGET === "bun"
       ? Layer.merge(BunServices.layer, BunCrypto.layer)
       : Layer.merge(NodeServices.layer, NodeCrypto.layer);

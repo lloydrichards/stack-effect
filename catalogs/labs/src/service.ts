@@ -6,6 +6,7 @@ import { LABS_CATALOG_ID, labsCatalog, labsCatalogRoot } from "./index";
 
 export const buildLabsCatalog = Effect.gen(function* () {
   const { document: official } = yield* buildOfficialCatalog;
+
   return yield* buildCatalog(labsCatalog, {
     catalogId: LABS_CATALOG_ID,
     root: labsCatalogRoot,

@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo } from "react";
-import { RecipeBuilderState } from "./recipe-builder-context";
+import { RecipeBuilderState } from "./recipe-builder-state";
 import { useRecipeBuilderUrlState } from "./use-recipe-builder-url-state";
 import { useRecipeBuilderWorker } from "./use-recipe-builder-worker";
 
@@ -10,6 +10,7 @@ export const RecipeBuilderProvider = ({
 }) => {
   const urlState = useRecipeBuilderUrlState();
   const worker = useRecipeBuilderWorker(urlState.form, urlState.workerEnabled);
+
   const catalog = useMemo(
     () => ({
       catalog: worker.catalog,
@@ -28,6 +29,7 @@ export const RecipeBuilderProvider = ({
       worker.retryCatalog,
     ],
   );
+
   const preview = useMemo(
     () => ({
       canPreview: worker.canPreview,
@@ -35,6 +37,7 @@ export const RecipeBuilderProvider = ({
     }),
     [worker.canPreview, worker.previewResult],
   );
+
   const url = useMemo(
     () => ({
       urlIssue: urlState.urlIssue,

@@ -29,6 +29,7 @@ it.effect(
   "should not request the registry when help or version is shown",
   () => {
     const { client, requested } = serving();
+
     return Effect.gen(function* () {
       yield* runCommand(["--help"]);
       yield* runCommand(["--version"]);
@@ -39,6 +40,7 @@ it.effect(
 
 it.effect("should request the registry once when graph runs", () => {
   const { client, requested } = serving();
+
   return Effect.gen(function* () {
     yield* runCommand(["graph", "--format", "mermaid"]);
     assert.strictEqual(requested.length, 1);
@@ -50,9 +52,11 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const initial = yield* exportOfficialCatalog;
+
       const decoded = yield* Schema.decodeEffect(
         Schema.fromJsonString(CatalogDocument),
       )(initial);
+
       const revised = yield* Schema.encodeEffect(
         Schema.fromJsonString(CatalogDocument),
       )({
@@ -73,15 +77,20 @@ it.effect(
               : target.contributions,
         })),
       });
+
       assert.notStrictEqual(revised, initial);
       const fs = yield* FileSystem.FileSystem;
+
       const directory = yield* fs.makeTempDirectoryScoped({
         prefix: "stack-effect-content-update-",
       });
+
       const { client, requested } = countingClient((_, attempt) =>
         jsonResponse(attempt === 1 ? initial : revised),
       );
+
       const output = captureConsole();
+
       const args = [
         "create",
         "demo",
@@ -94,6 +103,7 @@ it.effect(
         "--root",
         directory,
       ];
+
       yield* Effect.gen(function* () {
         yield* runCommand(args);
         yield* runCommand(args);
@@ -111,12 +121,15 @@ it.effect(
   "should stop init before writing when the registry is unavailable",
   () => {
     const { client, requested } = unavailable();
+
     return Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
+
       const directory = yield* fs.makeTempDirectoryScoped({
         prefix: "stack-effect-init-failure-",
       });
+
       yield* Effect.flip(
         runCommand(["init", "demo", "--yes", "--root", directory]),
       );
@@ -132,7 +145,9 @@ it.effect(
     const { client, requested } = countingClient((_, attempt) =>
       attempt === 1 ? jsonResponse(document) : unavailableResponse(),
     );
+
     const output = captureConsole();
+
     return Effect.gen(function* () {
       yield* runCommand(["schema"]);
       yield* runCommand(["schema"]);
@@ -155,13 +170,17 @@ it.effect(
   "should report a malformed config before requesting the registry when add reads an existing project",
   () => {
     const { client, requested } = unavailable();
+
     return Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
+
       const directory = yield* fs.makeTempDirectoryScoped({
         prefix: "stack-effect-config-",
       });
+
       yield* fs.writeFileString(path.join(directory, "stack.effect.json"), "{");
+
       const error = yield* Effect.flip(
         runCommand([
           "add",
@@ -173,6 +192,7 @@ it.effect(
           "--dry-run",
         ]),
       );
+
       assert.propertyVal(error, "_tag", "MalformedConfigError");
       assert.strictEqual(requested.length, 0);
     }).pipe(Effect.scoped, Effect.provide(cliLayer(client)));
@@ -183,6 +203,7 @@ it.effect(
   "should reject planning stdin before requesting the registry when it is not JSON",
   () => {
     const { client, requested } = unavailable();
+
     return Effect.gen(function* () {
       yield* Effect.flip(runCommand(["plan"]));
       assert.strictEqual(requested.length, 0);
@@ -203,14 +224,18 @@ it.effect(
   "should report missing planning configuration before requesting the registry when --root has no config",
   () => {
     const { client, requested } = unavailable();
+
     return Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
+
       const directory = yield* fs.makeTempDirectoryScoped({
         prefix: "stack-effect-missing-config-",
       });
+
       const error = yield* Effect.flip(
         runCommand(["plan", "--root", directory]),
       );
+
       assert.include(String(error), "No config found");
       assert.strictEqual(requested.length, 0);
     }).pipe(

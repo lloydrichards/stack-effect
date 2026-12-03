@@ -23,7 +23,7 @@ import {
   catalogAtom,
   previewAtom,
 } from "../../atom/recipe-builder-atom";
-import { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
+import type { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
 import { officialRegistryUrl } from "../../workers/recipe-builder/registry-url";
 import {
   ownerKey,
@@ -48,14 +48,18 @@ const reconcileTargetsWithCatalog = (
       new Set<string>(modules.map((module) => module.id)),
     ]),
   );
+
   const reconciliation = targets.map((target) => {
     const supported = supportedModulesByOwner.get(ownerKey(target));
+
     // The worker only projects owners whose kind the selected catalogs define.
     if (supported === undefined)
       return { target: undefined, removedTarget: target, removedModules: [] };
+
     const filteredModules = target.modules.filter((module) =>
       supported.has(module),
     );
+
     return {
       target:
         filteredModules.length === target.modules.length
@@ -65,6 +69,7 @@ const reconcileTargetsWithCatalog = (
       removedModules: target.modules.filter((module) => !supported.has(module)),
     };
   });
+
   const reconciled = reconciliation.flatMap(({ target }) =>
     target === undefined ? [] : [target],
   );
@@ -112,15 +117,18 @@ export const useRecipeBuilderWorker = (
   const [compatibilityNotice, setCompatibilityNotice] = useState<string>();
   const catalogSources = values.config.catalogs ?? defaultCatalogSources;
   const sourcesKey = formatCatalogSources(catalogSources);
+
   const [session, setSession] = useState(() => ({
     id: newCatalogSessionId(),
     sourcesKey,
   }));
+
   // A different source set is a different catalog, so it starts a new session
   // during render; stale choices and previews never pair with the new sources.
   if (session.sourcesKey !== sourcesKey)
     setSession({ id: newCatalogSessionId(), sourcesKey });
   const sessionId = session.id;
+
   const [catalogSnapshot, setCatalogSnapshot] = useState<
     | {
         readonly request: CatalogAtomRequest;
@@ -128,27 +136,35 @@ export const useRecipeBuilderWorker = (
       }
     | undefined
   >(undefined);
+
   const { targets } = values;
+
   const identitiesValid = targets.every((target) =>
     Option.isSome(Schema.decodeOption(TargetIdentity)(target)),
   );
+
   const targetIdentityKey = targets.map(ownerKey).join("\u0000");
+
   const catalogResult = useMemo(
     () => AsyncResult.map(catalogRequestResult, ({ catalog }) => catalog),
     [catalogRequestResult],
   );
+
   const catalog =
     catalogSnapshot?.request.sessionId === sessionId
       ? catalogSnapshot.catalog
       : undefined;
+
   const canonicalTargetKeys = targets.map((target) =>
     resolvedOwnerKey(
       target,
       catalog?.targets.find(({ kind }) => kind === target.kind)?.defaultName,
     ),
   );
+
   const duplicateTarget =
     new Set(canonicalTargetKeys).size !== canonicalTargetKeys.length;
+
   const canPreview =
     enabled &&
     formValid &&
@@ -156,6 +172,7 @@ export const useRecipeBuilderWorker = (
     !duplicateTarget &&
     catalog !== undefined &&
     catalogSnapshot?.request.targetIdentityKey === targetIdentityKey;
+
   const catalogOwnersByTargetId = useMemo(
     () =>
       new Map(
@@ -164,13 +181,16 @@ export const useRecipeBuilderWorker = (
       ),
     [catalogSnapshot],
   );
+
   const catalogFailed =
     !catalogRequestResult.waiting &&
     AsyncResult.isFailure(catalogRequestResult);
+
   const previewResult = useMemo(
     () => AsyncResult.map(previewRequestResult, ({ preview }) => preview),
     [previewRequestResult],
   );
+
   const retryCatalog = useCallback(() => {
     if (!enabled) return;
     setCatalogSnapshot(undefined);
@@ -179,29 +199,31 @@ export const useRecipeBuilderWorker = (
     setSession((current) => ({ ...current, id: newCatalogSessionId() }));
   }, [enabled, requestCatalog, requestPreview]);
 
-  useEffect(() => {
-    if (!enabled || !identitiesValid) return;
-    const request = {
+  // The session and target identity drive catalog refreshes. Module choices only affect previews.
+  const makeCatalogRequest = useEffectEvent(
+    (sessionId: number, targetIdentityKey: string): CatalogAtomRequest => ({
       sessionId,
       sources: catalogSources,
       officialUrl: officialRegistryUrl(),
       targetIdentityKey,
-      targets: [
-        ...targets.map(({ id, kind, name }) => ({
-          id,
-          owner: new TargetIdentity({ kind: TargetKind.make(kind), name }),
-        })),
-      ],
-    } as const;
-    requestCatalog(request);
-    // Module selection deliberately does not invalidate catalog metadata.
-    // targetIdentityKey and sessionId capture the fields used by this effect.
+      targets: targets.map(({ id, kind, name }) => ({
+        id,
+        owner: new TargetIdentity({ kind: TargetKind.make(kind), name }),
+      })),
+    }),
+  );
+
+  useEffect(() => {
+    if (!enabled || !identitiesValid) return;
+
+    requestCatalog(makeCatalogRequest(sessionId, targetIdentityKey));
   }, [enabled, identitiesValid, requestCatalog, sessionId, targetIdentityKey]);
 
   const reconcileCatalog = useEffectEvent(
     (result: typeof catalogRequestResult) => {
       if (result.waiting || !AsyncResult.isSuccess(result)) return;
       const { request, catalog: nextCatalog } = result.value;
+
       if (
         request.targetIdentityKey !== targetIdentityKey ||
         request.sessionId !== sessionId
@@ -209,10 +231,12 @@ export const useRecipeBuilderWorker = (
         return;
 
       const reconciliation = reconcileTargetsWithCatalog(targets, nextCatalog);
+
       const support = retainCatalogSupportSelections(
         values.supportSelections,
         nextCatalog,
       );
+
       setCompatibilityNotice(
         compatibilityMessage({
           ...reconciliation,
@@ -227,27 +251,34 @@ export const useRecipeBuilderWorker = (
           form.setFieldValue("targets", reconciliation.targets, {
             dontUpdateMeta: true,
           });
+
         if (support.selections !== values.supportSelections)
           form.setFieldValue("supportSelections", support.selections);
+
         const available = new Set(
           [
             ...nextCatalog.configuration.presets,
             ...nextCatalog.configuration.devenv,
           ].map(({ value }) => value),
         );
+
         for (const entry of nextCatalog.targetModules)
           if (entry.owner.kind === "workspace")
             for (const module of entry.modules) available.add(module.id);
+
         const retained = values.developerExperienceModules.filter((id) =>
           available.has(id),
         );
+
         if (retained.length !== values.developerExperienceModules.length) {
           const removed = new Set(
             values.developerExperienceModules.filter(
               (id) => !available.has(id),
             ),
           );
+
           form.setFieldValue("developerExperienceModules", retained);
+
           if (values.bindings)
             form.setFieldValue(
               "bindings",
@@ -265,6 +296,7 @@ export const useRecipeBuilderWorker = (
   useEffect(() => {
     if (!enabled) return;
     reconcileCatalog(catalogRequestResult);
+
     if (
       !catalogRequestResult.waiting &&
       AsyncResult.isSuccess(catalogRequestResult) &&
@@ -279,8 +311,10 @@ export const useRecipeBuilderWorker = (
   useEffect(() => {
     if (!canPreview) {
       requestPreview(Atom.Interrupt);
+
       return;
     }
+
     requestPreview({
       sessionId,
       targetIdentityKey,

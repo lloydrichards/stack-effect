@@ -40,9 +40,10 @@ const ConflictedFile = Schema.Struct({
  * @category Finalize
  * @since 1.0.0
  */
-export class FinalizeReport extends Schema.Class<FinalizeReport>(
-  "FinalizeReport",
-)({
+export class FinalizeReport extends Schema.Class<
+  FinalizeReport,
+  { readonly brand: unique symbol }
+>("FinalizeReport")({
   results: Schema.Array(Schema.Result(ScriptSuccess, ScriptFailure)),
   skippedScripts: Schema.Array(SkippedScript).pipe(
     Schema.optionalKey,

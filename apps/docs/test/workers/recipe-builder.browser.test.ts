@@ -107,6 +107,7 @@ const cliParity = (
 ) =>
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient;
+
     const body = yield* Schema.encodeEffect(
       Schema.fromJsonString(
         Schema.Struct({
@@ -116,12 +117,15 @@ const cliParity = (
         }),
       ),
     )({ input, command, addTarget });
+
     const response = yield* client.execute(
       HttpClientRequest.post(
         `${window.location.origin}/registry-test/cli-parity`,
       ).pipe(HttpClientRequest.bodyText(body, "application/json")),
     );
+
     assert.strictEqual(response.status, 200);
+
     return yield* Schema.decodeEffect(Schema.fromJsonString(CliParityResult))(
       yield* response.text,
     );
@@ -138,6 +142,7 @@ const makeSession = Effect.gen(function* () {
       stopCatalog();
     }),
   );
+
   return {
     catalog: ({
       sessionId = 1,
@@ -155,12 +160,14 @@ const makeSession = Effect.gen(function* () {
         targetIdentityKey: targets.map(({ owner }) => owner.toKey()).join(","),
         targets,
       });
+
       return AtomRegistry.getResult(registry, catalogAtom, {
         suspendOnWaiting: true,
       });
     },
     preview: (request: PreviewAtomRequest) => {
       registry.set(previewAtom, request);
+
       return AtomRegistry.getResult(registry, previewAtom, {
         suspendOnWaiting: true,
       });
@@ -175,11 +182,13 @@ for (const [name, input] of Object.entries(registryParityCases)) {
       Effect.gen(function* () {
         const session = yield* makeSession;
         yield* session.catalog();
+
         const browser = yield* session.preview({
           sessionId: 1,
           targetIdentityKey: name,
           input,
         });
+
         const cli = yield* cliParity(input, browser.preview.command);
         assert.deepEqual(browser.preview.blueprint, cli.expectedBlueprint);
         assert.deepEqual(browser.preview.files, cli.files);
@@ -206,6 +215,7 @@ it.live(
           catalog: `${source.name}=${source.url}`,
           target: "data/:project-local-data",
         });
+
         if (lint !== undefined) params.set("lint", lint);
 
         const sourceRecipe = decodeRecipeBuilderUrl(params);
@@ -219,17 +229,21 @@ it.live(
           input.config.lint,
           lint === "" ? undefined : (lint ?? "check"),
         );
+
         const { preview } = yield* session.preview({
           sessionId: 1,
           targetIdentityKey: "shared-tooling",
           input,
         });
+
         if (flag === undefined)
           assert.notInclude(preview.command, "--lint", preview.command);
         else assert.include(preview.command, flag);
+
         const toolFiles = preview.files
           .filter(({ path }) => path === "check.txt" || path === "oxlint.txt")
           .map(({ path }) => path);
+
         assert.deepEqual(toolFiles, generated ? [generated] : []);
         const cli = yield* cliParity(input, preview.command);
         assert.deepEqual(cli.files, preview.files);
@@ -243,11 +257,13 @@ it.live(
     Effect.gen(function* () {
       const session = yield* makeSession;
       yield* session.catalog({ sessionId: 10 });
+
       const base = yield* session.preview({
         sessionId: 10,
         targetIdentityKey: "base",
         input: registryParityCases.bun,
       });
+
       const input = toRecipePreviewInput({
         ...fullStackRecipeFixture,
         gitEnabled: false,
@@ -256,15 +272,19 @@ it.live(
           { id: "utility", kind: "package", name: "util", modules: [] },
         ],
       });
+
       const browser = yield* session.preview({
         sessionId: 10,
         targetIdentityKey: "with-util",
         input,
       });
+
       const cli = yield* cliParity(input, base.preview.command, "package/util");
       assert.deepEqual(browser.preview.blueprint, cli.expectedBlueprint);
+
       const addedFiles = (files: typeof cli.files) =>
         files.filter((file) => file.path.startsWith("packages/util/"));
+
       assert.isAbove(addedFiles(cli.files).length, 0);
       assert.deepEqual(
         addedFiles(browser.preview.files),
@@ -287,8 +307,10 @@ it.live(
       }).pipe(Effect.scoped);
       yield* setRegistryMode("outage");
       const reloaded = yield* makeSession;
+
       const [official] = (yield* reloaded.catalog({ sessionId: 21 })).catalog
         .sources;
+
       assert.strictEqual(official?.name, "official");
       assert.strictEqual(official?.freshness, "cached");
       assert.strictEqual(official?.warning?.kind, "stale");
@@ -303,18 +325,22 @@ it.live(
       const registry = AtomRegistry.make();
       const stop = registry.mount(catalogAtom);
       yield* Effect.addFinalizer(() => Effect.sync(stop));
+
       const request = {
         sessionId: 45,
         sources: defaultCatalogSources,
         officialUrl: catalogSource(),
         targets: [],
       };
+
       // React StrictMode repeats effects, so the same session is requested twice.
       registry.set(catalogAtom, { ...request, targetIdentityKey: "first" });
       registry.set(catalogAtom, { ...request, targetIdentityKey: "second" });
+
       const result = yield* AtomRegistry.getResult(registry, catalogAtom, {
         suspendOnWaiting: true,
       });
+
       assert.strictEqual(result.catalog.sources[0]?.freshness, "current");
     }).pipe(Effect.scoped),
 );
@@ -324,6 +350,7 @@ it.live("should reject previews when their catalog session was replaced", () =>
     const session = yield* makeSession;
     yield* session.catalog({ sessionId: 40 });
     yield* session.catalog({ sessionId: 41 });
+
     const old = yield* Effect.exit(
       session.preview({
         sessionId: 40,
@@ -331,12 +358,15 @@ it.live("should reject previews when their catalog session was replaced", () =>
         input: toRecipePreviewInput(fullStackRecipeFixture),
       }),
     );
+
     assert.isTrue(Exit.isFailure(old));
+
     const current = yield* session.preview({
       sessionId: 41,
       targetIdentityKey: "current-session",
       input: toRecipePreviewInput(fullStackRecipeFixture),
     });
+
     assert.include(current.preview.command, "full-stack-app");
   }).pipe(Effect.scoped),
 );
@@ -346,6 +376,7 @@ it.live(
   () =>
     Effect.gen(function* () {
       const sources = sourcesOf(customSource("acme"));
+
       const input = customOnlyInput("acme-app", sources, [
         {
           target: new TargetIdentity({
@@ -355,9 +386,12 @@ it.live(
           modules: [ModuleId.make("acme-api-rest")],
         },
       ]);
+
       const session = yield* makeSession;
+
       const previewFor = (sessionId: number) =>
         session.preview({ sessionId, targetIdentityKey: "revision", input });
+
       const first = yield* session.catalog({ sessionId: 50, sources });
       const firstPreview = yield* previewFor(50);
       yield* setRegistryMode("revised");
@@ -365,9 +399,11 @@ it.live(
       const stillFirstPreview = yield* previewFor(50);
       const later = yield* session.catalog({ sessionId: 51, sources });
       const laterPreview = yield* previewFor(51);
+
       const apiIndex = (files: typeof firstPreview.preview.files) =>
         files.find((file) => file.path.endsWith("/src/index.ts"))?.contents ??
         "";
+
       const apiTitle = (targets: typeof first.catalog.targets) =>
         targets.find((target) => target.kind === "api")?.title;
 
@@ -388,6 +424,7 @@ it.live(
     Effect.gen(function* () {
       const session = yield* makeSession;
       yield* session.catalog();
+
       const preview = yield* session.preview({
         sessionId: 1,
         targetIdentityKey: "full-stack",
@@ -400,9 +437,11 @@ it.live(
           ),
         }),
       });
+
       const targetKeys = preview.preview.blueprint.nodes.flatMap((node) =>
         node._tag === "target" ? [node.id] : [],
       );
+
       const paths = preview.preview.files.map((file) => file.path);
 
       assert.include(targetKeys, TargetKey.make("client-react/sdk/web"));
@@ -414,9 +453,11 @@ it.live(
           ?.contents ?? "",
         STACK_CONFIG_SCHEMA_URL,
       );
+
       const sdkPackage = preview.preview.files.find(
         (file) => file.path === "apps/sdk/web/package.json",
       );
+
       assert.isDefined(sdkPackage);
       assert.equal(
         (yield* Schema.decodeEffect(
@@ -438,19 +479,24 @@ it.live(
         kind: TargetKind.make("server-mcp"),
         name: "mcp",
       });
+
       const session = yield* makeSession;
+
       const result = yield* session.catalog({
         targets: [{ id: "mcp", owner }],
       });
+
       const targetModules = result.catalog.targetModules.find(
         (entry) => entry.owner.toKey() === owner.toKey(),
       );
 
       assert.isDefined(targetModules);
       assert.isNotEmpty(targetModules.modules);
+
       const parent = targetModules.modules.find(
         (module) => module.id === "mcp-tools",
       );
+
       assert.isDefined(parent);
       assert.isNotEmpty(parent.children);
       assert.include(
@@ -463,9 +509,11 @@ it.live(
         ),
       );
       assert.isNotEmpty(result.catalog.configuration.monorepo);
+
       const turbo = result.catalog.configuration.monorepo.find(
         (choice) => choice.value === "turbo",
       );
+
       assert.isDefined(turbo);
       assert.deepEqual(turbo.supportedRuntimes, ["bun", "node"]);
     }).pipe(Effect.scoped),
@@ -477,6 +525,7 @@ it.live(
     Effect.gen(function* () {
       const session = yield* makeSession;
       yield* session.catalog();
+
       const invalid = yield* Effect.exit(
         session.preview({
           sessionId: 1,
@@ -496,10 +545,12 @@ it.live(
       );
 
       assert.isTrue(Exit.isFailure(invalid));
+
       if (Exit.isFailure(invalid)) {
         const failure = Cause.findErrorOption(invalid.cause).pipe(
           Option.getOrUndefined,
         );
+
         assert.match(
           failure?.message ?? "",
           /does not support module workspace-monorepo-turbo/u,
@@ -511,6 +562,7 @@ it.live(
         targetIdentityKey: "valid-after-deno-turbo",
         input: toRecipePreviewInput(fullStackRecipeFixture),
       });
+
       assert.include(valid.preview.command, "full-stack-app");
     }).pipe(Effect.scoped),
 );
@@ -536,10 +588,12 @@ it.live(
     Effect.gen(function* () {
       const session = yield* makeSession;
       const input = officialPlusExt();
+
       const { catalog } = yield* session.catalog({
         sessionId: 60,
         sources: input.config.catalogs ?? defaultCatalogSources,
       });
+
       assert.deepEqual(
         catalog.sources.map(({ name, freshness }) => ({ name, freshness })),
         [
@@ -547,11 +601,13 @@ it.live(
           { name: "ext", freshness: "current" },
         ],
       );
+
       const preview = yield* session.preview({
         sessionId: 60,
         targetIdentityKey: "ext",
         input,
       });
+
       assert.include(
         preview.preview.files.map((file) => file.path),
         "apps/api/src/ext-auth.ts",
@@ -573,6 +629,7 @@ it.live(
     Effect.gen(function* () {
       const session = yield* makeSession;
       const sources = sourcesOf(official, customSource("labs"));
+
       const input = customOnlyInput("labs-queue", sources, [
         {
           target: new TargetIdentity({
@@ -603,12 +660,15 @@ it.live(
           modules: [ModuleId.make("package-ai-toolkit-webfetch")],
         },
       ]);
+
       yield* session.catalog({ sessionId: 61, sources });
+
       const { preview } = yield* session.preview({
         sessionId: 61,
         targetIdentityKey: "labs",
         input,
       });
+
       assert.includeMembers(
         preview.files.map(({ path }) => path),
         [
@@ -627,11 +687,13 @@ it.live(
         )?.contents,
         "WebFetchToolkit",
       );
+
       const cli = yield* cliParity(
         input,
         preview.command,
         "cli/replay:cli-persisted-queue",
       );
+
       assert.deepEqual(cli.expectedBlueprint, preview.blueprint);
       const files = cli.files.map(({ path }) => path);
       assert.include(files, "apps/replay/src/commands/queue.ts");
@@ -644,10 +706,12 @@ it.live("includes Graph Task Planner in a publishable library", () =>
   Effect.gen(function* () {
     const session = yield* makeSession;
     const sources = sourcesOf(official, customSource("labs"));
+
     const owner = new TargetIdentity({
       kind: TargetKind.make("package-library"),
       name: "library",
     });
+
     const input = customOnlyInput("planner-library", sources, [
       {
         target: owner,
@@ -663,27 +727,35 @@ it.live("includes Graph Task Planner in a publishable library", () =>
       sources,
       targets: [{ id: "library", owner }],
     });
+
     const choices = catalog.targetModules.find(
       (entry) => entry.owner.toKey() === owner.toKey(),
     );
+
     const planner = choices?.modules.find(
       (module) => module.id === "package-task-plan",
     );
+
     assert.isDefined(planner);
     assert.deepEqual(planner.supportedRuntimes, ["bun", "node", "deno"]);
+
     const { preview } = yield* session.preview({
       sessionId: 62,
       targetIdentityKey: "planner-library",
       input,
     });
+
     const root = "packages/library";
+
     const files = new Map(
       preview.files.map(({ path, contents }) => [path, contents]),
     );
+
     assert.isTrue(files.has(`${root}/src/TaskPlan.ts`));
     assert.isTrue(files.has(`${root}/scratchpad.ts`));
 
     const entries = Schema.Record(Schema.String, Schema.String);
+
     const manifest = yield* Schema.decodeEffect(
       Schema.fromJsonString(
         Schema.Struct({
@@ -694,6 +766,7 @@ it.live("includes Graph Task Planner in a publishable library", () =>
         }),
       ),
     )(files.get(`${root}/package.json`) ?? "");
+
     assert.deepEqual(manifest.exports, {
       ".": "./dist/index.js",
       "./TaskPlan": "./dist/TaskPlan.js",
@@ -712,15 +785,19 @@ it.live(
         kind: TargetKind.make("server"),
         name: "api",
       });
+
       const session = yield* makeSession;
+
       const result = yield* session.catalog({
         sources: sourcesOf(official, customSource("ext")),
         targets: [{ id: "server", owner }],
       });
+
       const modules =
         result.catalog.targetModules.find(
           (entry) => entry.owner.toKey() === owner.toKey(),
         )?.modules ?? [];
+
       assert.strictEqual(
         modules.find((module) => module.id === "ext-auth")?.source,
         "ext",
@@ -739,10 +816,12 @@ it.live(
     Effect.gen(function* () {
       const session = yield* makeSession;
       const catalogs = sourcesOf(customSource("acme"));
+
       const { catalog } = yield* session.catalog({
         sessionId: 70,
         sources: catalogs,
       });
+
       assert.deepEqual(
         catalog.sources.map((source) => source.name),
         ["acme"],
@@ -751,6 +830,7 @@ it.live(
         "api",
         "workspace",
       ]);
+
       const input = customOnlyInput("acme-app", catalogs, [
         {
           target: new TargetIdentity({
@@ -760,17 +840,21 @@ it.live(
           modules: [ModuleId.make("acme-api-rest")],
         },
       ]);
+
       const preview = yield* session.preview({
         sessionId: 70,
         targetIdentityKey: "acme",
         input,
       });
+
       const paths = preview.preview.files.map((file) => file.path);
       assert.include(paths, "README.md");
       assert.isTrue(paths.some((path) => path.endsWith("src/rest.ts")));
+
       const config =
         preview.preview.files.find((file) => file.path === "stack.effect.json")
           ?.contents ?? "";
+
       assert.include(config, customSource("acme").url);
     }).pipe(Effect.scoped),
 );
@@ -780,6 +864,7 @@ it.live(
   () =>
     Effect.gen(function* () {
       const session = yield* makeSession;
+
       const failure = rpcFailure(
         yield* Effect.exit(
           session.catalog({
@@ -788,6 +873,7 @@ it.live(
           }),
         ),
       );
+
       assert.isDefined(failure);
       assert.include(
         failure?.issues?.map((issue) => issue.code) ?? [],
@@ -804,6 +890,7 @@ it.live(
     Effect.gen(function* () {
       const session = yield* makeSession;
       const source = customSource("missing");
+
       const failure = rpcFailure(
         yield* Effect.exit(
           session.catalog({
@@ -812,6 +899,7 @@ it.live(
           }),
         ),
       );
+
       assert.deepEqual(failure?.failedSource, {
         name: "missing",
         sourceUrl: source.url,
@@ -832,11 +920,14 @@ it.live(
       // The fixture sends no CORS headers, so the other loopback name is refused.
       origin.hostname =
         origin.hostname === "localhost" ? "127.0.0.1" : "localhost";
+
       const source = {
         name: "ext",
         url: new URL("/registry-test/custom/ext.json", origin).toString(),
       };
+
       const session = yield* makeSession;
+
       const failure = rpcFailure(
         yield* Effect.exit(
           session.catalog({
@@ -845,6 +936,7 @@ it.live(
           }),
         ),
       );
+
       assert.strictEqual(failure?.failedSource?.name, "ext");
       assert.include(failure?.causes?.[0] ?? "", source.url);
       assert.include(failure?.message ?? "", "may not allow requests");

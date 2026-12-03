@@ -19,7 +19,7 @@ import {
   Layer,
   Path,
   Schema,
-  Scope,
+  type Scope,
   Sink,
   Stream,
 } from "effect";
@@ -116,8 +116,7 @@ const acme = encode({
   ],
 });
 
-/** Custom catalog documents served by the routed fake registry. */
-export const documents: Readonly<Record<string, string>> = {
+const documentsByUrl = {
   [urls.providers]: encode({
     formatVersion: 1,
     catalogId: Schema.NonEmptyString.make("providers"),
@@ -341,6 +340,11 @@ export const documents: Readonly<Record<string, string>> = {
   }),
 };
 
+/** Custom catalog documents served by the routed fake registry. */
+export const documents: ReadonlyMap<string, string> = new Map(
+  Object.entries(documentsByUrl),
+);
+
 export const jsonResponse = (body: string) =>
   new Response(body, { headers: { "content-type": "application/json" } });
 
@@ -354,15 +358,18 @@ export const countingClient = (
   ) => Response,
 ) => {
   const requested: Array<string> = [];
+
   const client = HttpClient.make((request) =>
     Effect.sync(() => {
       requested.push(request.url);
+
       return HttpClientResponse.fromWeb(
         request,
         respond(request, requested.length),
       );
     }),
   );
+
   return { client, requested };
 };
 
@@ -370,17 +377,21 @@ export const countingClient = (
 export const captureConsole = () => {
   const stdout: Array<string> = [];
   const stderr: Array<string> = [];
+
   const console: Console.Console = Object.assign(
     Object.create(globalThis.console),
     {
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The console fixture records arbitrary values passed to the platform console.
       log: (value: unknown) => {
         stdout.push(String(value));
       },
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The console fixture records arbitrary values passed to the platform console.
       error: (value: unknown) => {
         stderr.push(String(value));
       },
     },
   );
+
   return {
     stdout,
     stderr,
@@ -396,6 +407,7 @@ export type ExecutedCommand = {
 const describeCommand = (command: ChildProcess.Command): ExecutedCommand =>
   ChildProcess.isStandardCommand(command)
     ? {
+        // oxlint-disable-next-line typescript/no-base-to-string -- Effect's runtime Redacted formatter masks the value.
         command: [command.command, ...command.args].join(" "),
         cwd: command.options.cwd,
       }
@@ -408,6 +420,7 @@ export const recordingSpawner = (executed: Array<ExecutedCommand>) =>
     ChildProcessSpawner.make((command) =>
       Effect.sync(() => {
         executed.push(describeCommand(command));
+
         return ChildProcessSpawner.makeHandle({
           pid: ChildProcessSpawner.ProcessId(1),
           exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
@@ -445,6 +458,7 @@ export const cliLayer = (
     Layer.provideMerge(services),
   );
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stdin fixtures include inputs the CLI decoder is expected to reject.
 export const stdinLayer = (value: unknown) =>
   Stdio.layerTest({
     stdin: Stream.make(new TextEncoder().encode(JSON.stringify(value))),
@@ -477,6 +491,7 @@ export const catalogSourcesFixture = Effect.gen(function* () {
   const official = yield* exportOfficialCatalog;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+
   const directory = yield* fs.makeTempDirectoryScoped({
     prefix: "stack-effect-catalogs-",
   });
@@ -486,11 +501,14 @@ export const catalogSourcesFixture = Effect.gen(function* () {
       const body =
         request.url === OFFICIAL_CATALOG_URL
           ? official
-          : documents[request.url];
+          : documents.get(request.url);
+
       return body === undefined ? unavailableResponse() : jsonResponse(body);
     });
+
     const executed: Array<ExecutedCommand> = [];
     const output = captureConsole();
+
     const layer = cliLayer(
       registry.client,
       Layer.merge(TestNodeServices, recordingSpawner(executed)),
@@ -505,12 +523,14 @@ export const catalogSourcesFixture = Effect.gen(function* () {
         options.input === undefined ? Layer.empty : MockTerminal.layer,
       ),
     );
+
     const capture: RunCapture = {
       stdout: output.stdout,
       stderr: output.stderr,
       requested: registry.requested,
       executed,
     };
+
     return { layer, capture };
   };
 
@@ -518,6 +538,7 @@ export const catalogSourcesFixture = Effect.gen(function* () {
   const run = (args: ReadonlyArray<string>, options: RunOptions = {}) =>
     Effect.suspend(() => {
       const { layer, capture } = prepare(options);
+
       return Effect.andThen(
         options.input ?? Effect.void,
         runCommand([...args]),
@@ -528,6 +549,7 @@ export const catalogSourcesFixture = Effect.gen(function* () {
   const runFailing = (args: ReadonlyArray<string>, options: RunOptions = {}) =>
     Effect.suspend(() => {
       const { layer, capture } = prepare(options);
+
       return runCommand([...args]).pipe(
         Effect.provide(layer),
         Effect.flip,
@@ -569,10 +591,12 @@ export const withNodeServices = <A, E>(
  */
 export const parseRenderedCreateCommand = (rendered: string) => {
   const words = rendered.trim().split(/\s+/);
+
   return words
     .slice(words.indexOf("create"))
     .map((word) => word.replace(/^'(.*)'$/, "$1"));
 };
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Tests format arbitrary failures, including non-Error values.
 export const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error);

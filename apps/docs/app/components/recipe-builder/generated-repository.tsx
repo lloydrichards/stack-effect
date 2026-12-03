@@ -1,7 +1,7 @@
 "use client";
 
 import { FileCode2 } from "lucide-react";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Button } from "~/components/atoms/button";
 import {
   CodeSurface,
@@ -16,8 +16,7 @@ import {
 import { InlineMetadata } from "~/components/atoms/inline-metadata";
 import { cn } from "~/lib/utils";
 import type { HighlightedSource } from "../../lib/syntax-highlighter";
-import { fileTree, type Files, type FileChange } from "./repository-files";
-import { useHighlightedSource } from "./use-highlighted-source";
+import type { FileChange } from "./repository-files";
 
 export const GeneratedRepository = ({
   fileCount,
@@ -50,9 +49,11 @@ export const LatestFileChanges = ({
   onSelect?: (path: string) => void;
 }) => {
   if (!changes.length) return null;
+
   const changeSummary = (["Added", "Changed", "Removed"] as const)
     .flatMap((status) => {
       const count = changes.filter((change) => change.status === status).length;
+
       return count ? [`${count} ${status.toLowerCase()}`] : [];
     })
     .join(" · ");
@@ -106,33 +107,6 @@ export const LatestFileChanges = ({
   );
 };
 
-export const useRepositoryFiles = (
-  files: Files,
-  changes: ReadonlyArray<FileChange>,
-) => {
-  const [selectedFile, selectFile] = useState("");
-  const file =
-    files.find(({ path }) => path === selectedFile) ??
-    files.find(({ path }) => path === "README.md") ??
-    files.find(({ path }) => path === "stack.effect.json") ??
-    files[0];
-  const activeFile = file?.path ?? "";
-  const tree = useMemo(
-    () =>
-      fileTree(
-        files.map(({ path }) => path),
-        changes,
-      ),
-    [files, changes],
-  );
-  const highlightedSource = useHighlightedSource(
-    activeFile,
-    file?.contents ?? "// Select a file to inspect its generated contents",
-  );
-
-  return { activeFile, tree, selectFile, highlightedSource };
-};
-
 type RepositoryFilePreviewProps = {
   readonly activeFile: string;
   readonly highlightedSource: HighlightedSource;
@@ -143,6 +117,7 @@ export const RepositoryFilePreview = ({
   highlightedSource,
 }: RepositoryFilePreviewProps) => {
   const labelId = useId();
+
   return (
     <div className="flex h-full min-w-0 flex-col">
       <CodeSurfaceHeader id={labelId}>
@@ -172,9 +147,11 @@ const HighlightedSourceCode = ({
   readonly source: HighlightedSource;
 }) => {
   return source.map((line, lineIndex) => (
+    // oxlint-disable-next-line react/no-array-index-key -- The read-only file preview identifies lines by position.
     <span key={lineIndex} className="block min-h-6">
       {line.map((token, tokenIndex) => (
         <span
+          // oxlint-disable-next-line react/no-array-index-key -- Tokens with identical text can appear at different positions in a line.
           key={`${tokenIndex}-${token.content.slice(0, 8)}`}
           className={cn(
             "text-(--shiki-light) dark:text-(--shiki-dark)",

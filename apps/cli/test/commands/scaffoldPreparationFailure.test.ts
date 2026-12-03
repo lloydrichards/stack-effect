@@ -9,16 +9,15 @@ const missingModule = new CatalogNotFound({
   id: "missing-finalize-module",
 });
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- Plan and create construct Finalizer inside their command layers. Force preparation to fail in both commands.
 vi.doMock("../../src/services", async (importOriginal) => {
   const services = await importOriginal<typeof import("../../src/services")>();
 
-  return {
+  const mocked: typeof services = {
     ...services,
-    commandServicesLayer: (
-      ...args: Parameters<typeof services.commandServicesLayer>
-    ) =>
+    commandServicesLayer: (selection) =>
       Layer.merge(
-        services.commandServicesLayer(...args),
+        services.commandServicesLayer(selection),
         Layer.succeed(Finalizer, {
           scripts: () => Effect.fail(missingModule),
           executeScoped: () => Effect.die("Finalize should not execute"),
@@ -27,6 +26,8 @@ vi.doMock("../../src/services", async (importOriginal) => {
         }),
       ),
   };
+
+  return mocked;
 });
 
 const { catalogSourcesFixture, withNodeServices } =
@@ -39,7 +40,9 @@ it.effect(
       Effect.gen(function* () {
         const { runFailing, directory, fs, path } =
           yield* catalogSourcesFixture;
+
         const root = path.join(directory, "broken-finalize");
+
         const planned = yield* runFailing(
           ["plan", "--root", root, "--format", "raw"],
           {
@@ -56,6 +59,7 @@ it.effect(
             },
           },
         );
+
         assert.strictEqual(planned.error, missingModule);
         assert.isEmpty(planned.stdout);
 
@@ -69,6 +73,7 @@ it.effect(
           "--target",
           "package/domain:domain-api-contracts",
         ]);
+
         assert.strictEqual(created.error, missingModule);
         assert.isEmpty(created.executed);
         assert.isFalse(yield* fs.exists(path.join(root, "package.json")));

@@ -1,4 +1,4 @@
-import { Data, Effect, Match, Option } from "effect";
+import { Data, Effect, Match, Option, Predicate } from "effect";
 import { Ansi, Box, Cmd } from "effect-boxes";
 import { Prompt } from "effect/cli";
 import { KeyBinding, whenBinding } from "../lib/KeyBinding.js";
@@ -138,12 +138,12 @@ export const TextInput = (
       const clear = hasRendered
         ? Cmd.clearLines(renderLayout(state, false).rows)
         : Cmd.cursorHide;
+
       hasRendered = true;
 
-      const cmds =
-        action._tag === "Submit"
-          ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))
-          : Cmd.cursorHide;
+      const cmds = Action.$is("Submit")(action)
+        ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))
+        : Cmd.cursorHide;
 
       return yield* Box.renderPretty(
         Box.combine(clear, layout.pipe(Box.combine(cmds))),
@@ -169,7 +169,7 @@ export const TextInput = (
                 next({
                   ...onError,
                   error: Option.some(
-                    typeof err === "string" ? err : String(err),
+                    Predicate.isString(err) ? err : String(err),
                   ),
                 }),
               ),
@@ -185,17 +185,21 @@ export const TextInput = (
         ),
         whenBinding(TextInputNavKeys.Backspace, () => {
           if (state.cursor === 0) return Effect.succeed(Action.Beep());
+
           const newValue =
             state.value.slice(0, state.cursor - 1) +
             state.value.slice(state.cursor);
+
           return next({ value: newValue, cursor: state.cursor - 1 });
         }),
         whenBinding(TextInputNavKeys.Delete, () => {
           if (state.cursor >= state.value.length)
             return Effect.succeed(Action.Beep());
+
           const newValue =
             state.value.slice(0, state.cursor) +
             state.value.slice(state.cursor + 1);
+
           return next({ value: newValue, cursor: state.cursor });
         }),
         whenBinding(TextInputNavKeys.Home, () => next({ cursor: 0 })),
@@ -209,13 +213,15 @@ export const TextInput = (
           submit(state.value || defaultValue),
         ),
         Match.orElse(() => {
-          if (char && char.length === 1 && !input.key.ctrl && !input.key.meta) {
+          if (char.length === 1 && !input.key.ctrl && !input.key.meta) {
             const newValue =
               state.value.slice(0, state.cursor) +
               char +
               state.value.slice(state.cursor);
+
             return next({ value: newValue, cursor: state.cursor + 1 });
           }
+
           return next({});
         }),
       );

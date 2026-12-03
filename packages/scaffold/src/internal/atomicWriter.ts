@@ -93,7 +93,7 @@ const expectedAttempt = (
 ): Effect.Effect<WriteAttempt, ApplyError> =>
   Match.valueTags(request, {
     create: ({ path }) =>
-      existing._tag === "missing"
+      InspectedPath.$is("missing")(existing)
         ? Effect.succeed(WriteAttempt.created({ path }))
         : Effect.fail(
             new ApplyError({
@@ -101,13 +101,14 @@ const expectedAttempt = (
             }),
           ),
     replace: ({ path, contents, reason }) => {
-      if (existing._tag !== "file") {
+      if (!InspectedPath.$is("file")(existing)) {
         return Effect.fail(
           new ApplyError({
             message: `Expected ${path} to be an existing file for ${reason} apply mode.`,
           }),
         );
       }
+
       return Effect.succeed(
         existing.contents === contents
           ? WriteAttempt.unchanged({ path })
@@ -200,17 +201,22 @@ export class AtomicWriter extends Context.Service<
           yield* fileSystem.writeFileString(file, request.contents, {
             flag: "wx",
           });
-          if (request._tag === "replace") {
+
+          if (WriteRequest.$is("replace")(request)) {
             const current = yield* fileSystem.lstat(destination);
             yield* fileSystem.chmod(file, current.mode & 0o777);
           }
+
           const changes = yield* guards.recheck;
+
           if (changes.length > 0) return changes;
-          yield* request._tag === "create"
+          yield* WriteRequest.$is("create")(request)
             ? fileSystem.link(file, destination)
             : fileSystem.rename(file, destination);
+
           return changes;
         });
+
         const cleanStage = (stage: string) =>
           fileSystem.remove(stage, { force: true, recursive: true }).pipe(
             Effect.catch((cause) =>
@@ -228,6 +234,7 @@ export class AtomicWriter extends Context.Service<
         const outcome = yield* Effect.gen(function* () {
           yield* fileSystem.makeDirectory(parent, { recursive: true });
           yield* guards.parentsReady;
+
           return yield* Effect.acquireUseRelease(
             fileSystem.makeTempDirectory({
               directory: parent,
@@ -246,6 +253,7 @@ export class AtomicWriter extends Context.Service<
           ),
           Effect.result,
         );
+
         return { outcome, cleanup };
       });
 
@@ -255,12 +263,15 @@ export class AtomicWriter extends Context.Service<
         onParentDirectoryReady: Effect.Effect<void>,
       ) {
         let cleanup: StagingCleanup;
+
         const outcome = yield* Effect.gen(function* () {
           const existing = yield* inspect(
             path.join(repositoryRoot, request.path),
           );
+
           const attempt = yield* expectedAttempt(request, existing);
-          if (attempt._tag === "unchanged") {
+
+          if (WriteAttempt.$is("unchanged")(attempt)) {
             return attempt;
           }
 
@@ -269,12 +280,16 @@ export class AtomicWriter extends Context.Service<
             parentsReady: onParentDirectoryReady,
             recheck: Effect.succeed([]),
           });
+
           cleanup = published.cleanup;
+
           if (Result.isFailure(published.outcome)) {
             return yield* published.outcome.failure;
           }
+
           return attempt;
         }).pipe(Effect.result);
+
         return { outcome, cleanup };
       });
 

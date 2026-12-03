@@ -17,6 +17,7 @@ const FixtureHttpClient = Layer.effect(
   HttpClient.HttpClient,
   Effect.gen(function* () {
     const network = yield* HttpClient.HttpClient;
+
     return HttpClient.make((request) => {
       const fixture =
         request.url === OFFICIAL_CATALOG_URL
@@ -24,6 +25,7 @@ const FixtureHttpClient = Layer.effect(
           : request.url === labsFixtureUrl
             ? exportLabsCatalog
             : undefined;
+
       return fixture === undefined
         ? network.execute(request)
         : fixture.pipe(

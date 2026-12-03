@@ -31,6 +31,8 @@ import {
   FileSystem,
   Layer,
   Path,
+  Predicate,
+  type Schema,
   Scope,
   Stream,
 } from "effect";
@@ -66,11 +68,13 @@ export const spawnCommand = (
   return Effect.scoped(
     Effect.gen(function* () {
       const handle = yield* spawner.spawn(command);
+
       const [stdout, stderr, exitCode] = yield* Effect.all([
         Stream.mkString(Stream.decodeText(handle.stdout)),
         Stream.mkString(Stream.decodeText(handle.stderr)),
         handle.exitCode,
       ]);
+
       return { exitCode: exitCode, stdout, stderr };
     }),
   ).pipe(Effect.orDie);
@@ -82,13 +86,16 @@ class WorkspaceContainer extends Context.Service<WorkspaceContainer>()(
     make: Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const scope = yield* Scope.Scope;
+
       const dir = yield* fs.makeTempDirectory({
         prefix: "stack-effect-e2e-",
       });
+
       const tempDir = yield* fs.makeTempDirectory({
         directory: dir,
         prefix: "process-",
       });
+
       yield* Scope.addFinalizer(
         scope,
         fs.remove(dir, { recursive: true }).pipe(
@@ -97,6 +104,7 @@ class WorkspaceContainer extends Context.Service<WorkspaceContainer>()(
         ),
       );
       yield* Effect.log(`Created workspace: ${dir}`);
+
       return { dir, tempDir };
     }).pipe(Effect.orDie),
   },
@@ -223,6 +231,7 @@ const makeProjectContext = (
             typeof pattern === "string"
               ? content.includes(pattern)
               : pattern.test(content);
+
           return matches
             ? Effect.void
             : Effect.die(
@@ -241,6 +250,7 @@ const makeProjectContext = (
             typeof pattern === "string"
               ? content.includes(pattern)
               : pattern.test(content);
+
           return matches
             ? Effect.die(
                 new Error(
@@ -264,6 +274,7 @@ const makeProjectContext = (
               );
             }
           }
+
           return Effect.void;
         }),
         Effect.orDie,
@@ -274,6 +285,7 @@ const makeProjectContext = (
         Effect.flatMap((dirEntries) => {
           const actual = [...dirEntries].sort();
           const expected = [...entries].sort();
+
           const matches =
             actual.length === expected.length &&
             actual.every((entry, index) => entry === expected[index]);
@@ -382,6 +394,7 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
               typeof pattern === "string"
                 ? content.includes(pattern)
                 : pattern.test(content);
+
             return matches
               ? Effect.void
               : Effect.die(
@@ -394,28 +407,36 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
       expectJsonFile: (
         relativePath: string,
         keyPath: string,
-        value?: unknown,
+        value?: Schema.Json,
       ) =>
         fs.readFileString(path.join(workdir, relativePath)).pipe(
           Effect.flatMap((content) => {
             const json = JSON.parse(content);
             const keys = keyPath.split(".");
             let current: unknown = json;
+
             for (const key of keys) {
-              if (current == null || typeof current !== "object") {
+              if (
+                current == null ||
+                typeof current !== "object" ||
+                !Predicate.hasProperty(current, key)
+              ) {
                 return Effect.die(
                   new Error(
                     `Key path "${keyPath}" not found in ${relativePath}`,
                   ),
                 );
               }
-              current = (current as Record<string, unknown>)[key];
+
+              current = current[key];
             }
+
             if (current === undefined) {
               return Effect.die(
                 new Error(`Key path "${keyPath}" not found in ${relativePath}`),
               );
             }
+
             if (value !== undefined && current !== value) {
               return Effect.die(
                 new Error(
@@ -423,6 +444,7 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
                 ),
               );
             }
+
             return Effect.void;
           }),
           Effect.orDie,
@@ -430,11 +452,10 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
 
       withinProject: (
         projectName: string,
-        fn: (
-          project: ProjectContext,
-        ) => Generator<Effect.Effect<any>, void, any>,
+        fn: (project: ProjectContext) => Effect.gen.Return<void>,
       ) => {
         const projectDir = path.join(workdir, projectName);
+
         const project = makeProjectContext(
           projectDir,
           fs,
@@ -442,6 +463,7 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
           spawner,
           container.tempDir,
         );
+
         return Effect.gen(() => fn(project));
       },
     };

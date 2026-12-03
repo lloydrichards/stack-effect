@@ -13,6 +13,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -34,14 +35,18 @@ const DepthContext = createContext(0);
 
 const useFileTree = () => {
   const context = useContext(FileTreeContext);
+
   if (!context) throw new Error("FileTree parts must render inside FileTree.");
+
   return context;
 };
 
 const useFolderValue = () => {
   const value = useContext(FolderContext);
+
   if (value === null)
     throw new Error("FileTreeFolder parts must render inside FileTreeFolder.");
+
   return value;
 };
 
@@ -78,8 +83,10 @@ const FileTree = ({
 }: FileTreeProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
+
   const [uncontrolledExpanded, setUncontrolledExpanded] =
     useState(defaultExpanded);
+
   const value = controlledValue ?? uncontrolledValue;
   const expanded = controlledExpanded ?? uncontrolledExpanded;
   const [focused, setFocused] = useState(value);
@@ -88,55 +95,71 @@ const FileTree = ({
     if (value !== undefined) setFocused(value);
   }, [value]);
 
-  // Keep one row tabbable when the focused row is hidden in a closed folder.
+  // oxlint-disable-next-line react/exhaustive-deps -- Recheck the rendered rows after each commit so a hidden focused row leaves a tabbable fallback.
   useLayoutEffect(() => {
     const root = rootRef.current;
+
     if (!root || root.querySelector('[role="treeitem"][tabindex="0"]')) return;
     const first = root.querySelector<HTMLElement>('[role="treeitem"]');
+
     if (first?.dataset["value"]) setFocused(first.dataset["value"]);
   });
 
-  const context: FileTreeContextValue = {
-    value,
-    select: (next) => {
-      setUncontrolledValue(next);
-      onValueChange?.(next);
-    },
-    isExpanded: (folder) => expanded.includes(folder),
-    setExpanded: (folder, open) => {
-      const next = expanded.filter((item) => item !== folder);
-      if (open) next.push(folder);
-      setUncontrolledExpanded(next);
-      onExpandedChange?.(next);
-    },
-    focused,
-    setFocused,
-  };
+  const context = useMemo<FileTreeContextValue>(
+    () => ({
+      value,
+      select: (next) => {
+        setUncontrolledValue(next);
+        onValueChange?.(next);
+      },
+      isExpanded: (folder) => expanded.includes(folder),
+      setExpanded: (folder, open) => {
+        const next = expanded.filter((item) => item !== folder);
+
+        if (open) next.push(folder);
+        setUncontrolledExpanded(next);
+        onExpandedChange?.(next);
+      },
+      focused,
+      setFocused,
+    }),
+    [expanded, focused, onExpandedChange, onValueChange, value],
+  );
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
+
     if (event.defaultPrevented || !(event.target instanceof Element)) return;
     const item = event.target.closest<HTMLElement>('[role="treeitem"]');
+
     if (!item) return;
+
     const items = Array.from(
       event.currentTarget.querySelectorAll<HTMLElement>('[role="treeitem"]'),
     );
+
     const index = items.indexOf(item);
+
     const folder = item.hasAttribute("aria-expanded")
       ? item.dataset["value"]
       : undefined;
+
     const open = item.getAttribute("aria-expanded") === "true";
+
     const firstChild = item.parentElement?.querySelector<HTMLElement>(
       ':scope > [role="group"] [role="treeitem"]',
     );
+
     const parent = item
       .closest('[role="group"]')
       ?.parentElement?.querySelector<HTMLElement>(':scope > [role="treeitem"]');
 
     const move = (target: HTMLElement | null | undefined) => {
       event.preventDefault();
+
       if (!target) return;
       target.focus();
+
       if (target.dataset["value"]) setFocused(target.dataset["value"]);
     };
 
@@ -151,14 +174,18 @@ const FileTree = ({
         return move(items.at(-1));
       case "ArrowRight":
         if (!folder) return;
+
         if (open) return move(firstChild);
         event.preventDefault();
+
         return context.setExpanded(folder, true);
       case "ArrowLeft":
         if (folder && open) {
           event.preventDefault();
+
           return context.setExpanded(folder, false);
         }
+
         return move(parent);
     }
   };
@@ -198,6 +225,17 @@ const FileTreeFolder = ({
 const rowClassName =
   "w-full justify-start pr-1 pl-(--tree-indent) aria-expanded:bg-transparent hover:bg-transparent dark:hover:bg-transparent";
 
+const rowStyle = (
+  indent: number,
+  style: ComponentProps<typeof Button>["style"],
+): ComponentProps<typeof Button>["style"] => {
+  const indentation = { "--tree-indent": `${indent}px` };
+
+  return typeof style === "function"
+    ? (state) => ({ ...indentation, ...style(state) })
+    : { ...indentation, ...style };
+};
+
 /** The folder row. Clicking it, or ArrowRight and ArrowLeft, opens and closes the folder. */
 const FileTreeFolderTrigger = ({
   active = false,
@@ -226,7 +264,8 @@ const FileTreeFolderTrigger = ({
       aria-expanded={open}
       data-active={active || undefined}
       className={cn(rowClassName, "data-active:font-semibold", className)}
-      style={{ "--tree-indent": `${depth * 12 + 4}px`, ...style }}
+      // oxlint-disable-next-line shadcn/no-inline-styles -- Merge the tree indent variable with Base UI's state-dependent style prop.
+      style={rowStyle(depth * 12 + 4, style)}
       onFocus={(event) => {
         tree.setFocused(value);
         onFocus?.(event);
@@ -256,6 +295,7 @@ const FileTreeFolderContent = ({
   const tree = useFileTree();
   const value = useFolderValue();
   const depth = useContext(DepthContext);
+
   if (!tree.isExpanded(value)) return null;
 
   return (
@@ -298,7 +338,8 @@ const FileTreeFile = ({
         "aria-selected:bg-accent aria-selected:hover:bg-accent dark:aria-selected:hover:bg-accent",
         className,
       )}
-      style={{ "--tree-indent": `${depth * 12 + 20}px`, ...style }}
+      // oxlint-disable-next-line shadcn/no-inline-styles -- Merge the tree indent variable with Base UI's state-dependent style prop.
+      style={rowStyle(depth * 12 + 20, style)}
       onFocus={(event) => {
         tree.setFocused(value);
         onFocus?.(event);
@@ -322,6 +363,7 @@ const fileTreeStatusColors = {
 };
 
 type FileTreeStatus = keyof typeof fileTreeStatusColors;
+
 type FileTreeStatusProps = ComponentProps<"span"> & {
   status?: FileTreeStatus | null | undefined;
 };

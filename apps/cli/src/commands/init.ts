@@ -17,7 +17,7 @@ import {
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
 import { Confirm, MultiSelect, Select, TextInput } from "@repo/tui";
-import { Console, Effect, Option, Schema } from "effect";
+import { Console, Effect, Option, Predicate, Schema } from "effect";
 import { Ansi, Box } from "effect-boxes";
 import { Command } from "effect/cli";
 import {
@@ -45,9 +45,9 @@ const optionalSelect = <A extends string>(
   choices: ReadonlyArray<{ title: string; value: A }>,
 ) =>
   Effect.map(
-    Select({
+    Select<A | "none">({
       message,
-      choices: [...choices, { title: "< skip >", value: "none" as A }],
+      choices: [...choices, { title: "< skip >", value: "none" }],
     }),
     (value) => (value === "none" ? Option.none<A>() : Option.some(value)),
   );
@@ -79,6 +79,7 @@ const chooseTool = Effect.fnUntraced(function* (
   fallback: string | undefined,
 ) {
   const catalog = yield* CatalogReader;
+
   const choice = yield* askOr(
     confirm,
     optionalSelect(
@@ -87,6 +88,7 @@ const chooseTool = Effect.fnUntraced(function* (
     ),
     Option.fromUndefinedOr(fallback),
   );
+
   return Option.getOrUndefined(choice);
 });
 
@@ -98,6 +100,7 @@ const configurationSummary = Effect.fnUntraced(function* (
   dxExtras: ReadonlyArray<string>,
 ) {
   const configure = yield* ConfigureService;
+
   return Box.vsep(
     [
       Box.text("Project Configuration").pipe(
@@ -187,7 +190,7 @@ export const init = Command.make(
         : yield* TextInput({
             message: "What is your project name?",
             validate: (v) =>
-              Schema.decodeUnknownEffect(ProjectNameInput)(v).pipe(
+              Schema.decodeEffect(ProjectNameInput)(v).pipe(
                 Effect.mapError((error) => error.message),
               ),
           });
@@ -204,12 +207,15 @@ export const init = Command.make(
 
       if (Option.isSome(existing)) {
         const initialized = `Project '${existing.value.name}' already initialized in ${repositoryRoot}`;
+
         if (confirm === "assume-yes") {
           return yield* Effect.fail(
             `${initialized}; re-run without --yes to re-initialize.`,
           );
         }
+
         yield* Console.log(initialized);
+
         const reinit = yield* Confirm({
           message: "Re-initialize? This will overwrite stack.effect.json.",
           initial: false,
@@ -218,8 +224,10 @@ export const init = Command.make(
             deny: "Cancel",
           },
         });
+
         if (!reinit) {
           yield* Console.log("Aborted.");
+
           return;
         }
       }
@@ -238,6 +246,7 @@ export const init = Command.make(
             }),
             "bun",
           );
+
       const runtimeDefaults = defaultsForRuntime(defaults, runtimeChoice);
 
       const typescript = Option.isSome(flags.typescript)
@@ -277,18 +286,21 @@ export const init = Command.make(
         "What monorepo tool will you use?",
         runtimeDefaults.monorepo,
       );
+
       const lint = yield* chooseTool(
         confirm,
         "lint",
         "What will you use for linting?",
         runtimeDefaults.lint,
       );
+
       const format = yield* chooseTool(
         confirm,
         "format",
         "What will you use for formatting?",
         runtimeDefaults.format,
       );
+
       const test = yield* chooseTool(
         confirm,
         "test",
@@ -348,7 +360,7 @@ export const init = Command.make(
         dxExtras,
       );
 
-      if (mode._tag === "write") {
+      if (Predicate.isTagged(mode, "write")) {
         const proceed = yield* askOr(
           confirm,
           Confirm({
@@ -358,17 +370,21 @@ export const init = Command.make(
           }),
           true,
         );
+
         if (!proceed) {
           yield* Console.log("Aborted.");
+
           return;
         }
       }
 
       const recipe = yield* RecipeResolver;
+
       const explicitWorkspaceModules = [
         ...(git ? [ModuleId.make("workspace-devenv-git")] : []),
         ...dxExtras.map((moduleId) => ModuleId.make(moduleId)),
       ];
+
       const selection = yield* recipe.resolve(
         {
           targets:

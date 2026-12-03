@@ -35,9 +35,11 @@ describe("add", () => {
         yield* cli.expectExitCode(0);
 
         const fs = yield* FileSystem.FileSystem;
+
         const cases = yield* fs.readFileString(
           new URL("./fixtures/task-plan.test.ts.txt", import.meta.url).pathname,
         );
+
         yield* cli.withinProject(
           `${name}/packages/task-plan`,
           function* (planner) {
@@ -175,12 +177,14 @@ assert.equal(typeof planTasks, "function");
             yield* cli.expectExitCode(0);
 
             const libraryPath = `${cli.workdir}/${name}/packages/library`;
+
             const rootExport =
               "rootExport" in layout
                 ? layout.rootExport
                 : layout.consumer === "node"
                   ? "./dist/src/main.js"
                   : "./src/main.ts";
+
             const manifestPath = `${libraryPath}/package.json`;
             const manifest = yield* fs.readFileString(manifestPath);
             yield* fs.writeFileString(
@@ -195,8 +199,10 @@ assert.equal(typeof planTasks, "function");
             const tsconfigPath = `${libraryPath}/tsconfig.build.json`;
             const tsconfig = yield* fs.readFileString(tsconfigPath);
             const outDir = "outDir" in layout ? layout.outDir : "dist";
+
             const include =
               "include" in layout ? layout.include : "src/**/*.ts";
+
             yield* fs.writeFileString(
               tsconfigPath,
               `// Keep emitted paths relative to the package root.\n${tsconfig
@@ -226,10 +232,12 @@ assert.equal(typeof planTasks, "function");
               `${cli.workdir}/${name}`,
               "--yes",
             );
+
             if ("refusal" in layout) {
               yield* cli.expectExitCode(1);
               const unchanged = yield* fs.readFileString(manifestPath);
               assert.notInclude(unchanged, '"./TaskPlan"');
+
               if ("ignore" in layout) {
                 yield* cli.withinProject(
                   `${name}/packages/library`,
@@ -240,12 +248,14 @@ assert.equal(typeof planTasks, "function");
                     );
                     yield* library.expectBuildSucceeds();
                     yield* library.expectFileExists("lib/dist/src/TaskPlan.js");
+
                     const packed = yield* library.exec(
                       "npm",
                       "pack",
                       "--dry-run",
                       "--json",
                     );
+
                     assert.equal(packed.exitCode, 0, packed.stderr);
                     assert.include(
                       packed.stdout,
@@ -258,8 +268,10 @@ assert.equal(typeof planTasks, "function");
                   },
                 );
               }
+
               return;
             }
+
             yield* cli.expectExitCode(0);
 
             const consumerPath = `${cli.workdir}/${name}-consumer`;
@@ -382,6 +394,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
             "--no-git",
           );
           yield* cli.expectExitCode(0);
+
           const manifests = yield* Effect.forEach(
             [
               `${root}/package.json`,
@@ -397,6 +410,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
                 })),
               ),
           );
+
           yield* Effect.forEach(manifests, ({ path, older }) =>
             fs.writeFileString(path, older),
           );
@@ -411,6 +425,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
             // The saved Labs source makes install wait for consent.
             "--trust",
           ];
+
           const preview = yield* cli.run(...add, "--dry-run");
           assert.strictEqual(
             preview.exitCode,
@@ -502,15 +517,18 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
               manifestPath,
               manifest.replace('"foldkit": "0.170.0"', '"foldkit": "0.165.0"'),
             );
+
             const paths = [
               manifestPath,
               `${root}/apps/app/src/main.ts`,
               `${root}/stack.effect.json`,
               `${root}/bun.lock`,
             ];
+
             const before = yield* Effect.forEach(paths, (path) =>
               fs.readFileString(path),
             );
+
             const result = yield* cli.run(
               "add",
               "--yes",
@@ -519,15 +537,18 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
               "--target",
               `client-foldkit/app:${moduleId}`,
             );
+
             assert.strictEqual(
               result.exitCode,
               1,
               result.stdout + result.stderr,
             );
             assert.match(result.stdout + result.stderr, /conflict/i);
+
             const after = yield* Effect.forEach(paths, (path) =>
               fs.readFileString(path),
             );
+
             assert.deepStrictEqual(after, before);
             assert.isFalse(
               yield* fs.exists(`${root}/apps/app/src/features/${feature}.ts`),

@@ -26,6 +26,7 @@ export const CatalogBuildIssueCode = Schema.Union([
     "unsupported-capability",
   ]),
 ]);
+
 export type CatalogBuildIssueCode = typeof CatalogBuildIssueCode.Type;
 
 /** One build failure, located by its definition, source file and template. */
@@ -36,6 +37,7 @@ export const CatalogBuildIssue = Schema.Struct({
   sources: Schema.Array(Schema.String),
   template: Schema.optionalKey(Schema.String),
 });
+
 export type CatalogBuildIssue = typeof CatalogBuildIssue.Type;
 
 const formatIssue = (issue: CatalogBuildIssue): string => {
@@ -43,13 +45,14 @@ const formatIssue = (issue: CatalogBuildIssue): string => {
     ...(issue.sources.length ? [issue.sources.join(", ")] : []),
     ...(issue.template === undefined ? [] : [`template ${issue.template}`]),
   ].join(" ");
+
   return location ? `${location}: ${issue.message}` : issue.message;
 };
 
-export class CatalogBuildError extends Schema.TaggedError<CatalogBuildError>()(
-  "CatalogBuildError",
-  { issues: Schema.Array(CatalogBuildIssue) },
-) {
+export class CatalogBuildError extends Schema.TaggedError<
+  CatalogBuildError,
+  { readonly brand: unique symbol }
+>()("CatalogBuildError", { issues: Schema.Array(CatalogBuildIssue) }) {
   override get message(): string {
     return ["Catalog build failed:", ...this.issues.map(formatIssue)].join(
       "\n  ",
@@ -63,6 +66,7 @@ export const TemplateProvenance = Schema.Struct({
   contributionPath: Schema.String,
   template: Schema.String,
 });
+
 export type TemplateProvenance = typeof TemplateProvenance.Type;
 
 /** Where a definition and its template-backed contributions were authored. */
@@ -71,6 +75,7 @@ export const DefinitionProvenance = Schema.Struct({
   source: Schema.String,
   templates: Schema.Array(TemplateProvenance),
 });
+
 export type DefinitionProvenance = typeof DefinitionProvenance.Type;
 
 export type BuildCatalogOptions = {

@@ -52,6 +52,7 @@ const meta = {
   render: function RenderTargetOverview({ onAddTarget }) {
     const editor = useTargetEditor();
     const selectedTargetId = editor.activeTarget?.id;
+
     return (
       <TargetOverview>
         <TargetOverviewList
@@ -120,6 +121,7 @@ export const SwitchTargetPanels: Story = {
     const web = canvas.getByRole("button", {
       name: "Configure modules for web, client-react",
     });
+
     const api = canvas.getByRole("button", {
       name: "Configure modules for api, server",
     });

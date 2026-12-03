@@ -47,17 +47,20 @@ const checkAsset = (client: HttpClient.HttpClient, base: URL, path: string) =>
     const url = new URL(path, base).href;
     const plain = yield* client.execute(HttpClientRequest.get(url));
     const etag = header(plain, "etag");
+
     // Browsers revalidate cross-origin, so the 304 itself needs CORS headers.
     const conditional = yield* client.execute(
       HttpClientRequest.get(url).pipe(
         HttpClientRequest.setHeaders({ Origin: origin, "If-None-Match": etag }),
       ),
     );
+
     const cors = yield* client.execute(
       HttpClientRequest.get(url).pipe(
         HttpClientRequest.setHeader("Origin", origin),
       ),
     );
+
     const preflight = yield* client.execute(
       HttpClientRequest.options(url).pipe(
         HttpClientRequest.setHeaders({
@@ -67,6 +70,7 @@ const checkAsset = (client: HttpClient.HttpClient, base: URL, path: string) =>
         }),
       ),
     );
+
     return [
       result(path, "GET 200", plain.status === 200, `status ${plain.status}`),
       result(
@@ -120,12 +124,15 @@ const checkAsset = (client: HttpClient.HttpClient, base: URL, path: string) =>
 export const checkRegistry = (base: URL, paths: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient;
+
     const assets = yield* Effect.forEach(paths, (path) =>
       checkAsset(client, base, path),
     );
+
     const missing = yield* client.execute(
       HttpClientRequest.get(new URL(MISSING_ASSET_PATH, base).href),
     );
+
     return [
       ...assets.flat(),
       result(

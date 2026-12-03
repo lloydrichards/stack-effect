@@ -71,6 +71,7 @@ describe("ConflictDiff", () => {
 
   it("wraps a long changed line so a change past the prompt width stays visible", () => {
     const prefix = "x".repeat(88);
+
     const rows = render({
       path: "long.ts",
       current: `${prefix}old-suffix\n`,

@@ -13,6 +13,7 @@ import { Effect, Schema } from "effect";
 const { document } = await Effect.runPromise(buildOfficialCatalog);
 const moduleRegistry = document.modules;
 const targetRegistry = document.targets;
+
 const decodeDependencies = Schema.decodeUnknownSync(
   Schema.Array(ModuleDependency),
 );
@@ -21,9 +22,11 @@ describe("moduleRegistry", () => {
   it("attaches MCP capabilities to existing chat features with app-owned connections", () => {
     for (const kind of ["server", "cli"]) {
       const parent = kind === "server" ? "server-chat-rpc" : "cli-chat-driver";
+
       const connection = moduleRegistry.find(
         (module) => module.id === `${kind}-chat-mcp`,
       );
+
       assert.strictEqual(connection?.visibility ?? "public", "public");
       assert.strictEqual(connection?.title, "MCP Connection for Chat");
       assert.deepStrictEqual(
@@ -32,6 +35,7 @@ describe("moduleRegistry", () => {
           { _tag: "required-module", target: "self", moduleId: parent },
         ]),
       );
+
       for (const capability of ["tools", "resources", "prompts"]) {
         const id = `${kind}-chat-mcp-${capability}`;
         const child = moduleRegistry.find((module) => module.id === id);
@@ -76,6 +80,7 @@ describe("moduleRegistry", () => {
             path: `{{stack:targetPath}}/src/mcp/Mcp${capability[0]?.toUpperCase()}${capability.slice(1)}.ts`,
           },
         ]);
+
         if (capability === "prompts") {
           assert.containSubset(child?.contributions, [
             {
@@ -87,14 +92,17 @@ describe("moduleRegistry", () => {
             },
           ]);
         }
+
         assert.deepInclude(connection?.children ?? [], {
           moduleId: ModuleId.make(id),
           requirement: "optional",
         });
+
         const parents =
           kind === "server"
             ? [parent]
             : [parent, "cli-command-chat-ask", "cli-command-chat-terminal"];
+
         for (const idOfParent of parents) {
           assert.deepInclude(
             moduleRegistry.find((module) => module.id === idOfParent)
@@ -112,6 +120,7 @@ describe("moduleRegistry", () => {
         }
       }
     }
+
     assert.deepStrictEqual(
       moduleRegistry.filter((module) =>
         ["server-mcp-client", "cli-mcp-client", "package-mcp-client"].includes(
@@ -126,6 +135,7 @@ describe("moduleRegistry", () => {
     const models = moduleRegistry.find(
       (module) => module.id === "domain-mcp-prompts",
     );
+
     assert.isDefined(models);
     assert.doesNotContainSubset(models.dependencies, [
       { moduleId: "domain-chat-contracts" },
@@ -133,9 +143,11 @@ describe("moduleRegistry", () => {
     assert.doesNotContainSubset(models.contributions, [
       { _tag: "ts-object-field" },
     ]);
+
     const options = moduleRegistry.find(
       (module) => module.id === "domain-chat-mcp-options",
     );
+
     assert.containSubset(options?.contributions, [
       {
         _tag: "ts-object-field",
@@ -149,9 +161,11 @@ describe("moduleRegistry", () => {
     const library = moduleRegistry.find(
       (module) => module.id === "package-library",
     );
+
     const packageTarget = targetRegistry.find(
       (target) => target.kind === "package",
     );
+
     assert.deepStrictEqual(library?.supportedOn, [
       { _tag: "kind", kind: TargetKind.make("package") },
     ]);
@@ -197,10 +211,13 @@ describe("moduleRegistry", () => {
     const turbo = moduleRegistry.find(
       (mod) => mod.id === "workspace-monorepo-turbo",
     );
+
     const nx = moduleRegistry.find((mod) => mod.id === "workspace-monorepo-nx");
+
     const vitePlus = moduleRegistry.find(
       (mod) => mod.id === "workspace-monorepo-vite-plus",
     );
+
     assert.isDefined(nx);
     assert.isDefined(vitePlus);
     assert.include(nx.categories ?? [], ModuleCategory.make("monorepo"));
@@ -246,9 +263,11 @@ describe("moduleRegistry", () => {
       "server-http-rpc-todos",
       "client-react-http-api-todos",
     ];
+
     const todoModules = moduleRegistry.filter((module) =>
       todoModuleIds.includes(module.id),
     );
+
     const repository = todoModules.find(
       (module) => module.id === "package-db-todo-repository",
     );

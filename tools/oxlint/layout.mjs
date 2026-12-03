@@ -28,6 +28,7 @@ export default {
             context.filename,
             context.cwd ?? process.cwd(),
           );
+
           if (/(^|\/)src\//.test(file) && testOrFixture.test(file)) {
             context.report({
               node,
@@ -52,6 +53,7 @@ export default {
             context.filename,
             context.cwd ?? process.cwd(),
           );
+
           if (story.test(file) && !/(^|\/)stories\//.test(file)) {
             context.report({
               node,

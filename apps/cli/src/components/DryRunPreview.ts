@@ -7,6 +7,12 @@ import { Ansi, Box, Container, Flex } from "effect-boxes";
 const sectionTitle = (title: string) =>
   Box.text(title).pipe(Box.annotate(Ansi.combine(Ansi.bold, Ansi.cyan)));
 
+const phaseLabels = new Map([
+  ["finalize", "Finalize"],
+  ["config", "Install & Format"],
+  ["post-finalize", "Post-Finalize"],
+]);
+
 const wrapFileContents = (contents: string, width: number) =>
   Arr.flatMap(Str.split(contents, "\n"), (line) =>
     line.length === 0
@@ -104,12 +110,6 @@ export const DryRunPreview = ({
     Box.left,
   );
 
-  const phaseLabels: Record<string, string> = {
-    finalize: "Finalize",
-    config: "Install & Format",
-    "post-finalize": "Post-Finalize",
-  };
-
   const groupedScripts = Map.groupBy(scripts, (script) => script.phase);
 
   const scriptGroups =
@@ -118,7 +118,7 @@ export const DryRunPreview = ({
           [...groupedScripts.entries()].map(([phase, items]) =>
             Box.vcat(
               [
-                Box.text(phaseLabels[phase] ?? phase).pipe(
+                Box.text(phaseLabels.get(phase) ?? phase).pipe(
                   Box.annotate(Ansi.dim),
                 ),
                 ...items.map((s) =>
@@ -181,6 +181,7 @@ export const DryRunPreview = ({
             border: Box.border("rounded", { annotation: Ansi.dim }),
           }),
         );
+
         const middlePanel = applyContent.pipe(
           Box.minHeight(maxHeight),
           Panel.make({
@@ -191,6 +192,7 @@ export const DryRunPreview = ({
             }),
           }),
         );
+
         const rightPanel = finalizeContent.pipe(
           Box.minHeight(maxHeight),
           Panel.make({
@@ -227,6 +229,7 @@ export const DryRunPreview = ({
               }),
             }),
           );
+
           const midPanel = applyContent.pipe(
             Box.minWidth(ctx.innerWidth),
             Panel.make({
@@ -237,6 +240,7 @@ export const DryRunPreview = ({
               }),
             }),
           );
+
           const botPanel = finalizeContent.pipe(
             Box.minWidth(ctx.innerWidth),
             Panel.make({

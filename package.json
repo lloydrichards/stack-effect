@@ -30,6 +30,7 @@
     "@changesets/cli": "^3.0.3",
     "@effect/language-service": "^0.87.5",
     "@effect/tsgo": "0.68.1",
+    "@oxlint/plugins": "1.93.0",
     "@shadcn/lint": "^0.2.5",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",

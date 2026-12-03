@@ -61,21 +61,26 @@ const shipped = (path: string) =>
 const registryVersion = Effect.gen(function* () {
   const args = process.argv.slice(2);
   const at = args.indexOf("--registry");
+
   if (at === -1) return undefined;
   const version = args[at + 1];
+
   if (version === undefined || version === "" || version.startsWith("-"))
     return yield* new VerifyError({
       message: "--registry needs a version, for example --registry 0.1.0",
     });
+
   return version;
 });
 
 const run = (command: string, args: ReadonlyArray<string>, cwd: string) =>
   Effect.gen(function* () {
     const spawner = yield* ChildProcessSpawner;
+
     const handle = yield* spawner.spawn(
       ChildProcess.make(command, args, { cwd, stdout: "pipe", stderr: "pipe" }),
     );
+
     const [stdout, stderr, exitCode] = yield* Effect.all(
       [
         Stream.mkString(Stream.decodeText(handle.stdout)),
@@ -84,10 +89,12 @@ const run = (command: string, args: ReadonlyArray<string>, cwd: string) =>
       ],
       { concurrency: "unbounded" },
     );
+
     if (exitCode !== 0)
       return yield* new VerifyError({
         message: `${command} ${args.join(" ")} exited with ${exitCode}\n${stdout}\n${stderr}`,
       });
+
     return stdout;
   }).pipe(Effect.scoped);
 
@@ -137,14 +144,18 @@ const program = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const packageDir = path.join(import.meta.dirname, "..");
+
   const fixtureDir = path.join(
     packageDir,
     "../authoring/test/fixtures/standalone",
   );
+
   const { name } = yield* Schema.decodeEffect(Manifest)(
     yield* fs.readFileString(path.join(packageDir, "package.json")),
   );
+
   const version = yield* registryVersion;
+
   const project = yield* fs.makeTempDirectoryScoped({
     prefix: "stack-effect-author-",
   });
@@ -152,6 +163,7 @@ const program = Effect.gen(function* () {
   // Pack either this checkout or the published version, then check exactly
   // what the tarball ships before installing it.
   if (version === undefined) yield* run("bun", ["run", "build"], packageDir);
+
   const [packed] = yield* Schema.decodeEffect(Packed)(
     yield* run(
       "npm",
@@ -165,37 +177,46 @@ const program = Effect.gen(function* () {
       packageDir,
     ),
   );
+
   if (packed === undefined)
     return yield* new VerifyError({ message: "npm pack produced nothing" });
+
   if (version !== undefined && packed.version !== version)
     return yield* new VerifyError({
       message: `Expected ${name}@${version}, packed ${packed.version}`,
     });
+
   const unexpected = packed.files
     .map((file) => file.path)
     .filter((file) => !shipped(file));
+
   if (Arr.isArrayNonEmpty(unexpected))
     return yield* new VerifyError({
       message: `Tarball ships unexpected files: ${unexpected.join(", ")}`,
     });
+
   const packedManifest = yield* run(
     "tar",
     ["-xzf", packed.filename, "-O", "package/package.json"],
     project,
   );
+
   // Consumers cannot resolve `workspace:` ranges; only devDependencies may keep them.
   const installed = yield* Schema.decodeEffect(InstalledDependencies)(
     packedManifest,
   );
+
   const workspaceRanges = Object.entries(installed).flatMap(([field, ranges]) =>
     Object.entries(ranges ?? {})
       .filter(([, range]) => range.startsWith("workspace:"))
       .map(([dependency, range]) => `${field}.${dependency}: ${range}`),
   );
+
   if (Arr.isArrayNonEmpty(workspaceRanges))
     return yield* new VerifyError({
       message: `Packed package.json uses the workspace protocol: ${workspaceRanges.join(", ")}`,
     });
+
   // Install the Effect release that the verified tarball, not this checkout,
   // declares as its peer.
   const effectVersion = (yield* Schema.decodeEffect(Manifest)(packedManifest))
@@ -204,9 +225,11 @@ const program = Effect.gen(function* () {
   // The standalone fixture, importing the package the way an author would.
   const catalogDir = path.join(project, "catalog");
   yield* fs.copy(fixtureDir, catalogDir);
+
   const sources = (yield* fs.readDirectory(catalogDir)).filter((file) =>
     file.endsWith(".ts"),
   );
+
   yield* Effect.forEach(sources, (file) =>
     Effect.gen(function* () {
       const source = path.join(catalogDir, file);
@@ -220,12 +243,14 @@ const program = Effect.gen(function* () {
   );
 
   yield* fs.writeFileString(path.join(project, "build.ts"), buildScript(name));
-  const writeJson = (file: string, value: unknown) =>
+
+  const writeJson = (file: string, value: Schema.Json) =>
     Schema.encodeEffect(JsonFile)(value).pipe(
       Effect.flatMap((json) =>
         fs.writeFileString(path.join(project, file), json),
       ),
     );
+
   yield* writeJson("package.json", {
     name: "author-smoke",
     private: true,

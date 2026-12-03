@@ -149,6 +149,7 @@ Invariants:
 
 - The digest is the SHA-256 hash of the loaded bytes, in hex. It identifies content and detects cache corruption. It does not authenticate the publisher or pin content.
 - Freshness is `current` when the source served or revalidated the document during this operation, and `cached` when a transient failure fell back to the last validated cache entry.
+- Cache entries and load warnings record validation times as finite milliseconds since the Unix epoch.
 - Each selected source has its own digest and freshness.
 
 Connected terms:

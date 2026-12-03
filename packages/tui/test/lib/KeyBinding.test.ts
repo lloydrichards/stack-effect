@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Match, Option, Schema, Terminal } from "effect";
+import { Effect, Match, Option, Schema, type Terminal } from "effect";
 import { KeyBinding, whenBinding } from "../../src/lib/KeyBinding.js";
 
 const toInput = (
@@ -40,6 +40,7 @@ describe("KeyBinding", () => {
         action: "submit",
         ctrl: true,
       });
+
       assert.isFalse(ctrlBinding.matches(toInput("d")));
       assert.isTrue(ctrlBinding.matches(toInput("d", { ctrl: true })));
 
@@ -50,6 +51,7 @@ describe("KeyBinding", () => {
         meta: true,
         shift: true,
       });
+
       assert.isTrue(
         modified.matches(toInput("d", { meta: true, shift: true })),
       );
@@ -126,6 +128,7 @@ describe("KeyBinding", () => {
       label: "↓",
       action: "down",
     });
+
     const up = new KeyBinding({ keys: ["up", "k"], label: "↑", action: "up" });
 
     it("dispatches to the correct branch", () => {
@@ -134,6 +137,7 @@ describe("KeyBinding", () => {
         whenBinding(up, () => "went-up"),
         Match.orElse(() => "noop"),
       );
+
       assert.strictEqual(result, "went-down");
     });
 
@@ -143,6 +147,7 @@ describe("KeyBinding", () => {
         whenBinding(up, () => "went-up"),
         Match.orElse(() => "noop"),
       );
+
       assert.strictEqual(result, "noop");
     });
   });

@@ -25,11 +25,14 @@ const labsRecipe = (
         ...bindings.map((binding) => ["bind-target", binding]),
       ]),
     );
+
     assert.isUndefined(original.issue);
 
     const { document } = yield* buildLabsCatalog;
+
     const projection = yield* Effect.gen(function* () {
       const catalog = yield* CatalogReader;
+
       return yield* catalog.toBuilderCatalog(
         original.initialValues.targets.map(
           ({ kind, name }) =>
@@ -37,11 +40,13 @@ const labsRecipe = (
         ),
       );
     }).pipe(Effect.provide(officialCatalogLayerWith([document])));
+
     const catalog = {
       ...projection,
       sources: recipeCatalogFixture.sources,
       configuration: recipeCatalogFixture.configuration,
     };
+
     return { original, catalog };
   });
 
@@ -51,9 +56,11 @@ it.effect("shares one MCP server between UIs after sharing a recipe", () =>
       "mcp-ui/reports:mcp-ui-react",
       "mcp-ui/dashboard:mcp-ui-react",
     ]);
+
     const reloaded = decodeRecipeBuilderUrl(
       encodeRecipeBuilderUrl(original.initialValues),
     );
+
     assert.isUndefined(reloaded.issue);
 
     // Both UIs fall back to the default server, so the recipe needs no bindings.
@@ -73,6 +80,7 @@ it.effect("gives each Counter UI its own MCP server", () =>
       "mcp-ui/dashboard:mcp-ui-react,mcp-ui-react-counter",
       "mcp-ui/reports:mcp-ui-react,mcp-ui-react-counter",
     ]);
+
     const { recipe } = toRecipePreviewInput(original.initialValues, catalog);
     // The Counter's server takes one connected UI, so the second UI needs another server.
     assert.deepEqual(
@@ -97,6 +105,7 @@ it.effect(
           role: "server",
           target: { kind: "server-mcp", name: "tools" },
         });
+
       const { original, catalog } = yield* labsRecipe(
         [
           "mcp-ui/dashboard:mcp-ui-react,mcp-ui-react-counter",
@@ -105,6 +114,7 @@ it.effect(
         ],
         [toTools("dashboard"), toTools("reports")],
       );
+
       const { recipe } = toRecipePreviewInput(original.initialValues, catalog);
       // Reports falls back to the default server, which takes no binding.
       assert.deepEqual(
@@ -125,7 +135,9 @@ it("ignores a standalone catalog's unrelated mcp-ui kind", () => {
       target: "mcp-ui/dashboard:custom-dashboard",
     }),
   );
+
   assert.isUndefined(decoded.issue);
+
   const input = toRecipePreviewInput(decoded.initialValues, {
     ...recipeCatalogFixture,
     configuration: { ...recipeCatalogFixture.configuration, git: [] },
@@ -141,6 +153,7 @@ it("ignores a standalone catalog's unrelated mcp-ui kind", () => {
     ],
     targetModules: [],
   });
+
   assert.deepEqual(
     input.recipe.targets.map(({ target }) => target.toKey()),
     ["mcp-ui/dashboard"],

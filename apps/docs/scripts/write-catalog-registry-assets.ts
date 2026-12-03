@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Data, Effect, Option } from "effect";
+import { Data, Effect, Schema } from "effect";
 import {
   generateCatalogRegistryAssets,
   publishableCatalog,
@@ -9,15 +9,14 @@ import {
 } from "./catalog-registry-assets";
 
 const publicDirectory = fileURLToPath(new URL("../public/", import.meta.url));
+
 class CatalogBuildUnreadable extends Data.TaggedError(
   "CatalogBuildUnreadable",
 )<{ readonly cause: unknown }> {}
 
-const isMissingFile = (error: unknown) =>
-  typeof error === "object" &&
-  error !== null &&
-  "code" in error &&
-  error.code === "ENOENT";
+const isMissingFile = Schema.is(
+  Schema.Struct({ code: Schema.Literal("ENOENT") }),
+);
 
 await Effect.runPromise(
   Effect.gen(function* () {
@@ -26,12 +25,14 @@ await Effect.runPromise(
     const assets = yield* generateCatalogRegistryAssets();
     yield* Effect.forEach(publishedCatalogs, (catalog) =>
       Effect.tryPromise({
-        try: () =>
-          readFile(catalog.build, "utf8").then(Option.some, (error) =>
-            isMissingFile(error) ? Option.none() : Promise.reject(error),
-          ),
+        try: () => readFile(catalog.build, "utf8"),
         catch: (cause) => new CatalogBuildUnreadable({ cause }),
       }).pipe(
+        Effect.asSome,
+        Effect.catchIf(
+          ({ cause }) => isMissingFile(cause),
+          () => Effect.succeedNone,
+        ),
         Effect.flatMap((built) =>
           publishableCatalog(catalog, built, assets[catalog.asset]),
         ),

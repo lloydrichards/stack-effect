@@ -5,9 +5,12 @@ const moduleNeighbors = (graph: GraphData) => {
   const modules = new Set(
     graph.nodes.filter(({ kind }) => kind === "module").map(({ id }) => id),
   );
+
   const neighbors = new Map<string, Set<string>>();
+
   for (const { source, target } of graph.links) {
     if (!modules.has(source) || !modules.has(target)) continue;
+
     for (const [from, to] of [
       [source, target],
       [target, source],
@@ -17,6 +20,7 @@ const moduleNeighbors = (graph: GraphData) => {
       neighbors.set(from, adjacent);
     }
   }
+
   return neighbors;
 };
 
@@ -26,18 +30,23 @@ const internalComponents = (
 ) => {
   const unseen = new Set(internals);
   const components = [];
+
   for (const start of unseen) {
     const members = [start];
     const boundary = new Set<string>();
     unseen.delete(start);
+
     for (const id of members) {
       for (const neighbor of adjacency.get(id) ?? []) {
         if (unseen.delete(neighbor)) members.push(neighbor);
+
         if (!internals.has(neighbor)) boundary.add(neighbor);
       }
     }
+
     components.push({ members, boundary });
   }
+
   return components;
 };
 
@@ -47,16 +56,21 @@ const findBundles = (graph: GraphData) => {
       .filter(({ kind, internal }) => kind === "module" && internal)
       .map(({ id }) => id),
   );
+
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const supports = supportedTargets(graph.links);
+
   const signature = (id: string) =>
     JSON.stringify([...(supports.get(id) ?? [])].sort());
+
   const eligible = internalComponents(
     internals,
     moduleNeighbors(graph),
   ).flatMap(({ members, boundary }) => {
     const root = [...boundary][0] ?? [...members].sort()[0];
+
     if (!root || boundary.size > 1 || !supports.get(root)?.size) return [];
+
     return members.every(
       (id) =>
         signature(id) === signature(root) &&
@@ -68,15 +82,20 @@ const findBundles = (graph: GraphData) => {
 
   const representative = new Map<string, string>();
   const bundles = new Map<string, GraphNode[]>();
+
   for (const { root, members } of eligible) {
     const hidden = members.flatMap((id) => {
       const node = byId.get(id);
+
       return id !== root && node ? [node] : [];
     });
+
     if (hidden.length === 0) continue;
+
     for (const { id } of hidden) representative.set(id, root);
     bundles.set(root, [...(bundles.get(root) ?? []), ...hidden]);
   }
+
   return { bundles, representative };
 };
 
@@ -85,9 +104,11 @@ const remapLinks = (
   representative: ReadonlyMap<string, string>,
 ) => {
   const unique = new Map<string, GraphData["links"][number]>();
+
   for (const link of links) {
     const source = representative.get(link.source) ?? link.source;
     const target = representative.get(link.target) ?? link.target;
+
     if (source === target && (source !== link.source || target !== link.target))
       continue;
     unique.set(JSON.stringify([source, target, link.kind]), {
@@ -96,12 +117,15 @@ const remapLinks = (
       target,
     });
   }
+
   return [...unique.values()];
 };
 
 export const bundleInternalBranches = (graph: GraphData) => {
   const { bundles, representative } = findBundles(graph);
+
   if (!representative.size) return { graph, bundles, representative };
+
   return {
     graph: {
       nodes: graph.nodes.filter(({ id }) => !representative.has(id)),

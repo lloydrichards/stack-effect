@@ -13,14 +13,14 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 export { OFFICIAL_CATALOG_URL };
 
 /** The official catalog could not be fetched or is not a valid v1 document. */
-export class OfficialCatalogUnavailable extends Schema.TaggedError<OfficialCatalogUnavailable>()(
-  "OfficialCatalogUnavailable",
-  {
-    url: Schema.String,
-    message: Schema.String,
-    cause: Schema.optional(Schema.Defect()),
-  },
-) {}
+export class OfficialCatalogUnavailable extends Schema.TaggedError<
+  OfficialCatalogUnavailable,
+  { readonly brand: unique symbol }
+>()("OfficialCatalogUnavailable", {
+  url: Schema.String,
+  message: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {}
 
 /**
  * Fetch the official catalog so a catalog that declares `requires:
@@ -31,6 +31,7 @@ export const loadOfficialCatalog = Effect.fn("Authoring.loadOfficialCatalog")(
   function* (url: string = OFFICIAL_CATALOG_URL) {
     const client = yield* HttpClient.HttpClient;
     const message = `Could not load the official catalog from ${url}`;
+
     const json = yield* client
       .get(url, { headers: { accept: "application/json" } })
       .pipe(
@@ -40,6 +41,7 @@ export const loadOfficialCatalog = Effect.fn("Authoring.loadOfficialCatalog")(
           (cause) => new OfficialCatalogUnavailable({ url, message, cause }),
         ),
       );
+
     return yield* decodeDocument(json).pipe(
       Effect.mapError(
         (cause) => new OfficialCatalogUnavailable({ url, message, cause }),

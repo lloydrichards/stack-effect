@@ -6,7 +6,7 @@ import {
 } from "@repo/domain/WebSocket";
 import { ClientGenerator } from "@repo/presence/ClientGenerator";
 import { PresenceService } from "@repo/presence/PresenceService";
-import { DateTime, Effect, Layer, Queue, Stream } from "effect";
+import { DateTime, Effect, Layer, Predicate, Queue, Stream } from "effect";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 
 const PresenceRpcHandlers = WebSocketRpc.toLayer(
@@ -25,7 +25,7 @@ const PresenceRpcHandlers = WebSocketRpc.toLayer(
             // The subscriber gets "connected" instead of its own user_joined.
             Stream.filter(
               (event) =>
-                event._tag !== "user_joined" ||
+                !Predicate.isTagged(event, "user_joined") ||
                 event.client.clientId !== clientId,
             ),
             Stream.runForEach((event) => Queue.offer(queue, event)),

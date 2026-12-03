@@ -116,9 +116,11 @@ export const PreviewTargetPath: Story = {
   name: "Preview the target path",
   play: async ({ args, canvas }) => {
     const addTarget = canvas.getByRole("button", { name: "Add target" });
+
     const description = canvas.getByText(
       "A frontend application built with React.",
     );
+
     await expect(addTarget).toBeDisabled();
     await expect(description).not.toBeVisible();
 

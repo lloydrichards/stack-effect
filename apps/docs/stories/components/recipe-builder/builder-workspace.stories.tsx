@@ -35,6 +35,7 @@ export const TargetsAndFiles: Story = {
     const repository = canvas.getByRole("button", {
       name: /Generated repository/,
     });
+
     await expect(repository).toBeVisible();
     await expect(
       canvas.getByRole("heading", { name: "Your targets" }),
@@ -69,6 +70,7 @@ export const KeyboardStepNavigation: Story = {
     const steps = within(
       canvas.getByRole("navigation", { name: "Builder steps" }),
     );
+
     const setup = steps.getByRole("button", { name: "Project setup" });
     const targets = steps.getByRole("button", { name: "Targets & files" });
     const name = canvas.getByRole("textbox", { name: "Project name" });

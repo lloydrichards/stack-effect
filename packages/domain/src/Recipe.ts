@@ -49,7 +49,7 @@ export type RecipeSpec = typeof RecipeSpec.Type;
  * back to `fail-on-ambiguous` for requirements it does not name, and rejects a
  * named module that is not one of the candidates.
  */
-const RecipeProviderStrategy = Schema.TaggedUnion({
+export const RecipeProviderStrategy = Schema.TaggedUnion({
   "fail-on-ambiguous": {},
   "first-provider": {},
   explicit: {
@@ -63,6 +63,7 @@ const RecipeProviderStrategy = Schema.TaggedUnion({
   },
 });
 
+/** A {@link RecipeProviderStrategy} records how to choose among multiple providers. */
 export type RecipeProviderStrategy = typeof RecipeProviderStrategy.Type;
 
 /**
@@ -88,17 +89,17 @@ export type RecipeResolveOptions = typeof RecipeResolveOptions.Type;
  * Handle it where a recipe from user input is resolved; `issues` lists each
  * problem with its path in the recipe.
  */
-export class InvalidRecipeSpec extends Schema.TaggedError<InvalidRecipeSpec>()(
-  "InvalidRecipeSpec",
-  {
-    issues: Schema.Array(
-      Schema.Struct({
-        path: Schema.Array(Schema.Union([Schema.String, Schema.Finite])),
-        message: Schema.String,
-      }),
-    ),
-  },
-) {
+export class InvalidRecipeSpec extends Schema.TaggedError<
+  InvalidRecipeSpec,
+  { readonly brand: unique symbol }
+>()("InvalidRecipeSpec", {
+  issues: Schema.Array(
+    Schema.Struct({
+      path: Schema.Array(Schema.Union([Schema.String, Schema.Finite])),
+      message: Schema.String,
+    }),
+  ),
+}) {
   override get message(): string {
     return `Invalid recipe: ${this.issues.map((issue) => issue.message).join("; ")}`;
   }
@@ -116,14 +117,14 @@ const describeRequesters = (ids: ReadonlyArray<string>) =>
  * Handle it where a recipe is resolved; `requestingModuleIds`, `target`, and
  * `capability` identify the unmet requirement.
  */
-export class MissingRecipeProvider extends Schema.TaggedError<MissingRecipeProvider>()(
-  "MissingRecipeProvider",
-  {
-    requestingModuleIds: Schema.NonEmptyArray(ModuleId),
-    target: TargetIdentity,
-    capability: ModuleCapability,
-  },
-) {
+export class MissingRecipeProvider extends Schema.TaggedError<
+  MissingRecipeProvider,
+  { readonly brand: unique symbol }
+>()("MissingRecipeProvider", {
+  requestingModuleIds: Schema.NonEmptyArray(ModuleId),
+  target: TargetIdentity,
+  capability: ModuleCapability,
+}) {
   override get message(): string {
     return `${describeRequesters(this.requestingModuleIds)} capability "${this.capability}" on ${this.target.toKey()}, but no module in the selected catalogs provides it there for this runtime. Select a provider module explicitly or add a catalog that provides one.`;
   }
@@ -147,15 +148,15 @@ const RecipeProviderCandidate = Schema.Struct({
  * Handle it where a recipe is resolved; `providers` lists the candidates in
  * catalog order so a caller can ask the user to pick one.
  */
-export class AmbiguousRecipeProvider extends Schema.TaggedError<AmbiguousRecipeProvider>()(
-  "AmbiguousRecipeProvider",
-  {
-    requestingModuleIds: Schema.NonEmptyArray(ModuleId),
-    target: TargetIdentity,
-    capability: ModuleCapability,
-    providers: Schema.Array(RecipeProviderCandidate),
-  },
-) {
+export class AmbiguousRecipeProvider extends Schema.TaggedError<
+  AmbiguousRecipeProvider,
+  { readonly brand: unique symbol }
+>()("AmbiguousRecipeProvider", {
+  requestingModuleIds: Schema.NonEmptyArray(ModuleId),
+  target: TargetIdentity,
+  capability: ModuleCapability,
+  providers: Schema.Array(RecipeProviderCandidate),
+}) {
   override get message(): string {
     return `${describeRequesters(this.requestingModuleIds)} capability "${this.capability}" on ${this.target.toKey()}, and several modules provide it: ${this.providers.map((provider) => `${provider.moduleId} (${provider.title})`).join(", ")}. Select one of them on ${this.target.toKey()} explicitly.`;
   }
@@ -170,16 +171,16 @@ export class AmbiguousRecipeProvider extends Schema.TaggedError<AmbiguousRecipeP
  * Handle it where a recipe is resolved; `moduleId` is the rejected choice and
  * `providers` lists the valid candidates in catalog order.
  */
-export class InvalidRecipeProvider extends Schema.TaggedError<InvalidRecipeProvider>()(
-  "InvalidRecipeProvider",
-  {
-    requestingModuleIds: Schema.NonEmptyArray(ModuleId),
-    target: TargetIdentity,
-    capability: ModuleCapability,
-    moduleId: ModuleId,
-    providers: Schema.Array(RecipeProviderCandidate),
-  },
-) {
+export class InvalidRecipeProvider extends Schema.TaggedError<
+  InvalidRecipeProvider,
+  { readonly brand: unique symbol }
+>()("InvalidRecipeProvider", {
+  requestingModuleIds: Schema.NonEmptyArray(ModuleId),
+  target: TargetIdentity,
+  capability: ModuleCapability,
+  moduleId: ModuleId,
+  providers: Schema.Array(RecipeProviderCandidate),
+}) {
   override get message(): string {
     return `${describeRequesters(this.requestingModuleIds)} capability "${this.capability}" on ${this.target.toKey()}, and "${this.moduleId}" cannot provide it there for this runtime. Choose one of: ${this.providers.map((provider) => `${provider.moduleId} (${provider.title})`).join(", ")}.`;
   }
@@ -260,6 +261,7 @@ const splitCommaSeparated = (values: ReadonlyArray<string>): Array<string> =>
 const targetParts = (value: string) => {
   const slash = value.indexOf("/");
   const colon = value.indexOf(":", slash + 1);
+
   return {
     kind: value.slice(0, slash).trim(),
     name: value.slice(slash + 1, colon < 0 ? undefined : colon).trim(),
@@ -291,6 +293,7 @@ const targetParts = (value: string) => {
 export const RecipeTargetString = Schema.String.check(
   Schema.makeFilter((value) => {
     const parts = targetParts(value);
+
     return (
       (value.includes("/") &&
         Result.isSuccess(
@@ -308,6 +311,7 @@ export const RecipeTargetString = Schema.String.check(
   Schema.decodeTo(RecipeTargetSpec, {
     decode: SchemaGetter.transform((value) => {
       const parts = targetParts(value);
+
       return {
         target: new TargetIdentity({
           kind: TargetKind.make(parts.kind),
@@ -397,11 +401,14 @@ export const mergeRecipeTargets = (
   for (const { target, modules } of targets) {
     const key = target.toKey();
     const existing = merged.get(key);
+
     if (existing === undefined) {
       merged.set(key, { target, modules: new Set(modules) });
       continue;
     }
+
     existing.target = target;
+
     for (const moduleId of modules) existing.modules.add(moduleId);
   }
 
@@ -442,6 +449,7 @@ export const parseRecipeTargetSpecs: (
 ) => Effect.Effect<Array<ParsedRecipeTarget>, string> = Effect.fnUntraced(
   function* (specs: ReadonlyArray<RecipeTargetSpec>) {
     const targets = yield* Effect.forEach(specs, recipeTargetSpecToCollected);
+
     return mergeRecipeTargets(targets);
   },
 );

@@ -14,6 +14,7 @@ export const useCopyToClipboard = (resetAfter = 2400) => {
         () => true,
         () => false,
       );
+
       if (copied) {
         setStatus("copied");
       } else {
@@ -21,10 +22,12 @@ export const useCopyToClipboard = (resetAfter = 2400) => {
       }
 
       timeoutRef.current = setTimeout(() => setStatus("idle"), resetAfter);
+
       return copied;
     },
     [resetAfter],
   );
+
   const reset = useCallback(() => setStatus("idle"), []);
 
   useEffect(

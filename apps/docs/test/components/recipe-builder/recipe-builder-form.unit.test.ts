@@ -66,6 +66,7 @@ describe("recipe builder form", () => {
       name: "web",
       modules: [],
     };
+
     const result = decodeForm({
       ...initialRecipeBuilderValues,
       targets: [target, { ...target, id: "client-2" }],
@@ -87,6 +88,7 @@ describe("recipe preview input", () => {
         test: "",
       },
     });
+
     assert.isUndefined(input.config.monorepo);
     assert.isUndefined(input.config.lint);
     assert.isUndefined(input.config.format);
@@ -116,6 +118,7 @@ describe("recipe preview input", () => {
       ],
       gitEnabled: true,
     });
+
     const targets = input.recipe.targets.map(({ target }) => target.kind);
     const modules = input.recipe.targets.flatMap(({ modules }) => modules);
 
@@ -141,6 +144,7 @@ describe("recipe preview input", () => {
       gitEnabled: true,
       developerExperienceModules: ["workspace-devenv-husky"],
     });
+
     const modules = input.recipe.targets.flatMap(({ modules }) => modules);
 
     assert.strictEqual(input.config.monorepo, "turbo");

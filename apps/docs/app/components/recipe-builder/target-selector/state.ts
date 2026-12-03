@@ -1,10 +1,11 @@
 import {
   bindModuleDependencyTarget,
+  ModuleDependency,
   TargetIdentity,
   targetPathsOverlap,
 } from "@repo/domain/Catalog";
 import { Option, Schema } from "effect";
-import {
+import type {
   CatalogModule,
   RecipeBuilderCatalog,
 } from "../../../workers/recipe-builder/domain";
@@ -29,26 +30,32 @@ export const moduleRequiresCapability = (
   catalog: RecipeBuilderCatalog | undefined,
 ): boolean => {
   if (catalog === undefined) return false;
+
   const keyFor = (target: Owner) =>
     resolvedOwnerKey(
       target,
       catalog.targets.find(({ kind }) => kind === target.kind)?.defaultName,
     );
+
   const modulesByOwner = new Map(
     catalog.targetModules.map(({ owner, modules }) => [
       ownerKey(owner),
       new Map(modules.map((module) => [module.id, module])),
     ]),
   );
+
   const visited = new Set<string>();
+
   const visit = (module: CatalogModule, owner: Owner): boolean => {
     const key = moduleKey(owner, module.id);
+
     if (visited.has(key)) return false;
     visited.add(key);
+
     if (
       module.dependencies.some(
         (dependency) =>
-          dependency._tag === "required-capability" &&
+          ModuleDependency.guards["required-capability"](dependency) &&
           dependency.capability === provider.capability &&
           keyFor(bindModuleDependencyTarget(owner, dependency.target)) ===
             keyFor(provider.target),
@@ -56,9 +63,11 @@ export const moduleRequiresCapability = (
     ) {
       return true;
     }
+
     const requiredModules = module.dependencies.flatMap((dependency) => {
-      if (dependency._tag !== "required-module") return [];
+      if (!ModuleDependency.guards["required-module"](dependency)) return [];
       const destination = bindModuleDependencyTarget(owner, dependency.target);
+
       return [
         {
           owner: destination,
@@ -68,12 +77,14 @@ export const moduleRequiresCapability = (
         },
       ];
     });
+
     const impliedModules = module.implies.flatMap((implication) => {
       const entry = catalog.targetModules.find(
         ({ owner: candidate, modules }) =>
           candidate.kind === implication.targetKind &&
           modules.some(({ id }) => id === implication.moduleId),
       );
+
       return entry
         ? [
             {
@@ -85,6 +96,7 @@ export const moduleRequiresCapability = (
           ]
         : [];
     });
+
     const requiredChildren = module.children.flatMap((child) =>
       child.requirement === "required"
         ? [
@@ -95,12 +107,14 @@ export const moduleRequiresCapability = (
           ]
         : [],
     );
+
     return [...requiredModules, ...impliedModules, ...requiredChildren].some(
       (candidate) =>
         candidate.module !== undefined &&
         visit(candidate.module, candidate.owner),
     );
   };
+
   return visit(root, rootOwner);
 };
 
@@ -119,7 +133,9 @@ const descendantIds = (
   const modulesById = new Map<string, CatalogModule>(
     modules.map((candidate) => [candidate.id, candidate]),
   );
+
   const descendants = new Set<string>();
+
   const visit = (moduleId: string) => {
     if (descendants.has(moduleId)) return;
     descendants.add(moduleId);
@@ -127,7 +143,9 @@ const descendantIds = (
       .get(moduleId)
       ?.children.forEach((child) => visit(child.moduleId));
   };
+
   module.children.forEach((child) => visit(child.moduleId));
+
   return descendants;
 };
 
@@ -138,6 +156,7 @@ export const buildModuleRelationshipNodes = (
 ): ReadonlyArray<ModuleRelationshipNode> => {
   if (catalog === undefined) return [];
   const visited = new Set([moduleKey(rootOwner, root.id)]);
+
   const modulesByOwner = new Map(
     catalog.targetModules.map(({ owner, modules }) => [
       ownerKey(owner),
@@ -149,8 +168,10 @@ export const buildModuleRelationshipNodes = (
       },
     ]),
   );
+
   const resolve = (owner: Owner, moduleId: string) =>
     modulesByOwner.get(ownerKey(owner))?.modulesById.get(moduleId);
+
   const childrenFor = (
     module: CatalogModule,
     owner: Owner,
@@ -159,9 +180,10 @@ export const buildModuleRelationshipNodes = (
     const configuration = module.children.length
       ? { owner, parentId: module.id }
       : undefined;
+
     const candidates = [
       ...module.dependencies.flatMap((dependency) =>
-        dependency._tag === "required-module"
+        ModuleDependency.guards["required-module"](dependency)
           ? [
               {
                 owner: bindModuleDependencyTarget(owner, dependency.target),
@@ -175,6 +197,7 @@ export const buildModuleRelationshipNodes = (
         const target = catalog.targets.find(
           (candidate) => candidate.kind === implication.targetKind,
         );
+
         return target
           ? [
               {
@@ -193,24 +216,30 @@ export const buildModuleRelationshipNodes = (
             owner,
             moduleId: child.moduleId,
             requirement: child.requirement,
+            // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Only optional children carry their parent's configuration.
             ...(child.requirement === "optional" && configuration
               ? { configuration }
               : {}),
           }))
         : []),
     ];
+
     return candidates.flatMap((candidate) => {
       const key = moduleKey(candidate.owner, candidate.moduleId);
+
       if (visited.has(key)) return [];
       const child = resolve(candidate.owner, candidate.moduleId);
+
       if (child === undefined) return [];
       visited.add(key);
+
       return [
         {
           owner: candidate.owner,
           module: child,
           requirement: candidate.requirement,
           children: childrenFor(child, candidate.owner),
+          // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Keep configuration absent on candidates that have no configuration controls.
           ...("configuration" in candidate
             ? { configuration: candidate.configuration }
             : {}),
@@ -218,6 +247,7 @@ export const buildModuleRelationshipNodes = (
       ];
     });
   };
+
   return childrenFor(root, rootOwner, false);
 };
 
@@ -235,14 +265,18 @@ export const nextTargetName = (
 ): string => {
   const { kind, defaultName, placement } = definition;
   const baseName = defaultName ?? kind;
+
   const owners = targets.flatMap((target) => {
     if (target.kind === "workspace") return [];
     const decoded = decodeTargetIdentity(target);
+
     if (Option.isNone(decoded)) return [];
     const identity = decoded.value;
+
     const targetDefault = definitions.find(
       ({ kind }) => kind === identity.kind,
     );
+
     return [
       {
         packageName: identity
@@ -255,6 +289,7 @@ export const nextTargetName = (
       },
     ];
   });
+
   const available = (identity: TargetIdentity) =>
     owners.every(
       (owner) =>
@@ -265,6 +300,7 @@ export const nextTargetName = (
           identity.toPath(defaultName, placement),
         ),
     );
+
   if (
     kind !== "package" &&
     defaultName !== undefined &&
@@ -275,6 +311,7 @@ export const nextTargetName = (
 
   const availableName = (name: string) =>
     available(new TargetIdentity({ kind, name }));
+
   if (baseName && availableName(baseName)) return baseName;
 
   // A conflicting parent directory can block all suffixes of a nested name.
@@ -287,68 +324,76 @@ export const nextTargetName = (
           .split("/")
           .slice(1)
           .join("/"));
+
   const suffixBase = (defaultFolder || baseName || kind).replaceAll("/", "-");
   const withSuffix = (suffix: number) => `${suffixBase}-${suffix}`;
   let suffix = 2;
+
   while (!availableName(withSuffix(suffix))) suffix += 1;
+
   return withSuffix(suffix);
 };
 
 const addModuleImplications = (
-  targets: ReadonlyArray<TargetInstance>,
+  updatedTargets: Array<TargetInstance>,
   sourceTargetId: string,
   sourceModule: CatalogModule,
   catalog: RecipeBuilderCatalog,
   nextId: () => number,
-): ReadonlyArray<TargetInstance> => {
-  return sourceModule.implies.reduce((current, implication) => {
+): void => {
+  for (const implication of sourceModule.implies) {
     const definition = catalog.targets.find(
       (candidate) => candidate.kind === implication.targetKind,
     );
-    if (definition === undefined) return current;
-    const matchingTargets = current.filter(
+
+    if (definition === undefined) continue;
+
+    const matchingTargets = updatedTargets.filter(
       (target) => target.kind === definition.kind,
     );
-    if (matchingTargets.length > 1) return current;
+
+    if (matchingTargets.length > 1) continue;
     const existingTarget = matchingTargets[0];
+
     const moduleAlreadySelected =
       existingTarget?.modules.includes(implication.moduleId) ?? false;
+
     const moduleWasDependencyAdded =
       existingTarget?.requirements?.some(
         (candidate) =>
           candidate.moduleId === implication.moduleId && candidate.addedModule,
       ) ?? false;
+
     const requirement: TargetModuleRequirement = {
       sourceTargetId,
       sourceModuleId: sourceModule.id,
       moduleId: implication.moduleId,
       addedModule: moduleWasDependencyAdded || !moduleAlreadySelected,
     };
+
     if (existingTarget) {
-      return current.map((target) =>
-        target.id === existingTarget.id
-          ? {
-              ...target,
-              modules: Array.from(
-                new Set([...target.modules, implication.moduleId]),
-              ),
-              requirements: [...(target.requirements ?? []), requirement],
-            }
-          : target,
-      );
+      updatedTargets.forEach((target, index) => {
+        if (target.id !== existingTarget.id) return;
+        updatedTargets[index] = {
+          ...target,
+          modules: Array.from(
+            new Set([...target.modules, implication.moduleId]),
+          ),
+          requirements: [...(target.requirements ?? []), requirement],
+        };
+      });
+      continue;
     }
-    return [
-      ...current,
-      {
-        id: `implied-${definition.kind}-${nextId()}`,
-        kind: definition.kind,
-        name: nextTargetName(definition, current, catalog.targets),
-        modules: [implication.moduleId],
-        requirements: [requirement],
-        addedByDependency: true,
-      },
-    ];
-  }, targets);
+
+    updatedTargets.push({
+      id: `implied-${definition.kind}-${nextId()}`,
+      kind: definition.kind,
+      name: nextTargetName(definition, updatedTargets, catalog.targets),
+      modules: [implication.moduleId],
+      requirements: [requirement],
+      addedByDependency: true,
+    });
+  }
 };
 
 const removeModuleImplications = (
@@ -360,11 +405,15 @@ const removeModuleImplications = (
     const comesFromSource = (requirement: TargetModuleRequirement) =>
       requirement.sourceTargetId === sourceTargetId &&
       requirement.sourceModuleId === sourceModuleId;
+
     const removed = (target.requirements ?? []).filter(comesFromSource);
+
     if (removed.length === 0) return [target];
+
     const requirements = (target.requirements ?? []).filter(
       (requirement) => !comesFromSource(requirement),
     );
+
     const removableModules = new Set(
       removed
         .filter(
@@ -376,10 +425,13 @@ const removeModuleImplications = (
         )
         .map((requirement) => requirement.moduleId),
     );
+
     const modules = target.modules.filter(
       (moduleId) => !removableModules.has(moduleId),
     );
+
     if (target.addedByDependency && modules.length === 0) return [];
+
     return requirements.length === 0
       ? [{ ...target, modules, requirements, addedByDependency: undefined }]
       : [{ ...target, modules, requirements }];
@@ -391,10 +443,12 @@ export const removeTargetAndDependencies = (
   id: string,
 ): ReadonlyArray<TargetInstance> => {
   const removed = targets.find((target) => target.id === id);
+
   const afterDownstreamCleanup = (removed?.modules ?? []).reduce(
     (current, moduleId) => removeModuleImplications(current, id, moduleId),
     targets,
   );
+
   const afterUpstreamCleanup = (removed?.requirements ?? []).reduce(
     (current, requirement) =>
       removeModuleImplications(
@@ -413,6 +467,7 @@ export const removeTargetAndDependencies = (
       ),
     afterDownstreamCleanup,
   );
+
   return afterUpstreamCleanup.filter((target) => target.id !== id);
 };
 
@@ -423,10 +478,12 @@ export const removeModuleSupportSelections = (
   modules: ReadonlyArray<CatalogModule>,
 ): ReadonlyArray<SupportSelection> => {
   const targetOwnerKey = ownerKey(target);
+
   const removedParentIds = new Set([
     module.id,
     ...descendantIds(module, modules),
   ]);
+
   return selections.filter(
     (selection) =>
       ownerKey(selection.owner) !== targetOwnerKey ||
@@ -439,9 +496,15 @@ export const removeTargetSupportSelections = (
   removedTargets: ReadonlyArray<Pick<TargetInstance, "kind" | "name">>,
 ): ReadonlyArray<SupportSelection> => {
   const removedOwners = new Set(removedTargets.map(ownerKey));
+
   return selections.filter(
     (selection) => !removedOwners.has(ownerKey(selection.owner)),
   );
+};
+
+type SupportSelectionReconciliation = {
+  readonly selections: ReadonlyArray<SupportSelection>;
+  readonly removedModules: ReadonlyArray<string>;
 };
 
 /**
@@ -451,22 +514,22 @@ export const removeTargetSupportSelections = (
 export const retainCatalogSupportSelections = (
   selections: ReadonlyArray<SupportSelection>,
   catalog: Pick<RecipeBuilderCatalog, "targetModules">,
-): {
-  readonly selections: ReadonlyArray<SupportSelection>;
-  readonly removedModules: ReadonlyArray<string>;
-} => {
+): SupportSelectionReconciliation => {
   const modulesByOwner = new Map(
     catalog.targetModules.map(({ owner, modules }) => [
       ownerKey(owner),
       new Set<string>(modules.map((module) => module.id)),
     ]),
   );
+
   const reconciled = selections.map((selection) => {
     const supported = modulesByOwner.get(ownerKey(selection.owner));
+
     const kept =
       supported?.has(selection.parentId) === true
         ? selection.selected.filter((id) => supported.has(id))
         : undefined;
+
     return {
       selection:
         kept === undefined
@@ -477,9 +540,11 @@ export const retainCatalogSupportSelections = (
       removed: selection.selected.filter((id) => !kept?.includes(id)),
     };
   });
+
   const retained = reconciled.flatMap(({ selection }) =>
     selection === undefined ? [] : [selection],
   );
+
   return {
     selections:
       retained.length === selections.length &&
@@ -498,6 +563,7 @@ export const publicRootModules = <
   const childIds = new Set(
     modules.flatMap((module) => module.children.map((child) => child.moduleId)),
   );
+
   return modules.filter(
     (module) => module.visibility === "public" && !childIds.has(module.id),
   );
@@ -526,16 +592,21 @@ export const toggleTargetModule = (
   nextId: () => number,
 ): ReadonlyArray<TargetInstance> => {
   const selected = target.modules.includes(module.id);
+
   if (!selected) {
     const updated = targets.map((candidate) =>
       candidate.id === target.id
         ? { ...candidate, modules: [...candidate.modules, module.id] }
         : candidate,
     );
-    return addModuleImplications(updated, target.id, module, catalog, nextId);
+
+    addModuleImplications(updated, target.id, module, catalog, nextId);
+
+    return updated;
   }
 
   const descendants = descendantIds(module, modules);
+
   const updated = targets.map((candidate) =>
     candidate.id === target.id
       ? {
@@ -546,6 +617,7 @@ export const toggleTargetModule = (
         }
       : candidate,
   );
+
   return removeModuleImplications(updated, target.id, module.id);
 };
 
@@ -555,13 +627,17 @@ export const toggleSupportSelection = (
   moduleId: string,
 ): ReadonlyArray<SupportSelection> => {
   const key = supportConfigurationKey(configuration);
+
   const existing = selections.find(
     (selection) => supportConfigurationKey(selection) === key,
   );
+
   const selected = existing?.selected ?? [];
+
   const nextSelected = selected.includes(moduleId)
     ? selected.filter((selectedId) => selectedId !== moduleId)
     : [...selected, moduleId];
+
   return [
     ...selections.filter(
       (selection) => supportConfigurationKey(selection) !== key,
@@ -580,6 +656,7 @@ export const dependencySourceNames = (
         const source = targets.find(
           (candidate) => candidate.id === requirement.sourceTargetId,
         );
+
         return source ? [`${source.kind}/${source.name}`] : [];
       }),
     ),

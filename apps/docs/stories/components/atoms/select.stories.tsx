@@ -111,9 +111,7 @@ export const ShouldSelectOption: Story = {
       await userEvent.click(
         await canvasBody.findByRole("option", { name: "Banana" }),
       );
-      await waitFor(() => {
-        expect(select).toHaveTextContent(/^Banana$/u);
-      });
+      await waitFor(() => expect(select).toHaveTextContent(/^Banana$/u));
     });
 
     await step("verify the selected option", async () => {

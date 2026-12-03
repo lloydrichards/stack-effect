@@ -3,6 +3,7 @@ import { templates } from "@repo/authoring/Template";
 
 const template = templates(new URL("../templates/", import.meta.url));
 const workflow = { kind: "package", name: "workflow" };
+
 const domainDependency = {
   _tag: "required-module",
   target: { kind: "package", name: "domain" },

@@ -1,7 +1,7 @@
-import {
-  type CompositionOperation,
-  type PlanConflict,
-  type PlanOutcome,
+import type {
+  CompositionOperation,
+  PlanConflict,
+  PlanOutcome,
 } from "@repo/domain/Plan";
 import { Array, Match, pipe } from "effect";
 import { contributorNames } from "../components/ScaffoldTree";
@@ -53,12 +53,14 @@ const renderOperation = (path: string, op: CompositionOperation): string =>
       const entries = o.entries
         .map((e) => `  "${e.name}": "${e.value}"`)
         .join("\n");
+
       return `In \`${path}\`, add these entries to the "exports" field:\n${entries}`;
     }),
     Match.tag("json-pkg-deps", (o) => {
       const entries = o.entries
         .map((e) => `  "${e.name}": "${e.value}"`)
         .join("\n");
+
       return `In \`${path}\`, add these packages to "${o.section}":\n${entries}`;
     }),
     Match.tag(
@@ -69,13 +71,16 @@ const renderOperation = (path: string, op: CompositionOperation): string =>
       const entries = o.entries
         .map((e) => `  "${e.name}": "${e.value}"`)
         .join("\n");
+
       return `In \`${path}\`, add these scripts:\n${entries}`;
     }),
     Match.tag("ts-add-import", (o) => {
       const specifiers = o.namedImports
         ? `{ ${o.namedImports.join(", ")} }`
         : (o.defaultImport ?? "*");
+
       const typePrefix = o.typeOnly ? "type " : "";
+
       return `In \`${path}\`, add import: \`import ${typePrefix}${specifiers} from "${o.moduleSpecifier}"\``;
     }),
     Match.tag("ts-append-call-arg", (o) => {
@@ -163,7 +168,7 @@ export const render = (plan: {
           path: o.path,
           classification: o.classification,
           contents: o.contents,
-          instructions: [] as ReadonlyArray<string>,
+          instructions: Array.empty<string>(),
         })),
         Match.tag("composed", (o) => ({
           path: o.path,

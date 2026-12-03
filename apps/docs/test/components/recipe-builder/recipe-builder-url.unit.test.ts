@@ -29,6 +29,23 @@ describe("recipe builder URL", () => {
     ).toEqual(params.getAll("target").sort());
   });
 
+  it("numbers form target IDs without counting the workspace target", () => {
+    const params = new URLSearchParams([
+      ["name", "my-app"],
+      ["target", "server/api:server-http-api"],
+      ["target", "workspace/my-app:workspace-alchemy-cafe"],
+      ["target", "client-react/web:client-react-http-api"],
+    ]);
+
+    const decoded = decodeRecipeBuilderUrl(params);
+
+    assert.isUndefined(decoded.issue);
+    assert.deepStrictEqual(
+      decoded.initialValues.targets.map(({ id }) => id),
+      ["url-server-api-1", "url-client-react-web-2"],
+    );
+  });
+
   it("round-trips a named preset role binding", () => {
     const binding = {
       owner: { kind: "workspace", name: "" },
@@ -36,11 +53,13 @@ describe("recipe builder URL", () => {
       role: "api",
       target: { kind: "cloudflare-worker", name: "services/api" },
     };
+
     const params = new URLSearchParams([
       ["name", "my-app"],
       ["target", "workspace/my-app:workspace-alchemy-cafe"],
       ["bind-target", JSON.stringify(binding)],
     ]);
+
     const decoded = decodeRecipeBuilderUrl(params);
 
     assert.isUndefined(decoded.issue);
@@ -66,9 +85,11 @@ describe("recipe builder URL", () => {
       encodeRecipeBuilderUrl(decoded.initialValues).toString(),
       encoded.toString(),
     );
+
     const client = decoded.initialValues.targets.find(
       (target) => target.kind === "client-react",
     );
+
     expect(
       decoded.initialValues.targets.find((target) => target.kind === "server"),
     ).toMatchObject({
@@ -89,10 +110,12 @@ describe("recipe builder URL", () => {
     "restores same-target implications and removes only automatically added modules (already selected: %s)",
     (alreadySelected) => {
       const implied = "client-react-http-api-todos";
-      const source = Schema.decodeUnknownSync(CatalogModule)({
+
+      const source = Schema.decodeSync(CatalogModule)({
         ...clientModuleFixture,
         implies: [{ targetKind: clientTargetFixture.kind, moduleId: implied }],
       });
+
       const target = {
         ...clientTargetFixture,
         modules: [
@@ -100,6 +123,7 @@ describe("recipe builder URL", () => {
           ...(alreadySelected ? [implied] : []),
         ],
       };
+
       const toggle = (current: typeof clientTargetFixture) =>
         toggleTargetModule(
           [current],
@@ -109,10 +133,12 @@ describe("recipe builder URL", () => {
           recipeCatalogFixture,
           () => 1,
         );
+
       const encoded = encodeRecipeBuilderUrl({
         ...fullStackRecipeFixture,
         targets: toggle(target),
       });
+
       const decoded = decodeRecipeBuilderUrl(encoded);
       assert.isUndefined(decoded.issue);
       const [restored] = decoded.initialValues.targets;
@@ -142,6 +168,7 @@ describe("recipe builder URL", () => {
         format: undefined,
       },
     };
+
     const encoded = encodeRecipeBuilderUrl(values);
     const decoded = decodeRecipeBuilderUrl(encoded);
 
@@ -169,6 +196,7 @@ describe("recipe builder URL", () => {
         format: "oxfmt" as const,
       },
     };
+
     const encoded = encodeRecipeBuilderUrl(values);
     const decoded = decodeRecipeBuilderUrl(encoded);
 
@@ -271,6 +299,7 @@ describe("recipe builder URL", () => {
       ["name", "shared-recipe"],
       ["target", "package-db/db:package-db-sqlite"],
     ]);
+
     const decoded = decodeRecipeBuilderUrl(params);
     assert.isUndefined(decoded.issue);
     assert.deepEqual(
@@ -300,6 +329,7 @@ describe("recipe builder URL", () => {
         },
       ],
     });
+
     assert.deepEqual(encoded.getAll("target"), []);
   });
 
@@ -311,6 +341,7 @@ describe("recipe builder URL", () => {
         target: "package/db:package-db-sqlite",
       }),
     );
+
     assert.isUndefined(decoded.issue);
     assert.deepEqual(
       encodeRecipeBuilderUrl(decoded.initialValues).getAll("target"),
@@ -320,15 +351,17 @@ describe("recipe builder URL", () => {
 
   describe("catalog parameters", () => {
     const ext = "https://ext.example.test/v1.json";
+
     const extSource = Schema.decodeSync(CustomCatalogSource)({
       name: "ext",
       url: ext,
     });
+
     const decode = (...catalogs: ReadonlyArray<string>) =>
       decodeRecipeBuilderUrl(
         new URLSearchParams([
           ["name", "catalog-app"],
-          ...catalogs.map((value) => ["catalog", value] as [string, string]),
+          ...catalogs.map<[string, string]>((value) => ["catalog", value]),
         ]),
       );
 
@@ -366,6 +399,7 @@ describe("recipe builder URL", () => {
 
     it("splits a catalog parameter at the first equals sign", () => {
       const url = `${ext}?channel=beta`;
+
       const { catalogs } = decode("official", `ext=${url}`).initialValues
         .config;
 
@@ -396,6 +430,7 @@ describe("recipe builder URL", () => {
           catalog: `ext=${ext}`,
           "no-git": "",
         });
+
         if (lint !== null) params.set("lint", lint);
 
         const decoded = decodeRecipeBuilderUrl(params);

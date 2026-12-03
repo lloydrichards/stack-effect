@@ -16,6 +16,7 @@ describe("project name argument", () => {
         withNodeServices(
           Effect.gen(function* () {
             const cli = yield* catalogSourcesFixture;
+
             const { stderr } = yield* cli.runFailing([
               command,
               name,
@@ -41,6 +42,7 @@ describe("project name argument", () => {
         withNodeServices(
           Effect.gen(function* () {
             const cli = yield* catalogSourcesFixture;
+
             const { error } = yield* cli.runFailing([
               command,
               ".",

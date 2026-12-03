@@ -6,24 +6,13 @@ import {
   DisclosurePanelTrigger,
 } from "~/components/atoms/disclosure-panel";
 import {
-  forceDefaults,
+  debugDefaults,
+  type DebugOptions,
   type ForceSettings,
   type ForceVectors,
 } from "./debug-forces";
 
 export const PICK_RADIUS = 24;
-
-export type DebugOptions = {
-  settings: ForceSettings;
-  cells: boolean;
-  vectors: boolean;
-};
-
-export const debugDefaults: DebugOptions = {
-  settings: forceDefaults,
-  cells: false,
-  vectors: false,
-};
 
 const sliders = {
   alphaDecay: ["Alpha decay", 0.15, 0.001],
@@ -48,9 +37,11 @@ export const GraphDebugPanel = ({
   change: (options: DebugOptions) => void;
 }) => {
   const id = useId();
+
   const slider = (key: keyof ForceSettings) => {
     const [label, max, step] = sliders[key];
     const value = options.settings[key];
+
     return (
       <label key={key} className="grid gap-1">
         <span className="flex justify-between gap-2">
@@ -159,6 +150,7 @@ export const GraphDebugPanel = ({
 };
 
 type Point = { x: number; y: number };
+
 type Site = Point & { id: string };
 
 type CanvasBounds = { x: number; y: number; width: number; height: number };
@@ -173,35 +165,44 @@ const pickCell = (
   const top = bounds.y - site.y;
   const right = left + bounds.width;
   const bottom = top + bounds.height;
+
   let polygon = [
     { x: left, y: top },
     { x: right, y: top },
     { x: right, y: bottom },
     { x: left, y: bottom },
   ];
+
   for (const [otherIndex, other] of sites.entries()) {
     if (otherIndex === index) continue;
     const dx = other.x - site.x;
     const dy = other.y - site.y;
     const distance = dx * dx + dy * dy;
+
     if (distance === 0 && otherIndex < index) return "";
+
     if (distance === 0) continue;
 
     const side = (p: Point) => p.x * dx + p.y * dy - distance / 2;
     polygon = polygon.flatMap((end, vertex) => {
       const start = polygon[(vertex + polygon.length - 1) % polygon.length];
+
       if (!start) return [];
       const a = side(start);
       const b = side(end);
+
       if (a <= 0 === b <= 0) return b <= 0 ? [end] : [];
       const t = a / (a - b);
+
       const crossing = {
         x: start.x + (end.x - start.x) * t,
         y: start.y + (end.y - start.y) * t,
       };
+
       return b <= 0 ? [crossing, end] : [crossing];
     });
   }
+
   return polygon.map(({ x, y }) => `${x},${y}`).join(" ");
 };
 
@@ -219,6 +220,7 @@ export const GraphDebugOverlays = ({
   bounds: CanvasBounds;
 }) => {
   const id = useId();
+
   return (
     <g
       pointerEvents="none"
@@ -244,6 +246,7 @@ export const GraphDebugOverlays = ({
         const scale = Math.min(2, 18 / (magnitude || 1));
         const cell = options.cells ? pickCell(site, sites, index, bounds) : "";
         const cellClip = `${id}-hover-cell-${index}`;
+
         return (
           <g key={site.id} transform={`translate(${site.x}, ${site.y})`}>
             {cell && (

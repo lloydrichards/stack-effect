@@ -100,6 +100,7 @@ describe("optional command switches", () => {
             readonly trust: boolean;
           }>
         >([]);
+
         const command = Command.make(
           "scaffold",
           {
@@ -111,6 +112,7 @@ describe("optional command switches", () => {
           },
           (flags) => Ref.update(received, (values) => [...values, flags]),
         );
+
         const run = Command.runWith(command, { version: "test" });
         yield* run([]);
         yield* run([

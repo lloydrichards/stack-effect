@@ -6,7 +6,7 @@ import {
   CatalogSources,
   selectsOfficialCatalog,
 } from "@repo/domain/Catalog";
-import { type RecipePreviewInput } from "@repo/domain/Recipe";
+import type { RecipePreviewInput } from "@repo/domain/Recipe";
 import { DependencyBinding } from "@repo/domain/Selection";
 import {
   defaultsForRuntime,
@@ -28,6 +28,7 @@ import { needsDatabaseProvider } from "./module-choices";
 export const ProjectName = Schema.String.check(
   Schema.makeFilter((name) => {
     if (name.trim().length === 0) return "Enter a project name.";
+
     return (
       (name.trim() !== "." && Schema.is(StackProjectName)(name)) ||
       "Use a project name that is a single safe directory name."
@@ -164,19 +165,24 @@ export const catalogToolDefaults = (
 ): ReturnType<typeof defaultsForRuntime> => {
   const legacy = defaultsForRuntime(stackConfigDefaults, runtime);
   const official = catalog.sources.some(({ name }) => name === "official");
+
   const selected = (field: keyof RuntimeDefaults) => {
     const options = catalog.configuration[field];
+
     if (
       !options.some(
         ({ configurationDefaults }) => configurationDefaults !== undefined,
       )
     )
       return official ? legacy[field] : undefined;
+
     return options.find(({ configurationDefaults }) =>
       configurationDefaults?.includes(runtime),
     )?.value;
   };
+
   const version = selected("typescript");
+
   return {
     typescript:
       version === "6" || version === "7" ? version : legacy.typescript,
@@ -204,6 +210,7 @@ export const toRecipePreviewInput = (
 ): RecipePreviewInput => {
   const official = usesOfficialCatalog(values.config.catalogs);
   const runtime = values.config.runtime._tag;
+
   const inherited = catalog
     ? catalogToolDefaults(catalog, runtime)
     : defaultsForRuntime(
@@ -212,11 +219,19 @@ export const toRecipePreviewInput = (
           : { typescript: stackConfigDefaults.typescript },
         runtime,
       );
+
+  const tool = (field: "monorepo" | "lint" | "format" | "test") => {
+    const value = values.config[field] ?? inherited[field];
+
+    return value === "" ? undefined : value;
+  };
+
   const gitModule =
     values.gitEnabled &&
     (catalog
       ? catalog.configuration.git[0]?.id
       : official && ModuleId.make("workspace-devenv-git"));
+
   const supportTargets: ReadonlyArray<TargetInstance> =
     values.supportSelections.flatMap((selection) =>
       selection.selected.length > 0
@@ -229,6 +244,7 @@ export const toRecipePreviewInput = (
           ]
         : [],
     );
+
   const selection = catalog
     ? mcpUiPreviewSelection(
         {
@@ -240,12 +256,14 @@ export const toRecipePreviewInput = (
         catalog,
       )
     : values;
+
   const targets = Arr.fromIterable(
     [...selection.targets, ...supportTargets]
       .reduce((merged, target) => {
         const defaultName = catalog?.targets.find(
           ({ kind }) => kind === target.kind,
         )?.defaultName;
+
         const key = resolvedOwnerKey(target, defaultName);
         const existing = merged.get(key);
         merged.set(key, {
@@ -254,6 +272,7 @@ export const toRecipePreviewInput = (
             ? Arr.dedupe([...existing.modules, ...target.modules])
             : target.modules,
         });
+
         return merged;
       }, new Map<string, TargetInstance>())
       .values(),
@@ -263,13 +282,14 @@ export const toRecipePreviewInput = (
     config: new StackConfig({
       ...values.config,
       typescript: values.config.typescript ?? inherited.typescript,
-      monorepo: (values.config.monorepo ?? inherited.monorepo) || undefined,
-      lint: (values.config.lint ?? inherited.lint) || undefined,
-      format: (values.config.format ?? inherited.format) || undefined,
-      test: (values.config.test ?? inherited.test) || undefined,
+      monorepo: tool("monorepo"),
+      lint: tool("lint"),
+      format: tool("format"),
+      test: tool("test"),
       $schema: STACK_CONFIG_SCHEMA_URL,
     }),
     recipe: {
+      // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Recipe payloads omit the bindings key when no roles are bound.
       ...(selection.bindings?.length ? { bindings: selection.bindings } : {}),
       targets: [
         ...(gitModule || values.developerExperienceModules.length > 0

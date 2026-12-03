@@ -16,17 +16,21 @@ test("restores a shared recipe after clearing the worker-laid-out graph", async 
       </div>
     </MemoryRouter>,
   );
+
   const hello = page
     .getByRole("group", { name: "Catalog graph" })
     .getByRole("button", { name: "Hello Command", exact: true });
+
   await expect.element(hello).toHaveAttribute("aria-pressed", "true");
 
   const unrelated = page
     .getByRole("group", { name: "Catalog graph" })
     .getByRole("button", { name: "React Client", exact: true });
+
   await expect.element(unrelated).toHaveAttribute("data-muted", "true");
 
   const clear = page.getByRole("button", { name: "Clear all" }).element();
+
   if (!(clear instanceof HTMLButtonElement))
     throw new Error("Missing clear button");
   clear.focus();
@@ -80,6 +84,7 @@ const toggleCatalog = (name: string) => {
   const label = [...document.querySelectorAll("label")].find(
     (candidate) => candidate.textContent?.trim() === name,
   );
+
   if (!label) throw new Error(`Missing catalog label: ${name}`);
   label.click();
 };
@@ -101,8 +106,10 @@ test("keeps departing route styling while removing all catalogs", async () => {
   await expect.element(react).toHaveAttribute("opacity", "1");
 
   toggleCatalog("Official");
+
   const departing = () =>
     document.querySelector('.canvas-node[aria-label="React Client"]');
+
   await expect
     .poll(() => departing()?.getAttribute("aria-hidden"), { interval: 10 })
     .toBe("true");
@@ -112,6 +119,7 @@ test("keeps departing route styling while removing all catalogs", async () => {
 
 test("uses a custom catalog's declared dependency when toggling sources", async () => {
   const url = new URL("/registry-test/custom/ext.json", window.location.origin);
+
   const search = new URLSearchParams([
     ["catalog", "official"],
     ["catalog", `ext=${url}`],
@@ -120,6 +128,7 @@ test("uses a custom catalog's declared dependency when toggling sources", async 
       `acme=${new URL("/registry-test/custom/acme.json", window.location.origin)}`,
     ],
   ]);
+
   await render(
     <MemoryRouter initialEntries={[`/explorer?${search}`]}>
       <div style={{ height: 720 }}>
@@ -156,6 +165,7 @@ test("does not restore disabled catalogs after a new source fails", async () => 
     "/registry-test/custom/missing.json",
     window.location.origin,
   );
+
   const search = new URLSearchParams({ name: "sample" });
   search.append("catalog", "official");
   search.append("catalog", `constructor=${customUrl}`);
@@ -207,11 +217,13 @@ test("selects named package targets from a shared recipe", async () => {
     </MemoryRouter>,
   );
   const graph = page.getByRole("group", { name: "Catalog graph" });
+
   for (const name of ["AI Package", "Database Package"]) {
     await expect
       .element(graph.getByRole("button", { name, exact: true }))
       .toHaveAttribute("aria-pressed", "true");
   }
+
   await expect
     .element(graph.getByRole("button", { name: "Shared Package", exact: true }))
     .toHaveAttribute("aria-pressed", "false");
@@ -227,24 +239,30 @@ test("keeps the Lines of Code legend to scale when zooming and resizing", async 
   );
 
   const graph = page.getByRole("group", { name: "Catalog graph" });
+
   const legend = page.getByRole("img", {
     name: /^Lines of Code size references/,
   });
+
   await expect.element(legend).toBeVisible();
 
-  const expectScaledLegend = () =>
-    expect
+  const expectScaledLegend = () => {
+    return expect
       .poll(() => {
         const svg = graph.element();
         const circle = legend.element().querySelector("circle");
+
         if (!(svg instanceof SVGSVGElement) || !circle) return 0;
         const graphScale = svg.getScreenCTM()?.a ?? 0;
+
         return circle.getBoundingClientRect().width / graphScale;
       })
       .toBeCloseTo(24);
+  };
 
   await expectScaledLegend();
   const zoomIn = page.getByRole("button", { name: "Zoom in" }).element();
+
   if (!(zoomIn instanceof HTMLButtonElement))
     throw new Error("Missing zoom button");
   zoomIn.focus();
@@ -255,6 +273,7 @@ test("keeps the Lines of Code legend to scale when zooming and resizing", async 
   await expectScaledLegend();
 
   const viewport = page.getByTestId("explorer-viewport").element();
+
   if (!(viewport instanceof HTMLElement)) throw new Error("Missing viewport");
   viewport.style.width = "360px";
   await expect

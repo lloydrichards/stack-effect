@@ -1,5 +1,5 @@
 import {
-  type CompositionOperation,
+  CompositionOperation,
   Contributor,
   PlanConflict,
   type PlanEntryClassification,
@@ -112,6 +112,23 @@ const PlanningIntentPackageJsonPath = Schema.TaggedStruct("packageJson", {
 
 type PlanningIntentPackageJsonPath = typeof PlanningIntentPackageJsonPath.Type;
 
+const PackageManifest = Schema.Struct({
+  files: Schema.optional(Schema.Unknown),
+  exports: Schema.optional(Schema.Unknown),
+  scripts: Schema.optional(Schema.Unknown),
+  dependencies: Schema.optional(Schema.Unknown),
+  devDependencies: Schema.optional(Schema.Unknown),
+});
+
+type PackageManifest = typeof PackageManifest.Type;
+
+const decodePackageManifest = Schema.decodeOption(
+  Schema.fromJsonString(PackageManifest),
+);
+
+const readPackageManifest = (contents: string) =>
+  Option.getOrUndefined(decodePackageManifest(contents));
+
 const PlanningIntentTsCompositionPath = Schema.TaggedStruct("tsComposition", {
   path: RepositoryPath,
   seed: PlanningIntentSeed,
@@ -165,14 +182,15 @@ export const preserveDenoSqlitePermissions = (
   snapshotPath: RepositoryEntry | undefined,
 ): PlanningIntentPath => {
   if (
-    planningPath._tag !== "packageJson" ||
+    !Predicate.isTagged(planningPath, "packageJson") ||
     planningPath.scripts.length === 0 ||
     snapshotPath?._tag !== "file"
   ) {
     return planningPath;
   }
 
-  const scripts = parseJsonRecord(snapshotPath.contents)?.["scripts"];
+  const scripts = readPackageManifest(snapshotPath.contents)?.scripts;
+
   if (!isFlatStringRecord(scripts)) return planningPath;
 
   // An incremental selection can omit the module that granted FFI. Preserve
@@ -181,6 +199,7 @@ export const preserveDenoSqlitePermissions = (
     ...planningPath,
     scripts: planningPath.scripts.map((entry) => {
       const existing = scripts[entry.name];
+
       return generatedDenoTask.test(entry.value) &&
         existing ===
           entry.value.replace("--allow-write", "--allow-write --allow-ffi")
@@ -196,52 +215,66 @@ const isPackageFiles = Schema.is(Schema.Array(Schema.String));
 const isPacked = (files: ReadonlyArray<string>, value: string) => {
   const path = value.slice(2);
   const parts = path.split("/");
+
   const directories = parts
     .slice(0, -1)
     .map((_, index) => parts.slice(0, index + 1).join("/"));
-  const candidates = [...directories, path];
-  const matchingRules = files
-    .map((entry) => {
-      const excludes = entry.startsWith("!");
-      const rule = excludes ? entry.slice(1) : entry.replace(/^\.\//u, "");
-      const anchored = rule.startsWith("/");
-      const directoryOnly = rule.endsWith("/");
-      const pattern = rule.replace(/^\//u, "").replace(/\/$/u, "");
-      // npm treats a bare * as include-all and expands a terminal /* recursively.
-      const recursive = pattern === "*" || pattern.endsWith("/*");
-      const glob =
-        !excludes && recursive && !directoryOnly ? `${pattern}*` : pattern;
-      return { anchored, directoryOnly, excludes, pattern, glob };
-    })
-    .filter(({ anchored, directoryOnly, excludes, pattern, glob }) => {
-      if (pattern.length > 65_536) return false;
-      if (!excludes && directories.includes(pattern)) return true;
-      if (!excludes && directoryOnly) return false;
 
-      const exclusionPaths = directoryOnly ? directories : candidates;
-      const paths = excludes ? exclusionPaths : [path];
-      return paths.some((candidate) =>
-        minimatch(candidate, glob, {
-          dot: true,
-          nonegate: true,
-          nocomment: true,
-          nocase: excludes,
-          matchBase: excludes && !anchored,
-          platform: "linux",
-        }),
-      );
-    });
+  const candidates = [...directories, path];
+
+  const matchingRules = files.flatMap((entry) => {
+    const excludes = entry.startsWith("!");
+    const rule = excludes ? entry.slice(1) : entry.replace(/^\.\//u, "");
+    const anchored = rule.startsWith("/");
+    const directoryOnly = rule.endsWith("/");
+    const pattern = rule.replace(/^\//u, "").replace(/\/$/u, "");
+
+    if (pattern.length > 65_536) return [];
+
+    const parsed = { directoryOnly, excludes, pattern };
+
+    if (!excludes && directories.includes(pattern)) return [parsed];
+
+    if (!excludes && directoryOnly) return [];
+
+    // npm treats a bare * as include-all and expands a terminal /* recursively.
+    const recursive = pattern === "*" || pattern.endsWith("/*");
+
+    const glob =
+      !excludes && recursive && !directoryOnly ? `${pattern}*` : pattern;
+
+    const exclusionPaths = directoryOnly ? directories : candidates;
+    const paths = excludes ? exclusionPaths : [path];
+
+    const matches = paths.some((candidate) =>
+      minimatch(candidate, glob, {
+        dot: true,
+        nonegate: true,
+        nocomment: true,
+        nocase: excludes,
+        matchBase: excludes && !anchored,
+        platform: "linux",
+      }),
+    );
+
+    return matches ? [parsed] : [];
+  });
+
   // npm applies rules for exact files after the broader pack patterns.
   const exactRules = matchingRules.filter(
     ({ directoryOnly, pattern }) => !directoryOnly && pattern === path,
   );
+
   const rule = exactRules.at(-1) ?? matchingRules.at(-1);
+
   if (rule === undefined) return false;
+
   if (exactRules.some(({ excludes }) => excludes !== rule.excludes))
     return undefined;
 
   // Whether a differently cased literal is an exact file depends on the filesystem.
   const lowerPath = path.toLowerCase();
+
   const caseDependentExclusion = matchingRules.some(
     ({ directoryOnly, excludes, pattern }) =>
       !directoryOnly &&
@@ -249,48 +282,75 @@ const isPacked = (files: ReadonlyArray<string>, value: string) => {
       pattern !== path &&
       pattern.toLowerCase() === lowerPath,
   );
+
   return !rule.excludes && caseDependentExclusion ? undefined : !rule.excludes;
 };
 
+const BuildConfig = Schema.Struct({
+  compilerOptions: Schema.optional(
+    Schema.Struct({
+      outDir: Schema.optional(Schema.Unknown),
+      rootDir: Schema.optional(Schema.Unknown),
+      noEmit: Schema.optional(Schema.Unknown),
+      emitDeclarationOnly: Schema.optional(Schema.Unknown),
+    }),
+  ),
+  include: Schema.optional(Schema.Unknown),
+  exclude: Schema.optional(Schema.Unknown),
+  files: Schema.optional(Schema.Unknown),
+});
+
+type BuildConfig = typeof BuildConfig.Type;
+
+const isBuildConfig = Schema.is(BuildConfig);
+
 const readBuildConfig = (buildConfig: RepositoryEntry | undefined) => {
   if (buildConfig?._tag !== "file") return undefined;
+
   const parsed = ts.parseConfigFileTextToJson(
     buildConfig.path,
     buildConfig.contents,
   );
+
   const config: unknown = parsed.config;
-  return parsed.error === undefined && Predicate.isReadonlyObject(config)
+
+  return parsed.error === undefined && isBuildConfig(config)
     ? config
     : undefined;
 };
-const packageRelativeDirectory = /^(?:[\w-]+\/)*[\w-]+$/u;
-const generatedBuildExcludes = ["dist", "node_modules", "**/*.test.ts"];
 
-const compiledSourceDirectory = (
-  config: Record<string, unknown> | undefined,
-) => {
-  const options = config?.["compilerOptions"];
-  const include = config?.["include"];
-  const exclude = config?.["exclude"];
+const packageRelativeDirectory = /^(?:[\w-]+\/)*[\w-]+$/u;
+
+const generatedBuildExcludes = new Set([
+  "dist",
+  "node_modules",
+  "**/*.test.ts",
+]);
+
+const compiledSourceDirectory = (config: BuildConfig | undefined) => {
+  const options = config?.compilerOptions;
+  const include = config?.include;
+  const exclude = config?.exclude;
+
   if (
-    !Predicate.isReadonlyObject(options) ||
+    options === undefined ||
     !isPackageFiles(include) ||
     include.length !== 1 ||
     include[0] !== "src/**/*.ts" ||
     !isPackageFiles(exclude) ||
-    exclude.some((pattern) => !generatedBuildExcludes.includes(pattern)) ||
-    config?.["files"] !== undefined
+    exclude.some((pattern) => !generatedBuildExcludes.has(pattern)) ||
+    config?.files !== undefined
   )
     return undefined;
 
-  const outDir = options["outDir"];
-  const rootDir = options["rootDir"];
+  const { outDir, rootDir } = options;
+
   if (
-    typeof outDir !== "string" ||
+    !Predicate.isString(outDir) ||
     !packageRelativeDirectory.test(outDir) ||
     (rootDir !== "src" && rootDir !== ".") ||
-    options["noEmit"] !== false ||
-    options["emitDeclarationOnly"] === true
+    options.noEmit !== false ||
+    options.emitDeclarationOnly === true
   )
     return undefined;
 
@@ -301,7 +361,7 @@ const sourceExport = /^\.\/src\/((?:[\w-][\w.-]*\/)*[\w-][\w.-]*)\.ts$/u;
 
 /** @internal */
 export const compiledExportConfigPath = (intent: PlanningIntentPath) =>
-  intent._tag === "packageJson" &&
+  Predicate.isTagged(intent, "packageJson") &&
   (intent.path === "package.json" || intent.path.endsWith("/package.json")) &&
   intent.exports.some(({ value }) => sourceExport.test(value))
     ? RepositoryPath.make(
@@ -315,35 +375,41 @@ const packageExportCandidates = (
 ) => {
   const manifestFile = snapshotPaths.get(intent.path);
   const configPath = compiledExportConfigPath(intent);
+
   if (
-    intent._tag !== "packageJson" ||
+    !Predicate.isTagged(intent, "packageJson") ||
     manifestFile?._tag !== "file" ||
     configPath === undefined
   )
     return undefined;
 
-  const manifest = parseJsonRecord(manifestFile.contents);
-  const scripts = manifest?.["scripts"];
+  const manifest = readPackageManifest(manifestFile.contents);
+  const scripts = manifest?.scripts;
+
   if (!isFlatStringRecord(scripts) || scripts["build"] !== publishableBuild)
     return undefined;
 
   const compiledDirectory = compiledSourceDirectory(
     readBuildConfig(snapshotPaths.get(configPath)),
   );
+
   const candidates = intent.exports.map((entry) => {
     const source = sourceExport.exec(entry.value)?.[1];
+
     const matchesSource =
       source !== undefined &&
       !source.endsWith(".test") &&
       !source.endsWith(".d");
+
     const compiled =
       matchesSource && compiledDirectory !== undefined
         ? `./${compiledDirectory}/${source}.js`
         : undefined;
+
     return { entry, matchesSource, compiled };
   });
 
-  return { intent, files: manifest?.["files"], candidates };
+  return { intent, files: manifest?.files, candidates };
 };
 
 const nestedPackIgnorePaths = (
@@ -351,9 +417,11 @@ const nestedPackIgnorePaths = (
   exportPath: string,
 ) => {
   const packagePath = manifestPath.slice(0, -"package.json".length);
+
   const directories = collectAncestorPaths(
     RepositoryPath.make(exportPath.slice(2)),
   );
+
   return directories.flatMap((directory) => [
     RepositoryPath.make(`${packagePath}${directory}/.npmignore`),
     RepositoryPath.make(`${packagePath}${directory}/.gitignore`),
@@ -383,6 +451,7 @@ export const useCompiledPackageExports = Effect.fnUntraced(function* (
   snapshotPaths: ReadonlyMap<string, RepositoryEntry>,
 ) {
   const layout = packageExportCandidates(planningPath, snapshotPaths);
+
   if (layout === undefined) return planningPath;
   const { intent, files, candidates } = layout;
 
@@ -394,7 +463,9 @@ export const useCompiledPackageExports = Effect.fnUntraced(function* (
 
   const packs = (path: string) => {
     const packed = isPacked(files, path);
+
     if (packed !== true) return packed;
+
     // A nested ignore can override files. Leave that export to the package author.
     return nestedPackIgnorePaths(intent.path, path).every(
       (ignore) => snapshotPaths.get(ignore)?._tag === "missing",
@@ -409,13 +480,16 @@ export const useCompiledPackageExports = Effect.fnUntraced(function* (
       if (!matchesSource) return Effect.succeed(entry);
 
       const packsCompiled = compiled === undefined ? false : packs(compiled);
+
       if (compiled !== undefined && packsCompiled)
         return Effect.succeed({ ...entry, value: compiled });
+
       if (packsCompiled === false && packs(entry.value))
         return Effect.succeed(entry);
 
       const packedPaths =
         compiled === undefined ? entry.value : `${compiled} or ${entry.value}`;
+
       return Effect.fail(
         new PlanError({
           message: `Cannot add export ${entry.name} to ${intent.path}. Check tsconfig.build.json, package.json files, and nested pack ignore files for ${packedPaths}.`,
@@ -429,14 +503,8 @@ export const useCompiledPackageExports = Effect.fnUntraced(function* (
 
 const importOperation = (
   planningImport: PlanningIntentImport,
-): CompositionOperation => ({
-  _tag: "ts-add-import",
-  fileType: "typescript",
-  moduleSpecifier: planningImport.moduleSpecifier,
-  namedImports: planningImport.namedImports,
-  defaultImport: planningImport.defaultImport,
-  namespaceImport: planningImport.namespaceImport,
-});
+): CompositionOperation =>
+  CompositionOperation.cases["ts-add-import"].make(planningImport);
 
 const optionalImportOperation = (
   planningImport: PlanningIntentImport | undefined,
@@ -444,59 +512,56 @@ const optionalImportOperation = (
 
 const appendCallArgOperation = (
   composition: PlanningIntentComposition,
-): CompositionOperation => ({
-  _tag: "ts-append-call-arg",
-  fileType: "typescript",
-  targetVariable: composition.targetVariable,
-  functionName: composition.functionName,
-  argument: composition.argument,
-});
+): CompositionOperation =>
+  CompositionOperation.cases["ts-append-call-arg"].make({
+    targetVariable: composition.targetVariable,
+    functionName: composition.functionName,
+    argument: composition.argument,
+  });
 
 const objectFieldOperation = (
   objectField: PlanningIntentObjectField,
-): CompositionOperation => ({
-  _tag: "ts-object-field",
-  fileType: "typescript",
-  targetVariable: objectField.targetVariable,
-  functionName: objectField.functionName,
-  field: objectField.field,
-  value: objectField.value,
-});
+): CompositionOperation =>
+  CompositionOperation.cases["ts-object-field"].make({
+    targetVariable: objectField.targetVariable,
+    functionName: objectField.functionName,
+    field: objectField.field,
+    value: objectField.value,
+  });
 
 const jsxSlotOperation = (
   jsxSlot: PlanningIntentJsxSlot,
-): CompositionOperation => ({
-  _tag: "ts-jsx-slot",
-  fileType: "typescript",
-  slotId: jsxSlot.slotId,
-  content: jsxSlot.content,
-});
+): CompositionOperation =>
+  CompositionOperation.cases["ts-jsx-slot"].make({
+    slotId: jsxSlot.slotId,
+    content: jsxSlot.content,
+  });
 
 const nonEmptyOperation = (
   operation: CompositionOperation & { entries: ReadonlyArray<unknown> },
 ) => (operation.entries.length === 0 ? [] : [operation]);
 
 const packageJsonOperations = (intent: PlanningIntentPackageJsonPath) => [
-  ...nonEmptyOperation({
-    _tag: "json-pkg-exports",
-    fileType: "json",
-    entries: intent.exports.map(({ name, value }) => ({ name, value })),
-  }),
-  ...DEPENDENCY_SECTIONS.flatMap((section) =>
-    nonEmptyOperation({
-      _tag: "json-pkg-deps",
-      fileType: "json",
-      section,
-      entries: intent.dependencies
-        .filter((dependency) => dependency.section === section)
-        .map(({ name, value }) => ({ name, value })),
+  ...nonEmptyOperation(
+    CompositionOperation.cases["json-pkg-exports"].make({
+      entries: intent.exports.map(({ name, value }) => ({ name, value })),
     }),
   ),
-  ...nonEmptyOperation({
-    _tag: "json-pkg-scripts",
-    fileType: "json",
-    entries: intent.scripts,
-  }),
+  ...DEPENDENCY_SECTIONS.flatMap((section) =>
+    nonEmptyOperation(
+      CompositionOperation.cases["json-pkg-deps"].make({
+        section,
+        entries: intent.dependencies
+          .filter((dependency) => dependency.section === section)
+          .map(({ name, value }) => ({ name, value })),
+      }),
+    ),
+  ),
+  ...nonEmptyOperation(
+    CompositionOperation.cases["json-pkg-scripts"].make({
+      entries: intent.scripts,
+    }),
+  ),
 ];
 
 /** @internal */
@@ -514,6 +579,7 @@ export const toPlannedFileOutcome = ({
     path: RepositoryPath;
     contents: string;
   }) => PlanOutcome.cases.complete.make({ path, classification, contents });
+
   const composed = (
     { path, seed }: { path: RepositoryPath; seed: string | undefined },
     operations: ReadonlyArray<CompositionOperation>,
@@ -568,6 +634,7 @@ export const assess = Effect.fnUntraced(function* ({
     authoritative: (intent) => assessContents(intent, existingContents),
     conflictOnModify: (intent) => {
       const assessment = assessContents(intent, existingContents);
+
       return assessment.classification === "modify"
         ? createPathAssessment({
             classification: "conflict",
@@ -608,13 +675,15 @@ export const settleComposedOutcomes = (
 ) =>
   Effect.forEach(outcomes, (outcome) => {
     const existing = existingFiles.get(outcome.path);
+
     if (
-      outcome._tag !== "composed" ||
+      !Predicate.isTagged(outcome, "composed") ||
       outcome.classification !== "modify" ||
       existing === undefined
     ) {
       return Effect.succeed(outcome);
     }
+
     // Apply composes a modified file onto its current contents, as here.
     return Composition.compose(outcome.path, existing, outcome.operations).pipe(
       Effect.map((composed): PlanOutcome =>
@@ -631,6 +700,7 @@ export const collectAncestorPaths = (
   path: RepositoryPath,
 ): ReadonlyArray<RepositoryPath> => {
   const parts = path.split("/");
+
   return parts
     .slice(0, -1)
     .map((_, index) =>
@@ -677,7 +747,7 @@ const assessPackageJson = (
     return createPathAssessment({ classification: "create" });
   }
 
-  const packageJson = parseJsonRecord(existingContents);
+  const packageJson = readPackageManifest(existingContents);
 
   if (packageJson === undefined) {
     return createPathAssessment({
@@ -727,6 +797,7 @@ const assessTypeScriptTarget = ({
 
   // An existing file wins over the seed, so its anchors decide whether Apply can compose.
   const conflicts = missingTargetConflicts(existingContents);
+
   return conflicts.length > 0
     ? createPathAssessment({ classification: "conflict", conflicts })
     : createPathAssessment({ classification: "modify" });
@@ -743,10 +814,12 @@ const collectMissingCompositionConflicts = (
 ) => {
   const entries = [...intent.compositions, ...intent.objectFields];
   const targets = Arr.dedupeWith(entries, sameCompositionTarget);
+
   const missing =
     contents === undefined
       ? targets
       : findMissingCompositionTargets(contents, targets);
+
   return missing.map((target) =>
     planConflict.compositionTargetNotFound(
       intent.path,
@@ -824,6 +897,7 @@ const planConflict = {
       name: dep.name,
       contributors: dep.contributors,
       requiredVersion: dep.value,
+      // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Omit the current version when it cannot be shown as a valid declaration.
       ...(currentVersion !== undefined &&
       versionDeclaration.test(currentVersion)
         ? { currentVersion }
@@ -862,6 +936,7 @@ const collectInvalidPackageJsonConflicts = (
     dependencies: requiredDependencies,
     scripts: requiredScripts,
   } = intent;
+
   return [
     ...requiredExports.map((e) => planConflict.exports(path, e)),
     ...requiredDependencies.map((d) => planConflict.dependencies(path, d)),
@@ -873,21 +948,25 @@ const assessPackageJsonEntries = ({
   packageJson,
   intent,
 }: {
-  packageJson: Record<string, unknown>;
+  packageJson: PackageManifest;
   intent: PlanningIntentPackageJsonPath;
 }): FlatStringRecordAssessment => {
   const { path } = intent;
+
   const dependenciesBySection = Arr.groupBy(
     intent.dependencies,
     (plannedDependency) => plannedDependency.section,
   );
+
   const exportAssessment = assessFlatStringRecordEntries(
-    packageJson["exports"],
+    packageJson.exports,
     intent.exports,
     (plannedExport) => planConflict.exports(path, plannedExport),
   );
+
   const dependencyAssessments = DEPENDENCY_SECTIONS.flatMap((section) => {
     const sectionDependencies = dependenciesBySection[section];
+
     return sectionDependencies === undefined
       ? []
       : [
@@ -903,8 +982,9 @@ const assessPackageJsonEntries = ({
           ),
         ];
   });
+
   const scriptAssessment = assessFlatStringRecordEntries(
-    packageJson["scripts"],
+    packageJson.scripts,
     intent.scripts,
     (script) => planConflict.scripts(path, script),
   );
@@ -925,6 +1005,7 @@ const assessPackageJsonEntries = ({
 const assessFlatStringRecordEntries = <
   Entry extends { name: string; value: string },
 >(
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Validate an existing manifest section here so malformed values receive the right conflict.
   existingValue: unknown,
   requiredEntries: ReadonlyArray<Entry>,
   toConflict: (entry: Entry, existingEntry?: string) => PlanConflict,
@@ -937,12 +1018,14 @@ const assessFlatStringRecordEntries = <
   }
 
   const existingEntries = existingValue ?? {};
+
   // Read own keys only, so an entry named after an Object.prototype member
   // such as `__proto__` counts as absent.
   const existingEntryOf = (entry: Entry) =>
     Object.hasOwn(existingEntries, entry.name)
       ? existingEntries[entry.name]
       : undefined;
+
   const conflicts = requiredEntries.flatMap((entry) => {
     const existingEntry = existingEntryOf(entry);
 
@@ -961,16 +1044,7 @@ const assessFlatStringRecordEntries = <
 
 const isFlatStringRecord = (value: unknown): value is Record<string, string> =>
   Predicate.isReadonlyObject(value) &&
-  Object.values(value).every((entry) => typeof entry === "string");
-
-const parseJsonRecord = (
-  contents: string,
-): Record<string, unknown> | undefined =>
-  Option.getOrUndefined(
-    Schema.decodeOption(
-      Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
-    )(contents),
-  );
+  Object.values(value).every(Predicate.isString);
 
 const getExistingFileContents = (
   path: RepositoryPath,

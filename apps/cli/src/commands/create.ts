@@ -21,7 +21,7 @@ import {
 } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
-import { Array as Arr, Console, Effect, Option } from "effect";
+import { Array as Arr, Console, Effect, Option, Predicate } from "effect";
 import { Command } from "effect/cli";
 import {
   catalogFlag,
@@ -64,10 +64,16 @@ const buildConfig = (
   defaults: StackConfig,
 ): StackConfig => {
   const legacy = defaultsForRuntime(defaults, runtime._tag);
+
   const catalogDefault = (field: keyof typeof legacy) =>
     workspaceToolDefault(tools.catalog, runtime._tag, field, legacy[field]);
-  const tool = (field: "monorepo" | "lint" | "format" | "test") =>
-    Option.getOrElse(tools[field], () => catalogDefault(field)) || undefined;
+
+  const tool = (field: "monorepo" | "lint" | "format" | "test") => {
+    const value = Option.getOrElse(tools[field], () => catalogDefault(field));
+
+    return value === "" ? undefined : value;
+  };
+
   const version = catalogDefault("typescript");
 
   return new StackConfig({
@@ -156,6 +162,7 @@ export const create = Command.make(
         flags.packageManager,
         defaults.runtime,
       );
+
       if (
         flags.noGit &&
         Arr.some(flags.target.value, (target) =>
@@ -174,29 +181,30 @@ export const create = Command.make(
         flags.name.value,
         flags.root,
       );
+
       const config = buildConfig(
         projectName,
         runtime,
         { ...flags, catalogs: catalogSelection.explicit, catalog },
         defaults,
       );
+
       // workspace-devenv-git is an official module; custom-only sets bring their own.
       const recipeSpec = buildRecipeSpec(
         flags.target.value,
         !flags.noGit && selectsOfficialCatalog(catalogSelection.sources),
       );
+
       const selection = yield* recipes.resolve(
-        {
-          ...recipeSpec,
-          ...(Option.isSome(flags.bindings)
-            ? { bindings: flags.bindings.value }
-            : {}),
-        },
+        Option.isSome(flags.bindings)
+          ? { ...recipeSpec, bindings: flags.bindings.value }
+          : recipeSpec,
         RecipeResolveOptions.make({
           config,
           providerStrategy: { _tag: "fail-on-ambiguous" },
         }),
       );
+
       const blueprints = yield* BlueprintResolver;
       const blueprint = yield* blueprints.resolve(selection, config);
       const createCommand = recipes.renderCreateCommand({ config, selection });
@@ -214,7 +222,7 @@ export const create = Command.make(
         );
       }
 
-      if (mode._tag === "write") {
+      if (Predicate.isTagged(mode, "write")) {
         yield* Console.log(`Create command: ${createCommand}`);
       }
 

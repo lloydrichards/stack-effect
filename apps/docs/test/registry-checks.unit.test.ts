@@ -21,10 +21,12 @@ const stubRegistry = (missingStatus = 404) =>
     HttpClient.HttpClient,
     HttpClient.make((request) => {
       const { pathname } = new URL(request.url);
+
       const respond = (body: string | null, init: ResponseInit) =>
         Effect.succeed(
           HttpClientResponse.fromWeb(request, new Response(body, init)),
         );
+
       if (
         pathname === "/good.json" ||
         pathname === "/plain.json" ||
@@ -39,11 +41,13 @@ const stubRegistry = (missingStatus = 404) =>
                 "If-None-Match, If-Modified-Since",
             },
           });
+
         if (request.headers["if-none-match"] === etag)
           return respond(null, {
             status: 304,
             headers: pathname === "/stale.json" ? { etag } : { ...cors, etag },
           });
+
         return respond("{}", {
           headers: {
             ...cors,
@@ -56,17 +60,19 @@ const stubRegistry = (missingStatus = 404) =>
           },
         });
       }
+
       if (pathname === "/bare.json")
         return respond("{}", {
           headers: { "content-type": "application/json" },
         });
+
       return respond("not found", { status: missingStatus });
     }),
   );
 
 const failedChecks = (
   results: ReadonlyArray<{ readonly check: string; readonly ok: boolean }>,
-) => results.filter((check) => !check.ok).map((check) => check.check);
+) => results.flatMap(({ check, ok }) => (ok ? [] : [check]));
 
 describe("registry checks", () => {
   it.effect(

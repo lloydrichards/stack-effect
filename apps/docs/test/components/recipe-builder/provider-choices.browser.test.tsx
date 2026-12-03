@@ -11,10 +11,12 @@ const openBuilder = async (...targets: ReadonlyArray<string>) => {
     "/registry-test/custom/provider-flow.json",
     window.location.origin,
   );
+
   const params = new URLSearchParams({
     name: "report-app",
     catalog: `provider-flow=${url.href}`,
   });
+
   for (const target of targets) params.append("target", target);
   await render(
     <MemoryRouter initialEntries={[`/builder?${params}`]}>
@@ -29,14 +31,18 @@ const openTarget = async (name: string, kind: string) => {
   const row = page.getByRole("button", {
     name: `Configure modules for ${name}, ${kind}`,
   });
+
   await expect.element(row).toBeVisible();
+
   if (row.element().getAttribute("aria-expanded") === "false")
     await row.click();
+
   return page.getByRole("listitem").filter({ has: row });
 };
 
 const command = () =>
   page.getByLabelText("Command to run locally").element().textContent;
+
 const copyCommand = page.getByRole("button", { name: "Copy command" });
 
 test("chooses and switches a compatible provider on the required target", async () => {
@@ -47,10 +53,12 @@ test("chooses and switches a compatible provider on the required target", async 
   const output = await openTarget("results", "output");
   const format = output.getByRole("group", { name: "Output format" });
   const html = format.getByRole("radio", { name: "HTML Export", exact: true });
+
   const plain = format.getByRole("radio", {
     name: "Plain-text Export",
     exact: true,
   });
+
   await expect.element(html).toBeEnabled();
   await expect.element(plain).toBeEnabled();
   await expect.poll(() => format.getByRole("radio").elements()).toHaveLength(2);
@@ -192,9 +200,11 @@ test("switches from two providers to one that supplies both capabilities", async
   await expect.element(copyCommand).toBeEnabled();
   const document = await openTarget("manual", "document");
   const rendering = document.getByRole("group", { name: "Document rendering" });
+
   const compression = document.getByRole("group", {
     name: "Document compression",
   });
+
   await rendering.getByRole("radio", { name: "Combined processor" }).click();
   await expect
     .element(compression.getByRole("radio", { name: "Combined processor" }))

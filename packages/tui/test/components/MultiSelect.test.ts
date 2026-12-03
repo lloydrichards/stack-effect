@@ -12,7 +12,7 @@ describe("MultiSelect", () => {
     { title: "Alpha", value: "alpha" },
     { title: "Beta", value: "beta" },
     { title: "Gamma", value: "gamma" },
-  ];
+  ] as const;
 
   it.effect("submits empty array when nothing selected", () =>
     Effect.gen(function* () {
@@ -54,12 +54,15 @@ describe("MultiSelect", () => {
 
         const result = yield* Prompt.run(prompt);
         assert.deepStrictEqual(result, ["alpha", "gamma"]);
+
         const frames = (yield* TestConsole.logLines).map((line) =>
           stripVTControlCharacters(String(line)),
         );
+
         const firstSelection = frames.findIndex((frame) =>
           frame.includes("(1/3)"),
         );
+
         assert.isAtLeast(firstSelection, 0);
         assert.isTrue(
           frames

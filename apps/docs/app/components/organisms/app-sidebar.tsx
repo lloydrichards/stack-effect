@@ -34,6 +34,7 @@ export const AppSidebar = () => {
       return;
     renderedPathname.current = pathname;
     renderedHash.current = hash;
+
     if (isMobile) setOpenMobile(false);
   }, [isMobile, pathname, hash, setOpenMobile]);
 

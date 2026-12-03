@@ -65,6 +65,7 @@ export const Confirm = (options: ConfirmOptions): Prompt.Prompt<boolean> => {
   const childrenRenderedLines: readonly Box.Box<AnsiStyle>[] = childrenBox
     ? Viewport.linesFromBox(childrenBox)
     : [];
+
   const hasChildren = childrenRenderedLines.length > 0;
 
   const viewportHeight = (terminalRows: number) =>
@@ -101,11 +102,13 @@ export const Confirm = (options: ConfirmOptions): Prompt.Prompt<boolean> => {
     viewport: Viewport.State,
   ) {
     const terminalRows = process.stdout.rows ?? 24;
+
     const { items } = Viewport.render(
       childrenRenderedLines,
       viewport,
       viewportHeight(terminalRows),
     );
+
     return Box.vcat(items, Box.left).pipe(
       Box.minWidth(childrenBox?.cols ?? 0),
       Box.maxWidth((process.stdout.columns ?? 80) - 10),
@@ -159,12 +162,12 @@ export const Confirm = (options: ConfirmOptions): Prompt.Prompt<boolean> => {
       const clear = hasRendered
         ? Cmd.clearLines((yield* renderActive(state)).rows)
         : Cmd.cursorHide;
+
       hasRendered = true;
 
-      const cmds =
-        action._tag === "Submit"
-          ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))
-          : Cmd.cursorHide;
+      const cmds = Action.$is("Submit")(action)
+        ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))
+        : Cmd.cursorHide;
 
       return yield* Box.renderPretty(
         Box.combine(clear, layout.pipe(Box.combine(cmds))),
@@ -172,6 +175,7 @@ export const Confirm = (options: ConfirmOptions): Prompt.Prompt<boolean> => {
     }),
     process: Effect.fnUntraced(function* (input, state) {
       const maxVisible = viewportHeight(process.stdout.rows ?? 24);
+
       const bounds: Viewport.Bounds = {
         contentHeight: childrenRenderedLines.length,
         visibleHeight: maxVisible,
@@ -185,16 +189,20 @@ export const Confirm = (options: ConfirmOptions): Prompt.Prompt<boolean> => {
           if (hasChildren) {
             const direction =
               i.key.name === "up" || i.key.name === "k" ? "up" : "down";
+
             const nextVp = Viewport.scroll(state.viewport, direction, bounds);
+
             if (Option.isSome(nextVp)) {
               return next({ viewport: nextVp.value });
             }
           }
+
           return next({});
         }),
         whenBinding(ConfirmKeys(hasChildren).Toggle, (i) => {
           const direction =
             i.key.name === "left" || i.key.name === "h" ? -1 : 1;
+
           return next({
             cursor:
               (state.cursor + direction + choices.length) % choices.length,
@@ -205,9 +213,11 @@ export const Confirm = (options: ConfirmOptions): Prompt.Prompt<boolean> => {
         ),
         whenBinding(ConfirmKeys(hasChildren).Submit, () => {
           const selected = choices[state.cursor];
+
           if (selected) {
             return Action.Submit({ value: selected.value });
           }
+
           return Action.Beep();
         }),
         Match.orElse(() => next({})),

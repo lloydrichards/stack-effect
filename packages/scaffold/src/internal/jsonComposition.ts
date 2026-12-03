@@ -5,13 +5,17 @@ import { Effect, Match, Predicate, Schema } from "effect";
 const PackageJson = Schema.Record(Schema.String, Schema.Json);
 const PackageJsonFromString = Schema.fromJsonString(PackageJson, { space: 2 });
 
+const isJsonObject = (value: Schema.Json): value is Schema.JsonObject =>
+  Predicate.isObject(value);
+
 const assignPackageJsonEntries = Effect.fnUntraced(function* (
-  pkg: Record<string, unknown>,
+  pkg: Record<string, Schema.Json>,
   sectionName: string,
   entries: ReadonlyArray<{ name: string; value: string }>,
 ) {
   const existingSection = pkg[sectionName];
-  if (existingSection !== undefined && !Predicate.isObject(existingSection)) {
+
+  if (existingSection !== undefined && !isJsonObject(existingSection)) {
     return yield* new ApplyError({
       message: `Expected package.json field "${sectionName}" to be an object.`,
     });
@@ -26,12 +30,13 @@ const assignPackageJsonEntries = Effect.fnUntraced(function* (
 });
 
 const applyJsonOperation = (
-  pkg: Record<string, unknown>,
+  pkg: Record<string, Schema.Json>,
   op: JsonCompositionOperation,
 ): Effect.Effect<void, ApplyError> =>
   Match.valueTags(op, {
     "json-workspace-members": (o) => {
       pkg[o.field] = o.members;
+
       return Effect.void;
     },
     "json-pkg-exports": (o) =>
@@ -59,14 +64,14 @@ export const composeJson: (
       ),
     );
 
-    const mutablePkg: Record<string, unknown> = { ...pkg };
+    const mutablePkg = { ...pkg };
     yield* Effect.forEach(
       operations,
       (op) => applyJsonOperation(mutablePkg, op),
       { discard: true },
     );
 
-    const encoded = yield* Schema.encodeUnknownEffect(PackageJsonFromString)(
+    const encoded = yield* Schema.encodeEffect(PackageJsonFromString)(
       mutablePkg,
     ).pipe(
       Effect.mapError(

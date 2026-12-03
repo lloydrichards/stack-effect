@@ -138,6 +138,7 @@ describe("generated language services", () => {
               "--project",
               "apps/cli-app/tsconfig.effect-lsp-smoke.json",
             );
+
             assert.notStrictEqual(
               diagnostics.exitCode,
               0,
@@ -216,6 +217,7 @@ describe("generated language services", () => {
               "--format",
               "json",
             );
+
             assert.strictEqual(diagnostics.exitCode, 0);
 
             const output = JSON.parse(diagnostics.stdout);
@@ -301,6 +303,7 @@ describe("generated language services", () => {
               "lint",
               "--format=unix",
             );
+
             const output = `${lint.stdout}\n${lint.stderr}`;
             assert.notStrictEqual(lint.exitCode, 0, output);
             assert.match(
@@ -380,6 +383,7 @@ describe("generated language services", () => {
               "lint",
               "--format=unix",
             );
+
             const output = `${lint.stdout}\n${lint.stderr}`;
             assert.notStrictEqual(lint.exitCode, 0, output);
             assert.match(

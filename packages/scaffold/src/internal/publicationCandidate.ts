@@ -24,6 +24,7 @@ export const orderWrites = (
   owners: ReadonlyArray<PackageOwner>,
 ) => {
   const manifests = new Set(owners.map(manifestPathOf));
+
   // Publish package boundaries before files inside them.
   return [
     ...writes.filter(({ path }) => manifests.has(path)),

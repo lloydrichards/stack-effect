@@ -1,4 +1,4 @@
-import { Cause, Console, Effect, Predicate } from "effect";
+import { Cause, Console, Effect } from "effect";
 import { Ansi, Box } from "effect-boxes";
 import { Command } from "effect/cli";
 import pkg from "../package.json";
@@ -6,8 +6,9 @@ import { stackEffectCommand } from "./command";
 
 // Messages along the `cause` chain below `error`, outermost first.
 // `Cause.prettyErrors` turns every cause into an `Error` and cuts cycles.
-const causeMessages = (error: unknown): ReadonlyArray<string> => {
-  const cause = Predicate.hasProperty(error, "cause") ? error.cause : undefined;
+const causeMessages = (error: Error): ReadonlyArray<string> => {
+  const { cause } = error;
+
   return cause instanceof Error ? [cause.message, ...causeMessages(cause)] : [];
 };
 
@@ -15,8 +16,9 @@ const causeMessages = (error: unknown): ReadonlyArray<string> => {
 const causeLines = (error: Error) =>
   [...new Set([error.message, ...causeMessages(error)])]
     .slice(1)
-    .filter((message) => message.length > 0)
-    .map((message) => `  Caused by: ${message}`);
+    .flatMap((message) =>
+      message.length > 0 ? [`  Caused by: ${message}`] : [],
+    );
 
 export const cliProgram = stackEffectCommand.pipe(
   Command.run({ version: pkg.version }),
@@ -36,6 +38,7 @@ export const cliProgram = stackEffectCommand.pipe(
         Box.border("rounded", { annotation: Ansi.yellow }),
         Box.moveDown(1),
       );
+
       // Re-raise so runMain's teardown exits with 130 instead of success.
       return Console.log(`\n${Box.renderPrettySync(message)}`).pipe(
         Effect.andThen(Effect.interrupt),

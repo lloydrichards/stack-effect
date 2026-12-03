@@ -80,17 +80,20 @@ const catalogModules = await Effect.runPromise(
     Effect.provide(OfficialCatalogLayer),
   ),
 );
+
 const getCapabilityProviders = await Effect.runPromise(
   Effect.map(CatalogReader, (catalog) =>
     catalog.getCapabilityProviders.bind(catalog),
   ).pipe(Effect.provide(OfficialCatalogLayer)),
 );
+
 const catalogModulesById = new Map(
   catalogModules.map((module) => [module.id, module]),
 );
 
 const targetIdentity = (target: string): TargetIdentity => {
   const [kind = "", ...name] = target.split("/");
+
   return new TargetIdentity({
     kind: TargetKind.make(kind),
     name: name.join("/"),
@@ -105,12 +108,15 @@ const requiredProviderSelections = (
   const selections = new Map<string, ProviderSelection>();
 
   const root = targetIdentity(target);
+
   const visit = (owner: TargetIdentity, moduleId: string) => {
     const key = `${owner.toKey()}:${moduleId}`;
+
     if (visited.has(key)) return;
     visited.add(key);
 
     const module = catalogModulesById.get(ModuleId.make(moduleId));
+
     if (!module) return;
 
     for (const implication of module.implies ?? []) {
@@ -120,6 +126,7 @@ const requiredProviderSelections = (
           : targetIdentity(
               `${implication.targetKind}/${defaultTargetNames.get(implication.targetKind) ?? ""}`,
             );
+
       visit(destination, implication.moduleId);
     }
 
@@ -131,16 +138,20 @@ const requiredProviderSelections = (
         );
         continue;
       }
+
       if (dependency._tag !== "required-capability") continue;
 
       const destination = bindModuleDependencyTarget(owner, dependency.target);
+
       const providers = getCapabilityProviders({
         capability: dependency.capability,
         target: destination,
       });
+
       const provider =
         providers.find((candidate) => moduleIds.includes(candidate.id)) ??
         providers[0];
+
       if (!provider) continue;
 
       const target = identityToTarget(destination);
@@ -152,6 +163,7 @@ const requiredProviderSelections = (
   };
 
   for (const moduleId of moduleIds) visit(root, moduleId);
+
   return Array.from(selections.values());
 };
 
@@ -208,6 +220,7 @@ const maximalBundles = (moduleIds: ReadonlyArray<string>) =>
         const providers = bundle.filter((id) =>
           providedCapabilities(id).includes(capability),
         );
+
         return providers.length <= 1
           ? [bundle]
           : providers.map((provider) =>
@@ -263,37 +276,34 @@ const matrix = await Effect.runPromise(
 const individualModuleEntries = matrix.filter(
   (entry) => entry.modules.length === 1,
 );
+
 const maximalTargetEntries = matrix.filter((entry) => entry.modules.length > 1);
 
-const impliedServerFiles: Readonly<Partial<Record<string, string>>> = {
-  "client-react-http-api": "src/api/Health.ts",
-  "client-react-http-api-todos": "src/api/Todo.ts",
-  "client-react-http-rpc": "src/rpc/Event.ts",
-  "client-react-chat": "src/rpc/Chat.ts",
-  "client-react-ws-presence": "src/rpc/Presence.ts",
-  "client-foldkit-http-api": "src/api/Health.ts",
-  "client-foldkit-http-rpc": "src/rpc/Event.ts",
-  "client-foldkit-chat": "src/rpc/Chat.ts",
-  "client-foldkit-ws-presence": "src/rpc/Presence.ts",
-};
+const impliedServerFiles = new Map([
+  ["client-react-http-api", "src/api/Health.ts"],
+  ["client-react-http-api-todos", "src/api/Todo.ts"],
+  ["client-react-http-rpc", "src/rpc/Event.ts"],
+  ["client-react-chat", "src/rpc/Chat.ts"],
+  ["client-react-ws-presence", "src/rpc/Presence.ts"],
+  ["client-foldkit-http-api", "src/api/Health.ts"],
+  ["client-foldkit-http-rpc", "src/rpc/Event.ts"],
+  ["client-foldkit-chat", "src/rpc/Chat.ts"],
+  ["client-foldkit-ws-presence", "src/rpc/Presence.ts"],
+]);
 
-const generatedModuleExpectations: Readonly<
-  Record<string, GeneratedModuleExpectation>
-> = {
-  ...Object.fromEntries(
-    (["server", "cli"] as const).flatMap((kind) =>
-      (["tools", "resources", "prompts"] as const).map((capability) => [
-        `${kind}-chat-mcp-${capability}`,
-        {
-          files: [
-            `apps/${kind === "server" ? "server-api" : "cli-app"}/src/mcp/McpClient.ts`,
-            `apps/${kind === "server" ? "server-api" : "cli-app"}/src/mcp/Mcp${{ tools: "Tools", resources: "Resources", prompts: "Prompts" }[capability]}.ts`,
-          ],
-        },
-      ]),
-    ),
+const generatedModuleExpectations = new Map<string, GeneratedModuleExpectation>(
+  (["server", "cli"] as const).flatMap((kind) =>
+    (["tools", "resources", "prompts"] as const).map((capability) => [
+      `${kind}-chat-mcp-${capability}`,
+      {
+        files: [
+          `apps/${kind === "server" ? "server-api" : "cli-app"}/src/mcp/McpClient.ts`,
+          `apps/${kind === "server" ? "server-api" : "cli-app"}/src/mcp/Mcp${{ tools: "Tools", resources: "Resources", prompts: "Prompts" }[capability]}.ts`,
+        ],
+      },
+    ]),
   ),
-};
+);
 
 const getModuleTarget = (mod: {
   supportedOn: ReadonlyArray<
@@ -302,7 +312,9 @@ const getModuleTarget = (mod: {
   >;
 }) => {
   const s = mod.supportedOn[0];
+
   if (!s) return "unknown/unknown";
+
   return s._tag === "identity"
     ? `${s.identity.kind}/${s.identity.name}`
     : `${s.kind}/${defaultTargetNames.get(s.kind) ?? s.kind}`;
@@ -314,6 +326,7 @@ const identityToTarget = (identity: { kind: string; name: string }) => {
     (identity.kind === "cli" && identity.name === "app")
   )
     return `${identity.kind}/`;
+
   return `${identity.kind}/${identity.name}`;
 };
 
@@ -326,21 +339,21 @@ const buildChildrenMatrix = Effect.gen(function* () {
   const moduleMap = new Map(allModules.map((m) => [m.id, m]));
 
   for (const mod of allModules) {
-    const children = mod.children as
-      | Array<{ moduleId: string; requirement: "required" | "optional" }>
-      | undefined;
+    const children = mod.children;
 
     if (!children || children.length === 0) continue;
 
     const optionalChildren = children.filter(
       (c) => c.requirement === "optional",
     );
+
     if (optionalChildren.length === 0) continue;
 
     const parentTarget = getModuleTarget(mod);
 
     const childrenWithTargets = optionalChildren.map((child) => {
       const childMod = moduleMap.get(ModuleId.make(child.moduleId));
+
       return {
         moduleId: child.moduleId,
         childTarget: childMod ? getModuleTarget(childMod) : parentTarget,
@@ -372,10 +385,12 @@ const buildCapabilityMatrix = Effect.gen(function* () {
       if (dependency._tag !== "required-capability") continue;
 
       const requiringTarget = getModuleTarget(mod);
+
       const owner = bindModuleDependencyTarget(
         targetIdentity(requiringTarget),
         dependency.target,
       );
+
       const providers = catalog.getCapabilityProviders({
         capability: dependency.capability,
         target: owner,
@@ -412,6 +427,7 @@ const impliedServerArgs = ({ target, modules }: MatrixEntry): Array<string> => {
         .map((implication) => implication.moduleId),
     ),
   );
+
   return serverModules.size === 0
     ? []
     : ["--target", `server/:${[...serverModules].join(",")}`];
@@ -423,13 +439,17 @@ const assertImpliedServerModules = (
 ) =>
   Effect.gen(function* () {
     const files = new Set(
-      moduleIds
-        .map((id) => impliedServerFiles[id])
-        .filter((file) => file !== undefined),
+      moduleIds.flatMap((id) => {
+        const file = impliedServerFiles.get(id);
+
+        return file === undefined ? [] : [file];
+      }),
     );
+
     if (files.size === 0) return;
 
     yield* project.expectFileExists("apps/server-api/package.json");
+
     for (const file of files) {
       yield* project.expectFileExists(`apps/server-api/${file}`);
     }
@@ -469,7 +489,8 @@ const assertGeneratedModuleExpectations = (
   Effect.forEach(
     modules,
     (moduleId) => {
-      const expectation = generatedModuleExpectations[moduleId];
+      const expectation = generatedModuleExpectations.get(moduleId);
+
       if (!expectation) return Effect.void;
 
       return Effect.all([
@@ -503,11 +524,13 @@ describe("matrix", () => {
       shardCount: Config.Int("MATRIX_SHARD_COUNT").pipe(Config.withDefault(1)),
     }),
   );
-  const belongsToShard = (_entry: unknown, index: number) =>
-    index % shardCount === shardIndex;
+
+  const belongsToShard = (index: number) => index % shardCount === shardIndex;
 
   layer(CLI.layer)("every public module", (it) => {
-    for (const entry of individualModuleEntries.filter(belongsToShard)) {
+    for (const entry of individualModuleEntries.filter((_, index) =>
+      belongsToShard(index),
+    )) {
       it.effect(
         entry.label,
         () =>
@@ -544,7 +567,9 @@ describe("matrix", () => {
   });
 
   layer(CLI.layer)("maximal target bundles", (it) => {
-    for (const entry of maximalTargetEntries.filter(belongsToShard)) {
+    for (const entry of maximalTargetEntries.filter((_, index) =>
+      belongsToShard(index),
+    )) {
       it.effect(
         entry.label,
         () =>
@@ -584,16 +609,20 @@ describe("matrix", () => {
   });
 
   layer(CLI.layer)("modules with optional children (maximal)", (it) => {
-    for (const entry of childrenMatrix.filter(belongsToShard)) {
+    for (const entry of childrenMatrix.filter((_, index) =>
+      belongsToShard(index),
+    )) {
       it.effect(
         entry.label,
         () =>
           Effect.gen(function* () {
             const cli = yield* CLI;
+
             const sluggedModules = [
               entry.parentModule,
               ...entry.optionalChildren.map((c) => c.moduleId),
             ].join("-");
+
             const name = `matrix-children-${entry.target.replace("/", "-")}-${sluggedModules}`;
             const root = `${cli.workdir}/${name}`;
 
@@ -634,7 +663,10 @@ describe("matrix", () => {
     }
   });
 
-  const capabilityEntries = capabilityMatrix.filter(belongsToShard);
+  const capabilityEntries = capabilityMatrix.filter((_, index) =>
+    belongsToShard(index),
+  );
+
   if (capabilityEntries.length > 0) {
     layer(CLI.layer)("modules with required capabilities", (it) => {
       for (const entry of capabilityEntries) {

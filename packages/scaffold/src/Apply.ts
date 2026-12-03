@@ -16,6 +16,7 @@ import { PlanError, RepositoryPath, byPath } from "@repo/domain/Plan";
 import {
   RecipePreview,
   type RecipePreviewInput,
+  RecipeProviderStrategy,
   type RecipeResolveError,
   RecipeResolveOptions,
 } from "@repo/domain/Recipe";
@@ -26,6 +27,7 @@ import {
   type FileSystem,
   Layer,
   type Path,
+  Predicate,
   Schema,
 } from "effect";
 import type * as Digest from "effect/crypto/Digest";
@@ -134,9 +136,12 @@ export class RecipePreviewer extends Context.Service<
           recipe,
           RecipeResolveOptions.make({
             config,
-            providerStrategy: { _tag: "fail-on-ambiguous" },
+            providerStrategy: RecipeProviderStrategy.cases[
+              "fail-on-ambiguous"
+            ].make({}),
           }),
         );
+
         const blueprint = yield* blueprints.resolve(selection, config);
 
         const captured = yield* planner
@@ -147,7 +152,7 @@ export class RecipePreviewer extends Context.Service<
               ({ message }) => new PlanError({ message }),
             ),
             Effect.mapError((error) =>
-              error._tag === "PlanError" && error.ownershipConflict
+              Predicate.isTagged(error, "PlanError") && error.ownershipConflict
                 ? new PlanError({
                     message: error.message,
                     ownershipConflict: error.ownershipConflict,
@@ -156,6 +161,7 @@ export class RecipePreviewer extends Context.Service<
                 : error,
             ),
           );
+
         const applied = yield* captured.resolve([]);
 
         const encodedConfig = yield* Schema.encodeEffect(
@@ -169,6 +175,7 @@ export class RecipePreviewer extends Context.Service<
               }),
           ),
         );
+
         const configContents = `${encodedConfig}\n`;
 
         return RecipePreview.make({

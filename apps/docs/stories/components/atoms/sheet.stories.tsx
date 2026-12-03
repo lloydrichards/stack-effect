@@ -68,6 +68,7 @@ export const WithoutCloseButton: Story = {
     const canvasBody = within(canvasElement.ownerDocument.body);
     const trigger = canvas.getByRole("button", { name: "Open" });
     await userEvent.click(trigger);
+
     const sheet = await canvasBody.findByRole("dialog", {
       name: "Workspace details",
     });
@@ -76,9 +77,9 @@ export const WithoutCloseButton: Story = {
       within(sheet).queryByRole("button", { name: "Close" }),
     ).not.toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));
-    await waitFor(() => {
-      expect(sheet).not.toBeInTheDocument();
-      expect(trigger).toHaveFocus();
+    await waitFor(async () => {
+      await expect(sheet).not.toBeInTheDocument();
+      await expect(trigger).toHaveFocus();
     });
   },
 };
@@ -94,18 +95,16 @@ export const ShouldOpenCloseWithClose: Story = {
         await canvasBody.findByRole("button", { name: /open/i }),
       );
       const sheet = await canvasBody.findByRole("dialog");
-      await waitFor(() => {
-        expect(sheet).toHaveAttribute("data-open");
-      });
+      await waitFor(() => expect(sheet).toHaveAttribute("data-open"));
     });
 
     await step("close the sheet", async () => {
       await userEvent.click(
         await canvasBody.findByRole("button", { name: /close/i }),
       );
-      await waitFor(() => {
-        expect(canvasBody.queryByRole("dialog")).not.toBeInTheDocument();
-      });
+      await waitFor(() =>
+        expect(canvasBody.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
     });
   },
 };

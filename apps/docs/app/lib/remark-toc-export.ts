@@ -1,4 +1,8 @@
+import type { ArrayExpression } from "estree";
+import type { Root } from "mdast";
 import { toString } from "mdast-util-to-string";
+import type {} from "remark-mdx";
+import type { Plugin } from "unified";
 import { visit } from "unist-util-visit";
 
 export type TOCItem = {
@@ -11,14 +15,14 @@ export type TOCItem = {
  * Remark plugin that extracts h2-h4 headings from MDX content
  * and injects `export const toc = [...]` into the module.
  */
-// Remark plugins operate on untyped AST nodes.
-const remarkTocExport: () => (tree: any) => void = () => {
-  return (tree: any) => {
+const remarkTocExport: Plugin<[], Root> = () => {
+  return (tree) => {
     const headings: TOCItem[] = [];
 
-    visit(tree, "heading", (node: any) => {
+    visit(tree, "heading", (node) => {
       if (node.depth >= 2 && node.depth <= 4) {
         const value = toString(node);
+
         // Generate slug matching rehype-slug (github-slugger style)
         const id = value
           .toLowerCase()
@@ -31,7 +35,7 @@ const remarkTocExport: () => (tree: any) => void = () => {
       }
     });
 
-    const tocArrayAst = {
+    const tocArrayAst: ArrayExpression = {
       type: "ArrayExpression",
       elements: headings.map((h) => ({
         type: "ObjectExpression",
@@ -80,6 +84,7 @@ const remarkTocExport: () => (tree: any) => void = () => {
               type: "ExportNamedDeclaration",
               specifiers: [],
               source: null,
+              attributes: [],
               declaration: {
                 type: "VariableDeclaration",
                 kind: "const",
@@ -111,6 +116,7 @@ const remarkTocExport: () => (tree: any) => void = () => {
               type: "ExportNamedDeclaration",
               specifiers: [],
               source: null,
+              attributes: [],
               declaration: {
                 type: "VariableDeclaration",
                 kind: "const",

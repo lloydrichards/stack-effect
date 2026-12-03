@@ -47,6 +47,7 @@ describe("LlmPlan.render", () => {
     ]);
     // Contributor names are valid `--target` values, so a reader can pass them back to the CLI.
     const decode = Schema.decodeUnknownResult(RecipeTargetString);
+
     for (const name of rendered.conflicts.flatMap(
       ({ contributors }) => contributors,
     )) {

@@ -8,8 +8,9 @@ describe("--catalog flag", () => {
     Effect.gen(function* () {
       const { sources } = yield* selectionFromFlags(
         Option.some(["official", "labs"]),
-        Effect.succeed(Option.none()),
+        Effect.succeedNone,
       );
+
       assert.deepStrictEqual(sources.map(formatCatalogSource), [
         "official",
         `labs=${LABS_CATALOG_URL}`,
@@ -22,9 +23,10 @@ describe("--catalog flag", () => {
       const result = yield* Effect.result(
         selectionFromFlags(
           Option.some(["labs", `labs=${LABS_CATALOG_URL}`]),
-          Effect.succeed(Option.none()),
+          Effect.succeedNone,
         ),
       );
+
       assert.isTrue(result._tag === "Failure");
     }),
   );

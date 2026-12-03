@@ -14,7 +14,7 @@ import {
   catalogIssueLabel,
   duplicates,
 } from "@repo/domain/Catalog";
-import { Array as Arr, Effect, Schema } from "effect";
+import { Array as Arr, Effect, Predicate, Schema } from "effect";
 import type { ComposeOptions, FragmentSource } from "../Catalog";
 import { dependencyTarget, supportedOnTargetKind } from "./definitionTargets";
 
@@ -43,9 +43,11 @@ const composition = (
   const targetEntries = decoded.flatMap((fragment, index) =>
     fragment.targets.map((target) => ({ target, fragment: index })),
   );
+
   const moduleEntries = decoded.flatMap((fragment, index) =>
     fragment.modules.map((module) => ({ module, fragment: index })),
   );
+
   return {
     sources,
     targetEntries,
@@ -115,7 +117,9 @@ const sourceIssues = (
             fragment: index,
           },
         ];
+
       if (sources.some((other) => other.name === name)) return [];
+
       return [
         {
           subject: CatalogIssueSubject.cases.document.make({}),
@@ -220,17 +224,21 @@ const moduleReferenceIssues = (
 ];
 
 const supportsKind = (module: ModuleDefinition, kind: string) =>
-  module.supportedOn.some((rule) => rule._tag === "kind" && rule.kind === kind);
+  module.supportedOn.some(
+    (rule) => Predicate.isTagged(rule, "kind") && rule.kind === kind,
+  );
 
 const targetIssues = (
   context: Composition,
   entry: Composition["targetEntries"][number],
 ): ReadonlyArray<CatalogIssue> => {
   const { target } = entry;
+
   const owner: Owner = {
     subject: CatalogIssueSubject.cases.target.make({ kind: target.kind }),
     fragment: entry.fragment,
   };
+
   return [
     ...(target.contributions.some(({ forEach }) => forEach !== undefined)
       ? [
@@ -243,6 +251,7 @@ const targetIssues = (
       : []),
     ...(target.requiredModules ?? []).flatMap((id) => {
       const required = context.moduleById.get(id);
+
       return [
         ...moduleReferenceIssues(context, owner, id),
         ...(required && !supportsKind(required, target.kind)
@@ -269,9 +278,12 @@ const ruleCoveredBy = (
   other: SupportedOn,
 ): boolean => {
   const kind = supportedOnTargetKind(rule);
+
   if (kind !== supportedOnTargetKind(other)) return false;
-  if (other._tag === "kind" || kind === "workspace") return true;
-  if (rule._tag === "kind") return false;
+
+  if (Predicate.isTagged(other, "kind") || kind === "workspace") return true;
+
+  if (Predicate.isTagged(rule, "kind")) return false;
 
   return rule.identity.matches(other, defaultNameFor(context, kind));
 };
@@ -297,6 +309,7 @@ const requiredModuleIssues = (
   dependency: Extract<ModuleDependency, { _tag: "required-module" }>,
 ): ReadonlyArray<CatalogIssue> => {
   const required = context.moduleById.get(dependency.moduleId);
+
   return [
     ...moduleReferenceIssues(context, owner, dependency.moduleId),
     ...(required &&
@@ -330,6 +343,7 @@ const capabilityIssues = (
         canReference(context, owner.fragment, candidate.fragment),
     )
     .flatMap((candidate) => candidate.module.supportedOn);
+
   return dependencySupportedOn(context, module, dependency.target, supportedOn)
     ? []
     : [
@@ -347,16 +361,21 @@ const sameDependencyTarget = (
 ) => {
   const a = dependencyTarget(left);
   const b = dependencyTarget(right);
+
   return a === "self" || b === "self"
     ? a === b
     : a.kind === b.kind && a.name === b.name;
 };
 
 const bindingModuleOf = (dependency: ModuleDependency) =>
-  dependency._tag === "required-module" ? dependency.bindingModule : undefined;
+  Predicate.isTagged(dependency, "required-module")
+    ? dependency.bindingModule
+    : undefined;
 
 const fromModuleOf = (dependency: ModuleDependency) =>
-  dependency._tag === "required-target" ? dependency.fromModule : undefined;
+  Predicate.isTagged(dependency, "required-target")
+    ? dependency.fromModule
+    : undefined;
 
 const connectedTargetIssues = (
   context: Composition,
@@ -365,6 +384,7 @@ const connectedTargetIssues = (
   dependency: Extract<ModuleDependency, { _tag: "required-target" }>,
 ): ReadonlyArray<CatalogIssue> => {
   const { fromModule, identity, role } = dependency;
+
   if (fromModule === undefined)
     return dependency.cardinality === undefined
       ? []
@@ -376,6 +396,7 @@ const connectedTargetIssues = (
           ),
         ];
   const source = context.moduleById.get(fromModule);
+
   return [
     ...moduleReferenceIssues(context, owner, fromModule),
     ...(role !== undefined &&
@@ -384,7 +405,8 @@ const connectedTargetIssues = (
     ) &&
     source.dependencies.some(
       (required) =>
-        required._tag === "required-module" && required.moduleId === module.id,
+        Predicate.isTagged(required, "required-module") &&
+        required.moduleId === module.id,
     )
       ? []
       : [
@@ -406,6 +428,7 @@ const dependencyIssues = (
     const reference = dependencyTarget(dependency);
     const role = dependency.role;
     const bindingModule = bindingModuleOf(dependency);
+
     const inconsistentRole =
       role !== undefined &&
       module.dependencies
@@ -417,13 +440,14 @@ const dependencyIssues = (
               bindingModuleOf(other) !== bindingModule ||
               fromModuleOf(other) !== fromModuleOf(dependency)),
         );
+
     const invalidBindingModule =
       bindingModule !== undefined &&
       (role === undefined ||
         bindingModule === module.id ||
         !module.dependencies.some(
           (other) =>
-            other._tag === "required-module" &&
+            Predicate.isTagged(other, "required-module") &&
             other.target === "self" &&
             other.moduleId === bindingModule,
         ) ||
@@ -435,6 +459,7 @@ const dependencyIssues = (
               bindingModuleOf(other) === undefined &&
               sameDependencyTarget(dependency, other),
           ));
+
     return [
       ...(inconsistentRole
         ? [
@@ -475,7 +500,7 @@ const forEachIssues = (
   // A literal field would be composed once per connection with different values.
   ...(module.contributions.some(
     (contribution) =>
-      contribution._tag === "ts-object-field" &&
+      Predicate.isTagged(contribution, "ts-object-field") &&
       contribution.forEach !== undefined &&
       !contribution.field.includes("{{stack:connectionIdentifier}}"),
   )
@@ -494,7 +519,7 @@ const forEachIssues = (
   ).flatMap((role) =>
     module.dependencies.some(
       (dependency) =>
-        dependency._tag === "required-target" &&
+        Predicate.isTagged(dependency, "required-target") &&
         dependency.role === role &&
         dependency.cardinality === "many",
     )
@@ -516,6 +541,7 @@ const implicationIssues = (
 ): ReadonlyArray<CatalogIssue> =>
   (module.implies ?? []).flatMap((implication) => {
     const implied = context.moduleById.get(implication.moduleId);
+
     return [
       ...targetReferenceIssues(context, owner, implication.targetKind),
       ...moduleReferenceIssues(context, owner, implication.moduleId),
@@ -538,6 +564,7 @@ const childIssues = (
 ): ReadonlyArray<CatalogIssue> =>
   (module.children ?? []).flatMap((child) => {
     const definition = context.moduleById.get(child.moduleId);
+
     const matchesParentRule = (rule: SupportedOn) =>
       definition?.supportedOn.some(
         (other) =>
@@ -545,6 +572,7 @@ const childIssues = (
           (child.requirement === "optional" &&
             ruleCoveredBy(context, other, rule)),
       );
+
     const supported =
       child.requirement === "required"
         ? module.supportedOn.every(matchesParentRule)
@@ -573,6 +601,7 @@ const conflictIssues = (
 ): ReadonlyArray<CatalogIssue> =>
   (module.conflictsWith ?? []).flatMap((conflict) => {
     const conflictFragment = context.moduleFragment.get(conflict);
+
     // Conflicts are symmetric, and another source cannot edit its side.
     if (
       context.sources !== undefined &&
@@ -587,6 +616,7 @@ const conflictIssues = (
         ),
       ];
     const other = context.moduleById.get(conflict);
+
     return [
       ...moduleReferenceIssues(context, owner, conflict),
       ...(other && !other.conflictsWith?.includes(module.id)
@@ -607,8 +637,10 @@ const projectDatabaseIssues = (
   module: ModuleDefinition,
 ): ReadonlyArray<CatalogIssue> => {
   const option = module.projectDatabase;
+
   if (!option) return [];
   const defaultName = defaultNameFor(context, option.target.kind);
+
   return [
     ...targetReferenceIssues(context, owner, option.target.kind),
     ...(option.target.kind === "workspace" ||
@@ -635,6 +667,7 @@ const toolingIssues = (
     !supportsKind(module, TargetKind.make("workspace"))
   )
     return [];
+
   const duplicate = context.moduleEntries.find(
     ({ module: other }) =>
       other.id < module.id &&
@@ -648,6 +681,7 @@ const toolingIssues = (
           other.configurationDefaults?.includes(runtime),
         )),
   );
+
   return duplicate
     ? [
         issue(
@@ -664,10 +698,12 @@ const moduleIssues = (
   entry: Composition["moduleEntries"][number],
 ): ReadonlyArray<CatalogIssue> => {
   const { module } = entry;
+
   const owner: Owner = {
     subject: CatalogIssueSubject.cases.module.make({ id: module.id }),
     fragment: entry.fragment,
   };
+
   return [
     ...module.supportedOn.flatMap((rule) =>
       targetReferenceIssues(context, owner, supportedOnTargetKind(rule)),
@@ -758,15 +794,18 @@ export const compose = Effect.fn("Catalog.compose")(function* (
       ),
     ),
   );
+
   const { sources } = options;
 
   // Dependencies between sources are checked first: a missing source would
   // otherwise surface as a cascade of missing references.
   const unresolvedSources = sourceIssues(sources ?? []);
+
   if (unresolvedSources.length > 0)
     return yield* new CatalogValidationError({ details: unresolvedSources });
 
   const context = composition(decoded, sources);
+
   const issues = [
     ...duplicateIssues(context),
     ...[
@@ -775,6 +814,7 @@ export const compose = Effect.fn("Catalog.compose")(function* (
     ].map((located) => sourced(context, located)),
     ...finalizeScriptIssues(decoded, options),
   ];
+
   if (issues.length > 0)
     return yield* new CatalogValidationError({ details: issues });
 

@@ -44,6 +44,7 @@ describe("CatalogProtocol", () => {
   it.effect("requires the shared binding capability on the wire", () =>
     Effect.gen(function* () {
       const original = yield* decodedTestCatalog;
+
       const document = {
         ...original,
         requiredCapabilities: original.requiredCapabilities.filter(
@@ -63,6 +64,7 @@ describe("CatalogProtocol", () => {
           ],
         })),
       };
+
       const failure = yield* Effect.flip(validateCapabilities(document));
       assert.include(
         failure.details.map(({ capability }) => capability),
@@ -78,12 +80,15 @@ describe("CatalogProtocol", () => {
         const original = yield* decodedTestCatalog;
         const [first, ...rest] = original.modules;
         assert.isDefined(first);
+
         if (first === undefined) return;
+
         const capabilities = [
           "dependency:connected-target:many",
           "contribution:for-each",
           "token:connectionIdentifier",
         ];
+
         const failure = yield* Effect.flip(
           validateCapabilities({
             ...original,
@@ -120,6 +125,7 @@ describe("CatalogProtocol", () => {
             ],
           }),
         );
+
         assert.includeMembers(
           failure.details.map(({ capability }) => capability),
           capabilities,
@@ -130,6 +136,7 @@ describe("CatalogProtocol", () => {
   it.effect("rejects the connection identifier outside forEach", () =>
     Effect.gen(function* () {
       const original = yield* decodedTestCatalog;
+
       const failure = yield* Effect.flip(
         validateCapabilities(
           withModuleContribution(original, [
@@ -137,6 +144,7 @@ describe("CatalogProtocol", () => {
           ]),
         ),
       );
+
       assert.include(
         failure.details.map(({ capability }) => capability),
         "token:connectionIdentifier:outside-for-each",
@@ -149,8 +157,10 @@ describe("CatalogProtocol", () => {
       const original = yield* decodedTestCatalog;
       const [first, ...rest] = original.modules;
       assert.isDefined(first);
+
       if (first === undefined) return;
       const view = `{{stack:dependencyPackage=${first.id}/view}}`;
+
       const document = (
         contributions: ReadonlyArray<(typeof first.contributions)[number]>,
       ) => ({
@@ -176,6 +186,7 @@ describe("CatalogProtocol", () => {
           ...rest,
         ],
       });
+
       const repeated = {
         _tag: "file" as const,
         forEach: DependencyRole.make("view"),
@@ -184,13 +195,16 @@ describe("CatalogProtocol", () => {
       };
 
       yield* validateCapabilities(document([repeated]));
+
       const failure = yield* Effect.flip(
         validateCapabilities(document([repeated, extraFile(view)])),
       );
+
       assert.include(
         failure.details.map(({ capability }) => capability),
         "token:dependencyPackage:outside-for-each",
       );
+
       // Code fields stay literal outside `forEach`, so Apply would write the token verbatim.
       const literalImport = yield* Effect.flip(
         validateCapabilities(
@@ -207,6 +221,7 @@ describe("CatalogProtocol", () => {
           ]),
         ),
       );
+
       assert.include(
         literalImport.details.map(({ capability }) => capability),
         "token:dependencyPackage:outside-for-each",
@@ -214,7 +229,9 @@ describe("CatalogProtocol", () => {
 
       const [owner, ...targets] = original.targets;
       assert.isDefined(owner);
+
       if (owner === undefined) return;
+
       const fromTarget = yield* Effect.flip(
         validateCapabilities({
           ...document([repeated]),
@@ -227,6 +244,7 @@ describe("CatalogProtocol", () => {
           ],
         }),
       );
+
       assert.deepStrictEqual(
         fromTarget.details.map(({ subject, capability }) => ({
           subject,
@@ -245,6 +263,7 @@ describe("CatalogProtocol", () => {
   it.effect("rejects CAFE dependency package tokens in Finalize commands", () =>
     Effect.gen(function* () {
       const original = yield* decodedTestCatalog;
+
       const failure = yield* Effect.flip(
         validateCapabilities({
           ...original,
@@ -261,6 +280,7 @@ describe("CatalogProtocol", () => {
           })),
         }),
       );
+
       assert.isTrue(
         failure.details.some(
           ({ capability }) =>
@@ -275,18 +295,24 @@ describe("CatalogProtocol", () => {
     () =>
       Effect.gen(function* () {
         const original = yield* decodedTestCatalog;
+
         const literal =
           "ref: ${{ github.ref }}\nhelm: {{ .Release.Name }}\nhandlebars: {{projectName}}";
+
         const document = withModuleContribution(original, [
           extraFile(literal + "\nname: {{stack:projectName}}"),
         ]);
+
         const decoded = yield* decodeDocument(
           yield* Schema.encodeEffect(CatalogDocument)(document),
         );
+
         const contribution = decoded.modules
           .flatMap((module) => module.contributions)
           .find((item) => item.path === "extra.txt");
+
         assert.isTrue(contribution?._tag === "file");
+
         if (contribution?._tag !== "file") return;
         assert.strictEqual(
           tokenContext.resolve(contribution.contents),
@@ -300,12 +326,14 @@ describe("CatalogProtocol", () => {
     () =>
       Effect.gen(function* () {
         const original = yield* decodedTestCatalog;
+
         const encoded = yield* Schema.encodeEffect(CatalogDocument)({
           ...original,
           targets: [],
           modules: [],
           requiredCapabilities: [],
         });
+
         const failure = yield* Effect.flip(decodeDocument(encoded));
         assert.instanceOf(failure, CatalogCapabilityError);
         assert.deepStrictEqual(failure.details, [
@@ -322,15 +350,18 @@ describe("CatalogProtocol", () => {
     () =>
       Effect.gen(function* () {
         const original = yield* decodedTestCatalog;
+
         const flat = {
           ...original,
           requiredCapabilities: original.requiredCapabilities.filter(
             (name) => name !== "target:hierarchical-name",
           ),
         };
+
         const document = yield* decodeDocument(
           yield* Schema.encodeEffect(CatalogDocument)(flat),
         );
+
         assert.deepStrictEqual(
           document.requiredCapabilities,
           flat.requiredCapabilities,
@@ -342,6 +373,7 @@ describe("CatalogProtocol", () => {
     Effect.gen(function* () {
       const original = yield* decodedTestCatalog;
       const base = yield* Schema.encodeEffect(CatalogDocument)(original);
+
       const error = yield* Effect.flip(
         decodeDocument({
           ...base,
@@ -352,6 +384,7 @@ describe("CatalogProtocol", () => {
           ),
         }),
       );
+
       assert.strictEqual(error._tag, "SchemaError");
     }),
   );
@@ -360,6 +393,7 @@ describe("CatalogProtocol", () => {
     kind: TargetKind.make("package"),
     name: "sdk/client",
   });
+
   for (const usage of [
     "default",
     "owner",
@@ -372,6 +406,7 @@ describe("CatalogProtocol", () => {
       () =>
         Effect.gen(function* () {
           const original = yield* decodedTestCatalog;
+
           const dependency =
             usage === "required-target"
               ? { _tag: usage, identity: owner }
@@ -386,6 +421,7 @@ describe("CatalogProtocol", () => {
                     target: owner,
                     capability: ModuleCapability.make("sql"),
                   };
+
           const document = {
             ...original,
             targets: original.targets.map((target) =>
@@ -408,19 +444,24 @@ describe("CatalogProtocol", () => {
                   },
             ),
           };
+
           const flat = original.requiredCapabilities.filter(
             (name) => name !== "target:hierarchical-name",
           );
+
           const omitted = yield* Effect.flip(
             validateCapabilities({
               ...document,
               requiredCapabilities: flat,
             }),
           );
+
           assert.include(omitted.capabilities, "target:hierarchical-name");
+
           const decoded = yield* decodeDocument(
             yield* Schema.encodeEffect(CatalogDocument)(document),
           );
+
           assert.include(
             (yield* Effect.flip(validateCapabilities(decoded, flat)))
               .capabilities,
@@ -435,6 +476,7 @@ describe("CatalogProtocol", () => {
     () =>
       Effect.gen(function* () {
         const original = yield* decodedTestCatalog;
+
         const document = {
           ...original,
           requiredCapabilities: V1_INTERPRETER_CAPABILITIES.filter(
@@ -451,6 +493,7 @@ describe("CatalogProtocol", () => {
               : module,
           ),
         };
+
         yield* validateCapabilities(document);
       }),
   );
@@ -460,22 +503,28 @@ describe("CatalogProtocol", () => {
     () =>
       Effect.gen(function* () {
         const json = yield* exportTestCatalog();
+
         const document = yield* Schema.decodeEffect(
           Schema.fromJsonString(CatalogDocument),
         )(json);
+
         assert.strictEqual(document.formatVersion, 1);
         assert.strictEqual(document.targets.length, testCatalog.targets.length);
         assert.strictEqual(document.modules.length, testCatalog.modules.length);
+
         const dependency = document.modules
           .flatMap((module) => module.dependencies)
           .find((item) => item._tag === "required-module");
+
         assert.isDefined(dependency);
         assert.strictEqual(dependency._tag, "required-module");
         assert.instanceOf(dependency.target, TargetIdentity);
         assert.isTrue(dependency.target.toKey().length > 0);
+
         const encoded = yield* Schema.encodeEffect(
           Schema.fromJsonString(CatalogDocument),
         )(document);
+
         assert.strictEqual(encoded, json.trim());
       }),
   );
@@ -485,6 +534,7 @@ describe("CatalogProtocol", () => {
     () =>
       Effect.gen(function* () {
         const document = yield* decodedTestCatalog;
+
         const failure = yield* Effect.flip(
           validateCapabilities({
             ...document,
@@ -494,6 +544,7 @@ describe("CatalogProtocol", () => {
             ],
           }),
         );
+
         assert.include(failure.capabilities, "token:unknown");
         assert.deepStrictEqual(
           failure.details.find((issue) => issue.capability === "token:unknown")
@@ -510,11 +561,13 @@ describe("CatalogProtocol", () => {
         const document = yield* decodedTestCatalog;
         const first = document.modules[0];
         assert.isDefined(first);
+
         const failure = yield* Effect.flip(
           validateCapabilities(
             withModuleContribution(document, [extraFile("{{stack:unknown}}")]),
           ),
         );
+
         assert.include(failure.capabilities, "token:unknown");
         assert.deepStrictEqual(
           failure.details.filter(
@@ -542,11 +595,13 @@ describe("CatalogProtocol", () => {
       Effect.gen(function* () {
         assert.match(tokenContext.resolve(contents), /\{\{/);
         const document = yield* decodedTestCatalog;
+
         const failure = yield* Effect.flip(
           validateCapabilities(
             withModuleContribution(document, [extraFile(contents)]),
           ),
         );
+
         const [owner] = document.modules;
         assert.isDefined(owner);
         assert.deepStrictEqual(failure.details, [
@@ -563,6 +618,7 @@ describe("CatalogProtocol", () => {
     () =>
       Effect.gen(function* () {
         const document = yield* decodedTestCatalog;
+
         const failure = yield* Effect.flip(
           validateCapabilities(
             withModuleContribution(document, [
@@ -575,6 +631,7 @@ describe("CatalogProtocol", () => {
             ]),
           ),
         );
+
         assert.include(failure.capabilities, "syntax:malformed-template");
       }),
   );
@@ -584,17 +641,21 @@ describe("CatalogProtocol", () => {
     () =>
       Effect.gen(function* () {
         const official = yield* decodedTestCatalog;
+
         const module = official.modules.find((item) =>
           item.dependencies.some(
             (dependency) => dependency._tag === "required-module",
           ),
         );
+
         assert.isDefined(module);
+
         const encoded = yield* Schema.encodeEffect(CatalogDocument)({
           ...official,
           targets: [],
           modules: [module],
         });
+
         const fragment = yield* decodeDocument(encoded);
         assert.strictEqual(fragment.modules.length, 1);
         const error = yield* Effect.flip(compose([fragment]));
@@ -612,6 +673,7 @@ describe("CatalogProtocol", () => {
         const document = yield* decodedTestCatalog;
         const [target, ...targets] = document.targets;
         assert.isDefined(target);
+
         const failure = yield* Effect.flip(
           validateCapabilities({
             ...document,
@@ -635,6 +697,7 @@ describe("CatalogProtocol", () => {
             ],
           }),
         );
+
         assert.strictEqual(
           failure.message,
           "Catalog requires unsupported or undeclared interpreter capabilities: token:declaredOnly, token:usedOnly",

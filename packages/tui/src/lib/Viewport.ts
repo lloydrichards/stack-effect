@@ -60,16 +60,22 @@ export const scroll = (
   switch (action) {
     case "up": {
       if (state.row <= 0) return Option.none();
+
       return Option.some({ ...state, row: state.row - 1 });
     }
+
     case "down": {
       if (state.row >= maxRow) return Option.none();
+
       return Option.some({ ...state, row: state.row + 1 });
     }
+
     case "left": {
       if (state.col <= 0) return Option.none();
+
       return Option.some({ ...state, col: state.col - 1 });
     }
+
     case "right": {
       // No horizontal bounds yet — allow unbounded right scroll
       return Option.some({ ...state, col: state.col + 1 });
@@ -94,6 +100,7 @@ export const render = (
   visibleHeight: number,
 ): RenderResult => {
   const contentHeight = items.length;
+
   const clampedRow = Math.max(
     0,
     Math.min(state.row, Math.max(0, contentHeight - visibleHeight)),

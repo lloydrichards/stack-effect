@@ -17,7 +17,9 @@ import {
 export const ProjectName = Schema.String.check(
   Schema.makeFilter((name) => {
     const trimmed = name.trim();
+
     if (trimmed === "") return "Name cannot be empty";
+
     return (
       (name === trimmed &&
         (name === "." ||
@@ -43,6 +45,7 @@ export const Runtime = Schema.TaggedUnion({
 export type Runtime = typeof Runtime.Type;
 
 export type RuntimeName = Runtime["_tag"];
+
 export type PackageManagerName = "bun" | "deno" | "pnpm" | "npm";
 
 const packageManagerRuntimes: Record<PackageManagerName, RuntimeName> = {
@@ -78,7 +81,10 @@ export type TypeScriptVersion = typeof TypeScriptVersion.Type;
 export const STACK_CONFIG_SCHEMA_URL =
   "https://stack-effect.lloydrichards.dev/schemas/v1/stack.effect.schema.json";
 
-export class StackConfig extends Schema.Class<StackConfig>("StackConfig")({
+export class StackConfig extends Schema.Class<
+  StackConfig,
+  { readonly brand: unique symbol }
+>("StackConfig")({
   $schema: Schema.optional(Schema.String),
   name: Schema.NonEmptyString,
   runtime: Runtime,
@@ -166,7 +172,7 @@ export const StackConfigDefaults: Context.Reference<StackConfig> =
     defaultValue: () =>
       new StackConfig({
         name: Schema.NonEmptyString.make("my-effect-app"),
-        runtime: { _tag: "bun" },
+        runtime: Runtime.cases.bun.make({}),
         typescript: "7",
         monorepo: "vite-plus",
         lint: "oxlint",
@@ -220,7 +226,7 @@ export const defaultsForRuntime = (
     runtimeOverrides[runtime].typescript ?? defaults.typescript ?? "6",
 });
 
-const workspaceToolModules: Readonly<Record<string, string>> = {
+const workspaceToolModules = {
   nx: "workspace-monorepo-nx",
   turbo: "workspace-monorepo-turbo",
   "vite-plus": "workspace-monorepo-vite-plus",
@@ -229,11 +235,11 @@ const workspaceToolModules: Readonly<Record<string, string>> = {
   vitest: "workspace-test-vitest",
 };
 
-const workspaceLintModules: Readonly<Record<string, string>> = {
+const workspaceLintModules = {
   biome: "workspace-quality-biome-lint",
 };
 
-const workspaceFormatModules: Readonly<Record<string, string>> = {
+const workspaceFormatModules = {
   biome: "workspace-quality-biome-format",
   oxfmt: "workspace-quality-oxfmt",
 };
@@ -244,7 +250,7 @@ const workspaceCategoryModules: Record<
 > = {
   lint: workspaceLintModules,
   format: workspaceFormatModules,
-  tool: {},
+  tool: workspaceToolModules,
 };
 
 const moduleToolValues = Object.fromEntries(
@@ -272,7 +278,7 @@ export const toWorkspaceModuleId = (
   toolValue: string,
 ): string =>
   workspaceCategoryModules[category][toolValue] ??
-  workspaceToolModules[toolValue] ??
+  workspaceCategoryModules.tool[toolValue] ??
   toolValue;
 
 /**

@@ -16,22 +16,27 @@ const domainIdentity = new TargetIdentity({
   kind: TargetKind.make("package"),
   name: "domain",
 });
+
 const serverApiIdentity = new TargetIdentity({
   kind: TargetKind.make("server"),
   name: "api",
 });
+
 const webIdentity = new TargetIdentity({
   kind: TargetKind.make("client-react"),
   name: "web",
 });
+
 const domainContracts = toAttachedModuleNodeId(
   domainIdentity.toKey(),
   ModuleId.make("domain-api-contracts"),
 );
+
 const domainErrors = toAttachedModuleNodeId(
   domainIdentity.toKey(),
   ModuleId.make("domain-errors"),
 );
+
 const serverHttpApi = toAttachedModuleNodeId(
   serverApiIdentity.toKey(),
   ModuleId.make("server-http-api"),
@@ -293,9 +298,12 @@ describe("@repo/domain Blueprint", () => {
         assert.include(formatIssue(issue), message);
 
         if (name === "a missing ownership edge") {
-          const encoded = Schema.encodeSync(Blueprint)(makeUnsortedBlueprint());
+          const encoded = yield* Schema.encodeEffect(Blueprint)(
+            makeUnsortedBlueprint(),
+          );
+
           const decoded = yield* Effect.flip(
-            Schema.decodeUnknownEffect(Blueprint)({
+            Schema.decodeEffect(Blueprint)({
               ...encoded,
               edges: encoded.edges.filter(
                 (edge) =>
@@ -305,6 +313,7 @@ describe("@repo/domain Blueprint", () => {
               ),
             }),
           );
+
           assert.include(decoded.message, message);
         }
       }),

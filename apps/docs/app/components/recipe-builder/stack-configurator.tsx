@@ -1,7 +1,9 @@
 "use client";
 
+import { ModuleDependency } from "@repo/domain/Catalog";
 import {
   makeRuntime,
+  Runtime,
   type RuntimeDefaults,
   type RuntimeName,
 } from "@repo/domain/StackConfig";
@@ -51,7 +53,9 @@ const toolingForRuntime = (
 ) => {
   const choice = <K extends ToolField | "typescript">(field: K) => {
     const current = config[field];
+
     if (current === "") return current;
+
     return catalog.configuration[field].some(
       ({ value, supportedRuntimes }) =>
         value === current && supportedRuntimes.includes(runtime),
@@ -59,6 +63,7 @@ const toolingForRuntime = (
       ? current
       : undefined;
   };
+
   return {
     typescript: choice("typescript"),
     monorepo: choice("monorepo"),
@@ -73,10 +78,10 @@ export const ProjectFields = () => {
   const { catalog } = useRecipeBuilderCatalog();
   const config = useSelector(form.store, (state) => state.values.config);
   const runtime = config.runtime._tag;
-  const packageManager =
-    config.runtime._tag === "node"
-      ? config.runtime.packageManager
-      : config.runtime._tag;
+
+  const packageManager = Runtime.guards.node(config.runtime)
+    ? config.runtime.packageManager
+    : config.runtime._tag;
 
   return (
     <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -85,6 +90,7 @@ export const ProjectFields = () => {
         children={(field) => {
           const isInvalid =
             field.state.meta.isTouched && !field.state.meta.isValid;
+
           return (
             <Field className="sm:col-span-2" data-invalid={isInvalid}>
               <FieldLabel htmlFor="stack-project-name">Project name</FieldLabel>
@@ -116,16 +122,24 @@ export const ProjectFields = () => {
           className="grid w-full grid-cols-3"
           onValueChange={(values) => {
             const value = values[0] ?? runtime;
+
             const nextRuntime =
               value === "bun" || value === "deno" ? value : "node";
+
             if (nextRuntime === runtime) return;
-            form.setFieldValue("config", (current) => ({
-              ...current,
-              runtime: makeRuntime(nextRuntime, packageManager),
-              ...(catalog
-                ? toolingForRuntime(catalog, config, nextRuntime)
-                : {}),
-            }));
+            form.setFieldValue("config", (current) => {
+              const updated = {
+                ...current,
+                runtime: makeRuntime(nextRuntime, packageManager),
+              };
+
+              return catalog
+                ? {
+                    ...updated,
+                    ...toolingForRuntime(catalog, config, nextRuntime),
+                  }
+                : updated;
+            });
           }}
         >
           <ToggleGroupItem value="bun" className="w-full">
@@ -151,8 +165,9 @@ export const ProjectFields = () => {
           ]}
           onChange={(value) => {
             const current = form.state.values.config;
+
             if (
-              current.runtime._tag !== "node" ||
+              !Runtime.guards.node(current.runtime) ||
               (value !== "pnpm" && value !== "npm")
             )
               return;
@@ -171,27 +186,34 @@ export const ToolingFields = () => {
   const form = useRecipeBuilderFormContext();
   const { catalog } = useRecipeBuilderCatalog();
   const config = useSelector(form.store, (state) => state.values.config);
+
   const developerExperienceModules = useSelector(
     form.store,
     (state) => state.values.developerExperienceModules,
   );
+
   const gitEnabled = useSelector(
     form.store,
     (state) => state.values.gitEnabled,
   );
+
   const choices = catalog?.configuration;
   const git = choices?.git[0];
+
   const requiresGit = (choice: NonNullable<typeof choices>["devenv"][number]) =>
     choice.dependencies.some(
       (dependency) =>
-        dependency._tag === "required-module" &&
+        ModuleDependency.guards["required-module"](dependency) &&
         dependency.moduleId === git?.id,
     );
+
   const gitDependents = new Set(
     choices?.devenv.filter(requiresGit).map(({ value }) => value),
   );
+
   const runtime = config.runtime._tag;
   const inherited = catalog && catalogToolDefaults(catalog, runtime);
+
   const configure = (updates: RuntimeDefaults) =>
     form.setFieldValue("config", (current) => ({ ...current, ...updates }));
 
@@ -261,6 +283,7 @@ export const ToolingFields = () => {
                     checked={gitEnabled}
                     onCheckedChange={(enabled) => {
                       form.setFieldValue("gitEnabled", enabled);
+
                       if (!enabled) {
                         form.setFieldValue(
                           "developerExperienceModules",
@@ -326,9 +349,11 @@ const ConfigurationSelect = ({
   onChange,
 }: ConfigurationSelectProps) => {
   const selectedOption = options.find((option) => option.value === value);
+
   const unavailable =
     value.length > 0 &&
     (selectedOption === undefined || selectedOption.disabled === true);
+
   return (
     <Field
       data-invalid={unavailable}

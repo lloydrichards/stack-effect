@@ -1,4 +1,5 @@
 import { MDXProvider } from "@mdx-js/react";
+import { Schema } from "effect";
 import { useMemo } from "react";
 import {
   isRouteErrorResponse,
@@ -146,9 +147,25 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-const pageToc = (matches: ReturnType<typeof useMatches>): TOCItem[] =>
-  // React Router's useMatches handle is untyped.
-  (matches.at(-1)?.handle as any)?.toc ?? [];
+const hasPageToc = Schema.is(
+  Schema.Struct({
+    toc: Schema.mutable(
+      Schema.Array(
+        Schema.Struct({
+          id: Schema.String,
+          value: Schema.String,
+          depth: Schema.Finite,
+        }),
+      ),
+    ),
+  }),
+);
+
+const pageToc = (matches: ReturnType<typeof useMatches>): TOCItem[] => {
+  const handle = matches.at(-1)?.handle;
+
+  return hasPageToc(handle) ? handle.toc : [];
+};
 
 const DocumentOutlet = ({
   pathname,
@@ -161,12 +178,15 @@ const DocumentOutlet = ({
   const isBuilderPage = isBuilderPath(pathname);
   const isWidePage = isLandingPage || isBuilderPage;
   const showToc = !isWidePage && toc.length > 0;
+
   const headingIds = useMemo(
     () => (showToc ? toc.map(({ id }) => id) : []),
     [showToc, toc],
   );
+
   const activeId = useActiveHeading(headingIds);
   const docPage = findDocPage(pathname);
+
   const content = (
     <>
       {docPage ? (
@@ -205,6 +225,7 @@ const DocumentOutlet = ({
 export default function App() {
   const pathname = normalizePath(useLocation().pathname);
   const matches = useMatches();
+
   if (isCatalogExplorerPath(pathname)) {
     return (
       <div className="h-full w-full">
@@ -212,6 +233,7 @@ export default function App() {
       </div>
     );
   }
+
   return <DocumentOutlet pathname={pathname} toc={pageToc(matches)} />;
 }
 

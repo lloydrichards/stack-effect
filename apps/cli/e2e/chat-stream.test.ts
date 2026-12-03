@@ -10,6 +10,7 @@ layer(CLI.layer)("generated AI chat", (it) => {
     () =>
       Effect.gen(function* () {
         const cli = yield* CLI;
+
         const created = yield* cli.run(
           "create",
           "chat-stream",
@@ -27,16 +28,19 @@ layer(CLI.layer)("generated AI chat", (it) => {
           "--yes",
           "--no-git",
         );
+
         assert.strictEqual(
           created.exitCode,
           0,
           created.stdout + created.stderr,
         );
         const fs = yield* FileSystem.FileSystem;
+
         const fixture = (name: string) =>
           fs.readFileString(
             new URL(`./fixtures/${name}.ts.txt`, import.meta.url).pathname,
           );
+
         const [
           stream,
           limitModel,
@@ -52,6 +56,7 @@ layer(CLI.layer)("generated AI chat", (it) => {
           fixture("chat-watch-replay"),
           fixture("chat-owner-scope"),
         ]);
+
         yield* cli.withinProject("chat-stream", function* (project) {
           yield* project.expectTypeCheckPasses();
           const modelPath = "packages/ai/src/LanguageModel.ts";
@@ -63,12 +68,14 @@ layer(CLI.layer)("generated AI chat", (it) => {
             "bun",
             path,
           );
+
           const ask = yield* project.exec(
             "bun",
             "apps/cli-app/src/index.ts",
             "ask",
             "continue",
           );
+
           assert.strictEqual(ask.exitCode, 1, ask.stdout + ask.stderr);
           assert.include(
             ask.stderr,

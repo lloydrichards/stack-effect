@@ -38,6 +38,7 @@ const preview: Preview = {
         "dark",
         globals["theme"] === "dark",
       );
+
       return <Story />;
     },
   ],

@@ -28,6 +28,7 @@ export const schema = Command.make(
         catalog: catalog.toCatalogTree,
         planInput,
       });
+
       yield* Console.log(serialized);
     }),
 ).pipe(

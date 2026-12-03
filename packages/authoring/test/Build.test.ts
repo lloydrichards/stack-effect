@@ -13,10 +13,12 @@ import { catalog, root } from "./fixtures/standalone/catalog";
 import { acmeTargets } from "./fixtures/standalone/targets";
 
 const packageRoot = new URL("../", import.meta.url);
+
 const goldenUrl = new URL(
   "./fixtures/standalone/golden/catalog.json",
   import.meta.url,
 );
+
 const template = templates(new URL("./fixtures/", import.meta.url));
 
 const standaloneModule: ModuleInput = {
@@ -45,6 +47,7 @@ for (const hierarchicalField of ["owner", "default", "dependency"] as const) {
                 kind: "package",
                 title: "Package",
                 description: "Package",
+                // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Only the default-name case supplies a defaultName to validate.
                 ...(hierarchicalField === "default"
                   ? { defaultName: "sdk/client" }
                   : {}),
@@ -81,10 +84,12 @@ for (const hierarchicalField of ["owner", "default", "dependency"] as const) {
             ]),
           ],
         };
+
         const result = yield* buildCatalog(input, {
           catalogId: "acme",
           root: packageRoot,
         });
+
         assert.include(
           result.document.requiredCapabilities,
           "target:hierarchical-name",
@@ -134,6 +139,7 @@ const symlinkedCatalog = Effect.gen(function* () {
   yield* fs.symlink(catalogDir, path.join(temp, "alias"));
   const source = (yield* path.toFileUrl(path.join(catalogDir, "defs.ts"))).href;
   const local = templates(yield* path.toFileUrl(`${catalogDir}/`));
+
   const build = (templatePath: string, root: string) =>
     buildCatalog(
       {
@@ -160,6 +166,7 @@ const symlinkedCatalog = Effect.gen(function* () {
       },
       { catalogId: "acme", root },
     );
+
   return { build, catalogDir, alias: path.join(temp, "alias") };
 });
 
@@ -170,10 +177,12 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const first = yield* buildCatalog(catalog, { catalogId: "acme", root });
+
         const second = yield* buildCatalog(catalog, {
           catalogId: "acme",
           root,
         });
+
         const golden = yield* fs.readFileString(
           yield* (yield* Path.Path).fromFileUrl(goldenUrl),
         );
@@ -191,6 +200,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
           catalogId: "acme",
           root,
         });
+
         const contents = [...document.targets, ...document.modules]
           .flatMap((definition) => definition.contributions)
           .flatMap((contribution) =>
@@ -198,6 +208,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
               ? [[contribution.path, contribution.contents] as const]
               : [],
           );
+
         const byPath = new Map(contents);
         assert.isTrue(
           byPath.get("{{stack:targetPath}}/src/main.ts")?.startsWith("﻿"),
@@ -214,6 +225,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
           catalogId: "acme",
           root,
         });
+
         assert.deepStrictEqual(provenance, [
           {
             subject: { _tag: "target", kind: "workspace" },
@@ -285,6 +297,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             ],
           }),
         );
+
         assert.deepStrictEqual(issues, [
           {
             subject: { _tag: "module", id: "acme-extra" },
@@ -322,6 +335,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
           ...standaloneModule,
           scripts: [{ label: "Install", command: "bun install" }],
         });
+
         const issues = yield* buildFailure(input);
         assert.deepStrictEqual(issues, [
           {
@@ -332,11 +346,13 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             sources: ["test/Build.test.ts"],
           },
         ]);
+
         const allowed = yield* buildCatalog(input, {
           catalogId: "acme",
           root: packageRoot,
           finalizeScripts: "allow",
         });
+
         assert.strictEqual(allowed.document.modules.at(-1)?.scripts?.length, 1);
       }),
   );
@@ -369,6 +385,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             ],
           }),
         );
+
         assert.deepStrictEqual(
           issues.map(({ code, message, sources, template }) => ({
             code,
@@ -403,6 +420,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
         const acmeApp = acmeTargets.definitions[1];
         assert.isDefined(acmeApp);
         const target = { ...acmeApp, kind: "acme-extra-target", extra: true };
+
         const issues = yield* buildFailure({
           targets: [
             ...catalog.targets,
@@ -410,6 +428,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
           ],
           modules: catalog.modules,
         });
+
         assert.deepStrictEqual(
           issues.map(({ subject, code, sources }) => ({
             subject,
@@ -506,6 +525,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             defineModules(import.meta.url, yield* untyped(definitions)),
           ],
         });
+
         assert.deepStrictEqual(
           issues.map(({ subject, code, sources }) => ({
             subject,
@@ -528,6 +548,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
       const error = yield* Effect.flip(
         buildCatalog(catalog, { catalogId: "acme", root: "./relative/" }),
       );
+
       assert.deepStrictEqual(error.issues, [
         {
           subject: { _tag: "document" },
@@ -549,6 +570,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             root: "https://example.com/catalog/",
           }),
         );
+
         assert.deepStrictEqual(
           error.issues.map(({ code, message }) => ({ code, message })),
           [
@@ -565,9 +587,11 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
   it.effect("should reject the root when it does not exist", () =>
     Effect.gen(function* () {
       const missing = new URL("./does-not-exist/", packageRoot);
+
       const error = yield* Effect.flip(
         buildCatalog(catalog, { catalogId: "acme", root: missing }),
       );
+
       assert.deepStrictEqual(error.issues, [
         {
           subject: { _tag: "document" },
@@ -589,6 +613,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             { source: "hand-written.ts", definitions: [standaloneModule] },
           ],
         });
+
         assert.deepStrictEqual(issues, [
           {
             subject: { _tag: "document" },
@@ -611,6 +636,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             defineModules("file:///elsewhere/a.ts", [standaloneModule]),
           ],
         });
+
         assert.deepStrictEqual(issues, [
           {
             subject: { _tag: "document" },
@@ -628,14 +654,17 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
     () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
+
         const fromPath = yield* buildCatalog(catalog, {
           catalogId: "acme",
           root: yield* path.fromFileUrl(root),
         });
+
         const fromUrl = yield* buildCatalog(catalog, {
           catalogId: "acme",
           root,
         });
+
         assert.strictEqual(fromPath.json, fromUrl.json);
         assert.deepStrictEqual(fromPath.provenance, fromUrl.provenance);
       }),
@@ -667,6 +696,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             ],
           }),
         );
+
         assert.deepStrictEqual(
           issues.map(({ code, message, template }) => ({
             code,
@@ -713,6 +743,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             ],
           }),
         );
+
         assert.deepStrictEqual(
           issues.map((issue) => issue.template),
           [undefined, "test/fixtures/invalid/unknown-token.txt"],
@@ -727,11 +758,14 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
         const definition = yield* untyped(
           '{"id":"acme-shapes","title":1,"description":2,"supportedOn":[],"dependencies":[],"contributions":[],"junk":true}',
         );
+
         const issues = yield* buildFailure({
           targets: catalog.targets,
           modules: [defineModules(import.meta.url, [definition])],
         });
+
         assert.lengthOf(issues, 1);
+
         for (const key of ["title", "description", "junk"])
           assert.include(issues[0]?.message, `["${key}"]`);
       }),
@@ -786,6 +820,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
     () =>
       Effect.gen(function* () {
         const { build, catalogDir } = yield* symlinkedCatalog;
+
         for (const templatePath of ["./", "../"]) {
           const error = yield* Effect.flip(build(templatePath, catalogDir));
           assert.deepStrictEqual(
@@ -812,6 +847,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
       yield* fs.writeFileString(statDenied, "secret\n");
       yield* fs.writeFileString(readDenied, "secret\n");
       const fired = yield* Ref.make<ReadonlyArray<string>>([]);
+
       const deny = (method: "stat" | "readFile", file: string) =>
         Ref.update(fired, (methods) => [...methods, method]).pipe(
           Effect.andThen(
@@ -824,6 +860,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             }),
           ),
         );
+
       const denying = FileSystem.FileSystem.of({
         ...fs,
         stat: (file) =>
@@ -838,6 +875,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             Effect.provideService(FileSystem.FileSystem, denying),
           ),
         );
+
         assert.deepStrictEqual(
           error.issues.map(({ code, message }) => ({ code, message })),
           [
@@ -849,6 +887,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
           ],
         );
       }
+
       assert.deepStrictEqual(yield* Ref.get(fired), ["stat", "readFile"]);
     }),
   );
@@ -862,6 +901,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
           "./fixtures/invalid/inline-modules.ts",
           import.meta.url,
         );
+
         const issues = yield* buildFailure({
           targets: catalog.targets,
           modules: [
@@ -894,6 +934,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
             ]),
           ],
         });
+
         assert.deepStrictEqual(
           issues.map(({ subject, sources, template }) => ({
             subject,
@@ -924,6 +965,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
           catalogId: "acme",
           root: packageRoot,
         });
+
         const conditional = yield* buildCatalog(
           withModule({
             ...standaloneModule,
@@ -937,6 +979,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
           }),
           { catalogId: "acme", root: packageRoot },
         );
+
         assert.notInclude(
           plain.document.requiredCapabilities,
           "condition:module",
@@ -956,6 +999,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
           root: packageRoot,
         }),
       );
+
       assert.deepStrictEqual(error.issues, [
         {
           subject: { _tag: "document" },
@@ -980,9 +1024,11 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
           unknownToken.message,
           "Catalog build failed:\n  test/Build.test.ts template test/fixtures/invalid/unknown-token.txt: Module acme-extra uses unsupported capability token:acmeToken",
         );
+
         const duplicate = yield* buildError(
           withModule({ ...standaloneModule, id: "acme-workspace-readme" }),
         );
+
         assert.include(
           duplicate.message,
           "\n  test/fixtures/standalone/modules.ts, test/Build.test.ts: Duplicate module ID acme-workspace-readme",

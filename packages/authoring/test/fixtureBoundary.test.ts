@@ -41,6 +41,7 @@ layer(NodeServices.layer)("fixture boundary", (it) => {
     () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
+
         const source = [
           `import { buildCatalog } from "@repo/authoring/Build";`,
           `import type { Schema } from "effect";`,
@@ -51,6 +52,7 @@ layer(NodeServices.layer)("fixture boundary", (it) => {
           `const fs = require("node:fs");`,
           "const lazy = import(`apps/docs`);",
         ].join("\n");
+
         assert.deepStrictEqual(
           boundaryViolations(path, "/fixture", "catalog.ts", source),
           [
@@ -70,12 +72,15 @@ layer(NodeServices.layer)("fixture boundary", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
+
         const fixture = yield* path.fromFileUrl(
           new URL("./fixtures/standalone/", import.meta.url),
         );
+
         const files = (yield* fs.readDirectory(fixture, { recursive: true }))
           .filter((file) => /\.[cm]?[jt]sx?$/.test(file))
           .filter((file) => !file.split(path.sep).includes("templates"));
+
         assert.isNotEmpty(files);
 
         const violations = yield* Effect.forEach(files, (file) =>
@@ -87,6 +92,7 @@ layer(NodeServices.layer)("fixture boundary", (it) => {
               ),
             ),
         );
+
         assert.deepStrictEqual(violations.flat(), []);
       }),
   );

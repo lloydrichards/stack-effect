@@ -36,6 +36,7 @@ export const RepositoryFileTree = ({
   onSelect,
 }: RepositoryFileTreeProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
+
   const [expanded, setExpanded] = useState<ReadonlyArray<string>>([
     "apps",
     "packages",
@@ -53,17 +54,22 @@ export const RepositoryFileTree = ({
   const folderVisible = activeFolder
     ? withFolders(expanded, activeFolder) === expanded
     : false;
+
   useEffect(() => {
     if (!activeFolder || !folderVisible) return;
+
     const row = containerRef.current?.querySelector<HTMLElement>(
       `[data-value="${CSS.escape(activeFolder)}"]`,
     );
+
     const viewport = row?.closest<HTMLElement>(
       '[data-slot="scroll-area-viewport"]',
     );
-    if (!row || !viewport || !viewport.clientHeight) return;
+
+    if (!row || !viewport?.clientHeight) return;
     const bounds = row.getBoundingClientRect();
     const frame = viewport.getBoundingClientRect();
+
     if (bounds.top < frame.top) viewport.scrollTop += bounds.top - frame.top;
     else if (bounds.bottom > frame.bottom)
       viewport.scrollTop += bounds.bottom - frame.bottom;
@@ -104,6 +110,7 @@ const RepositoryNodes = ({
 }) =>
   nodes.map((node) => {
     const path = node.path ?? prefix + node.name;
+
     if (!node.children)
       return (
         <FileTreeFile key={path} value={path} aria-description={node.change}>
@@ -123,18 +130,22 @@ const RepositoryNodes = ({
 
     // Closed folders summarise the changes inside them.
     const counts = expanded.includes(path) ? undefined : node.folderChanges;
+
     const summary = counts
       ? Object.entries(counts)
           .filter(([, count]) => count > 0)
           .map(([status, count]) => count + " " + status.toLowerCase())
           .join(", ")
       : undefined;
+
     const change = counts
       ? counts.Changed || counts.Removed
         ? "Changed"
         : "Added"
       : undefined;
+
     const active = path === activeFolder;
+
     const description = [
       active && "Active target folder",
       summary && "Files inside: " + summary,
@@ -175,9 +186,11 @@ const withFolders = (
   path: string,
 ): ReadonlyArray<string> => {
   const parts = path.split("/");
+
   const folders = parts
     .slice(0, -1)
     .map((_, index) => parts.slice(0, index + 1).join("/"))
     .filter((folder) => !expanded.includes(folder));
+
   return folders.length ? [...expanded, ...folders] : expanded;
 };

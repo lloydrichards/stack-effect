@@ -38,9 +38,11 @@ describe("HorizontalSelect", () => {
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "server");
+
       const frames = (yield* TestConsole.logLines).map((line) =>
         stripVTControlCharacters(String(line)),
       );
+
       assert.isTrue(
         frames.some((frame) =>
           ["Target", "Client", "Server", "Package"].every((label) =>
@@ -71,6 +73,51 @@ describe("HorizontalSelect", () => {
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "package");
+    }).pipe(Effect.provide(TestLayer)),
+  );
+
+  it.effect("renders choices in order across wrapped rows", () =>
+    Effect.gen(function* () {
+      const [first, second, third] = [
+        "Client".padEnd(28, "-"),
+        "Server".padEnd(28, "-"),
+        "Package".padEnd(28, "-"),
+      ] as const;
+
+      const prompt = HorizontalSelect({
+        message: "Target",
+        choices: [first, second, third].map((title) => ({
+          title,
+          value: title,
+        })),
+      });
+
+      yield* MockTerminal.inputKey("enter");
+      yield* MockTerminal.endInput;
+      yield* Prompt.run(prompt);
+
+      const frame = (yield* TestConsole.logLines)
+        .map((line) => stripVTControlCharacters(String(line)))
+        .find(
+          (line) =>
+            line.includes(first) &&
+            line.includes(second) &&
+            line.includes(third),
+        );
+
+      assert.isDefined(frame);
+      const rows = frame.split("\n");
+
+      const firstRow = rows.findIndex(
+        (row) =>
+          row.includes(first) &&
+          row.includes(second) &&
+          row.indexOf(first) < row.indexOf(second),
+      );
+
+      const secondRow = rows.findIndex((row) => row.includes(third));
+      assert.isAtLeast(firstRow, 0);
+      assert.isAbove(secondRow, firstRow);
     }).pipe(Effect.provide(TestLayer)),
   );
 

@@ -1,6 +1,11 @@
 import { LockKeyhole, Square, SquareX } from "lucide-react";
 import { createContext, useContext, type ReactNode } from "react";
-import { FieldGroup, FieldLegend, FieldSet } from "~/components/atoms/field";
+import {
+  FieldDescription,
+  FieldGroup,
+  FieldLegend,
+  FieldSet,
+} from "~/components/atoms/field";
 import { CatalogSourceBadge } from "../catalog-source-badge";
 import { ModuleDetails } from "./module-details";
 import { ModuleRow } from "./module-row";
@@ -76,7 +81,11 @@ export const TargetModuleTreeChildren = ({
 
 export const TargetModuleTreeEmpty = ({ children }: { children: ReactNode }) =>
   useContext(EmptyTreeContext) ? (
-    <div className="py-2 text-sm text-muted-foreground">{children}</div>
+    <div className="py-2">
+      <FieldDescription size="sm" render={<div />}>
+        {children}
+      </FieldDescription>
+    </div>
   ) : null;
 
 export const TargetModuleTreeRow = ({ node }: { node: TargetModuleNode }) => (

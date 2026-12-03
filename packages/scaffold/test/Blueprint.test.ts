@@ -27,10 +27,12 @@ describe("BlueprintResolver", () => {
     kind: TargetKind.make("package"),
     name: "domain",
   });
+
   const serverApiIdentity = new TargetIdentity({
     kind: TargetKind.make("server"),
     name: "api",
   });
+
   const dbIdentity = new TargetIdentity({
     kind: TargetKind.make("package-db"),
     name: "db",
@@ -39,6 +41,7 @@ describe("BlueprintResolver", () => {
   const getNode = (blueprint: Blueprint, id: string) => {
     const node = blueprint.nodes.find((candidate) => candidate.id === id);
     assert.isDefined(node, `Expected blueprint node ${id} to exist`);
+
     return node;
   };
 
@@ -48,6 +51,7 @@ describe("BlueprintResolver", () => {
       node._tag === "attached-module",
       `Expected blueprint node ${id} to be an attached module`,
     );
+
     return node;
   };
 
@@ -66,15 +70,19 @@ describe("BlueprintResolver", () => {
     () =>
       Effect.gen(function* () {
         const blueprints = yield* BlueprintResolver;
+
         const namedApi = new TargetIdentity({
           kind: serverApiIdentity.kind,
           name: serverApiIdentity.name,
         });
+
         const backoffice = new TargetIdentity({
           kind: serverApiIdentity.kind,
           name: "backoffice",
         });
+
         const source = selected("server", "admin", "server-requires-api");
+
         const blueprint = yield* blueprints.resolve({
           targets: [source, { identity: namedApi, modules: [] }],
         });
@@ -95,6 +103,7 @@ describe("BlueprintResolver", () => {
         const dependency = getNode(blueprint, backoffice.toKey());
         assert(dependency._tag === "target");
         assert.strictEqual(dependency.identity.toPath(), "apps/backoffice");
+
         const replay = yield* blueprints.resolve({
           targets: [
             source,
@@ -102,6 +111,7 @@ describe("BlueprintResolver", () => {
             { identity: backoffice, modules: [] },
           ],
         });
+
         assert.deepStrictEqual(replay, blueprint);
       }).pipe(
         Effect.provide(
@@ -143,14 +153,17 @@ describe("BlueprintResolver", () => {
           () =>
             Effect.gen(function* () {
               const blueprintResolver = yield* BlueprintResolver;
+
               const [first, second] = names.map((name) =>
                 selected("package", name),
               );
+
               assert.isDefined(first);
               assert.isDefined(second);
               yield* blueprintResolver.resolve({
                 targets: [first, selected("package", "unrelated")],
               });
+
               const error = yield* Effect.flip(
                 blueprintResolver.resolve({ targets: [first, second] }),
               );
@@ -163,6 +176,7 @@ describe("BlueprintResolver", () => {
       it.effect("should fail when the same target is selected twice", () =>
         Effect.gen(function* () {
           const blueprintResolver = yield* BlueprintResolver;
+
           const target = {
             identity: new TargetIdentity({
               kind: TargetKind.make("server"),
@@ -170,7 +184,9 @@ describe("BlueprintResolver", () => {
             }),
             modules: [],
           };
+
           yield* blueprintResolver.resolve({ targets: [target] });
+
           const error = yield* Effect.flip(
             blueprintResolver.resolve({ targets: [target, target] }),
           );
@@ -182,14 +198,17 @@ describe("BlueprintResolver", () => {
       it.effect("should fail when the same module is selected twice", () =>
         Effect.gen(function* () {
           const blueprintResolver = yield* BlueprintResolver;
+
           const identity = new TargetIdentity({
             kind: TargetKind.make("server"),
             name: "api",
           });
+
           const module = { id: ModuleId.make("server-http-api") };
           yield* blueprintResolver.resolve({
             targets: [{ identity, modules: [module] }],
           });
+
           const error = yield* Effect.flip(
             blueprintResolver.resolve({
               targets: [{ identity, modules: [module, module] }],
@@ -205,6 +224,7 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprintResolver = yield* BlueprintResolver;
+
             const error = yield* Effect.flip(
               blueprintResolver.resolve({
                 targets: [
@@ -232,6 +252,7 @@ describe("BlueprintResolver", () => {
       it.effect("should propagate a missing module catalog lookup", () =>
         Effect.gen(function* () {
           const blueprintResolver = yield* BlueprintResolver;
+
           const error = yield* Effect.flip(
             blueprintResolver.resolve({
               targets: [
@@ -240,9 +261,7 @@ describe("BlueprintResolver", () => {
                     kind: TargetKind.make("server"),
                     name: "api",
                   }),
-                  modules: [
-                    { id: ModuleId.make("missing-target-module") as never },
-                  ],
+                  modules: [{ id: ModuleId.make("missing-target-module") }],
                 },
               ],
             }),
@@ -268,6 +287,7 @@ describe("BlueprintResolver", () => {
             yield* blueprintResolver.resolve({
               targets: [selected("workspace", "root", second)],
             });
+
             const error = yield* Effect.flip(
               blueprintResolver.resolve({
                 targets: [selected("workspace", "root", first, second)],
@@ -283,6 +303,7 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprintResolver = yield* BlueprintResolver;
+
             const blueprint = yield* blueprintResolver.resolve({
               targets: [
                 {
@@ -303,6 +324,7 @@ describe("BlueprintResolver", () => {
                 ? [node.moduleId]
                 : [],
             );
+
             assert.includeMembers(rootModuleIds, [
               "workspace-devenv-nix-flake",
               "workspace-devenv-devcontainer",
@@ -317,9 +339,11 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const resolver = yield* BlueprintResolver;
+
             const input = {
               targets: [selected("server", "api", "server-http-api")],
             };
+
             const blueprint = yield* resolver.resolve(input);
 
             assert.isNotEmpty(blueprint.edges);
@@ -332,6 +356,7 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprintResolver = yield* BlueprintResolver;
+
             const blueprint = yield* blueprintResolver.resolve({
               targets: [
                 {
@@ -348,6 +373,7 @@ describe("BlueprintResolver", () => {
               dbIdentity.toKey(),
               ModuleId.make("package-db-todo-repository"),
             );
+
             const provider = toAttachedModuleNodeId(
               dbIdentity.toKey(),
               ModuleId.make("package-db-sqlite"),
@@ -372,6 +398,7 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprintResolver = yield* BlueprintResolver;
+
             const blueprint = yield* blueprintResolver.resolve({
               targets: [
                 {
@@ -403,6 +430,7 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprintResolver = yield* BlueprintResolver;
+
             const error = yield* Effect.flip(
               blueprintResolver.resolve({
                 targets: [
@@ -429,6 +457,7 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprintResolver = yield* BlueprintResolver;
+
             const error = yield* Effect.flip(
               blueprintResolver.resolve({
                 targets: [
@@ -457,6 +486,7 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprintResolver = yield* BlueprintResolver;
+
             const error = yield* Effect.flip(
               blueprintResolver.resolve({
                 targets: [
@@ -484,6 +514,7 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprintResolver = yield* BlueprintResolver;
+
             const blueprint = yield* blueprintResolver.resolve({
               targets: [
                 {
@@ -501,6 +532,7 @@ describe("BlueprintResolver", () => {
               getNode(blueprint, "package/domain")._tag,
               "target",
             );
+
             const serverHttpApiNode = getAttachedModule(
               blueprint,
               toAttachedModuleNodeId(
@@ -508,8 +540,10 @@ describe("BlueprintResolver", () => {
                 ModuleId.make("server-http-api"),
               ),
             );
+
             assert.strictEqual(serverHttpApiNode.targetId, "server/api");
             assert.strictEqual(serverHttpApiNode.moduleId, "server-http-api");
+
             const domainApiContractsNode = getAttachedModule(
               blueprint,
               toAttachedModuleNodeId(
@@ -517,6 +551,7 @@ describe("BlueprintResolver", () => {
                 ModuleId.make("domain-api-contracts"),
               ),
             );
+
             assert.strictEqual(
               domainApiContractsNode.targetId,
               "package/domain",
@@ -525,14 +560,17 @@ describe("BlueprintResolver", () => {
               domainApiContractsNode.moduleId,
               "domain-api-contracts",
             );
+
             const serverHttpApi = toAttachedModuleNodeId(
               serverApiIdentity.toKey(),
               ModuleId.make("server-http-api"),
             );
+
             const domainApiContracts = toAttachedModuleNodeId(
               domainIdentity.toKey(),
               ModuleId.make("domain-api-contracts"),
             );
+
             assert.includeDeepMembers(
               [...blueprint.edges],
               [
@@ -564,10 +602,12 @@ describe("BlueprintResolver", () => {
       it.effect("should resolve self dependencies on the selected target", () =>
         Effect.gen(function* () {
           const blueprintResolver = yield* BlueprintResolver;
+
           const cliCustomIdentity = new TargetIdentity({
             kind: TargetKind.make("cli"),
             name: "sdk/custom",
           });
+
           const blueprint = yield* blueprintResolver.resolve({
             targets: [
               {
@@ -582,6 +622,7 @@ describe("BlueprintResolver", () => {
             "target",
           );
           assert.isFalse(blueprint.nodes.some((node) => node.id === "cli/app"));
+
           const cliChatDriverNode = getAttachedModule(
             blueprint,
             toAttachedModuleNodeId(
@@ -589,6 +630,7 @@ describe("BlueprintResolver", () => {
               ModuleId.make("cli-chat-driver"),
             ),
           );
+
           assert.strictEqual(cliChatDriverNode.targetId, "cli/sdk/custom");
           assert.strictEqual(cliChatDriverNode.moduleId, "cli-chat-driver");
         }),
@@ -599,6 +641,7 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprintResolver = yield* BlueprintResolver;
+
             const blueprint = yield* blueprintResolver.resolve({
               targets: [
                 {
@@ -633,6 +676,7 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprintResolver = yield* BlueprintResolver;
+
             const blueprint = yield* blueprintResolver.resolve({
               targets: [
                 {
@@ -655,6 +699,7 @@ describe("BlueprintResolver", () => {
                 ModuleId.make("config-typescript-vite"),
               ),
             );
+
             assert.strictEqual(
               configTypescriptViteNode.targetId,
               "client-react/app",
@@ -671,10 +716,12 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprintResolver = yield* BlueprintResolver;
+
             const identity = new TargetIdentity({
               kind: TargetKind.make("client-react"),
               name: "required",
             });
+
             const blueprint = yield* blueprintResolver.resolve({
               targets: [{ identity, modules: [] }],
             });
@@ -686,6 +733,7 @@ describe("BlueprintResolver", () => {
                 ModuleId.make("config-typescript-vite"),
               ),
             );
+
             assert.strictEqual(
               configTypescriptViteNode.targetId,
               "client-react/required",
@@ -702,6 +750,7 @@ describe("BlueprintResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprintResolver = yield* BlueprintResolver;
+
             const blueprint = yield* blueprintResolver.resolve(
               {
                 targets: [
@@ -730,10 +779,12 @@ describe("BlueprintResolver", () => {
       it.effect("should resolve a Deno client and its Vite dependency", () =>
         Effect.gen(function* () {
           const blueprintResolver = yield* BlueprintResolver;
+
           const client = new TargetIdentity({
             kind: TargetKind.make("client-react"),
             name: "web",
           });
+
           const blueprint = yield* blueprintResolver.resolve(
             { targets: [{ identity: client, modules: [] }] },
             denoConfig,
@@ -755,6 +806,7 @@ describe("BlueprintResolver", () => {
       it.effect("should reject Turbo for Deno before planning", () =>
         Effect.gen(function* () {
           const blueprintResolver = yield* BlueprintResolver;
+
           const failure = yield* Effect.flip(
             blueprintResolver.resolve(
               {
@@ -788,10 +840,12 @@ describe("BlueprintResolver", () => {
       const capability = ModuleCapability.make("worker-provider");
       const consumer = selected("server", "worker", "consumer", "provider");
       const api = selected("server", "api", "provider");
+
       const apiDefault = new TargetIdentity({
         kind: api.identity.kind,
         name: "",
       });
+
       const catalog = CatalogReader.fromFragments([
         {
           targets: [target("server", { defaultName: "api" })],
@@ -822,9 +876,11 @@ describe("BlueprintResolver", () => {
           ],
         },
       ]);
+
       return Effect.gen(function* () {
         const resolver = yield* BlueprintResolver;
         const blueprint = yield* resolver.resolve({ targets: [consumer, api] });
+
         const source = toAttachedModuleNodeId(
           consumer.identity.toKey(),
           ModuleId.make("consumer"),
@@ -832,6 +888,7 @@ describe("BlueprintResolver", () => {
 
         const destination = (identity: TargetIdentity, moduleId: string) =>
           toAttachedModuleNodeId(identity.toKey(), ModuleId.make(moduleId));
+
         assert.sameDeepMembers(
           blueprint.edges
             .filter(
@@ -856,6 +913,7 @@ describe("BlueprintResolver", () => {
     "should reject a capability provider from a catalog the requester cannot reference",
     () => {
       const capability = ModuleCapability.make("db-sql");
+
       const catalog = CatalogReader.fromFragments(
         [
           {
@@ -883,13 +941,16 @@ describe("BlueprintResolver", () => {
           ],
         },
       );
+
       return Effect.gen(function* () {
         const resolver = yield* BlueprintResolver;
+
         const error = yield* Effect.flip(
           resolver.resolve({
             targets: [selected("package", "db", "repository", "custom-sql")],
           }),
         );
+
         const blueprint = yield* resolver.resolve({
           targets: [selected("package", "db", "repository", "official-sql")],
         });
@@ -921,9 +982,11 @@ describe("BlueprintResolver", () => {
         const blueprintResolver = yield* BlueprintResolver;
         const consumer = selected("package", "app", "todo-repository");
         const provider = selected("package", "db", "sql-sqlite");
+
         const accepted = yield* blueprintResolver.resolve({
           targets: [consumer, provider],
         });
+
         const error = yield* Effect.flip(
           blueprintResolver.resolve({ targets: [consumer] }),
         );
@@ -959,14 +1022,17 @@ describe("BlueprintResolver", () => {
         const blueprintResolver = yield* BlueprintResolver;
         const app = selected("server", "api");
         const selection = { targets: [app] };
+
         const bunConfig = new StackConfig({
           ...denoConfig,
           runtime: { _tag: "bun" },
         });
+
         const blueprint = yield* blueprintResolver.resolve(
           selection,
           bunConfig,
         );
+
         const error = yield* Effect.flip(
           blueprintResolver.resolve(selection, denoConfig),
         );

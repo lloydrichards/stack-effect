@@ -40,6 +40,7 @@ export const registryFixtureServer = (): Plugin => ({
         cwd: process.cwd(),
       }).toString(),
     );
+
     let mode: RegistryMode = "current";
     server.middlewares.use((request, response, next) => {
       if (
@@ -59,57 +60,77 @@ export const registryFixtureServer = (): Plugin => ({
               if (error !== null) {
                 response.statusCode = 500;
                 response.end(`CLI parity fixture failed: ${stderr}`);
+
                 return;
               }
+
               response.setHeader("content-type", "application/json");
               response.end(stdout);
             },
           );
+
           child.stdin?.end(Buffer.concat(chunks));
         });
+
         return;
       }
+
       if (request.url?.startsWith("/registry-test/mode")) {
         const requested = new URL(
           request.url,
           "http://localhost",
         ).searchParams.get("value");
+
         if (isRegistryMode(requested)) mode = requested;
         response.end(mode);
+
         return;
       }
+
       if (request.url?.startsWith("/registry/v1/labs.json")) {
         response.setHeader("content-type", "application/json");
         response.end(documents.custom["labs"]);
+
         return;
       }
+
       // Custom catalogs send no CORS headers, so only same-origin loads succeed.
       const custom = /^\/registry-test\/custom\/([a-z-]+)\.json/.exec(
         request.url ?? "",
       )?.[1];
+
       if (custom !== undefined) {
         const body =
           (mode === "revised" ? documents.revised[custom] : undefined) ??
           documents.custom[custom];
+
         if (body === undefined) {
           response.statusCode = 404;
           response.end();
+
           return;
         }
+
         response.setHeader("content-type", "application/json");
         response.end(body);
+
         return;
       }
+
       if (request.url?.startsWith("/registry/v1/catalog.json")) {
         if (mode === "outage") {
           response.statusCode = 503;
           response.end();
+
           return;
         }
+
         response.setHeader("content-type", "application/json");
         response.end(documents.official);
+
         return;
       }
+
       next();
     });
   },

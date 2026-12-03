@@ -46,6 +46,7 @@ describe("Confirm", () => {
         process.stdout,
         "rows",
       );
+
       yield* Effect.acquireRelease(
         Effect.sync(() => {
           Object.defineProperty(process.stdout, "rows", {
@@ -64,6 +65,7 @@ describe("Confirm", () => {
       );
 
       const rows = ["Alpha", "Bravo", "Charlie", "Delta", "Echo"];
+
       const prompt = Confirm({
         message: "Continue?",
         initial: true,
@@ -81,12 +83,15 @@ describe("Confirm", () => {
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, true);
+
       const frames = (yield* TestConsole.logLines).map((line) =>
         stripVTControlCharacters(String(line)),
       );
+
       const activeFrames = frames.filter(
         (frame) => frame.includes("Proceed") && frame.includes("Go back"),
       );
+
       assert.deepStrictEqual(
         activeFrames.map((frame) => rows.filter((row) => frame.includes(row))),
         [rows.slice(0, 4), rows.slice(1)],

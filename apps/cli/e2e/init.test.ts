@@ -41,6 +41,7 @@ describe("init", () => {
               "--show-files",
               "--no-git",
             );
+
             yield* cli.expectExitCode(0);
             assert.include(result.stdout, `apps/${directory}/package.json`);
             assert.include(result.stdout, target);
@@ -123,6 +124,7 @@ describe("init", () => {
           "shared-preview.txt",
         );
         yield* cli.expectExitCode(0);
+
         // The preview wraps long lines, so check the server's page dependencies.
         for (const text of [
           '"mcp-ui-dashboard": "workspace:*"',
@@ -158,6 +160,7 @@ describe("init", () => {
           "counters-preview.txt",
         );
         yield* cli.expectExitCode(0);
+
         for (const [server, page] of [
           ["server-mcp", "mcp-ui-dashboard"],
           ["server-mcp-2", "mcp-ui-reports"],
@@ -387,6 +390,7 @@ describe("init", () => {
       () =>
         Effect.gen(function* () {
           const cli = yield* CLI;
+
           const init = cli.run(
             "init",
             "reinit-app",
@@ -482,6 +486,23 @@ describe("init", () => {
           });
         }),
       { timeout: 120_000 },
+    );
+
+    it.effect(
+      "should refuse to reset a default workspace path that is a file",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const file = "workspace/catalog-built";
+
+          yield* cli.withinProject(".", function* (project) {
+            yield* project.writeFile(file, "keep this file");
+            yield* cli.run("catalog", "workspace", "reset");
+            yield* cli.expectExitCode(1);
+            yield* cli.expectErrorContaining("Refusing to reset");
+            yield* project.expectFileContaining(file, "keep this file");
+          });
+        }),
     );
 
     it.effect(
@@ -623,6 +644,7 @@ describe("init", () => {
               "show",
               "projects",
             );
+
             assert.strictEqual(
               discovered.exitCode,
               0,
@@ -642,6 +664,7 @@ describe("init", () => {
               "build",
               "--output-style=static",
             );
+
             assert.strictEqual(cached.exitCode, 0);
             assert.match(cached.stdout, /read the output from the cache/i);
 
@@ -660,6 +683,7 @@ describe("init", () => {
               "build",
               "--output-style=static",
             );
+
             const invalidatedOutput = `${invalidated.stdout}\n${invalidated.stderr}`;
             assert.strictEqual(invalidated.exitCode, 0);
             assert.isFalse(
@@ -675,6 +699,7 @@ describe("init", () => {
               "build",
               "--output-style=static",
             );
+
             assert.match(
               projectEnvCached.stdout,
               /read the output from the cache/i,
@@ -683,11 +708,13 @@ describe("init", () => {
               ".env",
               "NX_ROOT_GAUNTLET_SECRET=also-must-not-appear\n",
             );
+
             const rootEnvInvalidated = yield* project.exec(
               "bun",
               "run",
               "build",
             );
+
             const rootEnvOutput = `${rootEnvInvalidated.stdout}\n${rootEnvInvalidated.stderr}`;
             assert.strictEqual(rootEnvInvalidated.exitCode, 0);
             assert.isFalse(
@@ -703,17 +730,21 @@ describe("init", () => {
             const after = yield* project.exec("node", "scripts/hash-env.mjs");
             assert.strictEqual(after.exitCode, 0);
             assert.strictEqual(after.stdout, before.stdout);
+
             const linked = yield* project.exec(
               "ln",
               "-s",
               "../missing-group",
               "apps/group-link",
             );
+
             assert.strictEqual(linked.exitCode, 0);
+
             const rejected = yield* project.exec(
               "node",
               "scripts/hash-env.mjs",
             );
+
             assert.notStrictEqual(rejected.exitCode, 0);
             assert.include(
               rejected.stderr,
@@ -784,6 +815,7 @@ describe("init", () => {
             );
             yield* project.expectFileNotExists("apps/server-api/package.json");
             yield* project.expectFileNotExists("packages/domain/package.json");
+
             const discovered = yield* project.exec(
               "npm",
               "exec",
@@ -793,10 +825,13 @@ describe("init", () => {
               "projects",
               "--json",
             );
+
             assert.strictEqual(discovered.exitCode, 0);
-            const projects = yield* Schema.decodeUnknownEffect(
+
+            const projects = yield* Schema.decodeEffect(
               Schema.fromJsonString(Schema.Array(Schema.String)),
             )(discovered.stdout).pipe(Effect.orDie);
+
             assert.include(projects, "client-react");
             assert.notInclude(projects, "nx-npm-app");
             yield* project.expectTypeCheckPasses("npm");
@@ -848,6 +883,7 @@ describe("init", () => {
               "show",
               "projects",
             );
+
             assert.strictEqual(discovered.exitCode, 0);
             assert.match(discovered.stdout, /@repo\/domain/);
             assert.isFalse(/nx-pnpm-app/.test(discovered.stdout));

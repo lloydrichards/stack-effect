@@ -274,6 +274,7 @@ export const NestedMultiSelect = <A>(
           ),
         ),
       );
+
       return Box.hsep(
         [
           Box.text("✔").pipe(Box.annotate(Ansi.green)),
@@ -375,9 +376,11 @@ export const NestedMultiSelect = <A>(
         const treePart = Box.text(treeLineStr).pipe(
           Box.annotate(isCursor ? Ansi.cyan : Ansi.dim),
         );
+
         const indicatorPart = isCursor
           ? Box.char("⏵").pipe(Box.annotate(Ansi.cyan))
           : Box.char(" ");
+
         const prefix = Box.hcat([treePart, indicatorPart, checkbox], Box.left);
 
         return Box.hsep([prefix, title, description], 1, Box.left);
@@ -423,10 +426,9 @@ export const NestedMultiSelect = <A>(
       lastRowCount = layout.rows;
       hasRendered = true;
 
-      const cmds =
-        action._tag === "Submit"
-          ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))
-          : Cmd.cursorHide;
+      const cmds = Action.$is("Submit")(action)
+        ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))
+        : Cmd.cursorHide;
 
       return yield* Box.renderPretty(
         Box.combine(clear, layout.pipe(Box.combine(cmds))),
@@ -442,12 +444,14 @@ export const NestedMultiSelect = <A>(
       return Match.value(input).pipe(
         whenBinding(NestedSelectKeys.Down, () => {
           const nextCursor = (state.cursor + 1) % flatItems.length;
+
           return next({ cursor: nextCursor });
         }),
 
         whenBinding(NestedSelectKeys.Up, () => {
           const nextCursor =
             (state.cursor - 1 + flatItems.length) % flatItems.length;
+
           return next({ cursor: nextCursor });
         }),
 
@@ -457,6 +461,7 @@ export const NestedMultiSelect = <A>(
             Option.filter((item) => item.requirement !== "required"),
             Option.map((item) => {
               const isCurrentlySelected = state.selected.has(item.node.id);
+
               const nextSelected = isCurrentlySelected
                 ? new Set(
                     Arr.filter(
@@ -469,6 +474,7 @@ export const NestedMultiSelect = <A>(
                     item.node.id,
                     ...collectRequiredChildren(item.node),
                   ]);
+
               return next({ selected: nextSelected });
             }),
             Option.getOrElse(() => Action.Beep()),
@@ -487,13 +493,15 @@ export const NestedMultiSelect = <A>(
                 const nodeValue = state.selected.has(node.id)
                   ? [node.value]
                   : [];
+
                 const childValues = pipe(
                   Option.fromNullishOr(node.children),
                   Option.map((children) =>
                     collectValues(Arr.map(children, (c) => c.node)),
                   ),
-                  Option.getOrElse(() => [] as Array<A>),
+                  Option.getOrElse(Arr.empty<A>),
                 );
+
                 return [...nodeValue, ...childValues];
               }),
             );

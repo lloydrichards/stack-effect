@@ -19,6 +19,7 @@ const platform = Layer.merge(
   Layer.provideMerge(MemoryFileSystem.layer, BrowserCrypto.layer),
   Path.layer,
 );
+
 const applyLayer = Layer.mergeAll(
   RecipeResolver.layer,
   BlueprintResolver.layer,
@@ -33,9 +34,11 @@ describe("Official catalog scaffolding", () => {
       devDependencies: Schema.Record(Schema.String, Schema.String),
     }),
   );
+
   const UnknownFromJsonString = Schema.decodeUnknownSync(
     Schema.fromJsonString(Schema.Json),
   );
+
   const decodePackageJson = Schema.decodeUnknownSync(PackageJsonFromJsonString);
 
   const TestLayer = RecipePreviewer.layer.pipe(
@@ -56,6 +59,7 @@ describe("Official catalog scaffolding", () => {
   ) =>
     Effect.gen(function* () {
       const previews = yield* RecipePreviewer;
+
       return yield* previews.preview({
         config: new StackConfig({
           name: Schema.NonEmptyString.make("quality-app"),
@@ -75,6 +79,7 @@ describe("Official catalog scaffolding", () => {
       () =>
         Effect.gen(function* () {
           const previews = yield* RecipePreviewer;
+
           const preview = yield* previews.preview({
             config: new StackConfig({
               name: Schema.NonEmptyString.make("deno-preview"),
@@ -104,6 +109,7 @@ describe("Official catalog scaffolding", () => {
         Effect.gen(function* () {
           const preview = yield* previewQualityConfig("biome", "dprint");
           const fileContents = fileAt(preview);
+
           const packageJson = decodePackageJson(
             fileContents("package.json") ?? "{}",
           );
@@ -138,6 +144,7 @@ describe("Official catalog scaffolding", () => {
         Effect.gen(function* () {
           const preview = yield* previewQualityConfig("biome", "oxfmt");
           const fileContents = fileAt(preview);
+
           const packageJson = decodePackageJson(
             fileContents("package.json") ?? "{}",
           );
@@ -176,6 +183,7 @@ describe("Official catalog scaffolding", () => {
         Effect.gen(function* () {
           const preview = yield* previewQualityConfig("biome", "oxfmt");
           const fileContents = fileAt(preview);
+
           const packageJson = decodePackageJson(
             fileContents("package.json") ?? "{}",
           );
@@ -215,6 +223,7 @@ describe("Official catalog scaffolding", () => {
       () =>
         Effect.gen(function* () {
           const previews = yield* RecipePreviewer;
+
           const preview = yield* previews.preview({
             config: new StackConfig({
               name: Schema.NonEmptyString.make("quality-app"),
@@ -224,7 +233,9 @@ describe("Official catalog scaffolding", () => {
             }),
             recipe: { targets: [] },
           });
+
           const fileContents = fileAt(preview);
+
           const packageJson = decodePackageJson(
             fileContents("package.json") ?? "{}",
           );
@@ -247,15 +258,18 @@ describe("Official catalog scaffolding", () => {
   });
 
   describe("generated READMEs", () => {
-    const config = new StackConfig({
-      name: "readme-example",
-      runtime: { _tag: "bun" },
-      typescript: "7",
-      monorepo: "turbo",
-      lint: "oxlint",
-      format: "oxfmt",
-      test: "vitest",
-    });
+    const readmeConfig = (runtime: StackConfig["runtime"] = { _tag: "bun" }) =>
+      new StackConfig({
+        name: "readme-example",
+        runtime,
+        typescript: "7",
+        monorepo: "turbo",
+        lint: "oxlint",
+        format: "oxfmt",
+        test: "vitest",
+      });
+
+    const config = readmeConfig();
 
     const readme = (
       preview: {
@@ -266,6 +280,7 @@ describe("Official catalog scaffolding", () => {
       const file = preview.files.find((file) => file.path === path);
       assert.isDefined(file, `Missing ${path}`);
       assert.notMatch(file.contents, /\{\{.*?\}\}/);
+
       return file.contents;
     };
 
@@ -274,10 +289,12 @@ describe("Official catalog scaffolding", () => {
       () =>
         Effect.gen(function* () {
           const previews = yield* RecipePreviewer;
+
           const preview = yield* previews.preview({
             config,
             recipe: { targets: [target("widget", "demo")] },
           });
+
           const root = readme(preview);
           assert.include(root, "](apps/demo)");
           assert.notInclude(root, "apps/demo/README.md");
@@ -320,10 +337,12 @@ describe("Official catalog scaffolding", () => {
       () =>
         Effect.gen(function* () {
           const previews = yield* RecipePreviewer;
+
           const preview = yield* previews.preview({
             config,
             recipe: { targets: [] },
           });
+
           const root = readme(preview);
           assert.include(root, "bun install");
           assert.include(root, "no application yet");
@@ -340,6 +359,7 @@ describe("Official catalog scaffolding", () => {
       () =>
         Effect.gen(function* () {
           const previews = yield* RecipePreviewer;
+
           const preview = yield* previews.preview({
             config,
             recipe: {
@@ -350,7 +370,9 @@ describe("Official catalog scaffolding", () => {
               ],
             },
           });
+
           const root = readme(preview);
+
           for (const path of [
             "apps/web",
             "apps/api",
@@ -360,6 +382,7 @@ describe("Official catalog scaffolding", () => {
             assert.include(root, `](${path})`);
             readme(preview, `${path}/README.md`);
           }
+
           assert.include(root, "--target server/api:");
           assert.include(root, "--target package-db/db:");
           assert.include(
@@ -382,15 +405,14 @@ describe("Official catalog scaffolding", () => {
       () =>
         Effect.gen(function* () {
           const previews = yield* RecipePreviewer;
+
           const preview = yield* previews.preview({
-            config: new StackConfig({
-              ...config,
-              runtime: { _tag: "node", packageManager: "pnpm" },
-            }),
+            config: readmeConfig({ _tag: "node", packageManager: "pnpm" }),
             recipe: {
               targets: [target("package", "sdk/client", "package-library")],
             },
           });
+
           const library = readme(preview, "packages/sdk/client/README.md");
           assert.include(library, "# @repo/sdk-client");
           assert.include(library, "../../../README.md#get-started");
@@ -406,6 +428,7 @@ describe("Official catalog scaffolding", () => {
       () =>
         Effect.gen(function* () {
           const previews = yield* RecipePreviewer;
+
           const preview = yield* previews.preview({
             config: new StackConfig({
               name: config.name,
@@ -415,6 +438,7 @@ describe("Official catalog scaffolding", () => {
               targets: [target("package-db", "db", "package-db-postgres")],
             },
           });
+
           const database = readme(preview, "packages/db/README.md");
           assert.include(database, "deno task db:migrate");
           assert.include(database, "docker compose");
@@ -433,6 +457,7 @@ describe("Official catalog scaffolding", () => {
           const blueprints = yield* BlueprintResolver;
           const plans = yield* Planner;
           const applies = yield* Applier;
+
           const resolve = (modules: ReadonlyArray<string>) =>
             recipes
               .resolve(
@@ -447,6 +472,7 @@ describe("Official catalog scaffolding", () => {
                   plans.build({ blueprint, config, repositoryRoot: "/repo" }),
                 ),
               );
+
           yield* fs.makeDirectory("/repo", { recursive: true });
           yield* applies.apply({
             apply: new Apply({
@@ -483,8 +509,10 @@ describe("Official catalog scaffolding", () => {
           const plans = yield* Planner;
           const applies = yield* Applier;
           const skillPath = "apps/remote/src/skills/WorkshopChecklistSkill.ts";
+
           const customSkill =
             "// Custom packing instructions: bring spare labels.\n";
+
           yield* fs.makeDirectory("/repo/apps/remote/src/skills", {
             recursive: true,
           });
@@ -503,7 +531,9 @@ describe("Official catalog scaffolding", () => {
             },
             { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
           );
+
           const blueprint = yield* blueprints.resolve(selection, config);
+
           const plan = yield* plans.build({
             blueprint,
             config,
@@ -526,19 +556,23 @@ describe("Official catalog scaffolding", () => {
             `/repo/${manifestPath}`,
             `{"name":"server-mcp-remote","dependencies":{"effect":"${EFFECT_VERSION}"}}`,
           );
+
           const upgradedPlan = yield* plans.build({
             blueprint,
             config,
             repositoryRoot: "/repo",
           });
+
           assert.isTrue(
             upgradedPlan.conflicts.some(
               (conflict) => conflict.path === skillPath,
             ),
           );
+
           const decisions = [
             ...new Set(upgradedPlan.conflicts.map((conflict) => conflict.path)),
           ].map((path) => ({ path, value: "skip" as const }));
+
           yield* applies.apply({
             apply: new Apply({ plan: upgradedPlan, decisions }),
             repositoryRoot: "/repo",
@@ -559,22 +593,27 @@ describe("Official catalog scaffolding", () => {
           const blueprints = yield* BlueprintResolver;
           const plans = yield* Planner;
           const applies = yield* Applier;
+
           const initial = yield* recipes.resolve(
             { targets: [target("server", "api", "server-http-api")] },
             { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
           );
+
           const initialBlueprint = yield* blueprints.resolve(initial, config);
           yield* fs.makeDirectory("/repo", { recursive: true });
+
           const first = yield* plans.build({
             blueprint: initialBlueprint,
             config,
             repositoryRoot: "/repo",
           });
+
           yield* applies.apply({
             apply: new Apply({ plan: first, decisions: [] }),
             repositoryRoot: "/repo",
           });
           const originalRoot = yield* fs.readFileString("/repo/README.md");
+
           const edits = [
             ["README.md", `${originalRoot}\nCustom onboarding instructions.\n`],
             ["apps/api/README.md", "# Our API\n\nCustom operations guide.\n"],
@@ -583,9 +622,11 @@ describe("Official catalog scaffolding", () => {
               "# Our contracts\n\nCustom contract guide.\n",
             ],
           ] as const;
+
           yield* Effect.forEach(edits, ([path, contents]) =>
             fs.writeFileString(`/repo/${path}`, contents),
           );
+
           const selection = yield* recipes.resolve(
             {
               targets: [
@@ -595,31 +636,38 @@ describe("Official catalog scaffolding", () => {
             },
             { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
           );
+
           const blueprint = yield* blueprints.resolve(selection, config);
+
           const plan = yield* plans.build({
             blueprint,
             config,
             repositoryRoot: "/repo",
           });
+
           for (const [path] of edits) {
             assert.isTrue(
               plan.conflicts.some((conflict) => conflict.path === path),
               `${path} must require explicit replacement`,
             );
           }
+
           const decisions = [
             ...new Set(plan.conflicts.map((conflict) => conflict.path)),
           ].map((path) => ({ path, value: "skip" as const }));
+
           yield* applies.apply({
             apply: new Apply({ plan, decisions }),
             repositoryRoot: "/repo",
           });
+
           for (const [path, contents] of edits) {
             assert.strictEqual(
               yield* fs.readFileString(`/repo/${path}`),
               contents,
             );
           }
+
           assert.isTrue(yield* fs.exists("/repo/packages/db/README.md"));
           assert.isTrue(yield* fs.exists("/repo/apps/api/src/api/Todo.ts"));
         }).pipe(Effect.provide(applyLayer)),
@@ -631,7 +679,9 @@ describe("Official catalog scaffolding", () => {
       name: Schema.NonEmptyString.make("documented"),
       runtime: { _tag: "bun" },
     });
+
     const documentedApiPath = "apps/api/src/api/DocumentedApi.ts";
+
     // The Todo repository needs one database provider.
     const todoTargets = [
       target("server", "api", "server-http-api-todos"),
@@ -644,10 +694,12 @@ describe("Official catalog scaffolding", () => {
     ) =>
       Effect.gen(function* () {
         const previews = yield* RecipePreviewer;
+
         const preview = yield* previews.preview({
           config,
           recipe: { targets: [target("server", "api", ...modules), ...others] },
         });
+
         return (path: string) =>
           preview.files.find((file) => file.path === path)?.contents;
       }).pipe(Effect.provide(TestLayer));
@@ -664,20 +716,24 @@ describe("Official catalog scaffolding", () => {
         const plans = yield* Planner;
         const applies = yield* Applier;
         yield* fs.makeDirectory("/repo", { recursive: true });
+
         const conflictPaths = yield* Effect.forEach(adds, (targets) =>
           Effect.gen(function* () {
             const selection = yield* recipes.resolve(
               { targets },
               { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
             );
+
             const plan = yield* plans.build({
               blueprint: yield* blueprints.resolve(selection, config),
               config,
               repositoryRoot: "/repo",
             });
+
             const paths = [
               ...new Set(plan.conflicts.map((conflict) => conflict.path)),
             ];
+
             yield* applies.apply({
               apply: new Apply({
                 plan,
@@ -688,9 +744,11 @@ describe("Official catalog scaffolding", () => {
               }),
               repositoryRoot: "/repo",
             });
+
             return paths;
           }),
         );
+
         return {
           conflictPaths: conflictPaths.flat(),
           documented: yield* fs.readFileString(`/repo/${documentedApiPath}`),
@@ -705,6 +763,7 @@ describe("Official catalog scaffolding", () => {
             "server-http-api",
             "server-http-api-openapi",
           ]);
+
           const documented = fileAt(documentedApiPath);
           assert.include(
             documented,
@@ -738,6 +797,7 @@ describe("Official catalog scaffolding", () => {
             ],
             todoTargets.slice(1),
           );
+
           const documented = fileAt(documentedApiPath);
           assert.include(
             documented,
@@ -763,6 +823,7 @@ describe("Official catalog scaffolding", () => {
           "server-http-api",
           "server-http-api-docs",
         ]);
+
         assert.isDefined(fileAt(documentedApiPath));
         assert.include(fileAt("apps/api/src/index.ts"), "ApiDocsRoutes");
         assert.isUndefined(fileAt("apps/api/src/api/OpenApi.ts"));
@@ -806,6 +867,7 @@ describe("Official catalog scaffolding", () => {
     const preview = (kind: string, modules: ReadonlyArray<string>) =>
       Effect.gen(function* () {
         const service = yield* RecipePreviewer;
+
         return yield* service.preview({
           config: new StackConfig({
             name: Schema.NonEmptyString.make("deployment"),
@@ -853,9 +915,11 @@ describe("Official catalog scaffolding", () => {
                 !file.path.startsWith("apps/app/"),
             ),
           );
+
           const root =
             result.files.find((file) => file.path === "alchemy.run.ts")
               ?.contents ?? "";
+
           assert.include(root, "const Applications = Effect.all({})");
           assert.notInclude(root, "./apps/");
         }),
@@ -869,6 +933,7 @@ describe("Official catalog scaffolding", () => {
           const result = yield* preview("cloudflare-worker", [
             "alchemy-worker-deployment",
           ]);
+
           assert.isFalse(
             result.files.some(
               (file) =>
@@ -905,9 +970,11 @@ describe("Official catalog scaffolding", () => {
             "alchemy-worker-deployment",
             ...modules,
           ]);
+
           const worker =
             result.files.find((file) => file.path === "apps/app/alchemy.ts")
               ?.contents ?? "";
+
           assert.include(worker, `const WorkerBindings = ${bindings};`);
           assert.include(worker, "}).pipe(Effect.provide(WorkerBindings)),");
         }),
@@ -921,11 +988,13 @@ describe("Official catalog scaffolding", () => {
           const plain = yield* preview("cloudflare-worker", [
             "alchemy-worker-deployment",
           ]);
+
           const result = yield* preview("cloudflare-worker", [
             "alchemy-worker-deployment",
             "alchemy-worker-d1",
             "alchemy-worker-tracing",
           ]);
+
           const fileOf = (
             files: ReadonlyArray<{ path: string; contents: string }>,
             path: string,
@@ -964,6 +1033,7 @@ describe("Official catalog scaffolding", () => {
     it.effect("D1 Database gives each Worker its own database", () =>
       Effect.gen(function* () {
         const previews = yield* RecipePreviewer;
+
         const result = yield* previews.preview({
           config: new StackConfig({
             name: Schema.NonEmptyString.make("deployment"),
@@ -980,6 +1050,7 @@ describe("Official catalog scaffolding", () => {
             ),
           },
         });
+
         const databaseIds = ["api", "jobs"].map(
           (name) =>
             fileAt(result)(`apps/${name}/src/Database.ts`)?.match(
@@ -999,10 +1070,12 @@ describe("Official catalog scaffolding", () => {
       const blueprints = yield* BlueprintResolver;
       const plans = yield* Planner;
       const applies = yield* Applier;
+
       const config = new StackConfig({
         name: Schema.NonEmptyString.make("deployment"),
         runtime: { _tag: "bun" },
       });
+
       const plan = (modules: ReadonlyArray<string>) =>
         recipes
           .resolve(
@@ -1017,6 +1090,7 @@ describe("Official catalog scaffolding", () => {
               plans.build({ blueprint, config, repositoryRoot: "/repo" }),
             ),
           );
+
       const applySkippingConflicts = (
         planned: Effect.Success<ReturnType<typeof plan>>,
       ) =>
@@ -1033,6 +1107,7 @@ describe("Official catalog scaffolding", () => {
       yield* (yield* FileSystem.FileSystem).makeDirectory("/repo", {
         recursive: true,
       });
+
       return { plan, applySkippingConflicts };
     });
 
@@ -1050,6 +1125,7 @@ describe("Official catalog scaffolding", () => {
             "alchemy-worker-deployment",
             "alchemy-worker-tracing",
           ]);
+
           const workerPath = "apps/api/alchemy.ts";
           assert.deepStrictEqual(
             traced.conflicts.filter(({ path }) => path === workerPath),
@@ -1067,10 +1143,12 @@ describe("Official catalog scaffolding", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const { plan, applySkippingConflicts } = yield* deployedWorker;
+
         const databasePaths = [
           "apps/api/src/Database.ts",
           "apps/api/migrations/0001_create_db_health.sql",
         ];
+
         const edited = "-- edited by the user\n";
         yield* applySkippingConflicts(
           yield* plan(["alchemy-worker-deployment", "alchemy-worker-d1"]),
@@ -1086,6 +1164,7 @@ describe("Official catalog scaffolding", () => {
           "alchemy-worker-d1",
           "alchemy-worker-tracing",
         ]);
+
         assert.sameDeepMembers(
           replanned.conflicts
             .filter(({ path }) => databasePaths.includes(path))
@@ -1093,6 +1172,7 @@ describe("Official catalog scaffolding", () => {
           databasePaths.map((path) => ({ _tag: "completeFile", path })),
         );
         yield* applySkippingConflicts(replanned);
+
         for (const path of databasePaths) {
           assert.strictEqual(yield* fs.readFileString(`/repo/${path}`), edited);
         }
@@ -1106,6 +1186,7 @@ describe("Official catalog scaffolding", () => {
           const result = yield* preview("client-foldkit", [
             "client-foldkit-http-api-worker",
           ]);
+
           assert.isFalse(
             result.files.some(
               (file) =>
@@ -1134,6 +1215,7 @@ describe("Official catalog scaffolding", () => {
       () =>
         Effect.gen(function* () {
           const previews = yield* RecipePreviewer;
+
           const result = yield* previews.preview({
             config: new StackConfig({
               name: "deployment",
@@ -1146,9 +1228,11 @@ describe("Official catalog scaffolding", () => {
               ],
             },
           });
+
           const stack =
             result.files.find(({ path }) => path === "alchemy.run.ts")
               ?.contents ?? "";
+
           const paths = result.files.map(({ path }) => path);
           assert.includeMembers(paths, [
             "apps/web/alchemy.ts",
@@ -1173,6 +1257,7 @@ describe("Official catalog scaffolding", () => {
     it.effect("CAFE composes with server-backed Presence and AI Chat", () =>
       Effect.gen(function* () {
         const previews = yield* RecipePreviewer;
+
         const result = yield* previews.preview({
           config: new StackConfig({
             name: "deployment",
@@ -1191,8 +1276,10 @@ describe("Official catalog scaffolding", () => {
             ],
           },
         });
+
         const contents = (file: string) =>
           result.files.find(({ path }) => path === file)?.contents ?? "";
+
         assert.include(contents("apps/api/src/Api.ts"), "HttpApi");
         assert.include(contents("apps/server-api/src/index.ts"), "Presence");
         assert.include(contents("apps/server-api/src/index.ts"), "Chat");
@@ -1214,6 +1301,7 @@ describe("Official catalog scaffolding", () => {
     it.effect("CAFE follows renamed Worker and Foldkit targets", () =>
       Effect.gen(function* () {
         const previews = yield* RecipePreviewer;
+
         const result = yield* previews.preview({
           config: new StackConfig({
             name: "deployment",
@@ -1240,6 +1328,7 @@ describe("Official catalog scaffolding", () => {
             ],
           },
         });
+
         const paths = result.files.map(({ path }) => path);
         assert.includeMembers(paths, [
           "apps/services/backend/alchemy.ts",
@@ -1274,6 +1363,7 @@ describe("Official catalog scaffolding", () => {
       () =>
         Effect.gen(function* () {
           const previews = yield* RecipePreviewer;
+
           const error = yield* previews
             .preview({
               config: new StackConfig({
@@ -1296,6 +1386,7 @@ describe("Official catalog scaffolding", () => {
               },
             })
             .pipe(Effect.flip);
+
           assert.include(error.message, "requests apps/cloudflare-worker-api");
           assert.include(error.message, "already uses apps/api");
         }).pipe(Effect.provide(TestLayer)),
@@ -1309,10 +1400,12 @@ describe("Official catalog scaffolding", () => {
         const applies = yield* Applier;
         const repositoryRoot = "/repo";
         const directory = 'packages/quoted "storage"/db';
+
         const config = new StackConfig({
           name: "storage",
           runtime: { _tag: "bun" },
         });
+
         yield* fs.makeDirectory(`${repositoryRoot}/${directory}`, {
           recursive: true,
         });
@@ -1320,6 +1413,7 @@ describe("Official catalog scaffolding", () => {
           `${repositoryRoot}/${directory}/package.json`,
           '{"name":"@repo/db"}',
         );
+
         const blueprint = yield* blueprints.resolve(
           {
             targets: [
@@ -1334,15 +1428,20 @@ describe("Official catalog scaffolding", () => {
           },
           config,
         );
+
         const plan = yield* plans.build({ blueprint, config, repositoryRoot });
+
         const result = yield* applies.apply({
           apply: new Apply({ plan, decisions: [] }),
           repositoryRoot,
         });
+
         assert.deepStrictEqual(result.failed, []);
+
         const contents = yield* fs.readFileString(
           `${repositoryRoot}/${directory}/src/Migrations.ts`,
         );
+
         assert.include(
           contents,
           `${JSON.stringify(directory)} + "/src/migrations"`,
@@ -1360,10 +1459,12 @@ describe("Official catalog scaffolding", () => {
         const repositoryRoot = "/repo";
         const client = "apps/frontend/site";
         const worker = "apps/backend/worker";
+
         const config = new StackConfig({
           name: "deployment",
           runtime: { _tag: "bun" },
         });
+
         for (const [directory, name] of [
           [client, "client-foldkit-web"],
           [worker, "cloudflare-worker-api"],
@@ -1383,14 +1484,17 @@ describe("Official catalog scaffolding", () => {
           },
           { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
         );
+
         const blueprint = yield* blueprints.resolve(selection, config);
         const plan = yield* plans.build({ blueprint, config, repositoryRoot });
+
         const result = yield* applies.apply({
           apply: new Apply({ plan, decisions: [] }),
           repositoryRoot,
         });
 
         assert.deepStrictEqual(result.failed, []);
+
         for (const directory of [client, worker]) {
           assert.isTrue(
             yield* fs.exists(`${repositoryRoot}/${directory}/alchemy.ts`),
@@ -1402,6 +1506,7 @@ describe("Official catalog scaffolding", () => {
             '"./alchemy": "./alchemy.ts"',
           );
         }
+
         const root = yield* fs.readFileString(`${repositoryRoot}/package.json`);
         assert.include(root, '"client-foldkit-web": "workspace:*"');
         assert.include(root, '"cloudflare-worker-api": "workspace:*"');

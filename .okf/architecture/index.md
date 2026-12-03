@@ -10,3 +10,4 @@
 - [Catalog distribution and freshness](catalog-distribution.md) records the hosted official source and its freshness policy.
 - [Catalog source selection](catalog-source-selection.md) records the named-source model, composition rules, and script consent.
 - [Catalog registry project](catalog-registry-project.md) records the author catalog and the standalone registry project it generates.
+- [Repository lint policy](lint-rollout.md) explains how to run lint, where rules apply, and how to check generated recipes.

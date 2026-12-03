@@ -12,14 +12,14 @@ import {
 import { Url } from "effect/http";
 import { RepositoryPath } from "./RepositoryPath";
 
-export class CatalogNotFound extends Schema.TaggedError<CatalogNotFound>()(
-  "CatalogNotFound",
-  {
-    catalog: Schema.Literals(["target", "module"]),
-    entity: Schema.Literals(["target-kind", "module"]),
-    id: Schema.String,
-  },
-) {
+export class CatalogNotFound extends Schema.TaggedError<
+  CatalogNotFound,
+  { readonly brand: unique symbol }
+>()("CatalogNotFound", {
+  catalog: Schema.Literals(["target", "module"]),
+  entity: Schema.Literals(["target-kind", "module"]),
+  id: Schema.String,
+}) {
   override get message(): string {
     return `Catalog ${this.entity} "${this.id}" was not found.`;
   }
@@ -53,6 +53,7 @@ export type ModuleCapability = typeof ModuleCapability.Type;
 const isSafeTargetSegment = (segment: string): boolean => {
   const trimmed = segment.trim();
   const normalized = Str.kebabCase(trimmed);
+
   return (
     trimmed.length > 0 &&
     !trimmed.startsWith(".") &&
@@ -97,15 +98,18 @@ export const isPackageTargetKind = (kind: string): boolean =>
 export const targetPathsOverlap = (left: string, right: string): boolean => {
   const a = left.toLowerCase();
   const b = right.toLowerCase();
+
   return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
 };
+
 export const TargetKey = Schema.String.pipe(Schema.brand("TargetKey"));
 
 export type TargetKey = typeof TargetKey.Type;
 
-export class TargetIdentity extends Schema.Class<TargetIdentity>(
-  "TargetIdentity",
-)(
+export class TargetIdentity extends Schema.Class<
+  TargetIdentity,
+  { readonly brand: unique symbol }
+>("TargetIdentity")(
   Schema.Struct({
     kind: TargetKind,
     name: TargetName,
@@ -124,11 +128,15 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
 
   toPath(defaultName?: string, placement?: TargetPlacement): RepositoryPath {
     const segments = targetNameSegments(this.name);
+
     if (this.kind === "workspace") return RepositoryPath.make(".");
+
     if (placement) {
       const folder = segments.join("/") || placement.defaultDirectory;
+
       return RepositoryPath.make(`${placement.root}/${folder}`);
     }
+
     // Without a name or default, a package lives under its kind, as apps do.
     if (isPackageTargetKind(this.kind))
       return RepositoryPath.make(
@@ -139,11 +147,14 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
       return RepositoryPath.make(`apps/${segments.join("/")}`);
 
     const defaults = targetNameSegments(defaultName ?? "");
+
     const prefix =
       this.kind === "client-react" || this.kind === "client-foldkit"
         ? "client"
         : this.kind;
+
     const leaf = defaults.at(-1);
+
     return RepositoryPath.make(
       [
         "apps",
@@ -177,6 +188,7 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
 
   private canonicalName(defaultName?: string): string {
     const name = this.name.trim() === "" ? (defaultName ?? "") : this.name;
+
     return targetNameSegments(name).join("/");
   }
 
@@ -189,7 +201,9 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
   toPackageName(): string {
     const slug = targetNameSlug(this);
     const resolvedName = slug || this.kind;
+
     if (isPackageTargetKind(this.kind)) return `@repo/${resolvedName}`;
+
     switch (this.kind) {
       case "workspace":
         return resolvedName;
@@ -386,6 +400,7 @@ const ModuleDependencyTarget = Schema.Union([
   Schema.Literal("self"),
   TargetIdentity,
 ]);
+
 export type ModuleDependencyTarget = typeof ModuleDependencyTarget.Type;
 
 /**
@@ -627,6 +642,7 @@ export const CatalogIssueSubject = Schema.TaggedUnion({
   target: { kind: Schema.String },
   document: {},
 });
+
 export type CatalogIssueSubject = typeof CatalogIssueSubject.Type;
 
 /** Human label for an issue subject, as used in validation messages. */
@@ -657,6 +673,7 @@ export const CatalogIssueCode = Schema.Literals([
   "missing-source",
   "cross-source-conflict",
 ]);
+
 export type CatalogIssueCode = typeof CatalogIssueCode.Type;
 
 const CatalogIssue = Schema.Struct({
@@ -665,6 +682,7 @@ const CatalogIssue = Schema.Struct({
   message: Schema.String,
   fragment: Schema.optional(Schema.Int),
 });
+
 export type CatalogIssue = typeof CatalogIssue.Type;
 
 /** An interpreter capability outside the v1 set, or used without being declared. */
@@ -673,10 +691,10 @@ export const CatalogCapabilityIssue = Schema.Struct({
   capability: Schema.String,
 });
 
-export class CatalogValidationError extends Schema.TaggedError<CatalogValidationError>()(
-  "CatalogValidationError",
-  { details: Schema.Array(CatalogIssue) },
-) {
+export class CatalogValidationError extends Schema.TaggedError<
+  CatalogValidationError,
+  { readonly brand: unique symbol }
+>()("CatalogValidationError", { details: Schema.Array(CatalogIssue) }) {
   get issues(): ReadonlyArray<string> {
     return this.details.map((issue) => issue.message);
   }
@@ -686,10 +704,12 @@ export class CatalogValidationError extends Schema.TaggedError<CatalogValidation
   }
 }
 
-export class CatalogCapabilityError extends Schema.TaggedError<CatalogCapabilityError>()(
-  "CatalogCapabilityError",
-  { details: Schema.Array(CatalogCapabilityIssue) },
-) {
+export class CatalogCapabilityError extends Schema.TaggedError<
+  CatalogCapabilityError,
+  { readonly brand: unique symbol }
+>()("CatalogCapabilityError", {
+  details: Schema.Array(CatalogCapabilityIssue),
+}) {
   get capabilities(): ReadonlyArray<string> {
     return [...new Set(this.details.map((issue) => issue.capability))];
   }
@@ -820,6 +840,7 @@ export const CatalogSourceUrl = Schema.String.check(
   ),
   Schema.makeFilter((value) => {
     const url = new URL(value);
+
     return (
       (url.username === "" && url.password === "") ||
       "Catalog URL must not contain credentials"
@@ -827,6 +848,7 @@ export const CatalogSourceUrl = Schema.String.check(
   }),
   Schema.makeFilter((value) => {
     const { protocol } = new URL(value);
+
     return (
       protocol === "https:" ||
       protocol === "http:" ||
@@ -835,6 +857,7 @@ export const CatalogSourceUrl = Schema.String.check(
   }),
   Schema.makeFilter((value) => {
     const { protocol, hostname } = new URL(value);
+
     return (
       protocol !== "http:" ||
       LOOPBACK_HOSTS.has(hostname) ||
@@ -859,6 +882,7 @@ const CatalogSource = Schema.Union([
   OfficialCatalogSource,
   CustomCatalogSource,
 ]);
+
 export type CatalogSource = typeof CatalogSource.Type;
 
 /** An explicit, non-empty selection. Order is kept for display only. */
@@ -872,6 +896,7 @@ export const CatalogSources = Schema.NonEmptyArray(CatalogSource).check(
     ).map((url) => `Catalog URL ${url} is listed under more than one name`),
   ]),
 );
+
 export type CatalogSources = typeof CatalogSources.Type;
 
 /** Absent configuration selects only the official source. */
@@ -889,6 +914,7 @@ export const formatCatalogSources = (sources: ReadonlyArray<CatalogSource>) =>
 /** Order carries no meaning, so compare selections as sets. */
 export const sameCatalogSources = (a: CatalogSources, b: CatalogSources) => {
   const keys = new Set(a.map(formatCatalogSource));
+
   return (
     a.length === b.length &&
     b.every((source) => keys.has(formatCatalogSource(source)))
@@ -920,8 +946,9 @@ export const CatalogCacheEntry = Schema.Struct({
   digest: Schema.String,
   etag: Schema.optional(Schema.String),
   lastModified: Schema.optional(Schema.String),
-  validatedAt: Schema.Number,
+  validatedAt: Schema.Finite,
 });
+
 export type CatalogCacheEntry = typeof CatalogCacheEntry.Type;
 
 /**
@@ -932,76 +959,76 @@ export type CatalogCacheEntry = typeof CatalogCacheEntry.Type;
  * Fail a `CatalogCache` operation with it. Catalog loading treats it as a
  * cache miss or a persistence warning, never as a load failure.
  */
-export class CatalogCacheError extends Schema.TaggedError<CatalogCacheError>()(
-  "CatalogCacheError",
-  {
-    message: Schema.String,
-    cause: Schema.optional(Schema.Defect()),
-  },
-) {}
+export class CatalogCacheError extends Schema.TaggedError<
+  CatalogCacheError,
+  { readonly brand: unique symbol }
+>()("CatalogCacheError", {
+  message: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {}
 
 /** The source cannot be fetched as given, such as a URL that is not `http:` or `https:`. */
-export class CatalogSourceInvalid extends Schema.TaggedError<CatalogSourceInvalid>()(
-  "CatalogSourceInvalid",
-  {},
-) {}
+export class CatalogSourceInvalid extends Schema.TaggedError<
+  CatalogSourceInvalid,
+  { readonly brand: unique symbol }
+>()("CatalogSourceInvalid", {}) {}
 
 /** A transient fetch failure; a cached document may stand in for it. */
-export class CatalogUnavailable extends Schema.TaggedError<CatalogUnavailable>()(
-  "CatalogUnavailable",
-  {
-    /** The retryable HTTP status the server answered with, if any. */
-    status: Schema.optional(Schema.Int),
-  },
-) {}
+export class CatalogUnavailable extends Schema.TaggedError<
+  CatalogUnavailable,
+  { readonly brand: unique symbol }
+>()("CatalogUnavailable", {
+  /** The retryable HTTP status the server answered with, if any. */
+  status: Schema.optional(Schema.Int),
+}) {}
 
 /** The catalog request did not finish within the load timeout. */
-export class CatalogTimedOut extends Schema.TaggedError<CatalogTimedOut>()(
-  "CatalogTimedOut",
-  { timeoutMillis: Schema.Int },
-) {}
+export class CatalogTimedOut extends Schema.TaggedError<
+  CatalogTimedOut,
+  { readonly brand: unique symbol }
+>()("CatalogTimedOut", { timeoutMillis: Schema.Int }) {}
 
 /** The server answered with a status that retrying will not fix. */
-export class CatalogHttpStatusRejected extends Schema.TaggedError<CatalogHttpStatusRejected>()(
-  "CatalogHttpStatusRejected",
-  { status: Schema.Int },
-) {}
+export class CatalogHttpStatusRejected extends Schema.TaggedError<
+  CatalogHttpStatusRejected,
+  { readonly brand: unique symbol }
+>()("CatalogHttpStatusRejected", { status: Schema.Int }) {}
 
 /** The response is not served as JSON. */
-export class CatalogContentTypeInvalid extends Schema.TaggedError<CatalogContentTypeInvalid>()(
-  "CatalogContentTypeInvalid",
-  { contentType: Schema.String },
-) {}
+export class CatalogContentTypeInvalid extends Schema.TaggedError<
+  CatalogContentTypeInvalid,
+  { readonly brand: unique symbol }
+>()("CatalogContentTypeInvalid", { contentType: Schema.String }) {}
 
 /** The response is not UTF-8 JSON. */
-export class CatalogJsonInvalid extends Schema.TaggedError<CatalogJsonInvalid>()(
-  "CatalogJsonInvalid",
-  {},
-) {}
+export class CatalogJsonInvalid extends Schema.TaggedError<
+  CatalogJsonInvalid,
+  { readonly brand: unique symbol }
+>()("CatalogJsonInvalid", {}) {}
 
 /** The JSON is not a valid catalog document. */
-export class CatalogDocumentInvalid extends Schema.TaggedError<CatalogDocumentInvalid>()(
-  "CatalogDocumentInvalid",
-  {},
-) {}
+export class CatalogDocumentInvalid extends Schema.TaggedError<
+  CatalogDocumentInvalid,
+  { readonly brand: unique symbol }
+>()("CatalogDocumentInvalid", {}) {}
 
 /** The document declares a format version this build cannot read. */
-export class CatalogFormatUnsupported extends Schema.TaggedError<CatalogFormatUnsupported>()(
-  "CatalogFormatUnsupported",
-  {},
-) {}
+export class CatalogFormatUnsupported extends Schema.TaggedError<
+  CatalogFormatUnsupported,
+  { readonly brand: unique symbol }
+>()("CatalogFormatUnsupported", {}) {}
 
 /** The document requires a capability this build does not support. */
-export class CatalogCapabilityUnsupported extends Schema.TaggedError<CatalogCapabilityUnsupported>()(
-  "CatalogCapabilityUnsupported",
-  {},
-) {}
+export class CatalogCapabilityUnsupported extends Schema.TaggedError<
+  CatalogCapabilityUnsupported,
+  { readonly brand: unique symbol }
+>()("CatalogCapabilityUnsupported", {}) {}
 
 /** The response exceeds the maximum catalog size. */
-export class CatalogContentTooLarge extends Schema.TaggedError<CatalogContentTooLarge>()(
-  "CatalogContentTooLarge",
-  { maxBytes: Schema.Int },
-) {}
+export class CatalogContentTooLarge extends Schema.TaggedError<
+  CatalogContentTooLarge,
+  { readonly brand: unique symbol }
+>()("CatalogContentTooLarge", { maxBytes: Schema.Int }) {}
 
 /**
  * Why one catalog source could not be loaded.
@@ -1033,17 +1060,17 @@ const CatalogLoadReason = Schema.Union([
  * wrong. A failure from `loadSources` names the source in `message` and
  * carries the failure that names the URL as its `cause`.
  */
-export class CatalogLoadError extends Schema.TaggedError<CatalogLoadError>()(
-  "CatalogLoadError",
-  {
-    reason: CatalogLoadReason,
-    sourceUrl: Schema.String,
-    message: Schema.String,
-    /** Selected source name, when the failure came from `loadSources`. */
-    sourceName: Schema.optional(Schema.String),
-    cause: Schema.optional(Schema.Defect()),
-  },
-) {}
+export class CatalogLoadError extends Schema.TaggedError<
+  CatalogLoadError,
+  { readonly brand: unique symbol }
+>()("CatalogLoadError", {
+  reason: CatalogLoadReason,
+  sourceUrl: Schema.String,
+  message: Schema.String,
+  /** Selected source name, when the failure came from `loadSources`. */
+  sourceName: Schema.optional(Schema.String),
+  cause: Schema.optional(Schema.Defect()),
+}) {}
 
 /**
  * A catalog loaded, but from a stale cache or without being cached.
@@ -1055,9 +1082,10 @@ export class CatalogLoadError extends Schema.TaggedError<CatalogLoadError>()(
 export const CatalogLoadWarning = Schema.Struct({
   kind: Schema.Literals(["stale", "persistence"]),
   sourceUrl: Schema.String,
-  lastValidatedAt: Schema.Number,
+  lastValidatedAt: Schema.Finite,
   message: Schema.String,
 });
+
 export type CatalogLoadWarning = typeof CatalogLoadWarning.Type;
 
 /**
@@ -1076,6 +1104,7 @@ export const LoadedCatalogSource = Schema.Struct({
   freshness: Schema.Literals(["current", "cached"]),
   warning: Schema.optional(CatalogLoadWarning),
 });
+
 export type LoadedCatalogSource = typeof LoadedCatalogSource.Type;
 
 const describeSource = (source: LoadedCatalogSource) =>
@@ -1097,14 +1126,14 @@ const describeSource = (source: LoadedCatalogSource) =>
  * When any source came from cache, the message suggests retrying once the
  * sources are reachable, because they may compose after a refresh.
  */
-export class CatalogCompositionError extends Schema.TaggedError<CatalogCompositionError>()(
-  "CatalogCompositionError",
-  {
-    issues: Schema.Array(CatalogIssue),
-    sources: Schema.Array(LoadedCatalogSource),
-    cause: Schema.optional(Schema.Defect()),
-  },
-) {
+export class CatalogCompositionError extends Schema.TaggedError<
+  CatalogCompositionError,
+  { readonly brand: unique symbol }
+>()("CatalogCompositionError", {
+  issues: Schema.Array(CatalogIssue),
+  sources: Schema.Array(LoadedCatalogSource),
+  cause: Schema.optional(Schema.Defect()),
+}) {
   override get message(): string {
     const refreshHint = this.sources.some(
       (source) => source.freshness === "cached",

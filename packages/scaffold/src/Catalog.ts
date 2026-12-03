@@ -57,6 +57,7 @@ export class CatalogCache extends Context.Service<
           Ref.get(entries).pipe(
             Effect.map((items) => {
               const entry = items.get(sourceUrl);
+
               return entry === undefined ? undefined : copyEntry(entry);
             }),
           ),

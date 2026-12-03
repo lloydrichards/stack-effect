@@ -23,6 +23,7 @@ const publishPage = (source: string, page: Pick<DocPage, "route" | "source">) =>
         yield* Effect.promise(() =>
           writeFile(join(directory, page.source), source),
         );
+
         return yield* generateDocsMarkdown({
           pages: [
             { ...page, title: "Synthetic", summary: "", group: "Start here" },
@@ -86,6 +87,7 @@ export const view = <Component value={1} />;
 `,
           { route: "/getting-started", source: "getting-started.mdx" },
         );
+
         const markdown = assets["/getting-started.md"];
         assert.isDefined(markdown);
         assert.notInclude(markdown, 'import Component from "component";');
@@ -118,6 +120,7 @@ export const view = <Component value={1} />;
           route: "/",
           source: "unsupported.mdx",
         }).pipe(Effect.flip);
+
         assert.strictEqual(failure._tag, "DocsMarkdownError");
         assert.strictEqual(failure.source, "unsupported.mdx");
         assert.match(String(failure.cause), /Markdown alternative.*1:\d+/);
@@ -133,6 +136,7 @@ export const view = <Component value={1} />;
             recursive: true,
           }),
         );
+
         assert.deepStrictEqual(
           docPages.map((page) => page.source).toSorted(),
           files.filter((file) => file.endsWith(".mdx")).toSorted(),
@@ -145,11 +149,13 @@ export const view = <Component value={1} />;
           [...paths, "/llms.txt"].toSorted(),
         );
         const index = assets["/llms.txt"];
+
         const markdownLinks = Array.from(
           index.matchAll(/\]\((https:\/\/[^)]+\.md)\)/g),
         ).flatMap(([, url]) =>
           url === undefined ? [] : [new URL(url).pathname],
         );
+
         assert.deepStrictEqual(markdownLinks, paths);
         assert.strictEqual(markdownLinks[0], "/use-with-coding-agents.md");
         assert.include(assets["/reference/cli/schema.md"], "--root");
