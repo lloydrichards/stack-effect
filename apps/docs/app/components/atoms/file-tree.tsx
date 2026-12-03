@@ -225,6 +225,17 @@ const FileTreeFolder = ({
 const rowClassName =
   "w-full justify-start pr-1 pl-(--tree-indent) aria-expanded:bg-transparent hover:bg-transparent dark:hover:bg-transparent";
 
+const rowStyle = (
+  indent: number,
+  style: ComponentProps<typeof Button>["style"],
+): ComponentProps<typeof Button>["style"] => {
+  const indentation = { "--tree-indent": `${indent}px` };
+
+  return typeof style === "function"
+    ? (state) => ({ ...indentation, ...style(state) })
+    : { ...indentation, ...style };
+};
+
 /** The folder row. Clicking it, or ArrowRight and ArrowLeft, opens and closes the folder. */
 const FileTreeFolderTrigger = ({
   active = false,
@@ -253,7 +264,8 @@ const FileTreeFolderTrigger = ({
       aria-expanded={open}
       data-active={active || undefined}
       className={cn(rowClassName, "data-active:font-semibold", className)}
-      style={{ "--tree-indent": `${depth * 12 + 4}px`, ...style }}
+      // oxlint-disable-next-line shadcn/no-inline-styles -- Merge the tree indent variable with Base UI's state-dependent style prop.
+      style={rowStyle(depth * 12 + 4, style)}
       onFocus={(event) => {
         tree.setFocused(value);
         onFocus?.(event);
@@ -326,7 +338,8 @@ const FileTreeFile = ({
         "aria-selected:bg-accent aria-selected:hover:bg-accent dark:aria-selected:hover:bg-accent",
         className,
       )}
-      style={{ "--tree-indent": `${depth * 12 + 20}px`, ...style }}
+      // oxlint-disable-next-line shadcn/no-inline-styles -- Merge the tree indent variable with Base UI's state-dependent style prop.
+      style={rowStyle(depth * 12 + 20, style)}
       onFocus={(event) => {
         tree.setFocused(value);
         onFocus?.(event);
