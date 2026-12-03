@@ -36,6 +36,7 @@
     "effecttsgo/node-builtin-import": "error",
     "effecttsgo/process-env": "error",
     "effecttsgo/process-env-in-effect": "error",
+    "effecttsgo/unsafe-effect-type-assertion": "error",
     "unicorn/prefer-array-flat-map": "error"
   },
   "overrides": [

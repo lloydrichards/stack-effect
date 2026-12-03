@@ -21,6 +21,7 @@ sources:
 | Docs app and Storybook | Enforce `react/rules-of-hooks` for React components and custom hooks, `react/jsx-key` for JSX in lists, and `react/no-deriving-state-in-effects` for values that can be computed during render. Keep hook checks in these paths because Effect service methods such as `CatalogCache.use` can look like React hooks. |
 | TypeScript source and tests | Use `import type` when every imported name is a type. Inline `type` modifiers belong in mixed imports. Use a bare import for intentional runtime side effects. |
 | Type-checked TypeScript | Standard Oxlint rejects assertions that leave an expression's type unchanged and requires switches over unions to handle every case explicitly. |
+| Type-checked Effect code | Standard Oxlint rejects assertions that narrow the error or requirements channel of an Effect, Stream, or Layer. |
 | Tests | Reject Vitest and Jest module mocks. |
 | Effect packages, CLI source, and Recipe Builder's workers and atom state | Use Effect matching. The runtime `typeof` rule allows explicit type guards. React components and Storybook can still narrow ordinary JavaScript unions and map UI status to labels. |
 | Recipe Builder and Catalog Explorer components and Explorer route | Use schema guards or Effect matching for tagged domain values. UI status labels can still use ternaries. |
