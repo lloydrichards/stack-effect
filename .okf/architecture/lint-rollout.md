@@ -1,6 +1,7 @@
 ---
 type: decision
 sources:
+  - resource: ../../.oxlintrc.json
   - resource: ../../.oxlintrc.anti-slop.json
   - resource: ../../tools/oxlint/check-anti-slop.mjs
   - resource: ../../tools/oxlint/anti-slop-baseline.json
@@ -19,6 +20,7 @@ sources:
 | Repository code, including React components, Storybook, and tests | Reject chained assertions, broad `object` inputs, aliases for `unknown`, known-value widening, widening before asserting, and unnecessary reflection. Type assertions need a nearby `SAFETY` comment that states the invariant. Array and reducer rules flag supported eager passes and repeated accumulator copies. Use tagged error handlers when handling a specific error or reason inside Effect code. |
 | Docs app and Storybook | Enforce `react/rules-of-hooks` for React components and custom hooks, `react/jsx-key` for JSX in lists, and `react/no-deriving-state-in-effects` for values that can be computed during render. Keep hook checks in these paths because Effect service methods such as `CatalogCache.use` can look like React hooks. |
 | TypeScript source and tests | Use `import type` when every imported name is a type. Inline `type` modifiers belong in mixed imports. Use a bare import for intentional runtime side effects. |
+| Type-checked TypeScript | Standard Oxlint rejects assertions that leave an expression's type unchanged. |
 | Tests | Reject Vitest and Jest module mocks. |
 | Effect packages, CLI source, and Recipe Builder's workers and atom state | Use Effect matching. The runtime `typeof` rule allows explicit type guards. React components and Storybook can still narrow ordinary JavaScript unions and map UI status to labels. |
 | Recipe Builder and Catalog Explorer components and Explorer route | Use schema guards or Effect matching for tagged domain values. UI status labels can still use ternaries. |
