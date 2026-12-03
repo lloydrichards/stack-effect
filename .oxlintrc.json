@@ -126,7 +126,11 @@
     {
       "files": ["packages/scaffold/src/**"],
       "rules": {
-        "effecttsgo/nested-effect-gen-yield": "error"
+        "effecttsgo/nested-effect-gen-yield": "error",
+        "typescript/no-unnecessary-condition": [
+          "error",
+          { "allowConstantLoopConditions": "only-allowed-literals" }
+        ]
       }
     },
     {

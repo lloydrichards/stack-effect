@@ -41,7 +41,7 @@ sources:
 | Recipe Builder and Catalog Explorer components and Explorer route | Use schema guards or Effect matching for tagged domain values. UI status labels can still use ternaries. |
 | Domain and scaffold source | Use Effect constructors for tagged values. Catalog declarations and test fixtures can still construct literal tagged data for authoring and decoding. |
 | Domain and Scaffold public modules | Use a named type for a local schema in directly exported signatures. Define the alias with `type X = typeof X.Type` and use `X` at the export. |
-| Scaffold source | Standard Oxlint rejects directly yielding a bare nested `Effect.gen`. The anti-slop `throw-in-effect-gen` rule keeps direct failures in inline Effect bodies in the typed error channel. Use `Effect.try` or `Effect.tryPromise` for exceptions from external code. Give `Effect.fn` a span name and use `Effect.fnUntraced` for steps that need no span. |
+| Scaffold source | Standard Oxlint rejects redundant conditions while allowing intentional literal loops such as `while (true)`. It rejects directly yielding a bare nested `Effect.gen`. The anti-slop `throw-in-effect-gen` rule keeps direct failures in inline Effect bodies in the typed error channel. Use `Effect.try` or `Effect.tryPromise` for exceptions from external code. Give `Effect.fn` a span name and use `Effect.fnUntraced` for steps that need no span. |
 | Generated templates, template fixtures, and vendored plugin source | Excluded from the anti-slop check. |
 
 In generated Foldkit views, use `h.keyed` with a stable model ID for rows that represent individual records. Run Foldkit's `keyed-required-for-mapped-rows` against generated source to check callbacks that use an item's `id`.

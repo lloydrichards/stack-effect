@@ -289,8 +289,6 @@ const objectFieldValue = (
     }
 
     const name = property.name;
-
-    if (!name) return "unknown";
     const key = ts.isComputedPropertyName(name) ? name.expression : name;
 
     if (
