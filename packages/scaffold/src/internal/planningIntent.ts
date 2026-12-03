@@ -5,7 +5,14 @@ import {
   RepositoryPath,
   sortedContributors,
 } from "@repo/domain/Plan";
-import { Array as Arr, Effect, Equivalence, Option, Schema } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Equivalence,
+  Option,
+  Order,
+  Schema,
+} from "effect";
 import type { NormalizedContributions } from "./contributionResolver";
 import { PlanningIntentImport, PlanningIntentPath } from "./planAssessment";
 
@@ -460,7 +467,7 @@ export const compile = Effect.fnUntraced(function* (
   );
 
   const byPath = Arr.groupBy(entries, (entry) => entry.path);
-  const paths = Object.keys(byPath).sort();
+  const paths = Object.keys(byPath).sort(Order.String);
   // Apply cannot write a file and a path beneath it, and case-insensitive
   // filesystems alias paths that differ only by case, so reject before Apply.
   const pathsByKey = new Map<string, string>();

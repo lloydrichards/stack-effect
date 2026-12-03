@@ -29,6 +29,7 @@
       { "allowThrowingAny": false, "allowThrowingUnknown": false }
     ],
     "typescript/prefer-optional-chain": "error",
+    "typescript/require-array-sort-compare": "error",
     "typescript/restrict-template-expressions": [
       "error",
       { "allowNever": true }
@@ -114,6 +115,20 @@
       "files": ["apps/docs/app/entry.server.tsx"],
       "rules": {
         "effecttsgo/global-console": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/*/src/**",
+        "apps/cli/src/**",
+        "apps/docs/app/atom/**",
+        "apps/docs/app/workers/**"
+      ],
+      "rules": {
+        "typescript/require-array-sort-compare": [
+          "error",
+          { "ignoreStringArrays": false }
+        ]
       }
     },
     {
