@@ -31,7 +31,26 @@
     "anti-slop/no-widen-then-assert": "error",
     "anti-slop/require-readable-spacing": "error",
     "anti-slop/require-safety-comment-for-type-assertion": "error",
-    "anti-slop-effect/no-manual-effect-error-tag": "error"
+    "anti-slop-effect/no-manual-effect-error-tag": "error",
+    "anti-slop-effect/no-service-constructor-imports": [
+      "error",
+      {
+        "protectedModules": [
+          {
+            "module": "packages/catalog/src/internal/catalogReader.ts",
+            "owner": "packages/catalog/src/Catalog.ts"
+          },
+          {
+            "module": "packages/scaffold/src/internal/applier.ts",
+            "owner": "packages/scaffold/src/Apply.ts"
+          },
+          {
+            "module": "packages/scaffold/src/internal/planner.ts",
+            "owner": "packages/scaffold/src/Plan.ts"
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
     {
