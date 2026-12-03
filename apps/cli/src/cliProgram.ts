@@ -15,8 +15,9 @@ const causeMessages = (error: unknown): ReadonlyArray<string> => {
 const causeLines = (error: Error) =>
   [...new Set([error.message, ...causeMessages(error)])]
     .slice(1)
-    .filter((message) => message.length > 0)
-    .map((message) => `  Caused by: ${message}`);
+    .flatMap((message) =>
+      message.length > 0 ? [`  Caused by: ${message}`] : [],
+    );
 
 export const cliProgram = stackEffectCommand.pipe(
   Command.run({ version: pkg.version }),

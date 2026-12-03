@@ -423,9 +423,10 @@ const assertImpliedServerModules = (
 ) =>
   Effect.gen(function* () {
     const files = new Set(
-      moduleIds
-        .map((id) => impliedServerFiles[id])
-        .filter((file) => file !== undefined),
+      moduleIds.flatMap((id) => {
+        const file = impliedServerFiles[id];
+        return file === undefined ? [] : [file];
+      }),
     );
     if (files.size === 0) return;
 

@@ -3,13 +3,9 @@
     "anti-slop(require-safety-comment-for-type-assertion) 671efa8b5bb1d189"
   ],
   "apps/cli/e2e/matrix.test.ts": [
-    "anti-slop(no-array-filter-map) 3ab68a72eb45880b",
     "anti-slop(no-known-value-widening) c26dbda4b4ed9ce3",
     "anti-slop(no-known-value-widening) f61f698e50cbe4ea",
     "anti-slop(require-safety-comment-for-type-assertion) 20442db4f2423dbd"
-  ],
-  "apps/cli/src/cliProgram.ts": [
-    "anti-slop(no-array-filter-map) a395a28d81f83fca"
   ],
   "apps/cli/src/commands/catalog.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 9dbb3cf03212c051"
@@ -22,9 +18,6 @@
   ],
   "apps/cli/src/components/ScaffoldTree.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 416ce26bc5ba6527"
-  ],
-  "apps/cli/src/docs/CliReference.ts": [
-    "anti-slop(no-array-filter-map) 83fdb9814d47748a"
   ],
   "apps/cli/src/lib/LlmPlan.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 052c19c887332d56"

@@ -61,9 +61,14 @@ export const validateCliReference = (
     const documentedOptions = new Set(
       [...command.flags, ...command.globalFlags].map((flag) => flag.name),
     );
-    const undocumentedFlags = [...command.flags, ...command.globalFlags]
-      .filter((flag) => flag.description === null)
-      .map((flag) => `${path}: --${flag.name} has no description`);
+    const undocumentedFlags = [
+      ...command.flags,
+      ...command.globalFlags,
+    ].flatMap((flag) =>
+      flag.description === null
+        ? [`${path}: --${flag.name} has no description`]
+        : [],
+    );
     const unknownExampleOptions = command.examples.flatMap((example) =>
       longOptions(example.command)
         .filter((option) => !documentedOptions.has(option))
