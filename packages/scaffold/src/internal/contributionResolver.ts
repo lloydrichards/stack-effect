@@ -237,7 +237,12 @@ const resolveModuleContributions = (
       resolveContributionTokens(
         [contribution],
         new ContributionTokenContext({
-          ...context,
+          identity: context.identity,
+          targetPath: context.targetPath,
+          config: context.config,
+          moduleIds: context.moduleIds,
+          scaffoldRecipe: context.scaffoldRecipe,
+          projectTargets: context.projectTargets,
           dependencyPackages: {
             ...context.dependencyPackages,
             [`${definition.id}/${role}`]: connection.toPackageName(),

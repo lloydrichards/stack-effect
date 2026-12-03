@@ -126,6 +126,7 @@
         "apps/docs/app/workers/**"
       ],
       "rules": {
+        "typescript/no-misused-spread": "error",
         "typescript/require-array-sort-compare": [
           "error",
           { "ignoreStringArrays": false }
