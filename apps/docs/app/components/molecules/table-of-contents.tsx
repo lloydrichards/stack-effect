@@ -88,7 +88,7 @@ const buildTree = (items: TOCItem[]): TOCNode[] => {
     // Pop stack until we find a parent with lower depth
     while (
       stack.length > 0 &&
-      (stack[stack.length - 1]?.item.depth || 0) >= item.depth
+      (stack[stack.length - 1]?.item.depth ?? 0) >= item.depth
     ) {
       stack.pop();
     }

@@ -81,6 +81,15 @@
       }
     },
     {
+      "files": ["**/*.ts", "**/*.tsx"],
+      "rules": {
+        "typescript/prefer-nullish-coalescing": [
+          "error",
+          { "ignoreMixedLogicalExpressions": true }
+        ]
+      }
+    },
+    {
       "files": [
         "**/test/**/*.ts",
         "**/test/**/*.tsx",

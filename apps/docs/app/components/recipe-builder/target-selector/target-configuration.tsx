@@ -349,6 +349,7 @@ const TargetSettings = (props: TargetSettingsProps) => {
       {(database || targetIndex >= 0) && (
         <TargetRemoval
           target={target}
+          // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- A blank name uses the catalog default or target kind.
           name={target.name || defaultName || target.kind}
           reason={database?.removalReason}
           remove={onRemoveTarget}

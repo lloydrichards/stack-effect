@@ -223,6 +223,7 @@ export const TargetWorkspace = ({
           const name =
             target.name ||
             catalog?.targets.find(({ kind }) => kind === target.kind)
+              // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- A blank catalog name falls back to the target kind.
               ?.defaultName ||
             target.kind;
 

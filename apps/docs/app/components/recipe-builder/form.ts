@@ -220,6 +220,12 @@ export const toRecipePreviewInput = (
         runtime,
       );
 
+  const tool = (field: "monorepo" | "lint" | "format" | "test") => {
+    const value = values.config[field] ?? inherited[field];
+
+    return value === "" ? undefined : value;
+  };
+
   const gitModule =
     values.gitEnabled &&
     (catalog
@@ -276,10 +282,10 @@ export const toRecipePreviewInput = (
     config: new StackConfig({
       ...values.config,
       typescript: values.config.typescript ?? inherited.typescript,
-      monorepo: (values.config.monorepo ?? inherited.monorepo) || undefined,
-      lint: (values.config.lint ?? inherited.lint) || undefined,
-      format: (values.config.format ?? inherited.format) || undefined,
-      test: (values.config.test ?? inherited.test) || undefined,
+      monorepo: tool("monorepo"),
+      lint: tool("lint"),
+      format: tool("format"),
+      test: tool("test"),
       $schema: STACK_CONFIG_SCHEMA_URL,
     }),
     recipe: {

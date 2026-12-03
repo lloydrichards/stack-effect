@@ -68,8 +68,11 @@ const buildConfig = (
   const catalogDefault = (field: keyof typeof legacy) =>
     workspaceToolDefault(tools.catalog, runtime._tag, field, legacy[field]);
 
-  const tool = (field: "monorepo" | "lint" | "format" | "test") =>
-    Option.getOrElse(tools[field], () => catalogDefault(field)) || undefined;
+  const tool = (field: "monorepo" | "lint" | "format" | "test") => {
+    const value = Option.getOrElse(tools[field], () => catalogDefault(field));
+
+    return value === "" ? undefined : value;
+  };
 
   const version = catalogDefault("typescript");
 
