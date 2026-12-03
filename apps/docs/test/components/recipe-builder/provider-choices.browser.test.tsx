@@ -2,8 +2,9 @@ import { expect, test } from "@effect/vitest";
 // @effect-diagnostics asyncFunction:off
 import { MemoryRouter } from "react-router";
 import { render } from "vitest-browser-react";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
+import "../../../app/app.css";
 
 const openBuilder = async (...targets: ReadonlyArray<string>) => {
   const url = new URL(
@@ -61,8 +62,10 @@ test("chooses and switches a compatible provider on the required target", async 
   await expect.poll(command).toContain("output/results:output-html");
   await expect.element(plain).toBeEnabled();
 
-  await plain.click();
+  await expect.element(html).toHaveFocus();
+  await userEvent.keyboard("{ArrowRight}");
   await expect.element(plain).toBeChecked();
+  await expect.element(plain).toHaveFocus();
   await expect.element(copyCommand).toBeEnabled();
   await expect.poll(command).toContain("output/results:output-text");
   await expect.poll(command).not.toContain("output-html");
@@ -232,7 +235,7 @@ test("drops a pending database choice when the requesting target is removed", as
   await openTarget("report", "report");
   await report.getByText("Target settings", { exact: true }).click();
   await report
-    .getByRole("button", { name: "Remove report", exact: true })
+    .getByRole("button", { name: "Remove target report", exact: true })
     .click();
   await expect
     .element(

@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
+import "../../../app/app.css";
 
 const renderBuilder = async (targets: string[], bindings: string[] = []) => {
   const labs = new URL("/registry/v1/labs.json", window.location.origin);
@@ -59,7 +60,7 @@ test("waits for React and removes the server included by the UI", async () => {
     await mcpUi.click();
   await page.getByText("Target settings", { exact: true }).click();
   await page
-    .getByRole("button", { name: "Remove mcp-ui", exact: true })
+    .getByRole("button", { name: "Remove target mcp-ui", exact: true })
     .click();
   await expect.element(server).not.toBeInTheDocument();
   await expect
@@ -105,7 +106,7 @@ test("connects to the selected existing MCP server", async () => {
     await mcpUi.click();
   await page.getByText("Target settings", { exact: true }).click();
   await page
-    .getByRole("button", { name: "Remove mcp-ui", exact: true })
+    .getByRole("button", { name: "Remove target mcp-ui", exact: true })
     .click();
   await expect
     .element(

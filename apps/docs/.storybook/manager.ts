@@ -25,15 +25,37 @@ const storyPathAliases = new Map([
     "/story/ui-base-badge--outline",
   ],
   ["/story/ui-base-badge--unavailable", "/story/ui-base-badge--destructive"],
+  [
+    "/story/recipe-builder-generatedrepository--split-panes",
+    "/story/recipe-builder-generatedrepository--default",
+  ],
+  [
+    "/story/recipe-builder-targetcard--target-identity",
+    "/story/recipe-builder-targetcard--included-automatically",
+  ],
+  [
+    "/story/recipe-builder-targetmoduletree--required-dependencies",
+    "/story/recipe-builder-targetmoduletree--default",
+  ],
+  [
+    "/story/recipe-builder-targetoverview--target-provenance",
+    "/story/recipe-builder-targetoverview--default",
+  ],
 ]);
 
 const url = new URL(window.location.href);
 const path = url.searchParams.get("path");
+const recipeBuilderDocs = path?.match(
+  /^\/docs\/(recipe-builder-[\w-]+)--docs$/,
+);
+const recipeBuilderComponent = recipeBuilderDocs?.[1];
 // Storybook opens the selected story's group, so start outside the collapsed roots.
 const nextPath =
   path === null
     ? "/docs/molecules-codeblock--docs"
-    : storyPathAliases.get(path);
+    : recipeBuilderComponent
+      ? `/story/${recipeBuilderComponent}--default`
+      : storyPathAliases.get(path);
 if (nextPath !== undefined) {
   url.searchParams.set("path", nextPath);
   window.history.replaceState(window.history.state, "", url);

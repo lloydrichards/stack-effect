@@ -23,10 +23,11 @@ const cases = [
   ["docker-compose.yml", "yaml", "services:\n  db:\n    image: postgres"],
 ] as const;
 
+const lightTheme = "github-light-high-contrast";
 const reference = createHighlighter({
   engine: createJavaScriptRegexEngine(),
   langs: [...new Set(cases.map(([, language]) => language))],
-  themes: ["github-light"],
+  themes: [lightTheme],
 });
 
 const referenceColors = async (
@@ -34,7 +35,7 @@ const referenceColors = async (
   source: string,
 ) =>
   (await reference)
-    .codeToTokensBase(source, { lang: language, theme: "github-light" })
+    .codeToTokensBase(source, { lang: language, theme: lightTheme })
     .map((line) => line.map(({ content, color }) => [content, color]));
 
 describe("highlightSource", () => {

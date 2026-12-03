@@ -68,11 +68,106 @@ const toolingForRuntime = (
   };
 };
 
-export const ProjectFields = ({
-  section,
-}: {
-  section: "project" | "tools";
-}) => {
+export const ProjectFields = () => {
+  const form = useRecipeBuilderFormContext();
+  const { catalog } = useRecipeBuilderCatalog();
+  const config = useSelector(form.store, (state) => state.values.config);
+  const runtime = config.runtime._tag;
+  const packageManager =
+    config.runtime._tag === "node"
+      ? config.runtime.packageManager
+      : config.runtime._tag;
+
+  return (
+    <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <form.Field
+        name="config.name"
+        children={(field) => {
+          const isInvalid =
+            field.state.meta.isTouched && !field.state.meta.isValid;
+          return (
+            <Field className="sm:col-span-2" data-invalid={isInvalid}>
+              <FieldLabel htmlFor="stack-project-name">Project name</FieldLabel>
+              <Input
+                id="stack-project-name"
+                name={field.name}
+                value={field.state.value}
+                required
+                spellCheck={false}
+                aria-invalid={isInvalid}
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={() => {
+                  field.handleChange(field.state.value.trim());
+                  field.handleBlur();
+                }}
+              />
+              {isInvalid && <FieldError errors={field.state.meta.errors} />}
+            </Field>
+          );
+        }}
+      />
+
+      <Field className="sm:col-span-2">
+        <FieldLabel id="stack-runtime-label">Runtime</FieldLabel>
+        <ToggleGroup
+          aria-labelledby="stack-runtime-label"
+          value={[runtime]}
+          variant="outline"
+          className="grid w-full grid-cols-3"
+          onValueChange={(values) => {
+            const value = values[0] ?? runtime;
+            const nextRuntime =
+              value === "bun" || value === "deno" ? value : "node";
+            if (nextRuntime === runtime) return;
+            form.setFieldValue("config", (current) => ({
+              ...current,
+              runtime: makeRuntime(nextRuntime, packageManager),
+              ...(catalog
+                ? toolingForRuntime(catalog, config, nextRuntime)
+                : {}),
+            }));
+          }}
+        >
+          <ToggleGroupItem value="bun" className="w-full">
+            Bun
+          </ToggleGroupItem>
+          <ToggleGroupItem value="node" className="w-full">
+            Node
+          </ToggleGroupItem>
+          <ToggleGroupItem value="deno" className="w-full">
+            Deno
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </Field>
+
+      {runtime === "node" && (
+        <ConfigurationSelect
+          id="stack-package-manager"
+          label="Package manager"
+          value={packageManager}
+          options={[
+            { value: "pnpm", label: "pnpm" },
+            { value: "npm", label: "npm" },
+          ]}
+          onChange={(value) => {
+            const current = form.state.values.config;
+            if (
+              current.runtime._tag !== "node" ||
+              (value !== "pnpm" && value !== "npm")
+            )
+              return;
+            form.setFieldValue("config", {
+              ...current,
+              runtime: { ...current.runtime, packageManager: value },
+            });
+          }}
+        />
+      )}
+    </FieldGroup>
+  );
+};
+
+export const ToolingFields = () => {
   const form = useRecipeBuilderFormContext();
   const { catalog } = useRecipeBuilderCatalog();
   const config = useSelector(form.store, (state) => state.values.config);
@@ -97,223 +192,109 @@ export const ProjectFields = ({
   );
   const runtime = config.runtime._tag;
   const inherited = catalog && catalogToolDefaults(catalog, runtime);
-  const packageManager =
-    config.runtime._tag === "node"
-      ? config.runtime.packageManager
-      : config.runtime._tag;
-  const configure = (updates: Partial<typeof config>) =>
+  const configure = (updates: RuntimeDefaults) =>
     form.setFieldValue("config", (current) => ({ ...current, ...updates }));
-  const updateTool = (field: ToolField, value: string) =>
-    configure({
-      [field]: value,
-    });
 
   return (
     <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      {section !== "tools" && (
+      {inherited && !!choices?.typescript.length && (
+        <ConfigurationSelect
+          id="stack-typescript"
+          label="TypeScript"
+          description="Selects the TypeScript version used for type checking."
+          value={config.typescript ?? inherited.typescript}
+          options={choices.typescript.map((choice) => ({
+            value: choice.value,
+            label: choice.title,
+            disabled: !choice.supportedRuntimes.includes(runtime),
+          }))}
+          onChange={(value) =>
+            configure({
+              typescript: value === "7" ? "7" : "6",
+            })
+          }
+        />
+      )}
+
+      {choices && (
         <>
-          <form.Field
-            name="config.name"
-            children={(field) => {
-              const isInvalid =
-                field.state.meta.isTouched && !field.state.meta.isValid;
-              return (
-                <Field className="sm:col-span-2" data-invalid={isInvalid}>
-                  <FieldLabel htmlFor="stack-project-name">
-                    Project name
-                  </FieldLabel>
-                  <Input
-                    id="stack-project-name"
-                    name={field.name}
-                    value={field.state.value}
-                    required
-                    spellCheck={false}
-                    aria-invalid={isInvalid}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    onBlur={() => {
-                      field.handleChange(field.state.value.trim());
-                      field.handleBlur();
+          {(["monorepo", "lint", "format", "test"] as const).map(
+            (field) =>
+              (choices[field].length > 0 || Boolean(config[field])) && (
+                <ConfigurationSelect
+                  key={field}
+                  id={`stack-${field}`}
+                  description={toolDescriptions[field]}
+                  label={
+                    field === "monorepo" ? "Monorepo" : Str.capitalize(field)
+                  }
+                  value={config[field] ?? inherited?.[field] ?? ""}
+                  options={
+                    choices?.[field].map((choice) => ({
+                      value: choice.value,
+                      label: choice.supportedRuntimes.includes(runtime)
+                        ? choice.title
+                        : `${choice.title} (unavailable with ${runtime})`,
+                      disabled: !choice.supportedRuntimes.includes(runtime),
+                    })) ?? []
+                  }
+                  allowClear
+                  onChange={(value) => configure({ [field]: value })}
+                />
+              ),
+          )}
+
+          {(git || choices.devenv.length > 0) && (
+            <FieldSet className="sm:col-span-2">
+              <FieldLegend variant="label" className="mb-2">
+                Repository and DX
+              </FieldLegend>
+              <FieldGroup
+                variant="divided"
+                className="grid grid-cols-1 sm:grid-cols-2"
+              >
+                {git && (
+                  <ConfigurationToggle
+                    id="stack-git"
+                    title={git.title}
+                    description={git.description}
+                    checked={gitEnabled}
+                    onCheckedChange={(enabled) => {
+                      form.setFieldValue("gitEnabled", enabled);
+                      if (!enabled) {
+                        form.setFieldValue(
+                          "developerExperienceModules",
+                          (current) =>
+                            current.filter((id) => !gitDependents.has(id)),
+                        );
+                      }
                     }}
                   />
-                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                </Field>
-              );
-            }}
-          />
-
-          <Field className="sm:col-span-2">
-            <FieldLabel id="stack-runtime-label">Runtime</FieldLabel>
-            <ToggleGroup
-              aria-labelledby="stack-runtime-label"
-              value={[runtime]}
-              variant="outline"
-              className="grid w-full grid-cols-3"
-              onValueChange={(values) => {
-                const value = values[0] ?? runtime;
-                const nextRuntime =
-                  value === "bun" || value === "deno" ? value : "node";
-                if (nextRuntime === runtime) return;
-                configure({
-                  runtime: makeRuntime(nextRuntime, packageManager),
-                  ...(catalog
-                    ? toolingForRuntime(catalog, config, nextRuntime)
-                    : {}),
-                });
-              }}
-            >
-              <ToggleGroupItem value="bun" className="w-full">
-                Bun
-              </ToggleGroupItem>
-              <ToggleGroupItem value="node" className="w-full">
-                Node
-              </ToggleGroupItem>
-              <ToggleGroupItem value="deno" className="w-full">
-                Deno
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </Field>
-
-          {runtime === "node" && (
-            <ConfigurationSelect
-              id="stack-package-manager"
-              label="Package manager"
-              value={packageManager}
-              options={
-                runtime !== "node"
-                  ? [
-                      {
-                        value: runtime,
-                        label: runtime === "deno" ? "Deno" : "Bun",
-                      },
-                    ]
-                  : [
-                      { value: "pnpm", label: "pnpm" },
-                      { value: "npm", label: "npm" },
-                    ]
-              }
-              disabled={runtime !== "node"}
-              onChange={(value) => {
-                const current = form.state.values.config;
-                if (
-                  current.runtime._tag !== "node" ||
-                  (value !== "pnpm" && value !== "npm")
-                )
-                  return;
-                form.setFieldValue("config", {
-                  ...current,
-                  runtime: { ...current.runtime, packageManager: value },
-                });
-              }}
-            />
-          )}
-        </>
-      )}
-      {section !== "project" && (
-        <>
-          {inherited && !!choices?.typescript.length && (
-            <ConfigurationSelect
-              id="stack-typescript"
-              label="TypeScript"
-              description="Selects the TypeScript version used for type checking."
-              value={config.typescript ?? inherited.typescript}
-              options={choices.typescript.map((choice) => ({
-                value: choice.value,
-                label: choice.title,
-                disabled: !choice.supportedRuntimes.includes(runtime),
-              }))}
-              onChange={(value) =>
-                configure({
-                  typescript: value === "7" ? "7" : "6",
-                })
-              }
-            />
-          )}
-
-          {choices && (
-            <>
-              {(["monorepo", "lint", "format", "test"] as const).map(
-                (field) =>
-                  (choices[field].length > 0 || Boolean(config[field])) && (
-                    <ConfigurationSelect
-                      key={field}
-                      id={`stack-${field}`}
-                      description={toolDescriptions[field]}
-                      label={
-                        field === "monorepo"
-                          ? "Monorepo"
-                          : Str.capitalize(field)
-                      }
-                      value={config[field] ?? inherited?.[field] ?? ""}
-                      options={
-                        choices?.[field].map((choice) => ({
-                          value: choice.value,
-                          label: choice.supportedRuntimes.includes(runtime)
-                            ? choice.title
-                            : `${choice.title} (unavailable with ${runtime})`,
-                          disabled: !choice.supportedRuntimes.includes(runtime),
-                        })) ?? []
-                      }
-                      allowClear
-                      onChange={(value) => updateTool(field, value)}
-                    />
-                  ),
-              )}
-
-              {(git || choices.devenv.length > 0) && (
-                <FieldSet className="sm:col-span-2">
-                  <FieldLegend variant="label" className="mb-2">
-                    Repository and DX
-                  </FieldLegend>
-                  <FieldGroup
-                    variant="divided"
-                    className="grid grid-cols-1 sm:grid-cols-2"
-                  >
-                    {git && (
-                      <ConfigurationToggle
-                        id="stack-git"
-                        title={git.title}
-                        description={git.description}
-                        checked={gitEnabled}
-                        onCheckedChange={(enabled) => {
-                          form.setFieldValue("gitEnabled", enabled);
-                          if (!enabled) {
-                            form.setFieldValue(
-                              "developerExperienceModules",
-                              (current) =>
-                                current.filter((id) => !gitDependents.has(id)),
-                            );
-                          }
-                        }}
-                      />
-                    )}
-                    {choices.devenv.map((choice) => (
-                      <ConfigurationToggle
-                        key={choice.value}
-                        id={`stack-${choice.value}`}
-                        title={choice.title}
-                        description={choice.description}
-                        checked={developerExperienceModules.includes(
-                          choice.value,
-                        )}
-                        disabled={
-                          !choice.supportedRuntimes.includes(runtime) ||
-                          (!gitEnabled && requiresGit(choice))
-                        }
-                        onCheckedChange={() =>
-                          form.setFieldValue(
-                            "developerExperienceModules",
-                            (current) =>
-                              current.includes(choice.value)
-                                ? current.filter((id) => id !== choice.value)
-                                : [...current, choice.value],
-                          )
-                        }
-                      />
-                    ))}
-                  </FieldGroup>
-                </FieldSet>
-              )}
-            </>
+                )}
+                {choices.devenv.map((choice) => (
+                  <ConfigurationToggle
+                    key={choice.value}
+                    id={`stack-${choice.value}`}
+                    title={choice.title}
+                    description={choice.description}
+                    checked={developerExperienceModules.includes(choice.value)}
+                    disabled={
+                      !choice.supportedRuntimes.includes(runtime) ||
+                      (!gitEnabled && requiresGit(choice))
+                    }
+                    onCheckedChange={() =>
+                      form.setFieldValue(
+                        "developerExperienceModules",
+                        (current) =>
+                          current.includes(choice.value)
+                            ? current.filter((id) => id !== choice.value)
+                            : [...current, choice.value],
+                      )
+                    }
+                  />
+                ))}
+              </FieldGroup>
+            </FieldSet>
           )}
         </>
       )}
@@ -331,7 +312,6 @@ type ConfigurationSelectProps = {
     readonly label: string;
     readonly disabled?: boolean;
   }>;
-  readonly disabled?: boolean;
   readonly allowClear?: boolean;
   readonly onChange: (value: string) => void;
 };
@@ -342,18 +322,15 @@ const ConfigurationSelect = ({
   description,
   value,
   options,
-  disabled = false,
   allowClear = false,
   onChange,
 }: ConfigurationSelectProps) => {
   const selectedOption = options.find((option) => option.value === value);
   const unavailable =
-    !disabled &&
     value.length > 0 &&
     (selectedOption === undefined || selectedOption.disabled === true);
   return (
     <Field
-      data-disabled={disabled}
       data-invalid={unavailable}
       className={
         description
@@ -371,7 +348,6 @@ const ConfigurationSelect = ({
       </div>
       <Select
         value={value || "__none__"}
-        disabled={disabled}
         onValueChange={(nextValue) =>
           onChange(nextValue === "__none__" ? "" : (nextValue ?? ""))
         }

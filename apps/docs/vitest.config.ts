@@ -15,7 +15,11 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: [
+      "@base-ui/react/accordion",
+      "@base-ui/react/field",
       "@base-ui/react/popover",
+      "@base-ui/react/radio",
+      "@base-ui/react/radio-group",
       "@effect/platform-browser/BrowserCrypto",
       "@effect/platform-browser/BrowserWorkerRunner",
       "@effect-vfs/memory",
@@ -25,6 +29,7 @@ export default defineConfig({
       "shiki/langs/dockerfile.mjs",
       "shiki/langs/dotenv.mjs",
       "shiki/langs/javascript.mjs",
+      "shiki/themes/github-light-high-contrast.mjs",
     ],
   },
   test: {

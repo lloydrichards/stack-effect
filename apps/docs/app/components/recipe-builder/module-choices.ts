@@ -100,6 +100,12 @@ export const sharesCapability = (left: CatalogModule, right: CatalogModule) =>
   left.provides?.some((capability) => right.provides?.includes(capability)) ===
     true;
 
+export const modulesConflict = (left: CatalogModule, right: CatalogModule) =>
+  left.id !== right.id &&
+  (left.conflictsWith?.includes(right.id) ||
+    right.conflictsWith?.includes(left.id) ||
+    sharesCapability(left, right));
+
 export const modulesDependingOn = (
   modules: ReadonlyArray<CatalogModule>,
   removed: ReadonlySet<string>,

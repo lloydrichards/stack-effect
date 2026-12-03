@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, userEvent } from "storybook/test";
-import { RepositoryFileTree } from "~/components/recipe-builder/repository-file-tree";
+import {
+  RepositoryFileTree,
+  RepositoryFileTreeHeader,
+} from "~/components/recipe-builder/repository-file-tree";
 import { fileTree } from "~/components/recipe-builder/repository-files";
+import renderSources from "./repository-file-tree.stories.tsx?story-renders";
 
 const nodes = fileTree(
   [
@@ -31,20 +35,23 @@ const nodes = fileTree(
 const meta = {
   title: "recipe-builder/RepositoryFileTree",
   component: RepositoryFileTree,
-  tags: ["autodocs"],
-  parameters: { layout: "padded" },
+  tags: ["!autodocs"],
+  parameters: {
+    layout: "padded",
+    docs: { source: { code: renderSources["RenderFileTree"] } },
+  },
   args: {
     nodes,
     activeFile: "stack.effect.json",
     onSelect: fn(),
-    showHeading: true,
   },
   decorators: (Story) => (
-    <div className="h-96 w-72 rounded-md border">
+    <div className="flex h-96 w-72 flex-col rounded-md border">
+      <RepositoryFileTreeHeader />
       <Story />
     </div>
   ),
-  render: function Render(args) {
+  render: function RenderFileTree(args) {
     const [activeFile, setActiveFile] = useState(args.activeFile);
     return (
       <RepositoryFileTree

@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
+import "../../../app/app.css";
 
 test.each(["client-react", "client-foldkit"])(
   "chooses a database when selecting the %s receipt form",
@@ -34,7 +35,9 @@ test.each(["client-react", "client-foldkit"])(
     await page.getByRole("radio", { name: "SQLite", exact: true }).click();
     await page.getByText("Target settings", { exact: true }).click();
     await expect
-      .element(page.getByRole("button", { name: "Remove db", exact: true }))
+      .element(
+        page.getByRole("button", { name: "Remove target db", exact: true }),
+      )
       .toBeDisabled();
     await page.getByRole("radio", { name: "Postgres", exact: true }).click();
     await client.click();

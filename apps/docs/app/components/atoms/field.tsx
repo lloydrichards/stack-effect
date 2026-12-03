@@ -1,3 +1,4 @@
+import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import { useMemo } from "react";
 import { Label } from "~/components/atoms/label";
@@ -47,7 +48,7 @@ const fieldGroupVariants = cva(
         outlined: "gap-0 overflow-hidden rounded-md border bg-background",
         // 1px gaps over the border color draw dividers in both lists and grids.
         divided:
-          "gap-px overflow-hidden rounded-md border bg-border data-[slot=checkbox-group]:gap-px *:bg-background",
+          "gap-px overflow-hidden rounded-md border bg-border data-[slot=checkbox-group]:gap-px data-[slot=checkbox-group]:*:px-2 *:bg-background",
       },
     },
     defaultVariants: {
@@ -59,17 +60,19 @@ const fieldGroupVariants = cva(
 const FieldGroup = ({
   className,
   variant = "default",
+  render,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof fieldGroupVariants>) => {
-  return (
-    <div
-      data-slot="field-group"
-      data-variant={variant}
-      className={cn(fieldGroupVariants({ variant }), className)}
-      {...props}
-    />
-  );
-};
+}: useRender.ComponentProps<"div"> & VariantProps<typeof fieldGroupVariants>) =>
+  useRender({
+    defaultTagName: "div",
+    render,
+    props: {
+      "data-slot": "field-group",
+      "data-variant": variant,
+      className: cn(fieldGroupVariants({ variant, className })),
+      ...props,
+    },
+  });
 
 const fieldVariants = cva(
   "group/field flex w-full gap-2 data-[invalid=true]:text-destructive",
@@ -82,69 +85,24 @@ const fieldVariants = cva(
         responsive:
           "flex-col *:w-full @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
       },
-      variant: {
-        default: "",
-        selection:
-          "items-center transition-colors not-data-[disabled=true]:hover:bg-muted/40 data-[selected=true]:bg-muted/25",
-      },
-      density: {
-        default: "",
-        comfortable: "",
-        compact: "",
-      },
     },
-    compoundVariants: [
-      {
-        variant: "selection",
-        density: "comfortable",
-        className: "min-h-16 px-4 py-2.5",
-      },
-      {
-        variant: "selection",
-        density: "compact",
-        className: "min-h-11 gap-3 py-1.5",
-      },
-    ],
     defaultVariants: {
       orientation: "vertical",
-      variant: "default",
-      density: "default",
     },
   },
 );
 
-type FieldProps = React.ComponentProps<"div"> &
-  Pick<VariantProps<typeof fieldVariants>, "orientation"> &
-  (
-    | {
-        variant?: "default";
-        density?: never;
-      }
-    | {
-        variant: "selection";
-        density?: "comfortable" | "compact";
-      }
-  );
-
 const Field = ({
   className,
   orientation = "vertical",
-  variant = "default",
-  density,
   ...props
-}: FieldProps) => {
-  const resolvedDensity = density ?? "default";
+}: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>) => {
   return (
     <div
       role="group"
       data-slot="field"
       data-orientation={orientation}
-      data-variant={variant}
-      data-density={resolvedDensity}
-      className={cn(
-        fieldVariants({ orientation, variant, density: resolvedDensity }),
-        className,
-      )}
+      className={cn(fieldVariants({ orientation, className }))}
       {...props}
     />
   );
@@ -184,8 +142,8 @@ const FieldLabel = ({
     <Label
       data-slot="field-label"
       className={cn(
+        "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-none has-[>[data-slot=field]]:border *:data-[slot=field]:p-2 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10 has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
         fieldLabelVariants({ variant }),
-        "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 group-data-[variant=selection]/field:min-w-0 group-data-[variant=selection]/field:flex-1 group-data-[variant=selection]/field:flex-col group-data-[variant=selection]/field:items-start group-data-[density=comfortable]/field:gap-1 group-data-[density=compact]/field:gap-0.5 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-none has-[>[data-slot=field]]:border *:data-[slot=field]:p-2 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10 has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
         className,
       )}
       {...props}
@@ -208,21 +166,23 @@ const FieldTitle = ({ className, ...props }: React.ComponentProps<"div">) => {
 
 const FieldDescription = ({
   className,
+  render,
   ...props
-}: React.ComponentProps<"p">) => {
-  return (
-    <p
-      data-slot="field-description"
-      className={cn(
+}: useRender.ComponentProps<"p">) =>
+  useRender({
+    defaultTagName: "p",
+    render,
+    props: {
+      "data-slot": "field-description",
+      className: cn(
         "text-left text-xs/relaxed leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
         "last:mt-0 nth-last-2:-mt-1",
         "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
         className,
-      )}
-      {...props}
-    />
-  );
-};
+      ),
+      ...props,
+    },
+  });
 
 const FieldError = ({
   className,

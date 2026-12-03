@@ -307,14 +307,7 @@
 
 @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
   .module-row:not(:hover, :focus-within)
-    > .module-details-trigger:not([aria-expanded="true"]) {
+    > [data-slot="popover-trigger"]:not([data-popup-open]) {
     opacity: 0;
-  }
-}
-
-@media (any-pointer: coarse) {
-  .module-details-trigger {
-    width: 2.75rem;
-    min-height: 2rem;
   }
 }

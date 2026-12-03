@@ -1,8 +1,8 @@
 import { defaultSupportedRuntimes, TargetIdentity } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { Result, Schema, SchemaIssue } from "effect";
-import { LockKeyhole, Square, SquareX, Trash2 } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "~/components/atoms/button";
 import {
   Field,
@@ -10,8 +10,6 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
-  FieldLegend,
-  FieldSet,
 } from "~/components/atoms/field";
 import { Input } from "~/components/atoms/input";
 import {
@@ -29,6 +27,7 @@ import { mcpServerAssignment, mcpUiRelationship } from "../mcp-ui-selection";
 import {
   moduleChoiceGroups,
   needsDatabaseProvider,
+  modulesConflict,
   modulesDependingOn,
   modulesForTarget,
   sharesCapability,
@@ -36,12 +35,19 @@ import {
 import { usePresetTargets } from "../preset-targets";
 import { ProviderChoices } from "../provider-choices";
 import { useRecipeBuilderFormContext } from "../recipe-builder-context";
-import { ModuleBranch } from "./module-branch";
+import { dependencySourceNames, publicRootModules } from "./state";
 import {
-  buildModuleRelationshipNodes,
-  dependencySourceNames,
-  publicRootModules,
-} from "./state";
+  buildTargetModuleNodes,
+  type TargetModuleNode,
+} from "./target-module-nodes";
+import {
+  TargetModuleTree,
+  TargetModuleTreeChildren,
+  TargetModuleTreeEmpty,
+  TargetModuleTreeItems,
+  TargetModuleTreeLegend,
+  TargetModuleTreeRow,
+} from "./target-module-tree";
 import type { useTargetEditor } from "./use-target-editor";
 
 type TargetConfigurationProps = {
@@ -151,8 +157,8 @@ const TargetRemoval = ({
       variant="ghost-destructive"
       aria-label={
         target.requirements?.length
-          ? `Remove ${name} and dependent selections`
-          : `Remove ${name}`
+          ? `Remove target ${name} and dependent selections`
+          : `Remove target ${name}`
       }
       disabled={reason !== undefined}
       aria-describedby={reason && "database-removal-reason"}
@@ -337,14 +343,8 @@ const choiceLabel = (capability: string) => {
   return title.charAt(0).toUpperCase() + title.slice(1);
 };
 
-const modulesConflict = (left: CatalogModule, right: CatalogModule) =>
-  left.id !== right.id &&
-  (left.conflictsWith?.includes(right.id) ||
-    right.conflictsWith?.includes(left.id) ||
-    sharesCapability(left, right));
-
 const ExclusiveModuleChoices = ({
-  group: { choices, selected, required },
+  group: { capability, choices, selected, required },
   label,
   removalsFor,
   fixedIds,
@@ -381,6 +381,7 @@ const ExclusiveModuleChoices = ({
   return (
     <ProviderChoices
       label={label}
+      capability={capability}
       value={selected?.id ?? (required ? undefined : "")}
       choices={[
         ...(!required
@@ -393,102 +394,6 @@ const ExclusiveModuleChoices = ({
         onSelect(choice, removalsFor(choice));
       }}
     />
-  );
-};
-
-const TargetModuleList = ({
-  roots,
-  modules,
-  catalogFailed,
-  attached,
-  supported,
-  catalog,
-  moduleOwner,
-  requiredModuleIds,
-  target,
-  supportSelections,
-  onToggleModule,
-  onToggleSupportModule,
-}: Pick<
-  TargetConfigurationProps,
-  | "catalog"
-  | "catalogFailed"
-  | "target"
-  | "supportSelections"
-  | "onToggleModule"
-  | "onToggleSupportModule"
-> & {
-  roots: ReadonlyArray<CatalogModule>;
-  modules: ReadonlyArray<CatalogModule>;
-  attached: ReadonlyArray<CatalogModule>;
-  supported: (module: CatalogModule) => boolean;
-  moduleOwner: Pick<TargetInstance, "kind" | "name">;
-  requiredModuleIds: ReadonlySet<string>;
-}) => {
-  const getDisabledReason = (module: CatalogModule) => {
-    if (!supported(module))
-      return {
-        reason: `Supported runtimes: ${module.supportedRuntimes?.join(", ")}.`,
-      };
-    const conflict = attached.find((selected) =>
-      modulesConflict(module, selected),
-    );
-    return conflict
-      ? { reason: `Conflicts with ${conflict.title}.`, conflict: true }
-      : undefined;
-  };
-  return roots.length === 0 ? (
-    <p className="py-2 text-sm text-muted-foreground">
-      No optional modules for this target.
-    </p>
-  ) : (
-    <FieldSet className="gap-1" disabled={catalogFailed}>
-      <FieldLegend
-        variant="label"
-        className="flex w-full flex-wrap items-center justify-between gap-2"
-      >
-        Modules
-        <span className="flex items-center gap-3 text-xs font-normal text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
-            <LockKeyhole aria-hidden="true" className="size-3" />
-            Included automatically
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Square aria-hidden="true" className="size-3" />
-            Optional
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <SquareX aria-hidden="true" className="size-3" />
-            Conflicts
-          </span>
-        </span>
-      </FieldLegend>
-      <FieldGroup data-slot="checkbox-group" variant="divided">
-        {roots.map((module) => (
-          <div key={module.id} className="px-2">
-            <ModuleBranch
-              module={module}
-              modules={modules}
-              disabled={catalogFailed}
-              getDisabledReason={getDisabledReason}
-              selected={target.modules}
-              onToggleModule={onToggleModule}
-              onToggleSupportModule={onToggleSupportModule}
-              relationships={
-                target.modules.includes(module.id) ||
-                requiredModuleIds.has(module.id)
-                  ? buildModuleRelationshipNodes(module, moduleOwner, catalog)
-                  : []
-              }
-              supportSelections={supportSelections}
-              {...(requiredModuleIds.has(module.id)
-                ? { requirement: "required" as const }
-                : {})}
-            />
-          </div>
-        ))}
-      </FieldGroup>
-    </FieldSet>
   );
 };
 
@@ -585,6 +490,7 @@ const TargetProviderControls = ({
         .map(({ capability, choices, selected }) => (
           <ProviderChoices
             key={capability}
+            capability={capability}
             label={
               database.groups.length === 1
                 ? "Database provider"
@@ -641,6 +547,17 @@ const TargetProviderControls = ({
     </div>
   );
 };
+
+const renderModuleNode = (node: TargetModuleNode): ReactNode => (
+  <li key={node.key}>
+    <TargetModuleTreeRow node={node} />
+    {node.children.length > 0 && (
+      <TargetModuleTreeChildren aria-label={`Dependencies of ${node.title}`}>
+        {node.children.map(renderModuleNode)}
+      </TargetModuleTreeChildren>
+    )}
+  </li>
+);
 
 const TargetConfiguration = ({
   catalog,
@@ -719,6 +636,27 @@ const TargetConfiguration = ({
   );
   const supported = (module: CatalogModule) =>
     (module.supportedRuntimes ?? defaultSupportedRuntimes).includes(runtime);
+  const showModuleTree =
+    target.kind !== "workspace" &&
+    !providerOptions &&
+    !needsDatabaseProvider(catalog, target) &&
+    groups.every(({ required, selected }) => !required || selected);
+  const nodes = showModuleTree
+    ? buildTargetModuleNodes({
+        roots,
+        modules,
+        disabled: catalogFailed,
+        attached,
+        supported,
+        catalog,
+        moduleOwner: owner,
+        requiredModuleIds,
+        selected: target.modules,
+        supportSelections,
+        onToggleModule,
+        onToggleSupportModule,
+      })
+    : [];
   return (
     <section className="pt-1">
       <TargetProviderControls
@@ -736,25 +674,17 @@ const TargetConfiguration = ({
         serverOptions={serverOptions}
         onSelectModuleChoice={onSelectModuleChoice}
       />
-      {target.kind !== "workspace" &&
-        !providerOptions &&
-        !needsDatabaseProvider(catalog, target) &&
-        groups.every(({ required, selected }) => !required || selected) && (
-          <TargetModuleList
-            roots={roots}
-            modules={modules}
-            catalogFailed={catalogFailed}
-            attached={attached}
-            supported={supported}
-            catalog={catalog}
-            moduleOwner={owner}
-            requiredModuleIds={requiredModuleIds}
-            target={target}
-            supportSelections={supportSelections}
-            onToggleModule={onToggleModule}
-            onToggleSupportModule={onToggleSupportModule}
-          />
-        )}
+      {showModuleTree && (
+        <TargetModuleTree empty={nodes.length === 0} disabled={catalogFailed}>
+          <TargetModuleTreeLegend />
+          <TargetModuleTreeItems>
+            {nodes.map(renderModuleNode)}
+          </TargetModuleTreeItems>
+          <TargetModuleTreeEmpty>
+            No optional modules for this target.
+          </TargetModuleTreeEmpty>
+        </TargetModuleTree>
+      )}
 
       <TargetSettings
         catalog={catalog}
@@ -861,6 +791,7 @@ export const ActiveTargetConfiguration = ({
         editor.activeProviderChoice && (
           <ProviderChoices
             label={choiceLabel(editor.activeProviderChoice.capability)}
+            capability={editor.activeProviderChoice.capability}
             choices={editor.activeProviderChoice.providers.map(
               ({ moduleId, title }) => ({ value: moduleId, label: title }),
             )}

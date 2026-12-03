@@ -7,6 +7,7 @@ import {
   FileTreeFolderContent,
   FileTreeFolderTrigger,
   FileTreeLabel,
+  FileTreeStatusMarker,
 } from "~/components/atoms/file-tree";
 
 /**
@@ -64,6 +65,33 @@ export const Default: Story = {};
 
 export const WithSelection: Story = {
   args: { defaultValue: "src/main.ts" },
+};
+
+/** Mark changed files and summarize the changes inside a folder. */
+export const WithStatusMarkers: Story = {
+  args: {
+    defaultExpanded: [],
+    children: (
+      <>
+        <FileTreeFolder value="src">
+          <FileTreeFolderTrigger aria-description="Files inside: 1 added">
+            <FileTreeLabel status="added">src</FileTreeLabel>
+            <FileTreeStatusMarker status="added" variant="dot" />
+          </FileTreeFolderTrigger>
+          <FileTreeFolderContent>
+            <FileTreeFile value="src/index.ts" aria-description="Added">
+              <FileTreeLabel status="added">index.ts</FileTreeLabel>
+              <FileTreeStatusMarker status="added">A</FileTreeStatusMarker>
+            </FileTreeFile>
+          </FileTreeFolderContent>
+        </FileTreeFolder>
+        <FileTreeFile value="README.md" aria-description="Changed">
+          <FileTreeLabel status="changed">README.md</FileTreeLabel>
+          <FileTreeStatusMarker status="changed">M</FileTreeStatusMarker>
+        </FileTreeFile>
+      </>
+    ),
+  },
 };
 
 export const ShouldSelectFile: Story = {

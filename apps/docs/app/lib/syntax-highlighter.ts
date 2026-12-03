@@ -75,7 +75,8 @@ const createHighlighter = createBundledHighlighter({
   },
   themes: {
     "github-dark": () => import("shiki/themes/github-dark.mjs"),
-    "github-light": () => import("shiki/themes/github-light.mjs"),
+    "github-light-high-contrast": () =>
+      import("shiki/themes/github-light-high-contrast.mjs"),
   },
 });
 
@@ -90,7 +91,7 @@ export const highlightSource = async (
 
   return codeToTokensWithThemes(source, {
     lang: language,
-    themes: { light: "github-light", dark: "github-dark" },
+    themes: { light: "github-light-high-contrast", dark: "github-dark" },
   }).then((lines) =>
     lines.map((line) =>
       line.map(({ content, variants }) => ({

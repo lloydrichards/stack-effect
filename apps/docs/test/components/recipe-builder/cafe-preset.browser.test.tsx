@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
+import "../../../app/app.css";
 
 test("opens CAFE targets without editing the recipe and follows a rename", async () => {
   await render(
@@ -14,11 +15,14 @@ test("opens CAFE targets without editing the recipe and follows a rename", async
     </MemoryRouter>,
   );
   await page.getByRole("button", { name: /Targets & files/u }).click();
-  const preset = page.getByRole("checkbox", { name: "CAFE Starter" });
+  const picker = page.getByRole("radiogroup", { name: "Stack presets" });
+  const preset = picker.getByRole("radio", { name: "CAFE Starter" });
+  const presetLabel = picker.getByText("CAFE Starter", { exact: true });
   const command = () =>
     page.getByRole("complementary", { name: "CLI command" }).element()
       .textContent ?? "";
-  await preset.click();
+  await presetLabel.click();
+  await expect.element(preset).toBeChecked();
   await expect.poll(command).toContain("workspace-alchemy-cafe");
   await expect
     .element(
@@ -59,7 +63,8 @@ test("opens CAFE targets without editing the recipe and follows a rename", async
     )
     .not.toBeInTheDocument();
 
-  await preset.click();
+  await picker.getByRole("radio", { name: "None" }).click();
+  await expect.element(preset).not.toBeChecked();
   await expect.poll(command).not.toContain("workspace-alchemy-cafe");
   await expect.poll(command).toContain("--target cloudflare-worker/other");
   expect(command()).not.toContain("--target cloudflare-worker/backend");
@@ -294,7 +299,9 @@ test("uses project choices and placement from a standalone catalog", async () =>
     .element(page.getByRole("radio", { name: "Local records" }))
     .toBeChecked();
   await page.getByText("Target settings", { exact: true }).click();
-  await page.getByRole("button", { name: "Remove data", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Remove target data", exact: true })
+    .click();
   await page.getByRole("radio", { name: "Database", exact: true }).click();
   await page.getByRole("button", { name: "Add target", exact: true }).click();
   await page.getByRole("radio", { name: "Local records" }).click();

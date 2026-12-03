@@ -1,12 +1,20 @@
-import { CornerDownRight, ChevronDown, Plus } from "lucide-react";
+import type { RuntimeName } from "@repo/domain/StackConfig";
+import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "~/components/atoms/button";
-import { cn } from "~/lib/utils";
+import { RadioGroup } from "~/components/atoms/radio-group";
 import { ownerKey, type TargetInstance } from "../form";
 import { mcpUiRelationship } from "../mcp-ui-selection";
 import { moduleChoiceGroups } from "../module-choices";
+import { TargetCard } from "./target-card";
 import { ActiveTargetConfiguration } from "./target-configuration";
-import { AddTargetPicker } from "./target-options";
+import {
+  AddTargetPathPreview,
+  AddTargetPicker,
+  AddTargetPickerOption,
+} from "./target-options";
+import { TargetOverview, TargetOverviewList } from "./target-overview";
+import { TargetPanel, TargetPanelContent } from "./target-panel";
 import { type useTargetEditor } from "./use-target-editor";
 
 const targetOrigin = (
@@ -92,8 +100,10 @@ const PresetTargetMoveAction = ({
 
 export const TargetWorkspace = ({
   editor,
+  runtime,
 }: {
   editor: ReturnType<typeof useTargetEditor>;
+  runtime: RuntimeName;
 }) => {
   const { targets, catalog, activeTarget, selectTarget } = editor;
   const [adding, setAdding] = useState(false);
@@ -110,10 +120,6 @@ export const TargetWorkspace = ({
   const titleOf = (target: TargetInstance) =>
     catalog?.targets.find(({ kind }) => kind === target.kind)?.title ??
     target.kind;
-  const edit = (target: TargetInstance) => {
-    setAdding(false);
-    selectTarget(target.id);
-  };
   if (showChooser) {
     return (
       <section className="space-y-4" aria-labelledby="add-target-heading">
@@ -145,6 +151,8 @@ export const TargetWorkspace = ({
           )}
           instances={targets}
           catalogFailed={editor.catalogFailed}
+          runtime={runtime}
+          showCatalogSources={(catalog?.sources.length ?? 0) > 1}
           onAddDatabase={
             editor.canAddDatabase
               ? () => {
@@ -160,7 +168,30 @@ export const TargetWorkspace = ({
               focusHeading();
             } else showOverview();
           }}
-        />
+        >
+          {({ options, value, onValueChange, path, canAdd }) => (
+            <>
+              <RadioGroup
+                aria-label="Target type"
+                name="target-kind"
+                layout="list"
+                value={value}
+                onValueChange={onValueChange}
+              >
+                {options.map((option) => (
+                  <AddTargetPickerOption key={option.value} option={option} />
+                ))}
+              </RadioGroup>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="submit" disabled={!canAdd}>
+                  <Plus />
+                  Add target
+                </Button>
+                <AddTargetPathPreview path={path} />
+              </div>
+            </>
+          )}
+        </AddTargetPicker>
       </section>
     );
   }
@@ -168,118 +199,54 @@ export const TargetWorkspace = ({
     .map((target) => ({ target, path: editor.targetPathFor(target) }))
     .sort((left, right) => (left.path ?? "").localeCompare(right.path ?? ""));
   return (
-    <section aria-labelledby="workspace-targets-heading" className="space-y-4">
-      <h2
-        id="workspace-targets-heading"
-        ref={heading}
-        tabIndex={-1}
-        className="scroll-mt-20 font-heading text-xl font-semibold tracking-tight focus:outline-none"
+    <TargetOverview headingRef={heading}>
+      <TargetOverviewList
+        selectedTargetId={activeTarget?.id}
+        onSelectTarget={selectTarget}
       >
-        Your targets
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        Add the apps and packages in your project, then open a target to edit
-        its modules.
-      </p>
-      {targets.length > 0 && (
-        <ul aria-label="Selected targets" className="divide-y border-y">
-          {sortedTargets.map(({ target, path }) => {
-            const name =
-              target.name ||
-              catalog?.targets.find(({ kind }) => kind === target.kind)
-                ?.defaultName ||
-              target.kind;
-            const framework = mcpUiRelationship(catalog, target)
-              ? moduleChoiceGroups(catalog, target).find(
-                  ({ required }) => required,
-                )?.selected
-              : undefined;
-            const displayName = framework
-              ? `${name} (${framework.title})`
-              : name;
-            const expanded = activeTarget?.id === target.id;
-            const presetName = editor.presetNameFor(target);
-            const origin = getTargetOrigin(target, editor, presetName);
-            const nameError = editor.nameErrorFor(target);
-            const pathId = `target-path-${target.id}`;
-            const errorId = `target-error-${target.id}`;
-            const originId = `target-origin-${target.id}`;
-            const identity = (
-              <span className="flex min-w-0 flex-col gap-1 text-left">
-                <span className="break-all font-heading text-base font-semibold">
-                  {displayName}
-                  {!framework && !target.name.trim() && " (default)"}
-                </span>
-                <span className="break-words text-xs text-muted-foreground">
-                  {titleOf(target)}
-                  {!presetName &&
-                    !target.addedByDependency &&
-                    targets.some((item) => item.addedByDependency) &&
-                    " · Selected directly"}
-                </span>
-                <code
-                  id={pathId}
-                  className="break-all text-xs text-muted-foreground"
-                >
-                  {path}
-                </code>
-                {origin && (
-                  <span
-                    id={originId}
-                    className="flex items-baseline gap-1.5 text-xs text-muted-foreground"
-                  >
-                    <CornerDownRight
-                      aria-hidden="true"
-                      className="size-3 shrink-0 self-start text-primary"
-                    />
-                    {origin}
-                  </span>
-                )}
-                {nameError && (
-                  <span id={errorId} className="text-xs text-destructive">
-                    {nameError}
-                  </span>
-                )}
-              </span>
-            );
-            return (
-              <li key={target.id}>
-                <button
-                  ref={(element) =>
-                    editor.registerTargetButton(target.id, element)
-                  }
-                  type="button"
-                  aria-expanded={expanded}
-                  aria-describedby={[
-                    pathId,
-                    origin && originId,
-                    nameError && errorId,
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                  aria-label={`Configure modules for ${displayName}, ${target.kind}`}
-                  onClick={() => (expanded ? showOverview() : edit(target))}
-                  className="flex min-h-14 w-full items-center justify-between gap-4 py-3 text-left"
-                >
-                  {identity}
-                  <span className="flex items-center gap-1 text-xs text-primary">
-                    Modules
-                    <ChevronDown
-                      className={cn("size-4", expanded && "rotate-180")}
-                    />
-                  </span>
-                </button>
-                <PresetTargetMoveAction target={target} editor={editor} />
-                {expanded && (
-                  <div className="mb-4 border-l-2 border-primary/40 pl-4">
-                    <ActiveTargetConfiguration editor={editor} />
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+        {sortedTargets.map(({ target, path }) => {
+          const name =
+            target.name ||
+            catalog?.targets.find(({ kind }) => kind === target.kind)
+              ?.defaultName ||
+            target.kind;
+          const framework = mcpUiRelationship(catalog, target)
+            ? moduleChoiceGroups(catalog, target).find(
+                ({ required }) => required,
+              )?.selected
+            : undefined;
+          const displayName = framework ? `${name} (${framework.title})` : name;
+          const expanded = activeTarget?.id === target.id;
+          const presetName = editor.presetNameFor(target);
+          const origin = getTargetOrigin(target, editor, presetName);
+          const nameError = editor.nameErrorFor(target);
+          return (
+            <TargetPanel key={target.id} id={target.id}>
+              <TargetCard
+                kind={target.kind}
+                title={titleOf(target)}
+                displayName={displayName}
+                usesDefaultName={!framework && !target.name.trim()}
+                selectedDirectly={
+                  !presetName &&
+                  !target.addedByDependency &&
+                  targets.some((item) => item.addedByDependency)
+                }
+                path={path}
+                origin={origin}
+                nameError={nameError}
+                triggerRef={(element) =>
+                  editor.registerTargetButton(target.id, element)
+                }
+              />
+              <PresetTargetMoveAction target={target} editor={editor} />
+              <TargetPanelContent>
+                {expanded && <ActiveTargetConfiguration editor={editor} />}
+              </TargetPanelContent>
+            </TargetPanel>
+          );
+        })}
+      </TargetOverviewList>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
@@ -293,6 +260,6 @@ export const TargetWorkspace = ({
           Add another target
         </Button>
       </div>
-    </section>
+    </TargetOverview>
   );
 };
