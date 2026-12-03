@@ -101,6 +101,12 @@
       }
     },
     {
+      "files": ["packages/scaffold/src/**"],
+      "rules": {
+        "effecttsgo/nested-effect-gen-yield": "error"
+      }
+    },
+    {
       "files": ["packages/*/src/**", "apps/cli/src/**", "apps/docs/app/**"],
       "rules": {
         "shape/error-name": "error",

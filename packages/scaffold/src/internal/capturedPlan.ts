@@ -108,17 +108,13 @@ export const capturePlan = Effect.fnUntraced(function* (
       const outcomes =
         skippedManifests.size === 0
           ? plan.outcomes
-          : yield* Effect.gen(function* () {
-              const updated = yield* registerWorkspaceMembers(
-                assessedOutcomes.filter(
-                  ({ path }) => !skippedManifests.has(path),
-                ),
-                manifests,
-                owners.map(({ path }) => path),
-              );
-
-              return updated.sort(byPath);
-            });
+          : (yield* registerWorkspaceMembers(
+              assessedOutcomes.filter(
+                ({ path }) => !skippedManifests.has(path),
+              ),
+              manifests,
+              owners.map(({ path }) => path),
+            )).sort(byPath);
 
       const prepared = yield* resolveWrites(outcomes, input.decisions, {
         read,
