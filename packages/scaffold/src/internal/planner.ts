@@ -9,7 +9,7 @@ import {
   repositoryRootPath,
 } from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
-import { Array as Arr, Context, Effect, SchemaIssue } from "effect";
+import { Array as Arr, Context, Effect, Predicate, SchemaIssue } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import type { CheckoutIdentity } from "../Plan";
@@ -91,7 +91,9 @@ const projectPlan = Effect.fnUntraced(function* ({
   );
   const existingFiles = new Map(
     repositoryEntries.flatMap((entry) =>
-      entry._tag === "file" ? [[entry.path, entry.contents] as const] : [],
+      Predicate.isTagged(entry, "file")
+        ? [[entry.path, entry.contents] as const]
+        : [],
     ),
   );
   const outcomes = yield* PlanAssessment.settleComposedOutcomes(
@@ -146,7 +148,7 @@ export const makePlanner = Effect.gen(function* () {
         Effect.map(({ baseline, entries }) => ({
           baseline,
           entries: entries.map((entry): RepositoryEntry =>
-            entry._tag === "file"
+            Predicate.isTagged(entry, "file")
               ? {
                   ...entry,
                   contents: PlanAssessment.withoutByteOrderMark(entry.contents),

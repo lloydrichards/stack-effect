@@ -15,7 +15,7 @@ import {
   type PlanOutcome,
   type RepositoryPath,
 } from "@repo/domain/Plan";
-import { Context, Effect, Option, Schema } from "effect";
+import { Context, Effect, Option, Predicate, Schema } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import { WriteRequest } from "./atomicWriter";
@@ -39,7 +39,8 @@ export const capturePlan = Effect.fnUntraced(function* (
 ) {
   const manifests = new Map(
     captured.flatMap((entry) =>
-      entry._tag === "file" && workspaceManifestPaths.includes(entry.path)
+      Predicate.isTagged(entry, "file") &&
+      workspaceManifestPaths.includes(entry.path)
         ? [[entry.path, entry.contents] as const]
         : [],
     ),
@@ -52,9 +53,9 @@ export const capturePlan = Effect.fnUntraced(function* (
     const fs = yield* MemoryFileSystem.bind(volume);
     yield* fs.makeDirectory(capturedRoot);
     for (const entry of captured) {
-      if (entry._tag === "missing" || entry.path === ".") continue;
+      if (Predicate.isTagged(entry, "missing") || entry.path === ".") continue;
       const path = capturedPath(entry.path);
-      if (entry._tag === "directory") {
+      if (Predicate.isTagged(entry, "directory")) {
         yield* fs.makeDirectory(path, { recursive: true });
       } else {
         // Plan already dropped one byte order mark, and Resolve reads through a decoder that drops one.

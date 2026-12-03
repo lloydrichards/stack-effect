@@ -21,6 +21,7 @@ import {
   Array as Arr,
   Context,
   Effect,
+  Match,
   type PlatformError,
   type Scope,
   Equivalence,
@@ -250,7 +251,10 @@ export const make = Effect.gen(function* () {
     context: ContributionTokenContext,
     owner: Exclude<CatalogIssueSubject, { _tag: "document" }>,
   ) => {
-    const origin = `${owner._tag}: ${owner._tag === "target" ? owner.kind : owner.id}`;
+    const origin = Match.valueTags(owner, {
+      target: ({ kind }) => `target: ${kind}`,
+      module: ({ id }) => `module: ${id}`,
+    });
     const source = sourceField(catalog.getSource(owner));
     return Effect.forEach(scripts ?? [], (script) =>
       Effect.all({

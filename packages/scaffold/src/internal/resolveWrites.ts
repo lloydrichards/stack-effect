@@ -1,6 +1,6 @@
 import type { Apply } from "@repo/domain/Apply";
 import type { RepositoryPath } from "@repo/domain/Plan";
-import { Data, Effect, Option } from "effect";
+import { Data, Effect, Option, Predicate } from "effect";
 import { WriteRequest } from "./atomicWriter";
 import * as Composition from "./composition";
 
@@ -51,10 +51,9 @@ export const resolveWrites = <E>(
       }
 
       const mode = classification === "conflict" ? "override" : classification;
-      const contents =
-        outcome._tag === "complete"
-          ? outcome.contents
-          : yield* composeOutcome(outcome, mode, read);
+      const contents = Predicate.isTagged(outcome, "complete")
+        ? outcome.contents
+        : yield* composeOutcome(outcome, mode, read);
       return PreparedApplyAction.write({
         request:
           mode === "create"

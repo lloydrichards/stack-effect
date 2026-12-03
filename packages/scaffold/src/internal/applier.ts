@@ -14,13 +14,13 @@ import {
   repositoryRootPath,
   byPath,
 } from "@repo/domain/Plan";
-import { Array as Arr, Effect, Result } from "effect";
+import { Array as Arr, Effect, Predicate, Result } from "effect";
 import type { Applier } from "../Apply";
 import {
   AtomicWriter,
   type RepositoryFiles,
   WriteAttempt,
-  type WriteRequest,
+  WriteRequest,
 } from "./atomicWriter";
 import { prepareOwnerWrites } from "./packageOwnership";
 import {
@@ -110,7 +110,7 @@ const missingAncestors = (baseline: PlanBaseline, filePath: RepositoryPath) =>
   baseline.paths
     .filter(
       (entry) =>
-        entry._tag === "missing" &&
+        Predicate.isTagged(entry, "missing") &&
         (entry.path === "." || filePath.startsWith(`${entry.path}/`)),
     )
     .map((entry) => entry.path);
@@ -223,7 +223,8 @@ export const makeApplier = Effect.gen(function* () {
       if (
         expectedOwners !== undefined &&
         owner !== undefined &&
-        (attempt._tag === "created" || attempt._tag === "modified")
+        (WriteAttempt.$is("created")(attempt) ||
+          WriteAttempt.$is("modified")(attempt))
       ) {
         expectedOwners = [
           ...expectedOwners.filter((existing) => existing.path !== owner.path),
@@ -368,7 +369,7 @@ export const makeApplier = Effect.gen(function* () {
         return yield* stopped(result.success, batch.writes.slice(index));
 
       attempts.push(
-        request._tag === "create"
+        WriteRequest.$is("create")(request)
           ? WriteAttempt.created({ path: request.path })
           : WriteAttempt.modified({ path: request.path }),
       );

@@ -31,6 +31,7 @@ import {
   Effect,
   HashMap,
   Option,
+  Predicate,
   Ref,
   SchemaIssue,
 } from "effect";
@@ -134,15 +135,15 @@ const ensureRuntimeSupported = Effect.fnUntraced(function* (
   config: StackConfig,
   node: BlueprintNode,
 ) {
-  const definition =
-    node._tag === "target"
-      ? yield* catalog.getTarget(node.identity.kind)
-      : yield* catalog.getModule(node.moduleId);
+  const isTarget = Predicate.isTagged(node, "target");
+  const definition = isTarget
+    ? yield* catalog.getTarget(node.identity.kind)
+    : yield* catalog.getModule(node.moduleId);
   const supportedRuntimes =
     definition.supportedRuntimes ?? defaultSupportedRuntimes;
   if (!supportedRuntimes.includes(config.runtimeName))
     return yield* new BlueprintError({
-      message: `Runtime ${config.runtimeName} does not support ${node._tag === "target" ? `target ${node.identity.kind}` : `module ${node.moduleId}`}.`,
+      message: `Runtime ${config.runtimeName} does not support ${isTarget ? `target ${node.identity.kind}` : `module ${node.moduleId}`}.`,
     });
 });
 

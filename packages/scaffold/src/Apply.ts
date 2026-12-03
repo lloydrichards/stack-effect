@@ -26,6 +26,7 @@ import {
   type FileSystem,
   Layer,
   type Path,
+  Predicate,
   Schema,
 } from "effect";
 import type * as Digest from "effect/crypto/Digest";
@@ -147,7 +148,7 @@ export class RecipePreviewer extends Context.Service<
               ({ message }) => new PlanError({ message }),
             ),
             Effect.mapError((error) =>
-              error._tag === "PlanError" && error.ownershipConflict
+              Predicate.isTagged(error, "PlanError") && error.ownershipConflict
                 ? new PlanError({
                     message: error.message,
                     ownershipConflict: error.ownershipConflict,

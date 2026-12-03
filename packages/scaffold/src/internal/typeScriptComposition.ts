@@ -433,7 +433,7 @@ export const composeTypeScript: (
     });
 
     const sourceFile = project.createSourceFile(
-      operations.some((operation) => operation._tag === "ts-jsx-slot")
+      operations.some(Predicate.isTagged("ts-jsx-slot"))
         ? "temp.tsx"
         : "temp.ts",
       contents,

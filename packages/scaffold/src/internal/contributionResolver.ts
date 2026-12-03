@@ -20,6 +20,7 @@ import {
   Effect,
   Layer,
   Option,
+  Predicate,
   Schema,
   String as Str,
 } from "effect";
@@ -309,7 +310,7 @@ const makeContributionResolver = Effect.gen(function* () {
         .get(moduleNodeId)
         ?.dependencies.some(
           (dependency) =>
-            dependency._tag === "required-target" &&
+            Predicate.isTagged(dependency, "required-target") &&
             dependency.role === role &&
             dependency.cardinality === "many",
         ) ?? false;

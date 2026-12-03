@@ -37,7 +37,7 @@ import {
   toTypeScriptModuleId,
   toWorkspaceModuleId,
 } from "@repo/domain/StackConfig";
-import { Array as Arr, Effect, Option, Order, Schema } from "effect";
+import { Array as Arr, Effect, Option, Order, Predicate, Schema } from "effect";
 
 const encodeBinding = Schema.encodeSync(
   Schema.fromJsonString(DependencyBinding),
@@ -57,7 +57,7 @@ const quoteShellArg = (value: string) =>
 const configPackageManager = (
   runtime: StackConfig["runtime"],
 ): "bun" | "deno" | "pnpm" | "npm" =>
-  runtime._tag === "node" ? runtime.packageManager : runtime._tag;
+  Predicate.isTagged(runtime, "node") ? runtime.packageManager : runtime._tag;
 
 const resolveTargetIdentity = Effect.fnUntraced(function* (
   catalog: CatalogReader["Service"],
@@ -135,14 +135,13 @@ const chooseProvider = Effect.fnUntraced(function* (
     return yield* new MissingRecipeProvider(requirement);
   }
 
-  const named =
-    strategy._tag === "explicit"
-      ? strategy.providers.find(
-          (provider) =>
-            provider.target.matchesReference(requirement.target, defaultName) &&
-            provider.capability === requirement.capability,
-        )
-      : undefined;
+  const named = Predicate.isTagged(strategy, "explicit")
+    ? strategy.providers.find(
+        (provider) =>
+          provider.target.matchesReference(requirement.target, defaultName) &&
+          provider.capability === requirement.capability,
+      )
+    : undefined;
   if (named !== undefined) {
     if (candidates.some(({ id }) => id === named.moduleId)) {
       return named.moduleId;
@@ -154,7 +153,7 @@ const chooseProvider = Effect.fnUntraced(function* (
     });
   }
 
-  if (others.length === 0 || strategy._tag === "first-provider") {
+  if (others.length === 0 || Predicate.isTagged(strategy, "first-provider")) {
     return first.id;
   }
 
@@ -373,7 +372,7 @@ export const make = Effect.gen(function* () {
         const targetFor = (reference: (typeof dependencies)[number]) => {
           const fallback = bindModuleDependencyTarget(
             requester.target,
-            reference._tag === "required-target"
+            Predicate.isTagged(reference, "required-target")
               ? reference.identity
               : reference.target,
           );
@@ -382,10 +381,9 @@ export const make = Effect.gen(function* () {
               bindings,
               {
                 owner: requester.target,
-                moduleId:
-                  reference._tag === "required-module"
-                    ? (reference.bindingModule ?? requester.moduleId)
-                    : requester.moduleId,
+                moduleId: Predicate.isTagged(reference, "required-module")
+                  ? (reference.bindingModule ?? requester.moduleId)
+                  : requester.moduleId,
                 role: reference.role,
               },
               fallback,

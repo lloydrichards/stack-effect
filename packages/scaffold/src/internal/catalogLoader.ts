@@ -83,9 +83,9 @@ const describeLoad = (
   warning,
 });
 
-const isTransient = (issue: LoadIssue) =>
-  issue.reason._tag === "CatalogUnavailable" ||
-  issue.reason._tag === "CatalogTimedOut";
+const isTransient = ({ reason }: LoadIssue) =>
+  Predicate.isTagged(reason, "CatalogUnavailable") ||
+  Predicate.isTagged(reason, "CatalogTimedOut");
 
 const isRetryableStatus = (status: number) =>
   status === 408 || status === 429 || (status >= 500 && status < 600);

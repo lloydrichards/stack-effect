@@ -93,7 +93,7 @@ const expectedAttempt = (
 ): Effect.Effect<WriteAttempt, ApplyError> =>
   Match.valueTags(request, {
     create: ({ path }) =>
-      existing._tag === "missing"
+      InspectedPath.$is("missing")(existing)
         ? Effect.succeed(WriteAttempt.created({ path }))
         : Effect.fail(
             new ApplyError({
@@ -101,7 +101,7 @@ const expectedAttempt = (
             }),
           ),
     replace: ({ path, contents, reason }) => {
-      if (existing._tag !== "file") {
+      if (!InspectedPath.$is("file")(existing)) {
         return Effect.fail(
           new ApplyError({
             message: `Expected ${path} to be an existing file for ${reason} apply mode.`,
@@ -200,13 +200,13 @@ export class AtomicWriter extends Context.Service<
           yield* fileSystem.writeFileString(file, request.contents, {
             flag: "wx",
           });
-          if (request._tag === "replace") {
+          if (WriteRequest.$is("replace")(request)) {
             const current = yield* fileSystem.lstat(destination);
             yield* fileSystem.chmod(file, current.mode & 0o777);
           }
           const changes = yield* guards.recheck;
           if (changes.length > 0) return changes;
-          yield* request._tag === "create"
+          yield* WriteRequest.$is("create")(request)
             ? fileSystem.link(file, destination)
             : fileSystem.rename(file, destination);
           return changes;
@@ -260,7 +260,7 @@ export class AtomicWriter extends Context.Service<
             path.join(repositoryRoot, request.path),
           );
           const attempt = yield* expectedAttempt(request, existing);
-          if (attempt._tag === "unchanged") {
+          if (WriteAttempt.$is("unchanged")(attempt)) {
             return attempt;
           }
 

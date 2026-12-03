@@ -18,6 +18,7 @@ import {
   Option,
   Order,
   Path,
+  Predicate,
 } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import type { CheckoutIdentity } from "../Plan";
@@ -91,15 +92,15 @@ export const compare = (
         ) {
           return [{ path: entry.path, kind: "typeChanged" }];
         }
-        return entry._tag === "file" &&
-          current._tag === "file" &&
+        return Predicate.isTagged(entry, "file") &&
+          Predicate.isTagged(current, "file") &&
           entry.sha256 !== current.sha256
           ? [{ path: entry.path, kind: "modified" }]
           : [];
       }
-      if (entry._tag === "missing")
+      if (Predicate.isTagged(entry, "missing"))
         return [{ path: entry.path, kind: "created" }];
-      if (current._tag === "missing")
+      if (Predicate.isTagged(current, "missing"))
         return [{ path: entry.path, kind: "deleted" }];
       return [{ path: entry.path, kind: "typeChanged" }];
     }),
@@ -304,7 +305,7 @@ export class RepositoryState extends Context.Service<
       const fingerprintEntry = (
         entry: RepositoryEntry,
       ): Effect.Effect<PlanBaselinePath> =>
-        entry._tag === "file"
+        Predicate.isTagged(entry, "file")
           ? crypto
               .digestHex(
                 Digest.sha256,

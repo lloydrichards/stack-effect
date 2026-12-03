@@ -165,7 +165,7 @@ export const preserveDenoSqlitePermissions = (
   snapshotPath: RepositoryEntry | undefined,
 ): PlanningIntentPath => {
   if (
-    planningPath._tag !== "packageJson" ||
+    !Predicate.isTagged(planningPath, "packageJson") ||
     planningPath.scripts.length === 0 ||
     snapshotPath?._tag !== "file"
   ) {
@@ -301,7 +301,7 @@ const sourceExport = /^\.\/src\/((?:[\w-][\w.-]*\/)*[\w-][\w.-]*)\.ts$/u;
 
 /** @internal */
 export const compiledExportConfigPath = (intent: PlanningIntentPath) =>
-  intent._tag === "packageJson" &&
+  Predicate.isTagged(intent, "packageJson") &&
   (intent.path === "package.json" || intent.path.endsWith("/package.json")) &&
   intent.exports.some(({ value }) => sourceExport.test(value))
     ? RepositoryPath.make(
@@ -316,7 +316,7 @@ const packageExportCandidates = (
   const manifestFile = snapshotPaths.get(intent.path);
   const configPath = compiledExportConfigPath(intent);
   if (
-    intent._tag !== "packageJson" ||
+    !Predicate.isTagged(intent, "packageJson") ||
     manifestFile?._tag !== "file" ||
     configPath === undefined
   )
@@ -609,7 +609,7 @@ export const settleComposedOutcomes = (
   Effect.forEach(outcomes, (outcome) => {
     const existing = existingFiles.get(outcome.path);
     if (
-      outcome._tag !== "composed" ||
+      !Predicate.isTagged(outcome, "composed") ||
       outcome.classification !== "modify" ||
       existing === undefined
     ) {
