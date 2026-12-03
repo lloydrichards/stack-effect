@@ -1,8 +1,4 @@
 {
-  "apps/docs/app/atom/recipe-builder-atom.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) 937b7e15f5ef3781",
-    "anti-slop-effect(no-manual-tag-comparison) f5ee6ec76463a15b"
-  ],
   "apps/docs/app/components/atoms/sidebar.tsx": [
     "anti-slop(require-safety-comment-for-type-assertion) 36f974fcef33dc51",
     "anti-slop(require-safety-comment-for-type-assertion) 4cad01d677acc906"
@@ -38,12 +34,6 @@
   "apps/docs/app/workers/IndexedDbCatalogCache.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 35f869acc88af0ff",
     "anti-slop(require-safety-comment-for-type-assertion) a962a218757091ae"
-  ],
-  "apps/docs/app/workers/recipe-builder/recipe-builder.worker.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) 2753d350bee92371",
-    "anti-slop-effect(no-manual-tag-comparison) c2abb6369be72dab",
-    "anti-slop-effect(no-manual-tag-comparison) df50f6357c55edfb",
-    "anti-slop-effect(prefer-effect-match) 70ac74255da056ff"
   ],
   "apps/docs/test/components/recipe-builder/recipe-builder-url.unit.test.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 50773ccc072bc580"

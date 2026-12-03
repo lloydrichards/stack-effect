@@ -22,8 +22,10 @@ import {
   Effect,
   Fiber,
   Layer,
+  Match,
   Option,
   Path,
+  Predicate,
   Schema,
   SynchronizedRef,
 } from "effect";
@@ -73,11 +75,12 @@ const unreachableHint =
 const catalogFailure = (
   error: CatalogLoadError | CatalogCompositionError | CatalogSessionReplaced,
 ) =>
-  error._tag === "CatalogLoadError"
-    ? new RecipeBuilderRpcError({
+  Match.valueTags(error, {
+    CatalogLoadError: (error) =>
+      new RecipeBuilderRpcError({
         // loadSources names the source; the causes name the URL and why.
         message: `${error.message}${
-          error.reason._tag === "CatalogUnavailable" &&
+          Predicate.isTagged(error.reason, "CatalogUnavailable") &&
           error.reason.status === undefined
             ? unreachableHint
             : ""
@@ -87,14 +90,16 @@ const catalogFailure = (
           sourceUrl: error.sourceUrl,
         },
         causes: causeMessages(error),
-      })
-    : error._tag === "CatalogCompositionError"
-      ? new RecipeBuilderRpcError({
-          message: error.message,
-          issues: error.issues.map(({ code, message }) => ({ code, message })),
-          sources: error.sources.map(toRpcSource),
-        })
-      : makeRecipeBuilderRpcError("catalog", error);
+      }),
+    CatalogCompositionError: (error) =>
+      new RecipeBuilderRpcError({
+        message: error.message,
+        issues: error.issues.map(({ code, message }) => ({ code, message })),
+        sources: error.sources.map(toRpcSource),
+      }),
+    CatalogSessionReplaced: (error) =>
+      makeRecipeBuilderRpcError("catalog", error),
+  });
 
 class CatalogSessionReplaced extends Schema.TaggedError<CatalogSessionReplaced>()(
   "CatalogSessionReplaced",

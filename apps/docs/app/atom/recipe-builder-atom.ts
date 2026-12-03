@@ -1,7 +1,7 @@
 import * as BrowserWorker from "@effect/platform-browser/BrowserWorker";
 import type { CatalogSources, TargetIdentity } from "@repo/domain/Catalog";
 import { RecipePreviewInput } from "@repo/domain/Recipe";
-import { Cause, Effect, Layer, Option } from "effect";
+import { Cause, Effect, Layer, Option, Predicate } from "effect";
 import { AtomRpc } from "effect/reactivity";
 import { RpcClient } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
@@ -83,22 +83,20 @@ export const recipeBuilderRpcError = (
   cause: Cause.Cause<RecipeBuilderRpcError | RpcClientError>,
 ): RecipeBuilderRpcError | undefined =>
   Cause.findErrorOption(cause).pipe(
-    Option.filter((error) => error._tag === "RecipeBuilderRpcError"),
+    Option.filter((error) =>
+      Predicate.isTagged(error, "RecipeBuilderRpcError"),
+    ),
     Option.getOrUndefined,
   );
 
 export const recipeBuilderRpcErrorMessage = (
   cause: Cause.Cause<RecipeBuilderRpcError | RpcClientError>,
-): string =>
-  Cause.findErrorOption(cause).pipe(
-    Option.match({
-      onNone: () => "The preview worker stopped unexpectedly.",
-      onSome: (error) =>
-        error._tag === "RecipeBuilderRpcError"
-          ? [
-              error.message,
-              ...(error.causes ?? []).map((cause) => `Caused by: ${cause}`),
-            ].join("\n")
-          : "The preview worker stopped unexpectedly.",
-    }),
-  );
+): string => {
+  const error = recipeBuilderRpcError(cause);
+  return error === undefined
+    ? "The preview worker stopped unexpectedly."
+    : [
+        error.message,
+        ...(error.causes ?? []).map((cause) => `Caused by: ${cause}`),
+      ].join("\n");
+};
