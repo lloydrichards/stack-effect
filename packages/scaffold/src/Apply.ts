@@ -16,6 +16,7 @@ import { PlanError, RepositoryPath, byPath } from "@repo/domain/Plan";
 import {
   RecipePreview,
   type RecipePreviewInput,
+  RecipeProviderStrategy,
   type RecipeResolveError,
   RecipeResolveOptions,
 } from "@repo/domain/Recipe";
@@ -135,7 +136,9 @@ export class RecipePreviewer extends Context.Service<
           recipe,
           RecipeResolveOptions.make({
             config,
-            providerStrategy: { _tag: "fail-on-ambiguous" },
+            providerStrategy: RecipeProviderStrategy.cases[
+              "fail-on-ambiguous"
+            ].make({}),
           }),
         );
         const blueprint = yield* blueprints.resolve(selection, config);

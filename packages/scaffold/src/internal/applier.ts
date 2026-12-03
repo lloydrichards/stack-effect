@@ -9,7 +9,7 @@ import {
 import {
   type PackageOwner,
   type PlanBaseline,
-  type PlanBaselinePath,
+  PlanBaselinePath,
   type RepositoryPath,
   repositoryRootPath,
   byPath,
@@ -103,7 +103,7 @@ const relevantBaseline = (
     )
     .map((entry): PlanBaselinePath =>
       createdDirectories.has(entry.path)
-        ? { _tag: "directory", path: entry.path }
+        ? PlanBaselinePath.cases.directory.make({ path: entry.path })
         : entry,
     ),
 });

@@ -2,7 +2,7 @@ import { StalePlanChange } from "@repo/domain/Apply";
 import {
   type PackageOwner,
   type PlanBaseline,
-  type PlanBaselinePath,
+  PlanBaselinePath,
   PlanError,
   RepositoryPath,
   repositoryRootPath,
@@ -11,6 +11,7 @@ import {
 import {
   Array as Arr,
   Context,
+  Data,
   Effect,
   Equivalence,
   FileSystem,
@@ -28,16 +29,16 @@ import {
   parsePackageOwner,
 } from "./packageOwnership";
 
+type CapturedPath = { path: RepositoryPath; configLink?: true };
+
 /** @internal */
-export type RepositoryEntry = { readonly configLink?: true } & (
-  | { readonly _tag: "missing"; readonly path: RepositoryPath }
-  | { readonly _tag: "directory"; readonly path: RepositoryPath }
-  | {
-      readonly _tag: "file";
-      readonly path: RepositoryPath;
-      readonly contents: string;
-    }
-);
+export type RepositoryEntry = Data.TaggedEnum<{
+  missing: CapturedPath;
+  directory: CapturedPath;
+  file: CapturedPath & { contents: string };
+}>;
+
+const RepositoryEntry = Data.taggedEnum<RepositoryEntry>();
 
 /**
  * The fingerprinted baseline of a capture and the text contents it was taken from.
@@ -219,7 +220,7 @@ export class RepositoryState extends Context.Service<
           ),
         );
         if (Option.isNone(entry)) {
-          return { _tag: "missing", path: snapshotPath };
+          return RepositoryEntry.missing({ path: snapshotPath });
         }
 
         let info = entry.value;
@@ -238,7 +239,10 @@ export class RepositoryState extends Context.Service<
             ),
           );
           if (Option.isNone(target) && snapshotPath === "stack.effect.json") {
-            return { _tag: "missing", path: snapshotPath, configLink: true };
+            return RepositoryEntry.missing({
+              path: snapshotPath,
+              configLink: true,
+            });
           }
           if (
             Option.isNone(target) ||
@@ -250,7 +254,7 @@ export class RepositoryState extends Context.Service<
         }
 
         if (info.type === "Directory") {
-          return { _tag: "directory", path: snapshotPath };
+          return RepositoryEntry.directory({ path: snapshotPath });
         }
 
         if (info.type !== "File") {
@@ -287,9 +291,11 @@ export class RepositoryState extends Context.Service<
             }),
         });
 
-        return entry.value.type === "SymbolicLink"
-          ? { _tag: "file", path: snapshotPath, contents, configLink: true }
-          : { _tag: "file", path: snapshotPath, contents };
+        return RepositoryEntry.file({
+          path: snapshotPath,
+          contents,
+          ...(entry.value.type === "SymbolicLink" ? { configLink: true } : {}),
+        });
       });
 
       const readEntries = Effect.fnUntraced(function* (
@@ -312,12 +318,13 @@ export class RepositoryState extends Context.Service<
                 new TextEncoder().encode(entry.contents),
               )
               .pipe(
-                Effect.map((sha256) => ({
-                  _tag: "file",
-                  path: entry.path,
-                  sha256,
-                  ...(entry.configLink ? { configLink: true as const } : {}),
-                })),
+                Effect.map((sha256) =>
+                  PlanBaselinePath.cases.file.make({
+                    path: entry.path,
+                    sha256,
+                    ...(entry.configLink ? { configLink: true } : {}),
+                  }),
+                ),
               )
           : Effect.succeed(entry);
 

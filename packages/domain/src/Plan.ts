@@ -44,8 +44,8 @@ export const byPath = Order.mapInput(
 /** The repository root itself, as a repository path. */
 export const repositoryRootPath = RepositoryPath.make(".");
 
-/** The repository state against which a Plan was computed. */
-const PlanBaselinePath = Schema.TaggedUnion({
+/** Builds and decodes the expected kind and fingerprint of a Plan baseline path. */
+export const PlanBaselinePath = Schema.TaggedUnion({
   missing: {
     path: RepositoryPath,
     configLink: Schema.optional(Schema.Literal(true)),
@@ -58,6 +58,7 @@ const PlanBaselinePath = Schema.TaggedUnion({
   },
 });
 
+/** A {@link PlanBaselinePath} describes one path inspected while building a Plan. */
 export type PlanBaselinePath = typeof PlanBaselinePath.Type;
 
 const PackageOwner = Schema.Struct({
@@ -197,11 +198,13 @@ export type JsonCompositionOperation = typeof JsonCompositionOperation.Type;
 export type TypeScriptCompositionOperation =
   typeof TypeScriptCompositionOperation.Type;
 
-const CompositionOperation = Schema.Union([
+/** Builds and decodes Plan operations by their JSON or TypeScript variant. */
+export const CompositionOperation = Schema.Union([
   JsonCompositionOperation,
   TypeScriptCompositionOperation,
-]);
+]).pipe(Schema.toTaggedUnion("_tag"));
 
+/** A {@link CompositionOperation} edits the contents of a planned file. */
 export type CompositionOperation = typeof CompositionOperation.Type;
 
 const PlanEntryClassification = Schema.Literals([

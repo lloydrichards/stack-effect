@@ -1,5 +1,5 @@
 import {
-  type CompositionOperation,
+  CompositionOperation,
   Contributor,
   PlanConflict,
   type PlanEntryClassification,
@@ -428,14 +428,8 @@ export const useCompiledPackageExports = Effect.fnUntraced(function* (
 
 const importOperation = (
   planningImport: PlanningIntentImport,
-): CompositionOperation => ({
-  _tag: "ts-add-import",
-  fileType: "typescript",
-  moduleSpecifier: planningImport.moduleSpecifier,
-  namedImports: planningImport.namedImports,
-  defaultImport: planningImport.defaultImport,
-  namespaceImport: planningImport.namespaceImport,
-});
+): CompositionOperation =>
+  CompositionOperation.cases["ts-add-import"].make(planningImport);
 
 const optionalImportOperation = (
   planningImport: PlanningIntentImport | undefined,
@@ -443,59 +437,56 @@ const optionalImportOperation = (
 
 const appendCallArgOperation = (
   composition: PlanningIntentComposition,
-): CompositionOperation => ({
-  _tag: "ts-append-call-arg",
-  fileType: "typescript",
-  targetVariable: composition.targetVariable,
-  functionName: composition.functionName,
-  argument: composition.argument,
-});
+): CompositionOperation =>
+  CompositionOperation.cases["ts-append-call-arg"].make({
+    targetVariable: composition.targetVariable,
+    functionName: composition.functionName,
+    argument: composition.argument,
+  });
 
 const objectFieldOperation = (
   objectField: PlanningIntentObjectField,
-): CompositionOperation => ({
-  _tag: "ts-object-field",
-  fileType: "typescript",
-  targetVariable: objectField.targetVariable,
-  functionName: objectField.functionName,
-  field: objectField.field,
-  value: objectField.value,
-});
+): CompositionOperation =>
+  CompositionOperation.cases["ts-object-field"].make({
+    targetVariable: objectField.targetVariable,
+    functionName: objectField.functionName,
+    field: objectField.field,
+    value: objectField.value,
+  });
 
 const jsxSlotOperation = (
   jsxSlot: PlanningIntentJsxSlot,
-): CompositionOperation => ({
-  _tag: "ts-jsx-slot",
-  fileType: "typescript",
-  slotId: jsxSlot.slotId,
-  content: jsxSlot.content,
-});
+): CompositionOperation =>
+  CompositionOperation.cases["ts-jsx-slot"].make({
+    slotId: jsxSlot.slotId,
+    content: jsxSlot.content,
+  });
 
 const nonEmptyOperation = (
   operation: CompositionOperation & { entries: ReadonlyArray<unknown> },
 ) => (operation.entries.length === 0 ? [] : [operation]);
 
 const packageJsonOperations = (intent: PlanningIntentPackageJsonPath) => [
-  ...nonEmptyOperation({
-    _tag: "json-pkg-exports",
-    fileType: "json",
-    entries: intent.exports.map(({ name, value }) => ({ name, value })),
-  }),
-  ...DEPENDENCY_SECTIONS.flatMap((section) =>
-    nonEmptyOperation({
-      _tag: "json-pkg-deps",
-      fileType: "json",
-      section,
-      entries: intent.dependencies
-        .filter((dependency) => dependency.section === section)
-        .map(({ name, value }) => ({ name, value })),
+  ...nonEmptyOperation(
+    CompositionOperation.cases["json-pkg-exports"].make({
+      entries: intent.exports.map(({ name, value }) => ({ name, value })),
     }),
   ),
-  ...nonEmptyOperation({
-    _tag: "json-pkg-scripts",
-    fileType: "json",
-    entries: intent.scripts,
-  }),
+  ...DEPENDENCY_SECTIONS.flatMap((section) =>
+    nonEmptyOperation(
+      CompositionOperation.cases["json-pkg-deps"].make({
+        section,
+        entries: intent.dependencies
+          .filter((dependency) => dependency.section === section)
+          .map(({ name, value }) => ({ name, value })),
+      }),
+    ),
+  ),
+  ...nonEmptyOperation(
+    CompositionOperation.cases["json-pkg-scripts"].make({
+      entries: intent.scripts,
+    }),
+  ),
 ];
 
 /** @internal */

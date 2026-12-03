@@ -49,7 +49,7 @@ export type RecipeSpec = typeof RecipeSpec.Type;
  * back to `fail-on-ambiguous` for requirements it does not name, and rejects a
  * named module that is not one of the candidates.
  */
-const RecipeProviderStrategy = Schema.TaggedUnion({
+export const RecipeProviderStrategy = Schema.TaggedUnion({
   "fail-on-ambiguous": {},
   "first-provider": {},
   explicit: {
@@ -63,6 +63,7 @@ const RecipeProviderStrategy = Schema.TaggedUnion({
   },
 });
 
+/** A {@link RecipeProviderStrategy} records how to choose among multiple providers. */
 export type RecipeProviderStrategy = typeof RecipeProviderStrategy.Type;
 
 /**

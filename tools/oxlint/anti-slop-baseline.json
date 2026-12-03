@@ -176,39 +176,12 @@
     "anti-slop(no-known-value-widening) 99a4d1a83b5ee3e1",
     "anti-slop-effect(no-manual-tagged-construction) 8a637a97b734963c"
   ],
-  "packages/scaffold/src/Apply.ts": [
-    "anti-slop-effect(no-manual-tagged-construction) 2ef1f042f1a87ef5"
-  ],
-  "packages/scaffold/src/internal/applier.ts": [
-    "anti-slop-effect(no-manual-tagged-construction) e49e105e82e2fd6b"
-  ],
-  "packages/scaffold/src/internal/blueprintResolver.ts": [
-    "anti-slop-effect(no-manual-tagged-construction) eafe41a201c7e53b"
-  ],
   "packages/scaffold/src/internal/jsonComposition.ts": [
     "anti-slop(no-known-value-widening) be08817a18a049b2"
   ],
   "packages/scaffold/src/internal/planAssessment.ts": [
     "anti-slop(no-runtime-typeof) 25cb8ba5e3c39962",
-    "anti-slop(no-runtime-typeof) 4a937979b0b879a6",
-    "anti-slop-effect(no-manual-tagged-construction) 206bb0503fa19d94",
-    "anti-slop-effect(no-manual-tagged-construction) 3b3403315cc4a12e",
-    "anti-slop-effect(no-manual-tagged-construction) 5275b9d362ba53f3",
-    "anti-slop-effect(no-manual-tagged-construction) 7d46f61003fa28d3",
-    "anti-slop-effect(no-manual-tagged-construction) 8a6e4e1e9030cee6",
-    "anti-slop-effect(no-manual-tagged-construction) a53137fb5fae9925",
-    "anti-slop-effect(no-manual-tagged-construction) accfbeb034964280"
-  ],
-  "packages/scaffold/src/internal/repositoryState.ts": [
-    "anti-slop-effect(no-manual-tagged-construction) 559f10d14ad2ea0f",
-    "anti-slop-effect(no-manual-tagged-construction) 5bb26bcb3453677e",
-    "anti-slop-effect(no-manual-tagged-construction) 6162d1b7d7bde8c9",
-    "anti-slop-effect(no-manual-tagged-construction) 94756673df711ad9",
-    "anti-slop-effect(no-manual-tagged-construction) d7eae1285c498d2e",
-    "anti-slop-effect(no-manual-tagged-construction) e27ec136797f5333"
-  ],
-  "packages/scaffold/src/internal/workspaceMembership.ts": [
-    "anti-slop-effect(no-manual-tagged-construction) d52b8091356698fe"
+    "anti-slop(no-runtime-typeof) 4a937979b0b879a6"
   ],
   "packages/scaffold/test/Blueprint.test.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 0aaaed960487f8ec"

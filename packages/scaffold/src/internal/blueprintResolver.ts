@@ -12,6 +12,7 @@ import {
 } from "@repo/domain/Blueprint";
 import {
   bindModuleDependencyTarget,
+  CatalogIssueSubject,
   defaultSupportedRuntimes,
   type ModuleCapability,
   ModuleDependency,
@@ -387,10 +388,11 @@ const resolveSelection = Effect.fnUntraced(function* (
 
       const providerId = providers[0];
       if (providers.length !== 1 || providerId === undefined) {
-        const ignored = unreachable.map(
-          (id) =>
-            ` Ignored ${id} from catalog ${Option.getOrUndefined(catalog.getSource({ _tag: "module", id })) ?? "unknown"}, which ${moduleId} cannot reference.`,
-        );
+        const ignored = unreachable.map((id) => {
+          const subject = CatalogIssueSubject.cases.module.make({ id });
+          const source = Option.getOrUndefined(catalog.getSource(subject));
+          return ` Ignored ${id} from catalog ${source ?? "unknown"}, which ${moduleId} cannot reference.`;
+        });
         return yield* new BlueprintError({
           message: `Unresolved capability dependency: ${target.toKey()} requires module ${moduleId}, which needs ${capability} on ${dependencyTarget.toKey()}. Select exactly one provider module explicitly, from a catalog it can reference.${ignored.join("")}`,
         });

@@ -1,4 +1,5 @@
 import {
+  CompositionOperation,
   type PlanEntryClassification,
   PlanError,
   PlanOutcome,
@@ -148,12 +149,10 @@ const registerJsonWorkspaces = Effect.fnUntraced(function* (
     seedContents: outcome?.seedContents,
     operations: [
       ...(outcome?._tag === "composed" ? outcome.operations : []),
-      {
-        _tag: "json-workspace-members",
-        fileType: "json",
+      CompositionOperation.cases["json-workspace-members"].make({
         field,
         members: paths,
-      },
+      }),
     ],
     classification:
       outcome?.classification === "conflict" ? "conflict" : membershipChange,
