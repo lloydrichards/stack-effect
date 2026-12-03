@@ -55,6 +55,13 @@
   },
   "overrides": [
     {
+      "files": ["apps/docs/app/**", "apps/docs/stories/**"],
+      "plugins": ["react"],
+      "rules": {
+        "react/rules-of-hooks": "error"
+      }
+    },
+    {
       "files": [
         "apps/cli/src/**",
         "apps/docs/app/atom/**",

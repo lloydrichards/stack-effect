@@ -17,6 +17,7 @@ sources:
 | Where | Rules and rationale |
 | --- | --- |
 | Repository code, including React components, Storybook, and tests | Reject chained assertions, broad `object` inputs, aliases for `unknown`, known-value widening, widening before asserting, and unnecessary reflection. Type assertions need a nearby `SAFETY` comment that states the invariant. Array and reducer rules flag supported eager passes and repeated accumulator copies. Use tagged error handlers when handling a specific error or reason inside Effect code. |
+| Docs app and Storybook | Enforce `react/rules-of-hooks` for React components and custom hooks. Effect service methods such as `CatalogCache.use` can look like React hooks to the rule, so this check runs only in the React workspaces. |
 | Tests | Reject Vitest and Jest module mocks. |
 | Effect packages, CLI source, and Recipe Builder's workers and atom state | Use Effect matching. The runtime `typeof` rule allows explicit type guards. React components and Storybook can still narrow ordinary JavaScript unions and map UI status to labels. |
 | Recipe Builder and Catalog Explorer components and Explorer route | Use schema guards or Effect matching for tagged domain values. UI status labels can still use ternaries. |
