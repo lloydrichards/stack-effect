@@ -38,6 +38,7 @@
     "effecttsgo/global-console-in-effect": "error",
     "effecttsgo/global-date": "error",
     "effecttsgo/global-date-in-effect": "error",
+    "effecttsgo/global-error-in-effect-catch": "error",
     "effecttsgo/global-json-in-effect": "error",
     "effecttsgo/global-random": "error",
     "effecttsgo/global-random-in-effect": "error",

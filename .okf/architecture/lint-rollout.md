@@ -27,6 +27,7 @@ sources:
 | Type-checked Effect code | Standard Oxlint rejects assertions that narrow the error or requirements channel of an Effect, Stream, or Layer. Derive schema aliases from `typeof X.Type` or `typeof X.Encoded`. Use the named aliases in signatures. Use a typed Schema decoder when the input already matches the schema's encoded type. Use `decodeUnknown` variants for inputs whose type must be checked at the boundary. |
 | Effect success values | Use `Effect.succeedSome` and `Effect.succeedNone` for an Effect that succeeds with an `Option`. Use `Effect.undefined` for an Effect that succeeds with `undefined`. |
 | Effect defect conversion | Apply `Effect.orDie` once to the generator when every yielded operation uses the same defect policy. |
+| Effect exception mapping | Use a tagged error in `Effect.try` and `Effect.tryPromise` catch callbacks, and carry the original exception as its cause. |
 | Effect generators | Use the yielded Effect directly when a generator only forwards its result. |
 | Effect Layer composition | Provide independent Layers together in one `Effect.provide` call. Use `Layer.provide` or `Layer.provideMerge` to express dependencies between Layers. |
 | Schemas inside Effect generators | Yield Effect-based schema encoders and decoders so validation failures go through the typed error channel. |

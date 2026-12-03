@@ -1,5 +1,5 @@
 import type { CatalogSources } from "@repo/domain/Catalog";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 import { loadExplorerGraph } from "../components/catalog-graph/data";
 import { browserCatalogLoader } from "../workers/browser-catalog-loader";
@@ -9,6 +9,11 @@ import type {
 } from "../workers/catalog-layout.worker";
 
 const runtime = Atom.runtime(browserCatalogLoader);
+
+class CatalogLayoutError extends Schema.TaggedError<CatalogLayoutError>()(
+  "CatalogLayoutError",
+  { message: Schema.String, cause: Schema.optionalKey(Schema.Defect()) },
+) {}
 
 const layoutCatalog = (input: LayoutRequest) =>
   Effect.acquireUseRelease(
@@ -21,16 +26,23 @@ const layoutCatalog = (input: LayoutRequest) =>
           },
         ),
       catch: (cause) =>
-        new Error("Could not start the catalog layout worker.", { cause }),
+        new CatalogLayoutError({
+          message: "Could not start the catalog layout worker.",
+          cause,
+        }),
     }),
     (worker) =>
-      Effect.callback<CatalogLayout, Error>((resume) => {
+      Effect.callback<CatalogLayout, CatalogLayoutError>((resume) => {
         worker.onmessage = ({ data }: MessageEvent<CatalogLayout>) =>
           resume(Effect.succeed(data));
 
         const fail = () =>
           resume(
-            Effect.fail(new Error("Could not lay out the catalog graph.")),
+            Effect.fail(
+              new CatalogLayoutError({
+                message: "Could not lay out the catalog graph.",
+              }),
+            ),
           );
 
         worker.onerror = fail;
@@ -41,7 +53,8 @@ const layoutCatalog = (input: LayoutRequest) =>
         } catch (cause) {
           resume(
             Effect.fail(
-              new Error("Could not send the catalog to the layout worker.", {
+              new CatalogLayoutError({
+                message: "Could not send the catalog to the layout worker.",
                 cause,
               }),
             ),
