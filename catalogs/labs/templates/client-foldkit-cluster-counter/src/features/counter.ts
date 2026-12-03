@@ -163,7 +163,8 @@ const counterHistory = <ParentMessage>(
               h.tbody(
                 [],
                 counters.map((counter) =>
-                  h.tr(
+                  h.keyed("tr")(
+                    counter.id,
                     [h.Class("border-t")],
                     [
                       h.th(

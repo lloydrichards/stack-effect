@@ -7,6 +7,7 @@ sources:
   - resource: ../../tools/oxlint/anti-slop-baseline.json
   - resource: ../../.agents/TASTE.md
   - resource: https://github.com/dmmulroy/anti-slop/tree/63dbb09f73438e550a6991dc6d778f979ffbf183
+  - resource: https://github.com/foldkit/foldkit/blob/@foldkit/oxlint-plugin@0.15.1/packages/oxlint-plugin-foldkit/src/rules/keyed-required-for-mapped-rows.ts
 ---
 
 # Anti-slop lint rollout
@@ -29,6 +30,8 @@ sources:
 | Domain and Scaffold public modules | Use a named type for a local schema in directly exported signatures. Define the alias with `type X = typeof X.Type` and use `X` at the export. |
 | Scaffold source | Standard Oxlint rejects directly yielding a bare nested `Effect.gen`. The anti-slop `throw-in-effect-gen` rule keeps direct failures in inline Effect bodies in the typed error channel. Use `Effect.try` or `Effect.tryPromise` for exceptions from external code. Give `Effect.fn` a span name and use `Effect.fnUntraced` for steps that need no span. |
 | Generated templates, template fixtures, and vendored plugin source | Excluded from the anti-slop check. |
+
+In generated Foldkit views, use `h.keyed` with a stable model ID for rows that represent individual records. Run Foldkit's `keyed-required-for-mapped-rows` against generated source to check callbacks that use an item's `id`.
 
 The `require-readable-spacing` rule enforces blank lines between syntax groups and preserves runs of single-line bindings. Oxlint can apply its whitespace fixes and Oxfmt preserves them.
 
