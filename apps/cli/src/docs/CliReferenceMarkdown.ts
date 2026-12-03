@@ -153,9 +153,11 @@ const renderCommandSections = (
   );
 
 const renderGuides = (command: CliReferenceCommand): string => {
-  if (command.path.length !== 2) return "";
+  const commandName = command.path[1];
 
-  switch (command.path[1]) {
+  if (command.path.length !== 2 || commandName === undefined) return "";
+
+  switch (commandName) {
     case "init":
     case "create":
     case "add":

@@ -20,6 +20,7 @@
     "func-style": ["error", "expression"],
     "typescript/no-non-null-assertion": "error",
     "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/switch-exhaustiveness-check": "error",
     "layout/no-src-tests": "error",
     "layout/stories-dir": "error",
     "effecttsgo/crypto-random-uuid": "error",
