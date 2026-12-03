@@ -328,6 +328,7 @@ const decodeEntries = Effect.fn("Authoring.decodeEntries")(function* (
     ]),
   );
 
+  // oxlint-disable-next-line anti-slop/no-unknown-returns -- Pass unvalidated definitions to the schema decoder so it can report errors at their source.
   const resolveInput = (entry: Entry, entryIndex: number): unknown => {
     const contributions = contributionsOf(entry);
 
