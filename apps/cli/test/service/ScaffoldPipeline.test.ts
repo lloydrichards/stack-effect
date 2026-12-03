@@ -70,12 +70,14 @@ const conflictPlan = new Plan({
   ],
 });
 
-const applyResult = new ApplyResult({
+const emptyResultFields = {
   created: [],
   modified: [],
   skipped: [],
   failed: [],
-});
+};
+
+const applyResult = new ApplyResult(emptyResultFields);
 
 const config = new StackConfig({
   name: "pipeline-app",
@@ -219,7 +221,7 @@ describe("ScaffoldPipeline", () => {
 
                 return Effect.succeed(
                   new ApplyResult({
-                    ...applyResult,
+                    ...emptyResultFields,
                     skipped: [
                       RepositoryPath.make("package.json"),
                       RepositoryPath.make("unchanged.json"),
@@ -363,7 +365,7 @@ describe("ScaffoldPipeline", () => {
               apply: () =>
                 Effect.succeed(
                   new ApplyResult({
-                    ...applyResult,
+                    ...emptyResultFields,
                     created: [RepositoryPath.make("src/index.ts")],
                     failed: [
                       {
@@ -408,7 +410,7 @@ describe("ScaffoldPipeline", () => {
             message: "Publication stopped.",
             changes: [{ path: changed, kind: "modified" }],
             partialResult: new ApplyResult({
-              ...applyResult,
+              ...emptyResultFields,
               created: [landed],
             }),
             unattempted: [pending],
@@ -468,12 +470,12 @@ describe("ScaffoldPipeline", () => {
       const written: Array<string> = [];
 
       const created = new ApplyResult({
-        ...applyResult,
+        ...emptyResultFields,
         created: [RepositoryPath.make("package.json")],
       });
 
       const failed = new ApplyResult({
-        ...applyResult,
+        ...emptyResultFields,
         failed: [
           {
             path: RepositoryPath.make("package.json"),
@@ -797,7 +799,8 @@ describe("ScaffoldPipeline", () => {
                 Planner,
                 plannerFor(
                   new Plan({
-                    ...conflictPlan,
+                    baseline: conflictPlan.baseline,
+                    outcomes: conflictPlan.outcomes,
                     conflicts: [
                       {
                         _tag: "dependencies",

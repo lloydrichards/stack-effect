@@ -63,6 +63,9 @@ describe("Finalizer", () => {
     repositoryRoot: "/repo",
   });
 
+  const configNamed = (name: string) =>
+    makeConfig(new StackConfig({ name, runtime: bunConfig.runtime }));
+
   const emptyBlueprint = new Blueprint({ nodes: [], edges: [] });
 
   const targetWithModule = (identity: TargetIdentity, moduleId: ModuleId) =>
@@ -598,9 +601,6 @@ describe("Finalizer", () => {
           edges: [],
         });
 
-      const configNamed = (name: string) =>
-        makeConfig(new StackConfig({ ...bunConfig, name }));
-
       const scriptLayer = (kind: string, command: string) =>
         makeFinalizeLayer({
           targets: {
@@ -849,9 +849,7 @@ describe("Finalizer", () => {
 
         const [script] = yield* finalizer.scripts(
           blueprint,
-          makeConfig(
-            new StackConfig({ ...bunConfig, name: "app$(echo injected)" }),
-          ),
+          configNamed("app$(echo injected)"),
         );
 
         assert.isDefined(script);

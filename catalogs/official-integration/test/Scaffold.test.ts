@@ -258,15 +258,18 @@ describe("Official catalog scaffolding", () => {
   });
 
   describe("generated READMEs", () => {
-    const config = new StackConfig({
-      name: "readme-example",
-      runtime: { _tag: "bun" },
-      typescript: "7",
-      monorepo: "turbo",
-      lint: "oxlint",
-      format: "oxfmt",
-      test: "vitest",
-    });
+    const readmeConfig = (runtime: StackConfig["runtime"] = { _tag: "bun" }) =>
+      new StackConfig({
+        name: "readme-example",
+        runtime,
+        typescript: "7",
+        monorepo: "turbo",
+        lint: "oxlint",
+        format: "oxfmt",
+        test: "vitest",
+      });
+
+    const config = readmeConfig();
 
     const readme = (
       preview: {
@@ -404,10 +407,7 @@ describe("Official catalog scaffolding", () => {
           const previews = yield* RecipePreviewer;
 
           const preview = yield* previews.preview({
-            config: new StackConfig({
-              ...config,
-              runtime: { _tag: "node", packageManager: "pnpm" },
-            }),
+            config: readmeConfig({ _tag: "node", packageManager: "pnpm" }),
             recipe: {
               targets: [target("package", "sdk/client", "package-library")],
             },
