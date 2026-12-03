@@ -42,7 +42,7 @@ export const usePresetTargets = () => {
           ({ id, moduleId }) => included.has(id) && moduleId !== preset.value,
         );
       const targets = blueprint.nodes.flatMap((node) => {
-        if (node._tag !== "target") return [];
+        if (!BlueprintNode.guards.target(node)) return [];
         const attached = modules.filter(
           (module) => module.targetId === node.id,
         );

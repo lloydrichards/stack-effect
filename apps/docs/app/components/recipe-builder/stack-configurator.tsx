@@ -1,7 +1,9 @@
 "use client";
 
+import { ModuleDependency } from "@repo/domain/Catalog";
 import {
   makeRuntime,
+  Runtime,
   type RuntimeDefaults,
   type RuntimeName,
 } from "@repo/domain/StackConfig";
@@ -73,10 +75,9 @@ export const ProjectFields = () => {
   const { catalog } = useRecipeBuilderCatalog();
   const config = useSelector(form.store, (state) => state.values.config);
   const runtime = config.runtime._tag;
-  const packageManager =
-    config.runtime._tag === "node"
-      ? config.runtime.packageManager
-      : config.runtime._tag;
+  const packageManager = Runtime.guards.node(config.runtime)
+    ? config.runtime.packageManager
+    : config.runtime._tag;
 
   return (
     <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -152,7 +153,7 @@ export const ProjectFields = () => {
           onChange={(value) => {
             const current = form.state.values.config;
             if (
-              current.runtime._tag !== "node" ||
+              !Runtime.guards.node(current.runtime) ||
               (value !== "pnpm" && value !== "npm")
             )
               return;
@@ -184,7 +185,7 @@ export const ToolingFields = () => {
   const requiresGit = (choice: NonNullable<typeof choices>["devenv"][number]) =>
     choice.dependencies.some(
       (dependency) =>
-        dependency._tag === "required-module" &&
+        ModuleDependency.guards["required-module"](dependency) &&
         dependency.moduleId === git?.id,
     );
   const gitDependents = new Set(

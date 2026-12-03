@@ -6,7 +6,7 @@ import {
   formatCatalogSource,
   type CatalogSource,
 } from "@repo/domain/Catalog";
-import { Cause, Effect, Option, Schema } from "effect";
+import { Cause, Effect, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -334,10 +334,12 @@ const catalogDependencies = (
     !sourceResponse.waiting && AsyncResult.isFailure(sourceResponse)
       ? Option.getOrUndefined(Cause.findErrorOption(sourceResponse.cause))
       : undefined;
-  const compositionError =
-    failure && "_tag" in failure && failure._tag === "CatalogCompositionError"
-      ? failure
-      : undefined;
+  const compositionError = Predicate.isTagged(
+    failure,
+    "CatalogCompositionError",
+  )
+    ? failure
+    : undefined;
   const blockedSources = compositionError?.issues.some(
     ({ code }) => code === "missing-source",
   )
@@ -404,11 +406,7 @@ const catalogFailureMessage = (
 ) => {
   if (!AsyncResult.isFailure(response) || response.waiting) return undefined;
   const failure = Option.getOrUndefined(Cause.findErrorOption(response.cause));
-  if (
-    failure &&
-    "_tag" in failure &&
-    failure._tag === "CatalogCompositionError"
-  )
+  if (Predicate.isTagged(failure, "CatalogCompositionError"))
     return failure.issues.map(({ message }) => message).join(" ");
   return failure?.message ?? "Could not load the catalog graph.";
 };

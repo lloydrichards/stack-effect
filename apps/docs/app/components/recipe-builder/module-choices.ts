@@ -1,4 +1,4 @@
-import { TargetIdentity } from "@repo/domain/Catalog";
+import { ModuleDependency, TargetIdentity } from "@repo/domain/Catalog";
 import { Option, Schema } from "effect";
 import type {
   CatalogModule,
@@ -25,7 +25,10 @@ const localRequirements = (
   defaultName: string | undefined,
 ) =>
   module.dependencies.filter((dependency) => {
-    if (dependency._tag === "required-target" || dependency.role !== undefined)
+    if (
+      ModuleDependency.guards["required-target"](dependency) ||
+      dependency.role !== undefined
+    )
       return false;
     const reference = dependency.target;
     return (
@@ -60,9 +63,9 @@ export const moduleChoiceGroups = (
       owner,
       definition?.defaultName,
     )) {
-      if (dependency._tag === "required-module")
+      if (ModuleDependency.guards["required-module"](dependency))
         attached.add(dependency.moduleId);
-      if (dependency._tag === "required-capability")
+      if (ModuleDependency.guards["required-capability"](dependency))
         requiredCapabilities.add(dependency.capability);
     }
   }
@@ -120,7 +123,7 @@ export const modulesDependingOn = (
       if (
         localRequirements(module, target, defaultName).some(
           (dependency) =>
-            dependency._tag === "required-module" &&
+            ModuleDependency.guards["required-module"](dependency) &&
             unavailable.has(dependency.moduleId),
         )
       )

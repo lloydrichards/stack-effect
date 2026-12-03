@@ -1,5 +1,6 @@
 import {
   bindModuleDependencyTarget,
+  ModuleDependency,
   TargetIdentity,
   targetPathsOverlap,
 } from "@repo/domain/Catalog";
@@ -48,7 +49,7 @@ export const moduleRequiresCapability = (
     if (
       module.dependencies.some(
         (dependency) =>
-          dependency._tag === "required-capability" &&
+          ModuleDependency.guards["required-capability"](dependency) &&
           dependency.capability === provider.capability &&
           keyFor(bindModuleDependencyTarget(owner, dependency.target)) ===
             keyFor(provider.target),
@@ -57,7 +58,7 @@ export const moduleRequiresCapability = (
       return true;
     }
     const requiredModules = module.dependencies.flatMap((dependency) => {
-      if (dependency._tag !== "required-module") return [];
+      if (!ModuleDependency.guards["required-module"](dependency)) return [];
       const destination = bindModuleDependencyTarget(owner, dependency.target);
       return [
         {
@@ -161,7 +162,7 @@ export const buildModuleRelationshipNodes = (
       : undefined;
     const candidates = [
       ...module.dependencies.flatMap((dependency) =>
-        dependency._tag === "required-module"
+        ModuleDependency.guards["required-module"](dependency)
           ? [
               {
                 owner: bindModuleDependencyTarget(owner, dependency.target),

@@ -1,3 +1,5 @@
+import { BlueprintNode } from "@repo/domain/Blueprint";
+import { Runtime } from "@repo/domain/StackConfig";
 import { useSelector } from "@tanstack/react-form";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -37,7 +39,7 @@ export const RecipeCommand = () => {
     AsyncResult.isSuccess(previewResult) &&
     !previewResult.waiting;
   const resolvedTargetCount = preview?.blueprint.nodes.filter(
-    (node) => node._tag === "target",
+    BlueprintNode.guards.target,
   ).length;
   const command =
     pendingChoice ??
@@ -59,10 +61,9 @@ export const RecipeCommand = () => {
         0,
       ),
       runtime: config.runtime._tag,
-      package_manager:
-        config.runtime._tag === "node"
-          ? config.runtime.packageManager
-          : config.runtime._tag,
+      package_manager: Runtime.guards.node(config.runtime)
+        ? config.runtime.packageManager
+        : config.runtime._tag,
       file_count: preview?.files.length ?? 0,
     };
   };

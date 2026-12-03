@@ -1,4 +1,9 @@
-import { ModuleId, TargetIdentity, TargetKind } from "@repo/domain/Catalog";
+import {
+  ModuleDependency,
+  ModuleId,
+  TargetIdentity,
+  TargetKind,
+} from "@repo/domain/Catalog";
 import type { DependencyBinding } from "@repo/domain/Selection";
 import { Option, Schema } from "effect";
 import type { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
@@ -66,12 +71,15 @@ export const mcpUiRelationship = (
   );
   const dependency = connection?.dependencies.find(
     (item) =>
-      item._tag === "required-module" &&
+      ModuleDependency.guards["required-module"](item) &&
       item.moduleId === viewId &&
       item.target !== "self" &&
       item.role === "server",
   );
-  if (dependency?._tag !== "required-module" || dependency.target === "self")
+  if (
+    !ModuleDependency.guards["required-module"](dependency) ||
+    dependency.target === "self"
+  )
     return undefined;
 
   const view = modulesOn(catalog, dependency.target).find(
@@ -79,11 +87,11 @@ export const mcpUiRelationship = (
   );
   const reverse = view?.dependencies.find(
     (item) =>
-      item._tag === "required-target" &&
+      ModuleDependency.guards["required-target"](item) &&
       item.identity.kind === target.kind &&
       item.role === "view",
   );
-  if (reverse?._tag !== "required-target") return undefined;
+  if (!ModuleDependency.guards["required-target"](reverse)) return undefined;
   return {
     fallback: dependency.target,
     forwardRole: "server",
@@ -108,7 +116,10 @@ const selectedModuleIds = (
   for (const id of selected)
     for (const dependency of modules.find((module) => module.id === id)
       ?.dependencies ?? [])
-      if (dependency._tag === "required-module" && dependency.target === "self")
+      if (
+        ModuleDependency.guards["required-module"](dependency) &&
+        dependency.target === "self"
+      )
         selected.add(dependency.moduleId);
   return selected;
 };
@@ -122,7 +133,7 @@ const singleRoleClaims = (
   const selected = selectedModuleIds(catalog, target);
   return modulesOn(catalog, server).flatMap(({ id, dependencies }) =>
     dependencies.flatMap((dependency) =>
-      dependency._tag === "required-target" &&
+      ModuleDependency.guards["required-target"](dependency) &&
       dependency.identity.kind === target.kind &&
       dependency.cardinality !== "many" &&
       (dependency.fromModule === undefined ||

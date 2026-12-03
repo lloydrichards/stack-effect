@@ -43,6 +43,16 @@
       }
     },
     {
+      "files": [
+        "apps/docs/app/components/catalog-graph/**",
+        "apps/docs/app/components/recipe-builder/**",
+        "apps/docs/app/routes/catalog-explorer.tsx"
+      ],
+      "rules": {
+        "anti-slop-effect/no-manual-tag-comparison": "error"
+      }
+    },
+    {
       "files": ["packages/domain/src/**", "packages/scaffold/src/**"],
       "rules": {
         "anti-slop-effect/no-manual-tagged-construction": "error"

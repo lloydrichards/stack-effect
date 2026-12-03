@@ -1,5 +1,6 @@
 import { BlueprintNode } from "@repo/domain/Blueprint";
 import {
+  ModuleDependency,
   TargetIdentity,
   TargetKind,
   targetPathsOverlap,
@@ -117,10 +118,9 @@ export const useTargetEditor = () => {
   const roles = Map.groupBy(
     presetModules.flatMap((preset) =>
       preset.dependencies.flatMap((dependency) => {
-        const fallback =
-          dependency._tag === "required-target"
-            ? dependency.identity
-            : dependency.target;
+        const fallback = ModuleDependency.guards["required-target"](dependency)
+          ? dependency.identity
+          : dependency.target;
         const { role } = dependency;
         if (role === undefined || fallback === "self") return [];
         const explicit = bindings?.find(

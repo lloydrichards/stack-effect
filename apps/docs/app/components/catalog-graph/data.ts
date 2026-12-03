@@ -1,6 +1,6 @@
-import type { CatalogSources } from "@repo/domain/Catalog";
+import { type CatalogSources, Contribution } from "@repo/domain/Catalog";
 import { CatalogLoader } from "@repo/scaffold/Catalog";
-import { Effect, Graph, Option } from "effect";
+import { Effect, Graph, Option, Predicate } from "effect";
 import { registryUrl } from "~/workers/recipe-builder/registry-url";
 
 export type GraphNode = {
@@ -39,18 +39,19 @@ const readCatalogGraph = Effect.fnUntraced(function* (
     [...Graph.entries(Graph.nodes(graph))].map(([index, node]) => {
       const { title, description, contributions } = node.definition;
       const templateLines = contributions.reduce((total, contribution) => {
-        if (contribution._tag !== "file") return total;
+        if (!Contribution.guards.file(contribution)) return total;
         const contents = contribution.contents.replace(/(?:\r\n|\r|\n)$/, "");
         return (
           total +
           (contribution.contents ? contents.split(/\r\n|\r|\n/).length : 0)
         );
       }, 0);
-      const subject =
-        node._tag === "target"
-          ? { _tag: node._tag, kind: node.definition.kind }
-          : { _tag: node._tag, id: node.definition.id };
-      const key = subject._tag === "target" ? subject.kind : subject.id;
+      const subject = Predicate.isTagged(node, "target")
+        ? { _tag: node._tag, kind: node.definition.kind }
+        : { _tag: node._tag, id: node.definition.id };
+      const key = Predicate.isTagged(subject, "target")
+        ? subject.kind
+        : subject.id;
       const id = catalogNodeId(node._tag, key);
       return [
         index,
@@ -68,7 +69,7 @@ const readCatalogGraph = Effect.fnUntraced(function* (
   );
   const targetRequirements = [...Graph.values(Graph.nodes(graph))].flatMap(
     (node) =>
-      node._tag === "target"
+      Predicate.isTagged(node, "target")
         ? (node.definition.requiredModules ?? []).map((id) => ({
             source: catalogNodeId("target", node.definition.kind),
             target: catalogNodeId("module", id),

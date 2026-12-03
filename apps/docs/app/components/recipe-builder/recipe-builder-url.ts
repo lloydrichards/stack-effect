@@ -11,6 +11,7 @@ import {
 import { DependencyBinding } from "@repo/domain/Selection";
 import {
   makeRuntime,
+  Runtime,
   runtimeForPackageManager,
 } from "@repo/domain/StackConfig";
 import { Array as Arr, Option, Schema } from "effect";
@@ -346,13 +347,12 @@ export const encodeRecipeBuilderUrl = (
     )
     .sort()
     .forEach((edge) => params.append("dependency", edge));
-  if (values.config.runtime._tag !== "bun") {
-    params.set("runtime", values.config.runtime._tag);
+  const { runtime } = values.config;
+  if (!Runtime.guards.bun(runtime)) {
+    params.set("runtime", runtime._tag);
     params.set(
       "package-manager",
-      values.config.runtime._tag === "deno"
-        ? "deno"
-        : values.config.runtime.packageManager,
+      Runtime.guards.deno(runtime) ? "deno" : runtime.packageManager,
     );
   }
   (["typescript", "monorepo", "lint", "format", "test"] as const).forEach(
