@@ -263,7 +263,7 @@ const resolveTemplates = Effect.fn("Authoring.resolveTemplates")(function* (
       Effect.flatMap(({ file, display }) =>
         fs.stat(file).pipe(
           Effect.mapError((error) =>
-            error.reason._tag === "NotFound"
+            Predicate.isTagged(error.reason, "NotFound")
               ? issue("missing-template", "was not found", display)
               : issue("missing-template", "could not be read", display),
           ),
@@ -447,10 +447,10 @@ export const buildCatalog = Effect.fnUntraced(function* (
 
   const authored = {
     targets: decoded.flatMap((item) =>
-      item._tag === "target" ? [item.target] : [],
+      Predicate.isTagged(item, "target") ? [item.target] : [],
     ),
     modules: decoded.flatMap((item) =>
-      item._tag === "module" ? [item.module] : [],
+      Predicate.isTagged(item, "module") ? [item.module] : [],
     ),
   };
   const allowScripts = options.finalizeScripts === "allow";
@@ -540,10 +540,9 @@ export const buildCatalog = Effect.fnUntraced(function* (
           const issue: CatalogBuildIssue = {
             subject,
             code: "unsupported-capability",
-            message:
-              subject._tag === "document"
-                ? `Catalog declares unsupported capability ${capability}`
-                : `${catalogIssueLabel(subject)} uses unsupported capability ${capability}`,
+            message: Predicate.isTagged(subject, "document")
+              ? `Catalog declares unsupported capability ${capability}`
+              : `${catalogIssueLabel(subject)} uses unsupported capability ${capability}`,
             sources: sourcesOf(subject),
           };
           const owned = (item: { readonly subject: CatalogIssueSubject }) =>
@@ -575,7 +574,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
   const provenance = entries.map((entry, entryIndex): DefinitionProvenance => {
     const definition = Option.fromNullishOr(decoded[entryIndex]).pipe(
       Option.map((item) =>
-        item._tag === "target" ? item.target : item.module,
+        Predicate.isTagged(item, "target") ? item.target : item.module,
       ),
     );
     return {
