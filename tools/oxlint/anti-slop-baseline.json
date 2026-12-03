@@ -176,9 +176,6 @@
     "anti-slop(no-known-value-widening) 99a4d1a83b5ee3e1",
     "anti-slop-effect(no-manual-tagged-construction) 8a637a97b734963c"
   ],
-  "packages/scaffold/test/Blueprint.test.ts": [
-    "anti-slop(require-safety-comment-for-type-assertion) 0aaaed960487f8ec"
-  ],
   "packages/tui/src/components/Confirm.ts": [
     "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
   ],

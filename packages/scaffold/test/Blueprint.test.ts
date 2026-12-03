@@ -240,9 +240,7 @@ describe("BlueprintResolver", () => {
                     kind: TargetKind.make("server"),
                     name: "api",
                   }),
-                  modules: [
-                    { id: ModuleId.make("missing-target-module") as never },
-                  ],
+                  modules: [{ id: ModuleId.make("missing-target-module") }],
                 },
               ],
             }),
