@@ -4,13 +4,13 @@
 import nodePath from "node:path";
 import { MemoryFileSystem } from "@effect-vfs/memory";
 import * as BrowserCrypto from "@effect/platform-browser/BrowserCrypto";
-import { assert, describe, it, layer } from "@effect/vitest";
+import { assert, describe, it } from "@effect/vitest";
 import {
   OfficialCatalogLayer,
   officialCatalogLayerWith,
 } from "@repo/catalog-official/service";
 import { CatalogReader } from "@repo/catalog/Catalog";
-import { Apply, ApplyResult } from "@repo/domain/Apply";
+import { ApplyResult } from "@repo/domain/Apply";
 import {
   type ModuleDefinition,
   ModuleId,

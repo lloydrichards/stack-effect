@@ -599,7 +599,7 @@ const workspaceTargetTable = (
         "| --- | --- |",
         ...targets.map(({ targetPath, description }) => {
           const label = targetPath
-            .replace(/[\[\]|]/g, "\\$&")
+            .replace(/[[\]|]/g, "\\$&")
             .replaceAll("\n", " ");
 
           const href = targetPath

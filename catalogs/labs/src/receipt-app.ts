@@ -54,22 +54,20 @@ export const receiptApp = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "identity", identity: domain }],
     dependencies: [],
-    contributions: [
-      ...["Receipt", "ReceiptApi"].flatMap((file) => [
-        {
-          _tag: "file" as const,
-          path: `{{stack:targetPath}}/src/${file}.ts`,
-          contents: template(`./domain-receipt-api/src/${file}.ts`),
-        },
-        {
-          _tag: "pkg-json-entry" as const,
-          path: "{{stack:targetPath}}/package.json",
-          field: "exports" as const,
-          name: `./${file}`,
-          value: `./src/${file}.ts`,
-        },
-      ]),
-    ],
+    contributions: ["Receipt", "ReceiptApi"].flatMap((file) => [
+      {
+        _tag: "file" as const,
+        path: `{{stack:targetPath}}/src/${file}.ts`,
+        contents: template(`./domain-receipt-api/src/${file}.ts`),
+      },
+      {
+        _tag: "pkg-json-entry" as const,
+        path: "{{stack:targetPath}}/package.json",
+        field: "exports" as const,
+        name: `./${file}`,
+        value: `./src/${file}.ts`,
+      },
+    ]),
   },
   {
     id: "package-db-receipt-workflow",
