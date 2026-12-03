@@ -892,9 +892,7 @@ describe("ScaffoldPipeline", () => {
         message: "Could not resolve the captured Plan",
       });
 
-      const exit = yield* Effect.gen(function* () {
-        return yield* Effect.exit(runScaffold(request, preview));
-      }).pipe(
+      const exit = yield* Effect.exit(runScaffold(request, preview)).pipe(
         Effect.provide(
           scenario({
             planner: Layer.succeed(Planner, {

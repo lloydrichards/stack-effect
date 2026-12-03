@@ -51,6 +51,7 @@
     "effecttsgo/schema-class-object-literal": "error",
     "effecttsgo/schema-struct-with-tag": "error",
     "effecttsgo/schema-sync-in-effect": "error",
+    "effecttsgo/unnecessary-effect-gen": "error",
     "effecttsgo/unsafe-effect-type-assertion": "error",
     "unicorn/prefer-array-flat-map": "error",
     "unicorn/prefer-set-has": "error"
