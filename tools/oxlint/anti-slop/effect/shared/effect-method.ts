@@ -29,8 +29,12 @@ const memberName = (member: ESTree.MemberExpression) => {
   return member.property.type === "Identifier" ? member.property.name : undefined;
 };
 
-const isEffectModule = (sourceCode: SourceCode, expression: ESTree.Expression) => {
-  if (expression.type === "MemberExpression" && memberName(expression) === "Effect") {
+const isEffectModule = (
+  sourceCode: SourceCode,
+  expression: ESTree.Expression,
+  moduleName: string,
+) => {
+  if (expression.type === "MemberExpression" && memberName(expression) === moduleName) {
     const binding = importBinding(sourceCode, expression.object);
 
     return binding?.source === "effect" && binding.specifier.type === "ImportNamespaceSpecifier";
@@ -39,17 +43,22 @@ const isEffectModule = (sourceCode: SourceCode, expression: ESTree.Expression) =
   const binding = importBinding(sourceCode, expression);
 
   return (
-    (binding?.source === "effect" && importedName(binding.specifier) === "Effect") ||
-    (binding?.source === "effect/Effect" && binding.specifier.type === "ImportNamespaceSpecifier")
+    (binding?.source === "effect" && importedName(binding.specifier) === moduleName) ||
+    (binding?.source === `effect/${moduleName}` &&
+      binding.specifier.type === "ImportNamespaceSpecifier")
   );
 };
 
-export const effectMethod = (sourceCode: SourceCode, callee: ESTree.Expression) => {
-  if (callee.type === "MemberExpression" && isEffectModule(sourceCode, callee.object)) {
+export const effectMethod = (
+  sourceCode: SourceCode,
+  callee: ESTree.Expression,
+  moduleName = "Effect",
+) => {
+  if (callee.type === "MemberExpression" && isEffectModule(sourceCode, callee.object, moduleName)) {
     return memberName(callee);
   }
 
   const binding = importBinding(sourceCode, callee);
 
-  return binding?.source === "effect/Effect" ? importedName(binding.specifier) : undefined;
+  return binding?.source === `effect/${moduleName}` ? importedName(binding.specifier) : undefined;
 };

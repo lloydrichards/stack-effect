@@ -11,3 +11,5 @@ The service-constructor import rule adds a local `protectedModules` option. Each
 The local [`throw-in-effect-gen` rule](effect/rules/throw-in-effect-gen.ts) draws on the [community Effect plugin](https://github.com/mpsuesser/oxlint-plugin-effect/blob/3d2203ac73295da5a6242ec7c85c51856e87e861/src/rules/throw-in-effect-gen.ts). It resolves Effect imports and checks the nearest function body when it is passed inline, including the literal-name form of `Effect.fn`. Callbacks passed to `Effect.try` and `Effect.tryPromise` keep their own exception boundaries.
 
 The local [`require-named-effect-fn` rule](effect/rules/require-named-effect-fn.ts) uses the same import resolution. It reports inline bodies, locally declared functions, inline `{ self }` options, and blank names supplied to `Effect.fn`.
+
+The local [`no-inline-schema-type-in-exports` rule](effect/rules/no-inline-schema-type-in-exports.ts) checks `typeof X.Type` in directly exported signatures when the local value comes directly from the Effect Schema module. Same-name type aliases are the intended declaration form.

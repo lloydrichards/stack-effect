@@ -56,6 +56,12 @@
   },
   "overrides": [
     {
+      "files": ["packages/domain/src/**", "packages/scaffold/src/*.ts"],
+      "rules": {
+        "anti-slop-effect/no-inline-schema-type-in-exports": "error"
+      }
+    },
+    {
       "files": ["packages/scaffold/src/**"],
       "rules": {
         "anti-slop-effect/require-named-effect-fn": "error",
