@@ -1,7 +1,7 @@
 "use client";
 
 import { FileCode2 } from "lucide-react";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Button } from "~/components/atoms/button";
 import {
   CodeSurface,
@@ -16,8 +16,7 @@ import {
 import { InlineMetadata } from "~/components/atoms/inline-metadata";
 import { cn } from "~/lib/utils";
 import type { HighlightedSource } from "../../lib/syntax-highlighter";
-import { fileTree, type Files, type FileChange } from "./repository-files";
-import { useHighlightedSource } from "./use-highlighted-source";
+import type { FileChange } from "./repository-files";
 
 export const GeneratedRepository = ({
   fileCount,
@@ -106,37 +105,6 @@ export const LatestFileChanges = ({
       </DisclosurePanel>
     </div>
   );
-};
-
-export const useRepositoryFiles = (
-  files: Files,
-  changes: ReadonlyArray<FileChange>,
-) => {
-  const [selectedFile, selectFile] = useState("");
-
-  const file =
-    files.find(({ path }) => path === selectedFile) ??
-    files.find(({ path }) => path === "README.md") ??
-    files.find(({ path }) => path === "stack.effect.json") ??
-    files[0];
-
-  const activeFile = file?.path ?? "";
-
-  const tree = useMemo(
-    () =>
-      fileTree(
-        files.map(({ path }) => path),
-        changes,
-      ),
-    [files, changes],
-  );
-
-  const highlightedSource = useHighlightedSource(
-    activeFile,
-    file?.contents ?? "// Select a file to inspect its generated contents",
-  );
-
-  return { activeFile, tree, selectFile, highlightedSource };
 };
 
 type RepositoryFilePreviewProps = {

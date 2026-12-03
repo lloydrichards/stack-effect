@@ -17,6 +17,18 @@ export const forceDefaults = {
 
 export type ForceSettings = typeof forceDefaults;
 
+export type DebugOptions = {
+  settings: ForceSettings;
+  cells: boolean;
+  vectors: boolean;
+};
+
+export const debugDefaults: DebugOptions = {
+  settings: forceDefaults,
+  cells: false,
+  vectors: false,
+};
+
 export type ForceVectors = Map<string, { x: number; y: number }>;
 
 export const settle = <Node extends SimulationNodeDatum & { id: string }>(

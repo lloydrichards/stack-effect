@@ -17,7 +17,6 @@ import {
   GeneratedRepository,
   LatestFileChanges,
   RepositoryFilePreview,
-  useRepositoryFiles,
 } from "~/components/recipe-builder/generated-repository";
 import {
   RepositoryFileTree,
@@ -27,6 +26,7 @@ import type {
   FileChange,
   Files,
 } from "~/components/recipe-builder/repository-files";
+import { useRepositoryFiles } from "~/components/recipe-builder/use-repository-files";
 import { generatedFiles } from "../../../test/components/recipe-builder/builder-story-fixture";
 import renderSources from "./generated-repository.stories.tsx?story-renders";
 

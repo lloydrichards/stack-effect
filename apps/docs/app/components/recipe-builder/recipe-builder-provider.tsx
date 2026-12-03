@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo } from "react";
-import { RecipeBuilderState } from "./recipe-builder-context";
+import { RecipeBuilderState } from "./recipe-builder-state";
 import { useRecipeBuilderUrlState } from "./use-recipe-builder-url-state";
 import { useRecipeBuilderWorker } from "./use-recipe-builder-worker";
 

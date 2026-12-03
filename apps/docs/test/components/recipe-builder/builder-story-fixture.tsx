@@ -8,7 +8,7 @@ import {
   type TargetInstance,
   useRecipeBuilderForm,
 } from "~/components/recipe-builder/form";
-import { RecipeBuilderState } from "~/components/recipe-builder/recipe-builder-context";
+import { RecipeBuilderState } from "~/components/recipe-builder/recipe-builder-state";
 import type { Files } from "~/components/recipe-builder/repository-files";
 import type { RecipeBuilderCatalog } from "~/workers/recipe-builder/domain";
 import { clientTargetFixture, recipeCatalogFixture } from "./recipe-fixtures";

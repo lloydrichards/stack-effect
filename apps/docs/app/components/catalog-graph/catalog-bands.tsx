@@ -1,4 +1,4 @@
-import { catalogColor } from "./catalog-marks";
+import { catalogColor } from "./catalog-colors";
 import { center, ringRadius } from "./layout";
 
 type RingTarget = {

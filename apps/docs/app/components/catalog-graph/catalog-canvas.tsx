@@ -14,13 +14,10 @@ import type { CatalogLayout } from "~/workers/catalog-layout.worker";
 import { CanvasInspectors } from "./canvas-inspectors";
 import { edgeKey, useCanvasMotion } from "./canvas-motion";
 import { CatalogBands } from "./catalog-bands";
-import { catalogColor } from "./catalog-marks";
+import { catalogColor } from "./catalog-colors";
 import type { GraphData, GraphLink } from "./data";
-import {
-  GraphDebugOverlays,
-  PICK_RADIUS,
-  type DebugOptions,
-} from "./graph-debug";
+import type { DebugOptions } from "./debug-forces";
+import { GraphDebugOverlays, PICK_RADIUS } from "./graph-debug";
 import {
   center,
   nodeFootprint,

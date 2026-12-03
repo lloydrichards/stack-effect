@@ -24,19 +24,15 @@ import {
 import { Label } from "~/components/atoms/label";
 import { Toggle } from "~/components/atoms/toggle";
 import { CatalogCanvas } from "~/components/catalog-graph/catalog-canvas";
-import {
-  catalogColorName,
-  CatalogSwatch,
-} from "~/components/catalog-graph/catalog-marks";
+import { catalogColorName } from "~/components/catalog-graph/catalog-colors";
+import { CatalogSwatch } from "~/components/catalog-graph/catalog-marks";
 import {
   catalogNodeId,
   catalogUrls,
   type loadExplorerGraph,
 } from "~/components/catalog-graph/data";
-import {
-  debugDefaults,
-  GraphDebugPanel,
-} from "~/components/catalog-graph/graph-debug";
+import { debugDefaults } from "~/components/catalog-graph/debug-forces";
+import { GraphDebugPanel } from "~/components/catalog-graph/graph-debug";
 import { CatalogSourceForm } from "~/components/molecules/catalog-source-form";
 import { toRecipePreviewInput } from "~/components/recipe-builder/form";
 import { decodeRecipeBuilderUrl } from "~/components/recipe-builder/recipe-builder-url";

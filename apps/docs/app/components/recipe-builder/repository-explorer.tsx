@@ -19,7 +19,6 @@ import {
   GeneratedRepository,
   LatestFileChanges,
   RepositoryFilePreview,
-  useRepositoryFiles,
 } from "./generated-repository";
 import { useRecipeBuilderPreview } from "./recipe-builder-context";
 import {
@@ -28,6 +27,7 @@ import {
 } from "./repository-file-tree";
 import { compareFiles, type FileChange, type Files } from "./repository-files";
 import type { RecipeBuilderWorkerModel } from "./use-recipe-builder-worker";
+import { useRepositoryFiles } from "./use-repository-files";
 
 export const RepositoryExplorer = ({
   activeFolder,

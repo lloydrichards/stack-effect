@@ -6,24 +6,13 @@ import {
   DisclosurePanelTrigger,
 } from "~/components/atoms/disclosure-panel";
 import {
-  forceDefaults,
+  debugDefaults,
+  type DebugOptions,
   type ForceSettings,
   type ForceVectors,
 } from "./debug-forces";
 
 export const PICK_RADIUS = 24;
-
-export type DebugOptions = {
-  settings: ForceSettings;
-  cells: boolean;
-  vectors: boolean;
-};
-
-export const debugDefaults: DebugOptions = {
-  settings: forceDefaults,
-  cells: false,
-  vectors: false,
-};
 
 const sliders = {
   alphaDecay: ["Alpha decay", 0.15, 0.001],
