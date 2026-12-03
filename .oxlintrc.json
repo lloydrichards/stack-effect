@@ -22,6 +22,10 @@
     "typescript/no-misused-promises": "error",
     "typescript/no-non-null-assertion": "error",
     "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/only-throw-error": [
+      "error",
+      { "allowThrowingAny": false, "allowThrowingUnknown": false }
+    ],
     "typescript/switch-exhaustiveness-check": "error",
     "layout/no-src-tests": "error",
     "layout/stories-dir": "error",

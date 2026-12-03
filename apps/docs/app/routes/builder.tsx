@@ -15,6 +15,7 @@ export default function BuilderRoute() {
     return <Navigate replace to={{ pathname: "/builder", search, hash }} />;
 
   if (concept !== undefined) {
+    // oxlint-disable-next-line typescript/only-throw-error -- Preserve the route response for an unrecognized Builder URL.
     throw new Response("Builder version not found", { status: 404 });
   }
 
