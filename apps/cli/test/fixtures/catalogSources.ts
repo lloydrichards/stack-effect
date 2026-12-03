@@ -407,6 +407,7 @@ export type ExecutedCommand = {
 const describeCommand = (command: ChildProcess.Command): ExecutedCommand =>
   ChildProcess.isStandardCommand(command)
     ? {
+        // oxlint-disable-next-line typescript/no-base-to-string -- Effect's runtime Redacted formatter masks the value.
         command: [command.command, ...command.args].join(" "),
         cwd: command.options.cwd,
       }
