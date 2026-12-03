@@ -1565,7 +1565,7 @@ describe("RecipeResolver with the official catalog", () => {
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
 
-        const config = Schema.decodeSync(StackConfig)({
+        const config = yield* Schema.decodeEffect(StackConfig)({
           name: "recipe-app",
           runtime: { _tag: "bun" },
           catalogs: [
@@ -1589,7 +1589,7 @@ describe("RecipeResolver with the official catalog", () => {
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
 
-        const config = Schema.decodeSync(StackConfig)({
+        const config = yield* Schema.decodeEffect(StackConfig)({
           name: "recipe-app",
           runtime: { _tag: "bun" },
           catalogs: [

@@ -298,7 +298,9 @@ describe("@repo/domain Blueprint", () => {
         assert.include(formatIssue(issue), message);
 
         if (name === "a missing ownership edge") {
-          const encoded = Schema.encodeSync(Blueprint)(makeUnsortedBlueprint());
+          const encoded = yield* Schema.encodeEffect(Blueprint)(
+            makeUnsortedBlueprint(),
+          );
 
           const decoded = yield* Effect.flip(
             Schema.decodeEffect(Blueprint)({

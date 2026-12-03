@@ -26,6 +26,7 @@ sources:
 | TypeScript throws | Throw `Error` objects. Caught values can be rethrown unchanged. Document framework-specific exceptions at the throw, such as the Builder route's HTTP response. |
 | Type-checked Effect code | Standard Oxlint rejects assertions that narrow the error or requirements channel of an Effect, Stream, or Layer. Derive schema aliases from `typeof X.Type` or `typeof X.Encoded`. Use the named aliases in signatures. Use a typed Schema decoder when the input already matches the schema's encoded type. Use `decodeUnknown` variants for inputs whose type must be checked at the boundary. |
 | Effect success values | Use `Effect.succeedSome` and `Effect.succeedNone` to construct an Effect that succeeds with an `Option`. |
+| Schemas inside Effect generators | Yield Effect-based schema encoders and decoders so validation failures go through the typed error channel. |
 | Tests | Reject Vitest and Jest module mocks. Await `expect.poll` assertions or explicitly return them from a helper and await the helper. |
 | Effect packages, CLI source, and Recipe Builder's workers and atom state | Use Effect matching. The runtime `typeof` rule allows explicit type guards. React components and Storybook can still narrow ordinary JavaScript unions and map UI status to labels. |
 | Recipe Builder and Catalog Explorer components and Explorer route | Use schema guards or Effect matching for tagged domain values. UI status labels can still use ternaries. |
