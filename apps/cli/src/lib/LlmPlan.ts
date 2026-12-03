@@ -163,7 +163,7 @@ export const render = (plan: {
           path: o.path,
           classification: o.classification,
           contents: o.contents,
-          instructions: [] as ReadonlyArray<string>,
+          instructions: Array.empty<string>(),
         })),
         Match.tag("composed", (o) => ({
           path: o.path,

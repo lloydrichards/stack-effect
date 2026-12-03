@@ -547,7 +547,7 @@ const linkWorkspacePackages = Effect.fn("catalog.workspace.linkPackages")(
     const packagesRoot = path.join(repositoryRoot, "packages");
     const packageNames = yield* fs
       .readDirectory(packagesRoot)
-      .pipe(Effect.orElseSucceed(() => [] as Array<string>));
+      .pipe(Effect.orElseSucceed(Arr.empty<string>));
     const scopeRoot = path.join(repositoryRoot, "node_modules", "@repo");
 
     yield* fs.makeDirectory(scopeRoot, { recursive: true });

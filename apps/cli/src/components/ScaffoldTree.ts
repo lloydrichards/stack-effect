@@ -76,7 +76,7 @@ const renderTreeNodes = <A>(
   indent = "",
 ): Box.Box<A> => {
   if (nodes.length === 0) {
-    return Box.nullBox as Box.Box<A>;
+    return Box.nullBox;
   }
 
   return Box.vcat(

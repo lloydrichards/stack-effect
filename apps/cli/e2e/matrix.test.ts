@@ -326,9 +326,7 @@ const buildChildrenMatrix = Effect.gen(function* () {
   const moduleMap = new Map(allModules.map((m) => [m.id, m]));
 
   for (const mod of allModules) {
-    const children = mod.children as
-      | Array<{ moduleId: string; requirement: "required" | "optional" }>
-      | undefined;
+    const children = mod.children;
 
     if (!children || children.length === 0) continue;
 

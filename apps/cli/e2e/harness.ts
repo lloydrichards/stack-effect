@@ -31,6 +31,7 @@ import {
   FileSystem,
   Layer,
   Path,
+  Predicate,
   Scope,
   Stream,
 } from "effect";
@@ -402,14 +403,18 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
             const keys = keyPath.split(".");
             let current: unknown = json;
             for (const key of keys) {
-              if (current == null || typeof current !== "object") {
+              if (
+                current == null ||
+                typeof current !== "object" ||
+                !Predicate.hasProperty(current, key)
+              ) {
                 return Effect.die(
                   new Error(
                     `Key path "${keyPath}" not found in ${relativePath}`,
                   ),
                 );
               }
-              current = (current as Record<string, unknown>)[key];
+              current = current[key];
             }
             if (current === undefined) {
               return Effect.die(

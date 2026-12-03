@@ -45,9 +45,9 @@ const optionalSelect = <A extends string>(
   choices: ReadonlyArray<{ title: string; value: A }>,
 ) =>
   Effect.map(
-    Select({
+    Select<A | "none">({
       message,
-      choices: [...choices, { title: "< skip >", value: "none" as A }],
+      choices: [...choices, { title: "< skip >", value: "none" }],
     }),
     (value) => (value === "none" ? Option.none<A>() : Option.some(value)),
   );

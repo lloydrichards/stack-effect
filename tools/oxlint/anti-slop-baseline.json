@@ -1,26 +1,10 @@
 {
-  "apps/cli/e2e/harness.ts": [
-    "anti-slop(require-safety-comment-for-type-assertion) 671efa8b5bb1d189"
-  ],
   "apps/cli/e2e/matrix.test.ts": [
     "anti-slop(no-known-value-widening) c26dbda4b4ed9ce3",
-    "anti-slop(no-known-value-widening) f61f698e50cbe4ea",
-    "anti-slop(require-safety-comment-for-type-assertion) 20442db4f2423dbd"
-  ],
-  "apps/cli/src/commands/catalog.ts": [
-    "anti-slop(require-safety-comment-for-type-assertion) 9dbb3cf03212c051"
-  ],
-  "apps/cli/src/commands/init.ts": [
-    "anti-slop(require-safety-comment-for-type-assertion) 60bbf7d937e1a059"
+    "anti-slop(no-known-value-widening) f61f698e50cbe4ea"
   ],
   "apps/cli/src/components/DryRunPreview.ts": [
     "anti-slop(no-known-value-widening) 343bc1d91dcbe45d"
-  ],
-  "apps/cli/src/components/ScaffoldTree.ts": [
-    "anti-slop(require-safety-comment-for-type-assertion) 416ce26bc5ba6527"
-  ],
-  "apps/cli/src/lib/LlmPlan.ts": [
-    "anti-slop(require-safety-comment-for-type-assertion) 052c19c887332d56"
   ],
   "apps/cli/test/fixtures/catalogSources.ts": [
     "anti-slop(no-known-value-widening) fba96575aecba3ff"
