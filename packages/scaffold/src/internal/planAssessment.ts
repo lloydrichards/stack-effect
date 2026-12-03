@@ -200,37 +200,36 @@ const isPacked = (files: ReadonlyArray<string>, value: string) => {
     .slice(0, -1)
     .map((_, index) => parts.slice(0, index + 1).join("/"));
   const candidates = [...directories, path];
-  const matchingRules = files
-    .map((entry) => {
-      const excludes = entry.startsWith("!");
-      const rule = excludes ? entry.slice(1) : entry.replace(/^\.\//u, "");
-      const anchored = rule.startsWith("/");
-      const directoryOnly = rule.endsWith("/");
-      const pattern = rule.replace(/^\//u, "").replace(/\/$/u, "");
-      // npm treats a bare * as include-all and expands a terminal /* recursively.
-      const recursive = pattern === "*" || pattern.endsWith("/*");
-      const glob =
-        !excludes && recursive && !directoryOnly ? `${pattern}*` : pattern;
-      return { anchored, directoryOnly, excludes, pattern, glob };
-    })
-    .filter(({ anchored, directoryOnly, excludes, pattern, glob }) => {
-      if (pattern.length > 65_536) return false;
-      if (!excludes && directories.includes(pattern)) return true;
-      if (!excludes && directoryOnly) return false;
+  const matchingRules = files.flatMap((entry) => {
+    const excludes = entry.startsWith("!");
+    const rule = excludes ? entry.slice(1) : entry.replace(/^\.\//u, "");
+    const anchored = rule.startsWith("/");
+    const directoryOnly = rule.endsWith("/");
+    const pattern = rule.replace(/^\//u, "").replace(/\/$/u, "");
+    if (pattern.length > 65_536) return [];
 
-      const exclusionPaths = directoryOnly ? directories : candidates;
-      const paths = excludes ? exclusionPaths : [path];
-      return paths.some((candidate) =>
-        minimatch(candidate, glob, {
-          dot: true,
-          nonegate: true,
-          nocomment: true,
-          nocase: excludes,
-          matchBase: excludes && !anchored,
-          platform: "linux",
-        }),
-      );
-    });
+    const parsed = { directoryOnly, excludes, pattern };
+    if (!excludes && directories.includes(pattern)) return [parsed];
+    if (!excludes && directoryOnly) return [];
+
+    // npm treats a bare * as include-all and expands a terminal /* recursively.
+    const recursive = pattern === "*" || pattern.endsWith("/*");
+    const glob =
+      !excludes && recursive && !directoryOnly ? `${pattern}*` : pattern;
+    const exclusionPaths = directoryOnly ? directories : candidates;
+    const paths = excludes ? exclusionPaths : [path];
+    const matches = paths.some((candidate) =>
+      minimatch(candidate, glob, {
+        dot: true,
+        nonegate: true,
+        nocomment: true,
+        nocase: excludes,
+        matchBase: excludes && !anchored,
+        platform: "linux",
+      }),
+    );
+    return matches ? [parsed] : [];
+  });
   // npm applies rules for exact files after the broader pack patterns.
   const exactRules = matchingRules.filter(
     ({ directoryOnly, pattern }) => !directoryOnly && pattern === path,

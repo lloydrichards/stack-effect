@@ -180,26 +180,15 @@
     "anti-slop-effect(no-manual-tagged-construction) 2ef1f042f1a87ef5"
   ],
   "packages/scaffold/src/internal/applier.ts": [
-    "anti-slop(no-array-filter-map) 1db31c04513e093c",
-    "anti-slop(no-array-filter-map) 2fe660ec1a49115c",
-    "anti-slop(no-array-filter-map) a1c941e4b4cf477b",
-    "anti-slop(no-array-filter-map) f9b33bddaf0f310a",
     "anti-slop-effect(no-manual-tagged-construction) e49e105e82e2fd6b"
   ],
   "packages/scaffold/src/internal/blueprintResolver.ts": [
     "anti-slop-effect(no-manual-tagged-construction) eafe41a201c7e53b"
   ],
-  "packages/scaffold/src/internal/finalizer.ts": [
-    "anti-slop(no-array-filter-map) 52e83e2ed4a0c3b8"
-  ],
   "packages/scaffold/src/internal/jsonComposition.ts": [
     "anti-slop(no-known-value-widening) be08817a18a049b2"
   ],
-  "packages/scaffold/src/internal/packageOwnership.ts": [
-    "anti-slop(no-array-filter-map) eb9290fad85941db"
-  ],
   "packages/scaffold/src/internal/planAssessment.ts": [
-    "anti-slop(no-array-filter-map) c8362950b1d6c633",
     "anti-slop(no-runtime-typeof) 25cb8ba5e3c39962",
     "anti-slop(no-runtime-typeof) 4a937979b0b879a6",
     "anti-slop-effect(no-manual-tagged-construction) 206bb0503fa19d94",
@@ -210,9 +199,6 @@
     "anti-slop-effect(no-manual-tagged-construction) a53137fb5fae9925",
     "anti-slop-effect(no-manual-tagged-construction) accfbeb034964280"
   ],
-  "packages/scaffold/src/internal/planningIntent.ts": [
-    "anti-slop(no-array-filter-map) ebbef2f9788d4d0d"
-  ],
   "packages/scaffold/src/internal/repositoryState.ts": [
     "anti-slop-effect(no-manual-tagged-construction) 559f10d14ad2ea0f",
     "anti-slop-effect(no-manual-tagged-construction) 5bb26bcb3453677e",
@@ -222,8 +208,6 @@
     "anti-slop-effect(no-manual-tagged-construction) e27ec136797f5333"
   ],
   "packages/scaffold/src/internal/workspaceMembership.ts": [
-    "anti-slop(no-array-filter-map) 521dbdbe41f6d015",
-    "anti-slop(no-array-filter-map) 874ef211dfb55ef4",
     "anti-slop-effect(no-manual-tagged-construction) d52b8091356698fe"
   ],
   "packages/scaffold/test/Blueprint.test.ts": [

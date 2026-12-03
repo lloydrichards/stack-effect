@@ -188,12 +188,11 @@ export const registerWorkspaceMembers = Effect.fnUntraced(function* (
 ) {
   const candidates = [
     ...existingOwners,
-    ...outcomes
-      .map((outcome) => outcome.path)
-      .filter((path) => path.endsWith("/package.json"))
-      .map((path) =>
-        RepositoryPath.make(path.slice(0, -"/package.json".length)),
-      ),
+    ...outcomes.flatMap(({ path }) =>
+      path.endsWith("/package.json")
+        ? [RepositoryPath.make(path.slice(0, -"/package.json".length))]
+        : [],
+    ),
   ];
   const members = [
     ...new Set(

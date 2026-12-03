@@ -30,7 +30,7 @@ import {
   type WriteBatch,
 } from "./publicationCandidate";
 import { type Repository, RepositoryState } from "./repositoryState";
-import { PreparedApplyAction, resolveWrites } from "./resolveWrites";
+import { type PreparedApplyAction, resolveWrites } from "./resolveWrites";
 
 const emptyResult = new ApplyResult({
   created: [],
@@ -47,23 +47,23 @@ const stalePlanMessage = (
   return `Repository changed since planning: ${changes.map((change) => `${change.path} (${change.kind})`).join(", ")}. ${written.length > 0 ? `Already written: ${written.join(", ")}. ` : ""}Replan and try again.`;
 };
 
+const writeRequests = (prepared: ReadonlyArray<PreparedApplyAction>) =>
+  prepared.flatMap((action) =>
+    Predicate.isTagged(action, "write") ? [action.request] : [],
+  );
+
 const makeWriteBatch = (
   baseline: PlanBaseline,
   prepared: ReadonlyArray<PreparedApplyAction>,
   owners: ReadonlyArray<PackageOwner>,
-): WriteBatch => {
-  const writes = prepared
-    .filter(PreparedApplyAction.$is("write"))
-    .map(({ request }) => request);
-  return {
-    baseline,
-    writes: orderWrites(writes, owners),
-    skipped: prepared
-      .filter(PreparedApplyAction.$is("skip"))
-      .map(({ path }) => path),
-    owners,
-  };
-};
+): WriteBatch => ({
+  baseline,
+  writes: orderWrites(writeRequests(prepared), owners),
+  skipped: prepared.flatMap((action) =>
+    Predicate.isTagged(action, "skip") ? [action.path] : [],
+  ),
+  owners,
+});
 
 const pathsOf = (attempts: ReadonlyArray<{ readonly path: RepositoryPath }>) =>
   attempts.map(({ path }) => path);
@@ -79,9 +79,11 @@ const toApplyResult = (
       ...batch.skipped,
       ...pathsOf(attempts.filter(WriteAttempt.$is("unchanged"))),
     ]),
-    failed: attempts
-      .filter(WriteAttempt.$is("failed"))
-      .map(({ path, reason, causes }) => ({ path, reason, causes })),
+    failed: attempts.flatMap((attempt) => {
+      if (!Predicate.isTagged(attempt, "failed")) return [];
+      const { path, reason, causes } = attempt;
+      return [{ path, reason, causes }];
+    }),
   }).toSorted();
 
 const relevantBaseline = (
@@ -149,12 +151,7 @@ export const makeApplier = Effect.gen(function* () {
     ) {
       const existing =
         baseline.packageOwners ?? (yield* repository.discoverOwners);
-      return yield* prepareOwnerWrites(
-        existing,
-        prepared
-          .filter(PreparedApplyAction.$is("write"))
-          .map(({ request }) => request),
-      );
+      return yield* prepareOwnerWrites(existing, writeRequests(prepared));
     },
     Effect.mapError(
       (cause) => new ApplyError({ message: cause.message, cause }),

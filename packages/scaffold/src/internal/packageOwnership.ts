@@ -159,16 +159,14 @@ export const prepareOwnerWrites = Effect.fnUntraced(function* (
   existing: ReadonlyArray<PackageOwner>,
   writes: ReadonlyArray<{ readonly path: string; readonly contents: string }>,
 ) {
+  const ownerPaths = existing.map((owner) => owner.path);
   const candidatePaths = [
-    ...existing.map((owner) => owner.path),
-    ...writes
-      .filter((write) =>
-        isRootManifest(
-          write.path,
-          existing.map((owner) => owner.path),
-        ),
-      )
-      .map((write) => write.path.slice(0, -"/package.json".length)),
+    ...ownerPaths,
+    ...writes.flatMap(({ path }) =>
+      isRootManifest(path, ownerPaths)
+        ? [path.slice(0, -"/package.json".length)]
+        : [],
+    ),
   ];
   const ownerWrites = yield* Effect.forEach(
     writes.filter((write) => isRootManifest(write.path, candidatePaths)),

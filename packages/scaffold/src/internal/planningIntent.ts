@@ -261,9 +261,9 @@ const collectUniqueEntries = Effect.fnUntraced(function* <
   return firsts.map((first) => ({
     ...first,
     contributors: sortedContributors(
-      entries
-        .filter((entry) => SamePackageJsonKey(first, entry))
-        .map(({ contributor }) => contributor),
+      entries.flatMap((entry) =>
+        SamePackageJsonKey(first, entry) ? [entry.contributor] : [],
+      ),
     ),
   }));
 });

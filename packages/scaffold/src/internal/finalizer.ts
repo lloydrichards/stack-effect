@@ -226,17 +226,19 @@ const buildConfigDerivedScripts = (
       label: `Run ${format} format`,
       command: runTask("format"),
     },
-  ]
-    .filter((entry) => entry.when)
-    .map((entry) =>
-      FinalizeScript.make({
-        label: entry.label,
-        command: entry.command,
-        workdir: repositoryRootPath,
-        phase: "config",
-        origin: "config",
-      }),
-    );
+  ].flatMap(({ when, label, command }) =>
+    when
+      ? [
+          FinalizeScript.make({
+            label,
+            command,
+            workdir: repositoryRootPath,
+            phase: "config",
+            origin: "config",
+          }),
+        ]
+      : [],
+  );
 };
 
 /** @internal */
