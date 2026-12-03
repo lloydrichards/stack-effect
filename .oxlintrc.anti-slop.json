@@ -25,7 +25,8 @@
     "anti-slop/no-reflect-get": "error",
     "anti-slop/no-unknown-type-aliases": "error",
     "anti-slop/no-widen-then-assert": "error",
-    "anti-slop/require-safety-comment-for-type-assertion": "error"
+    "anti-slop/require-safety-comment-for-type-assertion": "error",
+    "anti-slop-effect/no-manual-effect-error-tag": "error"
   },
   "overrides": [
     {
@@ -37,7 +38,6 @@
       ],
       "rules": {
         "anti-slop/no-runtime-typeof": ["error", { "allowInTypeGuards": true }],
-        "anti-slop-effect/no-manual-effect-error-tag": "error",
         "anti-slop-effect/no-manual-tag-comparison": "error",
         "anti-slop-effect/prefer-effect-match": "error"
       }
