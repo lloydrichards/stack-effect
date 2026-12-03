@@ -365,27 +365,33 @@ test("allows an explicit fallback when the default Labs catalog fails", async ()
     .toBeEnabled();
 });
 
-test.each([
-  ["bun", "", true],
-  ["node", "&runtime=node&package-manager=npm", false],
-  ["deno", "&runtime=deno", false],
-])("shows queue availability under %s", async (_runtime, params, enabled) => {
+const openQueueOptions = async (params = "") => {
   await renderRecipeBuilder(`/builder?name=queue${params}`);
   await targetsStep();
   await chooseTarget("CLI");
   await page
     .getByRole("button", { name: "Configure modules for jobs, cli" })
     .click();
-  const queue = page.getByRole("checkbox", { name: /Persisted Queue/ });
 
-  if (enabled) {
-    await expect.element(queue).toBeEnabled();
-  } else {
-    await expect.element(queue).toBeDisabled();
-    await expect
-      .element(page.getByText("Supported runtimes: bun."))
-      .toBeVisible();
-  }
+  return page.getByRole("checkbox", { name: /Persisted Queue/ });
+};
+
+test("enables Persisted Queue under Bun", async () => {
+  const queue = await openQueueOptions();
+
+  await expect.element(queue).toBeEnabled();
+});
+
+test.each([
+  ["Node", "&runtime=node&package-manager=npm"],
+  ["Deno", "&runtime=deno"],
+])("explains why Persisted Queue is disabled under %s", async (_, params) => {
+  const queue = await openQueueOptions(params);
+
+  await expect.element(queue).toBeDisabled();
+  await expect
+    .element(page.getByText("Supported runtimes: bun."))
+    .toBeVisible();
 });
 
 test("selects and clears CAFE as a shareable stack preset", async () => {
