@@ -44,8 +44,8 @@ const wrapItems = <A>(
     items,
     Arr.reduce(
       {
-        rows: [] as Array<Array<Box.Box<A>>>,
-        currentRow: [] as Array<Box.Box<A>>,
+        rows: Arr.empty<Array<Box.Box<A>>>(),
+        currentRow: Arr.empty<Box.Box<A>>(),
         currentWidth: 0,
       },
       (acc, item) => {

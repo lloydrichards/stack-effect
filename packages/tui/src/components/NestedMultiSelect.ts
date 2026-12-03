@@ -491,7 +491,7 @@ export const NestedMultiSelect = <A>(
                   Option.map((children) =>
                     collectValues(Arr.map(children, (c) => c.node)),
                   ),
-                  Option.getOrElse(() => [] as Array<A>),
+                  Option.getOrElse(Arr.empty<A>),
                 );
                 return [...nodeValue, ...childValues];
               }),
