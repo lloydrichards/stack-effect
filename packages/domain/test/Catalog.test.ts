@@ -187,9 +187,7 @@ describe("TargetDefinition", () => {
     ({ kind, defaultName, valid }) => {
       assert.strictEqual(
         Result.isSuccess(
-          Schema.decodeUnknownResult(TargetDefinition)(
-            definition(kind, defaultName),
-          ),
+          Schema.decodeResult(TargetDefinition)(definition(kind, defaultName)),
         ),
         valid,
       );

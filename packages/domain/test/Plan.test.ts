@@ -21,7 +21,7 @@ it("decodes canonical repository paths and rejects aliases and traversal", () =>
     "apps/vendor:api",
     "packages/User App/package.json",
   ])
-    assert.strictEqual(Schema.decodeUnknownSync(RepositoryPath)(path), path);
+    assert.strictEqual(Schema.decodeSync(RepositoryPath)(path), path);
 
   for (const path of [
     "",

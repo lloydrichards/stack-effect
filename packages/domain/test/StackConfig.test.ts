@@ -286,6 +286,6 @@ describe("ProjectName", () => {
         "Project name must be '.' or a single safe directory name, such as 'my-app'",
     })),
   ])("should reject $name with a readable message", ({ name, message }) => {
-    assert.throws(() => Schema.decodeUnknownSync(ProjectName)(name), message);
+    assert.throws(() => Schema.decodeSync(ProjectName)(name), message);
   });
 });

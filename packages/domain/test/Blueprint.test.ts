@@ -301,7 +301,7 @@ describe("@repo/domain Blueprint", () => {
           const encoded = Schema.encodeSync(Blueprint)(makeUnsortedBlueprint());
 
           const decoded = yield* Effect.flip(
-            Schema.decodeUnknownEffect(Blueprint)({
+            Schema.decodeEffect(Blueprint)({
               ...encoded,
               edges: encoded.edges.filter(
                 (edge) =>

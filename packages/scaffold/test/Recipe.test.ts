@@ -24,7 +24,7 @@ import { module, ProviderCatalogLayer, target } from "./fixtures/scaffold";
 
 describe("RecipeResolver", () => {
   // A custom-only source keeps official workspace tools out of the selection.
-  const config = Schema.decodeUnknownSync(StackConfig)({
+  const config = Schema.decodeSync(StackConfig)({
     name: "provider-project",
     runtime: { _tag: "bun" },
     catalogs: [
@@ -1565,7 +1565,7 @@ describe("RecipeResolver with the official catalog", () => {
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
 
-        const config = Schema.decodeUnknownSync(StackConfig)({
+        const config = Schema.decodeSync(StackConfig)({
           name: "recipe-app",
           runtime: { _tag: "bun" },
           catalogs: [
@@ -1589,7 +1589,7 @@ describe("RecipeResolver with the official catalog", () => {
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
 
-        const config = Schema.decodeUnknownSync(StackConfig)({
+        const config = Schema.decodeSync(StackConfig)({
           name: "recipe-app",
           runtime: { _tag: "bun" },
           catalogs: [

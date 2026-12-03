@@ -111,7 +111,7 @@ describe("recipe builder URL", () => {
     (alreadySelected) => {
       const implied = "client-react-http-api-todos";
 
-      const source = Schema.decodeUnknownSync(CatalogModule)({
+      const source = Schema.decodeSync(CatalogModule)({
         ...clientModuleFixture,
         implies: [{ targetKind: clientTargetFixture.kind, moduleId: implied }],
       });

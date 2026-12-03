@@ -828,7 +828,7 @@ describe("init", () => {
 
             assert.strictEqual(discovered.exitCode, 0);
 
-            const projects = yield* Schema.decodeUnknownEffect(
+            const projects = yield* Schema.decodeEffect(
               Schema.fromJsonString(Schema.Array(Schema.String)),
             )(discovered.stdout).pipe(Effect.orDie);
 

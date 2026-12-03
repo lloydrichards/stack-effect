@@ -190,7 +190,7 @@ export const init = Command.make(
         : yield* TextInput({
             message: "What is your project name?",
             validate: (v) =>
-              Schema.decodeUnknownEffect(ProjectNameInput)(v).pipe(
+              Schema.decodeEffect(ProjectNameInput)(v).pipe(
                 Effect.mapError((error) => error.message),
               ),
           });
