@@ -135,11 +135,6 @@
     "anti-slop-effect(no-manual-tag-comparison) 88da9ed442b8deba",
     "anti-slop-effect(no-manual-tag-comparison) bca647f780613541"
   ],
-  "packages/domain/src/StackConfig.ts": [
-    "anti-slop(no-known-value-widening) 14d14b89fddff2fb",
-    "anti-slop(no-known-value-widening) 6c7291161fd3dd6b",
-    "anti-slop(no-known-value-widening) 99a4d1a83b5ee3e1"
-  ],
   "packages/tui/src/components/Confirm.ts": [
     "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
   ],
