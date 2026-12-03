@@ -2,7 +2,7 @@ import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { CatalogReader } from "@repo/catalog/Catalog";
 import {
-  Apply,
+  type Apply,
   ApplyError,
   ApplyResult,
   PublicationError,

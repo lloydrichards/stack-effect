@@ -11,7 +11,7 @@ import {
 import {
   CatalogDocument,
   type CatalogIssue,
-  CatalogIssueSubject,
+  type CatalogIssueSubject,
   catalogIssueKey,
   catalogIssueLabel,
   ModuleDefinition,

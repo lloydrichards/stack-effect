@@ -15,8 +15,8 @@ import {
   Layer,
   type Path,
 } from "effect";
-import * as Digest from "effect/crypto/Digest";
-import * as SecureRandom from "effect/crypto/SecureRandom";
+import type * as Digest from "effect/crypto/Digest";
+import type * as SecureRandom from "effect/crypto/SecureRandom";
 import { ContributionResolver } from "./internal/contributionResolver";
 import * as planner from "./internal/planner";
 import type { PublicationCandidate } from "./internal/publicationCandidate";

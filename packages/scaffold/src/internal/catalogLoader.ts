@@ -28,7 +28,11 @@ import {
 } from "@repo/domain/Catalog";
 import { Clock, Data, Effect, Predicate, Result, Schema, Stream } from "effect";
 import * as Digest from "effect/crypto/Digest";
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import {
+  HttpClient,
+  HttpClientRequest,
+  type HttpClientResponse,
+} from "effect/http";
 import type { CatalogCache, CatalogLoader } from "../Catalog";
 
 const MIB = 1024 * 1024;

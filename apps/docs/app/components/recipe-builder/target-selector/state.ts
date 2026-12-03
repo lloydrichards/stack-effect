@@ -5,7 +5,7 @@ import {
   targetPathsOverlap,
 } from "@repo/domain/Catalog";
 import { Option, Schema } from "effect";
-import {
+import type {
   CatalogModule,
   RecipeBuilderCatalog,
 } from "../../../workers/recipe-builder/domain";

@@ -32,7 +32,7 @@ import {
 import {
   defaultsForRuntime,
   type RuntimeName,
-  StackConfig,
+  type StackConfig,
   StackConfigDefaults,
   toTypeScriptModuleId,
   toWorkspaceModuleId,

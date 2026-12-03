@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Match, Option, Schema, Terminal } from "effect";
+import { Effect, Match, Option, Schema, type Terminal } from "effect";
 import { KeyBinding, whenBinding } from "../../src/lib/KeyBinding.js";
 
 const toInput = (

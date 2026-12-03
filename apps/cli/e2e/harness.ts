@@ -32,7 +32,7 @@ import {
   Layer,
   Path,
   Predicate,
-  Schema,
+  type Schema,
   Scope,
   Stream,
 } from "effect";

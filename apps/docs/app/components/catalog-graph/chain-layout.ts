@@ -9,7 +9,7 @@ import type { GraphData, GraphLink } from "./data";
 import { forceDefaults, settle, type ForceSettings } from "./debug-forces";
 import { bendToward, interpolate } from "./dependency-path";
 import {
-  catalogPositions,
+  type catalogPositions,
   center,
   nodeFootprint,
   supportedTargets,

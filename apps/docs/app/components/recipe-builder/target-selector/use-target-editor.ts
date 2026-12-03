@@ -12,10 +12,10 @@ import { AsyncResult } from "effect/reactivity";
 import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "~/lib/analytics";
 import { recipeBuilderRpcError } from "../../../atom/recipe-builder-atom";
-import { CatalogModule } from "../../../workers/recipe-builder/domain";
+import type { CatalogModule } from "../../../workers/recipe-builder/domain";
 import { useDatabaseTarget } from "../database-selector";
 import {
-  ownerKey,
+  type ownerKey,
   resolvedOwnerKey,
   type SupportConfiguration,
   type TargetInstance,

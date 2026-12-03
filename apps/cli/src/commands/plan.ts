@@ -1,5 +1,5 @@
 import { PlanRequest } from "@repo/domain/Plan";
-import { StackConfig } from "@repo/domain/StackConfig";
+import type { StackConfig } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
 import {

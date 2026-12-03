@@ -19,7 +19,7 @@ import {
   type ModuleDependencyTarget,
   type ModuleId,
   type TargetDefinition,
-  TargetIdentity,
+  type TargetIdentity,
 } from "@repo/domain/Catalog";
 import {
   dependencyBindingFor,

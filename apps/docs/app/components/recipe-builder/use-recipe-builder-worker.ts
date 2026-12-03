@@ -23,7 +23,7 @@ import {
   catalogAtom,
   previewAtom,
 } from "../../atom/recipe-builder-atom";
-import { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
+import type { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
 import { officialRegistryUrl } from "../../workers/recipe-builder/registry-url";
 import {
   ownerKey,

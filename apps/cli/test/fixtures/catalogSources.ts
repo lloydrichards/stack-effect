@@ -19,7 +19,7 @@ import {
   Layer,
   Path,
   Schema,
-  Scope,
+  type Scope,
   Sink,
   Stream,
 } from "effect";

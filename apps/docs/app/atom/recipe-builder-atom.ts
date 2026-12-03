@@ -1,5 +1,5 @@
 import type { CatalogSources, TargetIdentity } from "@repo/domain/Catalog";
-import { RecipePreviewInput } from "@repo/domain/Recipe";
+import type { RecipePreviewInput } from "@repo/domain/Recipe";
 import { Cause, Effect, Option, Predicate } from "effect";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
 import type { RecipeBuilderRpcError } from "../workers/recipe-builder/domain";

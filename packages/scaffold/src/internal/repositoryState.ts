@@ -4,7 +4,7 @@ import {
   type PlanBaseline,
   PlanBaselinePath,
   PlanError,
-  RepositoryPath,
+  type RepositoryPath,
   repositoryRootPath,
   byPath,
 } from "@repo/domain/Plan";

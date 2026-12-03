@@ -6,7 +6,7 @@ import {
   formatCatalogSource,
   type CatalogSource,
 } from "@repo/domain/Catalog";
-import { Cause, Effect, Option, Predicate, Schema } from "effect";
+import { Cause, type Effect, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -31,7 +31,7 @@ import {
 import {
   catalogNodeId,
   catalogUrls,
-  loadExplorerGraph,
+  type loadExplorerGraph,
 } from "~/components/catalog-graph/data";
 import {
   debugDefaults,

@@ -12,7 +12,7 @@ import {
   FieldLabel,
 } from "~/components/atoms/field";
 import { Input } from "~/components/atoms/input";
-import {
+import type {
   CatalogModule,
   RecipeBuilderCatalog,
 } from "../../../workers/recipe-builder/domain";

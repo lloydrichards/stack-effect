@@ -18,7 +18,7 @@ import * as Digest from "effect/crypto/Digest";
 import {
   HttpClient,
   HttpClientError,
-  HttpClientRequest,
+  type HttpClientRequest,
   HttpClientResponse,
 } from "effect/http";
 import { TestClock } from "effect/testing";

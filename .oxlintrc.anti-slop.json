@@ -15,6 +15,10 @@
   ],
   "rules": {
     "oxc/no-accumulating-spread": "error",
+    "typescript/consistent-type-imports": [
+      "error",
+      { "disallowTypeAnnotations": false, "fixStyle": "inline-type-imports" }
+    ],
     "typescript/no-explicit-any": "error",
     "typescript/no-import-type-side-effects": "error",
     "anti-slop/no-array-filter-map": "error",

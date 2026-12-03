@@ -1,5 +1,5 @@
 import type { CatalogReader } from "@repo/catalog/Catalog";
-import { Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
+import { type Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
 import {
   type TargetIdentity,
   type TargetKey,
