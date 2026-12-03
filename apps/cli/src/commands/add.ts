@@ -886,10 +886,7 @@ export const add = Command.make(
         }).pipe(
           Effect.provide(
             commandServicesLayer(
-              selectionFromProject(
-                flags.catalog,
-                Effect.succeed(Option.some(config)),
-              ),
+              selectionFromProject(flags.catalog, Effect.succeedSome(config)),
             ),
           ),
         );
