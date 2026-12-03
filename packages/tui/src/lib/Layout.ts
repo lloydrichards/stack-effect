@@ -1,4 +1,4 @@
-import { Array as Arr, Order, pipe } from "effect";
+import { Array as Arr, Option, Order, pipe } from "effect";
 import { Box } from "effect-boxes";
 
 // ─── Breakpoint ──────────────────────────────────────────────────────────────
@@ -37,6 +37,6 @@ export const Breakpoint = {
         ),
       ),
       Arr.findFirst((e) => containerWidth >= e.minWidth),
-      (match) => (match._tag === "Some" ? match.value.render() : Box.nullBox),
+      (match) => (Option.isSome(match) ? match.value.render() : Box.nullBox),
     ),
 };

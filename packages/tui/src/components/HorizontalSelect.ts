@@ -148,10 +148,9 @@ export const HorizontalSelect = <A extends string>(
         : Cmd.cursorHide;
       hasRendered = true;
 
-      const cmds =
-        action._tag === "Submit"
-          ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))
-          : Cmd.cursorHide;
+      const cmds = Action.$is("Submit")(action)
+        ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))
+        : Cmd.cursorHide;
 
       return yield* Box.renderPretty(
         Box.combine(clear, layout.pipe(Box.combine(cmds))),

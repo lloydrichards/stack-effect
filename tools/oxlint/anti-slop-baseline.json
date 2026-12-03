@@ -125,30 +125,15 @@
   "catalogs/official/src/modules/worker-http-client.ts": [
     "anti-slop(no-array-filter-map) a327ec56c0cfe176"
   ],
-  "packages/tui/src/components/Confirm.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
-  ],
   "packages/tui/src/components/HorizontalSelect.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 098d0da984011bd1",
     "anti-slop(require-safety-comment-for-type-assertion) 7192a5ed664f7b5c",
-    "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0",
     "oxc(no-accumulating-spread) f4d94f03e8f61279"
   ],
-  "packages/tui/src/components/MultiSelect.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
-  ],
   "packages/tui/src/components/NestedMultiSelect.ts": [
-    "anti-slop(require-safety-comment-for-type-assertion) 46641aa4c299890d",
-    "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
-  ],
-  "packages/tui/src/components/Select.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
+    "anti-slop(require-safety-comment-for-type-assertion) 46641aa4c299890d"
   ],
   "packages/tui/src/components/TextInput.ts": [
-    "anti-slop(no-runtime-typeof) 1e23fa8bdd6d785a",
-    "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
-  ],
-  "packages/tui/src/lib/Layout.ts": [
-    "anti-slop-effect(no-manual-tag-comparison) 09d9114a4df05d3e"
+    "anti-slop(no-runtime-typeof) 1e23fa8bdd6d785a"
   ]
 }
