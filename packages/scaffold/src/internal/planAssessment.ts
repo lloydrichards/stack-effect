@@ -285,7 +285,7 @@ const compiledSourceDirectory = (
   const outDir = options["outDir"];
   const rootDir = options["rootDir"];
   if (
-    typeof outDir !== "string" ||
+    !Predicate.isString(outDir) ||
     !packageRelativeDirectory.test(outDir) ||
     (rootDir !== "src" && rootDir !== ".") ||
     options["noEmit"] !== false ||
@@ -951,7 +951,7 @@ const assessFlatStringRecordEntries = <
 
 const isFlatStringRecord = (value: unknown): value is Record<string, string> =>
   Predicate.isReadonlyObject(value) &&
-  Object.values(value).every((entry) => typeof entry === "string");
+  Object.values(value).every(Predicate.isString);
 
 const parseJsonRecord = (
   contents: string,

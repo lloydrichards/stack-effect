@@ -179,10 +179,6 @@
   "packages/scaffold/src/internal/jsonComposition.ts": [
     "anti-slop(no-known-value-widening) be08817a18a049b2"
   ],
-  "packages/scaffold/src/internal/planAssessment.ts": [
-    "anti-slop(no-runtime-typeof) 25cb8ba5e3c39962",
-    "anti-slop(no-runtime-typeof) 4a937979b0b879a6"
-  ],
   "packages/scaffold/test/Blueprint.test.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 0aaaed960487f8ec"
   ],
