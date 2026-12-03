@@ -94,7 +94,7 @@ const FileTree = ({
     if (value !== undefined) setFocused(value);
   }, [value]);
 
-  // Keep one row tabbable when the focused row is hidden in a closed folder.
+  // oxlint-disable-next-line react/exhaustive-deps -- Recheck the rendered rows after each commit so a hidden focused row leaves a tabbable fallback.
   useLayoutEffect(() => {
     const root = rootRef.current;
 

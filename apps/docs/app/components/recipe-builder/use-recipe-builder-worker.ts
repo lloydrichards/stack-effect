@@ -199,25 +199,24 @@ export const useRecipeBuilderWorker = (
     setSession((current) => ({ ...current, id: newCatalogSessionId() }));
   }, [enabled, requestCatalog, requestPreview]);
 
-  useEffect(() => {
-    if (!enabled || !identitiesValid) return;
-
-    const request = {
+  // The session and target identity drive catalog refreshes. Module choices only affect previews.
+  const makeCatalogRequest = useEffectEvent(
+    (sessionId: number, targetIdentityKey: string): CatalogAtomRequest => ({
       sessionId,
       sources: catalogSources,
       officialUrl: officialRegistryUrl(),
       targetIdentityKey,
-      targets: [
-        ...targets.map(({ id, kind, name }) => ({
-          id,
-          owner: new TargetIdentity({ kind: TargetKind.make(kind), name }),
-        })),
-      ],
-    } as const;
+      targets: targets.map(({ id, kind, name }) => ({
+        id,
+        owner: new TargetIdentity({ kind: TargetKind.make(kind), name }),
+      })),
+    }),
+  );
 
-    requestCatalog(request);
-    // Module selection deliberately does not invalidate catalog metadata.
-    // targetIdentityKey and sessionId capture the fields used by this effect.
+  useEffect(() => {
+    if (!enabled || !identitiesValid) return;
+
+    requestCatalog(makeCatalogRequest(sessionId, targetIdentityKey));
   }, [enabled, identitiesValid, requestCatalog, sessionId, targetIdentityKey]);
 
   const reconcileCatalog = useEffectEvent(

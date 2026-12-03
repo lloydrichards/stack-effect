@@ -36,7 +36,7 @@ export const useRecipeBuilderUrlState = () => {
   );
 
   const decoded = useMemo(() => {
-    const result = decodeRecipeBuilderUrl(searchParams);
+    const result = decodeRecipeBuilderUrl(new URLSearchParams(search));
 
     if (search !== "" || labsCatalog === undefined) return result;
 
