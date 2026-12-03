@@ -1,4 +1,4 @@
-import { Data, Effect, Match, Option } from "effect";
+import { Data, Effect, Match, Option, Predicate } from "effect";
 import { Ansi, Box, Cmd } from "effect-boxes";
 import { Prompt } from "effect/cli";
 import { KeyBinding, whenBinding } from "../lib/KeyBinding.js";
@@ -168,7 +168,7 @@ export const TextInput = (
                 next({
                   ...onError,
                   error: Option.some(
-                    typeof err === "string" ? err : String(err),
+                    Predicate.isString(err) ? err : String(err),
                   ),
                 }),
               ),
