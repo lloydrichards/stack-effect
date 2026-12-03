@@ -18,6 +18,7 @@
       }
     ],
     "func-style": ["error", "expression"],
+    "typescript/no-floating-promises": "error",
     "typescript/no-non-null-assertion": "error",
     "typescript/no-unnecessary-type-assertion": "error",
     "typescript/switch-exhaustiveness-check": "error",

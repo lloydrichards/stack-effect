@@ -109,7 +109,7 @@ export const ShouldShowOnHover: Story = {
           "[data-slot=tooltip-content]",
         );
 
-        expect(tooltipElement).toBeNull();
+        return expect(tooltipElement).toBeNull();
       });
     });
   },

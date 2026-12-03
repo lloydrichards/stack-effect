@@ -67,7 +67,7 @@ export const ShouldChangeTabs: Story = {
       await step("check other tabs are not selected", async () => {
         for (const [j, other] of tabs.entries()) {
           if (j !== i) {
-            expect(other).toHaveAttribute("aria-selected", "false");
+            await expect(other).toHaveAttribute("aria-selected", "false");
             await waitFor(() =>
               expect(
                 canvas.queryByRole("tabpanel", {
