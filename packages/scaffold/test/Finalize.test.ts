@@ -86,6 +86,7 @@ describe("Finalizer", () => {
     });
 
   type TargetOverrides = Record<string, Partial<TargetDefinition>>;
+
   type ModuleOverrides = Record<string, Partial<ModuleDefinition>>;
 
   /** One catalog fragment with the server and client-react targets plus overrides. */
@@ -162,6 +163,7 @@ describe("Finalizer", () => {
     "should resolve next-step tokens when a module injected into the official catalog declares next steps",
     () => {
       const moduleId = ModuleId.make("server-extra-example");
+
       const catalogLayer = officialCatalogLayerWith([
         {
           targets: [],
@@ -178,16 +180,20 @@ describe("Finalizer", () => {
           ],
         },
       ]);
+
       const serviceLayer = Finalizer.layer.pipe(
         Layer.provide(catalogLayer),
         Layer.provide(unusedSpawner),
       );
+
       return Effect.gen(function* () {
         const finalize = yield* Finalizer;
+
         const steps = yield* finalize.collectNextSteps(
           targetWithModule(serverIdentity, moduleId),
           makeConfig(),
         );
+
         assert.include(steps, "Read apps/sdk/api/extra.txt");
       }).pipe(Effect.provide(serviceLayer));
     },
@@ -196,10 +202,12 @@ describe("Finalizer", () => {
   it.effect("should keep next-step order and collapse duplicate guidance", () =>
     Effect.gen(function* () {
       const finalize = yield* Finalizer;
+
       const blueprint = targetWithModule(
         serverIdentity,
         ModuleId.make("server-guidance"),
       );
+
       const steps = yield* finalize.collectNextSteps(blueprint, makeConfig());
 
       assert.deepStrictEqual(steps, [
@@ -257,6 +265,7 @@ describe("Finalizer", () => {
       () =>
         Effect.gen(function* () {
           const svc = yield* Finalizer;
+
           const config = new StackConfig({
             name: Schema.NonEmptyString.make("test"),
             runtime: { _tag: "bun" },
@@ -305,6 +314,7 @@ describe("Finalizer", () => {
         Effect.gen(function* () {
           const svc = yield* Finalizer;
           const install = ["deno install", "deno task --if-present prepare"];
+
           for (const [tools, commands] of [
             [{}, install],
             [
@@ -317,6 +327,7 @@ describe("Finalizer", () => {
               runtime: { _tag: "deno" },
               ...tools,
             });
+
             const scripts = yield* svc.scripts(
               emptyBlueprint,
               makeConfig(config),
@@ -336,6 +347,7 @@ describe("Finalizer", () => {
         Effect.gen(function* () {
           const finalizer = yield* Finalizer;
           const resolver = yield* BlueprintResolver;
+
           const blueprint = yield* resolver.resolve({
             targets: [
               {
@@ -374,6 +386,7 @@ describe("Finalizer", () => {
               ],
             },
           };
+
           const movedScripts = yield* finalizer.scripts(blueprint, relocated);
           assert.include(movedScripts[0], {
             command: "bun run build --cwd apps/backend/api",
@@ -428,6 +441,7 @@ describe("Finalizer", () => {
       () =>
         Effect.gen(function* () {
           const svc = yield* Finalizer;
+
           const blueprint = new Blueprint({
             nodes: [serverIdentity, clientIdentity].map((identity) => ({
               _tag: "target" as const,
@@ -483,10 +497,12 @@ describe("Finalizer", () => {
           ),
         ),
     );
+
     const workspaceIdentity = new TargetIdentity({
       kind: TargetKind.make("workspace"),
       name: "",
     });
+
     const workspaceBlueprint = new Blueprint({
       nodes: [
         {
@@ -497,6 +513,7 @@ describe("Finalizer", () => {
       ],
       edges: [],
     });
+
     const workspaceScript = (workdir?: string) =>
       makeFinalizeLayer({
         targets: {
@@ -518,10 +535,12 @@ describe("Finalizer", () => {
       () =>
         Effect.gen(function* () {
           const finalizer = yield* Finalizer;
+
           const [script] = yield* finalizer.scripts(
             workspaceBlueprint,
             makeConfig(),
           );
+
           assert.strictEqual(script?.workdir, ".");
         }).pipe(Effect.provide(workspaceScript())),
     );
@@ -553,9 +572,11 @@ describe("Finalizer", () => {
       ({ blueprint, layer, label }) =>
         Effect.gen(function* () {
           const finalizer = yield* Finalizer;
+
           const error = yield* Effect.flip(
             finalizer.scripts(blueprint, makeConfig()),
           );
+
           assert(error._tag === "CatalogValidationError");
           assert.deepStrictEqual(
             error.details.map(({ code, message }) => ({ code, message })),
@@ -575,8 +596,10 @@ describe("Finalizer", () => {
           nodes: [{ _tag: "target", id: identity.toKey(), identity }],
           edges: [],
         });
+
       const configNamed = (name: string) =>
         makeConfig(new StackConfig({ ...bunConfig, name }));
+
       const scriptLayer = (kind: string, command: string) =>
         makeFinalizeLayer({
           targets: {
@@ -591,12 +614,14 @@ describe("Finalizer", () => {
         () =>
           Effect.gen(function* () {
             const finalizer = yield* Finalizer;
+
             const error = yield* Effect.flip(
               finalizer.scripts(
                 blueprintFor(serverIdentity),
                 configNamed("app & echo injected %PATH%"),
               ),
             );
+
             assert(error._tag === "CatalogValidationError");
             assert.deepStrictEqual(
               error.details.map(({ code, message }) => ({ code, message })),
@@ -659,10 +684,12 @@ describe("Finalizer", () => {
         ({ identity, name, command, expected }) =>
           Effect.gen(function* () {
             const finalizer = yield* Finalizer;
+
             const [script] = yield* finalizer.scripts(
               blueprintFor(identity),
               configNamed(name),
             );
+
             assert.strictEqual(script?.command, expected);
           }).pipe(
             Effect.provide(scriptLayer(identity.kind, command)),
@@ -675,6 +702,7 @@ describe("Finalizer", () => {
         () =>
           Effect.gen(function* () {
             const finalizer = yield* Finalizer;
+
             const error = yield* Effect.flip(
               finalizer.scripts(blueprintFor(serverIdentity), {
                 ...configNamed("my-app"),
@@ -690,6 +718,7 @@ describe("Finalizer", () => {
                 },
               }),
             );
+
             assert(error._tag === "CatalogValidationError");
             assert.deepStrictEqual(
               error.details.map(({ message }) => message),
@@ -727,6 +756,7 @@ describe("Finalizer", () => {
           makeSpawner((command) => {
             assert(command._tag === "StandardCommand");
             assert.strictEqual(command.options.cwd, "/repo");
+
             return process.pipe(
               Effect.as(
                 makeHandle({
@@ -754,6 +784,7 @@ describe("Finalizer", () => {
       Effect.gen(function* () {
         const finalizer = yield* Finalizer;
         const path = RepositoryPath.make("apps/new backend/api");
+
         const blueprint = new Blueprint({
           nodes: [
             {
@@ -764,6 +795,7 @@ describe("Finalizer", () => {
           ],
           edges: [],
         });
+
         const [script] = yield* finalizer.scripts(blueprint, {
           ...makeConfig(),
           baseline: {
@@ -772,6 +804,7 @@ describe("Finalizer", () => {
             packageOwners: [{ name: serverIdentity.toPackageName(), path }],
           },
         });
+
         assert.isDefined(script);
         assert.strictEqual(script.workdir, path);
         assert.strictEqual(
@@ -801,6 +834,7 @@ describe("Finalizer", () => {
     it.effect("passes a project name with shell syntax as one argument", () =>
       Effect.gen(function* () {
         const finalizer = yield* Finalizer;
+
         const blueprint = new Blueprint({
           nodes: [
             {
@@ -811,12 +845,14 @@ describe("Finalizer", () => {
           ],
           edges: [],
         });
+
         const [script] = yield* finalizer.scripts(
           blueprint,
           makeConfig(
             new StackConfig({ ...bunConfig, name: "app$(echo injected)" }),
           ),
         );
+
         assert.isDefined(script);
         assert.strictEqual(
           execFileSync("sh", ["-c", script.command], { encoding: "utf8" }),
@@ -848,6 +884,7 @@ describe("Finalizer", () => {
         Effect.scoped(
           Effect.gen(function* () {
             const finalize = yield* Finalizer;
+
             const execution = yield* finalize.executeScoped(
               FinalizeScript.make({
                 command: "printf ready && printf warning >&2",
@@ -883,14 +920,17 @@ describe("Finalizer", () => {
                     );
                     assert.strictEqual(command.options.shell, true);
                     const encoder = new TextEncoder();
+
                     const stdout =
                       command.options.stdout === "pipe"
                         ? Stream.make(encoder.encode("ready\n"))
                         : Stream.empty;
+
                     const stderr =
                       command.options.stderr === "pipe"
                         ? Stream.make(encoder.encode("warning\n"))
                         : Stream.empty;
+
                     return Effect.succeed(
                       makeHandle({
                         pid: ProcessId(1234),
@@ -917,6 +957,7 @@ describe("Finalizer", () => {
     it.effect("should report a nonzero exit with the script identity", () =>
       Effect.gen(function* () {
         const finalizer = yield* Finalizer;
+
         const result = yield* Effect.scoped(
           finalizer
             .executeScoped(checkScript, "/repo")
@@ -941,6 +982,7 @@ describe("Finalizer", () => {
       () =>
         Effect.gen(function* () {
           const running = yield* Ref.make(false);
+
           const run = Effect.gen(function* () {
             const finalizer = yield* Finalizer;
             yield* finalizer.executeScoped(checkScript, "/repo");

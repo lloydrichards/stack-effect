@@ -44,6 +44,7 @@ export class Apply extends Schema.Class<Apply>("Apply")(
     ),
     Schema.makeFilter(({ plan, decisions }) => {
       const conflicted = conflictedPaths(plan);
+
       return decisions
         .filter((decision) => !conflicted.has(decision.path))
         .map(
@@ -53,6 +54,7 @@ export class Apply extends Schema.Class<Apply>("Apply")(
     }),
     Schema.makeFilter(({ plan, decisions }) => {
       const decided = new Set(decisions.map((decision) => decision.path));
+
       return [...conflictedPaths(plan)].flatMap((path) =>
         decided.has(path)
           ? []

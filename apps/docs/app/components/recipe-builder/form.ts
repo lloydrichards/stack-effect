@@ -28,6 +28,7 @@ import { needsDatabaseProvider } from "./module-choices";
 export const ProjectName = Schema.String.check(
   Schema.makeFilter((name) => {
     if (name.trim().length === 0) return "Enter a project name.";
+
     return (
       (name.trim() !== "." && Schema.is(StackProjectName)(name)) ||
       "Use a project name that is a single safe directory name."
@@ -164,19 +165,24 @@ export const catalogToolDefaults = (
 ): ReturnType<typeof defaultsForRuntime> => {
   const legacy = defaultsForRuntime(stackConfigDefaults, runtime);
   const official = catalog.sources.some(({ name }) => name === "official");
+
   const selected = (field: keyof RuntimeDefaults) => {
     const options = catalog.configuration[field];
+
     if (
       !options.some(
         ({ configurationDefaults }) => configurationDefaults !== undefined,
       )
     )
       return official ? legacy[field] : undefined;
+
     return options.find(({ configurationDefaults }) =>
       configurationDefaults?.includes(runtime),
     )?.value;
   };
+
   const version = selected("typescript");
+
   return {
     typescript:
       version === "6" || version === "7" ? version : legacy.typescript,
@@ -204,6 +210,7 @@ export const toRecipePreviewInput = (
 ): RecipePreviewInput => {
   const official = usesOfficialCatalog(values.config.catalogs);
   const runtime = values.config.runtime._tag;
+
   const inherited = catalog
     ? catalogToolDefaults(catalog, runtime)
     : defaultsForRuntime(
@@ -212,11 +219,13 @@ export const toRecipePreviewInput = (
           : { typescript: stackConfigDefaults.typescript },
         runtime,
       );
+
   const gitModule =
     values.gitEnabled &&
     (catalog
       ? catalog.configuration.git[0]?.id
       : official && ModuleId.make("workspace-devenv-git"));
+
   const supportTargets: ReadonlyArray<TargetInstance> =
     values.supportSelections.flatMap((selection) =>
       selection.selected.length > 0
@@ -229,6 +238,7 @@ export const toRecipePreviewInput = (
           ]
         : [],
     );
+
   const selection = catalog
     ? mcpUiPreviewSelection(
         {
@@ -240,12 +250,14 @@ export const toRecipePreviewInput = (
         catalog,
       )
     : values;
+
   const targets = Arr.fromIterable(
     [...selection.targets, ...supportTargets]
       .reduce((merged, target) => {
         const defaultName = catalog?.targets.find(
           ({ kind }) => kind === target.kind,
         )?.defaultName;
+
         const key = resolvedOwnerKey(target, defaultName);
         const existing = merged.get(key);
         merged.set(key, {
@@ -254,6 +266,7 @@ export const toRecipePreviewInput = (
             ? Arr.dedupe([...existing.modules, ...target.modules])
             : target.modules,
         });
+
         return merged;
       }, new Map<string, TargetInstance>())
       .values(),

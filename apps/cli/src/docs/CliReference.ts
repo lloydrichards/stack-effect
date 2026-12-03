@@ -50,17 +50,21 @@ export const validateCliReference = (
   reference: CliReference,
 ): ReadonlyArray<string> => {
   const paths = reference.commands.map((command) => command.path.join(" "));
+
   const duplicatePaths = pipe(
     paths,
     Arr.groupBy((path) => path),
     Record.filter((paths) => paths.length > 1),
     Record.keys,
   );
+
   const commandErrors = reference.commands.flatMap((command) => {
     const path = command.path.join(" ");
+
     const documentedOptions = new Set(
       [...command.flags, ...command.globalFlags].map((flag) => flag.name),
     );
+
     const undocumentedFlags = [
       ...command.flags,
       ...command.globalFlags,
@@ -69,6 +73,7 @@ export const validateCliReference = (
         ? [`${path}: --${flag.name} has no description`]
         : [],
     );
+
     const unknownExampleOptions = command.examples.flatMap((example) =>
       longOptions(example.command)
         .filter((option) => !documentedOptions.has(option))
@@ -102,11 +107,13 @@ const commandPaths = (
   parentPath: ReadonlyArray<string> = [],
 ): ReadonlyArray<ReadonlyArray<string>> => {
   const path = [...parentPath, command.name];
+
   const descendants = command.subcommands.flatMap((group) =>
     group.commands
       .filter((subcommand) => !subcommand.unlisted)
       .flatMap((subcommand) => commandPaths(subcommand, path)),
   );
+
   return [path, ...descendants];
 };
 
@@ -157,6 +164,7 @@ const collectCommandHelp = <Name extends string, Input, ContextInput, E, R>(
     // Capture that synchronous callback while running the regular --help path.
     let captured: HelpDoc.HelpDoc | undefined;
     const defaultFormatter = CliOutput.defaultFormatter({ colors: false });
+
     const formatter: CliOutput.Formatter = {
       formatCliError: defaultFormatter.formatCliError,
       formatError: defaultFormatter.formatError,
@@ -164,6 +172,7 @@ const collectCommandHelp = <Name extends string, Input, ContextInput, E, R>(
       formatVersion: defaultFormatter.formatVersion,
       formatHelpDoc: (help) => {
         captured = help;
+
         return "";
       },
     };

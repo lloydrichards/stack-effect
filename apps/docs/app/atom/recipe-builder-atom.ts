@@ -25,12 +25,14 @@ type PreviewAtomRequest = {
 export const catalogAtom = RecipeBuilderClient.runtime.fn(
   Effect.fnUntraced(function* (request: CatalogAtomRequest) {
     const client = yield* RecipeBuilderClient;
+
     const catalog = yield* client("catalog", {
       owners: request.targets.map(({ owner }) => owner),
       sources: request.sources,
       officialUrl: request.officialUrl,
       sessionId: request.sessionId,
     });
+
     return { request, catalog } as const;
   }),
 );
@@ -39,10 +41,12 @@ export const previewAtom = RecipeBuilderClient.runtime.fn(
   Effect.fnUntraced(function* (request: PreviewAtomRequest) {
     yield* Effect.sleep("200 millis");
     const client = yield* RecipeBuilderClient;
+
     const preview = yield* client("preview", {
       ...request.input,
       sessionId: request.sessionId,
     });
+
     return { request, preview } as const;
   }),
 );
@@ -62,6 +66,7 @@ export const recipeBuilderRpcErrorMessage = (
   cause: Cause.Cause<RecipeBuilderRpcError | RpcClientError>,
 ): string => {
   const error = recipeBuilderRpcError(cause);
+
   return error === undefined
     ? "The preview worker stopped unexpectedly."
     : [

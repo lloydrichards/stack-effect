@@ -69,6 +69,7 @@ export const compare = (
   const actualByPath = new Map(
     actual.paths.map((entry) => [entry.path, entry] as const),
   );
+
   return [
     ...(expected.root === actual.root
       ? []
@@ -85,7 +86,9 @@ export const compare = (
       : [StalePlanChange.make({ path: repositoryRootPath, kind: "modified" })]),
     ...expected.paths.flatMap((entry): ReadonlyArray<StalePlanChange> => {
       const current = actualByPath.get(entry.path);
+
       if (current === undefined) return [{ path: entry.path, kind: "deleted" }];
+
       if (entry._tag === current._tag) {
         if (
           ("configLink" in entry ? entry.configLink : undefined) !==
@@ -93,16 +96,20 @@ export const compare = (
         ) {
           return [{ path: entry.path, kind: "typeChanged" }];
         }
+
         return Predicate.isTagged(entry, "file") &&
           Predicate.isTagged(current, "file") &&
           entry.sha256 !== current.sha256
           ? [{ path: entry.path, kind: "modified" }]
           : [];
       }
+
       if (Predicate.isTagged(entry, "missing"))
         return [{ path: entry.path, kind: "created" }];
+
       if (Predicate.isTagged(current, "missing"))
         return [{ path: entry.path, kind: "deleted" }];
+
       return [{ path: entry.path, kind: "typeChanged" }];
     }),
   ];
@@ -155,6 +162,7 @@ export class RepositoryState extends Context.Service<
             () => Effect.succeedNone,
           ),
         );
+
       const lstatOption = (absolutePath: string) =>
         fileSystem.lstat(absolutePath).pipe(
           Effect.asSome,
@@ -189,13 +197,17 @@ export class RepositoryState extends Context.Service<
                 }),
             ),
           );
+
           if (Option.isSome(resolved)) {
             return path.join(resolved.value, ...suffix.reverse());
           }
+
           const parent = path.dirname(current);
+
           if (parent === current) {
             return absoluteRoot;
           }
+
           suffix.push(path.basename(current));
           current = parent;
         }
@@ -206,6 +218,7 @@ export class RepositoryState extends Context.Service<
         snapshotPath: RepositoryPath,
       ): Effect.fn.Return<RepositoryEntry, PlanError> {
         const absolutePath = path.join(repositoryRoot, snapshotPath);
+
         const symbolicLink = new PlanError({
           message: `Symbolic link in repository path ${snapshotPath} is unsupported.`,
         });
@@ -219,16 +232,19 @@ export class RepositoryState extends Context.Service<
               }),
           ),
         );
+
         if (Option.isNone(entry)) {
           return RepositoryEntry.missing({ path: snapshotPath });
         }
 
         let info = entry.value;
+
         if (info.type === "SymbolicLink") {
           // The CLI loads project config through a link. Capture its contents as an input.
           if (snapshotPath !== "." && snapshotPath !== "stack.effect.json") {
             return yield* symbolicLink;
           }
+
           const target = yield* statOption(absolutePath).pipe(
             Effect.mapError(
               (cause) =>
@@ -238,18 +254,21 @@ export class RepositoryState extends Context.Service<
                 }),
             ),
           );
+
           if (Option.isNone(target) && snapshotPath === "stack.effect.json") {
             return RepositoryEntry.missing({
               path: snapshotPath,
               configLink: true,
             });
           }
+
           if (
             Option.isNone(target) ||
             (snapshotPath !== "." && target.value.type !== "File")
           ) {
             return yield* symbolicLink;
           }
+
           info = target.value;
         }
 
@@ -303,6 +322,7 @@ export class RepositoryState extends Context.Service<
         paths: ReadonlyArray<RepositoryPath>,
       ) {
         const snapshotPaths = [...new Set(paths)].sort(Order.String);
+
         return yield* Effect.forEach(snapshotPaths, (snapshotPath) =>
           readEntry(repositoryRoot, snapshotPath),
         );
@@ -346,11 +366,13 @@ export class RepositoryState extends Context.Service<
               }),
           ),
         );
+
         if (Option.isSome(entry) && entry.value.type === "SymbolicLink") {
           return yield* new PlanError({
             message: `Cannot inspect package ownership at ${relative}: symbolic links are unsupported`,
           });
         }
+
         return entry;
       });
 
@@ -359,10 +381,12 @@ export class RepositoryState extends Context.Service<
         manifestPath: string,
       ) {
         const manifest = yield* inspectOwnerEntry(repositoryRoot, manifestPath);
+
         if (Option.isNone(manifest) || manifest.value.type !== "File")
           return yield* new PlanError({
             message: `Cannot inspect package ownership at ${manifestPath}: expected regular file`,
           });
+
         const contents = yield* fileSystem
           .readFileString(path.join(repositoryRoot, manifestPath))
           .pipe(
@@ -374,6 +398,7 @@ export class RepositoryState extends Context.Service<
                 }),
             ),
           );
+
         return yield* parsePackageOwner(manifestPath, contents);
       });
 
@@ -382,11 +407,14 @@ export class RepositoryState extends Context.Service<
         relative: string,
       ): Effect.fn.Return<ReadonlyArray<PackageOwner>, PlanError> {
         const entry = yield* inspectOwnerEntry(repositoryRoot, relative);
+
         if (Option.isNone(entry)) return [];
+
         if (entry.value.type !== "Directory")
           return yield* new PlanError({
             message: `Cannot inspect package ownership at ${relative}: expected directory`,
           });
+
         const names = yield* fileSystem
           .readDirectory(path.join(repositoryRoot, relative))
           .pipe(
@@ -398,14 +426,17 @@ export class RepositoryState extends Context.Service<
                 }),
             ),
           );
+
         const alias = names.find(
           (name) =>
             CaseInsensitive(name, "package.json") && name !== "package.json",
         );
+
         if (alias !== undefined)
           return yield* new PlanError({
             message: `Cannot inspect package ownership at ${relative}/${alias}: package manifests must use the canonical package.json filename`,
           });
+
         if (names.includes("package.json")) {
           return [
             yield* readOwnerManifest(
@@ -414,15 +445,18 @@ export class RepositoryState extends Context.Service<
             ),
           ];
         }
+
         const candidates = names
           .filter(
             (name) =>
               !name.startsWith(".") && !CaseInsensitive(name, "node_modules"),
           )
           .sort(Order.String);
+
         const owners = yield* Effect.forEach(candidates, (name) =>
           visitChildOwners(repositoryRoot, `${relative}/${name}`),
         );
+
         return owners.flat();
       });
 
@@ -431,9 +465,11 @@ export class RepositoryState extends Context.Service<
         child: string,
       ) {
         const entry = yield* inspectOwnerEntry(repositoryRoot, child);
+
         if (Option.isSome(entry) && entry.value.type === "Directory") {
           return yield* visitOwners(repositoryRoot, child);
         }
+
         return [];
       });
 
@@ -444,7 +480,9 @@ export class RepositoryState extends Context.Service<
           ))
             .flat()
             .sort(byPath);
+
           yield* assertDistinctOwners(owners);
+
           return owners;
         },
       );
@@ -454,11 +492,13 @@ export class RepositoryState extends Context.Service<
         paths: ReadonlyArray<RepositoryPath>,
       ) {
         const entries = yield* readEntries(repositoryRoot, paths);
+
         const baseline = {
           root: yield* canonicalRoot(repositoryRoot),
           paths: yield* fingerprint(entries),
           packageOwners: yield* discoverOwners(repositoryRoot),
         };
+
         return { baseline, entries };
       });
 
@@ -469,6 +509,7 @@ export class RepositoryState extends Context.Service<
       ) {
         const entries = yield* readEntries(repositoryRoot, [entry.path]);
         const actual = yield* fingerprint(entries);
+
         return compare({ root, paths: [entry] }, { root, paths: actual });
       });
 
@@ -479,7 +520,9 @@ export class RepositoryState extends Context.Service<
         const currentRoot = yield* canonicalRoot(repositoryRoot).pipe(
           Effect.orElseSucceed(() => ""),
         );
+
         const expectedOwners = baseline.packageOwners;
+
         const ownershipChanged =
           expectedOwners !== undefined &&
           (yield* discoverOwners(repositoryRoot).pipe(
@@ -521,8 +564,10 @@ export class RepositoryState extends Context.Service<
           identity: statOption(repositoryRoot).pipe(
             Effect.map((entry) => {
               const stat = Option.getOrUndefined(entry);
+
               if (stat?.type !== "Directory" || Option.isNone(stat.ino))
                 return undefined;
+
               return { device: stat.dev, inode: stat.ino.value };
             }),
             Effect.mapError(

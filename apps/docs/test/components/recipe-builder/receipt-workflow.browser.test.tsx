@@ -10,12 +10,14 @@ test.each(["client-react", "client-foldkit"])(
   "chooses a database when selecting the %s receipt form",
   async (target) => {
     const labs = new URL("/registry/v1/labs.json", window.location.origin);
+
     const params = new URLSearchParams([
       ["name", "receipt-app"],
       ["catalog", "official"],
       ["catalog", `labs=${labs.href}`],
       ["target", `${target}/web`],
     ]);
+
     await render(
       <MemoryRouter initialEntries={[`/builder?${params}`]}>
         <RecipeBuilder />
@@ -24,9 +26,11 @@ test.each(["client-react", "client-foldkit"])(
 
     const showTargets = () =>
       page.getByRole("button", { name: /Targets & files/u }).click();
+
     const client = page.getByRole("button", {
       name: `Configure modules for web, ${target}`,
     });
+
     await showTargets();
     await client.click();
     const form = page.getByRole("checkbox", { name: /Receipt Workflow Form/u });

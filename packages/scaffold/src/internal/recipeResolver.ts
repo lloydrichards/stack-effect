@@ -86,6 +86,7 @@ const resolveTargetIdentity = Effect.fnUntraced(function* (
         }),
     ),
   );
+
   if (targetDefinition.defaultName !== undefined)
     return identity.withDefaultName(targetDefinition.defaultName);
 
@@ -131,6 +132,7 @@ const chooseProvider = Effect.fnUntraced(function* (
   defaultName: string | undefined,
 ) {
   const [first, ...others] = candidates;
+
   if (first === undefined) {
     return yield* new MissingRecipeProvider(requirement);
   }
@@ -142,10 +144,12 @@ const chooseProvider = Effect.fnUntraced(function* (
           provider.capability === requirement.capability,
       )
     : undefined;
+
   if (named !== undefined) {
     if (candidates.some(({ id }) => id === named.moduleId)) {
       return named.moduleId;
     }
+
     return yield* new InvalidRecipeProvider({
       ...requirement,
       moduleId: named.moduleId,
@@ -199,6 +203,7 @@ export const make = Effect.gen(function* () {
       kind: TargetKind.make("workspace"),
       name: config.name,
     });
+
     const options = [
       ["typescript", config.typescriptVersion, "tool"],
       ["monorepo", config.monorepo, "tool"],
@@ -206,9 +211,11 @@ export const make = Effect.gen(function* () {
       ["format", config.format, "format"],
       ["test", config.test, "tool"],
     ] as const;
+
     return Arr.dedupe(
       options.flatMap(([category, value, legacyCategory]) => {
         if (!value) return [];
+
         const choice = catalog
           .getModules({ category: ModuleCategory.make(category) })
           .find(
@@ -216,12 +223,15 @@ export const make = Effect.gen(function* () {
               module.configurationValue === value &&
               module.supportedOn.some((rule) => workspace.matches(rule)),
           );
+
         if (choice) return [choice.id];
+
         if (category === "typescript") {
           return config.usesOfficialCatalog
             ? [ModuleId.make(toTypeScriptModuleId(config.typescriptVersion))]
             : [];
         }
+
         return [ModuleId.make(toWorkspaceModuleId(legacyCategory, value))];
       }),
     );
@@ -231,12 +241,14 @@ export const make = Effect.gen(function* () {
     config: StackConfig,
   ) {
     if (config.usesOfficialCatalog) return;
+
     const hasWorkspace = yield* catalog
       .getTarget(TargetKind.make("workspace"))
       .pipe(
         Effect.as(true),
         Effect.orElseSucceed(() => false),
       );
+
     const missingModules = yield* Effect.filter(
       configuredModules(config),
       (id) =>
@@ -245,6 +257,7 @@ export const make = Effect.gen(function* () {
           Effect.orElseSucceed(() => true),
         ),
     );
+
     const issues = [
       ...(hasWorkspace
         ? []
@@ -259,6 +272,7 @@ export const make = Effect.gen(function* () {
         message: `Workspace tool module "${id}" is not provided by the selected catalogs.`,
       })),
     ];
+
     if (issues.length > 0) return yield* new InvalidRecipeSpec({ issues });
   });
 
@@ -297,16 +311,20 @@ export const make = Effect.gen(function* () {
       requested: requestedIdentities.get(target.toKey()) ?? target,
       modules: [...modules],
     }));
+
     const findSelected = (identity: TargetIdentity) =>
       selected.find(({ target }) => target.toKey() === identity.toKey());
+
     const resolveReference = Effect.fnUntraced(function* (
       reference: TargetIdentity,
     ) {
       if (reference.hasExplicitName() || reference.kind === "workspace")
         return reference.withDefaultName();
+
       const definition = yield* catalog
         .getTarget(reference.kind)
         .pipe(Effect.option);
+
       return reference.withDefaultName(
         Option.getOrUndefined(definition)?.defaultName,
       );
@@ -316,6 +334,7 @@ export const make = Effect.gen(function* () {
     const attached = new Map<string, Array<ModuleId>>();
     const pending: Array<{ target: TargetIdentity; moduleId: ModuleId }> = [];
     const requirements: Array<ProviderRequirement> = [];
+
     const enqueueTarget = Effect.fnUntraced(function* (
       target: TargetIdentity,
       modules: ReadonlyArray<ModuleId>,
@@ -325,6 +344,7 @@ export const make = Effect.gen(function* () {
         ...[...modules, ...required].map((moduleId) => ({ target, moduleId })),
       );
     });
+
     yield* Effect.forEach(
       selected,
       ({ target, modules }) => enqueueTarget(target, modules),
@@ -337,6 +357,7 @@ export const make = Effect.gen(function* () {
       requested: TargetIdentity,
     ) {
       const dependencyTarget = findSelected(target);
+
       if (dependencyTarget === undefined) {
         selected.push({
           target,
@@ -361,14 +382,17 @@ export const make = Effect.gen(function* () {
         const placed = yield* resolveReference(next.target);
         const targetKey = placed.toKey();
         const attachedOnTarget = attached.get(targetKey) ?? [];
+
         if (attachedOnTarget.includes(next.moduleId)) continue;
         attached.set(targetKey, [...attachedOnTarget, next.moduleId]);
 
         const definition = yield* findModule(next.moduleId);
+
         if (Option.isNone(definition)) continue;
 
         const requester = { ...next, target: placed };
         const { dependencies } = definition.value;
+
         const targetFor = (reference: (typeof dependencies)[number]) => {
           const fallback = bindModuleDependencyTarget(
             requester.target,
@@ -376,6 +400,7 @@ export const make = Effect.gen(function* () {
               ? reference.identity
               : reference.target,
           );
+
           return (
             dependencyBindingFor(
               bindings,
@@ -390,6 +415,7 @@ export const make = Effect.gen(function* () {
             )?.target ?? fallback
           );
         };
+
         pending.push(
           ...dependencies
             .filter(ModuleDependency.guards["required-module"])
@@ -411,6 +437,7 @@ export const make = Effect.gen(function* () {
     });
 
     yield* visitPending();
+
     for (
       let requirement = requirements.shift();
       requirement !== undefined;
@@ -418,6 +445,7 @@ export const make = Effect.gen(function* () {
     ) {
       const { capability } = requirement;
       const target = yield* resolveReference(requirement.target);
+
       // Blueprint binds one provider per target and capability, so decide once
       // for every queued requester, whatever order the recipe listed them in.
       const sameNeed = yield* Effect.filter(requirements, (other) =>
@@ -428,11 +456,13 @@ export const make = Effect.gen(function* () {
             placed.toKey() === target.toKey(),
         ),
       );
+
       requirements.splice(
         0,
         requirements.length,
         ...requirements.filter((other) => !sameNeed.includes(other)),
       );
+
       const requestingModuleIds = Arr.sort(
         Arr.dedupe(
           Arr.prepend(
@@ -442,14 +472,17 @@ export const make = Effect.gen(function* () {
         ),
         Order.String,
       );
+
       const referenceable = catalog.getCapabilityProviders({
         capability,
         target,
         requestingModuleIds,
       });
+
       const definition = yield* catalog
         .getTarget(target.kind)
         .pipe(Effect.option);
+
       const defaultName = Option.getOrUndefined(definition)?.defaultName;
 
       // Several selected providers stay for Blueprint to reject.
@@ -457,6 +490,7 @@ export const make = Effect.gen(function* () {
         findSelected(target)?.modules ?? [],
         (moduleId) => providesCapability(moduleId, capability),
       );
+
       if (selectedProviders.length > 0) continue;
 
       // Blueprint finds providers in the Selection, so a hard dependency that
@@ -466,6 +500,7 @@ export const make = Effect.gen(function* () {
         attached.get(target.toKey()) ?? [],
         (moduleId) => providesCapability(moduleId, capability),
       );
+
       const providerId = Option.isSome(hardProvider)
         ? hardProvider.value
         : yield* chooseProvider(
@@ -522,6 +557,7 @@ export const make = Effect.gen(function* () {
         .filter(({ target }) => target.kind !== "workspace")
         .map(({ target, requested }) => [target.toKey(), requested]),
     );
+
     const bindings = yield* Effect.forEach(recipe.bindings ?? [], (binding) =>
       Effect.map(
         resolveTargetIdentity(catalog, options.config, binding.owner),
@@ -531,12 +567,14 @@ export const make = Effect.gen(function* () {
         }),
       ),
     );
+
     const resolved = yield* addCapabilityProviders(
       mergeRecipeTargets(targets),
       options,
       requestedIdentities,
       bindings,
     );
+
     return {
       ...(bindings.length ? { bindings } : {}),
       targets: resolved.map(({ requested, modules }) => ({
@@ -556,6 +594,7 @@ export const make = Effect.gen(function* () {
     const packageManager = configPackageManager(config.runtime);
     const official = config.usesOfficialCatalog;
     const legacy = defaultsForRuntime(defaults, config.runtime._tag);
+
     const catalogDefault = (field: keyof typeof legacy) =>
       workspaceToolDefault(
         catalog,
@@ -563,24 +602,29 @@ export const make = Effect.gen(function* () {
         field,
         official || field === "typescript" ? legacy[field] : undefined,
       );
+
     const toolFlags = (field: "monorepo" | "lint" | "format" | "test") =>
       renderChangedFlag(
         `--${field}`,
         config[field] ?? "",
         catalogDefault(field) ?? "",
       );
+
     const typescriptDefault = catalogDefault("typescript");
     const configModuleIds = new Set(configuredModules(config));
+
     const targetSpecs = selection.targets.flatMap(
       (target): Array<RecipeTargetSpec> => {
         if (target.identity.kind !== "workspace") {
           return [selectionTargetToRecipeTargetSpec(target)];
         }
+
         const modules = target.modules.filter(
           (module) =>
             !configModuleIds.has(module.id) &&
             module.id !== "workspace-devenv-git",
         );
+
         return modules.length === 0
           ? []
           : [
@@ -591,6 +635,7 @@ export const make = Effect.gen(function* () {
             ];
       },
     );
+
     const targetFlags = encodeRecipeTargetSpecs(targetSpecs).flatMap(
       (target) => ["--target", quoteShellArg(target)],
     );

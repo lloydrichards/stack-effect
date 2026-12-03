@@ -181,6 +181,7 @@ export const DryRunPreview = ({
             border: Box.border("rounded", { annotation: Ansi.dim }),
           }),
         );
+
         const middlePanel = applyContent.pipe(
           Box.minHeight(maxHeight),
           Panel.make({
@@ -191,6 +192,7 @@ export const DryRunPreview = ({
             }),
           }),
         );
+
         const rightPanel = finalizeContent.pipe(
           Box.minHeight(maxHeight),
           Panel.make({
@@ -227,6 +229,7 @@ export const DryRunPreview = ({
               }),
             }),
           );
+
           const midPanel = applyContent.pipe(
             Box.minWidth(ctx.innerWidth),
             Panel.make({
@@ -237,6 +240,7 @@ export const DryRunPreview = ({
               }),
             }),
           );
+
           const botPanel = finalizeContent.pipe(
             Box.minWidth(ctx.innerWidth),
             Panel.make({

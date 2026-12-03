@@ -26,6 +26,7 @@ export const Default: Story = {
   render: function Render() {
     const id = useId();
     const [enabled, setEnabled] = useState(false);
+
     return (
       <div className="flex items-center gap-2">
         <Checkbox
@@ -53,6 +54,7 @@ export const Disabled: Story = {
   name: "Unavailable module",
   render: function Render() {
     const id = useId();
+
     return (
       <div className="space-y-1">
         <div className="flex items-center gap-2">

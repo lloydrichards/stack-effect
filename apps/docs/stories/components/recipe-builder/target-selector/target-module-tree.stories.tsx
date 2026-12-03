@@ -19,6 +19,7 @@ import { CatalogModule } from "~/workers/recipe-builder/domain";
 import renderSources from "./target-module-tree.stories.tsx?story-renders";
 
 const decodeModule = Schema.decodeUnknownSync(CatalogModule);
+
 const apiClient = decodeModule({
   id: "client-react-http-api",
   title: "HTTP API Client",
@@ -35,6 +36,7 @@ const apiClient = decodeModule({
   children: [],
   conflictsWith: ["client-react-http-api-worker"],
 });
+
 const workerClient = decodeModule({
   id: "client-react-http-api-worker",
   title: "HTTP API Client (Cloudflare Worker)",
@@ -44,6 +46,7 @@ const workerClient = decodeModule({
   implies: [],
   children: [],
 });
+
 const contracts = decodeModule({
   id: "domain-api-contracts",
   title: "HTTP API Contracts",
@@ -53,6 +56,7 @@ const contracts = decodeModule({
   implies: [],
   children: [],
 });
+
 const endpoints = decodeModule({
   id: "server-http-api",
   title: "HTTP API Endpoints",
@@ -62,6 +66,7 @@ const endpoints = decodeModule({
   implies: [],
   children: [],
 });
+
 const moduleOwner = { kind: "client-react", name: "web" };
 
 type StoryArgs = Omit<Parameters<typeof buildTargetModuleNodes>[0], "attached">;
@@ -93,6 +98,7 @@ const meta = {
   },
   render: function RenderTargetModuleTree(args) {
     const [selected, setSelected] = useState(args.selected);
+
     const nodes = buildTargetModuleNodes({
       ...args,
       selected,

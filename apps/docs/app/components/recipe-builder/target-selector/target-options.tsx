@@ -50,35 +50,44 @@ export const AddTargetPicker = ({
   children,
 }: TargetOptionsProps) => {
   const [value, setValue] = useState<string | null>(null);
+
   if (catalogFailed) return null;
+
   if (!targets)
     return (
       <p role="status" className="text-sm text-muted-foreground">
         Loading target types…
       </p>
     );
+
   if (!targets.length && !onAddDatabase)
     return (
       <p className="text-sm text-muted-foreground">
         The selected catalogs have no application targets.
       </p>
     );
+
   const supportsRuntime = (target: RecipeBuilderCatalog["targets"][number]) =>
     (target.supportedRuntimes ?? defaultSupportedRuntimes).includes(runtime);
+
   const databaseSelected =
     onAddDatabase !== undefined && value === databaseOption;
+
   const choice = targets.find(
     (target) =>
       targetOptionValue(target.kind) === value && supportsRuntime(target),
   );
+
   const path =
     choice &&
     new TargetIdentity({
       kind: choice.kind,
       name: nextTargetName(choice, instances, targets),
     }).toPath(choice.defaultName, choice.placement);
+
   const options: TargetOption[] = targets.map((target) => {
     const available = supportsRuntime(target);
+
     return {
       value: targetOptionValue(target.kind),
       title: target.title,
@@ -87,6 +96,7 @@ export const AddTargetPicker = ({
       unavailable: available ? undefined : `Unavailable on ${runtime}.`,
     };
   });
+
   if (onAddDatabase)
     options.unshift({
       value: databaseOption,
@@ -98,6 +108,7 @@ export const AddTargetPicker = ({
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
+
         if (databaseSelected) onAddDatabase();
         else if (choice) onAddTarget(choice.kind);
       }}

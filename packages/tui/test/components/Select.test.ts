@@ -44,9 +44,11 @@ describe("Select", () => {
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "beta");
+
       const frames = (yield* TestConsole.logLines).map((line) =>
         stripVTControlCharacters(String(line)),
       );
+
       assert.isTrue(
         frames.some(
           (frame) =>

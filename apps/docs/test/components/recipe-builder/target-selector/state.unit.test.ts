@@ -82,6 +82,7 @@ describe("recipe builder state", () => {
       implies: [],
       children: [],
     });
+
     const serverTodo = makeCatalogModule({
       id: "server-http-api-todos",
       title: "Todo Endpoints (HTTP API)",
@@ -97,6 +98,7 @@ describe("recipe builder state", () => {
       implies: [],
       children: [],
     });
+
     const clientTodo = makeCatalogModule({
       id: "client-react-http-api-todos",
       title: "Todo List",
@@ -106,6 +108,7 @@ describe("recipe builder state", () => {
       implies: [{ targetKind: "server", moduleId: serverTodo.id }],
       children: [],
     });
+
     const catalog = makeBuilderCatalog({
       ...recipeCatalogFixture,
       targetModules: [
@@ -241,6 +244,7 @@ describe("recipe builder state", () => {
         { targetKind: "server", moduleId: "server-http-api-todos" },
       ],
     });
+
     const targets = [clientTargetFixture];
 
     const result = toggleTargetModule(
@@ -271,6 +275,7 @@ describe("recipe builder state", () => {
       id: "client-2",
       name: "web-2",
     };
+
     const firstSelection = toggleTargetModule(
       [clientTargetFixture, secondClient],
       clientTargetFixture,
@@ -279,6 +284,7 @@ describe("recipe builder state", () => {
       recipeCatalogFixture,
       () => 1,
     );
+
     const bothSelections = toggleTargetModule(
       firstSelection,
       secondClient,
@@ -287,6 +293,7 @@ describe("recipe builder state", () => {
       recipeCatalogFixture,
       () => 2,
     );
+
     const result = toggleTargetModule(
       bothSelections,
       {
@@ -332,9 +339,11 @@ describe("recipe builder state", () => {
       recipeCatalogFixture,
       () => 1,
     );
+
     const selectedClient = selected.find(
       (target) => target.id === clientTargetFixture.id,
     );
+
     assert.isDefined(selectedClient);
 
     assert.deepStrictEqual(
@@ -359,9 +368,11 @@ describe("recipe builder state", () => {
       recipeCatalogFixture,
       () => 1,
     );
+
     const selectedClient = selected.find(
       (target) => target.id === clientTargetFixture.id,
     );
+
     assert.isDefined(selectedClient);
 
     const result = toggleTargetModule(
@@ -418,6 +429,7 @@ describe("recipe builder state", () => {
       leafModuleFixture,
       unrelatedModuleFixture,
     ];
+
     const selections: ReadonlyArray<SupportSelection> = [
       {
         owner: { kind: "client-react", name: "web" },
@@ -458,11 +470,14 @@ describe("recipe builder state", () => {
       ...parentModuleFixture,
       children: [{ requirement: "required", moduleId: "client-child" }],
     });
+
     const cyclicChild = makeCatalogModule({
       ...childModuleFixture,
       children: [{ requirement: "required", moduleId: "client-parent" }],
     });
+
     const modules = [cyclicParent, cyclicChild];
+
     const selections: ReadonlyArray<SupportSelection> = modules.map(
       (parent) => ({
         owner: { kind: "client-react", name: "web" },
@@ -488,6 +503,7 @@ describe("recipe builder state", () => {
       const definition = recipeCatalogFixture.targets.find(
         ({ kind }) => kind === "server",
       );
+
       assert.isDefined(definition);
 
       const next = makeTargetInstance(
@@ -508,6 +524,7 @@ describe("recipe builder state", () => {
     const definition = recipeCatalogFixture.targets.find(
       (target) => target.kind === "client-react",
     );
+
     assert.isDefined(definition);
     const defaultClient = { ...definition, defaultName: "" };
 
@@ -526,6 +543,7 @@ describe("recipe builder state", () => {
     const definition = recipeCatalogFixture.targets.find(
       (target) => target.kind === "client-react",
     );
+
     assert.isDefined(definition);
 
     assert.strictEqual(
@@ -546,6 +564,7 @@ describe("recipe builder state", () => {
 
 describe("retainCatalogSupportSelections", () => {
   const owner = { kind: "package", name: "support" };
+
   const catalogWith = (modules: ReadonlyArray<CatalogModule>) => ({
     targetModules: [
       {
@@ -557,6 +576,7 @@ describe("retainCatalogSupportSelections", () => {
       },
     ],
   });
+
   const selection: SupportSelection = {
     owner,
     parentId: childModuleFixture.id,
@@ -565,6 +585,7 @@ describe("retainCatalogSupportSelections", () => {
 
   it("should return the original selections by identity when the catalog still resolves every selection", () => {
     const selections = [selection];
+
     const result = retainCatalogSupportSelections(
       selections,
       catalogWith([childModuleFixture, leafModuleFixture]),

@@ -5,13 +5,16 @@ import { EFFECT_VERSION } from "../dependencies";
 const template = templates(
   new URL("../../templates/alchemy/", import.meta.url),
 );
+
 const workspace = { kind: "workspace", name: "root" };
+
 const file = (path: string, source: string): ContributionInput => ({
   _tag: "file",
   path,
   contents: template(source),
   conflictOnModify: true,
 });
+
 const entry = (
   field: "scripts" | "devDependencies" | "dependencies" | "exports",
   name: string,
@@ -23,6 +26,7 @@ const entry = (
   name,
   value,
 });
+
 const root = {
   _tag: "required-module" as const,
   target: workspace,

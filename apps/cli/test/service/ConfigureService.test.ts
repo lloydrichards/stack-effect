@@ -18,9 +18,11 @@ it.effect(
       const configure = yield* ConfigureService;
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
+
       const directory = yield* fs.makeTempDirectoryScoped({
         prefix: "stack-effect-config-roundtrip-",
       });
+
       const location = path.join(directory, CONFIG_FILENAME);
       yield* fs.writeFileString(
         location,
@@ -29,9 +31,11 @@ it.effect(
       const old = yield* configure.readConfig(directory);
       assert.isUndefined(old.$schema);
       yield* configure.writeConfig(directory, old);
+
       const oldJson = yield* Schema.decodeEffect(
         Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
       )(yield* fs.readFileString(location));
+
       assert.isUndefined(oldJson["$schema"]);
 
       const annotated = new StackConfig({
@@ -39,6 +43,7 @@ it.effect(
         runtime: old.runtime,
         $schema: STACK_CONFIG_SCHEMA_URL,
       });
+
       yield* configure.writeConfig(directory, annotated);
       assert.strictEqual(
         (yield* configure.readConfig(directory)).$schema,

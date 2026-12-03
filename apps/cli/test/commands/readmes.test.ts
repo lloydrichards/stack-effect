@@ -29,8 +29,10 @@ describe("generated README CLI contract", () => {
           assert.include(initial, "--target package/library:package-library");
           assert.include(initial, "https://stack-effect.lloydrichards.dev");
           const rootContents = `${initial}\nOur team's setup instructions.\n`;
+
           const libraryContents =
             "# Our library\n\nOur public API documentation.\n";
+
           yield* fs.writeFileString(`${root}/README.md`, rootContents);
           yield* fs.writeFileString(
             `${root}/packages/library/README.md`,

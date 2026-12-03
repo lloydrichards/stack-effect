@@ -44,6 +44,7 @@ const stalePlanMessage = (
   partialResult: ApplyResult,
 ) => {
   const written = [...partialResult.created, ...partialResult.modified];
+
   return `Repository changed since planning: ${changes.map((change) => `${change.path} (${change.kind})`).join(", ")}. ${written.length > 0 ? `Already written: ${written.join(", ")}. ` : ""}Replan and try again.`;
 };
 
@@ -82,6 +83,7 @@ const toApplyResult = (
     failed: attempts.flatMap((attempt) => {
       if (!Predicate.isTagged(attempt, "failed")) return [];
       const { path, reason, causes } = attempt;
+
       return [{ path, reason, causes }];
     }),
   }).toSorted();
@@ -134,6 +136,7 @@ export const makeApplier = Effect.gen(function* () {
     baseline: PlanBaseline,
   ) {
     const changes = yield* repository.verify(baseline);
+
     if (changes.length > 0) {
       return yield* new StalePlan({
         changes,
@@ -151,6 +154,7 @@ export const makeApplier = Effect.gen(function* () {
     ) {
       const existing =
         baseline.packageOwners ?? (yield* repository.discoverOwners);
+
       return yield* prepareOwnerWrites(existing, writeRequests(prepared));
     },
     Effect.mapError(
@@ -178,8 +182,10 @@ export const makeApplier = Effect.gen(function* () {
           expectedOwners,
         ),
       );
+
       if (changes.length > 0) {
         const partialResult = toApplyResult(batch, attempts);
+
         return yield* new StalePlan({
           changes,
           partialResult,
@@ -195,6 +201,7 @@ export const makeApplier = Effect.gen(function* () {
           ),
         ),
       );
+
       const attempt = Result.isSuccess(outcome)
         ? outcome.success
         : WriteAttempt.failed({
@@ -202,7 +209,9 @@ export const makeApplier = Effect.gen(function* () {
             reason: outcome.failure.message,
             causes: causeMessages(outcome.failure),
           });
+
       attempts.push(attempt);
+
       // Leftover staging holds a second link to the landed file, so report it and withhold Finalize.
       if (cleanup !== undefined) {
         attempts.push(
@@ -217,6 +226,7 @@ export const makeApplier = Effect.gen(function* () {
       const owner = batch.owners.find(
         (candidate) => manifestPathOf(candidate) === request.path,
       );
+
       if (
         expectedOwners !== undefined &&
         owner !== undefined &&
@@ -229,6 +239,7 @@ export const makeApplier = Effect.gen(function* () {
         ].sort(byPath);
       }
     }
+
     return attempts;
   });
 
@@ -245,6 +256,7 @@ export const makeApplier = Effect.gen(function* () {
     const applyIntent = yield* Effect.sync(
       () => new Apply({ plan: input.plan, decisions: input.decisions }),
     );
+
     const repository = repositoryState.at(repositoryRoot);
     const files = atomicWriter.at(repositoryRoot);
     const { baseline } = applyIntent.plan;
@@ -256,6 +268,7 @@ export const makeApplier = Effect.gen(function* () {
       applyIntent.decisions,
       files,
     );
+
     yield* verifyBaseline(repository, baseline);
 
     const owners = yield* validateOwnerWrites(repository, baseline, prepared);
@@ -270,20 +283,25 @@ export const makeApplier = Effect.gen(function* () {
     repositoryRoot,
   }: Parameters<Applier["Service"]["publish"]>[0]) {
     const publication = PublicationCandidate.read(candidate);
+
     if (publication === undefined) {
       return yield* new ApplyError({
         message: "Host publication requires the original resolved checkout",
       });
     }
+
     const { batch, identity } = publication;
     const { baseline, owners } = batch;
     const repository = repositoryState.at(repositoryRoot);
     const files = atomicWriter.at(baseline.root);
+
     const verify = Effect.fnUntraced(function* (expected: PlanBaseline) {
       const changes = yield* repository.verify(expected);
+
       const current = yield* repository.identity.pipe(
         Effect.orElseSucceed(() => undefined),
       );
+
       if (
         current?.inode !== identity.inode ||
         current.device !== identity.device
@@ -295,8 +313,10 @@ export const makeApplier = Effect.gen(function* () {
           }),
         ];
       }
+
       return changes;
     });
+
     const attempts: Array<WriteAttempt> = [];
     const directories = new Set<RepositoryPath>();
     let cleanup: PublicationError["cleanup"];
@@ -307,12 +327,16 @@ export const makeApplier = Effect.gen(function* () {
       unattempted: ReadonlyArray<WriteRequest>,
     ) {
       const partialResult = toApplyResult(batch, attempts);
+
       const left = yield* repositoryState
         .at(baseline.root)
         .presentDirectories([...directories]);
+
       const remaining = pathsOf(unattempted);
+
       const reportedDirectories =
         cleanup === undefined ? left : [...left, cleanup.path];
+
       return yield* new PublicationError({
         changes,
         partialResult,
@@ -324,33 +348,42 @@ export const makeApplier = Effect.gen(function* () {
     });
 
     const preflight = yield* verify(baseline);
+
     if (preflight.length > 0) return yield* stopped(preflight, batch.writes);
+
     for (const [index, request] of batch.writes.entries()) {
       const check = Effect.suspend(() =>
         verify(
           relevantBaseline(baseline, request.path, directories, expectedOwners),
         ),
       );
+
       const remaining = batch.writes.slice(index + 1);
       const before = yield* check;
+
       if (before.length > 0)
         return yield* stopped(before, batch.writes.slice(index));
 
       const ancestors = missingAncestors(baseline, request.path);
+
       const published = yield* files.publish(request, {
         parentsReady: Effect.sync(() =>
           ancestors.forEach((path) => directories.add(path)),
         ),
         recheck: check,
       });
+
       const { outcome: result } = published;
       cleanup = published.cleanup;
+
       if (Result.isFailure(result)) {
         const observed = yield* repositoryState
           .at(baseline.root)
           .presentDirectories(ancestors);
+
         observed.forEach((path) => directories.add(path));
         const changes = yield* check;
+
         if (!changes.some(({ path }) => path === request.path)) {
           attempts.push(
             WriteAttempt.failed({
@@ -360,8 +393,10 @@ export const makeApplier = Effect.gen(function* () {
             }),
           );
         }
+
         return yield* stopped(changes, remaining);
       }
+
       if (result.success.length > 0)
         return yield* stopped(result.success, batch.writes.slice(index));
 
@@ -370,10 +405,13 @@ export const makeApplier = Effect.gen(function* () {
           ? WriteAttempt.created({ path: request.path })
           : WriteAttempt.modified({ path: request.path }),
       );
+
       if (cleanup !== undefined) return yield* stopped([], remaining);
+
       const owner = owners.find(
         (candidate) => manifestPathOf(candidate) === request.path,
       );
+
       if (owner !== undefined && expectedOwners !== undefined) {
         expectedOwners = [
           ...expectedOwners.filter((existing) => existing.path !== owner.path),
@@ -381,6 +419,7 @@ export const makeApplier = Effect.gen(function* () {
         ].sort(byPath);
       }
     }
+
     return toApplyResult(batch, attempts);
   });
 

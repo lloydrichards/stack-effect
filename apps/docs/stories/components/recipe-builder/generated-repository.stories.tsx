@@ -38,6 +38,7 @@ type StoryArgs = {
 
 const longPath =
   "apps/web/src/components/generated/preview/repository-latest-changes/generated-configuration-with-a-long-name.ts";
+
 const removedPath =
   "apps/web/src/components/generated/preview/repository-latest-changes/removed-legacy-preview-configuration.ts";
 
@@ -86,6 +87,7 @@ export const Default: Story = {
   render: function RenderDesktop({ activeFolder, files, changes }) {
     const { activeFile, tree, selectFile, highlightedSource } =
       useRepositoryFiles(files, changes);
+
     return (
       <GeneratedRepository fileCount={files.length}>
         <LatestFileChanges changes={changes} onSelect={selectFile} />
@@ -124,6 +126,7 @@ export const Default: Story = {
     const changes = within(
       canvas.getByRole("list", { name: "Latest file changes" }),
     );
+
     await expect(changes.getByText(removedPath)).toBeVisible();
     await expect(
       changes.queryByRole("button", { name: removedPath }),
@@ -150,8 +153,10 @@ export const MobilePreview: Story = {
   parameters: { docs: { source: { code: renderSources["RenderMobile"] } } },
   render: function RenderMobile({ activeFolder, files, changes }) {
     const [mobilePane, setMobilePane] = useState("files");
+
     const { activeFile, tree, selectFile, highlightedSource } =
       useRepositoryFiles(files, changes);
+
     const openPreview = (path: string) => {
       selectFile(path);
       setMobilePane("preview");
@@ -207,9 +212,11 @@ export const MobilePreview: Story = {
     );
     const list = canvas.getByRole("list", { name: "Latest file changes" });
     const changes = within(list);
+
     const shortFile = changes.getByRole("button", {
       name: "apps/web/src/app.tsx",
     });
+
     const longFile = changes.getByRole("button", { name: longPath });
     const removedFile = changes.getByText(removedPath);
     await expect(longFile.getBoundingClientRect().height).toBeGreaterThan(

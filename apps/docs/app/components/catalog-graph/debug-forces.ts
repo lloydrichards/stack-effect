@@ -16,6 +16,7 @@ export const forceDefaults = {
 };
 
 export type ForceSettings = typeof forceDefaults;
+
 export type ForceVectors = Map<string, { x: number; y: number }>;
 
 export const settle = <Node extends SimulationNodeDatum & { id: string }>(
@@ -27,16 +28,22 @@ export const settle = <Node extends SimulationNodeDatum & { id: string }>(
   simulation
     .alphaDecay(settings.alphaDecay)
     .velocityDecay(settings.velocityDecay);
+
   if (!capture || ticks === 0) {
     simulation.tick(ticks);
+
     return undefined;
   }
+
   simulation.tick(1);
+
   const vectors: ForceVectors = new Map(
     simulation
       .nodes()
       .map(({ id, vx, vy }) => [id, { x: vx ?? 0, y: vy ?? 0 }]),
   );
+
   simulation.tick(ticks - 1);
+
   return vectors;
 };

@@ -78,6 +78,7 @@ const meta = {
         <h1 className="mb-12 text-2xl font-semibold">Getting started</h1>
         {toc.map(({ id, value, depth }) => {
           const Heading = depth === 4 ? "h4" : depth === 3 ? "h3" : "h2";
+
           return (
             <Heading
               key={id}
@@ -97,6 +98,7 @@ const meta = {
         () => args.toc.map(({ id }) => id),
         [args.toc],
       );
+
       const activeId = useActiveHeading(headingIds);
 
       return (
@@ -124,6 +126,7 @@ export const ShouldCloseOnNavigation: Story = {
     const navigation = within(
       canvas.getByRole("navigation", { name: "On this page" }),
     );
+
     const trigger = navigation.getByRole("button", { name: "On this page" });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     trigger.focus();
@@ -167,6 +170,7 @@ export const ShouldTrackActiveHeading: Story = {
   play: async ({ canvas }) => {
     const preview = canvas.getByRole("main");
     preview.style.maxWidth = "48rem";
+
     try {
       await expect(
         canvas.getByRole("button", { name: "On this page" }),
@@ -174,16 +178,21 @@ export const ShouldTrackActiveHeading: Story = {
     } finally {
       preview.style.removeProperty("max-width");
     }
+
     await expect(
       canvas.queryByRole("button", { name: "On this page" }),
     ).not.toBeInTheDocument();
+
     const navigation = within(
       canvas.getByRole("navigation", { name: "On this page" }),
     );
+
     const install = navigation.getByRole("link", { name: "Install" });
+
     const chooseTargets = navigation.getByRole("link", {
       name: "Choose targets",
     });
+
     const previousUrl = window.location.href;
     const previousState = window.history.state;
 

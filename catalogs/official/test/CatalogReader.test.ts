@@ -29,9 +29,11 @@ baseIt.effect(
   () =>
     Effect.gen(function* () {
       const catalog = yield* CatalogReader;
+
       const projection = yield* catalog.toBuilderCatalog([
         new TargetIdentity({ kind: TargetKind.make("package"), name: "extra" }),
       ]);
+
       assert.isTrue(
         projection.targetModules[0]?.modules.some(
           (module) => module.id === extra.id,
@@ -61,15 +63,19 @@ layer(OfficialCatalogLayer)("CatalogReader", (it) => {
     () =>
       Effect.gen(function* () {
         const catalog = yield* CatalogReader;
+
         const workspace = catalog.toCatalogTree.targets.find(
           (target) => target.kind === "workspace",
         );
+
         const vitePlus = workspace?.modules.find(
           (module) => module.id === "workspace-monorepo-vite-plus",
         );
+
         const nx = workspace?.modules.find(
           (module) => module.id === "workspace-monorepo-nx",
         );
+
         assert.deepStrictEqual(vitePlus?.conflictsWith, [
           ModuleId.make("workspace-monorepo-turbo"),
           ModuleId.make("workspace-monorepo-nx"),

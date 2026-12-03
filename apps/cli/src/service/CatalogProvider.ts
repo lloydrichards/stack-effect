@@ -40,6 +40,7 @@ export class CatalogProvider extends Context.Service<
     this,
     Effect.gen(function* () {
       const loader = yield* CatalogLoader;
+
       return {
         load: (sources) =>
           loader
@@ -56,6 +57,7 @@ export class CatalogProvider extends Context.Service<
     this,
     Effect.gen(function* () {
       const catalog = yield* CatalogReader;
+
       return {
         load: (sources) =>
           sources.every((source) => !isCustomCatalogSource(source.name))

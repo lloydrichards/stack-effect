@@ -47,6 +47,7 @@ describe("RecipeResolver", () => {
   ) =>
     Effect.gen(function* () {
       const recipes = yield* RecipeResolver;
+
       return yield* recipes.resolve({ targets }, { config, providerStrategy });
     });
 
@@ -88,6 +89,7 @@ describe("RecipeResolver", () => {
       const fallback = recipeTarget("server", "").target;
       const role = DependencyRole.make("server");
       const connection = ModuleId.make("connect");
+
       const catalog = CatalogReader.fromFragments([
         {
           targets: [
@@ -136,9 +138,11 @@ describe("RecipeResolver", () => {
           ],
         },
       ]);
+
       return Effect.gen(function* () {
         const recipes = yield* RecipeResolver;
         const blueprints = yield* BlueprintResolver;
+
         const selection = yield* recipes.resolve(
           {
             targets: [client, tools],
@@ -153,6 +157,7 @@ describe("RecipeResolver", () => {
           },
           { config, providerStrategy: { _tag: "first-provider" } },
         );
+
         const blueprint = yield* blueprints.resolve(selection, config);
         assert.deepStrictEqual(modulesOn(selection, "server/tools"), [
           ModuleId.make("sql-tools"),
@@ -219,25 +224,30 @@ describe("RecipeResolver", () => {
       Effect.gen(function* () {
         const recipes = yield* RecipeResolver;
         const blueprints = yield* BlueprintResolver;
+
         for (const [moduleId, recipeName, key] of [
           ["client-consumer", "api", "server/api"],
           ["client-default-consumer", "", "server/"],
           ["client-custom-consumer", "backoffice", "server/backoffice"],
         ] as const) {
           const client = recipeTarget("client", "web", moduleId);
+
           const selection = yield* resolve([client], {
             _tag: "first-provider",
           });
+
           const command = recipes.renderCreateCommand({ config, selection });
 
           assert.deepStrictEqual(modulesOn(selection, key), [
             ModuleId.make("sql-server"),
           ]);
           assert.include(command, `--target server/${recipeName}:sql-server`);
+
           const replay = yield* resolve([
             client,
             recipeTarget("server", recipeName, "sql-server"),
           ]);
+
           assert.deepStrictEqual(
             yield* blueprints.resolve(replay, config),
             yield* blueprints.resolve(selection, config),
@@ -250,6 +260,7 @@ describe("RecipeResolver", () => {
     Effect.gen(function* () {
       const blueprints = yield* BlueprintResolver;
       const server = recipeTarget("server", "api");
+
       const selection = yield* resolve(
         [recipeTarget("client", "web", "client-consumer"), server],
         {
@@ -282,6 +293,7 @@ describe("RecipeResolver", () => {
           const error = yield* Effect.flip(
             resolve([recipeTarget("client", "web", ...modules)]),
           );
+
           assert.strictEqual(error._tag, "AmbiguousRecipeProvider");
         }
       }).pipe(
@@ -333,10 +345,12 @@ describe("RecipeResolver", () => {
     () =>
       Effect.gen(function* () {
         const blueprints = yield* BlueprintResolver;
+
         const selection = yield* resolve([
           recipeTarget("server-mcp", "", "mcp-sql"),
           recipeTarget("client", "web", "client-mcp-consumer"),
         ]);
+
         const server = selection.targets.find(
           ({ identity }) => identity.kind === "server",
         );
@@ -345,9 +359,11 @@ describe("RecipeResolver", () => {
           server?.modules.map(({ id }) => id),
           [ModuleId.make("server-sql")],
         );
+
         const conflict = yield* Effect.flip(
           blueprints.resolve(selection, config),
         );
+
         assert.include(conflict.message, "Overlapping target ownership");
       }).pipe(
         Effect.provide(
@@ -534,6 +550,7 @@ describe("RecipeResolver", () => {
           ]).pipe(Effect.flip);
 
           assert.strictEqual(error._tag, "AmbiguousRecipeProvider");
+
           if (error._tag !== "AmbiguousRecipeProvider") return;
           assert.deepStrictEqual<ReadonlyArray<string>>(
             error.requestingModuleIds,
@@ -557,6 +574,7 @@ describe("RecipeResolver", () => {
           ]).pipe(Effect.flip);
 
           assert.strictEqual(error._tag, "MissingRecipeProvider");
+
           if (error._tag !== "MissingRecipeProvider") return;
           assert.deepStrictEqual<ReadonlyArray<string>>(
             error.requestingModuleIds,
@@ -670,6 +688,7 @@ describe("RecipeResolver", () => {
           ).pipe(Effect.flip);
 
           assert.strictEqual(error._tag, "InvalidRecipeProvider");
+
           if (error._tag !== "InvalidRecipeProvider") return;
           assert.strictEqual(error.moduleId, "telemetry-deno");
           assert.deepStrictEqual(
@@ -709,6 +728,7 @@ describe("RecipeResolver", () => {
         Effect.gen(function* () {
           const blueprints = yield* BlueprintResolver;
           const requesters = ["official-repository", "custom-repository"];
+
           const [forward, reversed] = yield* Effect.forEach(
             [requesters, requesters.toReversed()],
             (modules) =>
@@ -737,6 +757,7 @@ describe("RecipeResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprints = yield* BlueprintResolver;
+
             const selection = yield* resolve([
               recipeTarget(
                 "package",
@@ -745,6 +766,7 @@ describe("RecipeResolver", () => {
                 "custom-sql-pin",
               ),
             ]);
+
             const error = yield* Effect.flip(blueprints.resolve(selection));
 
             assert.notInclude(
@@ -768,6 +790,7 @@ describe("RecipeResolver", () => {
         () =>
           Effect.gen(function* () {
             const blueprints = yield* BlueprintResolver;
+
             const cases = [
               {
                 recipe: recipeTarget("package", "db", "hard-repository"),
@@ -786,6 +809,7 @@ describe("RecipeResolver", () => {
                 const providers = modulesOn(selection, targetKey)?.filter(
                   (id) => id.startsWith("sql-"),
                 );
+
                 assert.deepStrictEqual(
                   providers,
                   [ModuleId.make("sql-required")],
@@ -841,10 +865,12 @@ describe("RecipeResolver with the official catalog", () => {
     it.effect("should select the Nx workspace module when configured", () =>
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
+
         const config = new StackConfig({
           ...testConfigFields,
           monorepo: "nx",
         });
+
         const selection = yield* service.resolve(
           { targets: [] },
           {
@@ -866,10 +892,12 @@ describe("RecipeResolver with the official catalog", () => {
     it.effect("should select the Vite+ workspace module when configured", () =>
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
+
         const config = new StackConfig({
           ...testConfigFields,
           monorepo: "vite-plus",
         });
+
         const selection = yield* service.resolve(
           { targets: [] },
           {
@@ -893,6 +921,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             {
               targets: [
@@ -932,6 +961,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             {
               targets: [
@@ -972,10 +1002,12 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const config = new StackConfig({
             ...testConfigFields,
             typescript: "6",
           });
+
           const selection = yield* service.resolve(
             { targets: [] },
             {
@@ -999,6 +1031,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const cases = [
             {
               lint: "biome",
@@ -1057,6 +1090,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             {
               targets: [
@@ -1091,6 +1125,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             {
               targets: [
@@ -1133,6 +1168,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             {
               targets: [
@@ -1172,6 +1208,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             {
               targets: [
@@ -1211,6 +1248,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             { targets: [] },
             {
@@ -1238,6 +1276,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             {
               targets: [
@@ -1275,6 +1314,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             {
               targets: [
@@ -1303,6 +1343,7 @@ describe("RecipeResolver with the official catalog", () => {
           const server = selection.targets.find(
             (target) => target.identity.toKey() === "server/api",
           );
+
           assert.strictEqual(server?.identity.name, "api");
         }).pipe(Effect.provide(TestLayer)),
     );
@@ -1310,6 +1351,7 @@ describe("RecipeResolver with the official catalog", () => {
     it.effect("should leave module validation for Blueprint resolution", () =>
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
+
         const selection = yield* service.resolve(
           {
             targets: [
@@ -1341,6 +1383,7 @@ describe("RecipeResolver with the official catalog", () => {
     it.effect("should fail accurately for an unknown unnamed target kind", () =>
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
+
         const error = yield* Effect.flip(
           service.resolve(
             {
@@ -1362,9 +1405,11 @@ describe("RecipeResolver with the official catalog", () => {
         );
 
         assert.strictEqual(error._tag, "InvalidRecipeSpec");
+
         if (error._tag !== "InvalidRecipeSpec") {
           assert.fail("Expected InvalidRecipeSpec.");
         }
+
         assert.deepStrictEqual(
           error.issues.map(({ path }) => path),
           [["targets", "target", "kind"]],
@@ -1377,6 +1422,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             {
               targets: [
@@ -1410,6 +1456,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             {
               targets: [
@@ -1439,6 +1486,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             {
               targets: [
@@ -1482,6 +1530,7 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             {
               targets: [
@@ -1504,6 +1553,7 @@ describe("RecipeResolver with the official catalog", () => {
             config: testConfig,
             selection,
           });
+
           assert.match(
             command,
             / --target workspace\/recipe-app:workspace-devenv-nix-flake(?: |$)/,
@@ -1514,6 +1564,7 @@ describe("RecipeResolver with the official catalog", () => {
     it.effect("should quote an apostrophe in a copied catalog argument", () =>
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
+
         const config = Schema.decodeUnknownSync(StackConfig)({
           name: "recipe-app",
           runtime: { _tag: "bun" },
@@ -1521,10 +1572,12 @@ describe("RecipeResolver with the official catalog", () => {
             { name: "custom", url: "https://example.test/it's/catalog.json" },
           ],
         });
+
         const command = service.renderCreateCommand({
           config,
           selection: { targets: [] },
         });
+
         assert.include(
           command,
           String.raw`--catalog 'custom=https://example.test/it'\''s/catalog.json'`,
@@ -1535,6 +1588,7 @@ describe("RecipeResolver with the official catalog", () => {
     it.effect("should copy the production Labs catalog as --catalog labs", () =>
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
+
         const config = Schema.decodeUnknownSync(StackConfig)({
           name: "recipe-app",
           runtime: { _tag: "bun" },
@@ -1547,10 +1601,12 @@ describe("RecipeResolver with the official catalog", () => {
             },
           ],
         });
+
         const command = service.renderCreateCommand({
           config,
           selection: { targets: [] },
         });
+
         assert.include(
           command,
           "--catalog official --catalog labs --catalog 'preview=http://localhost:5173/registry/v1/labs.json'",
@@ -1573,6 +1629,7 @@ describe("RecipeResolver with the official catalog", () => {
 
         return Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const selection = yield* service.resolve(
             { targets: [] },
             {
@@ -1597,10 +1654,12 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const config = new StackConfig({
             ...testConfigFields,
             monorepo: "nx",
           });
+
           const selection = yield* service.resolve(
             { targets: [] },
             {
@@ -1621,10 +1680,12 @@ describe("RecipeResolver with the official catalog", () => {
       () =>
         Effect.gen(function* () {
           const service = yield* RecipeResolver;
+
           const config = new StackConfig({
             ...testConfigFields,
             monorepo: "vite-plus",
           });
+
           const selection = yield* service.resolve(
             { targets: [] },
             {
@@ -1643,6 +1704,7 @@ describe("RecipeResolver with the official catalog", () => {
     it.effect("should render selected targets as create target flags", () =>
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
+
         const selection = yield* service.resolve(
           {
             targets: [
@@ -1678,6 +1740,7 @@ describe("RecipeResolver with the official catalog", () => {
     it.effect("should render non-default config flags and --no-git", () =>
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
+
         const config = new StackConfig({
           name: "node app",
           runtime: { _tag: "node", packageManager: "pnpm" },
@@ -1687,6 +1750,7 @@ describe("RecipeResolver with the official catalog", () => {
           test: "vitest",
           typescript: "7",
         });
+
         const selection = yield* service.resolve(
           {
             targets: [
@@ -1731,6 +1795,7 @@ describe("RecipeResolver with the official catalog", () => {
     it.effect("should keep explicit Deno tooling in a copied command", () =>
       Effect.gen(function* () {
         const service = yield* RecipeResolver;
+
         const config = new StackConfig({
           ...testConfigFields,
           runtime: { _tag: "deno" },
@@ -1739,6 +1804,7 @@ describe("RecipeResolver with the official catalog", () => {
           lint: "oxlint",
           format: "oxfmt",
         });
+
         const selection = yield* service.resolve(
           { targets: [] },
           {

@@ -24,6 +24,7 @@ const program = Effect.gen(function* () {
   const path = yield* Path.Path;
   const manifest = yield* collectCliReference(stackEffectCommand, pkg.version);
   const validationErrors = validateCliReference(manifest);
+
   const outputDirectory = path.resolve(
     import.meta.dir,
     "../../docs/app/content/reference/cli",
@@ -38,6 +39,7 @@ const program = Effect.gen(function* () {
   yield* fs.makeDirectory(outputDirectory, { recursive: true });
   const pages = renderCliReferencePages(manifest);
   const expectedFiles = new Set(pages.map((page) => `${page.slug}.mdx`));
+
   const updatedPages = yield* Effect.forEach(pages, (page) =>
     Effect.gen(function* () {
       const outputPath = path.join(outputDirectory, `${page.slug}.mdx`);
@@ -47,13 +49,17 @@ const program = Effect.gen(function* () {
       if (current === page.content) return false;
 
       yield* fs.writeFileString(outputPath, page.content);
+
       return true;
     }),
   );
+
   const existingFiles = yield* fs.readDirectory(outputDirectory);
+
   const staleFiles = existingFiles.filter(
     (file) => file.endsWith(".mdx") && !expectedFiles.has(file),
   );
+
   yield* Effect.forEach(
     staleFiles,
     (file) => fs.remove(path.join(outputDirectory, file)),

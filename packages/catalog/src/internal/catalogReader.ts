@@ -62,6 +62,7 @@ export const makeCatalogReader = Effect.gen(function* () {
     modules: moduleRegistry,
     origins,
   } = yield* CatalogDefinitions;
+
   const targetIndex = new Map(targetRegistry.map((t) => [t.kind, t]));
   const moduleIndex = new Map(moduleRegistry.map((m) => [m.id, m]));
 
@@ -105,6 +106,7 @@ export const makeCatalogReader = Effect.gen(function* () {
     target: TargetIdentity,
   ) {
     const definition = yield* getModule(moduleId);
+
     return Arr.some(definition.supportedOn, (supportedOn) =>
       target.matches(supportedOn, targetIndex.get(target.kind)?.defaultName),
     );
@@ -122,6 +124,7 @@ export const makeCatalogReader = Effect.gen(function* () {
     moduleIds: ReadonlyArray<ModuleId>,
   ) {
     const definitions = yield* Effect.forEach(moduleIds, getModule);
+
     return new Set(
       Arr.flatMap(definitions, (def) =>
         Arr.map(
@@ -143,6 +146,7 @@ export const makeCatalogReader = Effect.gen(function* () {
   const getSupportedModules = Effect.fn("CatalogReader.getSupportedModules")(
     function* (kind: TargetKind, options?: { visibility?: Visibility }) {
       yield* getTarget(kind);
+
       return Arr.filter(
         Arr.fromIterable(moduleIndex.values()),
         (mod) =>
@@ -157,6 +161,7 @@ export const makeCatalogReader = Effect.gen(function* () {
   const canReference = (ownerId: ModuleId, referencedId: ModuleId) => {
     const owner = origins?.modules.get(ownerId);
     const referenced = origins?.modules.get(referencedId);
+
     return (
       owner === undefined ||
       referenced === undefined ||
@@ -193,38 +198,48 @@ export const makeCatalogReader = Effect.gen(function* () {
     ): Effect.fn.Return<BuilderCatalog, CatalogNotFound> {
       const supportedModules = (owner: TargetIdentity) => {
         const defaultName = targetIndex.get(owner.kind)?.defaultName;
+
         const identity =
           !owner.hasExplicitName() && defaultName !== undefined
             ? owner.withDefaultName(defaultName)
             : owner;
+
         return Arr.filter(Arr.fromIterable(moduleIndex.values()), (module) =>
           Arr.some(module.supportedOn, (supportedOn) =>
             identity.matches(supportedOn, defaultName),
           ),
         );
       };
+
       const ownerKey = (owner: TargetIdentity) => `${owner.kind}/${owner.name}`;
+
       const expandOwners = (
         pending: ReadonlyArray<TargetIdentity>,
         expanded = new Map<string, TargetIdentity>(),
       ): ReadonlyArray<TargetIdentity> => {
         const [owner, ...remaining] = pending;
+
         if (owner === undefined) return Arr.fromIterable(expanded.values());
+
         if (expanded.has(ownerKey(owner)))
           return expandOwners(remaining, expanded);
 
         expanded.set(ownerKey(owner), owner);
         const modules = supportedModules(owner);
+
         const dependencyOwners = Arr.flatMap(modules, (module) =>
           module.dependencies.flatMap((dependency) => {
             const reference = dependencyTarget(dependency);
+
             return reference === "self" ? [] : [reference];
           }),
         );
+
         const defaultOwners = dependencyOwners.flatMap((reference) => {
           if (reference.kind === "package" || reference.kind === "workspace")
             return [];
           const defaultName = targetIndex.get(reference.kind)?.defaultName;
+
           return reference.hasExplicitName() &&
             defaultName !== undefined &&
             reference.matchesReference(
@@ -234,15 +249,19 @@ export const makeCatalogReader = Effect.gen(function* () {
             ? [new TargetIdentity({ kind: reference.kind, name: "" })]
             : [];
         });
+
         const implicationOwners = modules
           .flatMap((module) => module.implies ?? [])
           .flatMap((implication) => {
             const existing = [...owners, ...expanded.values()].find(
               (candidate) => candidate.kind === implication.targetKind,
             );
+
             if (existing !== undefined) return [existing];
             const definition = targetIndex.get(implication.targetKind);
+
             if (definition === undefined) return [];
+
             return [
               new TargetIdentity({
                 kind: definition.kind,
@@ -250,6 +269,7 @@ export const makeCatalogReader = Effect.gen(function* () {
               }),
             ];
           });
+
         return expandOwners(
           [
             ...remaining,
@@ -260,10 +280,13 @@ export const makeCatalogReader = Effect.gen(function* () {
           expanded,
         );
       };
+
       const expandedOwners = expandOwners(owners);
+
       const projectModules = (owner: TargetIdentity) => {
         const modules = supportedModules(owner);
         const supportedIds = new Set(Arr.map(modules, (module) => module.id));
+
         return Arr.map(modules, (module): BuilderCatalogModule => ({
           id: module.id,
           title: module.title,
@@ -310,10 +333,12 @@ export const makeCatalogReader = Effect.gen(function* () {
         Graph.addNode(graph, { _tag: "target", definition }),
       ]),
     );
+
     const moduleNodes = moduleRegistry.map((definition) => ({
       definition,
       node: Graph.addNode(graph, { _tag: "module", definition }),
     }));
+
     const moduleNodeById = new Map(
       moduleNodes.map(({ definition, node }) => [definition.id, node]),
     );
@@ -339,6 +364,7 @@ export const makeCatalogReader = Effect.gen(function* () {
         edge(moduleNodeById.get(child.moduleId), node, "childOf"),
       ),
     ]);
+
     for (const { from, to, kind } of edges) {
       if (from !== undefined && to !== undefined)
         Graph.addEdge(graph, from, to, kind);

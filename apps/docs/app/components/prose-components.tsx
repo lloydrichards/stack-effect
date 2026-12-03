@@ -107,6 +107,7 @@ export const proseComponents = {
         </Link>
       );
     }
+
     if (href?.startsWith("#")) {
       return (
         <a href={href} className={typefaceAnchor(className)} {...props}>
@@ -114,6 +115,7 @@ export const proseComponents = {
         </a>
       );
     }
+
     return (
       <a
         href={href}
@@ -174,6 +176,7 @@ export const proseComponents = {
     if ("data-language" in props && props["data-language"]) {
       return <code className={className} {...props} />;
     }
+
     return (
       <code
         className={cn(

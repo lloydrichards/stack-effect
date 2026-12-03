@@ -373,6 +373,7 @@ const planInput = (
     const blueprints = yield* BlueprintResolver;
     const stackConfig = options.config ?? config;
     const blueprint = yield* blueprints.resolve(input, stackConfig);
+
     return {
       blueprint,
       config: stackConfig,
@@ -408,6 +409,7 @@ export const apply = (
 ) =>
   Effect.gen(function* () {
     const service = yield* Applier;
+
     return yield* service.apply({
       apply: new Apply({ plan: planned, decisions }),
       repositoryRoot: root,
@@ -437,6 +439,7 @@ export const writeFiles = (
       Object.entries(files),
       ([path, contents]) => {
         const absolute = `${root}/${path}`;
+
         return fileSystem
           .makeDirectory(absolute.slice(0, absolute.lastIndexOf("/")), {
             recursive: true,
@@ -486,19 +489,25 @@ export type Fault = {
 export const withFault = Effect.fnUntraced(function* (fault: Fault) {
   const base = yield* FileSystem.FileSystem;
   const catalog = yield* CatalogReader;
+
   const { fileSystem, state: fired } = yield* FileSystemTesting.make(
     base,
     Effect.fnUntraced(function* () {
       const fired = yield* Ref.make(false);
       const matches = yield* Ref.make(0);
+
       const intercept = Effect.fnUntraced(function* (path: string) {
         if (path !== fault.path || (yield* Ref.get(fired))) return;
         const count = yield* Ref.updateAndGet(matches, (count) => count + 1);
+
         if (count <= (fault.skip ?? 0)) return;
+
         if (fault.when !== undefined && !(yield* fault.when)) return;
 
         if (yield* Ref.getAndSet(fired, true)) return;
+
         if (fault.before !== undefined) return yield* fault.before;
+
         return yield* PlatformError.systemError({
           _tag: "Unknown",
           module: "FileSystem",
@@ -507,13 +516,16 @@ export const withFault = Effect.fnUntraced(function* (fault: Fault) {
           pathOrDescriptor: path,
         });
       });
+
       const handlers: FileSystemTesting.Handlers =
         fault.method === "rename" || fault.method === "link"
           ? { [fault.method]: (_from: string, to: string) => intercept(to) }
           : { [fault.method]: intercept };
+
       return { state: fired, handlers };
     }),
   );
+
   // Fresh services, so none built over the unwrapped FileSystem is reused.
   const faulted = Layer.provide(
     Layer.mergeAll(
@@ -528,6 +540,7 @@ export const withFault = Effect.fnUntraced(function* (fault: Fault) {
       Layer.succeed(CatalogReader, catalog),
     ),
   );
+
   return {
     fired: Ref.get(fired),
     provide: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
@@ -572,9 +585,11 @@ export type Route = string | number;
  */
 export const routedLayer = (routes: Record<string, () => Route>) => {
   const requested: Array<string> = [];
+
   const respond = (request: HttpClientRequest.HttpClientRequest) => {
     requested.push(request.url);
     const route = routes[request.url]?.() ?? 404;
+
     return HttpClientResponse.fromWeb(
       request,
       typeof route === "number"
@@ -585,6 +600,7 @@ export const routedLayer = (routes: Record<string, () => Route>) => {
           }),
     );
   };
+
   const layer = CatalogLoader.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -597,6 +613,7 @@ export const routedLayer = (routes: Record<string, () => Route>) => {
       ),
     ),
   );
+
   return { layer, requested };
 };
 
@@ -622,5 +639,6 @@ export const select = (
 export const loadSources = (sources: CatalogSources) =>
   Effect.gen(function* () {
     const loader = yield* CatalogLoader;
+
     return yield* loader.loadSources({ sources, officialUrl });
   });

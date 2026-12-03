@@ -53,6 +53,7 @@ const meta = {
   ),
   render: function RenderFileTree(args) {
     const [activeFile, setActiveFile] = useState(args.activeFile);
+
     return (
       <RepositoryFileTree
         {...args}

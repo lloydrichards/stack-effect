@@ -28,6 +28,7 @@ describe("catalog workspace reset", () => {
           const manifest = yield* fs.readFileString(
             path.join(root, ".catalog-build-manifest.json"),
           );
+
           assert.include(manifest, '"moduleId"');
           assert.notInclude(manifest, "package-library");
           assert.notInclude(manifest, "cloudflare-worker");
@@ -78,6 +79,7 @@ describe("catalog workspace reset", () => {
         Effect.gen(function* () {
           const { runFailing, directory, fs, path } =
             yield* catalogSourcesFixture;
+
           const root = path.join(directory, "project");
           const keep = path.join(root, "keep.txt");
           yield* fs.makeDirectory(root, { recursive: true });
@@ -107,6 +109,7 @@ describe("catalog workspace reset", () => {
         Effect.gen(function* () {
           const { runFailing, directory, fs, path } =
             yield* catalogSourcesFixture;
+
           const root = path.join(directory, "project");
           yield* fs.makeDirectory(
             path.join(root, ".catalog-build-manifest.json"),
@@ -139,6 +142,7 @@ describe("catalog workspace reset", () => {
         Effect.gen(function* () {
           const { runFailing, directory, fs, path } =
             yield* catalogSourcesFixture;
+
           const target = path.join(directory, "elsewhere");
           const root = path.join(directory, "link");
           yield* fs.makeDirectory(target);

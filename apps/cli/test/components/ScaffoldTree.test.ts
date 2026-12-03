@@ -19,6 +19,7 @@ const domainIdentity = new TargetIdentity({
   kind: TargetKind.make("package"),
   name: "domain",
 });
+
 const serverApiIdentity = new TargetIdentity({
   kind: TargetKind.make("server"),
   name: "api",
@@ -241,12 +242,14 @@ describe("ScaffoldTree", () => {
       "[+] create  [~] modify  [=] unchanged  [!] needs merge",
     );
     expect(result.summary).toBe("1 create  1 modify  1 unchanged  2 merge");
+
     // NOTE: Box.renderPlainSync pads lines to equal width, so assertions trim trailing spaces.
     const trimmedTree = Box.renderPlainSync(result.tree)
       .split("\n")
       .map((line) => line.trimEnd())
       .join("\n")
       .trim();
+
     expect(trimmedTree).toBe(
       String.stripMargin(`|.
               |├── packages

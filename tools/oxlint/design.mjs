@@ -2,9 +2,12 @@ import { project } from "@shadcn/lint";
 
 const colorUtility =
   /^(?:.*:)?!?(?:accent|bg|border(?:-[trblxyse]|-[bi][se])?|caret|decoration|divide|drop-shadow|fill|from|inset-ring|inset-shadow|outline|placeholder|ring(?:-offset)?|shadow|stroke|text(?:-shadow)?|to|via)-(.+?)!?$/;
+
 const namedColors = new Set(["current", "inherit", "transparent"]);
+
 const explicitColor =
   /^(?:\[color:|\[#|\[(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color|color-mix)\(|\((?:color:|--color-))/;
+
 const classFunctions = new Set([
   "cn",
   "clsx",
@@ -16,8 +19,10 @@ const classFunctions = new Set([
 
 const constantInitializer = (node, sourceCode) => {
   let scope = sourceCode.getScope(node);
+
   while (scope && !scope.set.has(node.name)) scope = scope.upper;
   const [definition] = scope?.set.get(node.name)?.defs ?? [];
+
   return definition?.parent?.kind === "const" ? definition.node.init : null;
 };
 
@@ -44,6 +49,7 @@ const templateStrings = (node) =>
     const value = quasi.value.cooked ?? "";
     // Ignore tokens that touch an interpolation. Their class is incomplete.
     const start = index === 0 ? value : value.replace(/^\S*/, "");
+
     return [quasi, quasi.tail ? start : start.replace(/\S*$/, "")];
   });
 
@@ -53,12 +59,16 @@ const classStrings = function* (node, sourceCode, visited) {
 
   if (node.type === "Literal" && typeof node.value === "string") {
     yield [node, node.value];
+
     return;
   }
+
   if (node.type === "TemplateLiteral") {
     yield* templateStrings(node);
+
     return;
   }
+
   for (const expression of classOperands[node.type]?.(node, sourceCode) ?? []) {
     yield* classStrings(expression, sourceCode, visited);
   }
@@ -66,8 +76,10 @@ const classStrings = function* (node, sourceCode, visited) {
 
 const setsColor = (token, themeColors) => {
   const value = token.match(colorUtility)?.[1];
+
   if (!value) return false;
   const name = value.split("/", 1)[0];
+
   return (
     themeColors.has(name) || namedColors.has(name) || explicitColor.test(value)
   );
@@ -86,11 +98,13 @@ export default {
       create: (context) => {
         const themeColors =
           project.colorTokensFor(context.filename) ?? new Set();
+
         const visited = new Set();
 
         return {
           JSXAttribute: (node) => {
             if (!/(?:^className$|ClassName$)/.test(node.name.name)) return;
+
             for (const [location, classes] of classStrings(
               node.value,
               context.sourceCode,
@@ -103,6 +117,7 @@ export default {
                     .filter((token) => setsColor(token, themeColors)),
                 ),
               ];
+
               if (!colors.length) continue;
               context.report({
                 node: location,

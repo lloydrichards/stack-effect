@@ -24,6 +24,7 @@ export const ModuleRow = ({
   conflict?: boolean;
 }) => {
   const id = useId();
+
   return (
     <>
       <div className="module-row relative flex min-h-8 items-center gap-x-1 py-1 text-sm/5">

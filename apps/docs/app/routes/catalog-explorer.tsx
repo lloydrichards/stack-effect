@@ -45,8 +45,11 @@ import type { LayoutRequest } from "~/workers/catalog-layout.worker";
 import type { CatalogLayout } from "~/workers/catalog-layout.worker";
 
 type ExplorerGraph = Effect.Success<ReturnType<typeof loadExplorerGraph>>;
+
 type ExplorerGraphWithLayout = ExplorerGraph & { layout: CatalogLayout };
+
 type RegistryUrls = ReturnType<typeof catalogUrls>;
+
 type CatalogRow = {
   source: CatalogSource;
   enabled: boolean;
@@ -67,16 +70,19 @@ const catalogRows = (
     { name: "labs", url: urls.labs },
     { name: "author", url: urls.author },
   ]);
+
   const builtInSources = Option.getOrElse(
     builtIns,
     () => defaultCatalogSources,
   );
+
   const builtInKeys = new Set(builtInSources.map(formatCatalogSource));
   const requestedKeys = new Set(requested.map(formatCatalogSource));
 
   const custom = requested.filter(
     (source) => !builtInKeys.has(formatCatalogSource(source)),
   );
+
   const builtInRows: CatalogRow[] = builtInSources
     .filter(
       (source) =>
@@ -93,6 +99,7 @@ const catalogRows = (
         : source.name !== "author",
       builtIn: true,
     }));
+
   return [
     ...builtInRows,
     ...custom.map((source) => ({
@@ -106,11 +113,14 @@ const catalogRows = (
 const initialExplorer = (urls: RegistryUrls, search: string) => {
   const params = new URLSearchParams(search);
   const decoded = decodeRecipeBuilderUrl(params);
+
   const requested =
     decoded.initialValues.config.catalogs ?? defaultCatalogSources;
+
   const hasRecipe = params.has("name") || params.has("target");
   const valid = decoded.issue === undefined;
   const recipe = toRecipePreviewInput(decoded.initialValues).recipe;
+
   const selection =
     valid && hasRecipe
       ? new Set([
@@ -143,6 +153,7 @@ const toggleSource = (
   loaded: ExplorerGraph["sources"],
 ): CatalogRow[] => {
   const name = source.source.name;
+
   const dependents = new Set(
     loaded
       .filter(({ requires }) =>
@@ -150,10 +161,13 @@ const toggleSource = (
       )
       .map(({ name }) => name),
   );
+
   return rows.map((row) => {
     if (row === source) return { ...row, enabled, awaitingApproval: false };
+
     if (!enabled && dependents.has(row.source.name))
       return { ...row, enabled: false };
+
     return row;
   });
 };
@@ -184,6 +198,7 @@ const CatalogChoice = ({
   const title = catalogTitle(row.source.name);
   const id = useId();
   const custom = "url" in row.source && !row.builtIn;
+
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
@@ -241,17 +256,22 @@ const CatalogControls = ({
 }) => {
   const add = (source: { name: string; url: string }) => {
     const custom = decodeCustom(source);
+
     if (Option.isNone(custom))
       return "Enter a lowercase catalog name and a valid registry URL.";
+
     const sources = decodeSources([
       ...rows.map(({ source }) => source),
       custom.value,
     ]);
+
     if (Option.isNone(sources))
       return "A catalog with this name or URL is already listed.";
     setRows([...rows, { source: custom.value, enabled: true }]);
+
     return undefined;
   };
+
   return (
     <fieldset className="grid min-w-0 gap-1 sm:gap-2">
       <legend className="mb-1 w-full">
@@ -311,11 +331,13 @@ const CatalogControls = ({
 
 const useCatalogHighlight = (rows: CatalogRow[]) => {
   const [highlighted, setHighlighted] = useState<string>();
+
   const active = rows.some(
     (row) => row.enabled && row.source.name === highlighted,
   )
     ? highlighted
     : undefined;
+
   return {
     active,
     clear: () => setHighlighted(undefined),
@@ -334,17 +356,20 @@ const catalogDependencies = (
     !sourceResponse.waiting && AsyncResult.isFailure(sourceResponse)
       ? Option.getOrUndefined(Cause.findErrorOption(sourceResponse.cause))
       : undefined;
+
   const compositionError = Predicate.isTagged(
     failure,
     "CatalogCompositionError",
   )
     ? failure
     : undefined;
+
   const blockedSources = compositionError?.issues.some(
     ({ code }) => code === "missing-source",
   )
     ? compositionError.sources
     : undefined;
+
   return {
     loadedSources: AsyncResult.isSuccess(sourceResponse)
       ? sourceResponse.value?.sources
@@ -359,6 +384,7 @@ const useExplorerCatalog = (
   debug: LayoutRequest["debug"],
 ) => {
   const names = useMemo(() => rows.map(({ source }) => source.name), [rows]);
+
   const sources = useMemo(
     () =>
       Option.getOrUndefined(
@@ -368,28 +394,36 @@ const useExplorerCatalog = (
       ),
     [rows],
   );
+
   const sourceRequest = useMemo(
     () => explorerSourcesAtom(sources, officialUrl),
     [sources, officialUrl],
   );
+
   const request = useMemo(
     () => catalogExplorerAtom(sourceRequest, names, debug),
     [sourceRequest, names, debug],
   );
+
   const response = useAtomValue(request);
   const sourceResponse = useAtomValue(sourceRequest);
   const dependencies = catalogDependencies(sourceResponse);
   const retrySource = useAtomRefresh(sourceRequest);
   const retryLayout = useAtomRefresh(request);
+
   const retry = AsyncResult.isFailure(sourceResponse)
     ? retrySource
     : retryLayout;
+
   const [previous, setPrevious] = useState<ExplorerGraphWithLayout>();
   const latest = AsyncResult.isSuccess(response) ? response.value : undefined;
+
   const graph = sources
     ? (latest ?? (response.waiting ? previous : undefined))
     : undefined;
+
   if (graph !== previous) setPrevious(graph);
+
   return {
     graph,
     loadedSources: dependencies.loadedSources ?? graph?.sources ?? [],
@@ -406,8 +440,10 @@ const catalogFailureMessage = (
 ) => {
   if (!AsyncResult.isFailure(response) || response.waiting) return undefined;
   const failure = Option.getOrUndefined(Cause.findErrorOption(response.cause));
+
   if (Predicate.isTagged(failure, "CatalogCompositionError"))
     return failure.issues.map(({ message }) => message).join(" ");
+
   return failure?.message ?? "Could not load the catalog graph.";
 };
 
@@ -421,9 +457,11 @@ const ExplorerNotices = ({
   const { response, retry, selected, graph } = catalog;
   const failure = catalogFailureMessage(response);
   const pending = selected && response.waiting;
+
   const warnings = graph?.sources.flatMap(({ name, warning }) =>
     warning ? [`${name} · ${warning.message}`] : [],
   );
+
   return (
     <div className={noticesClassName}>
       {issue && <p role="alert">{issue}</p>}
@@ -462,6 +500,7 @@ const Explorer = ({
   const highlight = useCatalogHighlight(rows);
   const [options, setOptions] = useState(debugDefaults);
   const [workerDebug, setWorkerDebug] = useState<LayoutRequest["debug"]>();
+
   const {
     alphaDecay,
     velocityDecay,
@@ -471,11 +510,14 @@ const Explorer = ({
     hubRepulsion,
     hubRange,
   } = options.settings;
+
   useEffect(() => {
     if (!debug) {
       setWorkerDebug(undefined);
+
       return;
     }
+
     const timer = window.setTimeout(
       () =>
         setWorkerDebug({
@@ -493,6 +535,7 @@ const Explorer = ({
         }),
       120,
     );
+
     return () => window.clearTimeout(timer);
   }, [
     debug,
@@ -505,26 +548,32 @@ const Explorer = ({
     hubRange,
     options.vectors,
   ]);
+
   const catalog = useExplorerCatalog(
     rows,
     urls.official,
     debug ? workerDebug : undefined,
   );
+
   const { graph, names, blockedSources } = catalog;
   useEffect(() => {
     if (!blockedSources) return;
+
     const required = new Set<string>(
       blockedSources.flatMap(({ requires }) => requires),
     );
+
     setRows((current) => {
       const next = current.map((row) =>
         !row.enabled && !row.awaitingApproval && required.has(row.source.name)
           ? { ...row, enabled: true }
           : row,
       );
+
       return next.some((row, index) => row !== current[index]) ? next : current;
     });
   }, [blockedSources]);
+
   return (
     <article
       className={boardClassName}
@@ -592,6 +641,7 @@ const ExplorerStatus = ({
   pending: boolean;
 }) => {
   if (!selected) return <p role="status">Select a catalog to see its graph.</p>;
+
   return pending ? <p role="status">Loading catalog graph…</p> : null;
 };
 
@@ -608,6 +658,7 @@ export default function CatalogExplorerRoute() {
   const { hash, search } = useLocation();
   const [urls, setUrls] = useState<RegistryUrls>();
   useEffect(() => setUrls(catalogUrls(window.location.origin)), []);
+
   return urls ? (
     <Explorer
       key={search}

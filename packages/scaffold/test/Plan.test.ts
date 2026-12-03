@@ -86,6 +86,7 @@ describe("ContributionResolver", () => {
       ],
     },
   ]);
+
   const layer = Layer.mergeAll(
     BlueprintResolver.layer,
     ContributionResolver.layer,
@@ -97,6 +98,7 @@ describe("ContributionResolver", () => {
       const resolver = yield* ContributionResolver;
       const workspace = selected("workspace", "demo", "demo-preset");
       const backend = selected("package", "new-backend").identity;
+
       const blueprint = yield* blueprints.resolve(
         {
           ...selection(workspace),
@@ -111,10 +113,13 @@ describe("ContributionResolver", () => {
         },
         config,
       );
+
       const result = yield* resolver.resolve(blueprint, config);
+
       const preset = result.modules.find(
         ({ moduleId }) => moduleId === "demo-preset",
       );
+
       assert.includeDeepMembers(
         [...(preset?.contributions ?? [])],
         [
@@ -143,10 +148,12 @@ describe("ContributionResolver", () => {
         const resolver = yield* ContributionResolver;
         const workspace = selected("workspace", "demo");
         const library = selected("package", "tools/parser", "marker");
+
         const blueprint = yield* blueprints.resolve(
           selection(workspace, library),
           config,
         );
+
         const result = yield* resolver.resolve(blueprint, config);
 
         assert.deepStrictEqual(
@@ -245,6 +252,7 @@ describe("ContributionResolver forEach", () => {
       ],
     },
   ]);
+
   const layer = Layer.mergeAll(
     BlueprintResolver.layer,
     ContributionResolver.layer,
@@ -254,11 +262,14 @@ describe("ContributionResolver forEach", () => {
     Effect.gen(function* () {
       const blueprints = yield* BlueprintResolver;
       const resolver = yield* ContributionResolver;
+
       const blueprint = yield* blueprints.resolve(
         selection(...pages.map((name) => selected("page", name))),
         config,
       );
+
       const result = yield* resolver.resolve(blueprint, config);
+
       return { blueprint, result };
     });
 
@@ -272,9 +283,11 @@ describe("ContributionResolver forEach", () => {
           .filter((id) => id.startsWith("server/")),
         ["server/"],
       );
+
       const view = result.modules.find(
         ({ moduleId }) => moduleId === "server-view",
       );
+
       assert.deepStrictEqual(view?.contributions, [
         {
           _tag: "file",
@@ -333,9 +346,11 @@ describe("ContributionResolver forEach", () => {
   it.effect("names connected targets apart when digits lead a word", () =>
     Effect.gen(function* () {
       const { result } = yield* serverView(["2-shop", "target-2-shop"]);
+
       const view = result.modules.find(
         ({ moduleId }) => moduleId === "server-view",
       );
+
       assert.deepStrictEqual(
         view?.contributions
           .filter(({ _tag }) => _tag === "file")
@@ -348,9 +363,11 @@ describe("ContributionResolver forEach", () => {
   it.effect("names an unnamed target apart from one named after its kind", () =>
     Effect.gen(function* () {
       const { result } = yield* serverView(["", "page"]);
+
       const view = result.modules.find(
         ({ moduleId }) => moduleId === "server-view",
       );
+
       assert.deepStrictEqual(
         view?.contributions
           .filter(({ _tag }) => _tag === "file")
@@ -363,9 +380,11 @@ describe("ContributionResolver forEach", () => {
   it.effect("encodes name characters that cannot continue an identifier", () =>
     Effect.gen(function* () {
       const { result } = yield* serverView(["a²"]);
+
       const view = result.modules.find(
         ({ moduleId }) => moduleId === "server-view",
       );
+
       assert.deepStrictEqual(
         view?.contributions.flatMap((contribution) =>
           contribution._tag === "ts-call-arg" ? [contribution.argument] : [],
@@ -388,6 +407,7 @@ describe("ContributionResolver forEach", () => {
     Effect.gen(function* () {
       const blueprints = yield* BlueprintResolver;
       const admin = selected("page", "admin");
+
       const error = yield* Effect.flip(
         blueprints.resolve(
           {
@@ -404,6 +424,7 @@ describe("ContributionResolver forEach", () => {
           config,
         ),
       );
+
       assert.include(error.message, "Invalid or duplicate target binding");
     }).pipe(Effect.provide(layer)),
   );
@@ -416,7 +437,9 @@ describe("Planner", () => {
     const outcome = planned.outcomes.find(
       (candidate) => candidate.path === path,
     );
+
     assert.isDefined(outcome, `Expected a planned outcome for ${path}`);
+
     return outcome;
   };
 
@@ -426,6 +449,7 @@ describe("Planner", () => {
   const operationsAt = (planned: Plan, path: string) => {
     const outcome = outcomeAt(planned, path);
     assert(outcome._tag === "composed", `Expected ${path} to be composed`);
+
     return outcome.operations;
   };
 
@@ -439,6 +463,7 @@ describe("Planner", () => {
       () =>
         Effect.gen(function* () {
           yield* writeFiles({});
+
           const planned = yield* plan(
             selection(selected("server", "api", "server-http-api")),
           );
@@ -471,10 +496,12 @@ describe("Planner", () => {
             assert.strictEqual(outcome._tag, "complete");
             assert.strictEqual(outcome.classification, "create");
           }
+
           const manifest = operationsAt(
             planned,
             "packages/domain/package.json",
           );
+
           assert.deepInclude(
             manifest.flatMap((operation) =>
               operation._tag === "json-pkg-exports" ? operation.entries : [],
@@ -501,6 +528,7 @@ describe("Planner", () => {
           "apps/api/src/index.ts":
             'import { Layer } from "effect";\nconst HttpRpcRouter = Layer.empty;\n',
         });
+
         const planned = yield* plan(
           selection(selected("server", "api", "server-chat-rpc")),
         );
@@ -531,6 +559,7 @@ describe("Planner", () => {
       () =>
         Effect.gen(function* () {
           yield* writeFiles({});
+
           const planned = yield* plan(
             selection(
               selected("server", "api", "server-ws-presence"),
@@ -601,6 +630,7 @@ describe("Planner", () => {
         "package-ai-toolkit-datetime",
       ),
     );
+
     const aiIndex = "packages/ai/src/index.ts";
 
     it.effect(
@@ -632,6 +662,7 @@ describe("Planner", () => {
         Effect.gen(function* () {
           const existing =
             'export * from "./LanguageModel";\nexport * from "./toolkits/DateTimeToolkit";\n';
+
           yield* writeFiles({ [aiIndex]: existing });
           const planned = yield* plan(ai);
 
@@ -659,6 +690,7 @@ describe("Planner", () => {
   describe("when contributions share a path", () => {
     const manifest = "packages/app/package.json";
     const artifact = "packages/app/src/main.ts";
+
     const manifestEntry = (
       field: "exports" | "dependencies" | "devDependencies" | "scripts",
       name: string,
@@ -670,6 +702,7 @@ describe("Planner", () => {
       name,
       value,
     });
+
     const file = (
       contents: string,
       conflictOnModify = false,
@@ -679,6 +712,7 @@ describe("Planner", () => {
       contents,
       conflictOnModify,
     });
+
     const call: Contribution = {
       _tag: "ts-call-arg",
       path: artifact,
@@ -687,12 +721,14 @@ describe("Planner", () => {
       argument: "apiCommand",
       import: { moduleSpecifier: "./api", namedImports: ["apiCommand"] },
     };
+
     const slot: Contribution = {
       _tag: "jsx-slot",
       path: artifact,
       slotId: "commands",
       content: "<Command />",
     };
+
     const layerFor = (
       base: ReadonlyArray<Contribution>,
       extra: ReadonlyArray<Contribution>,
@@ -966,6 +1002,7 @@ describe("Planner", () => {
         ],
       },
     ];
+
     for (const { name, existing, classification, conflicts } of [
       {
         name: "into an existing anchor",
@@ -1074,6 +1111,7 @@ describe("Planner", () => {
           const written = yield* Schema.decodeEffect(
             Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
           )(yield* readFile(manifest));
+
           assert.deepEqual(written["exports"], { "./api": "./dist/api.js" });
         }).pipe(
           Effect.provide(
@@ -1109,9 +1147,11 @@ describe("Planner", () => {
           assert.deepEqual(conflictsAt(planned, manifest), []);
 
           yield* apply(planned);
+
           const written = yield* Schema.decodeEffect(
             Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
           )(yield* readFile(manifest));
+
           assert.deepEqual(written, {
             name: "@repo/app",
             private: true,
@@ -1269,10 +1309,13 @@ describe("Planner", () => {
           });
           const planned = yield* plan(app("pair", "api"));
           assert.deepStrictEqual(yield* plan(app("pair", "api")), planned);
+
           const encoded = yield* Schema.encodeEffect(
             Schema.fromJsonString(Schema.Unknown),
           )(planned);
+
           assert.notInclude(encoded, privateContents);
+
           const tags = new Map<string, string>(
             planned.baseline.paths.map((entry) => [entry.path, entry._tag]),
           );
@@ -1293,6 +1336,7 @@ describe("Planner", () => {
       it.effect(`should fail when ${method} fails for a planned path`, () =>
         Effect.gen(function* () {
           yield* writeFiles({ "packages/app/src/a.txt": "A\n" });
+
           const fault = yield* withFault({
             method,
             path: `${repositoryRoot}/packages/app/src/a.txt`,
@@ -1315,12 +1359,14 @@ describe("Planner", () => {
 
         const fileSystem = yield* FileSystem.FileSystem;
         const absolute = `${repositoryRoot}/${path}`;
+
         const change = yield* withFault({
           method: "readFile",
           path: absolute,
           before: fileSystem.writeFileString(absolute, "User edit\n"),
           skip: 1,
         });
+
         const failure = yield* Effect.flip(change.provide(plan(app("pair"))));
 
         assert.strictEqual(failure._tag, "PlanError");
@@ -1363,12 +1409,15 @@ describe("Planner", () => {
     );
 
     const appFile = "packages/app/src/App.tsx";
+
     const slotted =
       "export const App = () => <>\n{/* @slot:components */}\n</>;\n";
+
     const slotContributor = (moduleId: string) => ({
       targetKey: TargetKey.make("package/app"),
       moduleId: ModuleId.make(moduleId),
     });
+
     const missingSlot = [
       {
         _tag: "jsxSlotTargetNotFound",
@@ -1378,6 +1427,7 @@ describe("Planner", () => {
         contributors: [slotContributor("card-slot")],
       },
     ];
+
     for (const { name, modules, existing, classification, conflicts } of [
       {
         name: "slot content into an existing marker",
@@ -1457,6 +1507,7 @@ describe("Planner", () => {
     }
 
     const manifest = "packages/app/package.json";
+
     const generatedDev =
       "deno run --allow-env --allow-net --allow-read --allow-write src/index.ts";
 
@@ -1468,6 +1519,7 @@ describe("Planner", () => {
             "--allow-write",
             "--allow-write --allow-ffi",
           );
+
           yield* writeFiles({
             [manifest]: JSON.stringify({
               name: "@repo/app",
@@ -1526,6 +1578,7 @@ describe("Planner", () => {
         () =>
           Effect.gen(function* () {
             yield* writeFiles({ [path]: previous });
+
             const planned = yield* plan(
               selection(
                 selected("workspace", "test-project"),

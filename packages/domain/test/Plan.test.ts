@@ -45,8 +45,10 @@ describe("@repo/domain Plan", () => {
       { _tag: "missing", path: RepositoryPath.make("package.json") },
     ],
   } as const;
+
   it("should accept the four classifications and reject any other value when decoding an outcome", () => {
     const decodeOutcome = Schema.decodeUnknownSync(Plan.fields.outcomes.value);
+
     const outcome = (classification: string) => ({
       _tag: "complete",
       path: "package.json",
@@ -65,6 +67,7 @@ describe("@repo/domain Plan", () => {
         classification,
       );
     }
+
     assert.throws(() => decodeOutcome(outcome("delete")));
   });
 
@@ -185,6 +188,7 @@ describe("@repo/domain Plan", () => {
   });
 
   const decodePlan = Schema.decodeUnknownSync(Plan);
+
   const invalidPlans: ReadonlyArray<{
     readonly name: string;
     readonly message: string;
@@ -321,6 +325,7 @@ describe("@repo/domain Plan", () => {
   it("should keep a directory's paths together when another name extends it with a hyphen", () => {
     const sibling = RepositoryPath.make("packages/sdk-other/package.json");
     const nested = RepositoryPath.make("packages/sdk/package.json");
+
     const plan = new Plan({
       baseline: {
         root: "/workspace",
@@ -347,6 +352,7 @@ describe("@repo/domain Plan", () => {
   it("should sort conflicts on one path identically when they arrive in another order", () => {
     const manifest = RepositoryPath.make("package.json");
     const index = RepositoryPath.make("src/index.ts");
+
     const conflicts = [
       { _tag: "exports", contributors: [], path: manifest, name: "./b" },
       { _tag: "exports", contributors: [], path: manifest, name: "./a" },
@@ -388,6 +394,7 @@ describe("@repo/domain Plan", () => {
         functionName: "pipe",
       },
     ] as const;
+
     const sortedFrom = (
       order: typeof conflicts | ReadonlyArray<(typeof conflicts)[number]>,
     ) =>
@@ -425,6 +432,7 @@ describe("ContributionTokenContext.resolve", () => {
   it("should keep replacement characters literal when the recipe or a workspace description contains $&", () => {
     const recipe =
       "bunx stack-effect@latest create sdk --catalog 'mine=https://example.com/catalog.json?q=$&'";
+
     const context = new ContributionTokenContext({
       targetPath: nested.toPath(),
       identity: nested,
@@ -525,6 +533,7 @@ describe("ContributionTokenContext.resolve", () => {
         kind: TargetKind.make("server"),
         name,
       });
+
       const context = new ContributionTokenContext({
         targetPath: identity.toPath(),
         identity,
@@ -595,6 +604,7 @@ describe("ContributionTokenContext.resolve", () => {
       kind: TargetKind.make("workspace"),
       name: "",
     });
+
     const context = new ContributionTokenContext({
       targetPath: workspace.toPath(),
       identity: workspace,
@@ -614,6 +624,7 @@ describe("ContributionTokenContext.resolve", () => {
       kind: TargetKind.make("server"),
       name: "api",
     });
+
     const context = new ContributionTokenContext({
       targetPath: api.toPath("api"),
       identity: api,
@@ -669,6 +680,7 @@ describe("ContributionTokenContext.resolve", () => {
         kind: TargetKind.make("server"),
         name: "api",
       });
+
       const context = new ContributionTokenContext({
         targetPath: api.toPath("api"),
         identity: api,

@@ -32,9 +32,11 @@ const requireThat = (condition: boolean, message: string) =>
 const run = (cwd: string, command: string, args: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const spawner = yield* ChildProcessSpawner;
+
     const handle = yield* spawner.spawn(
       ChildProcess.make(command, args, { cwd, stdout: "pipe", stderr: "pipe" }),
     );
+
     const [stdout, stderr, exitCode] = yield* Effect.all(
       [
         Stream.mkString(Stream.decodeText(handle.stdout)),
@@ -43,10 +45,12 @@ const run = (cwd: string, command: string, args: ReadonlyArray<string>) =>
       ],
       { concurrency: "unbounded" },
     );
+
     yield* requireThat(
       exitCode === 0,
       `${command} ${args.join(" ")} failed\n${stdout}\n${stderr}`,
     );
+
     return stdout;
   }).pipe(Effect.scoped);
 
@@ -66,11 +70,14 @@ const verify = (runtime: "bun" | "node") =>
     const blueprintResolver = yield* BlueprintResolver;
     const planner = yield* Planner;
     const applier = yield* Applier;
+
     const root = yield* fs.makeTempDirectoryScoped({
       prefix: `stack-library-${runtime}-`,
     });
+
     const project = path.join(root, "project");
     yield* fs.makeDirectory(project);
+
     const config = new StackConfig({
       name: "library-proof",
       runtime:
@@ -79,6 +86,7 @@ const verify = (runtime: "bun" | "node") =>
           : { _tag: "node", packageManager: "npm" },
       typescript: "7",
     });
+
     const blueprint = yield* blueprintResolver.resolve(
       {
         targets: [
@@ -100,19 +108,23 @@ const verify = (runtime: "bun" | "node") =>
       },
       config,
     );
+
     const plan = yield* planner.build({
       blueprint,
       config,
       repositoryRoot: project,
     });
+
     yield* requireThat(
       plan.conflicts.length === 0,
       "Fresh library must not require Apply decisions",
     );
+
     const applied = yield* applier.apply({
       apply: new Apply({ plan, decisions: [] }),
       repositoryRoot: project,
     });
+
     yield* requireThat(applied.failed.length === 0, "Library Apply failed");
     yield* run(project, runtime === "bun" ? "bun" : "npm", [
       "install",
@@ -155,6 +167,7 @@ const verify = (runtime: "bun" | "node") =>
       "Build must emit the source file before the cleanup check",
     );
     yield* fs.remove(path.join(library, "src/Obsolete.ts"));
+
     const packed = yield* Schema.decodeEffect(Packed)(
       yield* run(library, "npm", [
         "--silent",
@@ -166,7 +179,9 @@ const verify = (runtime: "bun" | "node") =>
         root,
       ]),
     );
+
     const archive = packed[0];
+
     if (archive === undefined)
       return yield* new VerificationFailure({
         message: "npm pack did not return an archive",

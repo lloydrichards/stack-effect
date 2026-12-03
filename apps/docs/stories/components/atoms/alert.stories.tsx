@@ -60,6 +60,7 @@ export const Action: Story = {
   ),
   play: async ({ canvas }) => {
     const title = canvas.getByText("Updates paused").getBoundingClientRect();
+
     const action = canvas
       .getByRole("button", { name: "Resume" })
       .getBoundingClientRect();

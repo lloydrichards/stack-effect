@@ -28,8 +28,10 @@ const independentlyVersioned = new Set([
   "@effect/tsgo",
   "@effect/language-service",
 ]);
+
 const effectPackagePattern =
   /(?:^|[}"\s])(effect|@effect\/[a-z-]+)(?=$|[{"\s])/g;
+
 const versionedEntryPattern = /"([^"]+)"\s*:\s*"([^"]+)"/g;
 
 const effectPackages = (name: string) =>
@@ -45,10 +47,12 @@ layer(NodeServices.layer)("catalog templates", (it) => {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const catalogsDir = yield* path.fromFileUrl(catalogsUrl);
+
         const catalogs = yield* Effect.filter(
           yield* fs.readDirectory(catalogsDir),
           (name) => fs.exists(path.join(catalogsDir, name, "templates")),
         );
+
         assert.includeMembers(catalogs, ["official", "author"]);
 
         const files = yield* Effect.forEach(catalogs, (name) =>
@@ -62,6 +66,7 @@ layer(NodeServices.layer)("catalog templates", (it) => {
               ),
             ),
         );
+
         assert.isTrue(files.every((catalogFiles) => catalogFiles.length > 0));
         assert.deepStrictEqual(
           files
@@ -79,14 +84,17 @@ layer(NodeServices.layer)("catalog templates", (it) => {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const templatesDir = yield* path.fromFileUrl(officialTemplatesUrl);
+
         const entries = yield* fs.readDirectory(templatesDir, {
           recursive: true,
         });
+
         const files = yield* Effect.filter(entries, (file) =>
           fs
             .stat(path.join(templatesDir, file))
             .pipe(Effect.map((info) => info.type === "File")),
         );
+
         const contents = yield* Effect.forEach(files, (file) =>
           fs
             .readFileString(path.join(templatesDir, file))
@@ -101,6 +109,7 @@ layer(NodeServices.layer)("catalog templates", (it) => {
             (group) =>
               new Set(group.map((file) => file.split(path.sep)[0])).size > 1,
           );
+
         assert.isAbove(files.length, 0);
         assert.deepStrictEqual(sharedAcrossOwners, []);
       }),
@@ -111,10 +120,12 @@ layer(NodeServices.layer)("catalog templates", (it) => {
     () =>
       Effect.gen(function* () {
         const { document } = yield* buildOfficialCatalog;
+
         const contributions = [
           ...document.targets,
           ...document.modules,
         ].flatMap((definition) => definition.contributions);
+
         const pins = contributions.flatMap((contribution) => {
           if (contribution._tag === "pkg-json-entry") {
             return effectPackages(contribution.name).map((pkg) => ({
@@ -122,6 +133,7 @@ layer(NodeServices.layer)("catalog templates", (it) => {
               version: contribution.value,
             }));
           }
+
           if (
             contribution._tag === "file" &&
             /(package\.json|\.yaml)$/.test(contribution.path)
@@ -132,6 +144,7 @@ layer(NodeServices.layer)("catalog templates", (it) => {
               effectPackages(`"${name}"`).map((pkg) => ({ pkg, version })),
             );
           }
+
           return [];
         });
 
@@ -143,6 +156,7 @@ layer(NodeServices.layer)("catalog templates", (it) => {
             "@effect/platform-node-shared",
           ],
         );
+
         for (const { pkg, version } of pins) {
           assert.strictEqual(version, EFFECT_VERSION, pkg);
         }

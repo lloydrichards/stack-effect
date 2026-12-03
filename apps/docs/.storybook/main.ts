@@ -41,6 +41,7 @@ const config: StorybookConfig & {
         .filter(({ path }) => path.startsWith("./stories/components/atoms/"))
         .map(async (component) => {
           const source = await readFile(component.path, "utf8");
+
           const imports = babelParse(source).program.body.filter(
             types.isImportDeclaration,
           );
@@ -55,13 +56,17 @@ const config: StorybookConfig & {
                 names.add(node.name);
               }
             });
+
             const statements = imports.flatMap((declaration) => {
               const specifiers = declaration.specifiers.filter(({ local }) =>
                 names.has(local.name),
               );
+
               const statement = { ...declaration, specifiers };
+
               return specifiers.length > 0 ? [babelPrint(statement)] : [];
             });
+
             return {
               ...story,
               snippet: [...statements, "", story.snippet].join("\n"),
@@ -70,6 +75,7 @@ const config: StorybookConfig & {
           delete component.import;
         }),
     );
+
     return manifests;
   },
 };

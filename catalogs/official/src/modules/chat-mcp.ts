@@ -2,6 +2,7 @@ import { defineModules, type ModuleInput } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 
 const template = templates(new URL("../../templates/", import.meta.url));
+
 const capabilities = [
   {
     id: "tools",
@@ -39,12 +40,15 @@ export const chatMcpModules = defineModules(
   import.meta.url,
   (["server", "cli"] as const).flatMap((kind) => {
     const parent = kind === "server" ? "server-chat-rpc" : "cli-chat-driver";
+
     const runtime =
       kind === "server" ? "runtime/ChatRuntime.ts" : "chat/ChatDriver.ts";
+
     const driver = kind === "server" ? "makeChatRuntime" : "makeGenerate";
     const ai = kind === "server" ? "ai" : "turn.ai";
     const importPath = "../mcp/McpClient";
     const connection = `${kind}-chat-mcp`;
+
     return [
       {
         id: connection,

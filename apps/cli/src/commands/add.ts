@@ -87,6 +87,7 @@ const formatTargetSummary = (
     ...targets.map((t) => `${t.kind}/${t.name}`.length),
     0,
   );
+
   const moduleWidth = Math.max(20, width - labelWidth - 5);
 
   const statuses = targets.map((t) =>
@@ -149,9 +150,11 @@ const buildNode = (
       description: mod.description,
       value: mod.id,
     };
+
     if ((yield* Ref.get(visitedRef)).has(mod.id)) return { node, requirement };
 
     yield* Ref.update(visitedRef, (visited) => new Set([...visited, mod.id]));
+
     const children = Arr.getSomes(
       yield* Effect.forEach(childRefsOf(mod), (ref) =>
         buildChild(ref, visitedRef, target),
@@ -171,6 +174,7 @@ const buildChild = Effect.fnUntraced(function* (
 ) {
   const catalog = yield* CatalogReader;
   const child = yield* Effect.option(catalog.getModule(ref.moduleId));
+
   if (
     Option.isNone(child) ||
     (yield* Ref.get(visitedRef)).has(child.value.id) ||
@@ -179,6 +183,7 @@ const buildChild = Effect.fnUntraced(function* (
   ) {
     return Option.none();
   }
+
   return Option.some(
     yield* buildNode(child.value, ref.requirement, visitedRef, target),
   );
@@ -189,6 +194,7 @@ const buildRoot = Effect.fnUntraced(function* (
   target: TargetIdentity,
 ) {
   const visitedRef = yield* Ref.make<ReadonlySet<string>>(new Set());
+
   return (yield* buildNode(mod, "required", visitedRef, target)).node;
 });
 
@@ -202,15 +208,18 @@ const buildModuleTree = Effect.fnUntraced(function* (
   target: TargetIdentity,
 ) {
   const catalog = yield* CatalogReader;
+
   const childModuleIds = new Set(
     modules.flatMap((mod) =>
       (mod.children ?? []).map((child) => child.moduleId),
     ),
   );
+
   const roots = yield* Effect.filter(
     modules.filter((mod) => !childModuleIds.has(mod.id)),
     (mod) => catalog.isSupportedOn(mod.id, target),
   );
+
   return yield* Effect.forEach(roots, (mod) => buildRoot(mod, target));
 });
 
@@ -228,12 +237,14 @@ const placeImplication = Effect.fnUntraced(function* (
       message: `Module "${definition.title}" requires a ${implication.targetKind} target. What should it be called?`,
       validate: validateTargetName(implication.targetKind),
     });
+
     targets.push({
       kind: implication.targetKind,
       name,
       modules: [implication.moduleId],
       confirmed: false,
     });
+
     return true;
   }
 
@@ -255,8 +266,10 @@ const placeImplication = Effect.fnUntraced(function* (
             value: candidate,
           })),
         });
+
   receiver.modules.push(implication.moduleId);
   receiver.confirmed = false;
+
   return true;
 });
 
@@ -265,6 +278,7 @@ const placeImplicationsOf = Effect.fnUntraced(function* (
   moduleId: ModuleId,
 ) {
   const definition = yield* (yield* CatalogReader).getModule(moduleId);
+
   return yield* Effect.forEach(definition.implies ?? [], (implication) =>
     placeImplication(targets, definition, implication),
   );
@@ -282,6 +296,7 @@ const resolveImplications = Effect.fnUntraced(function* (
       placeImplicationsOf(targets, moduleId),
     ),
   );
+
   return placed.flat(2).some(Boolean);
 });
 
@@ -289,6 +304,7 @@ const resolveImplicationsInteractive = Effect.fnUntraced(function* (
   targets: Array<CollectedTarget>,
 ) {
   let changed = true;
+
   while (changed) {
     changed = yield* resolveImplications(targets);
   }
@@ -307,6 +323,7 @@ const removeOrphanedImplications = Effect.fnUntraced(function* (
   pinned: ReadonlySet<string>,
 ) {
   const catalog = yield* CatalogReader;
+
   const active = yield* catalog.getImplications(
     targets.flatMap((target) => target.modules),
   );
@@ -315,13 +332,16 @@ const removeOrphanedImplications = Effect.fnUntraced(function* (
     modules
       .filter((moduleId) => {
         const key = implicationKey(kind, moduleId);
+
         return !pinned.has(key) && !active.has(key);
       })
       .map((moduleId) => ({ kind, moduleId })),
   );
+
   const orphans = yield* Effect.filter(unpinnedInactive, ({ kind, moduleId }) =>
     catalog.isImpliedByAny(moduleId, kind),
   );
+
   const orphanKeys = new Set(
     orphans.map(({ kind, moduleId }) => implicationKey(kind, moduleId)),
   );
@@ -331,6 +351,7 @@ const removeOrphanedImplications = Effect.fnUntraced(function* (
       (moduleId) => !orphanKeys.has(implicationKey(target.kind, moduleId)),
     );
   }
+
   targets.splice(
     0,
     targets.length,
@@ -365,11 +386,14 @@ const ensureTargetModule = (
       modules: [moduleId],
       confirmed: false,
     });
+
     return true;
   }
+
   if (existing.value.modules.includes(moduleId)) return false;
   existing.value.modules.push(moduleId);
   existing.value.confirmed = false;
+
   return true;
 };
 
@@ -379,19 +403,25 @@ const pickTargetModules = Effect.fnUntraced(function* (
   initialSelected: ReadonlyArray<ModuleId> = [],
 ) {
   const catalog = yield* CatalogReader;
+
   const target = identity.withDefaultName(
     (yield* catalog.getTarget(identity.kind)).defaultName,
   );
+
   const available = yield* catalog.getSupportedModules(target.kind, {
     visibility: "public",
   });
+
   const choices = yield* buildModuleTree(available, target);
+
   if (!Arr.isReadonlyArrayNonEmpty(choices)) return Option.none();
+
   const modules = yield* NestedMultiSelect({
     message,
     choices,
     initialSelected,
   });
+
   return Option.some(
     yield* Effect.filter(modules, (moduleId) =>
       catalog.isSupportedOn(moduleId, target),
@@ -410,6 +440,7 @@ const collectRequiredModuleClosure = (
   Effect.gen(function* () {
     const catalog = yield* CatalogReader;
     const visitedRef = yield* Ref.make<ReadonlySet<string>>(new Set());
+
     const reachableRef = yield* Ref.make<
       ReadonlyArray<{ target: TargetIdentity; moduleId: ModuleId }>
     >([]);
@@ -423,6 +454,7 @@ const collectRequiredModuleClosure = (
         const owner = target.withDefaultName(defaultName);
         const key = `${owner.toKey()}#${moduleId}`;
         const visited = yield* Ref.get(visitedRef);
+
         if (visited.has(key)) return;
 
         yield* Ref.update(visitedRef, (current) => new Set([...current, key]));
@@ -450,6 +482,7 @@ const collectRequiredModuleClosure = (
           kind: target.kind,
           name: target.name,
         });
+
         return target.modules.map((moduleId) => ({ identity, moduleId }));
       }),
       ({ identity, moduleId }) => visit(identity, moduleId),
@@ -474,23 +507,28 @@ const provideCapability = Effect.fnUntraced(function* (
   const { definition, requesters, owner, defaultName, capability } = need;
   const catalog = yield* CatalogReader;
   const all = catalog.getCapabilityProviders({ capability, target: owner });
+
   // Blueprint binds one provider per target, so it must suit every requester.
   const providers = catalog.getCapabilityProviders({
     capability,
     target: owner,
     requestingModuleIds: requesters.map(({ id }) => id),
   });
+
   const names = `${requesters.length === 1 ? "Module" : "Modules"} ${requesters.map(({ id }) => `"${id}"`).join(", ")}`;
 
   const existing = findTarget(targets, owner, defaultName);
   const selected = Option.isSome(existing) ? existing.value.modules : [];
   const current = all.filter(({ id }) => selected.includes(id));
+
   if (Arr.isReadonlyArrayNonEmpty(current)) {
     if (current.some((provider) => providers.includes(provider))) return false;
+
     return yield* Effect.fail(
       `${names} cannot use "${current[0].id}" for capability "${capability}" on ${owner.toKey()}: it comes from a catalog ${requesters.length === 1 ? "it cannot" : "not all of them can"} reference.`,
     );
   }
+
   if (!Arr.isReadonlyArrayNonEmpty(providers)) {
     return yield* Effect.fail(
       requesters.length === 1
@@ -518,6 +556,7 @@ const resolveCapabilities = Effect.fnUntraced(function* (
   bindings: ReadonlyArray<DependencyBinding>,
 ) {
   const catalog = yield* CatalogReader;
+
   const reachable = yield* Effect.forEach(
     yield* collectRequiredModuleClosure(targets),
     ({ target, moduleId }) =>
@@ -535,6 +574,7 @@ const resolveCapabilities = Effect.fnUntraced(function* (
     ),
     Effect.fnUntraced(function* ({ definition, target, dependency }) {
       const fallback = bindModuleDependencyTarget(target, dependency.target);
+
       // Match Blueprint, which places a role-bound need on its bound target.
       const required =
         dependencyBindingFor(
@@ -542,7 +582,9 @@ const resolveCapabilities = Effect.fnUntraced(function* (
           { owner: target, moduleId: definition.id, role: dependency.role },
           fallback,
         )?.target ?? fallback;
+
       const { defaultName } = yield* catalog.getTarget(required.kind);
+
       return {
         definition,
         owner: required.withDefaultName(defaultName),
@@ -554,6 +596,7 @@ const resolveCapabilities = Effect.fnUntraced(function* (
 
   const keyOf = ({ owner, capability }: (typeof needs)[number]) =>
     `${owner.toKey()} ${capability}`;
+
   const provided = yield* Effect.forEach(
     Arr.dedupeWith(needs, (a, b) => keyOf(a) === keyOf(b)),
     (need) =>
@@ -564,6 +607,7 @@ const resolveCapabilities = Effect.fnUntraced(function* (
           .map(({ definition }) => definition),
       }),
   );
+
   return provided.some(Boolean);
 });
 
@@ -616,7 +660,9 @@ const editTarget = Effect.fnUntraced(function* (
       value: i,
     })),
   });
+
   const target = targets[index];
+
   if (target === undefined) return;
 
   const modules = yield* pickTargetModules(
@@ -624,7 +670,9 @@ const editTarget = Effect.fnUntraced(function* (
     `Select modules for "${target.kind}/${target.name}":`,
     target.modules,
   );
+
   target.confirmed = true;
+
   if (Option.isNone(modules)) return;
   target.modules = [...modules.value];
 
@@ -643,9 +691,11 @@ const confirmAll = Effect.fnUntraced(function* (
   bindings: ReadonlyArray<DependencyBinding>,
 ) {
   if (yield* resolveCapabilities(targets, bindings)) return false;
+
   for (const target of targets) {
     target.confirmed = true;
   }
+
   return true;
 });
 
@@ -654,6 +704,7 @@ const renderTargetPanel = (
   terminalWidth: number,
 ) => {
   const panelContentWidth = Math.max(20, terminalWidth - 4);
+
   return Box.renderPrettySync(
     Box.vsep(
       [
@@ -681,6 +732,7 @@ const collectTargetsInteractive = Effect.fnUntraced(function* (
     catalog.getTargetKinds({ visibility: "public" }),
     catalog.getTarget,
   );
+
   const targetChoices = definitions
     .filter((target) =>
       (target.supportedRuntimes ?? defaultSupportedRuntimes).includes(runtime),
@@ -697,6 +749,7 @@ const collectTargetsInteractive = Effect.fnUntraced(function* (
   yield* addTarget(targets, targetChoices);
 
   const [first] = targets;
+
   if (first !== undefined && Arr.isArrayNonEmpty(first.modules)) {
     first.confirmed = true;
   }
@@ -704,6 +757,7 @@ const collectTargetsInteractive = Effect.fnUntraced(function* (
   yield* resolveImplicationsInteractive(targets);
 
   let allConfirmed = false;
+
   while (!allConfirmed) {
     yield* Console.log(renderTargetPanel(targets, yield* terminal.columns));
 
@@ -744,6 +798,7 @@ const runAdd = Effect.fn("runAdd")(function* (
 ) {
   const { config, repositoryRoot, configContents } = project;
   const recipes = yield* RecipeResolver;
+
   const selection = yield* recipes.resolve(
     {
       ...(bindings.length ? { bindings } : {}),
@@ -760,8 +815,10 @@ const runAdd = Effect.fn("runAdd")(function* (
       providerStrategy: { _tag: "fail-on-ambiguous" },
     }),
   );
+
   const blueprints = yield* BlueprintResolver;
   const blueprint = yield* blueprints.resolve(selection, config);
+
   const createCommand = recipes.renderCreateCommand({
     config,
     selection,
@@ -795,6 +852,7 @@ export const add = Command.make(
   (flags) =>
     Effect.gen(function* () {
       const { confirm, mode } = yield* decodeRunFlags(flags);
+
       if (confirm === "assume-yes" && Option.isNone(flags.target)) {
         return yield* Effect.fail(
           "When using --yes with add, provide --target <targetKind>/<targetName>:<moduleId>[,...].",
@@ -809,6 +867,7 @@ export const add = Command.make(
       const attempt = Effect.gen(function* () {
         const { config, contents } =
           yield* configure.readConfigDocument(repositoryRoot);
+
         yield* Effect.gen(function* () {
           const collected = Option.isSome(flags.target)
             ? yield* collectTargetsFromSpecs(flags.target.value)
@@ -816,6 +875,7 @@ export const add = Command.make(
                 config.runtimeName,
                 bindings,
               ));
+
           yield* runAdd(
             collected,
             { config, repositoryRoot, configContents: contents },

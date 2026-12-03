@@ -5,13 +5,16 @@ import { officialRegistryUrl } from "./recipe-builder/registry-url";
 
 const databaseName = "stack-effect-catalog";
 const storeName = "documents";
+
 // Custom sources and their query-string variants would otherwise pile up forever.
 // A selection of more than 10 custom sources evicts its own oldest source.
 const maxCustomEntries = 10;
 const isCacheEntry = Schema.is(CatalogCacheEntry);
+
 const hasValidationTime = Schema.is(
   Schema.Struct({ validatedAt: Schema.Finite }),
 );
+
 const failure = (message: string, cause: unknown) =>
   new CatalogCacheError({ message, cause });
 
@@ -54,6 +57,7 @@ const read = (sourceUrl: string) =>
             const result: unknown = request.result;
             resume(Effect.succeed(isCacheEntry(result) ? result : undefined));
           };
+
           request.onerror = () =>
             resume(
               Effect.fail(
@@ -99,13 +103,16 @@ const write = (entry: CatalogCacheEntry) =>
         const cursor = store.openCursor();
         cursor.onsuccess = () => {
           const current = cursor.result;
+
           if (current === null) {
             custom
               .sort((a, b) => b.validatedAt - a.validatedAt)
               .slice(maxCustomEntries)
               .forEach(({ key }) => store.delete(key));
+
             return;
           }
+
           if (current.primaryKey !== officialUrl) {
             const value: unknown = current.value;
             custom.push({
@@ -115,8 +122,10 @@ const write = (entry: CatalogCacheEntry) =>
                 : Number.NEGATIVE_INFINITY,
             });
           }
+
           current.continue();
         };
+
         transaction.oncomplete = () => resume(Effect.void);
         transaction.onerror = () =>
           resume(

@@ -50,9 +50,11 @@ export const LatestFileChanges = ({
   onSelect?: (path: string) => void;
 }) => {
   if (!changes.length) return null;
+
   const changeSummary = (["Added", "Changed", "Removed"] as const)
     .flatMap((status) => {
       const count = changes.filter((change) => change.status === status).length;
+
       return count ? [`${count} ${status.toLowerCase()}`] : [];
     })
     .join(" · ");
@@ -111,12 +113,15 @@ export const useRepositoryFiles = (
   changes: ReadonlyArray<FileChange>,
 ) => {
   const [selectedFile, selectFile] = useState("");
+
   const file =
     files.find(({ path }) => path === selectedFile) ??
     files.find(({ path }) => path === "README.md") ??
     files.find(({ path }) => path === "stack.effect.json") ??
     files[0];
+
   const activeFile = file?.path ?? "";
+
   const tree = useMemo(
     () =>
       fileTree(
@@ -125,6 +130,7 @@ export const useRepositoryFiles = (
       ),
     [files, changes],
   );
+
   const highlightedSource = useHighlightedSource(
     activeFile,
     file?.contents ?? "// Select a file to inspect its generated contents",
@@ -143,6 +149,7 @@ export const RepositoryFilePreview = ({
   highlightedSource,
 }: RepositoryFilePreviewProps) => {
   const labelId = useId();
+
   return (
     <div className="flex h-full min-w-0 flex-col">
       <CodeSurfaceHeader id={labelId}>

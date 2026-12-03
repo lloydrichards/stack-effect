@@ -37,10 +37,12 @@ export const RepositoryExplorer = ({
   const { canPreview, previewResult } = useRecipeBuilderPreview();
   const preview = Option.getOrUndefined(AsyncResult.value(previewResult));
   const files = preview?.files;
+
   const [snapshot, setSnapshot] = useState<{
     files: Files | undefined;
     changes: FileChange[];
   }>({ files, changes: [] });
+
   if (
     files &&
     files !== snapshot.files &&
@@ -53,7 +55,9 @@ export const RepositoryExplorer = ({
       changes: changes.length ? changes : snapshot.changes,
     });
   }
+
   const busy = canPreview && previewResult.waiting;
+
   return (
     <GeneratedRepository fileCount={files?.length}>
       {files === undefined ? (
@@ -103,8 +107,10 @@ const RepositoryWorkspace = ({
   readonly changes: FileChange[];
 }) => {
   const [mobilePane, setMobilePane] = useState("files");
+
   const { activeFile, tree, selectFile, highlightedSource } =
     useRepositoryFiles(files, changes);
+
   const openPreview = (path: string) => {
     selectFile(path);
     setMobilePane("preview");

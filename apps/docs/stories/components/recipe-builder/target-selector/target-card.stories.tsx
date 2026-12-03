@@ -27,6 +27,7 @@ const meta = {
   argTypes: { triggerRef: { table: { disable: true } } },
   render: function RenderTargetCard(args) {
     const [selectedTargetId, setSelectedTargetId] = useState<string>();
+
     return (
       <TargetOverviewList
         selectedTargetId={selectedTargetId}

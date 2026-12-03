@@ -6,6 +6,7 @@ const template = templates(new URL("../../templates/", import.meta.url));
 
 const clientReactKind = "client-react";
 const serverKind = "server";
+
 const domainTarget = {
   kind: "package",
   name: "domain",

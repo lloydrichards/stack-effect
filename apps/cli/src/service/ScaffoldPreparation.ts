@@ -16,6 +16,7 @@ export const prepareFinalize = Effect.fn("prepareFinalize")(function* (
   plan: Plan,
 ) {
   const finalizer = yield* Finalizer;
+
   return yield* finalizer.scripts(request.blueprint, {
     config: request.config,
     repositoryRoot: request.repositoryRoot,
@@ -29,6 +30,7 @@ export const prepareScaffold = Effect.fn("prepareScaffold")(function* (
   const planner = yield* Planner;
   const plan = yield* planner.build(request);
   const scripts = yield* prepareFinalize(request, plan);
+
   return { plan, scripts };
 });
 
@@ -36,6 +38,7 @@ export const prepareScaffold = Effect.fn("prepareScaffold")(function* (
 export const prepareCapturedScaffold = Effect.fn("prepareCapturedScaffold")(
   function* (request: ScaffoldInput) {
     const planner = yield* Planner;
+
     const { plan, resolve } = yield* planner
       .capture(request)
       .pipe(
@@ -44,7 +47,9 @@ export const prepareCapturedScaffold = Effect.fn("prepareCapturedScaffold")(
           ({ message }) => new PlanError({ message }),
         ),
       );
+
     const scripts = yield* prepareFinalize(request, plan);
+
     return { plan, scripts, preview: resolve };
   },
 );

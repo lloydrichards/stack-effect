@@ -4,6 +4,7 @@ import { dual } from "effect/Function";
 // ─── Panel ───────────────────────────────────────────────────────────────────
 
 type BoxOperator = (box: BoxType.Box<any>) => BoxType.Box<any>;
+
 type PanelOptions = {
   readonly padding?: BoxOperator;
   readonly border?: BoxOperator;

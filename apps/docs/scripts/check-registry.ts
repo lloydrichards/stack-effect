@@ -32,13 +32,16 @@ const program = Effect.gen(function* () {
       message:
         "Usage: check:registry <origin>, for example https://stack-effect.lloydrichards.dev",
     });
+
   const bypass = yield* Config.option(
     Config.schema(
       Schema.Redacted(Schema.String),
       "VERCEL_AUTOMATION_BYPASS_SECRET",
     ),
   );
+
   const origin = new URL(base);
+
   const results = yield* checkRegistry(origin, [
     CATALOG_ASSET_PATH,
     AUTHOR_CATALOG_ASSET_PATH,
@@ -56,12 +59,14 @@ const program = Effect.gen(function* () {
         : {}),
     }),
   );
+
   yield* Effect.forEach(results, (check) =>
     Console.log(
       `${check.ok ? "PASS" : "FAIL"}  ${check.path}  ${check.check}  (${check.detail})`,
     ),
   );
   const failed = results.filter((check) => !check.ok).length;
+
   if (failed > 0)
     return yield* new RegistryCheckFailed({
       message: `${failed} of ${results.length} registry checks failed for ${base}`,
@@ -77,4 +82,5 @@ const exit = await Effect.runPromiseExit(
     Effect.provide(FetchHttpClient.layer),
   ),
 );
+
 if (Exit.isFailure(exit)) process.exitCode = 1;

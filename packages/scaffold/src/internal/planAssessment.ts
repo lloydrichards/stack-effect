@@ -173,6 +173,7 @@ export const preserveDenoSqlitePermissions = (
   }
 
   const scripts = parseJsonRecord(snapshotPath.contents)?.["scripts"];
+
   if (!isFlatStringRecord(scripts)) return planningPath;
 
   // An incremental selection can omit the module that granted FFI. Preserve
@@ -181,6 +182,7 @@ export const preserveDenoSqlitePermissions = (
     ...planningPath,
     scripts: planningPath.scripts.map((entry) => {
       const existing = scripts[entry.name];
+
       return generatedDenoTask.test(entry.value) &&
         existing ===
           entry.value.replace("--allow-write", "--allow-write --allow-ffi")
@@ -196,28 +198,37 @@ const isPackageFiles = Schema.is(Schema.Array(Schema.String));
 const isPacked = (files: ReadonlyArray<string>, value: string) => {
   const path = value.slice(2);
   const parts = path.split("/");
+
   const directories = parts
     .slice(0, -1)
     .map((_, index) => parts.slice(0, index + 1).join("/"));
+
   const candidates = [...directories, path];
+
   const matchingRules = files.flatMap((entry) => {
     const excludes = entry.startsWith("!");
     const rule = excludes ? entry.slice(1) : entry.replace(/^\.\//u, "");
     const anchored = rule.startsWith("/");
     const directoryOnly = rule.endsWith("/");
     const pattern = rule.replace(/^\//u, "").replace(/\/$/u, "");
+
     if (pattern.length > 65_536) return [];
 
     const parsed = { directoryOnly, excludes, pattern };
+
     if (!excludes && directories.includes(pattern)) return [parsed];
+
     if (!excludes && directoryOnly) return [];
 
     // npm treats a bare * as include-all and expands a terminal /* recursively.
     const recursive = pattern === "*" || pattern.endsWith("/*");
+
     const glob =
       !excludes && recursive && !directoryOnly ? `${pattern}*` : pattern;
+
     const exclusionPaths = directoryOnly ? directories : candidates;
     const paths = excludes ? exclusionPaths : [path];
+
     const matches = paths.some((candidate) =>
       minimatch(candidate, glob, {
         dot: true,
@@ -228,19 +239,25 @@ const isPacked = (files: ReadonlyArray<string>, value: string) => {
         platform: "linux",
       }),
     );
+
     return matches ? [parsed] : [];
   });
+
   // npm applies rules for exact files after the broader pack patterns.
   const exactRules = matchingRules.filter(
     ({ directoryOnly, pattern }) => !directoryOnly && pattern === path,
   );
+
   const rule = exactRules.at(-1) ?? matchingRules.at(-1);
+
   if (rule === undefined) return false;
+
   if (exactRules.some(({ excludes }) => excludes !== rule.excludes))
     return undefined;
 
   // Whether a differently cased literal is an exact file depends on the filesystem.
   const lowerPath = path.toLowerCase();
+
   const caseDependentExclusion = matchingRules.some(
     ({ directoryOnly, excludes, pattern }) =>
       !directoryOnly &&
@@ -248,20 +265,25 @@ const isPacked = (files: ReadonlyArray<string>, value: string) => {
       pattern !== path &&
       pattern.toLowerCase() === lowerPath,
   );
+
   return !rule.excludes && caseDependentExclusion ? undefined : !rule.excludes;
 };
 
 const readBuildConfig = (buildConfig: RepositoryEntry | undefined) => {
   if (buildConfig?._tag !== "file") return undefined;
+
   const parsed = ts.parseConfigFileTextToJson(
     buildConfig.path,
     buildConfig.contents,
   );
+
   const config: unknown = parsed.config;
+
   return parsed.error === undefined && Predicate.isReadonlyObject(config)
     ? config
     : undefined;
 };
+
 const packageRelativeDirectory = /^(?:[\w-]+\/)*[\w-]+$/u;
 const generatedBuildExcludes = ["dist", "node_modules", "**/*.test.ts"];
 
@@ -271,6 +293,7 @@ const compiledSourceDirectory = (
   const options = config?.["compilerOptions"];
   const include = config?.["include"];
   const exclude = config?.["exclude"];
+
   if (
     !Predicate.isReadonlyObject(options) ||
     !isPackageFiles(include) ||
@@ -284,6 +307,7 @@ const compiledSourceDirectory = (
 
   const outDir = options["outDir"];
   const rootDir = options["rootDir"];
+
   if (
     !Predicate.isString(outDir) ||
     !packageRelativeDirectory.test(outDir) ||
@@ -314,6 +338,7 @@ const packageExportCandidates = (
 ) => {
   const manifestFile = snapshotPaths.get(intent.path);
   const configPath = compiledExportConfigPath(intent);
+
   if (
     !Predicate.isTagged(intent, "packageJson") ||
     manifestFile?._tag !== "file" ||
@@ -323,22 +348,27 @@ const packageExportCandidates = (
 
   const manifest = parseJsonRecord(manifestFile.contents);
   const scripts = manifest?.["scripts"];
+
   if (!isFlatStringRecord(scripts) || scripts["build"] !== publishableBuild)
     return undefined;
 
   const compiledDirectory = compiledSourceDirectory(
     readBuildConfig(snapshotPaths.get(configPath)),
   );
+
   const candidates = intent.exports.map((entry) => {
     const source = sourceExport.exec(entry.value)?.[1];
+
     const matchesSource =
       source !== undefined &&
       !source.endsWith(".test") &&
       !source.endsWith(".d");
+
     const compiled =
       matchesSource && compiledDirectory !== undefined
         ? `./${compiledDirectory}/${source}.js`
         : undefined;
+
     return { entry, matchesSource, compiled };
   });
 
@@ -350,9 +380,11 @@ const nestedPackIgnorePaths = (
   exportPath: string,
 ) => {
   const packagePath = manifestPath.slice(0, -"package.json".length);
+
   const directories = collectAncestorPaths(
     RepositoryPath.make(exportPath.slice(2)),
   );
+
   return directories.flatMap((directory) => [
     RepositoryPath.make(`${packagePath}${directory}/.npmignore`),
     RepositoryPath.make(`${packagePath}${directory}/.gitignore`),
@@ -382,6 +414,7 @@ export const useCompiledPackageExports = Effect.fnUntraced(function* (
   snapshotPaths: ReadonlyMap<string, RepositoryEntry>,
 ) {
   const layout = packageExportCandidates(planningPath, snapshotPaths);
+
   if (layout === undefined) return planningPath;
   const { intent, files, candidates } = layout;
 
@@ -393,7 +426,9 @@ export const useCompiledPackageExports = Effect.fnUntraced(function* (
 
   const packs = (path: string) => {
     const packed = isPacked(files, path);
+
     if (packed !== true) return packed;
+
     // A nested ignore can override files. Leave that export to the package author.
     return nestedPackIgnorePaths(intent.path, path).every(
       (ignore) => snapshotPaths.get(ignore)?._tag === "missing",
@@ -408,13 +443,16 @@ export const useCompiledPackageExports = Effect.fnUntraced(function* (
       if (!matchesSource) return Effect.succeed(entry);
 
       const packsCompiled = compiled === undefined ? false : packs(compiled);
+
       if (compiled !== undefined && packsCompiled)
         return Effect.succeed({ ...entry, value: compiled });
+
       if (packsCompiled === false && packs(entry.value))
         return Effect.succeed(entry);
 
       const packedPaths =
         compiled === undefined ? entry.value : `${compiled} or ${entry.value}`;
+
       return Effect.fail(
         new PlanError({
           message: `Cannot add export ${entry.name} to ${intent.path}. Check tsconfig.build.json, package.json files, and nested pack ignore files for ${packedPaths}.`,
@@ -504,6 +542,7 @@ export const toPlannedFileOutcome = ({
     path: RepositoryPath;
     contents: string;
   }) => PlanOutcome.cases.complete.make({ path, classification, contents });
+
   const composed = (
     { path, seed }: { path: RepositoryPath; seed: string | undefined },
     operations: ReadonlyArray<CompositionOperation>,
@@ -558,6 +597,7 @@ export const assess = Effect.fnUntraced(function* ({
     authoritative: (intent) => assessContents(intent, existingContents),
     conflictOnModify: (intent) => {
       const assessment = assessContents(intent, existingContents);
+
       return assessment.classification === "modify"
         ? createPathAssessment({
             classification: "conflict",
@@ -598,6 +638,7 @@ export const settleComposedOutcomes = (
 ) =>
   Effect.forEach(outcomes, (outcome) => {
     const existing = existingFiles.get(outcome.path);
+
     if (
       !Predicate.isTagged(outcome, "composed") ||
       outcome.classification !== "modify" ||
@@ -605,6 +646,7 @@ export const settleComposedOutcomes = (
     ) {
       return Effect.succeed(outcome);
     }
+
     // Apply composes a modified file onto its current contents, as here.
     return Composition.compose(outcome.path, existing, outcome.operations).pipe(
       Effect.map((composed): PlanOutcome =>
@@ -621,6 +663,7 @@ export const collectAncestorPaths = (
   path: RepositoryPath,
 ): ReadonlyArray<RepositoryPath> => {
   const parts = path.split("/");
+
   return parts
     .slice(0, -1)
     .map((_, index) =>
@@ -717,6 +760,7 @@ const assessTypeScriptTarget = ({
 
   // An existing file wins over the seed, so its anchors decide whether Apply can compose.
   const conflicts = missingTargetConflicts(existingContents);
+
   return conflicts.length > 0
     ? createPathAssessment({ classification: "conflict", conflicts })
     : createPathAssessment({ classification: "modify" });
@@ -733,10 +777,12 @@ const collectMissingCompositionConflicts = (
 ) => {
   const entries = [...intent.compositions, ...intent.objectFields];
   const targets = Arr.dedupeWith(entries, sameCompositionTarget);
+
   const missing =
     contents === undefined
       ? targets
       : findMissingCompositionTargets(contents, targets);
+
   return missing.map((target) =>
     planConflict.compositionTargetNotFound(
       intent.path,
@@ -852,6 +898,7 @@ const collectInvalidPackageJsonConflicts = (
     dependencies: requiredDependencies,
     scripts: requiredScripts,
   } = intent;
+
   return [
     ...requiredExports.map((e) => planConflict.exports(path, e)),
     ...requiredDependencies.map((d) => planConflict.dependencies(path, d)),
@@ -867,17 +914,21 @@ const assessPackageJsonEntries = ({
   intent: PlanningIntentPackageJsonPath;
 }): FlatStringRecordAssessment => {
   const { path } = intent;
+
   const dependenciesBySection = Arr.groupBy(
     intent.dependencies,
     (plannedDependency) => plannedDependency.section,
   );
+
   const exportAssessment = assessFlatStringRecordEntries(
     packageJson["exports"],
     intent.exports,
     (plannedExport) => planConflict.exports(path, plannedExport),
   );
+
   const dependencyAssessments = DEPENDENCY_SECTIONS.flatMap((section) => {
     const sectionDependencies = dependenciesBySection[section];
+
     return sectionDependencies === undefined
       ? []
       : [
@@ -893,6 +944,7 @@ const assessPackageJsonEntries = ({
           ),
         ];
   });
+
   const scriptAssessment = assessFlatStringRecordEntries(
     packageJson["scripts"],
     intent.scripts,
@@ -927,12 +979,14 @@ const assessFlatStringRecordEntries = <
   }
 
   const existingEntries = existingValue ?? {};
+
   // Read own keys only, so an entry named after an Object.prototype member
   // such as `__proto__` counts as absent.
   const existingEntryOf = (entry: Entry) =>
     Object.hasOwn(existingEntries, entry.name)
       ? existingEntries[entry.name]
       : undefined;
+
   const conflicts = requiredEntries.flatMap((entry) => {
     const existingEntry = existingEntryOf(entry);
 

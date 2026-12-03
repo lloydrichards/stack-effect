@@ -16,10 +16,12 @@ vi.doMock("../../src/services", async (importOriginal) => {
       ...args: Parameters<typeof services.commandServicesLayer>
     ) => {
       const base = services.commandServicesLayer(...args);
+
       const failingApplier = Layer.effect(
         Applier,
         Effect.gen(function* () {
           const real = yield* Applier;
+
           return {
             ...real,
             apply: (input: Parameters<typeof real.apply>[0]) =>
@@ -27,6 +29,7 @@ vi.doMock("../../src/services", async (importOriginal) => {
                 Effect.map((result) => {
                   if (!failNextApply) return result;
                   failNextApply = false;
+
                   return new ApplyResult({
                     ...result,
                     failed: [
@@ -42,6 +45,7 @@ vi.doMock("../../src/services", async (importOriginal) => {
           };
         }),
       ).pipe(Layer.provide(base));
+
       return Layer.merge(base, failingApplier);
     },
   };
@@ -57,6 +61,7 @@ it.effect(
       Effect.gen(function* () {
         const { run, runFailing, directory, fs, path } =
           yield* catalogSourcesFixture;
+
         const root = path.join(directory, "catalog-built");
         const args = ["catalog", "workspace", "reset", "--root", root];
 

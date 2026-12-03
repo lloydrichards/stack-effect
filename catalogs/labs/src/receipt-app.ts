@@ -5,11 +5,13 @@ const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
 const server = { kind: "server", name: "api" };
 const database = { kind: "package-db", name: "db" };
+
 const contracts = {
   _tag: "required-module",
   target: domain,
   moduleId: "domain-receipt-api",
 } as const;
+
 const workflowServer = {
   _tag: "required-module",
   target: server,
@@ -29,15 +31,18 @@ const browserClient = {
   path: "{{stack:targetPath}}/src/lib/receipt-client.ts",
   contents: template("./workflow-receipt-client/src/lib/receipt-client.ts"),
 } as const;
+
 const browserHistory = {
   _tag: "file" as const,
   path: "{{stack:targetPath}}/src/lib/receipt-history.ts",
   contents: template("./workflow-receipt-client/src/lib/receipt-history.ts"),
 } as const;
+
 const foldkitImport = {
   moduleSpecifier: "./features/receipt",
   namespaceImport: "Receipt",
 };
+
 const foldkitMain = "{{stack:targetPath}}/src/main.ts";
 
 export const receiptApp = defineModules(import.meta.url, [

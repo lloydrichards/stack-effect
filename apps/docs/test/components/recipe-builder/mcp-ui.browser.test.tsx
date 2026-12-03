@@ -8,6 +8,7 @@ import "../../../app/app.css";
 
 const renderBuilder = async (targets: string[], bindings: string[] = []) => {
   const labs = new URL("/registry/v1/labs.json", window.location.origin);
+
   const params = new URLSearchParams([
     ["name", "mcp-workspace"],
     ["catalog", "official"],
@@ -15,6 +16,7 @@ const renderBuilder = async (targets: string[], bindings: string[] = []) => {
     ...targets.map((target) => ["target", target]),
     ...bindings.map((binding) => ["bind-target", binding]),
   ]);
+
   await render(
     <MemoryRouter initialEntries={[`/builder?${params}`]}>
       <RecipeBuilder />
@@ -31,6 +33,7 @@ test("waits for React and removes the server included by the UI", async () => {
 
   const copy = page.getByRole("button", { name: "Copy command" });
   const react = page.getByRole("radio", { name: "React", exact: true });
+
   const server = page.getByRole("button", {
     name: "Configure modules for server-mcp, server-mcp",
   });
@@ -43,9 +46,11 @@ test("waits for React and removes the server included by the UI", async () => {
   await expect.element(server).toBeVisible();
   await expect.element(copy).toBeEnabled();
   await expect.element(react).toBeChecked();
+
   const counter = page.getByRole("checkbox", {
     name: /^Cluster Counter Form\b/u,
   });
+
   await expect.element(counter).not.toBeChecked();
   await page.getByText("Cluster Counter Form", { exact: true }).click();
   await expect.element(counter).toBeChecked();
@@ -53,9 +58,11 @@ test("waits for React and removes the server included by the UI", async () => {
   await expect
     .element(page.getByText("MCP Apps Extension", { exact: true }))
     .toBeVisible();
+
   const mcpUi = page.getByRole("button", {
     name: "Configure modules for mcp-ui (React), mcp-ui",
   });
+
   if (mcpUi.element().getAttribute("aria-expanded") === "false")
     await mcpUi.click();
   await page.getByText("Target settings", { exact: true }).click();
@@ -99,9 +106,11 @@ test("connects to the selected existing MCP server", async () => {
       }),
     )
     .not.toBeInTheDocument();
+
   const mcpUi = page.getByRole("button", {
     name: "Configure modules for mcp-ui (React), mcp-ui",
   });
+
   if (mcpUi.element().getAttribute("aria-expanded") === "false")
     await mcpUi.click();
   await page.getByText("Target settings", { exact: true }).click();
@@ -171,6 +180,7 @@ test("adds a second server when two UIs each choose Counter", async () => {
 test("gives the second Counter UI its own server after adding both UIs", async () => {
   await renderBuilder(["client-react/web"]);
   const copy = page.getByRole("button", { name: "Copy command" });
+
   for (let added = 0; added < 2; added++) {
     await page.getByRole("button", { name: "Add another target" }).click();
     await page.getByRole("radio", { name: /^MCP UI/u }).click();
@@ -178,14 +188,17 @@ test("gives the second Counter UI its own server after adding both UIs", async (
     await page.getByRole("radio", { name: "React", exact: true }).click();
     await expect.element(copy).toBeEnabled();
   }
+
   const uis = page.getByRole("button", {
     name: /^Configure modules for .+ \(React\), mcp-ui$/u,
   });
+
   for (const ui of uis.elements()) {
     if (ui.getAttribute("aria-expanded") === "false") await userEvent.click(ui);
     await page.getByText("Cluster Counter Form", { exact: true }).click();
     await expect.element(copy).toBeEnabled();
   }
+
   await expect
     .element(
       page.getByRole("button", {
@@ -214,8 +227,10 @@ test("honors a shared server-to-UI binding when multiple servers exist", async (
   await expect
     .element(page.getByRole("button", { name: "Copy command" }))
     .toBeEnabled();
+
   const command = () =>
     page.getByLabelText("Command to run locally").element().textContent;
+
   assert.include(
     command(),
     '"role":"server","target":{"kind":"server-mcp","name":"tools"}',
@@ -272,8 +287,10 @@ test("preserves the server connection when Counter is removed", async () => {
     .click();
   await page.getByText("Cluster Counter Form", { exact: true }).click();
   await expect.element(copy).toBeEnabled();
+
   const command = () =>
     page.getByLabelText("Command to run locally").element().textContent;
+
   await expect.poll(command).not.toContain("mcp-ui-react-counter");
   await expect.poll(command).toContain("server-mcp/tools");
 });

@@ -133,6 +133,7 @@ export class RecipeBuilderRpcError extends Schema.TaggedError<RecipeBuilderRpcEr
 // `Cause.prettyErrors` turns every cause into an `Error` and cuts cycles.
 const chainMessages = (error: unknown): ReadonlyArray<string> => {
   const cause = Predicate.hasProperty(error, "cause") ? error.cause : undefined;
+
   return cause instanceof Error ? [cause.message, ...chainMessages(cause)] : [];
 };
 

@@ -48,6 +48,7 @@ export const WithInput: Story = {
     const id = useId();
     const [name, setName] = useState("");
     const invalid = name.trim() === "";
+
     return (
       <Field data-invalid={invalid}>
         <FieldLabel htmlFor={id}>Target name</FieldLabel>
@@ -78,6 +79,7 @@ export const WithSelect: Story = {
     const id = useId();
     const [value, setValue] = useState("legacy");
     const unavailable = value === "legacy";
+
     return (
       <Field data-invalid={unavailable}>
         <FieldLabel htmlFor={id}>Lint</FieldLabel>
@@ -129,6 +131,7 @@ export const Divided: Story = {
   render: function Render() {
     const [git, setGit] = useState(true);
     const [devenv, setDevenv] = useState(false);
+
     return (
       <FieldSet>
         <FieldLegend variant="label">Repository and DX</FieldLegend>

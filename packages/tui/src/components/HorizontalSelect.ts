@@ -46,12 +46,14 @@ const wrapItems = <A>(
 
   items.forEach((item) => {
     const itemWidth = item.cols;
+
     const widthWithGap =
       currentWidth > 0 ? currentWidth + gap + itemWidth : itemWidth;
 
     if (widthWithGap <= maxWidth || currentRow.length === 0) {
       currentRow.push(item);
       currentWidth = widthWithGap;
+
       return;
     }
 
@@ -61,6 +63,7 @@ const wrapItems = <A>(
   });
 
   if (currentRow.length > 0) rows.push(currentRow);
+
   return rows;
 };
 
@@ -74,6 +77,7 @@ export const HorizontalSelect = <A extends string>(
     submitted: boolean,
   ) {
     const terminal = yield* Terminal.Terminal;
+
     const prefix = submitted
       ? Box.text("✔").pipe(Box.annotate(Ansi.green))
       : Box.text("?").pipe(Box.annotate(Ansi.cyan));
@@ -93,6 +97,7 @@ export const HorizontalSelect = <A extends string>(
 
     if (submitted) {
       const selected = choices[cursor];
+
       return Box.hsep(
         [
           prefix,
@@ -139,6 +144,7 @@ export const HorizontalSelect = <A extends string>(
       const clear = hasRendered
         ? Cmd.clearLines((yield* renderLayout(cursor, false)).rows)
         : Cmd.cursorHide;
+
       hasRendered = true;
 
       const cmds = Action.$is("Submit")(action)
@@ -161,16 +167,20 @@ export const HorizontalSelect = <A extends string>(
         ),
         whenBinding(HorizontalSelectKeys.Submit, () => {
           const selected = choices[cursor];
+
           if (selected) {
             return Action.Submit({ value: selected.value });
           }
+
           return Action.Beep();
         }),
         whenBinding(HorizontalSelectKeys.Cancel, () => {
           const [first] = choices;
+
           if (first) {
             return Action.Submit({ value: first.value });
           }
+
           return Action.Beep();
         }),
         Match.orElse(() => Action.NextFrame({ state: cursor })),

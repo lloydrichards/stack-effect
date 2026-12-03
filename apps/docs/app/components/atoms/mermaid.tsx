@@ -25,6 +25,7 @@ export const Mermaid = (props: MermaidProps) => {
     void import("mdx-mermaid/lib/Mermaid").then(({ Mermaid: LoadedChart }) => {
       if (!cancelled) setChart(() => LoadedChart);
     });
+
     return () => {
       cancelled = true;
     };

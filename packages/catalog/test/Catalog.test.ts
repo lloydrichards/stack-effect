@@ -27,17 +27,20 @@ it.effect(
     const kind = TargetKind.make("server");
     const blank = new TargetIdentity({ kind, name: "" });
     const named = new TargetIdentity({ kind, name: "api" });
+
     const defaultModule = {
       ...extraModule,
       id: ModuleId.make("server-default-extra"),
       supportedOn: [{ _tag: "identity" as const, identity: blank }],
       provides: [ModuleCapability.make("extra")],
     };
+
     const childModule: ModuleDefinition = {
       ...extraModule,
       id: ModuleId.make("server-default-child"),
       supportedOn: [{ _tag: "identity", identity: named }],
     };
+
     const referenceModule: ModuleDefinition = {
       ...extraModule,
       dependencies: [
@@ -53,16 +56,19 @@ it.effect(
 
     return Effect.gen(function* () {
       const reader = yield* CatalogReader;
+
       const workspace = new TargetIdentity({
         kind: TargetKind.make("workspace"),
         name: "demo",
       });
+
       const catalog = yield* reader.toBuilderCatalog([workspace, named]);
 
       const modulesFor = (name: string) =>
         catalog.targetModules
           .find(({ owner }) => owner.kind === kind && owner.name === name)
           ?.modules.map(({ id }) => id);
+
       assert.sameMembers(modulesFor("") ?? [], [
         defaultModule.id,
         childModule.id,
@@ -117,6 +123,7 @@ it.effect(
       const other = new TargetIdentity({ kind, name: "other" });
       const workspace = TargetKind.make("workspace");
       const childId = ModuleId.make("coverage-child");
+
       const targets = [
         ...testCatalog.targets,
         {
@@ -127,10 +134,12 @@ it.effect(
           contributions: [],
         },
       ];
+
       const identityRule = (identity: TargetIdentity): SupportedOn => ({
         _tag: "identity",
         identity,
       });
+
       const composeChildren = (parent: SupportedOn, child: SupportedOn) =>
         compose([
           {
@@ -154,6 +163,7 @@ it.effect(
       const failure = yield* Effect.flip(
         composeChildren(identityRule(other), identityRule(blank)),
       );
+
       assert.strictEqual(failure.details[0]?.code, "unsupported-target");
       yield* composeChildren(identityRule(named), identityRule(blank));
       yield* composeChildren(identityRule(blank), identityRule(named));
@@ -170,6 +180,7 @@ it.effect(
     const kind = TargetKind.make("package");
     const api = new TargetIdentity({ kind, name: "api" });
     const sdk = new TargetIdentity({ kind, name: "sdk" });
+
     const parent: ModuleDefinition = {
       ...extraModule,
       id: ModuleId.make("package-extra"),
@@ -187,6 +198,7 @@ it.effect(
         },
       ],
     };
+
     const child: ModuleDefinition = {
       ...extraModule,
       id: ModuleId.make("package-api-extra"),
@@ -196,17 +208,20 @@ it.effect(
     return Effect.gen(function* () {
       const reader = yield* CatalogReader;
       const graph = reader.toGraph;
+
       const docs = Graph.findNode(
         graph,
         (node) =>
           node._tag === "module" && node.definition.id === "workspace-api-docs",
       );
+
       const contracts = Graph.findNode(
         graph,
         (node) =>
           node._tag === "module" &&
           node.definition.id === "domain-api-contracts",
       );
+
       assert(Option.isSome(docs));
       assert(Option.isSome(contracts));
       assert.deepInclude(Array.from(Graph.values(Graph.edges(graph))), {
@@ -283,6 +298,7 @@ it.effect(
           },
         ),
       );
+
       assert.deepStrictEqual(
         failure.details.map(({ subject, code }) => ({ subject, code })),
         [
@@ -303,6 +319,7 @@ it.effect(
       const failure = yield* Effect.flip(
         compose([{ targets: [], modules: [extraModule] }]),
       );
+
       assert.match(failure.message, /missing target workspace/);
       assert.deepStrictEqual(failure.details[0]?.subject, {
         _tag: "module",
@@ -322,6 +339,7 @@ it.effect(
           { trustedFragmentIndex: 0 },
         ),
       );
+
       assert.strictEqual(failure.details[0]?.code, "duplicate-id");
       assert.deepStrictEqual(failure.details[0]?.subject, {
         _tag: "target",
@@ -338,6 +356,7 @@ it.effect(
         kind: TargetKind.make("workspace"),
         name: "root",
       });
+
       const invalid: ModuleDefinition = {
         ...extraModule,
         dependencies: [
@@ -363,11 +382,13 @@ it.effect(
         ],
         conflictsWith: [ModuleId.make("missing-conflict")],
       };
+
       const failure = yield* Effect.flip(
         compose([testCatalog, { targets: [], modules: [invalid] }], {
           trustedFragmentIndex: 0,
         }),
       );
+
       for (const missing of [
         "missing-module",
         "missing-capability",
@@ -385,15 +406,19 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const packageKind = TargetKind.make("package");
+
       const compatibleTarget = new TargetIdentity({
         kind: packageKind,
         name: "domain",
       });
+
       const workspaceTarget = new TargetIdentity({
         kind: TargetKind.make("workspace"),
         name: "root",
       });
+
       const requiredId = ModuleId.make("domain-api-contracts");
+
       const fragment = {
         ...testCatalog,
         modules: testCatalog.modules.map((module): ModuleDefinition =>
@@ -414,6 +439,7 @@ it.effect(
             : module,
         ),
       };
+
       const compatible: ModuleDefinition = {
         ...extraModule,
         dependencies: [
@@ -425,6 +451,7 @@ it.effect(
           },
         ],
       };
+
       yield* compose([fragment, { targets: [], modules: [compatible] }]);
 
       for (const peerId of ["workspace-api-docs", "workspace-quality-oxlint"]) {
@@ -439,9 +466,11 @@ it.effect(
           ],
           conflictsWith: [ModuleId.make(peerId)],
         };
+
         const failure = yield* Effect.flip(
           compose([fragment, { targets: [], modules: [invalid] }]),
         );
+
         assert.deepStrictEqual(
           failure.details.map(({ subject, code }) => ({ subject, code })),
           [
@@ -460,6 +489,7 @@ it.effect(
 );
 
 const script = { label: "run", command: "echo run" };
+
 const [workspaceTarget] = testCatalog.targets.filter(
   (target) => target.kind === "workspace",
 );
@@ -563,31 +593,40 @@ it.effect(
         kind: TargetKind.make("workspace"),
         name: "root",
       });
+
       const capability = ModuleCapability.make("example");
+
       const provider = (id: string): ModuleDefinition => ({
         ...extraModule,
         id: ModuleId.make(id),
         provides: [capability],
       });
+
       const officialProvider = provider("official-example");
       const localProvider = provider("local-example");
       const unrelatedProvider = provider("unrelated-example");
+
       const requester: ModuleDefinition = {
         ...extraModule,
         dependencies: [{ _tag: "required-capability", target, capability }],
       };
+
       const official = {
         ...testCatalog,
         modules: [...testCatalog.modules, officialProvider],
       };
+
       const unrelated = { targets: [], modules: [unrelatedProvider] };
+
       const sources = [
         { name: "official", requires: [] },
         { name: "ext", requires: ["official"] },
         { name: "unrelated", requires: ["official"] },
       ];
+
       const extension = { targets: [], modules: [requester, localProvider] };
       const fragments = [official, extension, unrelated];
+
       for (const [required, code] of [
         ["absent", "missing-source"],
         ["ext", "invalid-shape"],
@@ -597,6 +636,7 @@ it.effect(
             ? { ...source, requires: [...source.requires, required] }
             : source,
         );
+
         const error = yield* Effect.flip(
           compose(fragments, { sources: invalidSources }),
         );
@@ -614,6 +654,7 @@ it.effect(
       const providers = yield* Effect.gen(function* () {
         const reader = yield* CatalogReader;
         const candidates = { capability, target };
+
         return {
           unrestricted: reader
             .getCapabilityProviders(candidates)
@@ -661,6 +702,7 @@ it.effect(
           { sources },
         ),
       );
+
       assert.deepStrictEqual(
         unavailable.details.map(({ code, fragment, subject }) => ({
           code,
@@ -692,6 +734,7 @@ it.effect(
           { sources, allowFinalizeScripts: true },
         ),
       );
+
       assert.deepStrictEqual(
         failure.details.map(({ code, fragment, subject }) => ({
           code,
@@ -717,6 +760,7 @@ it.effect(
         kind: TargetKind.make("workspace"),
         name: "",
       });
+
       const unrepeatable: ModuleDefinition = {
         ...extraModule,
         dependencies: [
@@ -740,6 +784,7 @@ it.effect(
           },
         ],
       };
+
       const unconnected: ModuleDefinition = {
         ...extraModule,
         id: ModuleId.make("workspace-unconnected-example"),
@@ -752,6 +797,7 @@ it.effect(
           },
         ],
       };
+
       const error = yield* Effect.flip(
         compose([
           testCatalog,

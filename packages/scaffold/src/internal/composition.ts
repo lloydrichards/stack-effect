@@ -40,12 +40,14 @@ export const compose: (
     }
 
     const jsonOps = operations.filter(isJsonOp);
+
     const jsonComposed =
       isJsonFile(path) && jsonOps.length > 0
         ? yield* composeJson(contents, jsonOps)
         : contents;
 
     const tsOps = operations.filter(isTypeScriptOp);
+
     return isTypeScriptFile(path) && tsOps.length > 0
       ? yield* composeTypeScript(path, jsonComposed, tsOps)
       : jsonComposed;

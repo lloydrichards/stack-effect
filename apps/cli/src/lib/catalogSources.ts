@@ -21,13 +21,16 @@ class CatalogSelectionError extends Schema.TaggedError<CatalogSelectionError>()(
 
 const parseCatalogFlag = (entry: string) => {
   const separator = entry.indexOf("=");
+
   if (separator !== -1)
     return Effect.succeed({
       name: entry.slice(0, separator),
       url: entry.slice(separator + 1),
     });
+
   if (entry === "labs")
     return Effect.succeed({ name: entry, url: LABS_CATALOG_URL });
+
   return entry === "official"
     ? Effect.succeed({ name: entry })
     : Effect.fail(
@@ -44,6 +47,7 @@ const parseCatalogFlags = Effect.fn("parseCatalogFlags")(function* (
 ) {
   if (Option.isNone(values)) return Option.none<CatalogSources>();
   const raw = yield* Effect.forEach(values.value, parseCatalogFlag);
+
   const sources = yield* Schema.decodeUnknownEffect(CatalogSources)(raw).pipe(
     Effect.mapError(
       (error) =>
@@ -54,6 +58,7 @@ const parseCatalogFlags = Effect.fn("parseCatalogFlags")(function* (
         }),
     ),
   );
+
   return Option.some(sources);
 });
 
@@ -67,11 +72,13 @@ export const selectionFromFlags = <E, R>(
 ) =>
   Effect.gen(function* () {
     const flags = yield* parseCatalogFlags(values);
+
     const explicit = Option.isSome(flags)
       ? flags
       : Option.flatMap(yield* saved, (config) =>
           Option.fromUndefinedOr(config.catalogs),
         );
+
     return {
       explicit,
       sources: Option.getOrElse(explicit, () => defaultCatalogSources),
@@ -87,6 +94,7 @@ export const selectionFromProject = <E, R>(
     const explicit = yield* parseCatalogFlags(values);
     const saved = yield* config;
     const savedSources = Option.map(saved, (value) => value.catalogSources);
+
     if (
       Option.isSome(explicit) &&
       Option.isSome(savedSources) &&
@@ -96,6 +104,7 @@ export const selectionFromProject = <E, R>(
         reason: "mismatch",
         message: `--catalog selects ${formatCatalogSources(explicit.value)}, but ${CONFIG_FILENAME} saves ${formatCatalogSources(savedSources.value)}. Edit "catalogs" in ${CONFIG_FILENAME} to change sources.`,
       });
+
     return {
       explicit,
       sources: Option.getOrElse(

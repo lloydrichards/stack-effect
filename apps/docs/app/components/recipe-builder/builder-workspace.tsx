@@ -33,6 +33,7 @@ const steps = [
   ["project", "Project setup"],
   ["targets", "Targets & files"],
 ] as const;
+
 type Step = (typeof steps)[number][0];
 
 export const BuilderWorkspace = () => {
@@ -41,6 +42,7 @@ export const BuilderWorkspace = () => {
   const { catalog } = useRecipeBuilderCatalog();
   const [chosenStep, setStep] = useState<Step>();
   const [initial] = useState(() => form.store.state.values);
+
   const step =
     chosenStep ??
     (initial.targets.length > 0 ||
@@ -49,15 +51,19 @@ export const BuilderWorkspace = () => {
     )
       ? "targets"
       : "project");
+
   const editor = useTargetEditor();
   const heading = useRef<HTMLHeadingElement>(null);
   const working = step === "targets";
   const canContinue = Schema.is(ProjectName)(config.name);
+
   const go = (next: Step) => {
     setStep(next);
     requestAnimationFrame(() => heading.current?.focus());
   };
+
   const folder = working ? editor.activeTargetPath : undefined;
+
   return (
     <div className="space-y-5">
       <nav aria-label="Builder steps">

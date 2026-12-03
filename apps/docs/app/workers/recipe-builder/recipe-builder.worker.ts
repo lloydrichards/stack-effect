@@ -114,6 +114,7 @@ const replaced = () =>
 const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
   Effect.gen(function* () {
     const loader = yield* CatalogLoader;
+
     const sessions = yield* SynchronizedRef.make<CatalogSession | undefined>(
       undefined,
     );
@@ -124,6 +125,7 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
       officialUrl: string,
     ) => {
       const key = sessionKey(sources, officialUrl);
+
       return SynchronizedRef.modifyEffect(sessions, (current) =>
         current?.id === id && current.key === key
           ? Effect.succeed([current, current] as const)
@@ -137,6 +139,7 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
                 Effect.forkDetach(loader.loadSources({ sources, officialUrl })),
                 (fiber) => {
                   const next = { id, key, load: Fiber.join(fiber) };
+
                   return [next, next] as const;
                 },
               ),
@@ -146,7 +149,9 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
     const currentSession = (id: number) =>
       Effect.gen(function* () {
         const session = yield* SynchronizedRef.get(sessions);
+
         if (session?.id !== id) return yield* replaced();
+
         return yield* session.load;
       });
 
@@ -184,8 +189,10 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
       preview: Effect.fnUntraced(
         function* ({ sessionId, ...input }) {
           const { catalog } = yield* currentSession(sessionId);
+
           return yield* Effect.gen(function* () {
             const previews = yield* RecipePreviewer;
+
             return yield* previews.preview(input);
           }).pipe(
             Effect.provide(
@@ -213,11 +220,14 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
         const session = yield* sessionFor(sessionId, sources, officialUrl).pipe(
           Effect.mapError(catalogFailure),
         );
+
         const loaded = yield* session.load.pipe(
           Effect.mapError(catalogFailure),
         );
+
         const catalogs = loaded.catalog;
         const knownKinds = new Set<string>(catalogs.getTargetKinds());
+
         const databases = catalogs.getModules().flatMap((module) =>
           module.projectDatabase
             ? [
@@ -230,6 +240,7 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
               ]
             : [],
         );
+
         const projection = yield* catalogs
           // Targets from a source no longer selected have nothing to project.
           .toBuilderCatalog(
@@ -244,11 +255,13 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
               makeRecipeBuilderRpcError("catalog", error),
             ),
           );
+
         const sourceOf = (subject: Parameters<typeof catalogs.getSource>[0]) =>
           Option.match(catalogs.getSource(subject), {
             onNone: () => ({}),
             onSome: (source) => ({ source }),
           });
+
         return RecipeBuilderCatalog.make({
           sources: loaded.sources.map(toRpcSource),
           targets: projection.targets.map((target) => ({

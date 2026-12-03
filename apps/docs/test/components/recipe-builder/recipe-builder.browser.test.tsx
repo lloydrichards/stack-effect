@@ -56,19 +56,24 @@ const previewFor = (input: RecipePreviewInput): RecipePreview => {
     identity: target,
     modules: modules.map((id) => ({ id })),
   }));
+
   const requiredServer = targets.find(({ modules }) =>
     modules.some(({ id }) => id === "server-http-api"),
   );
+
   const domain = recipeCatalogFixture.targetModules.find(
     ({ owner }) => owner.kind === "package" && owner.name === "domain",
   );
+
   const resolvedTargets =
     requiredServer && domain
       ? [...targets, { identity: domain.owner, modules: [] }]
       : targets;
+
   const blueprintTargets = resolvedTargets.map(({ identity }) =>
     BlueprintNode.cases.target.make({ id: identity.toKey(), identity }),
   );
+
   return {
     command: `bunx stack-effect create ${input.config.name}`,
     selection: { targets },
@@ -82,6 +87,7 @@ const previewFor = (input: RecipePreviewInput): RecipePreview => {
     ],
   };
 };
+
 const sourcesFor = (sources: CatalogSources): RecipeBuilderCatalog["sources"] =>
   sources.map((source) => {
     const sourceUrl =
@@ -89,8 +95,10 @@ const sourcesFor = (sources: CatalogSources): RecipeBuilderCatalog["sources"] =>
         ? source.url
         : (workerCalls.officialCatalogUrl ??
           "https://docs.example.test/registry/v1/catalog.json");
+
     const warning =
       source.name === "official" ? workerCalls.catalogWarning : undefined;
+
     return {
       name: source.name,
       sourceUrl,
@@ -110,21 +118,27 @@ const sourcesFor = (sources: CatalogSources): RecipeBuilderCatalog["sources"] =>
           }),
     };
   });
+
 const recipeBuilderTestHandlers = RecipeBuilderRpc.toLayer({
   catalog: (request) =>
     Effect.suspend(() => {
       workerCalls.catalogRequests.push(request);
+
       if (workerCalls.catalogFailure !== undefined)
         return Effect.fail(workerCalls.catalogFailure);
+
       if (workerCalls.failCatalogOnce) {
         workerCalls.failCatalogOnce = false;
+
         return Effect.fail(
           new RecipeBuilderRpcError({ message: "Catalog enrichment failed." }),
         );
       }
+
       const requestedOwners = new Set(
         request.owners.map((owner) => owner.toKey()),
       );
+
       const requestedTargetModules = request.owners.map((owner) => ({
         owner,
         modules:
@@ -136,6 +150,7 @@ const recipeBuilderTestHandlers = RecipeBuilderRpc.toLayer({
           )?.modules ??
           [],
       }));
+
       const catalog: RecipeBuilderCatalog = {
         ...recipeCatalogFixture,
         sources: sourcesFor(request.sources),
@@ -171,13 +186,17 @@ const recipeBuilderTestHandlers = RecipeBuilderRpc.toLayer({
               ),
             ],
       };
+
       if (!workerCalls.deferIdentityCatalog) return Effect.succeed(catalog);
+
       return Effect.callback<RecipeBuilderCatalog>((resume) => {
         const pending = {
           interrupted: false,
           complete: () => resume(Effect.succeed(catalog)),
         };
+
         workerCalls.pendingIdentityCatalogs.push(pending);
+
         return Effect.sync(() => {
           pending.interrupted = true;
         });
@@ -188,11 +207,14 @@ const recipeBuilderTestHandlers = RecipeBuilderRpc.toLayer({
       if (!workerCalls.deferPreviews) {
         return Effect.succeed(previewFor(request));
       }
+
       return Effect.callback<RecipePreview>((resume) => {
         const pending = {
           complete: () => resume(Effect.succeed(previewFor(request))),
         };
+
         workerCalls.pendingPreviews.push(pending);
+
         return Effect.void;
       });
     }),
@@ -233,19 +255,24 @@ const renderRecipeBuilder = (initialEntry = "/builder", styles?: string) =>
   );
 
 const extUrl = "https://ext.example.test/registry/v1/catalog.json";
+
 /** A shared link naming the official catalog and a custom `ext` catalog. */
 const sharedExtLink = `/builder?name=ext-app&catalog=official&catalog=${encodeURIComponent(`ext=${extUrl}`)}`;
+
 /** A shared link naming only the custom `ext` catalog. */
 const customOnlyLink = `/builder?name=ext-app&catalog=${encodeURIComponent(`ext=${extUrl}`)}`;
+
 const sharedCatalogParams = () =>
   new URLSearchParams(
     page.getByLabelText("Recipe URL search").element().textContent ?? "",
   ).getAll("catalog");
+
 const currentCatalogCount = () =>
   page
     .getByRole("list", { name: "Selected catalogs" })
     .getByText("Current", { exact: true })
     .elements().length;
+
 const lastRequestedSources = () =>
   workerCalls.catalogRequests.at(-1)?.sources.map((source) => source.name);
 
@@ -271,17 +298,21 @@ const RecipeBuilderLocationProbe = () => {
 
 const targetsStep = () =>
   page.getByRole("button", { name: /Targets & files/u }).click();
+
 const setupStep = () =>
   page.getByRole("button", { name: /Project setup/u }).click();
+
 const selectTargetOption = (name: string) =>
   page
     .getByRole("radiogroup", { name: "Target type" })
     .getByText(name, { exact: true })
     .click();
+
 const chooseTarget = async (name: string) => {
   await selectTargetOption(name);
   await page.getByRole("button", { name: "Add target", exact: true }).click();
 };
+
 const openReactTarget = async () => {
   await targetsStep();
   await chooseTarget("React Client");
@@ -289,6 +320,7 @@ const openReactTarget = async () => {
     .getByRole("button", { name: "Configure modules for web, client-react" })
     .click();
 };
+
 test("opens a new recipe with the official and same-site Labs catalogs", async () => {
   await renderRecipeBuilder();
   await expect.poll(lastRequestedSources).toEqual(["official", "labs"]);
@@ -344,6 +376,7 @@ test.each([
     .getByRole("button", { name: "Configure modules for jobs, cli" })
     .click();
   const queue = page.getByRole("checkbox", { name: /Persisted Queue/ });
+
   if (enabled) {
     await expect.element(queue).toBeEnabled();
   } else {
@@ -360,6 +393,7 @@ test("selects and clears CAFE as a shareable stack preset", async () => {
   const picker = page.getByRole("radiogroup", { name: "Stack presets" });
   const preset = picker.getByRole("radio", { name: "CAFE Starter" });
   const none = picker.getByRole("radio", { name: "None" });
+
   const selectedTargets = () =>
     new URLSearchParams(
       page.getByLabelText("Recipe URL search").element().textContent ?? "",
@@ -412,10 +446,12 @@ test("adds a target before editing its modules in the inline overview", async ()
     .element(page.getByLabelText("Target name"))
     .toHaveAccessibleDescription(/Leave blank to use apps\/client-web/);
   await page.getByText("Target settings", { exact: true }).click();
+
   const description = page.getByText(
     "REST API client with Effect Atom and typed HttpApiClient",
     { exact: true },
   );
+
   await expect.element(description).not.toBeInTheDocument();
   await page
     .getByRole("button", { name: "Details for HTTP API Client", exact: true })
@@ -436,9 +472,11 @@ test("adds a target before editing its modules in the inline overview", async ()
       }),
     )
     .toBeVisible();
+
   const dependencies = page.getByRole("list", {
     name: "Dependencies of HTTP API Client",
   });
+
   await expect
     .element(dependencies.getByText("HTTP API Contracts", { exact: true }))
     .toBeVisible();
@@ -609,10 +647,12 @@ test("keeps compatible and cleared tooling when switching to Deno", async () => 
   await expect
     .element(page.getByLabelText("Test", { exact: true }))
     .toHaveTextContent("None");
+
   const shared = () =>
     new URLSearchParams(
       page.getByLabelText("Recipe URL search").element().textContent ?? "",
     );
+
   await expect.poll(() => shared().get("monorepo")).toBeNull();
   await expect.poll(() => shared().get("lint")).toBe("biome");
   await expect.poll(() => shared().get("test")).toBe("");
@@ -622,6 +662,7 @@ test("should disable and clear Husky when Git is turned off", async () => {
   await renderRecipeBuilder();
 
   const git = page.getByRole("button", { name: /^Git/u });
+
   const husky = page.getByRole("button", {
     name: /^Husky \+ lint-stagedRun staged-file format and lint tasks before each commit$/u,
   });
@@ -664,9 +705,11 @@ test("should generate a usable preview when the user completes a valid Selection
   await expect
     .element(page.getByRole("button", { name: "Copy command" }))
     .toBeEnabled();
+
   const domainTarget = page.getByRole("button", {
     name: "Configure modules for domain, package",
   });
+
   await expect.element(domainTarget).toBeVisible();
   await page.getByText("HTTP API Client", { exact: true }).click();
   await expect.element(domainTarget).not.toBeInTheDocument();
@@ -713,10 +756,12 @@ test("selects a database-backed module after choosing its provider", async () =>
   await expect
     .element(page.getByText("Remove Todo List to remove the database."))
     .toBeVisible();
+
   const selectedTargets = () =>
     new URLSearchParams(
       page.getByLabelText("Recipe URL search").element().textContent ?? "",
     ).getAll("target");
+
   await expect
     .poll(selectedTargets)
     .toContain("package-db/db:package-db-sqlite");
@@ -753,6 +798,7 @@ test("should log a share after copying a valid recipe link", async ({
   const clipboard = vi
     .spyOn(navigator.clipboard, "writeText")
     .mockResolvedValue();
+
   const track = vi.fn();
   vi.stubGlobal("umami", { track });
   onTestFinished(() => {
@@ -1042,9 +1088,11 @@ test("fits a long registry URL and a retry touch target in the mobile cache noti
 
   try {
     await renderRecipeBuilder();
+
     const notice = page.getByRole("status").filter({
       hasText: "Using cached catalog official",
     });
+
     const message = notice.getByText(url, { exact: false });
     await expect.element(message).toBeVisible();
     const description = message.element();
@@ -1074,9 +1122,11 @@ test("keeps both desktop repository panes usable when resizing by keyboard", asy
 
   try {
     await renderRecipeBuilder();
+
     const divider = page
       .getByRole("region", { name: "Generated repository" })
       .getByRole("separator");
+
     await expect.element(divider).toHaveAttribute("aria-valuenow", "25");
     await divider.click();
     await userEvent.keyboard("{Home}");
@@ -1185,6 +1235,7 @@ test("should show the newest preview when an older request completes after it is
   const preview = page
     .getByRole("region", { name: "stack.effect.json", exact: true })
     .first();
+
   await expect
     .poll(() => preview.element().textContent)
     .toContain("my-effect-app");

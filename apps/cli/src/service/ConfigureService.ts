@@ -44,6 +44,7 @@ export class ConfigureService extends Context.Service<ConfigureService>()(
       const readConfigDocument = (repositoryRoot: string) =>
         Effect.gen(function* () {
           const location = configPath(repositoryRoot);
+
           const raw = yield* fs
             .readFile(location)
             .pipe(
@@ -53,9 +54,11 @@ export class ConfigureService extends Context.Service<ConfigureService>()(
                   : new ConfigFileError({ path: location, cause: error }),
               ),
             );
+
           const contents = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
             raw,
           );
+
           const config = yield* Schema.decodeEffect(
             Schema.fromJsonString(StackConfig),
           )(contents.replace(/^\uFEFF/u, "")).pipe(
@@ -64,6 +67,7 @@ export class ConfigureService extends Context.Service<ConfigureService>()(
                 new MalformedConfigError({ path: location, cause: error }),
             ),
           );
+
           return { config, contents };
         });
 
@@ -75,6 +79,7 @@ export class ConfigureService extends Context.Service<ConfigureService>()(
           const json = yield* Schema.encodeEffect(
             Schema.fromJsonString(StackConfig, { space: 2 }),
           )(config);
+
           yield* fs.makeDirectory(repositoryRoot, { recursive: true });
           yield* fs.writeFileString(configPath(repositoryRoot), `${json}\n`);
         });

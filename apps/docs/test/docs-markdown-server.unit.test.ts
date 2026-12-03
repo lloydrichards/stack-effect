@@ -19,6 +19,7 @@ describe("documentation text HTTP responses", () => {
     });
     await server.listen();
     const address = server.httpServer?.address();
+
     if (!address || typeof address === "string")
       throw new Error("Expected an HTTP address");
     origin = `http://127.0.0.1:${address.port}`;
@@ -37,9 +38,11 @@ describe("documentation text HTTP responses", () => {
     assert.include(response.headers.get("link"), 'rel="describedby"');
     const text = await response.text();
     assert.include(text, "## Before you begin");
+
     const head = await fetch(`${origin}/getting-started.md`, {
       method: "HEAD",
     });
+
     assert.strictEqual(head.status, 200);
     assert.strictEqual(
       head.headers.get("content-length"),
@@ -81,14 +84,17 @@ describe("documentation text HTTP responses", () => {
       const headers = vercel.headers.find(
         (entry) => entry.source === page.route,
       )?.headers;
+
       assert.deepInclude(headers ?? [], {
         key: "Link",
         value: `<${docMarkdownPath(page.route)}>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"`,
       });
     });
+
     const fallback = vercel.routes.findIndex(
       (route) => "dest" in route && route.dest === "/index.html",
     );
+
     ["/missing.md", "/llms-full.txt"].forEach((path) => {
       const missing = vercel.routes.findIndex(
         (route) =>
@@ -97,6 +103,7 @@ describe("documentation text HTTP responses", () => {
           route.status === 404 &&
           new RegExp(`^${route.src}$`).test(path),
       );
+
       assert.isAbove(
         missing,
         vercel.routes.findIndex((route) => "handle" in route),

@@ -90,8 +90,10 @@ export const BuilderStoryState = ({
   targets?: ReadonlyArray<TargetInstance>;
 }) => {
   const form = useRecipeBuilderForm({ ...initialRecipeBuilderValues, targets });
+
   const nodes = targets.map(({ kind, name }) => {
     const identity = TargetIdentity.make({ kind: TargetKind.make(kind), name });
+
     return BlueprintNode.cases.target.make({ id: identity.toKey(), identity });
   });
 

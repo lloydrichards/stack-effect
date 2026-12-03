@@ -21,6 +21,7 @@ import { Effect, FileSystem, Layer, Path, TextDiff } from "effect";
  */
 
 const root = "/repo";
+
 const config = new StackConfig({
   name: "workspace-contract",
   runtime: { _tag: "bun" },
@@ -54,11 +55,14 @@ const plan = Effect.fn("plan")(function* (...modules: ReadonlyArray<string>) {
   const recipes = yield* RecipeResolver;
   const blueprints = yield* BlueprintResolver;
   const planner = yield* Planner;
+
   const selection = yield* recipes.resolve(
     { targets: [web(...modules)] },
     { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
   );
+
   const blueprint = yield* blueprints.resolve(selection, config);
+
   return yield* planner.build({ blueprint, config, repositoryRoot: root });
 });
 
@@ -77,9 +81,11 @@ const readTree = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   yield* fs.makeDirectory(root, { recursive: true });
   const entries = yield* fs.readDirectory(root, { recursive: true });
+
   const files = yield* Effect.filter(entries, (path) =>
     Effect.map(fs.stat(`${root}/${path}`), ({ type }) => type === "File"),
   );
+
   return new Map(
     yield* Effect.forEach(files.toSorted(), (path) =>
       Effect.map(
@@ -93,6 +99,7 @@ const readTree = Effect.gen(function* () {
 const writeFiles = (files: Readonly<Record<string, string>>) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
+
     for (const [path, contents] of Object.entries(files)) {
       const absolute = `${root}/${path}`;
       yield* fs.makeDirectory(absolute.slice(0, absolute.lastIndexOf("/")), {
@@ -126,10 +133,12 @@ const promisedChanges = (
   const skipped = new Set(
     decisions.filter(({ value }) => value === "skip").map(({ path }) => path),
   );
+
   const changed = planned.outcomes.filter(
     ({ path, classification }) =>
       classification !== "unchanged" && !skipped.has(path),
   );
+
   return {
     created: changed
       .filter(({ classification }) => classification === "create")
@@ -153,10 +162,12 @@ const describeChange = (before: Tree, after: Tree, path: string) =>
  */
 const assertChanges = (before: Tree, after: Tree, expected: Changes) => {
   const actual = changesBetween(before, after);
+
   const report = (["created", "modified", "deleted"] as const).flatMap(
     (kind) => {
       const want = new Set(expected[kind]);
       const got = new Set(actual[kind]);
+
       return [
         ...actual[kind]
           .filter((path) => !want.has(path))
@@ -170,6 +181,7 @@ const assertChanges = (before: Tree, after: Tree, expected: Changes) => {
       ];
     },
   );
+
   if (report.length > 0) {
     assert.fail(`Workspace changes differ from Plan:\n\n${report.join("\n")}`);
   }
@@ -184,10 +196,12 @@ describe("Materialized workspaces with the official catalog", () => {
     () =>
       Effect.gen(function* () {
         const before = yield* readTree;
+
         const planned = yield* plan(
           "client-react-http-api",
           "client-react-http-rpc",
         );
+
         assert.deepStrictEqual(planned.conflicts, []);
 
         const result = yield* apply(planned);
@@ -213,6 +227,7 @@ describe("Materialized workspaces with the official catalog", () => {
         Effect.andThen(readTree),
         Effect.provide(pipeline),
       );
+
       const [first, second] = [yield* materialize, yield* materialize];
 
       assertChanges(first, second, noChanges);
@@ -239,15 +254,18 @@ describe("Materialized workspaces with the official catalog", () => {
           "client-react-http-api",
           "client-react-http-rpc",
         );
+
         // The root README records the initial recipe, so a new module conflicts with it.
         assert.deepStrictEqual(
           added.conflicts.map(({ _tag, path }) => ({ _tag, path })),
           [{ _tag: "completeFile", path: "README.md" }],
         );
+
         const decisions = added.conflicts.map(({ path }) => ({
           path,
           value: "skip" as const,
         }));
+
         yield* apply(added, decisions);
         const after = yield* readTree;
 

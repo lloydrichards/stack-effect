@@ -52,6 +52,7 @@ const languageByFilename = new Map<string, Language>([
 const languageForPath = (path: string): Language | "text" => {
   const filename = path.split("/").at(-1) ?? path;
   const extension = filename.split(".").at(-1)?.toLowerCase() ?? "";
+
   return (
     languageByFilename.get(filename) ??
     languageByExtension.get(extension) ??
@@ -89,6 +90,7 @@ export const highlightSource = async (
   source: string,
 ): Promise<HighlightedSource> => {
   const language = languageForPath(path);
+
   if (language === "text") return plainSource(source);
 
   return codeToTokensWithThemes(source, {

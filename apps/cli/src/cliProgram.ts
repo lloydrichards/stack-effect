@@ -8,6 +8,7 @@ import { stackEffectCommand } from "./command";
 // `Cause.prettyErrors` turns every cause into an `Error` and cuts cycles.
 const causeMessages = (error: unknown): ReadonlyArray<string> => {
   const cause = Predicate.hasProperty(error, "cause") ? error.cause : undefined;
+
   return cause instanceof Error ? [cause.message, ...causeMessages(cause)] : [];
 };
 
@@ -37,6 +38,7 @@ export const cliProgram = stackEffectCommand.pipe(
         Box.border("rounded", { annotation: Ansi.yellow }),
         Box.moveDown(1),
       );
+
       // Re-raise so runMain's teardown exits with 130 instead of success.
       return Console.log(`\n${Box.renderPrettySync(message)}`).pipe(
         Effect.andThen(Effect.interrupt),

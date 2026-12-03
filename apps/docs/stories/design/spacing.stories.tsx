@@ -18,6 +18,7 @@ const SpacingRow = ({ value, name }: Spacing) => {
   const size = style.getPropertyValue("--spacing");
   const rem = parseFloat(size) * value;
   const pixels = parseFloat(size) * 16 * value;
+
   return (
     <TableRow>
       <TableCell>{name}</TableCell>

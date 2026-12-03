@@ -11,6 +11,7 @@ test("loads the current page only when copying and copies its returned Markdown"
   const clipboard = vi
     .spyOn(navigator.clipboard, "writeText")
     .mockResolvedValue();
+
   await render(<DocMarkdownActions href="/getting-started.md" />);
   expect(clipboard).not.toHaveBeenCalled();
   await expect
@@ -34,6 +35,7 @@ test.each(["/__docs-test__/fallback", "/missing.md"])(
     const clipboard = vi
       .spyOn(navigator.clipboard, "writeText")
       .mockResolvedValue();
+
     await render(<DocMarkdownActions href={href} />);
     await page
       .getByRole("button", { name: "Copy Markdown", exact: true })
@@ -55,6 +57,7 @@ test("allows retry after clipboard access is denied", async () => {
     .spyOn(navigator.clipboard, "writeText")
     .mockRejectedValueOnce(new Error("Denied"))
     .mockResolvedValue();
+
   await render(<DocMarkdownActions href="/index.md" />);
   await page
     .getByRole("button", { name: "Copy Markdown", exact: true })

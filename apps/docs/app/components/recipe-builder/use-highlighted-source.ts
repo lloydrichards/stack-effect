@@ -22,6 +22,7 @@ export const useHighlightedSource = (path: string, source: string) => {
         if (current) setResult({ path, source, highlighted });
       })
       .catch(() => undefined);
+
     return () => {
       current = false;
     };

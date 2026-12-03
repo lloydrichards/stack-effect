@@ -79,6 +79,7 @@ const chooseTool = Effect.fnUntraced(function* (
   fallback: string | undefined,
 ) {
   const catalog = yield* CatalogReader;
+
   const choice = yield* askOr(
     confirm,
     optionalSelect(
@@ -87,6 +88,7 @@ const chooseTool = Effect.fnUntraced(function* (
     ),
     Option.fromUndefinedOr(fallback),
   );
+
   return Option.getOrUndefined(choice);
 });
 
@@ -98,6 +100,7 @@ const configurationSummary = Effect.fnUntraced(function* (
   dxExtras: ReadonlyArray<string>,
 ) {
   const configure = yield* ConfigureService;
+
   return Box.vsep(
     [
       Box.text("Project Configuration").pipe(
@@ -204,12 +207,15 @@ export const init = Command.make(
 
       if (Option.isSome(existing)) {
         const initialized = `Project '${existing.value.name}' already initialized in ${repositoryRoot}`;
+
         if (confirm === "assume-yes") {
           return yield* Effect.fail(
             `${initialized}; re-run without --yes to re-initialize.`,
           );
         }
+
         yield* Console.log(initialized);
+
         const reinit = yield* Confirm({
           message: "Re-initialize? This will overwrite stack.effect.json.",
           initial: false,
@@ -218,8 +224,10 @@ export const init = Command.make(
             deny: "Cancel",
           },
         });
+
         if (!reinit) {
           yield* Console.log("Aborted.");
+
           return;
         }
       }
@@ -238,6 +246,7 @@ export const init = Command.make(
             }),
             "bun",
           );
+
       const runtimeDefaults = defaultsForRuntime(defaults, runtimeChoice);
 
       const typescript = Option.isSome(flags.typescript)
@@ -277,18 +286,21 @@ export const init = Command.make(
         "What monorepo tool will you use?",
         runtimeDefaults.monorepo,
       );
+
       const lint = yield* chooseTool(
         confirm,
         "lint",
         "What will you use for linting?",
         runtimeDefaults.lint,
       );
+
       const format = yield* chooseTool(
         confirm,
         "format",
         "What will you use for formatting?",
         runtimeDefaults.format,
       );
+
       const test = yield* chooseTool(
         confirm,
         "test",
@@ -358,17 +370,21 @@ export const init = Command.make(
           }),
           true,
         );
+
         if (!proceed) {
           yield* Console.log("Aborted.");
+
           return;
         }
       }
 
       const recipe = yield* RecipeResolver;
+
       const explicitWorkspaceModules = [
         ...(git ? [ModuleId.make("workspace-devenv-git")] : []),
         ...dxExtras.map((moduleId) => ModuleId.make(moduleId)),
       ];
+
       const selection = yield* recipe.resolve(
         {
           targets:

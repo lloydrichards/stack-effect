@@ -220,6 +220,7 @@ const derivePlanningIntentFamily = Effect.fnUntraced(function* (
     const match = COMPOSITE_FAMILIES.find(
       ({ pair }) => families.has(pair[0]) && families.has(pair[1]),
     );
+
     if (match) {
       return match.result;
     }
@@ -235,9 +236,11 @@ const requireSingleValue = Effect.fnUntraced(function* <Value>(
   errorMessage: string,
 ) {
   const first = Arr.head(values);
+
   if (Option.isNone(first) || !values.every((value) => value === first.value)) {
     return yield* new PlanError({ message: errorMessage });
   }
+
   return first.value;
 });
 
@@ -251,13 +254,16 @@ const collectUniqueEntries = Effect.fnUntraced(function* <
   Entry extends PlanningIntentPackageJsonEntry,
 >(entries: ReadonlyArray<Entry>, errorMessage: string) {
   const firsts = Arr.dedupeWith(entries, SamePackageJsonKey);
+
   const disagrees = entries.some((entry) =>
     firsts.some(
       (first) =>
         SamePackageJsonKey(first, entry) && first.value !== entry.value,
     ),
   );
+
   if (disagrees) return yield* new PlanError({ message: errorMessage });
+
   return firsts.map((first) => ({
     ...first,
     contributors: sortedContributors(
@@ -282,6 +288,7 @@ const packageJsonPath = Effect.fnUntraced(function* (
     (e): e is PlanningIntentPackageJsonEntry & { field: "exports" } =>
       e.field === "exports",
   );
+
   const depEntries = groups.packageJson.filter(
     (
       e,
@@ -289,6 +296,7 @@ const packageJsonPath = Effect.fnUntraced(function* (
       field: "dependencies" | "devDependencies";
     } => e.field === "dependencies" || e.field === "devDependencies",
   );
+
   const scriptEntries = groups.packageJson.filter(
     (e): e is PlanningIntentPackageJsonEntry & { field: "scripts" } =>
       e.field === "scripts",
@@ -298,10 +306,12 @@ const packageJsonPath = Effect.fnUntraced(function* (
     exportEntries,
     `Conflicting package.json export outcomes for ${path}.`,
   );
+
   const dependencies = yield* collectUniqueEntries(
     depEntries,
     `Conflicting package.json dependency outcomes for ${path}.`,
   );
+
   const scripts = yield* collectUniqueEntries(
     scriptEntries,
     `Conflicting package.json script outcomes for ${path}.`,
@@ -375,6 +385,7 @@ const derivePlanningIntentPath = Effect.fnUntraced(function* (
   switch (family) {
     case "authoritative": {
       const contents = yield* resolveContents(pathEntries);
+
       return pathEntries.groups.authoritative.some(
         (entry) => entry.conflictOnModify,
       )
@@ -389,6 +400,7 @@ const derivePlanningIntentPath = Effect.fnUntraced(function* (
           })
         : PlanningIntentPath.cases.authoritative.make({ path, contents });
     }
+
     case "packageJson":
       return yield* packageJsonPath(pathEntries, undefined);
     case "tsCallArg":
@@ -429,6 +441,7 @@ export const compile = Effect.fnUntraced(function* (
         })),
     ),
   ].flat();
+
   const entries = yield* Effect.forEach(
     contributions,
     ({ contribution, contributor }) =>
@@ -451,22 +464,27 @@ export const compile = Effect.fnUntraced(function* (
   // Apply cannot write a file and a path beneath it, and case-insensitive
   // filesystems alias paths that differ only by case, so reject before Apply.
   const pathsByKey = new Map<string, string>();
+
   for (const path of paths) {
     if (!pathsByKey.has(path.toLowerCase())) {
       pathsByKey.set(path.toLowerCase(), path);
     }
   }
+
   for (const path of paths) {
     const segments = path.toLowerCase().split("/");
+
     const keys = [
       segments.join("/"),
       ...segments
         .slice(1)
         .map((_, depth) => segments.slice(0, depth + 1).join("/")),
     ];
+
     const other = keys
       .map((key) => pathsByKey.get(key))
       .find((candidate) => candidate !== undefined && candidate !== path);
+
     if (other !== undefined) {
       return yield* new PlanError({
         message: `Planned path ${other} overlaps planned path ${path} (same path ignoring case, or a parent folder).`,

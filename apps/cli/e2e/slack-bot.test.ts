@@ -10,6 +10,7 @@ layer(CLI.layer)("generated Slack integration", (it) => {
     () =>
       Effect.gen(function* () {
         const cli = yield* CLI;
+
         const created = yield* cli.run(
           "create",
           "slack-bot",
@@ -21,6 +22,7 @@ layer(CLI.layer)("generated Slack integration", (it) => {
           "--yes",
           "--no-git",
         );
+
         assert.strictEqual(
           created.exitCode,
           0,
@@ -28,9 +30,11 @@ layer(CLI.layer)("generated Slack integration", (it) => {
         );
 
         const fs = yield* FileSystem.FileSystem;
+
         const fixture = yield* fs.readFileString(
           new URL("./fixtures/slack-mention.ts.txt", import.meta.url).pathname,
         );
+
         yield* cli.withinProject("slack-bot", function* (project) {
           const server = "apps/support";
           const bot = "packages/chat-bot/src/Bot.ts";
@@ -63,6 +67,7 @@ layer(CLI.layer)("generated Slack integration", (it) => {
           const botSource = yield* fs
             .readFileString(`${project.dir}/${bot}`)
             .pipe(Effect.orDie);
+
           yield* project.writeFile(bot, botSource.replace('"pong"', '"hello"'));
           yield* project.expectCommandSucceeds(
             "edited bot reply",

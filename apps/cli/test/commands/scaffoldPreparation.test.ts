@@ -94,11 +94,13 @@ describe("scaffold preparation", () => {
     withNodeServices(
       Effect.gen(function* () {
         const { run, directory, fs, path } = yield* catalogSourcesFixture;
+
         const nestedRoot = path.join(
           directory,
           "parent-with-a-long-directory-name",
           "another-nested-directory",
         );
+
         const create = yield* run([
           "create",
           "prepared",
@@ -130,6 +132,7 @@ describe("scaffold preparation", () => {
           "--target",
           "package/domain:domain-api-contracts",
         ];
+
         const readPlan = run(["plan", "--root", root, "--format", "raw"], {
           stdin: {
             selection: {
@@ -152,6 +155,7 @@ describe("scaffold preparation", () => {
         );
         assert.include(preview, "override replaces the entire file");
         assert.isNotEmpty(plan.finalize);
+
         for (const { command } of plan.finalize)
           assert.include(preview, command);
         assert.include(preview, "+ packages/domain/package.json");
@@ -186,6 +190,7 @@ describe("scaffold preparation", () => {
         Effect.gen(function* () {
           const { run, directory, fs, path, readConfig } =
             yield* catalogSourcesFixture;
+
           const create = [
             "create",
             "declined",
@@ -195,6 +200,7 @@ describe("scaffold preparation", () => {
             "package/domain:domain-api-contracts",
             "--no-git",
           ];
+
           const error = yield* run(create, {
             input: Effect.gen(function* () {
               yield* MockTerminal.inputKey("enter"); // Confirm Blueprint.

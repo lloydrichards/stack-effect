@@ -4,6 +4,7 @@ import { templates } from "@repo/authoring/Template";
 const template = templates(new URL("../../templates/", import.meta.url));
 
 const foldkitKind = "client-foldkit";
+
 const domainTarget = {
   kind: "package",
   name: "domain",

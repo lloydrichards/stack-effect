@@ -10,6 +10,7 @@ const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
 
 const foldkitMain = "{{stack:targetPath}}/src/main.ts";
+
 const foldkitCounter = {
   moduleSpecifier: "./features/counter",
   namespaceImport: "Counter",

@@ -108,6 +108,7 @@ export type DecodedRecipeUrl = ValidRecipeUrl | InvalidRecipeUrl;
 /** `official` or `<name>=<url>`, split at the first `=` as the CLI flag is. */
 const parseCatalogParameter = (entry: string) => {
   const separator = entry.indexOf("=");
+
   return separator === -1
     ? { name: entry }
     : { name: entry.slice(0, separator), url: entry.slice(separator + 1) };
@@ -121,14 +122,17 @@ const decodeCatalogParameters = (
   entries: ReadonlyArray<string>,
 ): DecodedCatalogs => {
   if (entries.length === 0) return { catalogs: undefined };
+
   const decoded = Schema.decodeUnknownOption(CatalogSources)(
     entries.map(parseCatalogParameter),
   );
+
   if (Option.isNone(decoded))
     return {
       issue:
         'This shared recipe lists invalid catalogs. Each catalog parameter must be "official" or <name>=<https URL>, without repeats.',
     };
+
   // An explicit official-only list is the default set, so it is stored as absent.
   return {
     catalogs: decoded.value.every(
@@ -152,6 +156,7 @@ const toFormTargets = (
       modules,
     });
   });
+
   return formTargets;
 };
 
@@ -164,9 +169,11 @@ const withDependencies = (
   const targetsByOwner = new Map(
     targets.map((target) => [ownerKey(target), target]),
   );
+
   for (const edge of dependencies) {
     const source = targetsByOwner.get(edge.from);
     const destination = targetsByOwner.get(edge.to);
+
     if (
       !source?.modules.includes(edge.module) ||
       !destination?.modules.includes(edge.requires) ||
@@ -187,6 +194,7 @@ const withDependencies = (
       ],
     });
   }
+
   return [...targetsByOwner.values()];
 };
 
@@ -196,6 +204,7 @@ const toInitialValues = (
 ): RecipeBuilderFormValues | undefined => {
   const packageManager = recipe.packageManager ?? "bun";
   const runtime = recipe.runtime ?? "bun";
+
   const config = {
     name: recipe.name ?? defaults.name,
     runtime: makeRuntime(runtime, packageManager),
@@ -206,16 +215,21 @@ const toInitialValues = (
     test: recipe.test,
     catalogs,
   };
+
   const targets = mergeRecipeTargets(recipe.target);
+
   const workspaceTargets = targets.filter(
     (target) => target.target.kind === "workspace",
   );
+
   if (workspaceTargets.some((target) => target.target.name !== config.name)) {
     return undefined;
   }
+
   const workspaceModules = Arr.dedupe(
     workspaceTargets.flatMap((target) => target.modules.map(String)),
   );
+
   if (
     recipe.noGit &&
     (workspaceModules.includes("workspace-devenv-git") ||
@@ -223,11 +237,14 @@ const toInitialValues = (
   ) {
     return undefined;
   }
+
   const formTargets = withDependencies(
     toFormTargets(targets),
     recipe.dependencies,
   );
+
   if (formTargets === undefined) return undefined;
+
   const decoded = Schema.decodeOption(RecipeBuilderFormValues)({
     config,
     gitEnabled: !recipe.noGit,
@@ -254,11 +271,13 @@ export const decodeRecipeBuilderUrl = (
   if ([...searchParams.keys()].some((key) => !knownRecipeParameters.has(key))) {
     return { ...invalidRecipeUrl, initialValues: initialRecipeBuilderValues };
   }
+
   if (
     scalarRecipeParameters.some((key) => searchParams.getAll(key).length > 1)
   ) {
     return { ...invalidRecipeUrl, initialValues: initialRecipeBuilderValues };
   }
+
   const decoded = decodeUrl({
     name: searchParams.get("name") ?? undefined,
     target: searchParams.getAll("target"),
@@ -273,17 +292,23 @@ export const decodeRecipeBuilderUrl = (
     test: searchParams.get("test") ?? undefined,
     noGit: searchParams.has("no-git"),
   });
+
   if (Option.isNone(decoded)) {
     return { ...invalidRecipeUrl, initialValues: initialRecipeBuilderValues };
   }
+
   if (hasDuplicateModules(decoded.value.target)) {
     return { ...invalidRecipeUrl, initialValues: initialRecipeBuilderValues };
   }
+
   const catalogs = decodeCatalogParameters(searchParams.getAll("catalog"));
+
   if (catalogs.issue !== undefined) {
     return { issue: catalogs.issue, initialValues: initialRecipeBuilderValues };
   }
+
   const initialValues = toInitialValues(decoded.value, catalogs.catalogs);
+
   return initialValues === undefined
     ? { ...invalidRecipeUrl, initialValues: initialRecipeBuilderValues }
     : { initialValues, issue: undefined };
@@ -293,6 +318,7 @@ export const encodeRecipeBuilderUrl = (
   values: RecipeBuilderFormValues,
 ): URLSearchParams => {
   const params = new URLSearchParams();
+
   const previewInput = toRecipePreviewInput({
     ...values,
     targets: values.targets.filter(
@@ -300,6 +326,7 @@ export const encodeRecipeBuilderUrl = (
         !requestedDatabaseCapability || modules.length > 0,
     ),
   });
+
   const targets = previewInput.recipe.targets.flatMap((target) =>
     target.target.kind === "workspace"
       ? [
@@ -330,6 +357,7 @@ export const encodeRecipeBuilderUrl = (
         const source = values.targets.find(
           ({ id }) => id === requirement.sourceTargetId,
         );
+
         return source?.modules.includes(requirement.sourceModuleId) &&
           target.modules.includes(requirement.moduleId)
           ? [
@@ -348,6 +376,7 @@ export const encodeRecipeBuilderUrl = (
     .sort()
     .forEach((edge) => params.append("dependency", edge));
   const { runtime } = values.config;
+
   if (!Runtime.guards.bun(runtime)) {
     params.set("runtime", runtime._tag);
     params.set(
@@ -355,12 +384,16 @@ export const encodeRecipeBuilderUrl = (
       Runtime.guards.deno(runtime) ? "deno" : runtime.packageManager,
     );
   }
+
   (["typescript", "monorepo", "lint", "format", "test"] as const).forEach(
     (field) => {
       const value = values.config[field];
+
       if (value !== undefined) params.set(field, value);
     },
   );
+
   if (!values.gitEnabled) params.set("no-git", "");
+
   return params;
 };

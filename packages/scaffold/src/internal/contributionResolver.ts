@@ -56,8 +56,10 @@ const resolveContributionTokens = (
   interpretCode = false,
 ): ReadonlyArray<Contribution> => {
   const resolveString = (value: string) => context.resolve(value);
+
   const resolveCode = (value: string) =>
     interpretCode ? resolveString(value) : value;
+
   const resolveImport = <
     I extends {
       readonly moduleSpecifier: string;
@@ -88,6 +90,7 @@ const resolveContributionTokens = (
     Contribution.match({
       file: (c): ReadonlyArray<Contribution> => {
         const path = resolveString(c.path).trim();
+
         if (path.length === 0) return [];
 
         return [
@@ -100,6 +103,7 @@ const resolveContributionTokens = (
       },
       "pkg-json-entry": (c): ReadonlyArray<Contribution> => {
         const name = resolveString(c.name).trim();
+
         if (name.length === 0) return [];
 
         return [
@@ -154,6 +158,7 @@ const identifierWords = (text: string): ReadonlyArray<string> =>
 const markWord = (word: string): string => {
   const head = word.charAt(0);
   const capital = head.toUpperCase();
+
   // Only a capital that lowercases back to the same letter marks a word.
   return capital !== head && capital.toLowerCase() === head
     ? capital + word.slice(1)
@@ -184,6 +189,7 @@ const connectionIdentifier = (identity: TargetIdentity): string => {
       .map(markWord)
       .join(""),
   );
+
   return identity.hasExplicitName() ? name : `_${name}`;
 };
 
@@ -200,8 +206,10 @@ const assertDistinctConnections = Effect.fnUntraced(function* (
       ),
     ).pipe(Option.map((other) => [connection, other] as const)),
   );
+
   if (Option.isSome(collision)) {
     const [connection, other] = collision.value;
+
     return yield* new PlanError({
       message: `Dependency role ${role} connects ${connection.toKey()} and ${other.toKey()}, whose connection identifiers ${connectionIdentifier(connection)} and ${connectionIdentifier(other)} match ignoring case.`,
     });
@@ -216,8 +224,10 @@ const resolveModuleContributions = (
 ): ReadonlyArray<Contribution> =>
   definition.contributions.flatMap((contribution) => {
     const role = contribution.forEach;
+
     if (role === undefined)
       return resolveContributionTokens([contribution], context);
+
     return (roleTargets.get(role) ?? []).flatMap((connection) =>
       resolveContributionTokens(
         [contribution],
@@ -244,9 +254,11 @@ const makeContributionResolver = Effect.gen(function* () {
     locations?: ReadonlyMap<TargetKey, RepositoryPath>,
   ) {
     const targets = blueprint.nodes.filter(BlueprintNode.guards.target);
+
     const modules = blueprint.nodes.filter(
       BlueprintNode.guards["attached-module"],
     );
+
     const definitions = yield* Effect.forEach(targets, (node) =>
       Effect.map(catalog.getTarget(node.identity.kind), (definition) => ({
         node,
@@ -256,6 +268,7 @@ const makeContributionResolver = Effect.gen(function* () {
           node.identity.toPath(definition.defaultName, definition.placement),
       })),
     );
+
     const projectTargets = definitions.map(
       ({ node, definition, targetPath }) => ({
         identity: node.identity.withDefaultName(definition.defaultName),
@@ -263,6 +276,7 @@ const makeContributionResolver = Effect.gen(function* () {
         description: definition.description,
       }),
     );
+
     // Explicit resolved targets preserve the initial provider choices in the recipe.
     const scaffoldRecipe = recipes.renderCreateCommand({
       config,
@@ -283,9 +297,11 @@ const makeContributionResolver = Effect.gen(function* () {
         node.identity.withDefaultName(definition.defaultName),
       ]),
     );
+
     const modulesById = new Map<string, (typeof modules)[number]>(
       modules.map((module) => [module.id, module]),
     );
+
     const moduleDefinitions = new Map<string, ModuleDefinition>(
       yield* Effect.forEach(modules, (node) =>
         Effect.map(
@@ -294,17 +310,21 @@ const makeContributionResolver = Effect.gen(function* () {
         ),
       ),
     );
+
     // Targets each module reaches through a named role, in Blueprint edge order.
     const roleTargets = new Map<string, Map<string, Array<TargetIdentity>>>();
+
     for (const edge of blueprint.edges) {
       if (edge.reason !== "required-target" || edge.role === undefined)
         continue;
       const dependency = identities.get(edge.to);
+
       if (!modulesById.has(edge.from) || dependency === undefined) continue;
       const roles = roleTargets.get(edge.from) ?? new Map();
       roles.set(edge.role, [...(roles.get(edge.role) ?? []), dependency]);
       roleTargets.set(edge.from, roles);
     }
+
     const repeatsFor = (moduleNodeId: string, role: string) =>
       moduleDefinitions
         .get(moduleNodeId)
@@ -316,11 +336,15 @@ const makeContributionResolver = Effect.gen(function* () {
         ) ?? false;
 
     const packagesByOwner = new Map<string, Record<string, string>>();
+
     for (const [moduleNodeId, roles] of roleTargets) {
       const requester = modulesById.get(moduleNodeId);
+
       if (requester === undefined) continue;
+
       for (const [role, dependencies] of roles) {
         const key = `${requester.moduleId}/${role}`;
+
         // A many-target role resolves its package once per `forEach` repetition.
         if (repeatsFor(moduleNodeId, role)) {
           yield* assertDistinctConnections(
@@ -329,8 +353,11 @@ const makeContributionResolver = Effect.gen(function* () {
           );
           continue;
         }
+
         const [dependency, ...others] = dependencies;
+
         if (dependency === undefined) continue;
+
         if (others.length > 0)
           return yield* new PlanError({
             message: `Dependency role ${key} on ${requester.targetId} resolves to multiple targets.`,
@@ -358,6 +385,7 @@ const makeContributionResolver = Effect.gen(function* () {
         }),
       }),
     );
+
     const targetContributions = targetContexts.map(
       ({ node, definition, context }) =>
         TargetContribution.make({
@@ -375,6 +403,7 @@ const makeContributionResolver = Effect.gen(function* () {
         .filter((target) => target.node.id === node.targetId)
         .map(({ context }) => ({ node, context })),
     );
+
     const moduleContributions = yield* Effect.forEach(
       attachedModules,
       ({ node, context }) =>

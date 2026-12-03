@@ -10,6 +10,7 @@ const storyRenderSources: Plugin = {
   enforce: "pre",
   async load(id) {
     const suffix = ".stories.tsx?story-renders";
+
     if (!id.endsWith(suffix)) return;
 
     const path = id.slice(0, -"?story-renders".length);
@@ -34,6 +35,7 @@ const storyRenderSources: Plugin = {
         .slice(start, end)
         .replaceAll(`\n${indent}`, "\n");
     });
+
     return `export default ${JSON.stringify(renders)};`;
   },
 };

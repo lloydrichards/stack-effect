@@ -12,10 +12,13 @@ test("copies the displayed agent prompt after retrying a clipboard denial", asyn
     .spyOn(navigator.clipboard, "writeText")
     .mockRejectedValueOnce(new Error("Denied"))
     .mockResolvedValue();
+
   await render(<UseWithCodingAgentsRoute />);
+
   const section = page.getByRole("region", {
     name: "Give your coding agent a starting point",
   });
+
   const prompt = section.getByRole("blockquote");
   await expect.element(prompt).toBeVisible();
   const status = section.getByRole("status");

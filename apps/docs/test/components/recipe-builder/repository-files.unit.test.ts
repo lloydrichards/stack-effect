@@ -10,21 +10,26 @@ test("summarizes nested changes on surviving folders, including removals", () =>
     contents,
     status: "created" as const,
   });
+
   const before = [
     file("apps/api/main.ts"),
     file("apps/api/old/util.ts"),
     file("README.md"),
   ];
+
   const after = [
     file("apps/api/main.ts", "updated"),
     file("apps/api/new/util.ts"),
     file("README.md"),
   ];
+
   const changes = compareFiles(before, after);
+
   const tree = fileTree(
     after.map(({ path }) => path),
     changes,
   );
+
   const counts = { Added: 1, Changed: 1, Removed: 1 };
   expect(tree).toMatchObject([
     {

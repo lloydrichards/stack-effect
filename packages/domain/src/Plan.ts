@@ -343,11 +343,13 @@ const PlanFields = Schema.Struct({
   Schema.makeFilter(({ baseline, conflicts, outcomes }) => {
     const baselinePaths = baseline.paths.map((entry) => entry.path);
     const outcomePaths = outcomes.map((outcome) => outcome.path);
+
     const conflictedOutcomePaths = new Set(
       outcomes
         .filter((outcome) => outcome.classification === "conflict")
         .map((outcome) => outcome.path),
     );
+
     const conflictPaths = new Set(conflicts.map((conflict) => conflict.path));
 
     return [
@@ -379,6 +381,7 @@ const PlanFields = Schema.Struct({
   }),
   Schema.makeFilter(({ baseline, outcomes }) => {
     const baselinePaths = new Set(baseline.paths.map((entry) => entry.path));
+
     return outcomes
       .filter((outcome) => !baselinePaths.has(outcome.path))
       .map((outcome) => `Plan baseline does not cover ${outcome.path}`);
@@ -480,24 +483,32 @@ type TemplatePart =
 
 const parseDirective = (directive: string): TemplatePart | undefined => {
   if (directive === "/if") return { kind: "end" };
+
   const dependency = /^dependencyPackage=([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(
     directive,
   );
+
   if (dependency?.[1] && dependency[2])
     return {
       kind: "dependency-package",
       key: `${dependency[1]}/${dependency[2]}`,
     };
+
   if (/^[A-Za-z][A-Za-z0-9]*$/.test(directive))
     return { kind: "token", name: directive };
+
   const match = /^#if[ \t]+([A-Za-z][A-Za-z0-9]*)(?:=([\w-]+))?$/.exec(
     directive,
   );
+
   const field = match?.[1];
   const value = match?.[2];
+
   if (field === undefined) return undefined;
+
   if ((field === "module" || field === "noModule") && value === undefined)
     return undefined;
+
   return { kind: "if", field, value };
 };
 
@@ -508,21 +519,29 @@ export const parseTemplate = (
   const parts: Array<TemplatePart> = [];
   let cursor = 0;
   let inConditional = false;
+
   for (const match of template.matchAll(/\{\{stack:([^{}]*)\}\}|\{\{stack:/g)) {
     const directive =
       match[1] === undefined ? undefined : parseDirective(match[1]);
+
     if (directive === undefined) return undefined;
+
     if (directive.kind === (inConditional ? "if" : "end")) return undefined;
+
     if (directive.kind === "if" || directive.kind === "end")
       inConditional = directive.kind === "if";
+
     if (match.index > cursor)
       parts.push({ kind: "text", text: template.slice(cursor, match.index) });
     parts.push(directive);
     cursor = match.index + match[0].length;
   }
+
   if (inConditional) return undefined;
+
   if (cursor < template.length)
     parts.push({ kind: "text", text: template.slice(cursor) });
+
   return parts;
 };
 
@@ -572,6 +591,7 @@ const workspaceTargetTable = (
   const targets =
     projectTargets?.filter(({ identity }) => identity.kind !== "workspace") ??
     [];
+
   return targets.length === 0
     ? "This workspace has no application yet. Add targets with `stack-effect add`."
     : [
@@ -581,6 +601,7 @@ const workspaceTargetTable = (
           const label = targetPath
             .replace(/[\[\]|]/g, "\\$&")
             .replaceAll("\n", " ");
+
           const href = targetPath
             .split("/")
             .map((segment) =>
@@ -589,6 +610,7 @@ const workspaceTargetTable = (
                 .replaceAll(")", "%29"),
             )
             .join("/");
+
           return `| [${label}](${href}) | ${description.replaceAll("|", "\\|").replaceAll("\n", " ")} |`;
         }),
       ].join("\n");
@@ -600,11 +622,14 @@ const conditionMatches = (
 ): boolean => {
   if (value !== undefined && (field === "module" || field === "noModule")) {
     const selected = context.moduleIds?.includes(value) ?? false;
+
     return field === "module" ? selected : !selected;
   }
+
   const actual = isConfigField(field)
     ? CONFIG_FIELD_VALUES[field](context)
     : "";
+
   return value === undefined ? actual.length > 0 : actual === value;
 };
 
@@ -617,22 +642,27 @@ const renderTemplate = (
   let included = true;
   let omitSlash = false;
   let rendered = "";
+
   for (const part of parts) {
     if (part.kind === "if") {
       included = conditionMatches(part, context);
       continue;
     }
+
     if (part.kind === "end") {
       included = true;
       continue;
     }
+
     if (!included) continue;
+
     if (part.kind === "text") {
       rendered +=
         omitSlash && part.text.startsWith("/") ? part.text.slice(1) : part.text;
       omitSlash = false;
       continue;
     }
+
     if (part.kind === "dependency-package") {
       rendered +=
         context.dependencyPackages?.[part.key] ??
@@ -640,6 +670,7 @@ const renderTemplate = (
       omitSlash = false;
       continue;
     }
+
     rendered += isTemplateToken(part.name)
       ? values[part.name]
       : `{{stack:${part.name}}}`;
@@ -648,6 +679,7 @@ const renderTemplate = (
       atWorkspaceRoot &&
       (part.name === "targetDir" || part.name === "targetPath");
   }
+
   return rendered;
 };
 
@@ -689,6 +721,7 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
     const targetPath = this.targetPath;
 
     const parts = parseTemplate(template);
+
     if (parts === undefined || parts.every((part) => part.kind === "text"))
       return template;
 
@@ -701,6 +734,7 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
             .join("/");
 
     const renderedTargetPath = targetPath === "." ? "" : renderPath(targetPath);
+
     const values = {
       targetKind: this.identity.kind,
       targetName: renderPath(resolvedTargetName),
@@ -729,6 +763,7 @@ export class ContributionTokenContext extends Schema.Class<ContributionTokenCont
       connectionIdentifier:
         this.connectionIdentifier ?? "{{stack:connectionIdentifier}}",
     } satisfies Record<TemplateToken, string>;
+
     return renderTemplate(parts, values, this, targetPath === ".");
   }
 }

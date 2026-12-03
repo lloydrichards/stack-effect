@@ -30,6 +30,7 @@ export const Table = (
     // First pass: align horizontally
     const sized = row.map((cell, i) => {
       const col = columns[i];
+
       return cell.pipe(
         Box.alignHoriz(col?.align ?? Box.left, col?.width ?? 12),
       );

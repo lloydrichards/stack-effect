@@ -26,6 +26,7 @@ export const generateCatalogRegistryAssets = Effect.fn(
   const catalog = yield* exportOfficialCatalog;
   const author = yield* exportAuthorCatalog;
   const labs = yield* exportLabsCatalog;
+
   const configSchema = {
     ...Schema.toStandardJSONSchemaV1(StackConfig)["~standard"].jsonSchema.input(
       {
@@ -35,7 +36,9 @@ export const generateCatalogRegistryAssets = Effect.fn(
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: STACK_CONFIG_SCHEMA_URL,
   };
+
   const encodedSchema = yield* Schema.encodeEffect(JsonString)(configSchema);
+
   return {
     [CATALOG_ASSET_PATH]: catalog,
     [AUTHOR_CATALOG_ASSET_PATH]: author,

@@ -34,6 +34,7 @@ import {
 } from "./selection-projection";
 
 type Positioned = CatalogLayout["chains"]["nodes"][number];
+
 const VIEW_WIDTH = 720;
 const VIEW_HEIGHT = 620;
 
@@ -44,6 +45,7 @@ const emptyLayout: CatalogLayout = {
   representative: new Map(),
   chains: { nodes: [], chains: [], primary: new Set(), vectors: undefined },
 };
+
 // A nearest-site query gives Voronoi picking without drawing the cells.
 const nearestCanvasNode = (
   {
@@ -54,19 +56,25 @@ const nearestCanvasNode = (
   nodes: readonly Positioned[],
 ) => {
   const transform = currentTarget.getScreenCTM();
+
   if (!transform) return undefined;
+
   const point = new DOMPoint(clientX, clientY).matrixTransform(
     transform.inverse(),
   );
+
   let closest: Positioned | undefined;
   // Limit the cells so empty canvas can still clear the selection.
   let distanceSquared = PICK_RADIUS ** 2;
+
   for (const node of nodes) {
     const candidate = (node.x - point.x) ** 2 + (node.y - point.y) ** 2;
+
     if (candidate >= distanceSquared) continue;
     closest = node;
     distanceSquared = candidate;
   }
+
   return closest?.id;
 };
 
@@ -90,16 +98,19 @@ const edgePath = (
 ) => {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
+
   const control = straight
     ? from
     : {
         x: (from.x + to.x) / 2 - dy * 0.16,
         y: (from.y + to.y) / 2 + dx * 0.16,
       };
+
   const distance = Math.hypot(to.x - control.x, to.y - control.y);
   const trim = Math.min(clearance / (distance || 1), 0.9);
   const end = `${to.x + (control.x - to.x) * trim} ${to.y + (control.y - to.y) * trim}`;
   const start = `M ${from.x} ${from.y}`;
+
   return straight
     ? `${start} L ${end}`
     : `${start} Q ${control.x} ${control.y} ${end}`;
@@ -143,28 +154,35 @@ const CanvasEdges = ({
   hasSelection: boolean;
 }) => {
   const markers = useId();
+
   const emphasizedLink = (link: GraphLink) =>
     (link.kind === "requiredModule" && requirements.has(link.source)) ||
     isCatalogLink(link, catalogFocus);
+
   const ambientRelationship = (link: GraphLink) =>
     ["requiredModule", "childOf"].includes(link.kind) && !primary.has(link);
+
   const isMuted = (link: GraphLink) =>
     (hasSelection || catalogFocus !== undefined) &&
     !pathLinks.has(link) &&
     !emphasizedLink(link);
+
   const edgePriority = (link: GraphLink) =>
     pathLinks.has(link)
       ? 3
       : emphasizedLink(link)
         ? 2
         : Number(touches(link, hovered));
+
   const previous = useRef(new Map<string, EdgeAppearance>());
+
   const appearances = new Map(
     links.map((link) => {
       const key = edgeKey(link);
       const emphatic = emphasizedLink(link);
       const chain = primary.has(link);
       const priority = edgePriority(link);
+
       const appearance = {
         emphatic,
         chain,
@@ -180,6 +198,7 @@ const CanvasEdges = ({
         muted: isMuted(link),
         path: pathLinks.has(link),
       };
+
       return [
         key,
         activeLinks.has(link)
@@ -188,9 +207,11 @@ const CanvasEdges = ({
       ] as const;
     }),
   );
+
   useLayoutEffect(() => {
     previous.current = appearances;
   });
+
   const ordered = links
     .filter((link) => appearances.get(edgeKey(link))?.drawn)
     .sort(
@@ -198,6 +219,7 @@ const CanvasEdges = ({
         (appearances.get(edgeKey(a))?.priority ?? 0) -
         (appearances.get(edgeKey(b))?.priority ?? 0),
     );
+
   return (
     <>
       <defs>
@@ -217,13 +239,17 @@ const CanvasEdges = ({
       {ordered.map((link) => {
         const source = positions.get(link.source);
         const target = positions.get(link.target);
+
         if (!source || !target) return null;
         const appearance = appearances.get(edgeKey(link));
+
         if (!appearance) return null;
         const { arrow } = appearance;
+
         const clearance = arrow
           ? nodeFootprint(target, bundles.has(target.id)) + 2
           : 0;
+
         return (
           <g key={edgeKey(link)} opacity={opacity.get(link)}>
             <path
@@ -264,6 +290,7 @@ const CanvasGlyph = ({
 }) => {
   if (node.kind === "target") {
     const halfSide = targetHalfSide(node);
+
     return (
       <rect
         x={-halfSide}
@@ -274,7 +301,9 @@ const CanvasGlyph = ({
       />
     );
   }
+
   if (bundled) return <BundleMark scale={nodeFootprint(node, true) / 10} />;
+
   return <circle r={nodeFootprint(node, false)} />;
 };
 
@@ -308,6 +337,7 @@ const CanvasNode = ({
   pick: (id: string) => void;
 }) => {
   const target = node.kind === "target";
+
   return (
     <g
       className="canvas-node"
@@ -328,6 +358,7 @@ const CanvasNode = ({
       tabIndex={exiting ? undefined : 0}
       onFocus={({ currentTarget }) => {
         inspect(node.id);
+
         if (currentTarget.matches(":focus-visible"))
           revealOnFocus(currentTarget);
       }}
@@ -426,13 +457,17 @@ const CanvasLegend = () => (
 
 const catalogNeighborhood = (graph: GraphData, catalog: string | undefined) => {
   if (!catalog) return undefined;
+
   const members = new Set(
     graph.nodes.filter((node) => node.source === catalog).map(({ id }) => id),
   );
+
   const visible = new Set(members);
+
   for (const { source, target, kind } of graph.links) {
     if (kind === "supportedOn" && members.has(source)) visible.add(target);
   }
+
   return { members, visible };
 };
 
@@ -445,6 +480,7 @@ const useCanvasPan = (
 ) => {
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [panning, setPanning] = useState(false);
+
   const drag = useRef<{
     id: number;
     x: number;
@@ -453,17 +489,22 @@ const useCanvasPan = (
     origin: typeof pan;
     moved: boolean;
   } | null>(null);
+
   const suppressClick = useRef(false);
+
   const pointer = useRef<Parameters<typeof nearestCanvasNode>[0] | undefined>(
     undefined,
   );
+
   useLayoutEffect(() => {
     if (pointer.current && !drag.current)
       setCanvasHover(nearestCanvasNode(pointer.current, nodes));
   }, [nodes, setCanvasHover]);
+
   const startPan = (event: PointerEvent<SVGSVGElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
     const scale = event.currentTarget.getScreenCTM()?.a;
+
     if (!scale) return;
     suppressClick.current = false;
     pointer.current = undefined;
@@ -480,17 +521,21 @@ const useCanvasPan = (
 
   const movePointer = (event: PointerEvent<SVGSVGElement>) => {
     const start = drag.current;
+
     if (!start) {
       if (event.pointerType !== "touch") {
         const { currentTarget, clientX, clientY } = event;
         pointer.current = { currentTarget, clientX, clientY };
         setCanvasHover(nearestCanvasNode(event, nodes));
       }
+
       return;
     }
+
     if (start.id !== event.pointerId) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
+
     if (!start.moved && Math.hypot(dx, dy) < 5) return;
     start.moved = true;
     suppressClick.current = true;
@@ -511,22 +556,26 @@ const useCanvasPan = (
   const revealOnFocus = (element: SVGGElement) => {
     const svg = element.ownerSVGElement;
     const scale = svg?.getScreenCTM()?.a;
+
     if (!svg || !scale) return;
     const viewport = svg.getBoundingClientRect();
     const node = element.getBoundingClientRect();
     const margin = 12;
+
     const x = revealOffset(
       node.left,
       node.right,
       viewport.left + margin,
       viewport.right - margin,
     );
+
     const y = revealOffset(
       node.top,
       node.bottom,
       viewport.top + margin,
       viewport.bottom - margin,
     );
+
     if (x !== 0 || y !== 0) {
       setPan((current) => ({
         x: current.x + x / scale,
@@ -559,29 +608,36 @@ const useCanvasSelection = (
   const [selection, setSelection] = useState<ReadonlySet<string>>(
     () => initialSelection ?? new Set(),
   );
+
   const ids = useMemo(
     () =>
       new Set(
         [...selection].flatMap((id) => {
           const visibleId = representative.get(id) ?? id;
+
           return visibleIds.has(visibleId) ? [visibleId] : [];
         }),
       ),
     [selection, representative, visibleIds],
   );
+
   const adjacentEdges = useMemo(() => indexSelectionEdges(links), [links]);
+
   const pathLinks = useMemo(
     () => selectionPaths(adjacentEdges, ids),
     [adjacentEdges, ids],
   );
+
   const requirements = useMemo(
     () => withRequirements(links, ids),
     [links, ids],
   );
+
   const pathNodes = new Set([
     ...requirements,
     ...[...pathLinks].flatMap(({ source, target }) => [source, target]),
   ]);
+
   const removeSelection = (id: string) =>
     setSelection(
       (current) =>
@@ -591,10 +647,12 @@ const useCanvasSelection = (
           ),
         ),
     );
+
   const toggleSelection = (id: string) => {
     if (ids.has(id)) removeSelection(id);
     else setSelection((current) => new Set([...current, id]));
   };
+
   return {
     ids,
     requirements,
@@ -615,12 +673,14 @@ const NodeSizeLegend = ({
 }) => {
   const { min, max } = domain;
   const midpoint = Math.round((min + max) / 2);
+
   const values =
     min === max
       ? [min]
       : midpoint > min && midpoint < max
         ? [max, midpoint, min]
         : [max, min];
+
   const labels = values.map((lines) => lines.toLocaleString());
   const maxRadius = templateRadius(max, domain) * scale;
   const centerX = maxRadius + 1;
@@ -628,12 +688,15 @@ const NodeSizeLegend = ({
   const labelX = 2 * maxRadius + 17;
   const width = labelX + max.toLocaleString().length * 6 + 3;
   let labelY = -7;
+
   const marks = values.map((lines) => {
     const radius = templateRadius(lines, domain) * scale;
     const top = baseline - 2 * radius;
     labelY = Math.max(top, labelY + 13);
+
     return { lines, radius, top, labelY };
   });
+
   const height = Math.max(baseline + 1, labelY + 7);
 
   return (
@@ -757,12 +820,15 @@ export const CatalogCanvas = ({
 }) => {
   const { graph, bundles, chains } = layout;
   const { nodes } = chains;
+
   const positions = useMemo(
     () => new Map(nodes.map((node) => [node.id, node])),
     [nodes],
   );
+
   const indexBySource = new Map(sources.map((name, index) => [name, index]));
   const catalogFocus = catalogNeighborhood(graph, highlightedCatalog);
+
   const {
     ids,
     requirements,
@@ -772,8 +838,10 @@ export const CatalogCanvas = ({
     toggleSelection,
     setSelection,
   } = useCanvasSelection(layout, positions, initialSelection);
+
   const debugSettings = debug?.settings;
   const debugVectors = debug?.vectors;
+
   const motionDebug = useMemo(
     () =>
       debugSettings
@@ -781,15 +849,18 @@ export const CatalogCanvas = ({
         : undefined,
     [debugSettings, debugVectors],
   );
+
   const { frame, vectors } = useCanvasMotion(
     layout,
     pathLinks,
     ids,
     motionDebug,
   );
+
   const drawnPositions = new Map(
     [...frame.nodes].map(([id, { item }]) => [id, item]),
   );
+
   const interactiveNodes = useMemo(
     () =>
       [...frame.nodes.values()].flatMap(({ item }) =>
@@ -797,53 +868,68 @@ export const CatalogCanvas = ({
       ),
     [frame.nodes, positions],
   );
+
   const edgeOpacity = new Map(
     [...frame.edges.values()].map(({ item, opacity }) => [item, opacity]),
   );
+
   const [canvasHover, setCanvasHover] = useState<string>();
   const [rowHover, setRowHover] = useState<string>();
   const [focusedNode, setFocusedNode] = useState<string>();
+
   const hovered = [rowHover, canvasHover, focusedNode].find(
     (id) => id !== undefined && positions.has(id),
   );
+
   const [zoom, setZoom] = useState(1);
   const [displayZoom, setDisplayZoom] = useState(1);
   const currentZoom = useRef(1);
   useLayoutEffect(() => {
     const from = currentZoom.current;
+
     if (from === zoom) return;
 
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const started = performance.now();
     let request = 0;
+
     const draw = (value: number) => {
       currentZoom.current = value;
       setDisplayZoom(value);
     };
+
     const finish = () => {
       cancelAnimationFrame(request);
       draw(zoom);
     };
+
     const tick = (now: number) => {
       const progress = Math.min(1, (now - started) / 220);
+
       if (progress === 1) {
         finish();
+
         return;
       }
+
       draw(from + (zoom - from) * (1 - (1 - progress) ** 3));
       request = requestAnimationFrame(tick);
     };
+
     const onPreferenceChange = () => {
       if (preference.matches) finish();
     };
+
     if (preference.matches) finish();
     else request = requestAnimationFrame(tick);
     preference.addEventListener("change", onPreferenceChange);
+
     return () => {
       cancelAnimationFrame(request);
       preference.removeEventListener("change", onPreferenceChange);
     };
   }, [zoom]);
+
   const {
     pan,
     setPan,
@@ -855,16 +941,21 @@ export const CatalogCanvas = ({
     leave,
     revealOnFocus,
   } = useCanvasPan(interactiveNodes, setCanvasHover);
+
   const activeLinks = useMemo(() => new Set(graph.links), [graph.links]);
   const hasSelection = ids.size > 0;
   const hoverNeighbors = neighborhood(graph.links, hovered);
   hoverNeighbors.delete(hovered);
+
   const selectedPreview =
     ids.size === 1 ? ids.values().next().value : undefined;
+
   const preview = positions.get(hovered ?? selectedPreview ?? "");
+
   const ringTargets = [...frame.nodes.values()].flatMap(({ item, opacity }) =>
     item.kind === "target" ? [{ ...item, opacity }] : [],
   );
+
   const priorNodeStyles = useRef(
     new Map<
       string,
@@ -878,9 +969,11 @@ export const CatalogCanvas = ({
       }
     >(),
   );
+
   const nodeStyles = new Map(
     [...frame.nodes.values()].map(({ item: node }) => {
       const index = indexBySource.get(node.source ?? "");
+
       const style = {
         picked: ids.has(node.id),
         hovered: hovered === node.id,
@@ -894,6 +987,7 @@ export const CatalogCanvas = ({
         color: index === undefined ? undefined : catalogColor(index),
         outlined: catalogFocus?.members.has(node.id) ?? false,
       };
+
       return [
         node.id,
         positions.has(node.id)
@@ -902,6 +996,7 @@ export const CatalogCanvas = ({
       ] as const;
     }),
   );
+
   useLayoutEffect(() => {
     priorNodeStyles.current = nodeStyles;
   });
@@ -912,31 +1007,40 @@ export const CatalogCanvas = ({
   const [graphScale, setGraphScale] = useState(0);
   useLayoutEffect(() => {
     const svg = graphRef.current;
+
     if (!svg) return;
+
     const measure = () => {
       const { width, height } = svg.getBoundingClientRect();
       setGraphScale(Math.min(width / VIEW_WIDTH, height / VIEW_HEIGHT));
     };
+
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(svg);
+
     return () => observer.disconnect();
   }, []);
+
   const bounds = {
     x: center.x + pan.x - width / 2,
     y: center.y + pan.y - height / 2,
     width,
     height,
   };
+
   const pickNode = (id: string) => {
     clearCatalog();
     toggleSelection(id);
   };
+
   const remove = (id: string) => {
     if (rowHover === id) setRowHover(undefined);
+
     if (focusedNode === id) setFocusedNode(undefined);
     removeSelection(id);
   };
+
   const replaceSelection = (next: ReadonlySet<string>) => {
     clearCatalog();
     setCanvasHover(undefined);
@@ -944,16 +1048,22 @@ export const CatalogCanvas = ({
     setFocusedNode(undefined);
     setSelection(next);
   };
+
   const clear = () => replaceSelection(new Set());
+
   const pickCanvasPoint = (event: MouseEvent<SVGSVGElement>) => {
     if (event.target !== event.currentTarget || suppressClick.current) return;
     const id = nearestCanvasNode(event, interactiveNodes);
+
     if (!id) {
       clear();
+
       return;
     }
+
     pickNode(id);
     setRowHover(undefined);
+
     if (
       event.nativeEvent instanceof window.PointerEvent &&
       event.nativeEvent.pointerType === "touch"
@@ -1046,7 +1156,9 @@ export const CatalogCanvas = ({
         />
         {[...frame.nodes.values()].map(({ item: node, opacity }) => {
           const style = nodeStyles.get(node.id);
+
           if (!style) return null;
+
           return (
             <CanvasNode
               key={node.id}

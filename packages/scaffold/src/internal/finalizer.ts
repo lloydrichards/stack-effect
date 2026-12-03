@@ -57,14 +57,17 @@ const sourceField = (source: Option.Option<string>) =>
 // exactly one target per module, so the pairing never needs a missing case.
 const attachedModules = (blueprint: Blueprint) => {
   const targetNodes = blueprint.nodes.filter(BlueprintNode.guards.target);
+
   const moduleNodes = blueprint.nodes.filter(
     BlueprintNode.guards["attached-module"],
   );
+
   const modules = moduleNodes.flatMap((moduleNode) =>
     targetNodes
       .filter((target) => target.id === moduleNode.targetId)
       .map((targetNode) => ({ moduleNode, targetNode })),
   );
+
   return { targetNodes, modules };
 };
 
@@ -104,16 +107,21 @@ const resolveCommand = (
   // `resolve` renders every name token, so mark each value that needs quoting
   // and keep the ones that survive into the command.
   const marked: Array<string> = [];
+
   const probe = context.resolve(script.command, (value) => {
     if (quotePathArgument(value) === value) return value;
     marked.push(value);
+
     return `\0${marked.length - 1}\0`;
   });
+
   const used = marked.filter((_, index) => probe.includes(`\0${index}\0`));
+
   // `targetPathJson` skips the callback; any use counts, even in an excluded branch.
   const jsonPathUsed =
     quotePathArgument(context.targetPath) !== context.targetPath &&
     script.command.includes("{{stack:targetPathJson}}");
+
   const unsafe = [
     {
       used: used.includes(context.config.name),
@@ -140,6 +148,7 @@ const resolveCommand = (
       fix: "move the target",
     },
   ].find((candidate) => candidate.used);
+
   return platform === "win32" && unsafe !== undefined
     ? Effect.fail(
         new CatalogValidationError({
@@ -162,6 +171,7 @@ const resolveWorkdir = (
   subject: CatalogIssueSubject,
 ) => {
   const resolved = context.resolve(workdir);
+
   return Schema.decodeEffect(RepositoryPath)(
     resolved === "" ? "." : resolved,
   ).pipe(
@@ -201,9 +211,11 @@ const orderScripts = (
   configScripts: ReadonlyArray<FinalizeScript>,
 ) => {
   const finalize = resolvedScripts.filter((s) => s.phase === "finalize");
+
   const postFinalize = resolvedScripts.filter(
     (s) => s.phase === "post-finalize",
   );
+
   return [...finalize, ...configScripts, ...postFinalize];
 };
 
@@ -211,8 +223,10 @@ const buildConfigDerivedScripts = (
   config: FinalizeConfig,
 ): Array<FinalizeScript> => {
   const { packageManagerName: pm, lint, format } = config.config;
+
   const runTask = (task: string) =>
     pm === "deno" ? `deno task ${task}` : `${pm} run ${task}`;
+
   return [
     { when: true, label: "Install dependencies", command: `${pm} install` },
     {
@@ -257,7 +271,9 @@ export const make = Effect.gen(function* () {
       target: ({ kind }) => `target: ${kind}`,
       module: ({ id }) => `module: ${id}`,
     });
+
     const source = sourceField(catalog.getSource(owner));
+
     return Effect.forEach(scripts ?? [], (script) =>
       Effect.all({
         command: resolveCommand(context, script, owner, platform),
@@ -286,6 +302,7 @@ export const make = Effect.gen(function* () {
     node: BlueprintTargetNode,
   ) {
     const definition = yield* catalog.getTarget(node.identity.kind);
+
     return yield* resolveScripts(
       definition.scripts,
       createTokenContext(config, node, definition),
@@ -305,6 +322,7 @@ export const make = Effect.gen(function* () {
   ) {
     const { scripts } = yield* catalog.getModule(moduleNode.moduleId);
     const targetDefinition = yield* catalog.getTarget(targetNode.identity.kind);
+
     return yield* resolveScripts(
       scripts,
       createTokenContext(config, targetNode, targetDefinition),
@@ -317,12 +335,15 @@ export const make = Effect.gen(function* () {
     config: FinalizeConfig,
   ) {
     const { targetNodes, modules } = attachedModules(blueprint);
+
     const fromTargets = yield* Effect.forEach(targetNodes, (node) =>
       targetScripts(config, node),
     );
+
     const fromModules = yield* Effect.forEach(modules, (module) =>
       moduleScripts(config, module),
     );
+
     return [...fromTargets.flat(), ...fromModules.flat()];
   });
 
@@ -332,6 +353,7 @@ export const make = Effect.gen(function* () {
   ) {
     const resolved = yield* collectResolvedScripts(blueprint, config);
     const configScripts = buildConfigDerivedScripts(config);
+
     return orderScripts(Arr.dedupeWith(resolved, SameScript), configScripts);
   });
 
@@ -347,6 +369,7 @@ export const make = Effect.gen(function* () {
       script.workdir === "."
         ? repositoryRoot
         : `${repositoryRoot}/${script.workdir}`;
+
     const command = ChildProcess.make(script.command, {
       cwd: workdir,
       shell: true,
@@ -360,6 +383,7 @@ export const make = Effect.gen(function* () {
       Stream.decodeText(),
       Stream.splitLines,
     );
+
     const result = handle.exitCode.pipe(
       Effect.map((code): ScriptResult => {
         if (code === 0) {
@@ -368,6 +392,7 @@ export const make = Effect.gen(function* () {
             command: script.command,
           });
         }
+
         return Result.fail({
           label: script.label,
           command: script.command,
@@ -399,9 +424,11 @@ export const make = Effect.gen(function* () {
       ({ moduleNode, targetNode }) =>
         Effect.gen(function* () {
           const definition = yield* catalog.getModule(moduleNode.moduleId);
+
           const targetDefinition = yield* catalog.getTarget(
             targetNode.identity.kind,
           );
+
           return resolveNextSteps(
             definition.nextSteps,
             createTokenContext(config, targetNode, targetDefinition),

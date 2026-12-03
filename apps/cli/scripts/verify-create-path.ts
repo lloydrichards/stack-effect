@@ -57,6 +57,7 @@ const describe = (
 const args = process.argv.slice(2);
 const cliAt = args.indexOf("--cli");
 const cliSpec = cliAt === -1 ? "stack-effect@latest" : (args[cliAt + 1] ?? "");
+
 const authorUrl =
   args.find(
     (arg, index) =>
@@ -67,9 +68,11 @@ const program = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner;
+
   const root = yield* fs.makeTempDirectoryScoped({
     prefix: "stack-effect-create-path-",
   });
+
   const cli = path.join(root, "cli/node_modules/.bin/stack-effect");
   // A fresh catalog cache, so every source is fetched from its host.
   const env = { XDG_CACHE_HOME: path.join(root, "cache") };
@@ -92,6 +95,7 @@ const program = Effect.gen(function* () {
           stderr: "pipe",
         }),
       );
+
       const [stdout, stderr, exitCode] = yield* Effect.all(
         [
           Stream.mkString(Stream.decodeText(handle.stdout)),
@@ -100,12 +104,14 @@ const program = Effect.gen(function* () {
         ],
         { concurrency: "unbounded" },
       );
+
       return exitCode === 0
         ? yield* Console.log(`PASS  ${label}`)
         : yield* new CreatePathFailed({
             message: `FAIL  ${label} (exit ${exitCode})\n${stdout.slice(-3000)}\n${stderr.slice(-3000)}`,
           });
     }).pipe(Effect.scoped);
+
   const catalogsOf = (project: string) =>
     fs.readFileString(path.join(root, project, "stack.effect.json")).pipe(
       Effect.flatMap(Schema.decodeEffect(Config)),
@@ -141,6 +147,7 @@ const program = Effect.gen(function* () {
     "--no-git",
   );
   const saved = yield* catalogsOf("reg");
+
   if (
     saved.length !== 2 ||
     saved[0]?.name !== "official" ||
@@ -173,14 +180,17 @@ const program = Effect.gen(function* () {
   const built = yield* fs.readFileString(
     path.join(registry, "dist/registry/v1/catalog.json"),
   );
+
   yield* HttpServer.serveEffect(
     Effect.succeed(
       HttpServerResponse.text(built, { contentType: "application/json" }),
     ),
   );
+
   const mine = yield* HttpServer.addressFormattedWith((address) =>
     Effect.succeed(`${address}/registry/v1/catalog.json`),
   );
+
   yield* step(
     "create a second project from the standalone catalog alone",
     root,
@@ -197,9 +207,11 @@ const program = Effect.gen(function* () {
     "--no-git",
   );
   const consumer = yield* catalogsOf("consumer");
+
   const greeting = yield* fs.exists(
     path.join(root, "consumer/apps/app-demo/src/greeting.ts"),
   );
+
   if (!greeting || consumer.map(({ name }) => name).join() !== "mine")
     return yield* new CreatePathFailed({
       message: `FAIL  consumer project: greeting ${greeting}, sources ${describe(consumer)}`,

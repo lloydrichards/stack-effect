@@ -39,7 +39,9 @@ it.effect(
       Effect.gen(function* () {
         const { runFailing, directory, fs, path } =
           yield* catalogSourcesFixture;
+
         const root = path.join(directory, "broken-finalize");
+
         const planned = yield* runFailing(
           ["plan", "--root", root, "--format", "raw"],
           {
@@ -56,6 +58,7 @@ it.effect(
             },
           },
         );
+
         assert.strictEqual(planned.error, missingModule);
         assert.isEmpty(planned.stdout);
 
@@ -69,6 +72,7 @@ it.effect(
           "--target",
           "package/domain:domain-api-contracts",
         ]);
+
         assert.strictEqual(created.error, missingModule);
         assert.isEmpty(created.executed);
         assert.isFalse(yield* fs.exists(path.join(root, "package.json")));

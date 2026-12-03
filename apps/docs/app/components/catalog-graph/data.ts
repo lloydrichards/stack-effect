@@ -14,6 +14,7 @@ export type GraphNode = {
 };
 
 export type GraphLink = { source: string; target: string; kind: string };
+
 export type GraphData = { nodes: GraphNode[]; links: GraphLink[] };
 
 export const catalogUrls = (origin: string) => ({
@@ -30,29 +31,38 @@ const readCatalogGraph = Effect.fnUntraced(function* (
   officialUrl: string,
 ) {
   const loader = yield* CatalogLoader;
+
   const loaded = yield* loader.loadSources({
     sources,
     officialUrl,
   });
+
   const graph = loaded.catalog.toGraph;
+
   const byIndex = new Map(
     [...Graph.entries(Graph.nodes(graph))].map(([index, node]) => {
       const { title, description, contributions } = node.definition;
+
       const templateLines = contributions.reduce((total, contribution) => {
         if (!Contribution.guards.file(contribution)) return total;
         const contents = contribution.contents.replace(/(?:\r\n|\r|\n)$/, "");
+
         return (
           total +
           (contribution.contents ? contents.split(/\r\n|\r|\n/).length : 0)
         );
       }, 0);
+
       const subject = Predicate.isTagged(node, "target")
         ? { _tag: node._tag, kind: node.definition.kind }
         : { _tag: node._tag, id: node.definition.id };
+
       const key = Predicate.isTagged(subject, "target")
         ? subject.kind
         : subject.id;
+
       const id = catalogNodeId(node._tag, key);
+
       return [
         index,
         {
@@ -67,6 +77,7 @@ const readCatalogGraph = Effect.fnUntraced(function* (
       ] as const;
     }),
   );
+
   const targetRequirements = [...Graph.values(Graph.nodes(graph))].flatMap(
     (node) =>
       Predicate.isTagged(node, "target")
@@ -77,12 +88,14 @@ const readCatalogGraph = Effect.fnUntraced(function* (
           }))
         : [],
   );
+
   const catalog: GraphData = {
     nodes: [...byIndex.values()],
     links: [
       ...[...Graph.entries(Graph.edges(graph))].flatMap(([, edge]) => {
         const source = byIndex.get(edge.source);
         const target = byIndex.get(edge.target);
+
         return source && target
           ? [{ source: source.id, target: target.id, kind: edge.data }]
           : [];

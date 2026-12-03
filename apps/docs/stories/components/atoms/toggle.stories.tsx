@@ -23,6 +23,7 @@ const meta: Meta<typeof Toggle> = {
     layout: "centered",
   },
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Toggle>;

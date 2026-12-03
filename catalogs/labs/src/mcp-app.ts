@@ -6,9 +6,11 @@ const template = templates(new URL("../templates/", import.meta.url));
 export const mcpServer = { kind: "server-mcp", name: "" };
 const mcpUi = { kind: "mcp-ui", name: "" };
 const renderer = "mcp-ui-renderer";
+
 const nextSteps = [
   "MCP UI: select a view module such as Cluster Counter Form or register a tool that links to your app. Build `{{stack:targetPath}}`, start its MCP server, and connect an MCP Apps host to `/mcp`.",
 ];
+
 const viewPackage = "{{stack:dependencyPackage=server-mcp-app-view/view}}";
 
 export const mcpUiTarget = defineTargets(import.meta.url, [

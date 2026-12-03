@@ -191,17 +191,20 @@ export const workspaceToolDefault = (
     kind: TargetKind.make("workspace"),
     name: "",
   });
+
   const options = catalog
     .getModules({ category: ModuleCategory.make(field) })
     .filter((module) =>
       module.supportedOn.some((rule) => workspace.matches(rule)),
     );
+
   if (
     !options.some(
       ({ configurationDefaults }) => configurationDefaults !== undefined,
     )
   )
     return fallback;
+
   return options.find(({ configurationDefaults }) =>
     configurationDefaults?.includes(runtime),
   )?.configurationValue;

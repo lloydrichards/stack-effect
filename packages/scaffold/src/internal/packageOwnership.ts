@@ -58,8 +58,10 @@ export const assertDistinctOwners = Effect.fnUntraced(function* (
         targetPathsOverlap(owner.path, other.path),
     ).pipe(Option.map((other) => ({ owner, other }))),
   );
+
   if (Option.isSome(collision)) {
     const { owner, other } = collision.value;
+
     return yield* new PlanError({
       message: `Cannot inspect package ownership at ${owner.path}: ambiguous owners ${owner.name} at ${owner.path} and ${other.name} at ${other.path}`,
       ownershipConflict: { owner, other },
@@ -76,6 +78,7 @@ export const packagePath = (
 ): RepositoryPath => {
   if (identity.kind === "workspace") return identity.toPath();
   const packageName = identity.withDefaultName(defaultName).toPackageName();
+
   return (
     owners.find(({ name }) => name === packageName)?.path ??
     identity.toPath(defaultName, placement)
@@ -89,6 +92,7 @@ export const resolvePackagePaths = Effect.fnUntraced(function* (
   catalog: CatalogReader["Service"],
 ) {
   const targets = blueprint.nodes.filter(BlueprintNode.guards.target);
+
   const locations = yield* Effect.forEach(targets, ({ id, identity }) =>
     Effect.map(
       catalog.getTarget(identity.kind),
@@ -100,29 +104,36 @@ export const resolvePackagePaths = Effect.fnUntraced(function* (
       }),
     ),
   );
+
   const proposed = locations.filter(({ kind }) => kind !== "workspace");
   yield* assertDistinctOwners(proposed);
 
   const conflict = Arr.findFirst(proposed, (owner) =>
     Arr.findFirst(existing, (other) => {
       const sameName = CaseInsensitive(owner.name, other.name);
+
       if (owner.path === other.path && owner.name === other.name) return false;
+
       return sameName || targetPathsOverlap(owner.path, other.path);
     }).pipe(Option.map((other) => ({ owner, other }))),
   );
+
   if (Option.isSome(conflict)) {
     const { owner, other } = conflict.value;
+
     return yield* new PlanError({
       message: `Cannot inspect package ownership at ${owner.path}: package ${owner.name} conflicts with ${other.name} at ${other.path}`,
       ownershipConflict: { owner, other },
     });
   }
+
   return new Map(locations.map(({ id, path }) => [id, path]));
 });
 
 const isOwnedBy = (root: string, owner: string) => {
   const rootSegments = root.split("/");
   const ownerSegments = owner.split("/");
+
   return (
     ownerSegments.length < rootSegments.length &&
     Arr.makeEquivalence(CaseInsensitive)(
@@ -139,6 +150,7 @@ export const isRootManifest = (
 ) => {
   const segments = manifestPath.split("/");
   const root = manifestPath.slice(0, -"/package.json".length);
+
   return (
     (segments[0] === "apps" || segments[0] === "packages") &&
     segments.length >= 3 &&
@@ -160,6 +172,7 @@ export const prepareOwnerWrites = Effect.fnUntraced(function* (
   writes: ReadonlyArray<{ readonly path: string; readonly contents: string }>,
 ) {
   const ownerPaths = existing.map((owner) => owner.path);
+
   const candidatePaths = [
     ...ownerPaths,
     ...writes.flatMap(({ path }) =>
@@ -168,24 +181,30 @@ export const prepareOwnerWrites = Effect.fnUntraced(function* (
         : [],
     ),
   ];
+
   const ownerWrites = yield* Effect.forEach(
     writes.filter((write) => isRootManifest(write.path, candidatePaths)),
     (write) => parsePackageOwner(write.path, write.contents),
   );
+
   for (const owner of ownerWrites) {
     const previous = existing.find((other) => other.path === owner.path);
+
     if (previous !== undefined && previous.name !== owner.name) {
       return yield* new PlanError({
         message: `Cannot inspect package ownership at ${owner.path}: cannot change owner ${previous.name} to ${owner.name}`,
       });
     }
   }
+
   const finalOwners = [
     ...existing.filter(
       (owner) => !ownerWrites.some((write) => write.path === owner.path),
     ),
     ...ownerWrites,
   ].sort(byPath);
+
   yield* assertDistinctOwners(finalOwners);
+
   return ownerWrites;
 });

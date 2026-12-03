@@ -69,17 +69,22 @@ export const parsePlanInput = (root: Option.Option<string>) =>
     const repositoryRoot = Option.getOrElse(root, () => process.cwd());
     const stdio = yield* Stdio;
     const stdin = yield* stdio.stdin.pipe(Stream.decodeText(), Stream.mkString);
+
     const input = yield* Schema.decodeEffect(
       Schema.fromJsonString(PlanRequest),
     )(stdin);
+
     const configure = yield* ConfigureService;
+
     const saved = yield* configure.readConfig(repositoryRoot).pipe(
       Effect.asSome,
       Effect.catchTag("MissingConfigError", () => Effect.succeedNone),
     );
+
     const savedCatalogs = Option.flatMap(saved, (config) =>
       Option.fromUndefinedOr(config.catalogs),
     );
+
     // A stdin config without catalogs keeps the project's saved sources.
     const config = yield* Option.match(Option.fromUndefinedOr(input.config), {
       onNone: () =>
@@ -96,6 +101,7 @@ export const parsePlanInput = (root: Option.Option<string>) =>
             : stdinConfig,
         ),
     });
+
     return { input, config };
   });
 
@@ -115,6 +121,7 @@ export const plan = Command.make(
 
       const { input, config } = yield* ParsedPlanInput;
       const { loaded } = yield* CatalogSelection;
+
       const sources = loaded.map(({ name, sourceUrl, digest, freshness }) => ({
         name,
         url: sourceUrl,
@@ -123,6 +130,7 @@ export const plan = Command.make(
       }));
 
       const recipes = yield* RecipeResolver;
+
       const targets = yield* Effect.forEach(input.selection.targets, (target) =>
         Effect.map(
           recipes.resolveTarget(target.identity, config),
@@ -136,9 +144,11 @@ export const plan = Command.make(
           }),
         ),
       );
+
       const selection = { ...input.selection, targets };
       const blueprintResolver = yield* BlueprintResolver;
       const blueprint = yield* blueprintResolver.resolve(selection, config);
+
       const createCommand = recipes.renderCreateCommand({
         config,
         selection,
@@ -151,14 +161,17 @@ export const plan = Command.make(
       });
 
       const notes = trustNotes(scripts, loaded);
+
       const finalize = Arr.map(scripts, (script) => ({
         label: script.label,
         command: script.command,
       }));
+
       const createFinalizeCommand = {
         label: "Create equivalent project",
         command: createCommand,
       };
+
       const finalizeWithCreateCommand = [createFinalizeCommand, ...finalize];
 
       const formattedPlan = ScaffoldTree.formatPlan(planResult);

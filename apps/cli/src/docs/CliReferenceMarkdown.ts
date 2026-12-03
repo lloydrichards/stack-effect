@@ -43,6 +43,7 @@ const markdownTable = (
 
 const flagUsage = (flag: CliReferenceFlag): string => {
   const names = [`--${flag.name}`, ...flag.aliases].join(", ");
+
   return flag.type === "boolean" ? names : `${names} ${flag.type}`;
 };
 
@@ -60,6 +61,7 @@ const renderFlags = (
       flags.map((flag) => {
         const description = flag.description ?? "";
         const required = flag.required ? " Required." : "";
+
         return [
           inlineCode(escapeCodeCell(flagUsage(flag))),
           escapeTableCell(`${description}${required}`),
@@ -81,9 +83,11 @@ const renderArguments = (
       ["Argument", "Type", "Description"],
       arguments_.map((argument) => {
         const name = `${argument.name}${argument.variadic ? "..." : ""}`;
+
         const description =
           argument.description ??
           (argument.required ? "Required." : "Optional.");
+
         return [
           inlineCode(escapeCodeCell(name)),
           inlineCode(escapeCodeCell(argument.type)),
@@ -121,7 +125,9 @@ const renderSubcommands = (
       command.subcommands.map((subcommand) => {
         const description =
           subcommand.shortDescription ?? subcommand.description;
+
         const href = `#${[...command.path, subcommand.name].join("-")}`;
+
         return [
           `[${inlineCode(subcommand.name)}](${href})`,
           escapeTableCell(description),
@@ -223,6 +229,7 @@ export const renderCliReferencePages = (
   const commands = reference.commands.filter(
     (command) => command.path.length === 2,
   );
+
   return [
     renderIndexPage(reference, commands),
     ...commands.map((command) => renderCommandPage(reference, command)),

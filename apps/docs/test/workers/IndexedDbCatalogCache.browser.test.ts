@@ -15,10 +15,12 @@ const putIncompleteEntry = (sourceUrl: string) =>
         database.close();
         resume(Effect.void);
       };
+
       transaction.onabort = () => {
         database.close();
         resume(Effect.die(transaction.error));
       };
+
       transaction.objectStore("documents").put({ sourceUrl }, sourceUrl);
     };
   });
@@ -29,14 +31,17 @@ it.live(
     Effect.gen(function* () {
       const cache = yield* CatalogCache;
       const officialUrl = officialRegistryUrl();
+
       const entry = (sourceUrl: string, validatedAt: number) => ({
         sourceUrl,
         bytes: new Uint8Array([1]),
         digest: "digest",
         validatedAt,
       });
+
       // Newer than any entry another browser test may have left behind.
       const now = yield* Clock.currentTimeMillis;
+
       const customUrls = Array.from(
         { length: 12 },
         (_, index) => `https://catalog.example.test/catalog.json?v=${index}`,

@@ -29,11 +29,14 @@ export const CatalogSourceForm = ({
     const data = new FormData(form);
     const name = data.get("name");
     const url = data.get("url");
+
     const issue = onAdd({
       name: typeof name === "string" ? name.trim() : "",
       url: typeof url === "string" ? url.trim() : "",
     });
+
     setError(issue);
+
     if (!issue) form.reset();
   };
 

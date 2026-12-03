@@ -18,9 +18,11 @@ test("opens CAFE targets without editing the recipe and follows a rename", async
   const picker = page.getByRole("radiogroup", { name: "Stack presets" });
   const preset = picker.getByRole("radio", { name: "CAFE Starter" });
   const presetLabel = picker.getByText("CAFE Starter", { exact: true });
+
   const command = () =>
     page.getByRole("complementary", { name: "CLI command" }).element()
       .textContent ?? "";
+
   await presetLabel.click();
   await expect.element(preset).toBeChecked();
   await expect.poll(command).toContain("workspace-alchemy-cafe");
@@ -95,6 +97,7 @@ test("can rename the CAFE Worker when another app occupies apps/api", async () =
   const command = () =>
     page.getByRole("complementary", { name: "CLI command" }).element()
       .textContent ?? "";
+
   await expect
     .poll(command, { timeout: 10_000 })
     .toMatch(/--bind-target .*"role":"api".*"name":"backend"/u);
@@ -103,12 +106,14 @@ test("can rename the CAFE Worker when another app occupies apps/api", async () =
 
 test("keeps Cluster Counter selected when the CAFE Worker moves", async () => {
   const labs = new URL("/registry/v1/labs.json", window.location.origin);
+
   const params = new URLSearchParams([
     ["name", "cafe-app"],
     ["catalog", "official"],
     ["catalog", `labs=${labs.href}`],
     ["target", "workspace/cafe-app:workspace-alchemy-cafe"],
   ]);
+
   await render(
     <MemoryRouter initialEntries={[`/builder?${params}`]}>
       <RecipeBuilder />
@@ -117,15 +122,19 @@ test("keeps Cluster Counter selected when the CAFE Worker moves", async () => {
   await expect
     .element(page.getByRole("button", { name: /Targets & files/u }))
     .toHaveAttribute("aria-current", "step");
+
   const web = page.getByRole("button", {
     name: "Configure modules for web, client-foldkit",
   });
+
   await web.click();
 
   const chat = page.getByRole("checkbox", { name: /^AI Chat/u });
+
   const counter = page.getByRole("checkbox", {
     name: /^Cluster Counter Form/u,
   });
+
   await expect.element(chat).toBeEnabled();
   await expect.element(counter).toBeEnabled();
   await page.getByText("Cluster Counter Form", { exact: true }).click();
@@ -155,12 +164,14 @@ test("keeps Cluster Counter selected when the CAFE Worker moves", async () => {
 
 test("keeps the CAFE Worker path when Cluster Counter reuses the Presence server", async () => {
   const labs = new URL("/registry/v1/labs.json", window.location.origin);
+
   const params = new URLSearchParams([
     ["name", "cafe-app"],
     ["catalog", "official"],
     ["catalog", `labs=${labs.href}`],
     ["target", "workspace/cafe-app:workspace-alchemy-cafe"],
   ]);
+
   await render(
     <MemoryRouter initialEntries={[`/builder?${params}`]}>
       <RecipeBuilder />
@@ -170,9 +181,11 @@ test("keeps the CAFE Worker path when Cluster Counter reuses the Presence server
     .getByRole("button", { name: "Configure modules for web, client-foldkit" })
     .click();
   await page.getByText("WebSocket Presence", { exact: true }).click();
+
   const server = page.getByRole("button", {
     name: "Configure modules for api, server",
   });
+
   await expect.element(server).toHaveAccessibleDescription(/apps\/server-api/u);
 
   await page.getByText("Cluster Counter Form", { exact: true }).click();
@@ -209,6 +222,7 @@ test("renames a preset target and follows its independent role bindings", async 
     "/registry-test/custom/stack.json",
     window.location.origin,
   );
+
   const params = new URLSearchParams([
     ["name", "multi-api-demo"],
     ["catalog", "official"],
@@ -225,15 +239,18 @@ test("renames a preset target and follows its independent role bindings", async 
       }),
     ],
   ]);
+
   await render(
     <MemoryRouter initialEntries={[`/builder?${params}`]}>
       <RecipeBuilder />
     </MemoryRouter>,
   );
   await page.getByRole("button", { name: "Load these catalogs" }).click();
+
   const command = () =>
     page.getByRole("complementary", { name: "CLI command" }).element()
       .textContent ?? "";
+
   await expect
     .poll(command)
     .toContain('"role":"upstream","target":{"kind":"server","name":"orders"}');
@@ -275,11 +292,13 @@ test("uses project choices and placement from a standalone catalog", async () =>
     "/registry-test/custom/project.json",
     window.location.origin,
   );
+
   const params = new URLSearchParams({
     name: "project-demo",
     catalog: `project=${url.href}`,
     target: "data/:project-local-data",
   });
+
   await render(
     <MemoryRouter initialEntries={[`/builder?${params}`]}>
       <RecipeBuilder />
@@ -291,9 +310,11 @@ test("uses project choices and placement from a standalone catalog", async () =>
     .element(page.getByRole("combobox", { name: "Lint" }))
     .toHaveTextContent("project-check module");
   await page.getByRole("button", { name: /Next: Explore targets/u }).click();
+
   const data = page.getByRole("button", {
     name: "Configure modules for data, data",
   });
+
   await data.click();
   await expect
     .element(page.getByRole("radio", { name: "Local records" }))
@@ -332,11 +353,13 @@ test("switches exclusive modules from a standalone catalog", async () => {
     "/registry-test/custom/renderer.json",
     window.location.origin,
   );
+
   const params = new URLSearchParams({
     name: "renderer-demo",
     catalog: `renderer=${url.href}`,
     target: "page/",
   });
+
   await render(
     <MemoryRouter initialEntries={[`/builder?${params}`]}>
       <RecipeBuilder />

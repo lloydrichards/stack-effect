@@ -14,9 +14,11 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
+
         const root = yield* fs.makeTempDirectoryScoped({
           prefix: "sqlite-assets-",
         });
+
         const project = path.join(root, "space # percent% ü");
         const directory = path.join(project, "packages/storage/db/src");
         yield* fs.makeDirectory(directory, { recursive: true });
@@ -48,10 +50,13 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
+
         const root = yield* fs.makeTempDirectoryScoped({
           prefix: "sqlite-overrides-",
         });
+
         const url = yield* path.toFileUrl(path.join(root, "module.ts"));
+
         for (const filename of [
           path.join(root, "app.sqlite"),
           "./custom/app.sqlite",
@@ -64,11 +69,13 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
             { filename },
           );
         }
+
         const config = makeMigrationsDirectoryConfig(
           url,
           "migrations",
           NodeServices.layer,
         );
+
         const directory = path.join(root, "migrations");
         assert.strictEqual(
           yield* config.parse(
@@ -76,6 +83,7 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
           ),
           directory,
         );
+
         const failure = yield* Effect.flip(
           config.parse(
             ConfigProvider.fromUnknown({
@@ -83,6 +91,7 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
             }),
           ),
         );
+
         assert.include(
           failure.message,
           "MIGRATIONS_DIRECTORY must be an absolute path",
@@ -96,9 +105,11 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
+
         const root = yield* fs.makeTempDirectoryScoped({
           prefix: "sqlite-marker-",
         });
+
         const url = yield* path.toFileUrl(path.join(root, "module.ts"));
         const missing = yield* Effect.flip(resolveRuntimeAsset(url, "asset"));
         assert.include(

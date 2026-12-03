@@ -141,6 +141,7 @@ export class RecipePreviewer extends Context.Service<
             ].make({}),
           }),
         );
+
         const blueprint = yield* blueprints.resolve(selection, config);
 
         const captured = yield* planner
@@ -160,6 +161,7 @@ export class RecipePreviewer extends Context.Service<
                 : error,
             ),
           );
+
         const applied = yield* captured.resolve([]);
 
         const encodedConfig = yield* Schema.encodeEffect(
@@ -173,6 +175,7 @@ export class RecipePreviewer extends Context.Service<
               }),
           ),
         );
+
         const configContents = `${encodedConfig}\n`;
 
         return RecipePreview.make({

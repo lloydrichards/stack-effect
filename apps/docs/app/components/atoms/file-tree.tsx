@@ -34,14 +34,18 @@ const DepthContext = createContext(0);
 
 const useFileTree = () => {
   const context = useContext(FileTreeContext);
+
   if (!context) throw new Error("FileTree parts must render inside FileTree.");
+
   return context;
 };
 
 const useFolderValue = () => {
   const value = useContext(FolderContext);
+
   if (value === null)
     throw new Error("FileTreeFolder parts must render inside FileTreeFolder.");
+
   return value;
 };
 
@@ -78,8 +82,10 @@ const FileTree = ({
 }: FileTreeProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
+
   const [uncontrolledExpanded, setUncontrolledExpanded] =
     useState(defaultExpanded);
+
   const value = controlledValue ?? uncontrolledValue;
   const expanded = controlledExpanded ?? uncontrolledExpanded;
   const [focused, setFocused] = useState(value);
@@ -91,8 +97,10 @@ const FileTree = ({
   // Keep one row tabbable when the focused row is hidden in a closed folder.
   useLayoutEffect(() => {
     const root = rootRef.current;
+
     if (!root || root.querySelector('[role="treeitem"][tabindex="0"]')) return;
     const first = root.querySelector<HTMLElement>('[role="treeitem"]');
+
     if (first?.dataset["value"]) setFocused(first.dataset["value"]);
   });
 
@@ -105,6 +113,7 @@ const FileTree = ({
     isExpanded: (folder) => expanded.includes(folder),
     setExpanded: (folder, open) => {
       const next = expanded.filter((item) => item !== folder);
+
       if (open) next.push(folder);
       setUncontrolledExpanded(next);
       onExpandedChange?.(next);
@@ -115,28 +124,38 @@ const FileTree = ({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
+
     if (event.defaultPrevented || !(event.target instanceof Element)) return;
     const item = event.target.closest<HTMLElement>('[role="treeitem"]');
+
     if (!item) return;
+
     const items = Array.from(
       event.currentTarget.querySelectorAll<HTMLElement>('[role="treeitem"]'),
     );
+
     const index = items.indexOf(item);
+
     const folder = item.hasAttribute("aria-expanded")
       ? item.dataset["value"]
       : undefined;
+
     const open = item.getAttribute("aria-expanded") === "true";
+
     const firstChild = item.parentElement?.querySelector<HTMLElement>(
       ':scope > [role="group"] [role="treeitem"]',
     );
+
     const parent = item
       .closest('[role="group"]')
       ?.parentElement?.querySelector<HTMLElement>(':scope > [role="treeitem"]');
 
     const move = (target: HTMLElement | null | undefined) => {
       event.preventDefault();
+
       if (!target) return;
       target.focus();
+
       if (target.dataset["value"]) setFocused(target.dataset["value"]);
     };
 
@@ -151,14 +170,18 @@ const FileTree = ({
         return move(items.at(-1));
       case "ArrowRight":
         if (!folder) return;
+
         if (open) return move(firstChild);
         event.preventDefault();
+
         return context.setExpanded(folder, true);
       case "ArrowLeft":
         if (folder && open) {
           event.preventDefault();
+
           return context.setExpanded(folder, false);
         }
+
         return move(parent);
     }
   };
@@ -256,6 +279,7 @@ const FileTreeFolderContent = ({
   const tree = useFileTree();
   const value = useFolderValue();
   const depth = useContext(DepthContext);
+
   if (!tree.isExpanded(value)) return null;
 
   return (
@@ -322,6 +346,7 @@ const fileTreeStatusColors = {
 };
 
 type FileTreeStatus = keyof typeof fileTreeStatusColors;
+
 type FileTreeStatusProps = ComponentProps<"span"> & {
   status?: FileTreeStatus | null | undefined;
 };

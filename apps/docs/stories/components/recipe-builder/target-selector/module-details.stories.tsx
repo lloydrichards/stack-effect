@@ -67,6 +67,7 @@ export const ShouldOpenWithHoverAndKeyboard: Story = {
     const trigger = canvas.getByRole("button", {
       name: `Details for ${args.title}`,
     });
+
     const body = within(canvasElement.ownerDocument.body);
     const dialog = { name: args.title };
     const row = trigger.closest(".module-row");

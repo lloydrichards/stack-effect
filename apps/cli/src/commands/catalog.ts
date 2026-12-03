@@ -162,6 +162,7 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
 
     if (Option.isSome(targetSpecs)) {
       const targets = yield* parseRecipeTargetSpecs(targetSpecs.value);
+
       return yield* recipes.resolve(
         {
           targets: Arr.map(targets, (target) => ({
@@ -188,19 +189,25 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
     const ensureTarget = (identity: TargetIdentity) => {
       const key = identity.toKey();
       const current = targets.get(key);
+
       if (current) return current;
+
       const next = {
         identity,
         modules: new Set<ModuleId>(),
         capabilities: new Set<string>(),
       };
+
       targets.set(key, next);
+
       return next;
     };
 
     const supportedTargetKinds = new Map<TargetKind, string | undefined>();
+
     for (const targetKind of catalog.getTargetKinds()) {
       const definition = yield* catalog.getTarget(targetKind);
+
       if (
         definition.supportedRuntimes !== undefined &&
         !definition.supportedRuntimes.includes(config.runtime._tag)
@@ -242,6 +249,7 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
         name: "catalog-built",
       }),
     );
+
     for (const moduleId of initDefaultModules) {
       initTarget.modules.add(moduleId);
     }
@@ -270,13 +278,17 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
         module.id,
         supportedTargetKinds,
       );
+
       if (!supportedTargetKinds.has(identity.kind)) continue;
       const target = ensureTarget(identity);
       const provides = module.provides ?? [];
+
       if (provides.some((capability) => target.capabilities.has(capability))) {
         continue;
       }
+
       target.modules.add(module.id);
+
       for (const capability of provides) {
         target.capabilities.add(capability);
       }
@@ -314,6 +326,7 @@ const buildManifest = Effect.fn("catalog.workspace.buildManifest")(function* ({
 }) {
   const resolver = yield* ContributionResolver;
   const normalized = yield* resolver.resolve(blueprint, config);
+
   const contributions = [
     ...normalized.targets.flatMap((target) =>
       target.contributions.map((contribution) => ({
@@ -410,10 +423,12 @@ const annotateWorkspace = Effect.fn("catalog.workspace.annotate")(function* ({
     (file) =>
       Effect.gen(function* () {
         const annotation = annotationFor(file);
+
         if (Option.isNone(annotation)) return;
 
         const filePath = path.join(repositoryRoot, file.path);
         const contents = yield* fs.readFileString(filePath).pipe(Effect.option);
+
         if (
           Option.isNone(contents) ||
           contents.value.startsWith(annotation.value)
@@ -433,11 +448,13 @@ const annotateWorkspace = Effect.fn("catalog.workspace.annotate")(function* ({
 const runGit = (cwd: string, args: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const spawner = yield* ChildProcessSpawner;
+
     const command = ChildProcess.make("git", [...args], {
       cwd,
       stdout: "pipe",
       stderr: "pipe",
     });
+
     const exitCode = yield* spawner.exitCode(command).pipe(
       Effect.mapError(
         (cause) =>
@@ -447,6 +464,7 @@ const runGit = (cwd: string, args: ReadonlyArray<string>) =>
           }),
       ),
     );
+
     if (exitCode !== 0) {
       return yield* new WorkspaceCommandFailed({
         command: `git ${args.join(" ")}`,
@@ -460,11 +478,13 @@ const gitOutput = Effect.fn("gitOutput")(function* (
   args: ReadonlyArray<string>,
 ) {
   const spawner = yield* ChildProcessSpawner;
+
   const command = ChildProcess.make("git", [...args], {
     cwd,
     stdout: "pipe",
     stderr: "pipe",
   });
+
   return yield* spawner.string(command, { includeStderr: true }).pipe(
     Effect.mapError(
       (cause) =>
@@ -484,11 +504,13 @@ const runCommandCapture = (
   Effect.scoped(
     Effect.gen(function* () {
       const spawner = yield* ChildProcessSpawner;
+
       const command = ChildProcess.make(commandName, [...args], {
         cwd,
         stdout: "pipe",
         stderr: "pipe",
       });
+
       const handle = yield* spawner.spawn(command).pipe(
         Effect.mapError(
           (cause) =>
@@ -498,6 +520,7 @@ const runCommandCapture = (
             }),
         ),
       );
+
       const [stdout, stderr, exitCode] = yield* Effect.all([
         Stream.mkString(Stream.decodeText(handle.stdout)),
         Stream.mkString(Stream.decodeText(handle.stderr)),
@@ -525,13 +548,17 @@ const runValidationCommand = Effect.fn(
 ) {
   const commandText = `${commandName} ${args.join(" ")}`;
   yield* Console.log(`$ ${commandText}`);
+
   const { exitCode, stdout, stderr } = yield* runCommandCapture(
     repositoryRoot,
     commandName,
     args,
   );
+
   if (stdout.trim().length > 0) yield* Console.log(stdout.trimEnd());
+
   if (stderr.trim().length > 0) yield* Console.log(stderr.trimEnd());
+
   if (exitCode !== 0) {
     return yield* new WorkspaceValidationFailed({
       command: commandText,
@@ -545,9 +572,11 @@ const linkWorkspacePackages = Effect.fn("catalog.workspace.linkPackages")(
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const packagesRoot = path.join(repositoryRoot, "packages");
+
     const packageNames = yield* fs
       .readDirectory(packagesRoot)
       .pipe(Effect.orElseSucceed(Arr.empty<string>));
+
     const scopeRoot = path.join(repositoryRoot, "node_modules", "@repo");
 
     yield* fs.makeDirectory(scopeRoot, { recursive: true });
@@ -556,6 +585,7 @@ const linkWorkspacePackages = Effect.fn("catalog.workspace.linkPackages")(
       (packageName) =>
         Effect.gen(function* () {
           const linkPath = path.join(scopeRoot, packageName);
+
           if (yield* fs.exists(linkPath)) return;
           yield* fs
             .symlink(path.join(packagesRoot, packageName), linkPath)
@@ -585,6 +615,7 @@ const runFinalizeScripts = Effect.fn("catalog.workspace.runFinalizeScripts")(
     repositoryRoot: string;
   }) {
     const finalizer = yield* Finalizer;
+
     const scripts = yield* finalizer.scripts(blueprint, {
       config,
       repositoryRoot,
@@ -596,10 +627,12 @@ const runFinalizeScripts = Effect.fn("catalog.workspace.runFinalizeScripts")(
         Effect.scoped(
           Effect.gen(function* () {
             yield* Console.log(`$ ${script.command}`);
+
             const { output, result } = yield* finalizer.executeScoped(
               script,
               repositoryRoot,
             );
+
             yield* Stream.runForEach(output, Console.log);
             const scriptResult = yield* result;
 
@@ -633,11 +666,14 @@ const reset = Command.make(
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const defaults = yield* StackConfigDefaults;
+
       const runtime = Option.getOrElse(
         flags.runtime,
         () => defaults.runtimeName,
       );
+
       const runtimeDefaults = defaultsForRuntime(defaults, runtime);
+
       const repositoryRoot = path.resolve(
         Option.getOrElse(flags.root, () => defaultWorkspaceRoot),
       );
@@ -645,21 +681,25 @@ const reset = Command.make(
       // Only delete a missing, empty, or previously generated workspace.
       const refused = new WorkspaceResetRefused({ root: repositoryRoot });
       const manifestPath = path.join(repositoryRoot, manifestFileName);
+
       const isSymlink = (target: string) =>
         fs.readLink(target).pipe(
           Effect.as(true),
           Effect.orElseSucceed(() => false),
         );
+
       // Cleanup through a symlinked root would delete inside its target.
       if (yield* isSymlink(repositoryRoot)) {
         return yield* refused;
       }
+
       const entries = yield* fs.readDirectory(repositoryRoot).pipe(
         Effect.catchReasons("PlatformError", {
           NotFound: () => Effect.succeed<ReadonlyArray<string>>([]),
           BadResource: () => refused,
         }),
       );
+
       if (
         entries.length > 0 &&
         !(
@@ -670,6 +710,7 @@ const reset = Command.make(
       ) {
         return yield* refused;
       }
+
       // Remove the marker last so a delete that fails partway leaves the folder resettable.
       yield* Effect.forEach(
         [
@@ -707,16 +748,20 @@ const reset = Command.make(
       const blueprintResolver = yield* BlueprintResolver;
       const blueprint = yield* blueprintResolver.resolve(selection, config);
       const planner = yield* Planner;
+
       const plan = yield* planner.build({
         blueprint,
         repositoryRoot,
         config,
       });
+
       const applier = yield* Applier;
+
       const result = yield* applier.apply({
         apply: new Apply({ plan, decisions: [] }),
         repositoryRoot,
       });
+
       if (result.failed.length > 0) {
         return yield* new ApplyError({
           message: [
@@ -728,9 +773,11 @@ const reset = Command.make(
 
       const manifest = yield* buildManifest({ blueprint, config });
       yield* annotateWorkspace({ repositoryRoot, manifest });
+
       const encodedManifest = yield* Schema.encodeEffect(
         CatalogWorkspaceManifestFromJsonString,
       )(manifest);
+
       yield* fs.writeFileString(manifestPath, `${encodedManifest}\n`);
 
       yield* runGit(repositoryRoot, ["init", "--initial-branch=main"]);
@@ -768,9 +815,11 @@ const reset = Command.make(
 const diff = Command.make("diff", { root: rootFlag }, (flags) =>
   Effect.gen(function* () {
     const path = yield* Path.Path;
+
     const repositoryRoot = path.resolve(
       Option.getOrElse(flags.root, () => defaultWorkspaceRoot),
     );
+
     const output = yield* gitOutput(repositoryRoot, ["diff"]);
     yield* Console.log(output.trimEnd());
   }),
@@ -784,21 +833,27 @@ const diff = Command.make("diff", { root: rootFlag }, (flags) =>
 const validate = Command.make("validate", { root: rootFlag }, (flags) =>
   Effect.gen(function* () {
     const path = yield* Path.Path;
+
     const repositoryRoot = path.resolve(
       Option.getOrElse(flags.root, () => defaultWorkspaceRoot),
     );
+
     const fs = yield* FileSystem.FileSystem;
+
     const denoWorkspace = yield* fs
       .exists(path.join(repositoryRoot, "deno.json"))
       .pipe(Effect.orElseSucceed(() => false));
+
     if (denoWorkspace) {
       yield* Effect.forEach(
         ["type-check:all", "test:all", "build:all"],
         (task) => runValidationCommand(repositoryRoot, "deno", ["task", task]),
         { concurrency: 1 },
       );
+
       return;
     }
+
     yield* Effect.forEach(
       [
         ["run", "format:check"],

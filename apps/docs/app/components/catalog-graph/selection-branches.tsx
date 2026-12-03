@@ -57,6 +57,7 @@ type TrunkRow = {
 
 const positionTrunk = (branches: Branch[]) => {
   const rows: TrunkRow[] = [];
+
   const visit = (branch: Branch, x: number): TrunkRow => {
     const row: TrunkRow = {
       branch,
@@ -64,14 +65,19 @@ const positionTrunk = (branches: Branch[]) => {
       y: (rows.length + 0.5) * rowHeight,
       children: [],
     };
+
     rows.push(row);
+
     for (const child of branch.children) {
       const straight = branch.children.length === 1 && child.onPath;
       row.children.push(visit(child, straight ? x : x + laneWidth));
     }
+
     return row;
   };
+
   for (const branch of branches) visit(branch, 5);
+
   return rows;
 };
 
@@ -79,6 +85,7 @@ const TrunkLinks = ({ row: { x, y, children } }: { row: TrunkRow }) =>
   children.map((child, index) => {
     // Each arm owns the stretch of the rail since the preceding junction.
     const start = children[index - 1]?.y ?? y;
+
     return (
       <path
         key={child.branch.node.id}
@@ -114,6 +121,7 @@ const Trunk = ({
   const rows = positionTrunk(branches);
   const width = Math.max(0, ...rows.map(({ x }) => x)) + laneWidth;
   const height = rows.length * rowHeight;
+
   return (
     <div className="relative w-max min-w-full">
       <svg
@@ -128,6 +136,7 @@ const Trunk = ({
         {rows.map(({ branch, x, y, children }) => {
           const outgoing = children[0]?.branch;
           const onPath = branch.onPath || outgoing?.onPath;
+
           return selected.has(branch.node.id) ? (
             <path
               key={branch.node.id}
@@ -222,6 +231,7 @@ export const SelectionBranches = ({
     () => projectSelection(graph, selected, pathLinks),
     [graph, selected, pathLinks],
   );
+
   return (
     <div ref={diagramRef} className="min-h-0 overflow-auto p-2">
       <Trunk

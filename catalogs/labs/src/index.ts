@@ -13,6 +13,7 @@ import { mcpApp, mcpUiTarget } from "./mcp-app";
 import { receiptApp } from "./receipt-app";
 import { receiptWorkflow } from "./receipt-workflow";
 import { slackBot } from "./slack-bot";
+
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
 
@@ -114,5 +115,6 @@ export const labsCatalog: CatalogInput = {
     slackBot,
   ],
 };
+
 export const labsCatalogRoot = new URL("../", import.meta.url);
 export const LABS_CATALOG_ID = "stack-effect-labs";

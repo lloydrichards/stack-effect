@@ -22,16 +22,20 @@ const wrappers = new Set([
 // Type assertions do not change what an expression builds.
 const unwrap = (node) => {
   let current = node;
+
   while (wrappers.has(current?.type)) {
     current = current.expression;
   }
+
   return current;
 };
 
 // The parent once type assertions around `node` are skipped.
 const outerParent = (node) => {
   let current = node;
+
   while (wrappers.has(current.parent?.type)) current = current.parent;
+
   return current.parent;
 };
 
@@ -50,11 +54,15 @@ const isEffectFn = (callee) => isMember(callee, "Effect", ["fn", "fnUntraced"]);
 // `Effect.fn(gen)`, `Effect.fn("name")(gen, ...pipeables)`, `Effect.fnUntraced(gen)`.
 const effectFnCall = (fn) => {
   const call = outerParent(fn);
+
   if (call?.type !== "CallExpression" || unwrap(call.arguments[0]) !== fn)
     return undefined;
+
   if (isEffectFn(call.callee)) return call;
+
   if (call.callee.type === "CallExpression" && isEffectFn(call.callee.callee))
     return call;
+
   return undefined;
 };
 
@@ -72,6 +80,7 @@ const isNamed = (fn) => {
   const named = effectFnCall(fn) ?? fn;
   const parent = outerParent(named);
   const slot = namingSlots.get(parent?.type);
+
   return slot !== undefined && unwrap(parent[slot]) === named;
 };
 
@@ -79,9 +88,12 @@ const inputCount = (fn) =>
   fn.params.reduce((count, param) => {
     const pattern =
       param.type === "TSParameterProperty" ? param.parameter : param;
+
     const target =
       pattern.type === "AssignmentPattern" ? pattern.left : pattern;
+
     if (target.type === "Identifier" && target.name === "this") return count;
+
     return (
       count + (target.type === "ObjectPattern" ? target.properties.length : 1)
     );
@@ -105,16 +117,20 @@ const maxInputs = {
   create: (context) => {
     const max = context.options[0]?.max ?? 4;
     const tsx = context.filename.endsWith(".tsx");
+
     const check = (fn) => {
       if (tsx && fn.params.length === 1) return;
+
       if (fn.params.length === 0) return;
       const count = inputCount(fn);
+
       if (count <= max || !isNamed(fn)) return;
       context.report({
         node: fn,
         message: `This function takes ${count} inputs (max ${max}). Name the domain value or service they belong to and pass that instead.`,
       });
     };
+
     return {
       FunctionDeclaration: check,
       FunctionExpression: check,
@@ -128,7 +144,9 @@ const maxInputs = {
 
 const isEmptyCollection = (init) => {
   const node = unwrap(init);
+
   if (node?.type === "ArrayExpression") return node.elements.length === 0;
+
   return (
     node?.type === "NewExpression" &&
     node.callee.type === "Identifier" &&
@@ -139,8 +157,11 @@ const isEmptyCollection = (init) => {
 
 const isCollectionSeed = (seed) => {
   const node = unwrap(seed);
+
   if (node?.type === "ArrayExpression") return node.elements.length === 0;
+
   if (node?.type === "ObjectExpression") return node.properties.length === 0;
+
   return (
     node?.type === "NewExpression" &&
     node.callee.type === "Identifier" &&
@@ -152,6 +173,7 @@ const writeMethods = new Set(["push", "add", "set"]);
 
 const isWriteCall = (identifier) => {
   const member = identifier.parent;
+
   return (
     member.type === "MemberExpression" &&
     member.object === identifier &&
@@ -166,14 +188,17 @@ const isWriteCall = (identifier) => {
 // boundary sits in between (a callback writes it) or there is no loop.
 const outermostLoop = (node, boundary) => {
   let loop = null;
+
   for (
     let current = node.parent;
     current && current !== boundary;
     current = current.parent
   ) {
     if (isFunction(current)) return null;
+
     if (isLoop(current)) loop = current;
   }
+
   return loop;
 };
 
@@ -181,19 +206,23 @@ const contains = (ancestor, node) => {
   for (let current = node; current; current = current.parent) {
     if (current === ancestor) return true;
   }
+
   return false;
 };
 
 // Every child AST node of `node`, skipping the `parent` back-reference.
 const childNodes = (node) => {
   const children = [];
+
   for (const key in node) {
     if (key === "parent") continue;
     const value = node[key];
+
     for (const child of Array.isArray(value) ? value : [value]) {
       if (child && typeof child.type === "string") children.push(child);
     }
   }
+
   return children;
 };
 
@@ -209,13 +238,16 @@ const isScopeEdge = (node) => isFunction(node) || node.type === "ClassBody";
 // which bare jumps still target that loop.
 const jumpsOut = (node, label, owns) => {
   if (node.type === "ReturnStatement") return true;
+
   if (node.label) return node.label.name === label;
+
   return node.type === "BreakStatement" ? owns.break : owns.continue;
 };
 
 // A nested loop takes bare `break` and `continue`; a `switch` takes bare `break`.
 const ownedJumps = (node, owns) => {
   const nestedLoop = isLoop(node);
+
   return {
     break: owns.break && !nestedLoop && node.type !== "SwitchStatement",
     continue: owns.continue && !nestedLoop,
@@ -229,12 +261,16 @@ const exitsEarly = (loop) => {
     loop.parent.type === "LabeledStatement"
       ? loop.parent.label.name
       : undefined;
+
   const visit = (node, owns) => {
     if (isScopeEdge(node)) return false;
+
     if (jumps.has(node.type)) return jumpsOut(node, label, owns);
     const inner = ownedJumps(node, owns);
+
     return childNodes(node).some((child) => visit(child, inner));
   };
+
   return visit(loop.body, { break: true, continue: true });
 };
 
@@ -254,11 +290,15 @@ const isWorklist = (loop) => {
     loop.type === "ForOfStatement" && loop.right.type === "Identifier"
       ? loop.right.name
       : undefined;
+
   return someDescendant(loop, (node) => {
     if (node.type !== "CallExpression") return false;
     const callee = node.callee;
+
     if (callee.type !== "MemberExpression" || callee.computed) return false;
+
     if (worklistMethods.has(callee.property.name)) return true;
+
     return (
       iterated !== undefined &&
       callee.object.type === "Identifier" &&
@@ -288,12 +328,15 @@ const isAccumulatorDeclaration = (node) =>
 // The one `for`/`for…of` that holds every write to the accumulator.
 const accumulatorLoop = (identifiers, declarator) => {
   const boundary = declarator.parent.parent;
+
   const owners = new Set(
     identifiers
       .filter(isWriteCall)
       .map((identifier) => outermostLoop(identifier, boundary)),
   );
+
   const [loop] = owners;
+
   return owners.size === 1 && accumulatorLoops.has(loop?.type)
     ? loop
     : undefined;
@@ -331,8 +374,10 @@ const noPushAccumulator = {
   },
   create: (context) => {
     const arrayModules = new Set();
+
     const message =
       "Build this collection as one expression (map, filter, flatMap, groupBy) instead of accumulating it.";
+
     return {
       ImportDeclaration: (node) => {
         for (const specifier of node.specifiers) {
@@ -344,19 +389,24 @@ const noPushAccumulator = {
       VariableDeclarator: (node) => {
         if (!isAccumulatorDeclaration(node)) return;
         const [variable] = context.sourceCode.getDeclaredVariables(node);
+
         const identifiers = (variable?.references ?? [])
           .map((reference) => reference.identifier)
           .filter((identifier) => identifier !== node.id);
+
         const loop = accumulatorLoop(identifiers, node);
+
         if (loop && onlyAppends(identifiers, loop)) {
           context.report({ node, message });
         }
       },
       CallExpression: (node) => {
         if (!isReduceCall(node.callee)) return;
+
         const seed = isArrayModule(node.callee.object, arrayModules)
           ? moduleSeed(node.arguments)
           : methodSeed(node.arguments);
+
         if (isCollectionSeed(seed)) context.report({ node, message });
       },
     };
@@ -370,14 +420,17 @@ const errorName = /(Error|Failure)$/;
 
 const constructsError = (expression) => {
   const node = unwrap(expression);
+
   if (node?.type !== "NewExpression") return false;
   const callee = node.callee;
+
   const name =
     callee.type === "Identifier"
       ? callee.name
       : callee.type === "MemberExpression" && !callee.computed
         ? callee.property.name
         : undefined;
+
   return name !== undefined && errorName.test(name);
 };
 
@@ -389,6 +442,7 @@ const isFunctionValue = (node) =>
 const returnedValue = (body) => {
   if (body.type !== "BlockStatement") return body;
   const [statement] = body.body;
+
   return body.body.length === 1 && statement.type === "ReturnStatement"
     ? statement.argument
     : undefined;
@@ -398,7 +452,9 @@ const returnedValue = (body) => {
 // is a single `return`.
 const factoryResult = (fn) => {
   let result = unwrap(returnedValue(fn.body));
+
   while (isFunctionValue(result)) result = unwrap(returnedValue(result.body));
+
   return result;
 };
 
@@ -418,8 +474,10 @@ const noErrorFactory = {
   create: (context) => ({
     VariableDeclarator: (node) => {
       const init = unwrap(node.init);
+
       if (!isFunctionValue(init) || init.generator || init.async) return;
       const result = factoryResult(init);
+
       if (!result || !(failsWithError(result) || constructsError(result)))
         return;
       context.report({
@@ -443,8 +501,11 @@ const errorBases = [
 // around the base, so follow callees down to it.
 const errorBase = (superClass) => {
   let current = unwrap(superClass);
+
   if (current?.type !== "CallExpression") return undefined;
+
   while (current.type === "CallExpression") current = current.callee;
+
   return errorBases.some(([object, properties]) =>
     isMember(current, object, properties),
   )
@@ -470,6 +531,7 @@ const errorNameRule = {
           "Name an operation's error `<Operation>Error`, and an error callers handle separately for its condition. Do not use a `Failure` suffix.",
       });
     };
+
     return { ClassDeclaration: check, ClassExpression: check };
   },
 };
@@ -489,6 +551,7 @@ const interpolatesMessage = (value) =>
   value?.type === "TemplateLiteral" &&
   value.expressions.some((expression) => {
     const member = unwrap(expression);
+
     return (
       member.type === "MemberExpression" &&
       !member.computed &&
@@ -507,9 +570,12 @@ const noCauseMessage = {
   create: (context) => ({
     NewExpression: (node) => {
       const fields = unwrap(node.arguments[0]);
+
       if (fields?.type !== "ObjectExpression") return;
+
       if (!propertyNamed(fields.properties, "cause")) return;
       const message = propertyNamed(fields.properties, "message");
+
       if (!interpolatesMessage(unwrap(message?.value))) return;
       context.report({
         node: message,

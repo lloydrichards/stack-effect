@@ -98,11 +98,13 @@ const heading = (title: string) =>
 
 const blueprintBoxOf = (blueprint: Blueprint) => {
   const formatted = ScaffoldTree.formatBlueprint(blueprint);
+
   return Box.vsep([heading(formatted.title), formatted.content], 1, Box.left);
 };
 
 const planBoxOf = (plan: Plan) => {
   const formatted = ScaffoldTree.formatPlan(plan);
+
   return Box.vsep(
     [
       heading(formatted.title),
@@ -147,6 +149,7 @@ const decideConflict = Effect.fnUntraced(function* <E, R>(
   const dependencyConflicts = conflicts.filter(
     PlanConflict.isAnyOf(["dependencies"]),
   );
+
   if (dependencyConflicts.length > 0) {
     return yield* new DependencyConflict({
       message: `Cannot apply modules with required dependency conflicts at ${path}: ${dependencyConflicts
@@ -159,6 +162,7 @@ const decideConflict = Effect.fnUntraced(function* <E, R>(
         )}. Resolve the dependency versions before applying these modules.`,
     });
   }
+
   const override = yield* askOr(
     prompt.confirm,
     Effect.flatMap(prompt.overrideDiff(path), (diff) =>
@@ -175,6 +179,7 @@ const decideConflict = Effect.fnUntraced(function* <E, R>(
     ),
     false,
   );
+
   return decisionFor(path, override);
 });
 
@@ -187,9 +192,11 @@ const previewScaffold = Effect.fnUntraced(function* (
   const { plan } = captured;
   const scripts = yield* prepareFinalize(request, plan);
   const { loaded } = yield* CatalogSelection;
+
   const preview = yield* captured.resolve(
     conflictGroupsFrom(plan).map(({ path }) => decisionFor(path, false)),
   );
+
   yield* Console.log(
     Box.renderPrettySync(
       DryRunPreview({
@@ -227,6 +234,7 @@ const promptForScripts = (
   loaded: (typeof CatalogSelection.Service)["loaded"],
 ) => {
   const customSources = customSourcesOf(scripts);
+
   return MultiSelect({
     message: "Finalize scripts to run:",
     // With custom catalogs selected, group by source so provenance is visible.
@@ -268,17 +276,20 @@ const selectScripts = Effect.fnUntraced(function* (
   policy: ScriptPolicy,
 ) {
   const { loaded } = yield* CatalogSelection;
+
   if (policy === "prompt") return yield* promptForScripts(scripts, loaded);
 
   yield* Console.log("\nFinalize scripts:");
   yield* Effect.forEach(scripts, (script) =>
     Console.log(auditLine(script, loaded)),
   );
+
   if (policy === "all") return scripts;
 
   yield* Effect.forEach(trustNotes(scripts, loaded), (note) =>
     Console.error(note),
   );
+
   return needsTrust(scripts, loaded) ? [] : scripts;
 });
 
@@ -298,9 +309,11 @@ const runScript = Effect.fnUntraced(function* (
   yield* Console.log(
     Result.isSuccess(result) ? "  [+] success" : "  [x] failure",
   );
+
   if (Result.isFailure(result)) {
     yield* Console.log(`      Error: ${result.failure.error}`);
   }
+
   return result;
 }, Effect.scoped);
 
@@ -309,6 +322,7 @@ const runScripts = Effect.fnUntraced(function* (
   repositoryRoot: string,
 ) {
   yield* Console.log("\nRunning finalize scripts...");
+
   const results = yield* Effect.forEach(
     scripts,
     (script) => runScript(script, repositoryRoot),
@@ -316,10 +330,12 @@ const runScripts = Effect.fnUntraced(function* (
   );
 
   const report = new FinalizeReport({ results });
+
   if (report.failed > 0) {
     yield* Console.log(
       `\n${report.failed} finalize script(s) failed. See errors above.`,
     );
+
     return yield* new FinalizeScriptError({
       message: `${report.failed} finalize script(s) failed.`,
       failed: report.failed,
@@ -335,13 +351,16 @@ const finalizeScaffold = Effect.fnUntraced(function* (
 ) {
   const finalizer = yield* Finalizer;
   const { plan, scripts } = prepared;
+
   const repository = {
     config: request.config,
     repositoryRoot: request.repositoryRoot,
     baseline: plan.baseline,
   };
+
   const selected =
     scripts.length === 0 ? [] : yield* selectScripts(scripts, policy);
+
   const selectedScripts = new Set(selected);
 
   if (selected.length > 0) {
@@ -354,9 +373,11 @@ const finalizeScaffold = Effect.fnUntraced(function* (
     request.blueprint,
     repository,
   );
+
   const createdRootManifest = result.created.some(
     (path) => path === "package.json",
   );
+
   if (createdRootManifest) {
     yield* Console.log(
       `Open the project directory at ${request.repositoryRoot}`,
@@ -364,10 +385,12 @@ const finalizeScaffold = Effect.fnUntraced(function* (
   }
 
   const { config } = request;
+
   const devCommand =
     config.runtimeName === "deno"
       ? "deno task dev:all"
       : `${config.packageManagerName} run dev`;
+
   const steps = createdRootManifest
     ? [`${config.packageManagerName} install`, ...catalogSteps]
     : [...catalogSteps, devCommand];
@@ -390,6 +413,7 @@ const prepareAddPublication = Effect.fnUntraced(function* (
   const planner = yield* Planner;
   const captured = yield* planner.capturePublication(request);
   const scripts = yield* prepareFinalize(request, captured.plan);
+
   return {
     plan: captured.plan,
     scripts,
@@ -449,6 +473,7 @@ const writeScaffold = Effect.fnUntraced(function* (
         groups.map((group) => decisionFor(group.path, group.path === path)),
       )
       .pipe(Effect.result);
+
     // Skip never needs the override, so a preview failure must leave the prompt open to answer No.
     if (Result.isFailure(preview)) {
       return Box.vcat(
@@ -463,6 +488,7 @@ const writeScaffold = Effect.fnUntraced(function* (
         Box.left,
       ).pipe(Box.annotate(Ansi.dim));
     }
+
     const current = yield* fs
       .readFileString(paths.join(request.repositoryRoot, path))
       .pipe(
@@ -473,6 +499,7 @@ const writeScaffold = Effect.fnUntraced(function* (
           () => Effect.succeedNone,
         ),
       );
+
     return ConflictDiff({
       path,
       current: Option.getOrUndefined(current),
@@ -489,6 +516,7 @@ const writeScaffold = Effect.fnUntraced(function* (
   const resolved = yield* (
     prepared.captured?.resolve(decisions) ?? Effect.undefined
   );
+
   const confirmation =
     resolved === undefined
       ? planBox
@@ -511,8 +539,10 @@ const writeScaffold = Effect.fnUntraced(function* (
     }),
     true,
   );
+
   if (!proceed) {
     yield* Console.log("Aborted.\n\n");
+
     return yield* new ScaffoldAborted({
       message: "User aborted the scaffold process.",
     });
@@ -546,6 +576,7 @@ const writeScaffold = Effect.fnUntraced(function* (
   yield* Console.log(`Modified: ${result.modified.length} files`);
   yield* Console.log(`Skipped: ${result.skipped.length} files`);
   const skippedConflicts = decisions.filter(({ value }) => value === "skip");
+
   if (skippedConflicts.length > 0) {
     yield* Console.log(
       [
@@ -554,6 +585,7 @@ const writeScaffold = Effect.fnUntraced(function* (
       ].join("\n"),
     );
   }
+
   if (result.failed.length > 0) {
     return yield* new ApplyWriteError({
       message: [
@@ -599,8 +631,10 @@ export const runScaffold = Effect.fn("ScaffoldPipeline.run")(function* (
       }),
       true,
     );
+
     if (!proceed) {
       yield* Console.log("Lets try again.\n\n");
+
       return yield* new ScaffoldAborted({
         message: "User aborted the scaffold process.",
         retry: true,
@@ -616,6 +650,7 @@ export const runScaffold = Effect.fn("ScaffoldPipeline.run")(function* (
           request.guarded !== true
             ? yield* prepareCapturedScaffold(request)
             : yield* prepareAddPublication(request);
+
         return yield* writeScaffold(request, prepared, write);
       }),
   });

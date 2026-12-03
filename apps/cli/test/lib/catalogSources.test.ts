@@ -10,6 +10,7 @@ describe("--catalog flag", () => {
         Option.some(["official", "labs"]),
         Effect.succeed(Option.none()),
       );
+
       assert.deepStrictEqual(sources.map(formatCatalogSource), [
         "official",
         `labs=${LABS_CATALOG_URL}`,
@@ -25,6 +26,7 @@ describe("--catalog flag", () => {
           Effect.succeed(Option.none()),
         ),
       );
+
       assert.isTrue(result._tag === "Failure");
     }),
   );

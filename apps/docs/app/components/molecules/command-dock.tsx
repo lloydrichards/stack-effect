@@ -26,11 +26,13 @@ export const CommandDock = ({
   onShareSuccess,
 }: CommandDockProps) => {
   const { status, copy, reset } = useCopyToClipboard();
+
   const {
     status: shareStatus,
     copy: copyShareUrl,
     reset: resetShareStatus,
   } = useCopyToClipboard();
+
   const titleId = useId();
 
   useEffect(() => {
@@ -44,15 +46,18 @@ export const CommandDock = ({
       : status === "error"
         ? "Try copying again"
         : "Copy command";
+
   const statusMessage =
     status === "copied"
       ? "Command copied."
       : status === "error"
         ? "Could not access the clipboard. Select the command and copy it manually."
         : "";
+
   const copyCommand = async () => {
     if (await copy(command)) onCopySuccess?.();
   };
+
   const shareRecipe = async () => {
     if (
       shareUrl &&
@@ -61,7 +66,9 @@ export const CommandDock = ({
       onShareSuccess?.();
     }
   };
+
   const activeStatus = shareStatus === "idle" ? status : shareStatus;
+
   const activeStatusMessage =
     shareStatus === "copied"
       ? "Recipe link copied."

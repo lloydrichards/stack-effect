@@ -92,7 +92,9 @@ const modulesFromPresets = (
   const defaultName = catalog?.targets.find(
     ({ kind }) => kind === target.kind,
   )?.defaultName;
+
   const key = resolvedOwnerKey(target, defaultName);
+
   return presets.flatMap(({ targets }) =>
     targets
       .filter(({ identity }) => resolvedOwnerKey(identity, defaultName) === key)
@@ -107,12 +109,15 @@ const targetNameCopy = (
   if (kind === "package")
     return { description: "Use / for nested folders, such as sdk/web." };
   const definition = catalog?.targets.find((target) => target.kind === kind);
+
   if (definition?.defaultName === undefined)
     return { description: "Enter a target name, such as admin or sdk/web." };
+
   const path = new TargetIdentity({ kind: definition.kind, name: "" }).toPath(
     definition.defaultName,
     definition.placement,
   );
+
   return {
     placeholder: "Default",
     description: `Leave blank to use ${path}. Enter a name such as admin or sdk/web to choose a different directory.`,
@@ -128,8 +133,10 @@ const presetNameErrors = (
   defaultName: string | undefined,
 ) => {
   const decoded = decodeTargetName(target.name);
+
   if (Result.isFailure(decoded))
     return formatTargetNameIssues(decoded.failure.issue).issues;
+
   return targets.some(
     (other) =>
       other.id !== target.id &&
@@ -199,12 +206,15 @@ const TargetNameSettings = ({
   const targetNameDescriptionId = `target-name-description-${target.id}`;
   const nameLocked = (target.requirements?.length ?? 0) > 0;
   const nameCopy = targetNameCopy(catalog, target.kind);
+
   const targetNameDescription = nameLocked
     ? `Set by ${dependencySourceNames(target, targets).join(", ")}.`
     : nameCopy.description;
+
   const defaultName = catalog?.targets.find(
     ({ kind }) => kind === target.kind,
   )?.defaultName;
+
   const presetErrors = onRenamePresetTarget
     ? [
         ...presetNameErrors(
@@ -215,6 +225,7 @@ const TargetNameSettings = ({
         ...(nameError ? [{ message: nameError }] : []),
       ]
     : [];
+
   const presetNameField = onRenamePresetTarget && (
     <Field data-invalid={presetErrors.length > 0}>
       <FieldLabel htmlFor={`target-name-${target.id}`}>Target name</FieldLabel>
@@ -226,12 +237,15 @@ const TargetNameSettings = ({
         spellCheck={false}
         onChange={(event) => {
           const name = event.target.value;
+
           const errors = presetNameErrors(
             { ...target, name },
             form.state.values.targets,
             defaultName,
           );
+
           setDraftName(errors.length ? name : undefined);
+
           if (errors.length === 0) onRenamePresetTarget(name);
         }}
         aria-describedby={
@@ -250,6 +264,7 @@ const TargetNameSettings = ({
       />
     </Field>
   );
+
   const nameField = (
     <FieldGroup>
       <form.Field
@@ -257,6 +272,7 @@ const TargetNameSettings = ({
         children={(field) => {
           const isInvalid =
             field.state.meta.isTouched && !field.state.meta.isValid;
+
           return (
             <Field
               data-invalid={isInvalid}
@@ -310,16 +326,20 @@ const TargetSettings = (props: TargetSettingsProps) => {
     target,
     targetIndex,
   } = props;
+
   const details = useRef<HTMLDetailsElement>(null);
   useLayoutEffect(() => {
     if (!showSettings || !details.current) return;
     details.current.open = true;
     details.current.querySelector("input")?.focus();
   }, [showSettings]);
+
   if (!database && !onRenamePresetTarget && targetIndex < 0) return null;
+
   const defaultName = catalog?.targets.find(
     ({ kind }) => kind === target.kind,
   )?.defaultName;
+
   return (
     <details ref={details} className="mt-3 border-t pt-2">
       <summary className="w-fit cursor-pointer py-2 text-xs font-medium text-muted-foreground">
@@ -340,6 +360,7 @@ const TargetSettings = (props: TargetSettingsProps) => {
 
 const choiceLabel = (capability: string) => {
   const title = capability.replaceAll("-", " ");
+
   return title.charAt(0).toUpperCase() + title.slice(1);
 };
 
@@ -362,8 +383,10 @@ const ExclusiveModuleChoices = ({
 }) => {
   const locked = (removals: ReadonlySet<string>) =>
     [...fixedIds].some((id) => removals.has(id));
+
   const options = choices.map((choice) => {
     const removals = removalsFor(choice);
+
     return {
       value: choice.id,
       label: choice.title,
@@ -378,6 +401,7 @@ const ExclusiveModuleChoices = ({
           )),
     };
   });
+
   return (
     <ProviderChoices
       label={label}
@@ -408,6 +432,7 @@ const optionalModuleRoots = (
     ...databaseIds,
     ...groups.flatMap(({ choices }) => choices.map(({ id }) => id)),
   ]);
+
   const unavailable = modulesDependingOn(
     modules,
     new Set(
@@ -420,9 +445,11 @@ const optionalModuleRoots = (
     target,
     defaultName,
   );
+
   const roots = publicRootModules(modules).filter(
     ({ id }) => !choiceIds.has(id) && !unavailable.has(id),
   );
+
   // Existing shared-package recipes can still remove their publishing module.
   const legacyPublishing = modules.find(
     ({ id, visibility }) =>
@@ -430,7 +457,9 @@ const optionalModuleRoots = (
       visibility === "internal" &&
       target.modules.includes(id),
   );
+
   if (legacyPublishing) roots.push(legacyPublishing);
+
   return roots;
 };
 
@@ -467,9 +496,11 @@ const TargetProviderControls = ({
 }) => {
   if (!database && !groups.length && !serverOptions && !providerOptions)
     return null;
+
   const framework = mcpUiRelationship(catalog, target)
     ? groups.find(({ required }) => required)
     : undefined;
+
   const removalsFor = (
     previous: CatalogModule | undefined,
     choice: CatalogModule | undefined,
@@ -480,9 +511,12 @@ const TargetProviderControls = ({
       : attached
           .filter((module) => choice && sharesCapability(choice, module))
           .map(({ id }) => id);
+
     if (previous && previous.id !== choice?.id) changed.push(previous.id);
+
     return modulesDependingOn(modules, new Set(changed), target, defaultName);
   };
+
   return (
     <div className="space-y-3 pb-3">
       {database?.groups
@@ -500,6 +534,7 @@ const TargetProviderControls = ({
               const choice = modules.find(({ id }) => id === option.value);
               const previous = modules.find(({ id }) => id === selected);
               const changed = removalsFor(previous, choice);
+
               return {
                 ...option,
                 disabled:
@@ -583,19 +618,23 @@ const TargetConfiguration = ({
   targets,
 }: TargetConfigurationProps) => {
   const form = useRecipeBuilderFormContext();
+
   const runtime = useSelector(
     form.store,
     (state) => state.values.config.runtime._tag,
   );
+
   const owner = catalogOwner ?? target;
   const modules = modulesForTarget(catalog, owner);
   const presetTargets = usePresetTargets();
   const presetModules = modulesFromPresets(presetTargets, target, catalog);
+
   const databaseIds = new Set(
     database?.groups.flatMap(({ choices }) =>
       choices.map(({ value }) => value),
     ),
   );
+
   const groups = moduleChoiceGroups(
     catalog,
     { ...target, modules: [...target.modules, ...(requiredModules ?? [])] },
@@ -607,10 +646,13 @@ const TargetConfiguration = ({
       group.required ||
       foreignRequirements?.capabilities.has(group.capability) === true,
   }));
+
   const targetDefinition = catalog?.targets.find(
     ({ kind }) => kind === target.kind,
   );
+
   const defaultName = targetDefinition?.defaultName;
+
   const roots = optionalModuleRoots(
     modules,
     target,
@@ -618,29 +660,35 @@ const TargetConfiguration = ({
     databaseIds,
     defaultName,
   );
+
   const fixedModuleIds = new Set([
     ...presetModules,
     ...(foreignRequirements?.modules ?? []),
     ...(target.requirements?.map((requirement) => requirement.moduleId) ?? []),
     ...(targetDefinition?.requiredModules ?? []),
   ]);
+
   const requiredModuleIds = new Set([
     ...fixedModuleIds,
     ...(requiredModules ?? []),
   ]);
+
   const attached = modules.filter(
     ({ id }) =>
       requiredModuleIds.has(id) ||
       target.modules.includes(id) ||
       database?.groups.some(({ selected }) => id === selected) === true,
   );
+
   const supported = (module: CatalogModule) =>
     (module.supportedRuntimes ?? defaultSupportedRuntimes).includes(runtime);
+
   const showModuleTree =
     target.kind !== "workspace" &&
     !providerOptions &&
     !needsDatabaseProvider(catalog, target) &&
     groups.every(({ required, selected }) => !required || selected);
+
   const nodes = showModuleTree
     ? buildTargetModuleNodes({
         roots,
@@ -657,6 +705,7 @@ const TargetConfiguration = ({
         onToggleSupportModule,
       })
     : [];
+
   return (
     <section className="pt-1">
       <TargetProviderControls
@@ -712,7 +761,9 @@ const McpServerOptions = ({
   const form = useRecipeBuilderFormContext();
   const values = useSelector(form.store, (state) => state.values);
   const assignment = mcpServerAssignment(editor.catalog, target, values);
+
   if (!assignment || assignment.server) return null;
+
   return (
     <ProviderChoices
       label="MCP server"
@@ -724,6 +775,7 @@ const McpServerOptions = ({
         const server = assignment.choices.find(
           (candidate) => candidate.toKey() === id,
         );
+
         if (server) editor.setMcpServer(target, server);
       }}
     />
@@ -736,16 +788,20 @@ export const ActiveTargetConfiguration = ({
   editor: ReturnType<typeof useTargetEditor>;
 }) => {
   const target = editor.activeTarget;
+
   const database = useDatabaseOptions(
     target && {
       ...target,
       modules: [...target.modules, ...(editor.activeRequiredModules ?? [])],
     },
   );
+
   if (!target) return null;
+
   const serverOptions = mcpUiRelationship(editor.catalog, target) ? (
     <McpServerOptions target={target} editor={editor} />
   ) : null;
+
   return (
     <TargetConfiguration
       key={target.id}

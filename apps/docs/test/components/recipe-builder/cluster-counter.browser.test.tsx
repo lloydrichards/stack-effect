@@ -8,12 +8,14 @@ import "../../../app/app.css";
 
 test("shows the API target and dependencies required by Cluster Counter Form", async () => {
   const labs = new URL("/registry/v1/labs.json", window.location.origin);
+
   const params = new URLSearchParams([
     ["name", "counter-app"],
     ["catalog", "official"],
     ["catalog", `labs=${labs.href}`],
     ["target", "client-react/web:config-typescript-vite"],
   ]);
+
   await render(
     <MemoryRouter initialEntries={[`/builder?${params}`]}>
       <RecipeBuilder />
@@ -25,9 +27,11 @@ test("shows the API target and dependencies required by Cluster Counter Form", a
   const web = page.getByRole("button", {
     name: "Configure modules for web, client-react",
   });
+
   const api = page.getByRole("button", {
     name: "Configure modules for api, server",
   });
+
   const counter = page.getByText("Cluster Counter Form", {
     exact: true,
   });
@@ -43,6 +47,7 @@ test("shows the API target and dependencies required by Cluster Counter Form", a
   const dependencies = page.getByRole("list", {
     name: "Dependencies of Cluster Counter Form",
   });
+
   for (const title of [
     "Cluster Counter API",
     "HTTP API Endpoints",
@@ -67,9 +72,11 @@ test("shows the API target and dependencies required by Cluster Counter Form", a
   await page.getByText("Target settings", { exact: true }).click();
   const targetName = page.getByLabelText("Target name");
   await targetName.fill("renamed-api");
+
   const renamedApi = page.getByRole("button", {
     name: "Configure modules for renamed-api, server",
   });
+
   await expect.element(api).toBeVisible();
   await expect.element(renamedApi).toHaveAttribute("aria-expanded", "true");
   await expect.element(api).toHaveAttribute("aria-expanded", "false");

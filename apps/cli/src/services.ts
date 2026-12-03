@@ -49,6 +49,7 @@ export const commandServicesLayer = <E, R>(
       const { explicit, sources } = yield* selection;
       const loaded = yield* (yield* CatalogProvider).load(sources);
       const defaults = yield* StackConfigDefaults;
+
       return StackEffectServicesLayer.pipe(
         Layer.provideMerge(
           Layer.mergeAll(

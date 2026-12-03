@@ -31,6 +31,7 @@ export const loadOfficialCatalog = Effect.fn("Authoring.loadOfficialCatalog")(
   function* (url: string = OFFICIAL_CATALOG_URL) {
     const client = yield* HttpClient.HttpClient;
     const message = `Could not load the official catalog from ${url}`;
+
     const json = yield* client
       .get(url, { headers: { accept: "application/json" } })
       .pipe(
@@ -40,6 +41,7 @@ export const loadOfficialCatalog = Effect.fn("Authoring.loadOfficialCatalog")(
           (cause) => new OfficialCatalogUnavailable({ url, message, cause }),
         ),
       );
+
     return yield* decodeDocument(json).pipe(
       Effect.mapError(
         (cause) => new OfficialCatalogUnavailable({ url, message, cause }),

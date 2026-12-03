@@ -17,7 +17,9 @@ import {
 export const ProjectName = Schema.String.check(
   Schema.makeFilter((name) => {
     const trimmed = name.trim();
+
     if (trimmed === "") return "Name cannot be empty";
+
     return (
       (name === trimmed &&
         (name === "." ||
@@ -43,6 +45,7 @@ export const Runtime = Schema.TaggedUnion({
 export type Runtime = typeof Runtime.Type;
 
 export type RuntimeName = Runtime["_tag"];
+
 export type PackageManagerName = "bun" | "deno" | "pnpm" | "npm";
 
 const packageManagerRuntimes: Record<PackageManagerName, RuntimeName> = {

@@ -25,6 +25,7 @@ export const ProviderChoices = ({
   readonly onSelect: (value: string) => void;
 }) => {
   const name = useId();
+
   return (
     <fieldset>
       <legend id={name + "-label"} className="mb-2 text-sm font-medium">

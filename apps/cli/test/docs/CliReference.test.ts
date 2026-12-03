@@ -66,6 +66,7 @@ describe("CLI reference", () => {
         stackEffectCommand,
         pkg.version,
       );
+
       const pages = renderCliReferencePages(reference);
       expect(pages.map((page) => page.slug)).toEqual([
         "index",

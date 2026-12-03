@@ -38,24 +38,30 @@ export const CatalogSourcesPanel = () => {
   const form = useRecipeBuilderFormContext();
   const { catalog, catalogResult } = useRecipeBuilderCatalog();
   const { setCatalogs, unconfirmedCatalogs } = useRecipeBuilderUrl();
+
   const catalogs = useSelector(
     form.store,
     (state) => state.values.config.catalogs,
   );
+
   const failure =
     !catalogResult.waiting && AsyncResult.isFailure(catalogResult)
       ? recipeBuilderRpcError(catalogResult.cause)
       : undefined;
+
   const selected = catalogs ?? [{ name: OFFICIAL_CATALOG_SOURCE }];
   const officialSelected = usesOfficialCatalog(catalogs);
+
   // A failed composition still reports the sources it loaded, so a missing
   // official dependency is known before the selection works.
   const requiringOfficial = (catalog?.sources ?? failure?.sources ?? [])
     .filter((source) => source.requires.includes(OFFICIAL_CATALOG_SOURCE))
     .map((source) => source.name);
+
   const rows: ReadonlyArray<CatalogSource> = officialSelected
     ? selected
     : [{ name: OFFICIAL_CATALOG_SOURCE }, ...selected];
+
   const officialUrl =
     typeof window === "undefined" ? undefined : officialRegistryUrl();
 
@@ -63,16 +69,20 @@ export const CatalogSourcesPanel = () => {
     const loaded =
       catalog?.sources.find((source) => source.name === sourceName) ??
       failure?.sources?.find((source) => source.name === sourceName);
+
     if (failure?.failedSource?.name === sourceName)
       return <Badge variant="destructive">Failed</Badge>;
+
     if (unconfirmedCatalogs.some((source) => source.name === sourceName))
       return <Badge variant="outline">Awaiting confirmation</Badge>;
+
     if (loaded === undefined)
       return failure === undefined && unconfirmedCatalogs.length === 0 ? (
         <Badge variant="outline">Loading</Badge>
       ) : (
         <Badge variant="outline">Not loaded</Badge>
       );
+
     return loaded.freshness === "cached" ? (
       <Badge variant="destructive">
         Cached
@@ -91,14 +101,17 @@ export const CatalogSourcesPanel = () => {
 
   const addSource = (source: { name: string; url: string }) => {
     const next = Schema.decodeOption(CatalogSources)([...selected, source]);
+
     if (Option.isNone(next))
       return "Use a lowercase name that is not already selected, and an https URL (http only for localhost) that is not already selected.";
     setCatalogs(next.value);
+
     return undefined;
   };
 
   const removeSource = (sourceName: string) => {
     const remaining = selected.filter((source) => source.name !== sourceName);
+
     if (remaining.length === 0) return;
     setCatalogs(
       remaining.every((source) => source.name === OFFICIAL_CATALOG_SOURCE)
@@ -126,6 +139,7 @@ export const CatalogSourcesPanel = () => {
         </Button>
       );
     const locked = requiringOfficial.length > 0 || selected.length === 1;
+
     return (
       <Button
         type="button"
@@ -158,6 +172,7 @@ export const CatalogSourcesPanel = () => {
           <ul aria-label="Selected catalogs" className="flex flex-col gap-2">
             {rows.map((source) => {
               const isSelected = "url" in source || officialSelected;
+
               return (
                 <li key={formatCatalogSource(source)}>
                   <CatalogCard

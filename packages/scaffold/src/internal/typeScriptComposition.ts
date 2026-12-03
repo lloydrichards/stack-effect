@@ -23,8 +23,10 @@ const applyTsAddImport = (sourceFile: SourceFile, op: TsAddImportOp) => {
   // a package barrel instead of its subpath export. A second binding of the
   // same name would not parse, so keep the existing import.
   const bound = localImportBindings(sourceFile);
+
   const unbound = (name: string | undefined) =>
     name === undefined || bound.has(name) ? undefined : name;
+
   const namedImports = op.namedImports?.filter((name) => !bound.has(name));
   const defaultImport = unbound(op.defaultImport);
   const namespaceImport = unbound(op.namespaceImport);
@@ -34,6 +36,7 @@ const applyTsAddImport = (sourceFile: SourceFile, op: TsAddImportOp) => {
     op.defaultImport,
     op.namespaceImport,
   ].filter(Predicate.isNotUndefined);
+
   const added = [
     ...(namedImports ?? []),
     defaultImport,
@@ -60,6 +63,7 @@ const applyTsAddImport = (sourceFile: SourceFile, op: TsAddImportOp) => {
       ...(defaultImport && { defaultImport }),
       ...(namespaceImport && { namespaceImport }),
     });
+
     return;
   }
 
@@ -92,16 +96,20 @@ const appendToCallOrArray = (call: CallExpression, argument: string): void => {
     args[0].isKind(SyntaxKind.ArrayLiteralExpression)
   ) {
     const array = args[0].asKindOrThrow(SyntaxKind.ArrayLiteralExpression);
+
     const alreadyExists = array
       .getElements()
       .some((el) => el.getText() === argument);
+
     if (!alreadyExists) {
       array.addElement(argument);
     }
+
     return;
   }
 
   const alreadyExists = args.some((arg) => arg.getText() === argument);
+
   if (!alreadyExists) {
     call.addArgument(argument);
   }
@@ -127,6 +135,7 @@ const isMatchingFunctionCall = (
 
   if (expression.isKind(SyntaxKind.Identifier)) {
     const name = expression.getText();
+
     return name === functionName || functionName.endsWith(`.${name}`);
   }
 
@@ -151,6 +160,7 @@ const findCallExpression = (
 
 const toOuterCurriedCall = (call: CallExpression): CallExpression => {
   const parent = call.getParent();
+
   if (
     parent?.isKind(SyntaxKind.CallExpression) &&
     parent.getExpression() === call
@@ -158,6 +168,7 @@ const toOuterCurriedCall = (call: CallExpression): CallExpression => {
     // NOTE: Curried calls carry the composition argument on the outer call.
     return parent;
   }
+
   return call;
 };
 
@@ -185,6 +196,7 @@ const applyTsAppendCallArg = Effect.fnUntraced(function* (
   op: TsAppendCallArgOp,
 ) {
   const call = findTargetCall(sourceFile, op);
+
   if (Option.isNone(call))
     return yield* new ApplyError({
       message: `Could not find \`${describeCompositionTarget(op)}\` during TypeScript composition.`,
@@ -196,23 +208,28 @@ const applyTsAppendCallArg = Effect.fnUntraced(function* (
   if (target.getExpression().getText() !== "Layer.mergeAll") return;
 
   const layerImport = sourceFile.getImportDeclaration("effect");
+
   const importsLayer = layerImport
     ?.getNamedImports()
     .some(
       (named) =>
         named.getName() === "Layer" && named.getAliasNode() === undefined,
     );
+
   if (!importsLayer) return;
 
   const args = target.getArguments();
   const placeholder = args.find((arg) => arg.getText() === "Layer.empty");
+
   const hasLayer = args.some(
     (arg) =>
       arg.getText() !== "Layer.empty" && !arg.isKind(SyntaxKind.SpreadElement),
   );
+
   // A plain array spread cannot supply mergeAll's required first argument.
   const exposesLeadingSpread =
     placeholder === args[0] && args[1]?.isKind(SyntaxKind.SpreadElement);
+
   if (placeholder && hasLayer && !exposesLeadingSpread) {
     target.removeArgument(placeholder);
   }
@@ -228,18 +245,24 @@ const expressionStructure = (value: string): SyntaxTree | string => {
     ts.ScriptTarget.Latest,
     true,
   );
+
   const statement = source.statements[0];
+
   if (!statement || !ts.isVariableStatement(statement)) return value;
   const expression = statement.declarationList.declarations[0]?.initializer;
+
   const leaf = (node: ts.Node) =>
     ts.isStringLiteral(node) ? node.text : node.getText(source);
+
   const syntax = (node: ts.Node): SyntaxTree => {
     const children = node.getChildren(source);
+
     const withoutTrailingComma =
       node.kind === ts.SyntaxKind.SyntaxList &&
       children.at(-1)?.kind === ts.SyntaxKind.CommaToken
         ? children.slice(0, -1)
         : children;
+
     return [
       node.kind,
       withoutTrailingComma.length > 0
@@ -247,6 +270,7 @@ const expressionStructure = (value: string): SyntaxTree | string => {
         : leaf(node),
     ];
   };
+
   return expression ? syntax(expression) : value;
 };
 
@@ -259,24 +283,31 @@ const objectFieldValue = (
     if (ts.isSpreadAssignment(property)) {
       if (!ts.isObjectLiteralExpression(property.expression)) return "unknown";
       const value = objectFieldValue(property.expression, field);
+
       if (value !== undefined) return value;
       continue;
     }
+
     const name = property.name;
+
     if (!name) return "unknown";
     const key = ts.isComputedPropertyName(name) ? name.expression : name;
+
     if (
       ts.isStringLiteralLike(key) ||
       ts.isNumericLiteral(key) ||
       (ts.isIdentifier(key) && !ts.isComputedPropertyName(name))
     ) {
       if (key.text !== field) continue;
+
       return ts.isPropertyAssignment(property)
         ? property.initializer
         : "unknown";
     }
+
     return "unknown";
   }
+
   return undefined;
 };
 
@@ -295,6 +326,7 @@ const applyTsObjectField = Effect.fnUntraced(function* (
     ),
     Option.map((arg) => arg.asKindOrThrow(SyntaxKind.ObjectLiteralExpression)),
   );
+
   if (Option.isNone(objectLiteral))
     return yield* new ApplyError({
       message: `Could not find \`${describeCompositionTarget(op)}\` during TypeScript composition.`,
@@ -304,6 +336,7 @@ const applyTsObjectField = Effect.fnUntraced(function* (
     objectLiteral.value.compilerNode,
     op.field,
   );
+
   if (existingValue !== undefined) {
     if (
       existingValue !== "unknown" &&
@@ -314,6 +347,7 @@ const applyTsObjectField = Effect.fnUntraced(function* (
     ) {
       return;
     }
+
     return yield* new ApplyError({
       message: `Conflicting value for ${op.targetVariable}.${op.field} during TypeScript composition.`,
     });
@@ -341,39 +375,48 @@ const applyTsJsxSlot = Effect.fnUntraced(function* (
 
   const markerEnd = marker.getEnd();
   const parent = marker.getParent();
+
   const children =
     (
       parent.asKind(SyntaxKind.JsxElement) ??
       parent.asKind(SyntaxKind.JsxFragment)
     )?.getJsxChildren() ?? [];
+
   const markerIndex = children.findIndex((child) => child === marker);
   const slotChildren = children.slice(markerIndex + 1);
+
   const nextMarkerIndex = slotChildren.findIndex(
     (child) =>
       child.getKind() === SyntaxKind.JsxExpression &&
       isJsxSlotMarker(child.asKindOrThrow(SyntaxKind.JsxExpression)),
   );
+
   const boundedSlotChildren =
     nextMarkerIndex === -1
       ? slotChildren
       : slotChildren.slice(0, nextMarkerIndex);
+
   const existingChild = boundedSlotChildren.find(
     (child) => child.getText().trim() === op.content.trim(),
   );
 
   if (existingChild !== undefined) {
     previousContents.set(op.slotId, op.content);
+
     return;
   }
 
   const previousContent = previousContents.get(op.slotId);
+
   const previousChild = boundedSlotChildren.find(
     (child) => child.getText().trim() === previousContent?.trim(),
   );
+
   const insertPos =
     previousContent !== undefined && previousChild !== undefined
       ? previousChild.getEnd()
       : markerEnd;
+
   const newText = `${text.slice(0, insertPos)}\n        ${op.content}${text.slice(insertPos)}`;
   sourceFile.replaceWithText(newText);
   previousContents.set(op.slotId, op.content);
@@ -410,6 +453,7 @@ export const findMissingCompositionTargets = <T extends CompositionTarget>(
     useInMemoryFileSystem: true,
     skipAddingFilesFromTsConfig: true,
   }).createSourceFile("temp.ts", contents);
+
   return targets.filter((target) =>
     Option.isNone(findTargetCall(sourceFile, target)),
   );
@@ -443,6 +487,7 @@ export const composeTypeScript: (
       sourceFile,
       previousJsxSlotContents: new Map<string, string>(),
     };
+
     yield* Effect.forEach(
       operations,
       (operation) => applyOperation(composition, operation),

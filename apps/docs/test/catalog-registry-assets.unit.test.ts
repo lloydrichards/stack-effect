@@ -38,6 +38,7 @@ describe("catalog registry assets", () => {
     ({ asset, ids }) =>
       Effect.gen(function* () {
         const assets = yield* generateCatalogRegistryAssets();
+
         const catalog = yield* Schema.decodeEffect(
           Schema.fromJsonString(CatalogDocument),
         )(assets[asset]);
@@ -59,9 +60,11 @@ describe("catalog registry assets", () => {
     () =>
       Effect.gen(function* () {
         const assets = yield* generateCatalogRegistryAssets();
+
         const decode = Schema.decodeEffect(
           Schema.fromJsonString(CatalogDocument),
         );
+
         const official = yield* decode(assets[CATALOG_ASSET_PATH]);
         const labs = yield* decode(assets[LABS_CATALOG_ASSET_PATH]);
         const officialIds = official.modules.map(({ id }) => id);
@@ -82,9 +85,11 @@ describe("catalog registry assets", () => {
     () =>
       Effect.gen(function* () {
         const assets = yield* generateCatalogRegistryAssets();
+
         const schema = yield* Schema.decodeEffect(
           Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
         )(assets[CONFIG_SCHEMA_ASSET_PATH]);
+
         const validate = new Ajv2020().compile(schema);
         const old = { name: "old-project", runtime: { _tag: "bun" } };
 
@@ -109,6 +114,7 @@ describe("catalog registry assets", () => {
     workspace: "catalogs/example",
     build: new URL("file:///catalogs/example/dist/catalog.json"),
   };
+
   const expected = '{"formatVersion":1}\n';
 
   it.effect(
@@ -129,6 +135,7 @@ describe("catalog registry assets", () => {
         const missing = yield* Effect.flip(
           publishableCatalog(example, Option.none(), expected),
         );
+
         assert.strictEqual(missing._tag, "CatalogBuildMissing");
         assert.include(missing.message, example.workspace);
       }),
@@ -143,6 +150,7 @@ describe("catalog registry assets", () => {
           expected,
         ),
       );
+
       assert.strictEqual(stale._tag, "CatalogBuildStale");
     }),
   );

@@ -24,6 +24,7 @@ export const NextStepsPreview = ({
         { gap: 1 },
       ),
     );
+
     sections.push(
       Box.vsep([sectionTitle("Skipped Scripts"), ...items], 0, Box.left),
     );
@@ -40,6 +41,7 @@ export const NextStepsPreview = ({
         { gap: 1 },
       ),
     );
+
     sections.push(
       Box.vsep([sectionTitle("Next Steps"), ...items], 0, Box.left),
     );
@@ -55,6 +57,7 @@ export const NextStepsPreview = ({
     const panels = sections.map((section, i) => {
       const isFirst = i === 0;
       const isLast = i === sections.length - 1;
+
       return section.pipe(
         Box.minWidth(ctx.innerWidth),
         Panel.make({

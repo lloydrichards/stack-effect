@@ -27,13 +27,16 @@ const modes = [
   { label: "Bun and Vite+", runtime: { _tag: "bun" }, monorepo: "vite-plus" },
   { label: "Deno", runtime: { _tag: "deno" } },
 ] as const;
+
 const identity = (kind: string, name: string) =>
   new TargetIdentity({ kind: TargetKind.make(kind), name });
+
 const file = (path: string, contents: string): Contribution => ({
   _tag: "file",
   path,
   contents,
 });
+
 const entry = (
   field: "exports" | "dependencies" | "scripts",
   name: string,
@@ -51,12 +54,14 @@ for (const mode of modes) {
     const layout = "nested";
     const app = identity("server", "sdk/api");
     const client = identity("package", "sdk/client");
+
     const command =
       mode.runtime._tag === "deno"
         ? "deno run --allow-read --allow-write src/build.ts"
         : mode.runtime._tag === "bun"
           ? "bun src/build.ts"
           : "node src/build.ts";
+
     const modules: ReadonlyArray<ModuleDefinition> = [
       {
         id: ModuleId.make("client-probe"),
@@ -100,11 +105,13 @@ for (const mode of modes) {
         ],
       },
     ];
+
     const config = new StackConfig({
       name: "hierarchy-control",
       runtime: mode.runtime,
       ...("monorepo" in mode ? { monorepo: mode.monorepo } : {}),
     });
+
     const services = Layer.mergeAll(
       BlueprintResolver.layer,
       Planner.layer,
@@ -112,6 +119,7 @@ for (const mode of modes) {
       Layer.provideMerge(officialCatalogLayerWith([{ targets: [], modules }])),
       Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
     );
+
     it.live(
       `should build and resolve workspace peers when ${mode.label} uses a ${layout} layout`,
       () =>
@@ -121,6 +129,7 @@ for (const mode of modes) {
           const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
           const resolver = yield* BlueprintResolver;
           const planner = yield* Planner;
+
           const blueprint = yield* resolver.resolve(
             {
               targets: [
@@ -145,15 +154,19 @@ for (const mode of modes) {
             },
             config,
           );
+
           const temporary = yield* fs.makeTempDirectoryScoped({
             prefix: "hierarchical-workspace-",
           });
+
           const root = yield* fs.realPath(temporary);
+
           const captured = yield* planner.capture({
             blueprint,
             config,
             repositoryRoot: root,
           });
+
           const materialized = yield* captured.resolve([]);
           yield* Effect.forEach(materialized.files, (item) =>
             Effect.gen(function* () {
@@ -164,6 +177,7 @@ for (const mode of modes) {
               yield* fs.writeFileString(destination, item.contents);
             }),
           );
+
           const run = (binary: string, args: ReadonlyArray<string>) =>
             Effect.scoped(
               Effect.gen(function* () {
@@ -180,6 +194,7 @@ for (const mode of modes) {
                     extendEnv: true,
                   }),
                 );
+
                 const result = yield* Effect.all(
                   {
                     stdout: Stream.mkString(Stream.decodeText(child.stdout)),
@@ -188,19 +203,23 @@ for (const mode of modes) {
                   },
                   { concurrency: "unbounded" },
                 );
+
                 assert.strictEqual(
                   result.exitCode,
                   0,
                   `${binary} ${args.join(" ")}\n${result.stdout}\n${result.stderr}`,
                 );
+
                 return result;
               }),
             ).pipe(Effect.timeout("90 seconds"));
+
           const internalManifest = path.join(
             root,
             app.toPath(),
             "templates/workspace/package.json",
           );
+
           yield* fs.makeDirectory(path.dirname(internalManifest), {
             recursive: true,
           });
@@ -212,6 +231,7 @@ for (const mode of modes) {
               ? ["install", "--no-frozen-lockfile"]
               : ["install"],
           );
+
           const script = (name: string) => {
             if (manager === "deno")
               return run("deno", [
@@ -220,6 +240,7 @@ for (const mode of modes) {
                 app.toPackageName(),
                 name,
               ]);
+
             if (manager === "npm")
               return run("npm", [
                 "run",
@@ -227,6 +248,7 @@ for (const mode of modes) {
                 "--workspace",
                 app.toPackageName(),
               ]);
+
             if (manager === "pnpm")
               return run("pnpm", [
                 "--filter",
@@ -234,15 +256,20 @@ for (const mode of modes) {
                 "run",
                 name,
               ]);
+
             return run("bun", ["run", "--filter", app.toPackageName(), name]);
           };
+
           if ("monorepo" in mode) yield* run(manager, ["run", "build"]);
           else yield* script("build");
+
           const artifact =
             manager === "deno" ? app.toPackageName() : "index.js";
+
           assert.isTrue(
             yield* fs.exists(path.join(root, app.toPath(), "dist", artifact)),
           );
+
           if ("monorepo" in mode && mode.monorepo === "vite-plus") {
             const buildArtifact = path.join(
               root,
@@ -250,6 +277,7 @@ for (const mode of modes) {
               "dist",
               artifact,
             );
+
             yield* fs.remove(buildArtifact);
             yield* run("bun", [
               "run",
@@ -265,6 +293,7 @@ for (const mode of modes) {
             ]);
             assert.isTrue(yield* fs.exists(buildArtifact));
           }
+
           yield* script("probe");
           assert.strictEqual(
             yield* fs.readFileString(
@@ -272,6 +301,7 @@ for (const mode of modes) {
             ),
             "client",
           );
+
           if (manager === "deno") {
             assert.deepStrictEqual(
               yield* Schema.decodeEffect(
@@ -292,6 +322,7 @@ for (const mode of modes) {
               },
             );
           }
+
           assert.isTrue(
             yield* fs.exists(path.join(root, client.toPath(), "package.json")),
           );

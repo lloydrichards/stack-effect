@@ -42,6 +42,7 @@ const SidebarContext = React.createContext<SidebarContextProps | null>(null);
 
 const useSidebar = () => {
   const context = React.useContext(SidebarContext);
+
   if (!context) {
     throw new Error("useSidebar must be used within a SidebarProvider.");
   }
@@ -74,6 +75,7 @@ const SidebarProvider = ({
     if (openProp !== undefined) return;
 
     const storedOpen = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+
     if (storedOpen === "true" || storedOpen === "false") {
       _setOpen(storedOpen === "true");
     }
@@ -82,6 +84,7 @@ const SidebarProvider = ({
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === "function" ? value(open) : value;
+
       if (setOpenProp) {
         setOpenProp(openState);
       } else {
@@ -111,6 +114,7 @@ const SidebarProvider = ({
     };
 
     window.addEventListener("keydown", handleKeyDown);
+
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [toggleSidebar]);
 
@@ -514,6 +518,7 @@ const SidebarMenuButton = ({
     tooltip?: string | React.ComponentProps<typeof TooltipContent>;
   } & VariantProps<typeof sidebarMenuButtonVariants>) => {
   const { isMobile, state } = useSidebar();
+
   const comp = useRender({
     defaultTagName: "button",
     props: mergeProps<"button">(

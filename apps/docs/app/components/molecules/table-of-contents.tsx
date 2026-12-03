@@ -120,6 +120,7 @@ const TOCList = ({
       // Close the inline panel before measuring the heading's scroll position.
       onNavigate?.();
       const el = document.getElementById(id);
+
       if (el) {
         if (!el.hasAttribute("tabindex")) el.tabIndex = -1;
         el.focus({ preventScroll: true });

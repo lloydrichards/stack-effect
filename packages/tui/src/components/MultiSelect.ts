@@ -75,8 +75,10 @@ export const MultiSelect = <A>(
       const selectedTitles = choices
         .filter((_, i) => state.selected.has(i))
         .map((c) => c.title);
+
       const summary =
         selectedTitles.length === 0 ? "None" : selectedTitles.join(", ");
+
       return Box.hsep(
         [
           Box.text("✔").pipe(Box.annotate(Ansi.green)),
@@ -110,15 +112,19 @@ export const MultiSelect = <A>(
         const rows = Arr.map(groupChoices, ({ choice: c, index: i }) => {
           const isCursor = i === state.cursor;
           const isChecked = state.selected.has(i);
+
           const indicator = Box.char(isCursor ? "⏵" : " ").pipe(
             Box.annotate(Ansi.cyan),
           );
+
           const checkbox = Box.char(isChecked ? "◼" : "◻").pipe(
             Box.annotate(isChecked ? Ansi.green : Ansi.dim),
           );
+
           const title = Box.text(c.title).pipe(
             Box.annotate(isChecked ? Ansi.green : Ansi.white),
           );
+
           const description =
             isCursor && c.description
               ? Box.hsep(
@@ -185,6 +191,7 @@ export const MultiSelect = <A>(
       const clear = hasRendered
         ? Cmd.clearLines(renderLayout(state, false).rows)
         : Cmd.cursorHide;
+
       hasRendered = true;
 
       const cmds = Action.$is("Submit")(action)
@@ -210,28 +217,35 @@ export const MultiSelect = <A>(
         ),
         whenBinding(MultiSelectKeys.Toggle, () => {
           const choice = choices[state.cursor];
+
           if (choice?.disabled) return Action.Beep();
           const nextSet = new Set(state.selected);
+
           if (nextSet.has(state.cursor)) {
             nextSet.delete(state.cursor);
           } else {
             if (nextSet.size >= max) return Action.Beep();
             nextSet.add(state.cursor);
           }
+
           return next({ selected: nextSet });
         }),
         whenBinding(MultiSelectKeys.ToggleAll, () => {
           const allSelected = state.selected.size === choices.length;
+
           const nextSet = allSelected
             ? new Set<number>()
             : new Set<number>(choices.map((_, i) => i));
+
           return next({ selected: nextSet });
         }),
         whenBinding(MultiSelectKeys.Submit, () => {
           if (state.selected.size < min) return Action.Beep();
+
           const values = choices
             .filter((_, i) => state.selected.has(i))
             .map((c) => c.value);
+
           return Action.Submit({ value: values });
         }),
         Match.orElse(() => next({})),

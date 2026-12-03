@@ -18,6 +18,7 @@ const hunkRange = (start: number, count: number) =>
 // Splits by code point so a wrapped row never cuts a surrogate pair.
 const chunksOf = (text: string, size: number) => {
   const characters = Array.from(text);
+
   return characters.length === 0
     ? [""]
     : Array.from({ length: Math.ceil(characters.length / size) }, (_, i) =>
@@ -30,10 +31,12 @@ const diffRows = ({ _tag, text }: TextDiff.HunkLine, width: number) => {
   const { prefix, style } = lineStyles[_tag];
   const crlf = text.endsWith("\r\n");
   const body = text.replace(/\r?\n$/, "");
+
   const chunks = chunksOf(
     crlf ? `${body}${CARRIAGE_RETURN}` : body,
     Math.max(width - prefix.length, 1),
   );
+
   const rows = chunks.map((chunk, i) =>
     crlf && i === chunks.length - 1
       ? Box.hcat(
@@ -76,6 +79,7 @@ export const ConflictDiff = ({
     overridden === undefined
       ? []
       : TextDiff.hunks(TextDiff.lines(current ?? "", overridden));
+
   if (hunks.length === 0) {
     return Box.text(`Override leaves ${path} unchanged.`).pipe(
       Box.annotate(Ansi.dim),

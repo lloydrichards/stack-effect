@@ -6,6 +6,7 @@ import { CLI } from "./harness";
 const readFixture = (name: string) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
+
     return yield* fs.readFileString(
       new URL(`./fixtures/${name}`, import.meta.url).pathname,
     );
@@ -18,6 +19,7 @@ describe("MCP chat extensions", () => {
       () =>
         Effect.gen(function* () {
           const cli = yield* CLI;
+
           const created = yield* cli.run(
             "create",
             "mcp-client-only",
@@ -30,6 +32,7 @@ describe("MCP chat extensions", () => {
             "--yes",
             "--no-git",
           );
+
           assert.strictEqual(
             created.exitCode,
             0,
@@ -42,12 +45,14 @@ describe("MCP chat extensions", () => {
                 `${mcp}/McpClient.ts`,
                 `name: "${app}"`,
               );
+
               for (const capability of ["Tools", "Resources", "Prompts"]) {
                 yield* project.expectFileNotExists(
                   `${mcp}/Mcp${capability}.ts`,
                 );
               }
             }
+
             yield* project.expectTypeCheckPasses();
           });
         }),
@@ -61,6 +66,7 @@ describe("MCP chat extensions", () => {
           Effect.gen(function* () {
             const cli = yield* CLI;
             const projectName = `mcp-${capability}-only`;
+
             const created = yield* cli.run(
               "create",
               projectName,
@@ -73,6 +79,7 @@ describe("MCP chat extensions", () => {
               "--yes",
               "--no-git",
             );
+
             assert.strictEqual(
               created.exitCode,
               0,
@@ -84,6 +91,7 @@ describe("MCP chat extensions", () => {
             yield* cli.withinProject(projectName, function* (project) {
               for (const app of ["cli-app", "server-api"]) {
                 const mcp = `apps/${app}/src/mcp`;
+
                 for (const option of [
                   "tools",
                   "resources",
@@ -94,10 +102,12 @@ describe("MCP chat extensions", () => {
                     resources: "McpResources",
                     prompts: "McpPrompts",
                   }[option];
+
                   if (option !== capability)
                     yield* project.expectFileNotExists(`${mcp}/${name}.ts`);
                 }
               }
+
               if (capability === "tools")
                 yield* project.writeFile(
                   "apps/cli-app/src/mcp/McpTools.typecheck.ts",
@@ -112,11 +122,13 @@ describe("MCP chat extensions", () => {
                 "apps/cli-app/mcp-scenarios.ts",
                 scenarios,
               );
+
               const result = yield* project.exec(
                 "bun",
                 "apps/cli-app/mcp-scenarios.ts",
                 capability,
               );
+
               assert.strictEqual(
                 result.exitCode,
                 0,
@@ -139,6 +151,7 @@ describe("MCP chat extensions", () => {
           const cli = yield* CLI;
           const base = "cli-command-chat-ask,cli-command-chat-terminal";
           const feature = "cli-chat-mcp-prompts,cli-chat-mcp-resources";
+
           for (const [name, modules] of [
             ["mcp-incremental", base],
             ["mcp-fresh", `${base},${feature}`],
@@ -153,12 +166,14 @@ describe("MCP chat extensions", () => {
               "--yes",
               "--no-git",
             );
+
             assert.strictEqual(
               result.exitCode,
               0,
               result.stdout + result.stderr,
             );
           }
+
           for (const _attempt of [1, 2]) {
             const result = yield* cli.run(
               "add",
@@ -168,13 +183,16 @@ describe("MCP chat extensions", () => {
               `cli/:${feature}`,
               "--yes",
             );
+
             assert.strictEqual(
               result.exitCode,
               0,
               result.stdout + result.stderr,
             );
           }
+
           const fs = yield* FileSystem.FileSystem;
+
           for (const path of [
             "apps/cli-app/src/commands/ask.ts",
             "apps/cli-app/src/commands/chat.ts",
@@ -185,21 +203,28 @@ describe("MCP chat extensions", () => {
               fs.readFileString(`${cli.workdir}/mcp-incremental/${path}`),
               fs.readFileString(`${cli.workdir}/mcp-fresh/${path}`),
             ]);
+
             assert.strictEqual(incremental, fresh, path);
           }
+
           yield* cli.withinProject("mcp-incremental", function* (project) {
             yield* project.expectTypeCheckPasses();
             const driver = "apps/cli-app/src/chat/ChatDriver.ts";
+
             const readDriver = fs
               .readFileString(`${project.dir}/${driver}`)
               .pipe(Effect.orDie);
+
             const contents = yield* readDriver;
+
             const custom = contents.replace(
               "turn.ai.stream({ prompt })",
               "turn.ai.stream({ prompt, ...Object.freeze({ toolkit: turn.ai.toolkit }) })",
             );
+
             assert.notStrictEqual(custom, contents);
             yield* project.writeFile(driver, custom);
+
             const conflict = yield* cli.run(
               "add",
               "--root",
@@ -208,6 +233,7 @@ describe("MCP chat extensions", () => {
               "cli/:cli-chat-mcp-tools",
               "--yes",
             );
+
             assert.notStrictEqual(conflict.exitCode, 0);
             assert.include(
               conflict.stdout + conflict.stderr,
@@ -224,6 +250,7 @@ describe("MCP chat extensions", () => {
       () =>
         Effect.gen(function* () {
           const cli = yield* CLI;
+
           const created = yield* cli.run(
             "create",
             "mcp-paired-example",
@@ -236,11 +263,13 @@ describe("MCP chat extensions", () => {
             "--yes",
             "--no-git",
           );
+
           assert.strictEqual(
             created.exitCode,
             0,
             created.stdout + created.stderr,
           );
+
           const model = (yield* readFixture("mcp-model.ts.txt"))
             .replaceAll('"mcp__double"', '"mcp__calculate"')
             .replace("params: { value: 21 }", 'params: { expression: "6 * 7" }')
@@ -248,6 +277,7 @@ describe("MCP chat extensions", () => {
               "requests.push(options);",
               'requests.push(options); console.log("PAIR_MODEL_REQUEST", JSON.stringify({ tools: options.tools.map((tool) => tool.name), messages: options.prompt.content }));',
             );
+
           const probe = yield* readFixture("mcp-pair.ts.txt");
           yield* cli.withinProject("mcp-paired-example", function* (project) {
             yield* project.expectTypeCheckPasses();
@@ -260,10 +290,12 @@ describe("MCP chat extensions", () => {
             );
             yield* project.writeFile("packages/ai/src/LanguageModel.ts", model);
             yield* project.writeFile("apps/server-api/mcp-pair.ts", probe);
+
             const result = yield* project.exec(
               "bun",
               "apps/server-api/mcp-pair.ts",
             );
+
             assert.strictEqual(
               result.exitCode,
               0,
@@ -280,6 +312,7 @@ describe("MCP chat extensions", () => {
       () =>
         Effect.gen(function* () {
           const cli = yield* CLI;
+
           const created = yield* cli.run(
             "create",
             "mcp-chat-apps",
@@ -294,6 +327,7 @@ describe("MCP chat extensions", () => {
             "--yes",
             "--no-git",
           );
+
           assert.strictEqual(
             created.exitCode,
             0,
@@ -306,11 +340,13 @@ describe("MCP chat extensions", () => {
             yield* project.expectFileNotExists(
               "apps/cli-app/src/commands/mcpTools.ts",
             );
+
             const help = yield* project.exec(
               "bun",
               "apps/cli-app/src/index.ts",
               "--help",
             );
+
             assert.strictEqual(help.exitCode, 0, help.stderr);
             assert.include(help.stdout, "ask");
             assert.notInclude(help.stdout, "mcp-tools");
@@ -321,10 +357,12 @@ describe("MCP chat extensions", () => {
               "apps/cli-app/mcp-scenarios.ts",
               scenarios,
             );
+
             const result = yield* project.exec(
               "bun",
               "apps/cli-app/mcp-scenarios.ts",
             );
+
             assert.strictEqual(
               result.exitCode,
               0,

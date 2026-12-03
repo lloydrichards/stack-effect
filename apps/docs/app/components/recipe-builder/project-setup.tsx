@@ -5,34 +5,43 @@ import {
   useRecipeBuilderCatalog,
   useRecipeBuilderFormContext,
 } from "./recipe-builder-context";
+
 export const ToolingSummary = () => {
   const form = useRecipeBuilderFormContext();
   const config = useSelector(form.store, (state) => state.values.config);
+
   const gitEnabled = useSelector(
     form.store,
     (state) => state.values.gitEnabled,
   );
+
   const extras = useSelector(
     form.store,
     (state) => state.values.developerExperienceModules,
   );
+
   const { catalog } = useRecipeBuilderCatalog();
   const summary: string[] = [];
+
   if (catalog) {
     if (catalog.configuration.typescript.length) {
       const typescript =
         config.typescript ??
         catalogToolDefaults(catalog, config.runtime._tag).typescript;
+
       summary.push(`TS ${typescript}`);
     }
+
     for (const field of ["monorepo", "lint", "format", "test"] as const) {
       const value = config[field];
+
       if (value)
         summary.push(
           catalog?.configuration[field].find((option) => option.value === value)
             ?.title ?? value,
         );
     }
+
     if (gitEnabled && catalog.configuration.git[0])
       summary.push(catalog.configuration.git[0].title);
     summary.push(
@@ -41,8 +50,10 @@ export const ToolingSummary = () => {
         .map((choice) => choice.title),
     );
   }
+
   const tools = [...new Set(summary)];
   const remaining = tools.length - 3;
+
   return (
     <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap">
       <span className="truncate">{tools.slice(0, 3).join(" · ")}</span>

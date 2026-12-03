@@ -42,6 +42,7 @@ const meta = {
   render: function RenderTargetPanel({ id, showChangeAction }) {
     const editor = useTargetEditor();
     const selectedTargetId = editor.activeTarget?.id;
+
     return (
       <TargetOverviewList
         selectedTargetId={selectedTargetId}
@@ -89,6 +90,7 @@ export const InlineConfiguration: Story = {
     const target = canvas.getByRole("button", {
       name: "Configure modules for web, client-react",
     });
+
     await userEvent.click(target);
     await expect(target).toHaveAttribute("aria-expanded", "true");
     await expect(canvas.getByText("Target settings")).toBeVisible();
@@ -105,6 +107,7 @@ export const WithChangeAction: Story = {
     const trigger = canvas.getByRole("button", {
       name: "Configure modules for web, client-react",
     });
+
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(
       canvas.getByRole("button", { name: "Change target" }),

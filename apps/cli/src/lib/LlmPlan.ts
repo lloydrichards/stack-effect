@@ -53,12 +53,14 @@ const renderOperation = (path: string, op: CompositionOperation): string =>
       const entries = o.entries
         .map((e) => `  "${e.name}": "${e.value}"`)
         .join("\n");
+
       return `In \`${path}\`, add these entries to the "exports" field:\n${entries}`;
     }),
     Match.tag("json-pkg-deps", (o) => {
       const entries = o.entries
         .map((e) => `  "${e.name}": "${e.value}"`)
         .join("\n");
+
       return `In \`${path}\`, add these packages to "${o.section}":\n${entries}`;
     }),
     Match.tag(
@@ -69,13 +71,16 @@ const renderOperation = (path: string, op: CompositionOperation): string =>
       const entries = o.entries
         .map((e) => `  "${e.name}": "${e.value}"`)
         .join("\n");
+
       return `In \`${path}\`, add these scripts:\n${entries}`;
     }),
     Match.tag("ts-add-import", (o) => {
       const specifiers = o.namedImports
         ? `{ ${o.namedImports.join(", ")} }`
         : (o.defaultImport ?? "*");
+
       const typePrefix = o.typeOnly ? "type " : "";
+
       return `In \`${path}\`, add import: \`import ${typePrefix}${specifiers} from "${o.moduleSpecifier}"\``;
     }),
     Match.tag("ts-append-call-arg", (o) => {

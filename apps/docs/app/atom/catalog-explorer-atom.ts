@@ -27,12 +27,15 @@ const layoutCatalog = (input: LayoutRequest) =>
       Effect.callback<CatalogLayout, Error>((resume) => {
         worker.onmessage = ({ data }: MessageEvent<CatalogLayout>) =>
           resume(Effect.succeed(data));
+
         const fail = () =>
           resume(
             Effect.fail(new Error("Could not lay out the catalog graph.")),
           );
+
         worker.onerror = fail;
         worker.onmessageerror = fail;
+
         try {
           worker.postMessage(input);
         } catch (cause) {
@@ -66,12 +69,15 @@ export const catalogExplorerAtom = (
   runtime.atom((get) =>
     Effect.gen(function* () {
       const graph = yield* get.result(sources, { suspendOnWaiting: true });
+
       if (!graph) return undefined;
+
       const layout = yield* layoutCatalog({
         catalog: graph.catalog,
         sources: order,
         debug,
       });
+
       return { ...graph, layout };
     }),
   );

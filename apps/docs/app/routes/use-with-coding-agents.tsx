@@ -9,6 +9,7 @@ const agentBootstrapPrompt = `Read ${docsOrigin}/use-with-coding-agents.md befor
 
 const AgentBootstrap = () => {
   const { status, copy } = useCopyToClipboard();
+
   return (
     <section
       aria-labelledby="agent-bootstrap-heading"

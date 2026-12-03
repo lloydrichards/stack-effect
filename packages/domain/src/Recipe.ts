@@ -261,6 +261,7 @@ const splitCommaSeparated = (values: ReadonlyArray<string>): Array<string> =>
 const targetParts = (value: string) => {
   const slash = value.indexOf("/");
   const colon = value.indexOf(":", slash + 1);
+
   return {
     kind: value.slice(0, slash).trim(),
     name: value.slice(slash + 1, colon < 0 ? undefined : colon).trim(),
@@ -292,6 +293,7 @@ const targetParts = (value: string) => {
 export const RecipeTargetString = Schema.String.check(
   Schema.makeFilter((value) => {
     const parts = targetParts(value);
+
     return (
       (value.includes("/") &&
         Result.isSuccess(
@@ -309,6 +311,7 @@ export const RecipeTargetString = Schema.String.check(
   Schema.decodeTo(RecipeTargetSpec, {
     decode: SchemaGetter.transform((value) => {
       const parts = targetParts(value);
+
       return {
         target: new TargetIdentity({
           kind: TargetKind.make(parts.kind),
@@ -398,11 +401,14 @@ export const mergeRecipeTargets = (
   for (const { target, modules } of targets) {
     const key = target.toKey();
     const existing = merged.get(key);
+
     if (existing === undefined) {
       merged.set(key, { target, modules: new Set(modules) });
       continue;
     }
+
     existing.target = target;
+
     for (const moduleId of modules) existing.modules.add(moduleId);
   }
 
@@ -443,6 +449,7 @@ export const parseRecipeTargetSpecs: (
 ) => Effect.Effect<Array<ParsedRecipeTarget>, string> = Effect.fnUntraced(
   function* (specs: ReadonlyArray<RecipeTargetSpec>) {
     const targets = yield* Effect.forEach(specs, recipeTargetSpecToCollected);
+
     return mergeRecipeTargets(targets);
   },
 );

@@ -31,12 +31,15 @@ export const Select = <A>(
 
     const items = choices.map((c, i) => {
       const isSelected = i === cursor;
+
       const indicator = Box.char(isSelected ? "⏵" : " ").pipe(
         Box.annotate(Ansi.cyan),
       );
+
       const title = Box.text(c.title).pipe(
         Box.annotate(isSelected ? Ansi.bold : Ansi.dim),
       );
+
       const description =
         isSelected && c.description
           ? Box.hsep(
@@ -56,6 +59,7 @@ export const Select = <A>(
 
     if (submitted) {
       const selected = choices[cursor];
+
       return Box.hsep(
         [
           Box.text("✔").pipe(Box.annotate(Ansi.green)),
@@ -87,6 +91,7 @@ export const Select = <A>(
       const clear = hasRendered
         ? Cmd.clearLines(renderLayout(cursor, false).rows)
         : Cmd.cursorHide;
+
       hasRendered = true;
 
       const cmds = Action.$is("Submit")(action)
@@ -109,9 +114,11 @@ export const Select = <A>(
         ),
         whenBinding(SelectKeys.Submit, () => {
           const selected = choices[cursor];
+
           if (selected) {
             return Action.Submit({ value: selected.value });
           }
+
           return Action.Beep();
         }),
         Match.orElse(() => Action.NextFrame({ state: cursor })),

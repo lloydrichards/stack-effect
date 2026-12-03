@@ -43,9 +43,11 @@ export const decodeRunFlags = (flags: {
       mode: RunMode.cases.preview.make({ showFiles: flags.showFiles }),
     });
   }
+
   if (flags.showFiles) {
     return Effect.fail("--show-files requires --dry-run.");
   }
+
   return Effect.succeed({
     confirm,
     mode: RunMode.cases.write.make({

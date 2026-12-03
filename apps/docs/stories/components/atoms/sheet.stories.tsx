@@ -68,6 +68,7 @@ export const WithoutCloseButton: Story = {
     const canvasBody = within(canvasElement.ownerDocument.body);
     const trigger = canvas.getByRole("button", { name: "Open" });
     await userEvent.click(trigger);
+
     const sheet = await canvasBody.findByRole("dialog", {
       name: "Workspace details",
     });

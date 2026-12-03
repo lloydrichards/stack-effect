@@ -53,6 +53,7 @@ export type ModuleCapability = typeof ModuleCapability.Type;
 const isSafeTargetSegment = (segment: string): boolean => {
   const trimmed = segment.trim();
   const normalized = Str.kebabCase(trimmed);
+
   return (
     trimmed.length > 0 &&
     !trimmed.startsWith(".") &&
@@ -97,8 +98,10 @@ export const isPackageTargetKind = (kind: string): boolean =>
 export const targetPathsOverlap = (left: string, right: string): boolean => {
   const a = left.toLowerCase();
   const b = right.toLowerCase();
+
   return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
 };
+
 export const TargetKey = Schema.String.pipe(Schema.brand("TargetKey"));
 
 export type TargetKey = typeof TargetKey.Type;
@@ -124,11 +127,15 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
 
   toPath(defaultName?: string, placement?: TargetPlacement): RepositoryPath {
     const segments = targetNameSegments(this.name);
+
     if (this.kind === "workspace") return RepositoryPath.make(".");
+
     if (placement) {
       const folder = segments.join("/") || placement.defaultDirectory;
+
       return RepositoryPath.make(`${placement.root}/${folder}`);
     }
+
     // Without a name or default, a package lives under its kind, as apps do.
     if (isPackageTargetKind(this.kind))
       return RepositoryPath.make(
@@ -139,11 +146,14 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
       return RepositoryPath.make(`apps/${segments.join("/")}`);
 
     const defaults = targetNameSegments(defaultName ?? "");
+
     const prefix =
       this.kind === "client-react" || this.kind === "client-foldkit"
         ? "client"
         : this.kind;
+
     const leaf = defaults.at(-1);
+
     return RepositoryPath.make(
       [
         "apps",
@@ -177,6 +187,7 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
 
   private canonicalName(defaultName?: string): string {
     const name = this.name.trim() === "" ? (defaultName ?? "") : this.name;
+
     return targetNameSegments(name).join("/");
   }
 
@@ -189,7 +200,9 @@ export class TargetIdentity extends Schema.Class<TargetIdentity>(
   toPackageName(): string {
     const slug = targetNameSlug(this);
     const resolvedName = slug || this.kind;
+
     if (isPackageTargetKind(this.kind)) return `@repo/${resolvedName}`;
+
     switch (this.kind) {
       case "workspace":
         return resolvedName;
@@ -386,6 +399,7 @@ const ModuleDependencyTarget = Schema.Union([
   Schema.Literal("self"),
   TargetIdentity,
 ]);
+
 export type ModuleDependencyTarget = typeof ModuleDependencyTarget.Type;
 
 /**
@@ -627,6 +641,7 @@ export const CatalogIssueSubject = Schema.TaggedUnion({
   target: { kind: Schema.String },
   document: {},
 });
+
 export type CatalogIssueSubject = typeof CatalogIssueSubject.Type;
 
 /** Human label for an issue subject, as used in validation messages. */
@@ -657,6 +672,7 @@ export const CatalogIssueCode = Schema.Literals([
   "missing-source",
   "cross-source-conflict",
 ]);
+
 export type CatalogIssueCode = typeof CatalogIssueCode.Type;
 
 const CatalogIssue = Schema.Struct({
@@ -665,6 +681,7 @@ const CatalogIssue = Schema.Struct({
   message: Schema.String,
   fragment: Schema.optional(Schema.Int),
 });
+
 export type CatalogIssue = typeof CatalogIssue.Type;
 
 /** An interpreter capability outside the v1 set, or used without being declared. */
@@ -820,6 +837,7 @@ export const CatalogSourceUrl = Schema.String.check(
   ),
   Schema.makeFilter((value) => {
     const url = new URL(value);
+
     return (
       (url.username === "" && url.password === "") ||
       "Catalog URL must not contain credentials"
@@ -827,6 +845,7 @@ export const CatalogSourceUrl = Schema.String.check(
   }),
   Schema.makeFilter((value) => {
     const { protocol } = new URL(value);
+
     return (
       protocol === "https:" ||
       protocol === "http:" ||
@@ -835,6 +854,7 @@ export const CatalogSourceUrl = Schema.String.check(
   }),
   Schema.makeFilter((value) => {
     const { protocol, hostname } = new URL(value);
+
     return (
       protocol !== "http:" ||
       LOOPBACK_HOSTS.has(hostname) ||
@@ -859,6 +879,7 @@ const CatalogSource = Schema.Union([
   OfficialCatalogSource,
   CustomCatalogSource,
 ]);
+
 export type CatalogSource = typeof CatalogSource.Type;
 
 /** An explicit, non-empty selection. Order is kept for display only. */
@@ -872,6 +893,7 @@ export const CatalogSources = Schema.NonEmptyArray(CatalogSource).check(
     ).map((url) => `Catalog URL ${url} is listed under more than one name`),
   ]),
 );
+
 export type CatalogSources = typeof CatalogSources.Type;
 
 /** Absent configuration selects only the official source. */
@@ -889,6 +911,7 @@ export const formatCatalogSources = (sources: ReadonlyArray<CatalogSource>) =>
 /** Order carries no meaning, so compare selections as sets. */
 export const sameCatalogSources = (a: CatalogSources, b: CatalogSources) => {
   const keys = new Set(a.map(formatCatalogSource));
+
   return (
     a.length === b.length &&
     b.every((source) => keys.has(formatCatalogSource(source)))
@@ -922,6 +945,7 @@ export const CatalogCacheEntry = Schema.Struct({
   lastModified: Schema.optional(Schema.String),
   validatedAt: Schema.Number,
 });
+
 export type CatalogCacheEntry = typeof CatalogCacheEntry.Type;
 
 /**
@@ -1058,6 +1082,7 @@ export const CatalogLoadWarning = Schema.Struct({
   lastValidatedAt: Schema.Number,
   message: Schema.String,
 });
+
 export type CatalogLoadWarning = typeof CatalogLoadWarning.Type;
 
 /**
@@ -1076,6 +1101,7 @@ export const LoadedCatalogSource = Schema.Struct({
   freshness: Schema.Literals(["current", "cached"]),
   warning: Schema.optional(CatalogLoadWarning),
 });
+
 export type LoadedCatalogSource = typeof LoadedCatalogSource.Type;
 
 const describeSource = (source: LoadedCatalogSource) =>

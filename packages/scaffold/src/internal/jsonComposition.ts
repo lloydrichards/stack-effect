@@ -14,6 +14,7 @@ const assignPackageJsonEntries = Effect.fnUntraced(function* (
   entries: ReadonlyArray<{ name: string; value: string }>,
 ) {
   const existingSection = pkg[sectionName];
+
   if (existingSection !== undefined && !isJsonObject(existingSection)) {
     return yield* new ApplyError({
       message: `Expected package.json field "${sectionName}" to be an object.`,
@@ -35,6 +36,7 @@ const applyJsonOperation = (
   Match.valueTags(op, {
     "json-workspace-members": (o) => {
       pkg[o.field] = o.members;
+
       return Effect.void;
     },
     "json-pkg-exports": (o) =>

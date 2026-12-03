@@ -66,14 +66,17 @@ export const buildTargetModuleNodes = ({
 }): ReadonlyArray<TargetModuleNode> => {
   const showCatalogSources = (catalog?.sources.length ?? 0) > 1;
   const selectedIds = new Set(selected);
+
   const availability = (module: CatalogModule) => {
     if (!supported(module))
       return {
         reason: `Supported runtimes: ${module.supportedRuntimes?.join(", ")}.`,
       };
+
     const conflict = attached.find((candidate) =>
       modulesConflict(module, candidate),
     );
+
     return conflict
       ? { reason: `Conflicts with ${conflict.title}.`, conflict: true }
       : undefined;
@@ -88,6 +91,7 @@ export const buildTargetModuleNodes = ({
   }: ModuleRelationshipNode): TargetModuleNode => {
     const target = ownerKey(owner);
     const required = requirement === "required";
+
     const selection = configuration
       ? supportSelections.find(
           (entry) =>
@@ -95,8 +99,10 @@ export const buildTargetModuleNodes = ({
             supportConfigurationKey(configuration),
         )
       : undefined;
+
     const checked =
       required || selection?.selected.includes(module.id) === true;
+
     return {
       key: `${target}#${module.id}`,
       title: module.title,
@@ -121,16 +127,20 @@ export const buildTargetModuleNodes = ({
     const checked = required || selectedIds.has(module.id);
     const unavailable = availability(module);
     const children = [];
+
     if (checked) {
       for (const child of module.children) {
         const childModule = modules.find(({ id }) => id === child.moduleId);
+
         if (childModule)
           children.push(
             moduleNode(childModule, child.requirement === "required"),
           );
       }
+
       children.push(...relationships.map(relationshipNode));
     }
+
     return {
       key: module.id,
       title: module.title,
@@ -148,10 +158,12 @@ export const buildTargetModuleNodes = ({
 
   return roots.map((module) => {
     const required = requiredModuleIds.has(module.id);
+
     const relationships =
       required || selectedIds.has(module.id)
         ? buildModuleRelationshipNodes(module, moduleOwner, catalog)
         : [];
+
     return moduleNode(module, required, relationships);
   });
 };

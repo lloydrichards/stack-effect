@@ -63,6 +63,7 @@ describe("catalog sources", () => {
         withNodeServices(
           Effect.gen(function* () {
             const { run, directory, readConfig } = yield* catalogSourcesFixture;
+
             const { requested } = yield* run([
               "create",
               "plain",
@@ -73,6 +74,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             const config = yield* readConfig("plain");
             assert.notProperty(config, "catalogs");
             assert.strictEqual(config["lint"], "oxlint");
@@ -89,6 +91,7 @@ describe("catalog sources", () => {
           Effect.gen(function* () {
             const { run, directory, path, fs, readConfig } =
               yield* catalogSourcesFixture;
+
             const { requested } = yield* run(createAcme("solo", directory));
             const config = yield* readConfig("solo");
             assert.deepStrictEqual(config["catalogs"], [
@@ -133,6 +136,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             assert.include(mixed.stdout.join("\n"), "Install Git hooks");
             assert.deepStrictEqual(mixed.executed, []);
           }),
@@ -143,9 +147,11 @@ describe("catalog sources", () => {
       withNodeServices(
         Effect.gen(function* () {
           const { run, directory } = yield* catalogSourcesFixture;
+
           const { executed } = yield* run(
             createAcme("trusted", directory, ["--trust"]),
           );
+
           const commands = executed.map(({ command }) => command);
           assert.include(commands, "acme generate");
           assert.include(commands, "bun install");
@@ -160,7 +166,9 @@ describe("catalog sources", () => {
           Effect.gen(function* () {
             const { run, directory, path, readConfig } =
               yield* catalogSourcesFixture;
+
             yield* run(createAcme("solo", directory));
+
             const { requested } = yield* run([
               "add",
               "--root",
@@ -169,6 +177,7 @@ describe("catalog sources", () => {
               "api/other:acme-api-rest",
               "--yes",
             ]);
+
             assert.deepStrictEqual(requested, [urls.acme]);
             assert.deepStrictEqual((yield* readConfig("solo"))["catalogs"], [
               { name: "acme", url: urls.acme },
@@ -184,7 +193,9 @@ describe("catalog sources", () => {
           Effect.gen(function* () {
             const { run, runFailing, directory, path } =
               yield* catalogSourcesFixture;
+
             yield* run(createAcme("solo", directory));
+
             const { error, requested } = yield* runFailing([
               "add",
               "--root",
@@ -196,6 +207,7 @@ describe("catalog sources", () => {
               "--yes",
               "--dry-run",
             ]);
+
             assert.propertyVal(error, "_tag", "CatalogSelectionError");
             assert.propertyVal(error, "reason", "mismatch");
             assert.include(
@@ -214,6 +226,7 @@ describe("catalog sources", () => {
         withNodeServices(
           Effect.gen(function* () {
             const { run, directory } = yield* catalogSourcesFixture;
+
             const { requested, stdout } = yield* run([
               "create",
               "mixed",
@@ -229,6 +242,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             assert.sameMembers(
               [...requested],
               [OFFICIAL_CATALOG_URL, urls.ext],
@@ -245,6 +259,7 @@ describe("catalog sources", () => {
           Effect.gen(function* () {
             const { runFailing, directory, path, fs } =
               yield* catalogSourcesFixture;
+
             const { error } = yield* runFailing([
               "create",
               "broken",
@@ -258,6 +273,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             assert.strictEqual(
               errorMessage(error),
               "Could not load catalog source down.",
@@ -275,6 +291,7 @@ describe("catalog sources", () => {
         withNodeServices(
           Effect.gen(function* () {
             const { runFailing, directory } = yield* catalogSourcesFixture;
+
             const { error, requested } = yield* runFailing([
               "create",
               "reserved",
@@ -286,6 +303,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             assert.include(errorMessage(error), "Invalid --catalog selection");
             assert.deepStrictEqual(requested, []);
           }),
@@ -300,6 +318,7 @@ describe("catalog sources", () => {
         withNodeServices(
           Effect.gen(function* () {
             const { run, directory } = yield* catalogSourcesFixture;
+
             const { stdout } = yield* run(
               ["plan", "-f", "raw", "--root", directory],
               {
@@ -313,6 +332,7 @@ describe("catalog sources", () => {
                 },
               },
             );
+
             const out = yield* decodePlanOutput(stdout.join("\n"));
             assert.deepStrictEqual(
               out.sources.map((source) => source.name),
@@ -333,6 +353,7 @@ describe("catalog sources", () => {
           Effect.gen(function* () {
             const { run, directory, readConfig, readConfigAt, fs, path } =
               yield* catalogSourcesFixture;
+
             yield* run([
               "create",
               "solo",
@@ -344,13 +365,16 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             const { stdout } = yield* run(
               ["plan", "-f", "raw", "--root", path.join(directory, "solo")],
               { stdin: { selection: acmeSelection } },
             );
+
             const { createCommand } = yield* decodePlanOutput(
               stdout.join("\n"),
             );
+
             const other = path.join(directory, "second");
             yield* fs.makeDirectory(other);
             yield* run([
@@ -385,6 +409,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             const { stdout } = yield* run(
               ["plan", "-f", "raw", "--root", path.join(directory, "solo")],
               {
@@ -394,6 +419,7 @@ describe("catalog sources", () => {
                 },
               },
             );
+
             const out = yield* decodePlanOutput(stdout.join("\n"));
             assert.deepStrictEqual(
               out.sources.map((source) => source.name),
@@ -412,6 +438,7 @@ describe("catalog sources", () => {
         withNodeServices(
           Effect.gen(function* () {
             const { run, directory } = yield* catalogSourcesFixture;
+
             const { executed } = yield* run([
               "create",
               "sneaky",
@@ -423,6 +450,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             assert.deepStrictEqual(
               executed.filter(({ command }) => command === "bun install"),
               [],
@@ -438,6 +466,7 @@ describe("catalog sources", () => {
         withNodeServices(
           Effect.gen(function* () {
             const { run, directory } = yield* catalogSourcesFixture;
+
             const { stdout } = yield* run([
               "create",
               "note",
@@ -450,6 +479,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             const text = plainText(stdout);
             assert.include(text, "acme generate");
             assert.include(text, "--trust");
@@ -464,6 +494,7 @@ describe("catalog sources", () => {
         withNodeServices(
           Effect.gen(function* () {
             const { run, directory, path } = yield* catalogSourcesFixture;
+
             // NOTE: Mermaid escapes the parentheses around a node's source.
             const flagged = yield* run([
               "graph",
@@ -474,6 +505,7 @@ describe("catalog sources", () => {
               "--catalog",
               `beta=${urls.beta}`,
             ]);
+
             const flaggedText = flagged.stdout.join("\n");
             assert.include(flaggedText, "acme-api-rest #40;acme#41;");
             assert.include(flaggedText, "worker #40;beta#41;");
@@ -489,6 +521,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             const saved = yield* run([
               "graph",
               "--format",
@@ -496,6 +529,7 @@ describe("catalog sources", () => {
               "--root",
               path.join(directory, "solo"),
             ]);
+
             assert.include(
               saved.stdout.join("\n"),
               "acme-api-rest #40;acme#41;",
@@ -512,6 +546,7 @@ describe("catalog sources", () => {
           Effect.gen(function* () {
             const { runFailing, directory, path, fs } =
               yield* catalogSourcesFixture;
+
             const { error } = yield* runFailing([
               "create",
               "noworkspace",
@@ -523,6 +558,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             assert.include(errorMessage(error), "workspace");
             assert.isFalse(
               yield* fs.exists(path.join(directory, "noworkspace")),
@@ -538,6 +574,7 @@ describe("catalog sources", () => {
           Effect.gen(function* () {
             const { runFailing, directory, path, fs } =
               yield* catalogSourcesFixture;
+
             const { error } = yield* runFailing([
               "create",
               "lint",
@@ -551,6 +588,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             assert.include(errorMessage(error), "oxlint");
             assert.isFalse(yield* fs.exists(path.join(directory, "lint")));
           }),
@@ -573,6 +611,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             const { requested } = yield* run([
               "add",
               "--root",
@@ -584,6 +623,7 @@ describe("catalog sources", () => {
               "--yes",
               "--dry-run",
             ]);
+
             assert.deepStrictEqual(requested, [OFFICIAL_CATALOG_URL]);
           }),
         ),
@@ -597,6 +637,7 @@ describe("catalog sources", () => {
           Effect.gen(function* () {
             const { run, directory, path, readConfig } =
               yield* catalogSourcesFixture;
+
             yield* run([
               "create",
               "pair",
@@ -638,6 +679,7 @@ describe("catalog sources", () => {
           Effect.gen(function* () {
             const { run, directory, readConfig, readConfigAt, fs, path } =
               yield* catalogSourcesFixture;
+
             const { stdout } = yield* run([
               "create",
               "orig",
@@ -652,9 +694,11 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             const line = stdout.find((entry) =>
               entry.startsWith("Create command:"),
             );
+
             assert.isDefined(line);
             const other = path.join(directory, "second");
             yield* fs.makeDirectory(other);
@@ -678,6 +722,7 @@ describe("catalog sources", () => {
         withNodeServices(
           Effect.gen(function* () {
             const { run, directory, readConfig } = yield* catalogSourcesFixture;
+
             const { requested } = yield* run([
               "create",
               "query",
@@ -689,6 +734,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             assert.deepStrictEqual(requested, [urls.acmeWithQuery]);
             assert.deepStrictEqual((yield* readConfig("query"))["catalogs"], [
               { name: "acme", url: urls.acmeWithQuery },
@@ -703,6 +749,7 @@ describe("catalog sources", () => {
         withNodeServices(
           Effect.gen(function* () {
             const { runFailing, directory } = yield* catalogSourcesFixture;
+
             const { error, requested } = yield* runFailing([
               "create",
               "bad",
@@ -714,6 +761,7 @@ describe("catalog sources", () => {
               "--root",
               directory,
             ]);
+
             assert.include(errorMessage(error), "Invalid --catalog");
             assert.deepStrictEqual(requested, []);
           }),

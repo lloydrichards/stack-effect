@@ -24,6 +24,7 @@ const StoredEntry = Schema.Struct({
   lastModified: Schema.optional(Schema.String),
   validatedAt: Schema.Finite,
 });
+
 const StoredJson = Schema.fromJsonString(StoredEntry);
 
 const toHex = (bytes: Uint8Array) =>
@@ -35,6 +36,7 @@ const defaultCacheRoot = Effect.fn("FileCatalogCache.defaultRoot")(function* (
   const userHome = homedir();
   const localAppData = yield* Config.option(Config.String("LOCALAPPDATA"));
   const xdgCacheHome = yield* Config.option(Config.String("XDG_CACHE_HOME"));
+
   const base =
     process.platform === "win32"
       ? Option.getOrElse(localAppData, () =>
@@ -45,6 +47,7 @@ const defaultCacheRoot = Effect.fn("FileCatalogCache.defaultRoot")(function* (
             ? path.join(userHome, "Library", "Caches")
             : path.join(userHome, ".cache"),
         );
+
   return path.join(base, "stack-effect", "registry");
 });
 
@@ -65,6 +68,7 @@ export const fileCatalogCacheLayer = (directory?: string) =>
           Digest.sha256,
           new TextEncoder().encode(sourceUrl),
         );
+
         return path.join(root, `${hash}.json`);
       });
 
@@ -72,6 +76,7 @@ export const fileCatalogCacheLayer = (directory?: string) =>
         sourceUrl: string,
       ) {
         const location = yield* entryPath(sourceUrl);
+
         const json = yield* fs.readFileString(location).pipe(
           Effect.catchReason("PlatformError", "NotFound", () =>
             Effect.as(Effect.void, undefined),
@@ -84,7 +89,9 @@ export const fileCatalogCacheLayer = (directory?: string) =>
               }),
           ),
         );
+
         if (json === undefined) return undefined;
+
         const stored = yield* Schema.decodeEffect(StoredJson)(json).pipe(
           Effect.mapError(
             (cause) =>
@@ -94,7 +101,9 @@ export const fileCatalogCacheLayer = (directory?: string) =>
               }),
           ),
         );
+
         const { bytes, ...metadata } = stored;
+
         return {
           ...metadata,
           bytes: Uint8Array.from(Buffer.from(bytes, "base64")),
@@ -107,6 +116,7 @@ export const fileCatalogCacheLayer = (directory?: string) =>
         const location = yield* entryPath(entry.sourceUrl);
         const nonce = yield* random.randomBytes(8);
         const temporary = `${location}.${toHex(nonce)}.tmp`;
+
         const json = yield* Schema.encodeEffect(StoredJson)({
           ...entry,
           bytes: Buffer.from(entry.bytes).toString("base64"),
@@ -119,6 +129,7 @@ export const fileCatalogCacheLayer = (directory?: string) =>
               }),
           ),
         );
+
         yield* Effect.gen(function* () {
           yield* fs.makeDirectory(root, { recursive: true });
           yield* fs.writeFileString(temporary, json);

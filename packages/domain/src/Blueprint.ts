@@ -147,15 +147,19 @@ const BlueprintFields = Schema.Struct({
     const duplicateNodeIds = duplicates(
       blueprint.nodes.map((node) => node.id),
     ).map((id) => `Blueprint node id must be unique: ${id}`);
+
     const duplicateEdgeIds = duplicates(
       blueprint.edges.map((edge) => edge.id),
     ).map((id) => `Blueprint edge id must be unique: ${id}`);
+
     const targetIdentityIssues = blueprint.nodes.flatMap((node) => {
       if (!Predicate.isTagged(node, "target")) return [];
       const { id, identity } = node;
+
       if (id === identity.toKey()) return [];
 
       const name = id.slice(identity.kind.length + 1);
+
       if (
         identity.kind !== "workspace" &&
         !identity.hasExplicitName() &&
@@ -168,16 +172,20 @@ const BlueprintFields = Schema.Struct({
         `Blueprint target id must match its canonical identity: expected ${identity.toKey()}, received ${id}`,
       ];
     });
+
     const attachedModules = blueprint.nodes.filter(
       BlueprintNode.guards["attached-module"],
     );
+
     const attachedModuleIssues = attachedModules.flatMap((node) => {
       const expectedId = toAttachedModuleNodeId(node.targetId, node.moduleId);
+
       const matchingTargets = blueprint.nodes.filter(
         (candidate) =>
           Predicate.isTagged(candidate, "target") &&
           candidate.id === node.targetId,
       );
+
       const matchingOwnershipEdges = blueprint.edges.filter(
         (edge) =>
           edge.reason === "owns-module" &&
@@ -203,6 +211,7 @@ const BlueprintFields = Schema.Struct({
             ]),
       ];
     });
+
     const contradictoryOwnershipIssues = blueprint.edges
       .filter(
         (edge) =>

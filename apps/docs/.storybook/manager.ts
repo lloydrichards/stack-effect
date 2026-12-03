@@ -45,10 +45,13 @@ const storyPathAliases = new Map([
 
 const url = new URL(window.location.href);
 const path = url.searchParams.get("path");
+
 const recipeBuilderDocs = path?.match(
   /^\/docs\/(recipe-builder-[\w-]+)--docs$/,
 );
+
 const recipeBuilderComponent = recipeBuilderDocs?.[1];
+
 // Storybook opens the selected story's group, so start outside the collapsed roots.
 const nextPath =
   path === null
@@ -56,6 +59,7 @@ const nextPath =
     : recipeBuilderComponent
       ? `/story/${recipeBuilderComponent}--default`
       : storyPathAliases.get(path);
+
 if (nextPath !== undefined) {
   url.searchParams.set("path", nextPath);
   window.history.replaceState(window.history.state, "", url);

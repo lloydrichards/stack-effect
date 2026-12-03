@@ -163,6 +163,7 @@ const hasPageToc = Schema.is(
 
 const pageToc = (matches: ReturnType<typeof useMatches>): TOCItem[] => {
   const handle = matches.at(-1)?.handle;
+
   return hasPageToc(handle) ? handle.toc : [];
 };
 
@@ -177,12 +178,15 @@ const DocumentOutlet = ({
   const isBuilderPage = isBuilderPath(pathname);
   const isWidePage = isLandingPage || isBuilderPage;
   const showToc = !isWidePage && toc.length > 0;
+
   const headingIds = useMemo(
     () => (showToc ? toc.map(({ id }) => id) : []),
     [showToc, toc],
   );
+
   const activeId = useActiveHeading(headingIds);
   const docPage = findDocPage(pathname);
+
   const content = (
     <>
       {docPage ? (
@@ -221,6 +225,7 @@ const DocumentOutlet = ({
 export default function App() {
   const pathname = normalizePath(useLocation().pathname);
   const matches = useMatches();
+
   if (isCatalogExplorerPath(pathname)) {
     return (
       <div className="h-full w-full">
@@ -228,6 +233,7 @@ export default function App() {
       </div>
     );
   }
+
   return <DocumentOutlet pathname={pathname} toc={pageToc(matches)} />;
 }
 

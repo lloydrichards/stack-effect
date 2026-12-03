@@ -50,6 +50,7 @@ describe("DryRunPreview", () => {
 
   it("keeps generated-file output absent unless requested", () => {
     const existingOutput = Box.renderPlainSync(DryRunPreview(input));
+
     const explicitUndefinedOutput = Box.renderPlainSync(
       DryRunPreview({
         ...input,
@@ -116,6 +117,7 @@ describe("DryRunPreview", () => {
 
   it("wraps long source lines without dropping their contents", () => {
     const longLine = "x".repeat(100);
+
     const output = Box.renderPlainSync(
       DryRunPreview({
         ...input,

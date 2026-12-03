@@ -5,6 +5,7 @@ import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
 const api = { kind: "server", name: "api" };
+
 const counterContracts = {
   _tag: "required-module",
   target: domain,

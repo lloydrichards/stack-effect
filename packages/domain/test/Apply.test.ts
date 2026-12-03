@@ -6,12 +6,14 @@ import { Schema } from "effect";
 describe("@repo/domain Apply", () => {
   const decodeApply = Schema.decodeUnknownSync(Apply);
   const conflictedPaths = ["packages/domain/package.json", "package.json"];
+
   const created = {
     _tag: "complete",
     path: "README.md",
     classification: "create",
     contents: "# Repo\n",
   };
+
   const conflictedPlan = {
     baseline: {
       root: "/workspace",

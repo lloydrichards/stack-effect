@@ -33,6 +33,7 @@ describe("add", () => {
           const fs = yield* FileSystem.FileSystem;
           const root = yield* fs.makeTempDirectoryScoped();
           const configPath = `${root}/stack.effect.json`;
+
           const writeConfig = (name: string, catalog: "acme" | "sneaky") =>
             fs.writeFileString(
               configPath,
@@ -43,24 +44,31 @@ describe("add", () => {
                   catalogs: [{ name: catalog, url: urls[catalog] }],
                 }),
             );
+
           yield* writeConfig("original-project", "acme");
+
           if (failure === "PlanError") {
             yield* fs.writeFile(`${root}/ACME.md`, Uint8Array.of(0xff));
           }
 
           const requested: Array<string> = [];
+
           const client = HttpClient.make((request) =>
             Effect.gen(function* () {
               requested.push(request.url);
+
               if (request.url === urls.acme && failure !== "PlanError") {
                 yield* writeConfig("revised-project", "sneaky").pipe(
                   Effect.orDie,
                 );
               }
+
               if (request.url === urls.sneaky && failure === "CaptureDrift") {
                 yield* writeConfig("changed-again", "acme").pipe(Effect.orDie);
               }
+
               const document = documents.get(request.url);
+
               return HttpClientResponse.fromWeb(
                 request,
                 document === undefined
@@ -69,7 +77,9 @@ describe("add", () => {
               );
             }),
           );
+
           const output = captureConsole();
+
           const run = runCommand([
             "add",
             "--root",
@@ -101,6 +111,7 @@ describe("add", () => {
             assert.deepInclude(error, { _tag: failure });
             assert.deepStrictEqual(output.stdout, []);
           }
+
           assert.deepStrictEqual(
             requested,
             failure === "PlanError" ? [urls.acme] : [urls.acme, urls.sneaky],
@@ -123,6 +134,7 @@ describe("add", () => {
             '{"name":"project","runtime":{"_tag":"bun"}}',
           );
           const catalog = yield* exportOfficialCatalog;
+
           const client = HttpClient.make((request) =>
             fs
               .writeFileString(
@@ -141,7 +153,9 @@ describe("add", () => {
                 ),
               ),
           );
+
           const executed: Array<ExecutedCommand> = [];
+
           const failure = yield* runCommand([
             "add",
             "--root",
@@ -211,6 +225,7 @@ describe("add", () => {
     withNodeServices(
       Effect.gen(function* () {
         const { runFailing, directory } = yield* catalogSourcesFixture;
+
         const rejected = yield* runFailing([
           "add",
           "--yes",
@@ -218,6 +233,7 @@ describe("add", () => {
           "--root",
           directory,
         ]);
+
         assert.include(String(rejected.error), "provide --target");
       }),
     ),
@@ -230,6 +246,7 @@ describe("add", () => {
         Effect.gen(function* () {
           const { run, runFailing, directory, fs, path } =
             yield* catalogSourcesFixture;
+
           const root = path.join(directory, "two-clients");
           yield* run([
             "create",
@@ -252,9 +269,11 @@ describe("add", () => {
           assert.strictEqual(yield* fs.readFileString(manifest), original);
 
           yield* run([...add, "client-foldkit/battle-app/frontend"]);
+
           const secondManifest = yield* fs.readFileString(
             path.join(root, "apps/battle-app/frontend/package.json"),
           );
+
           assert.include(
             secondManifest,
             '"name": "client-foldkit-battle-app-frontend"',
@@ -326,6 +345,7 @@ describe("add", () => {
             directory,
           ]);
           const root = path.join(directory, "handbook");
+
           const edits = [
             ["apps/docs/app/components/callout.tsx", "// Custom callout"],
             ["apps/docs/app/content/index.mdx", "# Custom handbook"],
@@ -369,6 +389,7 @@ describe("add", () => {
             }),
           );
           const add = ["add", "--root", root, "--dry-run"];
+
           const interactive = yield* run(add, {
             input: Effect.forEach(
               [
@@ -386,6 +407,7 @@ describe("add", () => {
               { discard: true },
             ),
           });
+
           const named = yield* run(add, {
             input: Effect.forEach(
               [
@@ -406,6 +428,7 @@ describe("add", () => {
               { discard: true },
             ),
           });
+
           assert.include(named.stdout.join("\n"), "api/svc#api-web");
           assert.notInclude(named.stdout.join("\n"), "#api-default-child");
 
@@ -414,6 +437,7 @@ describe("add", () => {
             "--target",
             "api/:api-web,api-default-child",
           ]);
+
           for (const result of [interactive, flags]) {
             assert.include(result.stdout.join("\n"), "api/svc#api-web");
             assert.include(
@@ -460,6 +484,7 @@ describe("add", () => {
               { discard: true },
             ),
           });
+
           const output = stdout.join("\n");
 
           assert.include(
@@ -512,11 +537,13 @@ describe("add", () => {
               { discard: true },
             ),
           });
+
           const providerPrompt = stdout.filter((frame) =>
             frame.includes("Which provider should be added to package-db/db?"),
           );
 
           assert.isNotEmpty(providerPrompt);
+
           for (const frame of providerPrompt) {
             assert.include(frame, "SQLite Database");
             assert.notInclude(frame, "sql-extra");
@@ -568,15 +595,18 @@ describe("add", () => {
               { discard: true },
             ),
           });
+
           const providerPrompt = stdout.filter((frame) =>
             frame.includes("Which provider should be added to package-db/db?"),
           );
 
           assert.isNotEmpty(providerPrompt);
+
           for (const frame of providerPrompt) {
             assert.include(frame, "SQLite Database");
             assert.notInclude(frame, "sql-extra");
           }
+
           assert.include(stdout.join("\n"), "package-db/db#sql-consumer");
           assert.include(stdout.join("\n"), "package-db/db#package-db-sqlite");
         }),
@@ -623,6 +653,7 @@ describe("add", () => {
               { discard: true },
             ),
           });
+
           const output = stdout.join("\n");
 
           assert.include(

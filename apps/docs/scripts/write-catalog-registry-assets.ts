@@ -9,6 +9,7 @@ import {
 } from "./catalog-registry-assets";
 
 const publicDirectory = fileURLToPath(new URL("../public/", import.meta.url));
+
 class CatalogBuildUnreadable extends Data.TaggedError(
   "CatalogBuildUnreadable",
 )<{ readonly cause: unknown }> {}

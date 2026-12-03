@@ -24,6 +24,7 @@ const cases = [
 ] as const;
 
 const lightTheme = "github-light-high-contrast";
+
 const reference = createHighlighter({
   engine: createJavaScriptRegexEngine(),
   langs: [...new Set(cases.map(([, language]) => language))],

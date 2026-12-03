@@ -19,6 +19,7 @@ describe("StackConfig TypeScript version", () => {
       runtime: { _tag: "bun" },
       typescript: "6",
     });
+
     const typescript7 = Schema.decodeSync(StackConfig)({
       name: "typescript-7",
       runtime: { _tag: "bun" },
@@ -56,6 +57,7 @@ describe("StackConfig editor schema metadata", () => {
       name: "old-project",
       runtime: { _tag: "bun" },
     });
+
     const annotated = Schema.decodeSync(StackConfig)({
       $schema: STACK_CONFIG_SCHEMA_URL,
       name: "annotated-project",
@@ -166,6 +168,7 @@ describe("StackConfig catalog sources", () => {
   const acme = { name: "acme", url: "https://catalog.acme.dev/v1.json" };
   const customOnly = sources([acme]);
   const mixed = sources([{ name: "official" }, acme]);
+
   const config = Schema.decodeSync(StackConfig)({
     $schema: STACK_CONFIG_SCHEMA_URL,
     name: "project",
@@ -195,12 +198,14 @@ describe("StackConfig catalog sources", () => {
 
   it("should keep every other setting when catalogs are replaced", () => {
     const replaced = config.withCatalogs(mixed);
+
     const settings = Object.keys(StackConfig.fields).filter(
       (field): field is Exclude<keyof typeof StackConfig.fields, "catalogs"> =>
         field !== "catalogs",
     );
 
     assert.deepStrictEqual(replaced.catalogs, mixed);
+
     for (const field of settings) {
       assert.deepStrictEqual(replaced[field], config[field], field);
     }

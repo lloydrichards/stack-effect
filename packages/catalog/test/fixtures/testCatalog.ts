@@ -103,6 +103,7 @@ export const testCatalog = {
 /** The test catalog encoded like a published v1 document. */
 export const exportTestCatalog = Effect.fn("Catalog.exportTest")(function* () {
   const definitions = yield* compose([testCatalog]);
+
   return yield* Schema.encodeEffect(Schema.fromJsonString(CatalogDocument))({
     formatVersion: 1,
     catalogId: Schema.NonEmptyString.make("test-catalog"),
@@ -127,6 +128,7 @@ export const withModuleContribution = (
   contributions: ReadonlyArray<Contribution>,
 ): CatalogDocument => {
   const [first, ...rest] = document.modules;
+
   return first === undefined
     ? document
     : {

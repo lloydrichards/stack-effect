@@ -45,6 +45,7 @@ const serveAuthorCatalog = Effect.gen(function* () {
       HttpServerResponse.text(json, { contentType: "application/json" }),
     ),
   );
+
   return yield* HttpServer.addressFormattedWith((address) =>
     Effect.succeed(`${address}/registry/v1/author.json`),
   );
@@ -75,13 +76,16 @@ describe("registry project", () => {
             const pack = (workspace: string) =>
               Effect.gen(function* () {
                 const cwd = path.join(repositoryRoot, workspace);
+
                 const exec = (...args: ReadonlyArray<string>) =>
                   spawnCommand(spawner, args, cwd, tarballs).pipe(
                     Effect.flatMap(
                       expectExit(`${workspace}: ${args.join(" ")}`),
                     ),
                   );
+
                 yield* exec("bun", "run", "build");
+
                 const { stdout } = yield* exec(
                   "npm",
                   "pack",
@@ -89,12 +93,16 @@ describe("registry project", () => {
                   "--pack-destination",
                   tarballs,
                 );
+
                 const [packed] = yield* Schema.decodeEffect(PackResult)(
                   stdout,
                 ).pipe(Effect.orDie);
+
                 assert.isDefined(packed);
+
                 return path.join(tarballs, packed.filename);
               });
+
             const author = yield* pack("packages/author");
             const stackEffect = yield* pack("apps/cli");
 
@@ -125,19 +133,23 @@ describe("registry project", () => {
                 fs
                   .readFileString(path.join(cli.workdir, file))
                   .pipe(Effect.orDie);
+
               const script = (code: number, ...args: ReadonlyArray<string>) =>
                 project
                   .exec("bun", "run", "--cwd", "apps/catalog-registry", ...args)
                   .pipe(Effect.flatMap(expectExit(args.join(" "), code)));
+
               const build = Effect.andThen(
                 script(0, "build"),
                 read(catalogFile),
               );
 
               const manifest = yield* read(`${registry}/package.json`);
+
               const local = manifest
                 .replace('"~0.9.0"', `"file:${author}"`)
                 .replace('"~0.24.0"', `"file:${stackEffect}"`);
+
               assert.notInclude(local, '"~0.', "every pinned range replaced");
               yield* project.writeFile(
                 "apps/catalog-registry/package.json",
@@ -157,8 +169,10 @@ describe("registry project", () => {
               // an author's unformatted template, and the document, unchanged.
               const greeting =
                 "apps/catalog-registry/templates/app-greeting/src/greeting.ts";
+
               const unformatted =
                 'export const greeting = "Hello from a Stack Effect catalog"\nconst  spacing = {a:1}\n// ref: ${{ github.ref }}\n';
+
               yield* project.writeFile(greeting, unformatted);
               const first = yield* build;
               yield* project.expectCommandSucceeds("Format", "bun", "format");
@@ -170,6 +184,7 @@ describe("registry project", () => {
               const document = yield* Schema.decodeEffect(
                 Schema.fromJsonString(CatalogDocument),
               )(first).pipe(Effect.orDie);
+
               assert.strictEqual(document.formatVersion, 1);
               assert.strictEqual(document.catalogId, "reg");
               assert.isUndefined(document.requires);

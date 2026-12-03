@@ -23,7 +23,9 @@ sources:
 | Domain and scaffold source | Use Effect constructors for tagged values. Catalog declarations and test fixtures can still construct literal tagged data for authoring and decoding. |
 | Generated templates, template fixtures, and vendored plugin source | Excluded from the anti-slop check. |
 
-The `require-readable-spacing` rule is off. The repo's coding taste guide calls for spacing between distinct stages, and the upstream syntax-based rule flagged over 4,000 locations. Conditional spreads stay available because a missing property can differ from an explicit `undefined`. The broad bans on `unknown` parameters, `unknown` returns, and open dictionary values stay off to allow decoding boundaries and JSON composition. The `shape` naming rule stays off because the repo uses that term in service contracts. The service-constructor import rule stays off because its `make*` heuristic also flags pure helpers.
+The `require-readable-spacing` rule enforces blank lines between syntax groups and preserves runs of single-line bindings. Oxlint can apply its whitespace fixes and Oxfmt preserves them.
+
+Conditional spreads stay available because a missing property can differ from an explicit `undefined`. The broad bans on `unknown` parameters, `unknown` returns, and open dictionary values stay off to allow decoding boundaries and JSON composition. The `shape` naming rule stays off because the repo uses that term in service contracts. The service-constructor import rule stays off because its `make*` heuristic also flags pure helpers.
 
 ## Fix existing findings
 

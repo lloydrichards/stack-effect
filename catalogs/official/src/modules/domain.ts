@@ -4,6 +4,7 @@ import { templates } from "@repo/authoring/Template";
 const template = templates(new URL("../../templates/", import.meta.url));
 
 const packageKind = "package";
+
 const domainTarget = {
   kind: packageKind,
   name: "domain",

@@ -27,6 +27,7 @@ const TypographyRow = ({
 }) => {
   const style = window.getComputedStyle(document.body);
   const styleValue = style.getPropertyValue(value);
+
   return (
     <TableRow>
       <TableCell>{name}</TableCell>

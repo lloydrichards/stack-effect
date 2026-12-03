@@ -9,6 +9,7 @@ export const TargetOverview = ({
   readonly headingRef?: Ref<HTMLHeadingElement>;
 }) => {
   const headingId = useId();
+
   return (
     <section aria-labelledby={headingId} className="space-y-4">
       <h2

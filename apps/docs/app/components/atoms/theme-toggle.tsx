@@ -17,6 +17,7 @@ export const ThemeToggle = () => {
     if (!mounted) return;
 
     const root = document.documentElement;
+
     if (theme === "dark") {
       root.classList.add("dark");
       root.dataset["theme"] = "dark";
@@ -24,6 +25,7 @@ export const ThemeToggle = () => {
       root.classList.remove("dark");
       root.dataset["theme"] = "light";
     }
+
     localStorage.setItem("theme", theme);
   }, [mounted, theme]);
 

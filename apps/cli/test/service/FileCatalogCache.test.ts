@@ -22,9 +22,11 @@ const withCacheDirectory = <A, E>(
 ) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
+
     const directory = yield* fs.makeTempDirectoryScoped({
       prefix: "stack-effect-catalog-cache-",
     });
+
     return yield* body(directory).pipe(
       Effect.provide(fileCatalogCacheLayer(directory)),
     );

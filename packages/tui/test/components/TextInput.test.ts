@@ -53,9 +53,11 @@ describe("TextInput", () => {
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "FALLBACK");
+
       const frames = (yield* TestConsole.logLines).map((line) =>
         stripVTControlCharacters(String(line)),
       );
+
       assert.isTrue(frames.some((frame) => frame.includes("✔ Name FALLBACK")));
     }).pipe(Effect.provide(TestLayer)),
   );
@@ -77,12 +79,15 @@ describe("TextInput", () => {
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "abc");
+
       const frames = (yield* TestConsole.logLines).map((line) =>
         stripVTControlCharacters(String(line)),
       );
+
       const rejected = frames.find((frame) =>
         frame.includes("Name is required"),
       );
+
       assert.isDefined(rejected);
       assert.notInclude(rejected, "xyz");
     }).pipe(Effect.provide(TestLayer)),
@@ -161,15 +166,18 @@ describe("TextInput", () => {
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "abc");
+
       const frames = (yield* TestConsole.logLines).map((line) =>
         stripVTControlCharacters(String(line)),
       );
+
       const rejected = frames.findIndex((frame) => frame.includes("Too short"));
       assert.isAtLeast(rejected, 0);
 
       const corrected = frames
         .slice(rejected + 1)
         .find((frame) => frame.includes("abc") && /enter\s+submit/.test(frame));
+
       assert.isDefined(corrected);
       assert.notInclude(corrected, "Too short");
     }).pipe(Effect.provide(TestLayer)),

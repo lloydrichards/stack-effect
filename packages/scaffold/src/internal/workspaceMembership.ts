@@ -15,10 +15,12 @@ export const workspaceManifestPaths = [
   "deno.json",
   "pnpm-workspace.yaml",
 ].map((path) => RepositoryPath.make(path));
+
 const jsonObject = Schema.fromJsonString(
   Schema.Record(Schema.String, Schema.Json),
   { space: 2 },
 );
+
 const generatedGlobs = new Set([
   "apps/*",
   "packages/*",
@@ -36,6 +38,7 @@ const mergeMembers = (
       ...members,
     ]),
   ].sort(Order.String);
+
 const sameMembers = Arr.makeEquivalence(Equivalence.String);
 
 const membershipClassification = (
@@ -44,7 +47,9 @@ const membershipClassification = (
   classification?: PlanEntryClassification,
 ): PlanEntryClassification => {
   if (classification === "conflict") return "conflict";
+
   if (existing === undefined) return "create";
+
   return existing === updated ? "unchanged" : "modify";
 };
 
@@ -62,12 +67,14 @@ const registerPnpmWorkspace = Effect.fnUntraced(function* (
 ) {
   const { path, outcome, existing, contents } = manifest;
   const document = parseDocument(contents);
+
   if (document.errors.length > 0)
     return yield* new PlanError({
       message: `Invalid pnpm-workspace.yaml: ${document.errors.map((error) => error.message).join("; ")}`,
       cause: document.errors,
     });
   const sequence = document.get("packages", true);
+
   const entries = yield* Schema.decodeUnknownEffect(
     Schema.Array(Schema.String),
   )(isSeq(sequence) ? sequence.toJSON() : undefined).pipe(
@@ -79,9 +86,12 @@ const registerPnpmWorkspace = Effect.fnUntraced(function* (
         }),
     ),
   );
+
   const paths = mergeMembers(entries, members);
+
   if (!sameMembers(entries, paths)) document.set("packages", paths);
   const updated = document.toString();
+
   return PlanOutcome.cases.complete.make({
     path,
     contents: updated,
@@ -98,6 +108,7 @@ const registerJsonWorkspaces = Effect.fnUntraced(function* (
   members: ReadonlyArray<string>,
 ) {
   const { path, outcome, existing, contents } = manifest;
+
   const object = yield* Schema.decodeEffect(jsonObject)(contents).pipe(
     Effect.mapError(
       (cause) =>
@@ -107,8 +118,11 @@ const registerJsonWorkspaces = Effect.fnUntraced(function* (
         }),
     ),
   );
+
   const field = path === "deno.json" ? "workspace" : "workspaces";
+
   if (object[field] === undefined) return outcome;
+
   const entries = yield* Schema.decodeUnknownEffect(
     Schema.Array(Schema.String),
   )(object[field]).pipe(
@@ -120,7 +134,9 @@ const registerJsonWorkspaces = Effect.fnUntraced(function* (
         }),
     ),
   );
+
   const paths = mergeMembers(entries, members);
+
   if (outcome?._tag === "complete") {
     const encoded = yield* Schema.encodeEffect(jsonObject)({
       ...object,
@@ -131,7 +147,9 @@ const registerJsonWorkspaces = Effect.fnUntraced(function* (
           new PlanError({ message: `Could not encode ${path}`, cause }),
       ),
     );
+
     const updated = `${encoded}\n`;
+
     return {
       ...outcome,
       contents: updated,
@@ -142,8 +160,10 @@ const registerJsonWorkspaces = Effect.fnUntraced(function* (
       ),
     };
   }
+
   if (sameMembers(entries, paths)) return outcome;
   const membershipChange = existing === undefined ? "create" : "modify";
+
   return PlanOutcome.cases.composed.make({
     path,
     seedContents: outcome?.seedContents,
@@ -167,12 +187,15 @@ const registerManifest = Effect.fnUntraced(function* (
 ) {
   const seed =
     outcome?._tag === "complete" ? outcome.contents : outcome?.seedContents;
+
   const contents =
     outcome?._tag === "complete" && outcome.classification === "conflict"
       ? seed
       : (existing ?? seed);
+
   if (contents === undefined) return outcome;
   const manifest = { path, outcome, existing, contents };
+
   return path === "pnpm-workspace.yaml"
     ? yield* registerPnpmWorkspace(manifest, members)
     : yield* registerJsonWorkspaces(manifest, members);
@@ -193,6 +216,7 @@ export const registerWorkspaceMembers = Effect.fnUntraced(function* (
         : [],
     ),
   ];
+
   const members = [
     ...new Set(
       candidates.filter((path) =>
@@ -200,6 +224,7 @@ export const registerWorkspaceMembers = Effect.fnUntraced(function* (
       ),
     ),
   ].sort(Order.String);
+
   const registered = yield* Effect.forEach(workspaceManifestPaths, (path) =>
     registerManifest(
       path,
@@ -208,6 +233,7 @@ export const registerWorkspaceMembers = Effect.fnUntraced(function* (
       members,
     ),
   );
+
   return [
     ...outcomes.filter(
       (outcome) => !workspaceManifestPaths.includes(outcome.path),

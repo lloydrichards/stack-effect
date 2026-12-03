@@ -84,6 +84,7 @@ describe("CatalogSources", () => {
 describe("catalog source selections", () => {
   const sources = (input: unknown) =>
     Schema.decodeUnknownSync(CatalogSources)(input);
+
   const official = { name: "official" };
   const mirror = { name: "acme", url: "https://mirror.acme.dev/v1.json" };
 
@@ -199,6 +200,7 @@ describe("TargetDefinition", () => {
 
   it("should drop the default finalize phase but keep any other phase when a definition is encoded again", () => {
     const codec = Schema.decodeUnknownSync(TargetDefinition);
+
     const decoded = codec({
       kind: "server",
       title: "Target",
@@ -239,6 +241,7 @@ describe("TargetIdentity", () => {
       kind: TargetKind.make("server"),
       name: "",
     });
+
     const alternate = new TargetIdentity({
       kind: TargetKind.make("server-a"),
       name: "",

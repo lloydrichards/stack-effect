@@ -18,7 +18,9 @@ import {
 import { cn } from "~/lib/utils";
 
 const steps = ["Selection", "Blueprint", "Apply preview", "Finalize"] as const;
+
 type Step = (typeof steps)[number];
+
 type Recipe = {
   id: string;
   label: string;
@@ -219,15 +221,18 @@ const defaultRecipe = recipes[0];
 export const BlueprintWorkbench = () => {
   const [recipeId, setRecipeId] = useState(defaultRecipe.id);
   const [stepIndex, setStepIndex] = useState(0);
+
   const {
     status: copyStatus,
     copy: copyCommand,
     reset: resetCopyStatus,
   } = useCopyToClipboard();
+
   const recipe = useMemo(
     () => recipes.find((item) => item.id === recipeId) ?? defaultRecipe,
     [recipeId],
   );
+
   const step = steps[stepIndex] ?? steps[0];
   const command = `${recipe.createCommand} --dry-run`;
 
@@ -371,6 +376,7 @@ const AnimatedHeight = ({ children }: { children: React.ReactNode }) => {
 
   useLayoutEffect(() => {
     const content = contentRef.current;
+
     if (!content || typeof ResizeObserver === "undefined") return;
 
     const measure = () => setHeight(content.getBoundingClientRect().height);
@@ -378,6 +384,7 @@ const AnimatedHeight = ({ children }: { children: React.ReactNode }) => {
 
     const observer = new ResizeObserver(measure);
     observer.observe(content);
+
     return () => observer.disconnect();
   }, []);
 
