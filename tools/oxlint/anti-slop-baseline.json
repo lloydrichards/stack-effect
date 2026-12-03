@@ -125,11 +125,6 @@
   "catalogs/official/src/modules/worker-http-client.ts": [
     "anti-slop(no-array-filter-map) a327ec56c0cfe176"
   ],
-  "packages/authoring/src/internal/build.ts": [
-    "anti-slop(no-runtime-typeof) 59ee82efd3435d48",
-    "anti-slop(no-runtime-typeof) b4ec166d7be8cbbf",
-    "anti-slop(no-runtime-typeof) fc7f35e2588d64d9"
-  ],
   "packages/tui/src/components/Confirm.ts": [
     "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
   ],

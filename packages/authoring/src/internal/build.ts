@@ -75,7 +75,7 @@ const failWhenAny = (issues: ReadonlyArray<CatalogBuildIssue>) =>
  */
 const stringField = (input: unknown, key: string): string | undefined => {
   const value = Predicate.hasProperty(input, key) ? input[key] : undefined;
-  return typeof value === "string" ? value : undefined;
+  return Predicate.isString(value) ? value : undefined;
 };
 
 const definitionsOf = (definitions: unknown): ReadonlyArray<unknown> =>
@@ -92,7 +92,7 @@ const fieldsOf = (contribution: unknown) =>
 
 /** Strings authored inline in a definition, skipping template references. */
 const inlineStrings = (value: unknown): ReadonlyArray<string> =>
-  typeof value === "string"
+  Predicate.isString(value)
     ? [value]
     : isTemplateRef(value)
       ? []
@@ -125,7 +125,7 @@ const makeLocations = Effect.fn("Authoring.locations")(function* (
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const toFilePath = (location: URL | string) =>
-    typeof location === "string" && path.isAbsolute(location)
+    Predicate.isString(location) && path.isAbsolute(location)
       ? Effect.succeed(path.resolve(location))
       : Effect.try({
           try: () => new URL(location),
