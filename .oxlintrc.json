@@ -34,6 +34,7 @@
     "effecttsgo/global-random": "error",
     "effecttsgo/global-random-in-effect": "error",
     "effecttsgo/node-builtin-import": "error",
+    "effecttsgo/prefer-schema-type-property": "error",
     "effecttsgo/process-env": "error",
     "effecttsgo/process-env-in-effect": "error",
     "effecttsgo/unsafe-effect-type-assertion": "error",
