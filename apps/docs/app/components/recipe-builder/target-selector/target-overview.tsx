@@ -1,5 +1,6 @@
 import { Accordion } from "@base-ui/react/accordion";
 import { useId, type ReactNode, type Ref } from "react";
+import { FieldDescription } from "~/components/atoms/field";
 
 export const TargetOverview = ({
   children,
@@ -20,10 +21,10 @@ export const TargetOverview = ({
       >
         Your targets
       </h2>
-      <p className="text-sm text-muted-foreground">
+      <FieldDescription size="sm">
         Add the apps and packages in your project, then open a target to edit
         its modules.
-      </p>
+      </FieldDescription>
       {children}
     </section>
   );

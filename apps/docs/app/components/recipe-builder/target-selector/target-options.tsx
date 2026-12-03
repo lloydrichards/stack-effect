@@ -1,6 +1,8 @@
 import { defaultSupportedRuntimes, TargetIdentity } from "@repo/domain/Catalog";
 import type { RuntimeName } from "@repo/domain/StackConfig";
 import { useState, type ReactNode } from "react";
+import { FieldDescription } from "~/components/atoms/field";
+import { InlineMetadata } from "~/components/atoms/inline-metadata";
 import {
   RadioGroupChoice,
   RadioGroupChoiceDescription,
@@ -55,16 +57,16 @@ export const AddTargetPicker = ({
 
   if (!targets)
     return (
-      <p role="status" className="text-sm text-muted-foreground">
+      <FieldDescription role="status" size="sm">
         Loading target types…
-      </p>
+      </FieldDescription>
     );
 
   if (!targets.length && !onAddDatabase)
     return (
-      <p className="text-sm text-muted-foreground">
+      <FieldDescription size="sm">
         The selected catalogs have no application targets.
-      </p>
+      </FieldDescription>
     );
 
   const supportsRuntime = (target: RecipeBuilderCatalog["targets"][number]) =>
@@ -154,10 +156,7 @@ export const AddTargetPathPreview = ({
 }: {
   path: string | undefined;
 }) => (
-  <span
-    aria-live="polite"
-    className="break-all font-mono text-xs text-muted-foreground"
-  >
-    {path}
-  </span>
+  <InlineMetadata aria-live="polite">
+    <code className="min-w-0 break-all whitespace-normal">{path}</code>
+  </InlineMetadata>
 );

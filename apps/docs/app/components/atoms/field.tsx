@@ -167,15 +167,17 @@ const FieldTitle = ({ className, ...props }: React.ComponentProps<"div">) => {
 const FieldDescription = ({
   className,
   render,
+  size = "xs",
   ...props
-}: useRender.ComponentProps<"p">) =>
+}: useRender.ComponentProps<"p"> & { size?: "xs" | "sm" }) =>
   useRender({
     defaultTagName: "p",
     render,
     props: {
       "data-slot": "field-description",
       className: cn(
-        "text-left text-xs/relaxed leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
+        "text-left font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
+        size === "sm" ? "text-sm" : "text-xs/relaxed leading-normal",
         "last:mt-0 nth-last-2:-mt-1",
         "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
         className,
