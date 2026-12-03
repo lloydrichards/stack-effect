@@ -452,9 +452,7 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
 
       withinProject: (
         projectName: string,
-        fn: (
-          project: ProjectContext,
-        ) => Generator<Effect.Effect<any>, void, any>,
+        fn: (project: ProjectContext) => Effect.gen.Return<void>,
       ) => {
         const projectDir = path.join(workdir, projectName);
 

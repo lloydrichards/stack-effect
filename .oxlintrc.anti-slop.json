@@ -15,6 +15,7 @@
   ],
   "rules": {
     "oxc/no-accumulating-spread": "error",
+    "typescript/no-explicit-any": "error",
     "typescript/no-import-type-side-effects": "error",
     "anti-slop/no-array-filter-map": "error",
     "anti-slop/no-chained-type-assertions": "error",

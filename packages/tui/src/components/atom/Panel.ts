@@ -1,30 +1,29 @@
-import { Ansi, Box, type Box as BoxType } from "effect-boxes";
+import { Ansi, Box } from "effect-boxes";
 import { dual } from "effect/Function";
 
 // ─── Panel ───────────────────────────────────────────────────────────────────
 
-type BoxOperator = (box: BoxType.Box<any>) => BoxType.Box<any>;
+type BoxOperator<B> = <A>(box: Box.Box<A>) => Box.Box<A | B>;
 
-type PanelOptions = {
-  readonly padding?: BoxOperator;
-  readonly border?: BoxOperator;
-  readonly margin?: BoxOperator;
+type PanelOptions<B> = {
+  readonly padding?: BoxOperator<B>;
+  readonly border?: BoxOperator<B>;
+  readonly margin?: BoxOperator<B>;
 };
 
 /**
  * Creates a bordered, padded section by composing Box operators in
  * CSS box-model order: content → padding → border → margin.
  *
- * Accepts any `BoxOperator` for each layer, giving full control over
- * border style, padding shape, and outer spacing without Panel needing
- * to know about annotation, sides, or other border options.
+ * Each layer accepts a Box operator. The result retains annotations from
+ * the input box and includes any annotations the operators add.
  *
  * If no `border` operator is provided, defaults to `Box.border("rounded")`.
  *
  * @example
  * ```typescript
  * import { pipe } from "effect"
- * import { Box } from "effect-boxes"
+ * import { Ansi, Box } from "effect-boxes"
  * import { Panel } from "./Panel"
  *
  * // Data-first: pass box and options directly
@@ -55,16 +54,25 @@ type PanelOptions = {
  */
 export const Panel = {
   make: dual<
-    <A>(options?: PanelOptions) => (self: Box.Box<A>) => Box.Box<A>,
-    <A>(self: Box.Box<A>, options?: PanelOptions) => Box.Box<A>
-  >(2, <A>(self: Box.Box<A>, options?: PanelOptions): Box.Box<A> => {
-    const ops: Array<BoxOperator> = [
+    {
+      (options?: PanelOptions<never>): <A>(self: Box.Box<A>) => Box.Box<A>;
+      (
+        options: PanelOptions<Ansi.AnsiStyle>,
+      ): <A>(self: Box.Box<A>) => Box.Box<A | Ansi.AnsiStyle>;
+      <B>(options: PanelOptions<B>): <A>(self: Box.Box<A>) => Box.Box<A | B>;
+    },
+    <A, B = never>(
+      self: Box.Box<A>,
+      options?: PanelOptions<B>,
+    ) => Box.Box<A | B>
+  >(2, <A, B>(self: Box.Box<A>, options?: PanelOptions<B>): Box.Box<A | B> => {
+    const ops = [
       options?.padding,
-      options?.border ?? Box.border("rounded"),
+      options?.border ?? Box.border<never>("rounded"),
       options?.margin,
-    ].filter((op): op is BoxOperator => op != null);
+    ].filter((op) => op != null);
 
-    return ops.reduce((box, op) => op(box), self);
+    return ops.reduce<Box.Box<A | B>>((box, op) => op(box), self);
   }),
 };
 

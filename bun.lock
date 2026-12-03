@@ -104,6 +104,7 @@
         "@storybook/react-vite": "10.6.9",
         "@tailwindcss/vite": "^4.3.5",
         "@types/d3-force": "3.0.10",
+        "@types/estree": "^1.0.9",
         "@types/mdast": "^4.0.4",
         "@types/mdx": "^2.0.14",
         "@types/node": "^26.6.6",
