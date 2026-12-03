@@ -8,6 +8,7 @@ sources:
   - resource: ../../.agents/TASTE.md
   - resource: https://github.com/dmmulroy/anti-slop/tree/63dbb09f73438e550a6991dc6d778f979ffbf183
   - resource: https://github.com/foldkit/foldkit/blob/@foldkit/oxlint-plugin@0.15.1/packages/oxlint-plugin-foldkit/src/rules/keyed-required-for-mapped-rows.ts
+  - resource: https://github.com/foldkit/foldkit/blob/@foldkit/oxlint-plugin@0.15.1/packages/oxlint-plugin-foldkit/src/rules/no-impure-call-at-decision-time.ts
 ---
 
 # Anti-slop lint rollout
@@ -32,6 +33,8 @@ sources:
 | Generated templates, template fixtures, and vendored plugin source | Excluded from the anti-slop check. |
 
 In generated Foldkit views, use `h.keyed` with a stable model ID for rows that represent individual records. Run Foldkit's `keyed-required-for-mapped-rows` against generated source to check callbacks that use an item's `id`.
+
+Use Foldkit's `no-impure-call-at-decision-time` for focused audits of generated views and updates. It checks selected time and randomness globals outside recognized deferred callbacks. Use Effect's `Clock`, `Random`, or `SecureRandom` in the command or lifecycle callback that needs the value. Generated Effect lint already warns on common native time and randomness calls.
 
 The `require-readable-spacing` rule enforces blank lines between syntax groups and preserves runs of single-line bindings. Oxlint can apply its whitespace fixes and Oxfmt preserves them.
 
