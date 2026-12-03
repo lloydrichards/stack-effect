@@ -104,19 +104,6 @@
     },
     {
       "files": [
-        "apps/docs/app/components/catalog-graph/**/*.tsx",
-        "apps/docs/app/components/recipe-builder/**/*.tsx"
-      ],
-      "plugins": ["react"],
-      "rules": {
-        "react/only-export-components": [
-          "error",
-          { "allowConstantExport": true }
-        ]
-      }
-    },
-    {
-      "files": [
         "apps/cli/src/**",
         "apps/docs/app/atom/**",
         "apps/docs/app/workers/**",
