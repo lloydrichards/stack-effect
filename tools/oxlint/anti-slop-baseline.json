@@ -176,9 +176,6 @@
     "anti-slop(no-known-value-widening) 99a4d1a83b5ee3e1",
     "anti-slop-effect(no-manual-tagged-construction) 8a637a97b734963c"
   ],
-  "packages/scaffold/src/internal/jsonComposition.ts": [
-    "anti-slop(no-known-value-widening) be08817a18a049b2"
-  ],
   "packages/scaffold/test/Blueprint.test.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 0aaaed960487f8ec"
   ],
