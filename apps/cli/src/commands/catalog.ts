@@ -97,28 +97,34 @@ const CatalogWorkspaceManifestFromJsonString = Schema.fromJsonString(
   { space: 2 },
 );
 
-class WorkspaceCommandFailed extends Schema.TaggedError<WorkspaceCommandFailed>()(
-  "WorkspaceCommandFailed",
-  { command: Schema.String, cause: Schema.Defect() },
-) {
+class WorkspaceCommandFailed extends Schema.TaggedError<
+  WorkspaceCommandFailed,
+  { readonly brand: unique symbol }
+>()("WorkspaceCommandFailed", {
+  command: Schema.String,
+  cause: Schema.Defect(),
+}) {
   override get message(): string {
     return `Workspace command failed: ${this.command}`;
   }
 }
 
-class WorkspaceValidationFailed extends Schema.TaggedError<WorkspaceValidationFailed>()(
-  "WorkspaceValidationFailed",
-  { command: Schema.String, exitCode: Schema.Finite },
-) {
+class WorkspaceValidationFailed extends Schema.TaggedError<
+  WorkspaceValidationFailed,
+  { readonly brand: unique symbol }
+>()("WorkspaceValidationFailed", {
+  command: Schema.String,
+  exitCode: Schema.Finite,
+}) {
   override get message(): string {
     return `Workspace validation failed: ${this.command} exited with code ${this.exitCode}.`;
   }
 }
 
-class WorkspaceResetRefused extends Schema.TaggedError<WorkspaceResetRefused>()(
-  "WorkspaceResetRefused",
-  { root: Schema.String },
-) {
+class WorkspaceResetRefused extends Schema.TaggedError<
+  WorkspaceResetRefused,
+  { readonly brand: unique symbol }
+>()("WorkspaceResetRefused", { root: Schema.String }) {
   override get message(): string {
     return `Refusing to reset ${this.root}: it is neither an empty folder nor a generated catalog workspace with ${manifestFileName}. If it is a broken workspace, delete it by hand and run reset again.`;
   }

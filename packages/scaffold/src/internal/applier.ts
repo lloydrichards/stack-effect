@@ -250,9 +250,8 @@ export const makeApplier = Effect.gen(function* () {
     apply: Apply;
     repositoryRoot: string;
   }) {
-    // A structural `{ plan, decisions }` type-checks as Apply without the
-    // decision checks, and a missing decision would then override a conflict.
-    // Rebuilding runs them; a value that fails is a defect in the caller.
+    // Rebuild the intent to enforce conflict decisions even when a caller
+    // bypasses TypeScript. Otherwise, a missing decision can override a conflict.
     const applyIntent = yield* Effect.sync(
       () => new Apply({ plan: input.plan, decisions: input.decisions }),
     );

@@ -32,7 +32,10 @@ const conflictedPaths = (plan: Plan) =>
  * @category Apply
  * @since 1.0.0
  */
-export class Apply extends Schema.Class<Apply>("Apply")(
+export class Apply extends Schema.Class<
+  Apply,
+  { readonly brand: unique symbol }
+>("Apply")(
   Schema.Struct({
     plan: Plan,
     decisions: Schema.Array(ApplyDecision),
@@ -64,7 +67,10 @@ export class Apply extends Schema.Class<Apply>("Apply")(
   ),
 ) {}
 
-export class ApplyError extends Schema.TaggedError<ApplyError>()("ApplyError", {
+export class ApplyError extends Schema.TaggedError<
+  ApplyError,
+  { readonly brand: unique symbol }
+>()("ApplyError", {
   message: Schema.String,
   cause: Schema.optional(Schema.Defect()),
 }) {}
@@ -88,7 +94,10 @@ const ApplyFailedPath = Schema.Struct({
  * @category Apply
  * @since 1.0.0
  */
-export class ApplyResult extends Schema.Class<ApplyResult>("ApplyResult")({
+export class ApplyResult extends Schema.Class<
+  ApplyResult,
+  { readonly brand: unique symbol }
+>("ApplyResult")({
   created: Schema.Array(RepositoryPath),
   modified: Schema.Array(RepositoryPath),
   skipped: Schema.Array(RepositoryPath),
@@ -118,29 +127,32 @@ export const StalePlanChange = Schema.Struct({
 export type StalePlanChange = typeof StalePlanChange.Type;
 
 /** A Plan no longer describes the repository being previewed or written. */
-export class StalePlan extends Schema.TaggedError<StalePlan>()("StalePlan", {
+export class StalePlan extends Schema.TaggedError<
+  StalePlan,
+  { readonly brand: unique symbol }
+>()("StalePlan", {
   message: Schema.String,
   changes: Schema.Array(StalePlanChange),
   partialResult: ApplyResult,
 }) {}
 
 /** Guarded publication stopped before completing the approved writes. */
-export class PublicationError extends Schema.TaggedError<PublicationError>()(
-  "PublicationError",
-  {
-    message: Schema.String,
-    changes: Schema.Array(StalePlanChange),
-    partialResult: ApplyResult,
-    unattempted: Schema.Array(RepositoryPath),
-    directories: Schema.Array(RepositoryPath),
-    cleanup: Schema.optional(
-      Schema.Struct({
-        path: RepositoryPath,
-        cause: Schema.Defect(),
-      }),
-    ),
-  },
-) {}
+export class PublicationError extends Schema.TaggedError<
+  PublicationError,
+  { readonly brand: unique symbol }
+>()("PublicationError", {
+  message: Schema.String,
+  changes: Schema.Array(StalePlanChange),
+  partialResult: ApplyResult,
+  unattempted: Schema.Array(RepositoryPath),
+  directories: Schema.Array(RepositoryPath),
+  cleanup: Schema.optional(
+    Schema.Struct({
+      path: RepositoryPath,
+      cause: Schema.Defect(),
+    }),
+  ),
+}) {}
 
 /** A created or modified file with its resolved contents. */
 export const MaterializedFile = Schema.Struct({

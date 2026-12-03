@@ -88,7 +88,10 @@ const PackageOwnershipConflict = Schema.Struct({
   other: ConflictOwner,
 });
 
-export class PlanError extends Schema.TaggedError<PlanError>()("PlanError", {
+export class PlanError extends Schema.TaggedError<
+  PlanError,
+  { readonly brand: unique symbol }
+>()("PlanError", {
   message: Schema.String,
   cause: Schema.optional(Schema.Defect()),
   ownershipConflict: Schema.optionalKey(PackageOwnershipConflict),
@@ -96,10 +99,10 @@ export class PlanError extends Schema.TaggedError<PlanError>()("PlanError", {
 }) {}
 
 /** The repository changed while a plan was being captured. */
-export class CaptureDrift extends Schema.TaggedError<CaptureDrift>()(
-  "CaptureDrift",
-  { message: Schema.String },
-) {}
+export class CaptureDrift extends Schema.TaggedError<
+  CaptureDrift,
+  { readonly brand: unique symbol }
+>()("CaptureDrift", { message: Schema.String }) {}
 
 const JsonPkgExportsOp = Schema.TaggedStruct("json-pkg-exports", {
   fileType: Schema.tag("json"),
@@ -402,7 +405,9 @@ const PlanFields = Schema.Struct({
  * @category Plan
  * @since 1.0.0
  */
-export class Plan extends Schema.Class<Plan>("Plan")(PlanFields) {
+export class Plan extends Schema.Class<Plan, { readonly brand: unique symbol }>(
+  "Plan",
+)(PlanFields) {
   // fallow-ignore-next-line unused-class-member -- called by projectPlan in Planner
   toSorted(): Plan {
     return new Plan({
@@ -683,9 +688,10 @@ const renderTemplate = (
   return rendered;
 };
 
-export class ContributionTokenContext extends Schema.Class<ContributionTokenContext>(
-  "ContributionTokenContext",
-)({
+export class ContributionTokenContext extends Schema.Class<
+  ContributionTokenContext,
+  { readonly brand: unique symbol }
+>("ContributionTokenContext")({
   identity: TargetIdentity,
   targetPath: RepositoryPath,
   config: StackConfig,

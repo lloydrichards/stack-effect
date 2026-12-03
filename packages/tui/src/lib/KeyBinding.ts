@@ -9,7 +9,10 @@ const flag = (defaultValue: boolean) =>
     Schema.withConstructorDefault(Effect.succeed(defaultValue)),
   );
 
-export class KeyBinding extends Schema.Class<KeyBinding>("KeyBinding")({
+export class KeyBinding extends Schema.Class<
+  KeyBinding,
+  { readonly brand: unique symbol }
+>("KeyBinding")({
   keys: Schema.Array(Schema.String),
   label: Schema.String,
   action: Schema.String,

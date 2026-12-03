@@ -106,29 +106,29 @@ export const RecipeBuilderCatalog = Schema.Struct({
 
 export type RecipeBuilderCatalog = typeof RecipeBuilderCatalog.Type;
 
-export class RecipeBuilderRpcError extends Schema.TaggedError<RecipeBuilderRpcError>()(
-  "RecipeBuilderRpcError",
-  {
-    message: Schema.String,
-    ownershipConflict: PlanError.fields.ownershipConflict,
-    blueprint: PlanError.fields.blueprint,
-    providerChoice: Schema.optional(AmbiguousRecipeProvider),
-    /** The selected source that failed to load, when one did. */
-    failedSource: Schema.optional(
-      Schema.Struct({ name: Schema.String, sourceUrl: Schema.String }),
+export class RecipeBuilderRpcError extends Schema.TaggedError<
+  RecipeBuilderRpcError,
+  { readonly brand: unique symbol }
+>()("RecipeBuilderRpcError", {
+  message: Schema.String,
+  ownershipConflict: PlanError.fields.ownershipConflict,
+  blueprint: PlanError.fields.blueprint,
+  providerChoice: Schema.optional(AmbiguousRecipeProvider),
+  /** The selected source that failed to load, when one did. */
+  failedSource: Schema.optional(
+    Schema.Struct({ name: Schema.String, sourceUrl: Schema.String }),
+  ),
+  /** Composition issues across the selected sources. */
+  issues: Schema.optional(
+    Schema.Array(
+      Schema.Struct({ code: CatalogIssueCode, message: Schema.String }),
     ),
-    /** Composition issues across the selected sources. */
-    issues: Schema.optional(
-      Schema.Array(
-        Schema.Struct({ code: CatalogIssueCode, message: Schema.String }),
-      ),
-    ),
-    /** Sources that loaded before composition failed. */
-    sources: Schema.optional(Schema.Array(RecipeBuilderCatalogSource)),
-    /** Messages along the failure's cause chain, outermost first. */
-    causes: Schema.optional(Schema.Array(Schema.String)),
-  },
-) {}
+  ),
+  /** Sources that loaded before composition failed. */
+  sources: Schema.optional(Schema.Array(RecipeBuilderCatalogSource)),
+  /** Messages along the failure's cause chain, outermost first. */
+  causes: Schema.optional(Schema.Array(Schema.String)),
+}) {}
 
 // `Cause.prettyErrors` turns every cause into an `Error` and cuts cycles.
 const chainMessages = (error: Error): ReadonlyArray<string> => {

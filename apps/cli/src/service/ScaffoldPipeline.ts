@@ -53,25 +53,31 @@ import {
   type prepareScaffold,
 } from "./ScaffoldPreparation";
 
-class ScaffoldAborted extends Schema.TaggedError<ScaffoldAborted>()(
-  "ScaffoldAborted",
-  { message: Schema.String, retry: Schema.optional(Schema.Boolean) },
-) {}
+class ScaffoldAborted extends Schema.TaggedError<
+  ScaffoldAborted,
+  { readonly brand: unique symbol }
+>()("ScaffoldAborted", {
+  message: Schema.String,
+  retry: Schema.optional(Schema.Boolean),
+}) {}
 
-class DependencyConflict extends Schema.TaggedError<DependencyConflict>()(
-  "DependencyConflict",
-  { message: Schema.String },
-) {}
+class DependencyConflict extends Schema.TaggedError<
+  DependencyConflict,
+  { readonly brand: unique symbol }
+>()("DependencyConflict", { message: Schema.String }) {}
 
-class ApplyWriteError extends Schema.TaggedError<ApplyWriteError>()(
-  "ApplyWriteError",
-  { message: Schema.String, cause: Schema.optional(Schema.Defect()) },
-) {}
+class ApplyWriteError extends Schema.TaggedError<
+  ApplyWriteError,
+  { readonly brand: unique symbol }
+>()("ApplyWriteError", {
+  message: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {}
 
-class FinalizeScriptError extends Schema.TaggedError<FinalizeScriptError>()(
-  "FinalizeScriptError",
-  { message: Schema.String, failed: Schema.Finite },
-) {}
+class FinalizeScriptError extends Schema.TaggedError<
+  FinalizeScriptError,
+  { readonly brand: unique symbol }
+>()("FinalizeScriptError", { message: Schema.String, failed: Schema.Finite }) {}
 
 /** What to scaffold and where; the run mode says how. */
 type ScaffoldRequest = {

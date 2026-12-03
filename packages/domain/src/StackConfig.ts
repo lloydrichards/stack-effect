@@ -81,7 +81,10 @@ export type TypeScriptVersion = typeof TypeScriptVersion.Type;
 export const STACK_CONFIG_SCHEMA_URL =
   "https://stack-effect.lloydrichards.dev/schemas/v1/stack.effect.schema.json";
 
-export class StackConfig extends Schema.Class<StackConfig>("StackConfig")({
+export class StackConfig extends Schema.Class<
+  StackConfig,
+  { readonly brand: unique symbol }
+>("StackConfig")({
   $schema: Schema.optional(Schema.String),
   name: Schema.NonEmptyString,
   runtime: Runtime,

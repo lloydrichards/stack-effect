@@ -10,14 +10,14 @@ import { Effect, Option, Schema } from "effect";
 import { CONFIG_FILENAME } from "../service/ConfigureService";
 
 /** A --catalog selection the CLI refuses before loading any catalog. */
-class CatalogSelectionError extends Schema.TaggedError<CatalogSelectionError>()(
-  "CatalogSelectionError",
-  {
-    reason: Schema.Literals(["invalidFlag", "mismatch"]),
-    message: Schema.String,
-    cause: Schema.optional(Schema.Defect()),
-  },
-) {}
+class CatalogSelectionError extends Schema.TaggedError<
+  CatalogSelectionError,
+  { readonly brand: unique symbol }
+>()("CatalogSelectionError", {
+  reason: Schema.Literals(["invalidFlag", "mismatch"]),
+  message: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {}
 
 const parseCatalogFlag = (entry: string) => {
   const separator = entry.indexOf("=");

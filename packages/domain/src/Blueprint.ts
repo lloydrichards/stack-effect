@@ -18,13 +18,13 @@ export const edgeOrder = Order.mapInput(
 
 export { CatalogNotFound };
 
-export class BlueprintError extends Schema.TaggedError<BlueprintError>()(
-  "BlueprintError",
-  {
-    message: Schema.String,
-    cause: Schema.optional(Schema.Defect()),
-  },
-) {}
+export class BlueprintError extends Schema.TaggedError<
+  BlueprintError,
+  { readonly brand: unique symbol }
+>()("BlueprintError", {
+  message: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {}
 
 /**
  * Represents a resolved target workspace in the blueprint graph.
@@ -249,9 +249,10 @@ const BlueprintFields = Schema.Struct({
  * @category Blueprint
  * @since 1.0.0
  */
-export class Blueprint extends Schema.Class<Blueprint>("Blueprint")(
-  BlueprintFields,
-) {
+export class Blueprint extends Schema.Class<
+  Blueprint,
+  { readonly brand: unique symbol }
+>("Blueprint")(BlueprintFields) {
   // fallow-ignore-next-line unused-class-member -- called by BlueprintResolver.resolve
   toSorted(): Blueprint {
     return new Blueprint({

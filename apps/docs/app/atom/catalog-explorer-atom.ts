@@ -10,10 +10,13 @@ import type {
 
 const runtime = Atom.runtime(browserCatalogLoader);
 
-class CatalogLayoutError extends Schema.TaggedError<CatalogLayoutError>()(
-  "CatalogLayoutError",
-  { message: Schema.String, cause: Schema.optionalKey(Schema.Defect()) },
-) {}
+class CatalogLayoutError extends Schema.TaggedError<
+  CatalogLayoutError,
+  { readonly brand: unique symbol }
+>()("CatalogLayoutError", {
+  message: Schema.String,
+  cause: Schema.optionalKey(Schema.Defect()),
+}) {}
 
 const layoutCatalog = (input: LayoutRequest) =>
   Effect.acquireUseRelease(

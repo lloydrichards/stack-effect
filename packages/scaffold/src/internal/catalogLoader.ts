@@ -40,7 +40,10 @@ const MAX_CATALOG_BYTES = 8 * MIB;
 const CATALOG_TIMEOUT_MILLIS = 15_000;
 
 // Steps fail with the reason and message; `loadDocument` attaches the source once.
-class LoadIssue extends Schema.TaggedError<LoadIssue>()("LoadIssue", {
+class LoadIssue extends Schema.TaggedError<
+  LoadIssue,
+  { readonly brand: unique symbol }
+>()("LoadIssue", {
   reason: CatalogLoadError.fields.reason,
   message: Schema.String,
   cause: Schema.optional(Schema.Defect()),

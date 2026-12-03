@@ -101,10 +101,10 @@ const catalogFailure = (
       makeRecipeBuilderRpcError("catalog", error),
   });
 
-class CatalogSessionReplaced extends Schema.TaggedError<CatalogSessionReplaced>()(
-  "CatalogSessionReplaced",
-  { message: Schema.String },
-) {}
+class CatalogSessionReplaced extends Schema.TaggedError<
+  CatalogSessionReplaced,
+  { readonly brand: unique symbol }
+>()("CatalogSessionReplaced", { message: Schema.String }) {}
 
 const replaced = () =>
   new CatalogSessionReplaced({
