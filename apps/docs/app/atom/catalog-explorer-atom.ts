@@ -56,9 +56,7 @@ export const explorerSourcesAtom = (
   officialUrl: string,
 ) =>
   runtime.atom(
-    sources
-      ? loadExplorerGraph(sources, officialUrl)
-      : Effect.succeed(undefined),
+    sources ? loadExplorerGraph(sources, officialUrl) : Effect.undefined,
   );
 
 export const catalogExplorerAtom = (

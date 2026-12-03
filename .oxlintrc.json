@@ -32,6 +32,7 @@
     "layout/stories-dir": "error",
     "effecttsgo/crypto-random-uuid": "error",
     "effecttsgo/crypto-random-uuid-in-effect": "error",
+    "effecttsgo/effect-succeed-with-undefined": "error",
     "effecttsgo/effect-try-without-catch": "error",
     "effecttsgo/global-console": "error",
     "effecttsgo/global-console-in-effect": "error",
