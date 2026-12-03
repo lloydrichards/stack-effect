@@ -12,13 +12,11 @@ const missingModule = new CatalogNotFound({
 vi.doMock("../../src/services", async (importOriginal) => {
   const services = await importOriginal<typeof import("../../src/services")>();
 
-  return {
+  const mocked: typeof services = {
     ...services,
-    commandServicesLayer: (
-      ...args: Parameters<typeof services.commandServicesLayer>
-    ) =>
+    commandServicesLayer: (selection) =>
       Layer.merge(
-        services.commandServicesLayer(...args),
+        services.commandServicesLayer(selection),
         Layer.succeed(Finalizer, {
           scripts: () => Effect.fail(missingModule),
           executeScoped: () => Effect.die("Finalize should not execute"),
@@ -27,6 +25,8 @@ vi.doMock("../../src/services", async (importOriginal) => {
         }),
       ),
   };
+
+  return mocked;
 });
 
 const { catalogSourcesFixture, withNodeServices } =

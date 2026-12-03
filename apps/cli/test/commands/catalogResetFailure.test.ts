@@ -10,12 +10,10 @@ let failNextApply = true;
 vi.doMock("../../src/services", async (importOriginal) => {
   const services = await importOriginal<typeof import("../../src/services")>();
 
-  return {
+  const mocked: typeof services = {
     ...services,
-    commandServicesLayer: (
-      ...args: Parameters<typeof services.commandServicesLayer>
-    ) => {
-      const base = services.commandServicesLayer(...args);
+    commandServicesLayer: (selection) => {
+      const base = services.commandServicesLayer(selection);
 
       const failingApplier = Layer.effect(
         Applier,
@@ -49,6 +47,8 @@ vi.doMock("../../src/services", async (importOriginal) => {
       return Layer.merge(base, failingApplier);
     },
   };
+
+  return mocked;
 });
 
 const { catalogSourcesFixture, errorMessage, withNodeServices } =

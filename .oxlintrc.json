@@ -30,6 +30,7 @@
     "typescript/switch-exhaustiveness-check": "error",
     "layout/no-src-tests": "error",
     "layout/stories-dir": "error",
+    "effecttsgo/any-unknown-in-error-context": "error",
     "effecttsgo/crypto-random-uuid": "error",
     "effecttsgo/crypto-random-uuid-in-effect": "error",
     "effecttsgo/effect-succeed-with-undefined": "error",
