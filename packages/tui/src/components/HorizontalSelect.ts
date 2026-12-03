@@ -1,4 +1,4 @@
-import { Array as Arr, Data, Effect, Match, pipe, Terminal } from "effect";
+import { Array as Arr, Data, Effect, Match, Terminal } from "effect";
 import { Ansi, Box, Cmd } from "effect-boxes";
 import { Prompt } from "effect/cli";
 import { KeyBinding, whenBinding } from "../lib/KeyBinding.js";
@@ -39,37 +39,30 @@ const wrapItems = <A>(
   items: ReadonlyArray<Box.Box<A>>,
   maxWidth: number,
   gap: number,
-): ReadonlyArray<ReadonlyArray<Box.Box<A>>> =>
-  pipe(
-    items,
-    Arr.reduce(
-      {
-        rows: Arr.empty<Array<Box.Box<A>>>(),
-        currentRow: Arr.empty<Box.Box<A>>(),
-        currentWidth: 0,
-      },
-      (acc, item) => {
-        const itemWidth = item.cols;
-        const widthWithGap =
-          acc.currentWidth > 0 ? acc.currentWidth + gap + itemWidth : itemWidth;
+): ReadonlyArray<ReadonlyArray<Box.Box<A>>> => {
+  const rows: Array<Array<Box.Box<A>>> = [];
+  let currentRow: Array<Box.Box<A>> = [];
+  let currentWidth = 0;
 
-        if (widthWithGap <= maxWidth || acc.currentRow.length === 0) {
-          return {
-            ...acc,
-            currentRow: [...acc.currentRow, item],
-            currentWidth: widthWithGap,
-          };
-        }
-        return {
-          rows: [...acc.rows, acc.currentRow],
-          currentRow: [item],
-          currentWidth: itemWidth,
-        };
-      },
-    ),
-    ({ rows, currentRow }) =>
-      currentRow.length > 0 ? [...rows, currentRow] : rows,
-  );
+  items.forEach((item) => {
+    const itemWidth = item.cols;
+    const widthWithGap =
+      currentWidth > 0 ? currentWidth + gap + itemWidth : itemWidth;
+
+    if (widthWithGap <= maxWidth || currentRow.length === 0) {
+      currentRow.push(item);
+      currentWidth = widthWithGap;
+      return;
+    }
+
+    rows.push(currentRow);
+    currentRow = [item];
+    currentWidth = itemWidth;
+  });
+
+  if (currentRow.length > 0) rows.push(currentRow);
+  return rows;
+};
 
 export const HorizontalSelect = <A extends string>(
   options: Prompt.SelectOptions<A>,

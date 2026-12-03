@@ -125,9 +125,6 @@
   "catalogs/official/src/modules/worker-http-client.ts": [
     "anti-slop(no-array-filter-map) a327ec56c0cfe176"
   ],
-  "packages/tui/src/components/HorizontalSelect.ts": [
-    "oxc(no-accumulating-spread) f4d94f03e8f61279"
-  ],
   "packages/tui/src/components/TextInput.ts": [
     "anti-slop(no-runtime-typeof) 1e23fa8bdd6d785a"
   ]
