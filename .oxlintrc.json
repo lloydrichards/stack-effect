@@ -22,6 +22,7 @@
     "typescript/no-misused-promises": "error",
     "typescript/no-non-null-assertion": "error",
     "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/no-unsafe-type-assertion": "error",
     "typescript/only-throw-error": [
       "error",
       { "allowThrowingAny": false, "allowThrowingUnknown": false }
