@@ -1,40 +1,9 @@
-import * as BrowserWorker from "@effect/platform-browser/BrowserWorker";
 import type { CatalogSources, TargetIdentity } from "@repo/domain/Catalog";
 import { RecipePreviewInput } from "@repo/domain/Recipe";
-import { Cause, Effect, Layer, Option, Predicate } from "effect";
-import { AtomRpc } from "effect/reactivity";
-import { RpcClient } from "effect/rpc";
+import { Cause, Effect, Option, Predicate } from "effect";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
-import {
-  RecipeBuilderRpc,
-  type RecipeBuilderRpcError,
-} from "../workers/recipe-builder/domain";
-
-class RecipeBuilderClient extends AtomRpc.Service<RecipeBuilderClient>()(
-  "docs/RecipeBuilderClient",
-  {
-    group: RecipeBuilderRpc,
-    protocol: RpcClient.layerProtocolWorker({
-      size: 1,
-      concurrency: 2,
-    }).pipe(
-      Layer.provide(
-        BrowserWorker.layer(
-          () =>
-            new Worker(
-              new URL(
-                "../workers/recipe-builder/recipe-builder.worker.ts",
-                import.meta.url,
-              ),
-              {
-                type: "module",
-              },
-            ),
-        ),
-      ),
-    ),
-  },
-) {}
+import type { RecipeBuilderRpcError } from "../workers/recipe-builder/domain";
+import { RecipeBuilderClient } from "./recipe-builder-client";
 
 export type CatalogAtomRequest = {
   readonly sessionId: number;

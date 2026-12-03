@@ -22,18 +22,6 @@
   "apps/docs/test/components/recipe-builder/recipe-builder-url.unit.test.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 50773ccc072bc580"
   ],
-  "apps/docs/test/components/recipe-builder/recipe-builder.browser.test.tsx": [
-    "anti-slop(no-module-mocking) b53d9ce86de693fd",
-    "anti-slop(no-module-mocking) bf6742628270f83b",
-    "anti-slop(no-module-mocking) e373bc7df1e2c36f",
-    "anti-slop(require-safety-comment-for-type-assertion) 37049250e861b978",
-    "anti-slop(require-safety-comment-for-type-assertion) 55721e5954f7e5ff",
-    "anti-slop(require-safety-comment-for-type-assertion) 805796ec85317e3f",
-    "anti-slop(require-safety-comment-for-type-assertion) e6a8700405c91720",
-    "anti-slop(require-safety-comment-for-type-assertion) ede7d81c064590b4",
-    "anti-slop(require-safety-comment-for-type-assertion) f45ecc2ec9e6b725",
-    "anti-slop(require-safety-comment-for-type-assertion) fe56cf80be5f1cc3"
-  ],
   "catalogs/official/src/modules/worker-http-client.ts": [
     "anti-slop(no-array-filter-map) a327ec56c0cfe176"
   ]
