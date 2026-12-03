@@ -1,4 +1,4 @@
-import { Cause, Console, Effect, Predicate } from "effect";
+import { Cause, Console, Effect } from "effect";
 import { Ansi, Box } from "effect-boxes";
 import { Command } from "effect/cli";
 import pkg from "../package.json";
@@ -6,8 +6,8 @@ import { stackEffectCommand } from "./command";
 
 // Messages along the `cause` chain below `error`, outermost first.
 // `Cause.prettyErrors` turns every cause into an `Error` and cuts cycles.
-const causeMessages = (error: unknown): ReadonlyArray<string> => {
-  const cause = Predicate.hasProperty(error, "cause") ? error.cause : undefined;
+const causeMessages = (error: Error): ReadonlyArray<string> => {
+  const { cause } = error;
 
   return cause instanceof Error ? [cause.message, ...causeMessages(cause)] : [];
 };

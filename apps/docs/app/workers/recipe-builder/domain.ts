@@ -12,7 +12,7 @@ import {
   RecipePreview,
   RecipePreviewInput,
 } from "@repo/domain/Recipe";
-import { Cause, Option, Predicate, Schema } from "effect";
+import { Cause, Option, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 const CatalogChoice = Schema.Struct({
@@ -131,8 +131,8 @@ export class RecipeBuilderRpcError extends Schema.TaggedError<RecipeBuilderRpcEr
 ) {}
 
 // `Cause.prettyErrors` turns every cause into an `Error` and cuts cycles.
-const chainMessages = (error: unknown): ReadonlyArray<string> => {
-  const cause = Predicate.hasProperty(error, "cause") ? error.cause : undefined;
+const chainMessages = (error: Error): ReadonlyArray<string> => {
+  const { cause } = error;
 
   return cause instanceof Error ? [cause.message, ...chainMessages(cause)] : [];
 };
@@ -141,6 +141,7 @@ const chainMessages = (error: unknown): ReadonlyArray<string> => {
  * Messages along the cause chain below `error`, each once, outermost first.
  * The RPC error carries only strings, so the worker sends why with what.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Effect prettyErrors normalizes arbitrary failures before walking the Error chain.
 export const causeMessages = (error: unknown): ReadonlyArray<string> =>
   Cause.prettyErrors(Cause.fail(error)).flatMap((pretty) =>
     [...new Set([pretty.message, ...chainMessages(pretty)])]
@@ -158,6 +159,7 @@ const isOwnershipFailure = Schema.is(
 
 export const makeRecipeBuilderRpcError = (
   operation: "preview" | "catalog",
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- RPC failure mapping accepts arbitrary causes and decodes the fields it can expose.
   error?: unknown,
 ) => {
   const base = {

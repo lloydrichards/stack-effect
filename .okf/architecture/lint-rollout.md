@@ -25,7 +25,7 @@ sources:
 
 The `require-readable-spacing` rule enforces blank lines between syntax groups and preserves runs of single-line bindings. Oxlint can apply its whitespace fixes and Oxfmt preserves them.
 
-The conditional empty-object spread rule prefers explicit construction. When omission is part of the contract and a spread keeps a record readable, explain the omitted key at the suppression. The dictionary rule requires typed values in open dictionaries. When examining existing configuration, describe the fields the operation owns and validate their contents where they are used. Returning explicit `unknown` requires a local exception identifying the downstream decoder. Unknown parameters remain allowed for decoding boundaries. The `shape` naming rule stays off because the repo uses that term in service contracts. The service-constructor import rule stays off because its `make*` heuristic also flags pure helpers.
+The conditional empty-object spread rule prefers explicit construction. When omission is part of the contract and a spread keeps a record readable, explain the omitted key at the suppression. The dictionary rule requires typed values in open dictionaries. When examining existing configuration, describe the fields the operation owns and validate their contents where they are used. Use typed parameters and returns after decoding. Keep `unknown` at a decoding boundary, foreign callback, or fixture for untrusted input, with a local exception that explains why the value is still untyped. The `shape` naming rule stays off because the repo uses that term in service contracts. The service-constructor import rule stays off because its `make*` heuristic also flags pure helpers.
 
 ## Fix existing findings
 

@@ -12,8 +12,7 @@ import {
 } from "@repo/domain/Catalog";
 import { Result, Schema } from "effect";
 
-const decode = (input: unknown) =>
-  Schema.decodeUnknownResult(CatalogSources)(input);
+const decode = Schema.decodeUnknownResult(CatalogSources);
 
 const acme = { name: "acme", url: "https://catalog.acme.dev/v1.json" };
 
@@ -82,8 +81,7 @@ describe("CatalogSources", () => {
 });
 
 describe("catalog source selections", () => {
-  const sources = (input: unknown) =>
-    Schema.decodeUnknownSync(CatalogSources)(input);
+  const sources = Schema.decodeUnknownSync(CatalogSources);
 
   const official = { name: "official" };
   const mirror = { name: "acme", url: "https://mirror.acme.dev/v1.json" };

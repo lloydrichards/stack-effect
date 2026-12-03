@@ -103,6 +103,7 @@ describe("CatalogLoader", () => {
   );
 
   /** Every message along an error's cause chain, however deeply it is wrapped. */
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Loader causes may include arbitrary thrown values; only Error messages are relevant.
   const causeMessages = (error: unknown): string =>
     error instanceof Error
       ? `${error.message}\n${causeMessages(error.cause)}`

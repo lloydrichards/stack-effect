@@ -32,6 +32,7 @@ import {
   Layer,
   Path,
   Predicate,
+  Schema,
   Scope,
   Stream,
 } from "effect";
@@ -406,7 +407,7 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
       expectJsonFile: (
         relativePath: string,
         keyPath: string,
-        value?: unknown,
+        value?: Schema.Json,
       ) =>
         fs.readFileString(path.join(workdir, relativePath)).pipe(
           Effect.flatMap((content) => {

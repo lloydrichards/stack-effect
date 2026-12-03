@@ -525,11 +525,12 @@ describe("matrix", () => {
     }),
   );
 
-  const belongsToShard = (_entry: unknown, index: number) =>
-    index % shardCount === shardIndex;
+  const belongsToShard = (index: number) => index % shardCount === shardIndex;
 
   layer(CLI.layer)("every public module", (it) => {
-    for (const entry of individualModuleEntries.filter(belongsToShard)) {
+    for (const entry of individualModuleEntries.filter((_, index) =>
+      belongsToShard(index),
+    )) {
       it.effect(
         entry.label,
         () =>
@@ -566,7 +567,9 @@ describe("matrix", () => {
   });
 
   layer(CLI.layer)("maximal target bundles", (it) => {
-    for (const entry of maximalTargetEntries.filter(belongsToShard)) {
+    for (const entry of maximalTargetEntries.filter((_, index) =>
+      belongsToShard(index),
+    )) {
       it.effect(
         entry.label,
         () =>
@@ -606,7 +609,9 @@ describe("matrix", () => {
   });
 
   layer(CLI.layer)("modules with optional children (maximal)", (it) => {
-    for (const entry of childrenMatrix.filter(belongsToShard)) {
+    for (const entry of childrenMatrix.filter((_, index) =>
+      belongsToShard(index),
+    )) {
       it.effect(
         entry.label,
         () =>
@@ -658,7 +663,9 @@ describe("matrix", () => {
     }
   });
 
-  const capabilityEntries = capabilityMatrix.filter(belongsToShard);
+  const capabilityEntries = capabilityMatrix.filter((_, index) =>
+    belongsToShard(index),
+  );
 
   if (capabilityEntries.length > 0) {
     layer(CLI.layer)("modules with required capabilities", (it) => {

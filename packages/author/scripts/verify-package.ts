@@ -244,7 +244,7 @@ const program = Effect.gen(function* () {
 
   yield* fs.writeFileString(path.join(project, "build.ts"), buildScript(name));
 
-  const writeJson = (file: string, value: unknown) =>
+  const writeJson = (file: string, value: Schema.Json) =>
     Schema.encodeEffect(JsonFile)(value).pipe(
       Effect.flatMap((json) =>
         fs.writeFileString(path.join(project, file), json),

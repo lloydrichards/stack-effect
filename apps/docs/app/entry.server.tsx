@@ -26,6 +26,7 @@ export default async function handleRequest(
     <ServerRouter context={routerContext} url={request.url} />,
     {
       signal: AbortSignal.timeout(streamTimeout + 1_000),
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- React's SSR error callback can receive any thrown value.
       onError(error: unknown) {
         responseStatusCode = 500;
 

@@ -387,6 +387,7 @@ export const validateCapabilities = Effect.fn("Catalog.validateCapabilities")(
 );
 
 /** Validate one source without requiring its references to resolve yet. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Decode raw catalog input before treating it as a protocol document.
 export const decodeDocument = (input: unknown) =>
   Schema.decodeUnknownEffect(CatalogDocument)(input, {
     onExcessProperty: "error",

@@ -381,9 +381,11 @@ export const captureConsole = () => {
   const console: Console.Console = Object.assign(
     Object.create(globalThis.console),
     {
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The console fixture records arbitrary values passed to the platform console.
       log: (value: unknown) => {
         stdout.push(String(value));
       },
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The console fixture records arbitrary values passed to the platform console.
       error: (value: unknown) => {
         stderr.push(String(value));
       },
@@ -455,6 +457,7 @@ export const cliLayer = (
     Layer.provideMerge(services),
   );
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stdin fixtures include inputs the CLI decoder is expected to reject.
 export const stdinLayer = (value: unknown) =>
   Stdio.layerTest({
     stdin: Stream.make(new TextEncoder().encode(JSON.stringify(value))),
@@ -593,5 +596,6 @@ export const parseRenderedCreateCommand = (rendered: string) => {
     .map((word) => word.replace(/^'(.*)'$/, "$1"));
 };
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Tests format arbitrary failures, including non-Error values.
 export const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error);

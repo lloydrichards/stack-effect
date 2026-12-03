@@ -73,12 +73,14 @@ const failWhenAny = (issues: ReadonlyArray<CatalogBuildIssue>) =>
  * template scan from crashing; malformed values pass through unchanged so the
  * strict decode reports them against their source.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Read source labels from author input before strict definition decoding.
 const stringField = (input: unknown, key: string): string | undefined => {
   const value = Predicate.hasProperty(input, key) ? input[key] : undefined;
 
   return Predicate.isString(value) ? value : undefined;
 };
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Keep malformed author input available to the source-attributed decoder.
 const definitionsOf = (definitions: unknown): ReadonlyArray<unknown> =>
   Array.isArray(definitions) ? definitions : [definitions];
 
@@ -88,10 +90,12 @@ const contributionsOf = (entry: Entry): ReadonlyArray<unknown> | undefined =>
     ? entry.input.contributions
     : undefined;
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Scan raw template contributions before strict definition decoding.
 const fieldsOf = (contribution: unknown) =>
   Predicate.isObject(contribution) ? Object.entries(contribution) : [];
 
 /** Strings authored inline in a definition, skipping template references. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Scan raw template values before strict definition decoding.
 const inlineStrings = (value: unknown): ReadonlyArray<string> =>
   Predicate.isString(value)
     ? [value]

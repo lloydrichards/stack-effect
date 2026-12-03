@@ -1000,6 +1000,7 @@ const assessPackageJsonEntries = ({
 const assessFlatStringRecordEntries = <
   Entry extends { name: string; value: string },
 >(
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Validate an existing manifest section here so malformed values receive the right conflict.
   existingValue: unknown,
   requiredEntries: ReadonlyArray<Entry>,
   toConflict: (entry: Entry, existingEntry?: string) => PlanConflict,

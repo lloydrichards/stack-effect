@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Data, Effect, Option } from "effect";
+import { Data, Effect, Option, Schema } from "effect";
 import {
   generateCatalogRegistryAssets,
   publishableCatalog,
@@ -14,11 +14,9 @@ class CatalogBuildUnreadable extends Data.TaggedError(
   "CatalogBuildUnreadable",
 )<{ readonly cause: unknown }> {}
 
-const isMissingFile = (error: unknown) =>
-  typeof error === "object" &&
-  error !== null &&
-  "code" in error &&
-  error.code === "ENOENT";
+const isMissingFile = Schema.is(
+  Schema.Struct({ code: Schema.Literal("ENOENT") }),
+);
 
 await Effect.runPromise(
   Effect.gen(function* () {
