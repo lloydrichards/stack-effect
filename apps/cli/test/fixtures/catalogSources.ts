@@ -116,8 +116,7 @@ const acme = encode({
   ],
 });
 
-/** Custom catalog documents served by the routed fake registry. */
-export const documents: Readonly<Record<string, string>> = {
+const documentsByUrl = {
   [urls.providers]: encode({
     formatVersion: 1,
     catalogId: Schema.NonEmptyString.make("providers"),
@@ -341,6 +340,11 @@ export const documents: Readonly<Record<string, string>> = {
   }),
 };
 
+/** Custom catalog documents served by the routed fake registry. */
+export const documents: ReadonlyMap<string, string> = new Map(
+  Object.entries(documentsByUrl),
+);
+
 export const jsonResponse = (body: string) =>
   new Response(body, { headers: { "content-type": "application/json" } });
 
@@ -486,7 +490,7 @@ export const catalogSourcesFixture = Effect.gen(function* () {
       const body =
         request.url === OFFICIAL_CATALOG_URL
           ? official
-          : documents[request.url];
+          : documents.get(request.url);
       return body === undefined ? unavailableResponse() : jsonResponse(body);
     });
     const executed: Array<ExecutedCommand> = [];

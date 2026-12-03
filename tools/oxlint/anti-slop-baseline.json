@@ -1,14 +1,4 @@
 {
-  "apps/cli/e2e/matrix.test.ts": [
-    "anti-slop(no-known-value-widening) c26dbda4b4ed9ce3",
-    "anti-slop(no-known-value-widening) f61f698e50cbe4ea"
-  ],
-  "apps/cli/src/components/DryRunPreview.ts": [
-    "anti-slop(no-known-value-widening) 343bc1d91dcbe45d"
-  ],
-  "apps/cli/test/fixtures/catalogSources.ts": [
-    "anti-slop(no-known-value-widening) fba96575aecba3ff"
-  ],
   "apps/docs/app/atom/recipe-builder-atom.ts": [
     "anti-slop-effect(no-manual-tag-comparison) 937b7e15f5ef3781",
     "anti-slop-effect(no-manual-tag-comparison) f5ee6ec76463a15b"

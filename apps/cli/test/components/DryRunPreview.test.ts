@@ -61,6 +61,25 @@ describe("DryRunPreview", () => {
     expect(existingOutput).not.toContain("Generated Files");
   });
 
+  it("labels known script phases and displays custom phase names", () => {
+    const output = Box.renderPlainSync(
+      DryRunPreview({
+        ...input,
+        finalize: {
+          scripts: [
+            { phase: "config", command: "bun install" },
+            { phase: "post-finalize", command: "git init" },
+            { phase: "custom-phase", command: "echo ready" },
+          ],
+        },
+      }),
+    );
+
+    expect(output).toContain("Install & Format");
+    expect(output).toContain("Post-Finalize");
+    expect(output).toContain("custom-phase");
+  });
+
   it("renders complete generated files in supplied path order", () => {
     const output = Box.renderPlainSync(
       DryRunPreview({

@@ -265,35 +265,31 @@ const individualModuleEntries = matrix.filter(
 );
 const maximalTargetEntries = matrix.filter((entry) => entry.modules.length > 1);
 
-const impliedServerFiles: Readonly<Partial<Record<string, string>>> = {
-  "client-react-http-api": "src/api/Health.ts",
-  "client-react-http-api-todos": "src/api/Todo.ts",
-  "client-react-http-rpc": "src/rpc/Event.ts",
-  "client-react-chat": "src/rpc/Chat.ts",
-  "client-react-ws-presence": "src/rpc/Presence.ts",
-  "client-foldkit-http-api": "src/api/Health.ts",
-  "client-foldkit-http-rpc": "src/rpc/Event.ts",
-  "client-foldkit-chat": "src/rpc/Chat.ts",
-  "client-foldkit-ws-presence": "src/rpc/Presence.ts",
-};
+const impliedServerFiles = new Map([
+  ["client-react-http-api", "src/api/Health.ts"],
+  ["client-react-http-api-todos", "src/api/Todo.ts"],
+  ["client-react-http-rpc", "src/rpc/Event.ts"],
+  ["client-react-chat", "src/rpc/Chat.ts"],
+  ["client-react-ws-presence", "src/rpc/Presence.ts"],
+  ["client-foldkit-http-api", "src/api/Health.ts"],
+  ["client-foldkit-http-rpc", "src/rpc/Event.ts"],
+  ["client-foldkit-chat", "src/rpc/Chat.ts"],
+  ["client-foldkit-ws-presence", "src/rpc/Presence.ts"],
+]);
 
-const generatedModuleExpectations: Readonly<
-  Record<string, GeneratedModuleExpectation>
-> = {
-  ...Object.fromEntries(
-    (["server", "cli"] as const).flatMap((kind) =>
-      (["tools", "resources", "prompts"] as const).map((capability) => [
-        `${kind}-chat-mcp-${capability}`,
-        {
-          files: [
-            `apps/${kind === "server" ? "server-api" : "cli-app"}/src/mcp/McpClient.ts`,
-            `apps/${kind === "server" ? "server-api" : "cli-app"}/src/mcp/Mcp${{ tools: "Tools", resources: "Resources", prompts: "Prompts" }[capability]}.ts`,
-          ],
-        },
-      ]),
-    ),
+const generatedModuleExpectations = new Map<string, GeneratedModuleExpectation>(
+  (["server", "cli"] as const).flatMap((kind) =>
+    (["tools", "resources", "prompts"] as const).map((capability) => [
+      `${kind}-chat-mcp-${capability}`,
+      {
+        files: [
+          `apps/${kind === "server" ? "server-api" : "cli-app"}/src/mcp/McpClient.ts`,
+          `apps/${kind === "server" ? "server-api" : "cli-app"}/src/mcp/Mcp${{ tools: "Tools", resources: "Resources", prompts: "Prompts" }[capability]}.ts`,
+        ],
+      },
+    ]),
   ),
-};
+);
 
 const getModuleTarget = (mod: {
   supportedOn: ReadonlyArray<
@@ -422,7 +418,7 @@ const assertImpliedServerModules = (
   Effect.gen(function* () {
     const files = new Set(
       moduleIds.flatMap((id) => {
-        const file = impliedServerFiles[id];
+        const file = impliedServerFiles.get(id);
         return file === undefined ? [] : [file];
       }),
     );
@@ -468,7 +464,7 @@ const assertGeneratedModuleExpectations = (
   Effect.forEach(
     modules,
     (moduleId) => {
-      const expectation = generatedModuleExpectations[moduleId];
+      const expectation = generatedModuleExpectations.get(moduleId);
       if (!expectation) return Effect.void;
 
       return Effect.all([

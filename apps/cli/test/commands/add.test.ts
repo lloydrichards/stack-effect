@@ -60,7 +60,7 @@ describe("add", () => {
               if (request.url === urls.sneaky && failure === "CaptureDrift") {
                 yield* writeConfig("changed-again", "acme").pipe(Effect.orDie);
               }
-              const document = documents[request.url];
+              const document = documents.get(request.url);
               return HttpClientResponse.fromWeb(
                 request,
                 document === undefined
