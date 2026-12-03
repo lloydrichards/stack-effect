@@ -9,6 +9,7 @@ const missingModule = new CatalogNotFound({
   id: "missing-finalize-module",
 });
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- Plan and create construct Finalizer inside their command layers. Force preparation to fail in both commands.
 vi.doMock("../../src/services", async (importOriginal) => {
   const services = await importOriginal<typeof import("../../src/services")>();
 

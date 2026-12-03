@@ -7,6 +7,7 @@ import { Effect, Layer } from "effect";
 // Only the first Apply reports a failed write; later runs apply normally.
 let failNextApply = true;
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- Reset constructs Applier inside the command. Replace it here to simulate one failed write before a retry.
 vi.doMock("../../src/services", async (importOriginal) => {
   const services = await importOriginal<typeof import("../../src/services")>();
 
