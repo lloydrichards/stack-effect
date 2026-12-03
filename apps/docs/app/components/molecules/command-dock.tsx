@@ -138,7 +138,7 @@ export const CommandDock = ({
               className="text-center"
               type="button"
               aria-label={shareStatus === "copied" ? "Copied" : "Share recipe"}
-              onClick={shareRecipe}
+              onClick={() => void shareRecipe().catch(reportError)}
               disabled={disabled}
             >
               {shareStatus === "copied" ? (
@@ -157,7 +157,7 @@ export const CommandDock = ({
             className="text-center"
             type="button"
             aria-label={copyLabel}
-            onClick={copyCommand}
+            onClick={() => void copyCommand().catch(reportError)}
             disabled={disabled}
           >
             {status === "copied" ? (

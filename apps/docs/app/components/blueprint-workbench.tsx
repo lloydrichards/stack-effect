@@ -334,7 +334,7 @@ export const BlueprintWorkbench = () => {
               step={step}
               command={command}
               copyStatus={copyStatus}
-              onCopy={copyCommand}
+              onCopy={(value) => void copyCommand(value).catch(reportError)}
             />
           </AnimatedHeight>
           <div className="mt-4 flex items-center justify-between gap-3">

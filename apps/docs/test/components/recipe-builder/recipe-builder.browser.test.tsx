@@ -285,11 +285,11 @@ const RecipeBuilderLocationProbe = () => {
     <>
       <button
         type="button"
-        onClick={() => navigate("/builder?name=shared-recipe")}
+        onClick={() => void navigate("/builder?name=shared-recipe")}
       >
         Load shared recipe
       </button>
-      <button type="button" onClick={() => navigate("/builder")}>
+      <button type="button" onClick={() => void navigate("/builder")}>
         Clear shared recipe
       </button>
       <output aria-label="Recipe URL search">{location.search}</output>

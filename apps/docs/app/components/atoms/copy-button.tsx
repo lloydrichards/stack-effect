@@ -20,8 +20,8 @@ export const CopyButton = ({
 }: CopyButtonProps) => {
   const { status, copy } = useCopyToClipboard();
 
-  const handleCopy = useCallback(async () => {
-    await copy(getValue());
+  const handleCopy = useCallback(() => {
+    copy(getValue()).catch(reportError);
   }, [copy, getValue]);
 
   return (

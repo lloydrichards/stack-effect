@@ -32,7 +32,7 @@ const AgentBootstrap = () => {
       <Button
         variant="secondary"
         size="sm"
-        onClick={() => copy(agentBootstrapPrompt)}
+        onClick={() => void copy(agentBootstrapPrompt).catch(reportError)}
       >
         {status === "copied" ? <Check /> : <Copy />}
         {status === "copied"
