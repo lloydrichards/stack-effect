@@ -112,6 +112,23 @@ const PlanningIntentPackageJsonPath = Schema.TaggedStruct("packageJson", {
 
 type PlanningIntentPackageJsonPath = typeof PlanningIntentPackageJsonPath.Type;
 
+const PackageManifest = Schema.Struct({
+  files: Schema.optional(Schema.Unknown),
+  exports: Schema.optional(Schema.Unknown),
+  scripts: Schema.optional(Schema.Unknown),
+  dependencies: Schema.optional(Schema.Unknown),
+  devDependencies: Schema.optional(Schema.Unknown),
+});
+
+type PackageManifest = typeof PackageManifest.Type;
+
+const decodePackageManifest = Schema.decodeOption(
+  Schema.fromJsonString(PackageManifest),
+);
+
+const readPackageManifest = (contents: string) =>
+  Option.getOrUndefined(decodePackageManifest(contents));
+
 const PlanningIntentTsCompositionPath = Schema.TaggedStruct("tsComposition", {
   path: RepositoryPath,
   seed: PlanningIntentSeed,
@@ -172,7 +189,7 @@ export const preserveDenoSqlitePermissions = (
     return planningPath;
   }
 
-  const scripts = parseJsonRecord(snapshotPath.contents)?.["scripts"];
+  const scripts = readPackageManifest(snapshotPath.contents)?.scripts;
 
   if (!isFlatStringRecord(scripts)) return planningPath;
 
@@ -269,6 +286,24 @@ const isPacked = (files: ReadonlyArray<string>, value: string) => {
   return !rule.excludes && caseDependentExclusion ? undefined : !rule.excludes;
 };
 
+const BuildConfig = Schema.Struct({
+  compilerOptions: Schema.optional(
+    Schema.Struct({
+      outDir: Schema.optional(Schema.Unknown),
+      rootDir: Schema.optional(Schema.Unknown),
+      noEmit: Schema.optional(Schema.Unknown),
+      emitDeclarationOnly: Schema.optional(Schema.Unknown),
+    }),
+  ),
+  include: Schema.optional(Schema.Unknown),
+  exclude: Schema.optional(Schema.Unknown),
+  files: Schema.optional(Schema.Unknown),
+});
+
+type BuildConfig = typeof BuildConfig.Type;
+
+const isBuildConfig = Schema.is(BuildConfig);
+
 const readBuildConfig = (buildConfig: RepositoryEntry | undefined) => {
   if (buildConfig?._tag !== "file") return undefined;
 
@@ -279,7 +314,7 @@ const readBuildConfig = (buildConfig: RepositoryEntry | undefined) => {
 
   const config: unknown = parsed.config;
 
-  return parsed.error === undefined && Predicate.isReadonlyObject(config)
+  return parsed.error === undefined && isBuildConfig(config)
     ? config
     : undefined;
 };
@@ -287,33 +322,30 @@ const readBuildConfig = (buildConfig: RepositoryEntry | undefined) => {
 const packageRelativeDirectory = /^(?:[\w-]+\/)*[\w-]+$/u;
 const generatedBuildExcludes = ["dist", "node_modules", "**/*.test.ts"];
 
-const compiledSourceDirectory = (
-  config: Record<string, unknown> | undefined,
-) => {
-  const options = config?.["compilerOptions"];
-  const include = config?.["include"];
-  const exclude = config?.["exclude"];
+const compiledSourceDirectory = (config: BuildConfig | undefined) => {
+  const options = config?.compilerOptions;
+  const include = config?.include;
+  const exclude = config?.exclude;
 
   if (
-    !Predicate.isReadonlyObject(options) ||
+    options === undefined ||
     !isPackageFiles(include) ||
     include.length !== 1 ||
     include[0] !== "src/**/*.ts" ||
     !isPackageFiles(exclude) ||
     exclude.some((pattern) => !generatedBuildExcludes.includes(pattern)) ||
-    config?.["files"] !== undefined
+    config?.files !== undefined
   )
     return undefined;
 
-  const outDir = options["outDir"];
-  const rootDir = options["rootDir"];
+  const { outDir, rootDir } = options;
 
   if (
     !Predicate.isString(outDir) ||
     !packageRelativeDirectory.test(outDir) ||
     (rootDir !== "src" && rootDir !== ".") ||
-    options["noEmit"] !== false ||
-    options["emitDeclarationOnly"] === true
+    options.noEmit !== false ||
+    options.emitDeclarationOnly === true
   )
     return undefined;
 
@@ -346,8 +378,8 @@ const packageExportCandidates = (
   )
     return undefined;
 
-  const manifest = parseJsonRecord(manifestFile.contents);
-  const scripts = manifest?.["scripts"];
+  const manifest = readPackageManifest(manifestFile.contents);
+  const scripts = manifest?.scripts;
 
   if (!isFlatStringRecord(scripts) || scripts["build"] !== publishableBuild)
     return undefined;
@@ -372,7 +404,7 @@ const packageExportCandidates = (
     return { entry, matchesSource, compiled };
   });
 
-  return { intent, files: manifest?.["files"], candidates };
+  return { intent, files: manifest?.files, candidates };
 };
 
 const nestedPackIgnorePaths = (
@@ -710,7 +742,7 @@ const assessPackageJson = (
     return createPathAssessment({ classification: "create" });
   }
 
-  const packageJson = parseJsonRecord(existingContents);
+  const packageJson = readPackageManifest(existingContents);
 
   if (packageJson === undefined) {
     return createPathAssessment({
@@ -911,7 +943,7 @@ const assessPackageJsonEntries = ({
   packageJson,
   intent,
 }: {
-  packageJson: Record<string, unknown>;
+  packageJson: PackageManifest;
   intent: PlanningIntentPackageJsonPath;
 }): FlatStringRecordAssessment => {
   const { path } = intent;
@@ -922,7 +954,7 @@ const assessPackageJsonEntries = ({
   );
 
   const exportAssessment = assessFlatStringRecordEntries(
-    packageJson["exports"],
+    packageJson.exports,
     intent.exports,
     (plannedExport) => planConflict.exports(path, plannedExport),
   );
@@ -947,7 +979,7 @@ const assessPackageJsonEntries = ({
   });
 
   const scriptAssessment = assessFlatStringRecordEntries(
-    packageJson["scripts"],
+    packageJson.scripts,
     intent.scripts,
     (script) => planConflict.scripts(path, script),
   );
@@ -1007,15 +1039,6 @@ const assessFlatStringRecordEntries = <
 const isFlatStringRecord = (value: unknown): value is Record<string, string> =>
   Predicate.isReadonlyObject(value) &&
   Object.values(value).every(Predicate.isString);
-
-const parseJsonRecord = (
-  contents: string,
-): Record<string, unknown> | undefined =>
-  Option.getOrUndefined(
-    Schema.decodeOption(
-      Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
-    )(contents),
-  );
 
 const getExistingFileContents = (
   path: RepositoryPath,

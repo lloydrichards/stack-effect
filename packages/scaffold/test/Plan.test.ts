@@ -1172,6 +1172,22 @@ describe("Planner", () => {
         }).pipe(Effect.provide(layerFor(entries, []))),
     );
 
+    it.effect(
+      "should plan manifest additions when an unrelated field overflows a number",
+      () =>
+        Effect.gen(function* () {
+          yield* writeFiles({
+            [manifest]: '{"name":"@repo/app","custom":{"limit":1e999}}',
+          });
+          const planned = yield* plan(app("base"));
+          assert.strictEqual(
+            outcomeAt(planned, manifest).classification,
+            "modify",
+          );
+          assert.deepEqual(conflictsAt(planned, manifest), []);
+        }).pipe(Effect.provide(layerFor(entries, []))),
+    );
+
     for (const { name, existing, conflicts, nested } of [
       {
         name: "the file is invalid JSON",
