@@ -7,3 +7,5 @@ The copy includes both MIT licenses and the provenance of the bundled Stylistic 
 This copy omits upstream tests and adds a local `package.json` to tell Node to load the TypeScript files as ES modules. Rule selection lives in the root anti-slop config.
 
 The service-constructor import rule adds a local `protectedModules` option. Each entry pairs a repository-relative implementation module with its Layer owner. The option checks relative imports, re-exports, and string-literal dynamic imports by path. The upstream name-based heuristic still applies when the option is absent.
+
+The local [`throw-in-effect-gen` rule](effect/rules/throw-in-effect-gen.ts) draws on the [community Effect plugin](https://github.com/mpsuesser/oxlint-plugin-effect/blob/3d2203ac73295da5a6242ec7c85c51856e87e861/src/rules/throw-in-effect-gen.ts). It resolves Effect imports and checks the nearest function body when it is passed inline, including the literal-name form of `Effect.fn`. Callbacks passed to `Effect.try` and `Effect.tryPromise` keep their own exception boundaries.

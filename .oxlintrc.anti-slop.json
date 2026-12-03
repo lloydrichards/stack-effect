@@ -56,6 +56,12 @@
   },
   "overrides": [
     {
+      "files": ["packages/scaffold/src/**"],
+      "rules": {
+        "anti-slop-effect/throw-in-effect-gen": "error"
+      }
+    },
+    {
       "files": ["apps/docs/app/**", "apps/docs/stories/**"],
       "plugins": ["react"],
       "rules": {
