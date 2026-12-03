@@ -9,6 +9,7 @@ import {
   type ReactNode,
   useContext,
   useId,
+  useMemo,
 } from "react";
 import { cn } from "~/lib/utils";
 
@@ -40,13 +41,14 @@ const DisclosurePanel = ({
   ...props
 }: DisclosurePanelProps) => {
   const titleId = useId();
+  const context = useMemo(() => ({ titleId, variant }), [titleId, variant]);
 
   return (
     <section
       className={disclosurePanelVariants({ variant, className })}
       aria-labelledby={titleId}
     >
-      <DisclosurePanelContext value={{ titleId, variant }}>
+      <DisclosurePanelContext value={context}>
         <Collapsible.Root data-slot="collapsible" {...props} />
       </DisclosurePanelContext>
     </section>

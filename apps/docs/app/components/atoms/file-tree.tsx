@@ -13,6 +13,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -104,23 +105,26 @@ const FileTree = ({
     if (first?.dataset["value"]) setFocused(first.dataset["value"]);
   });
 
-  const context: FileTreeContextValue = {
-    value,
-    select: (next) => {
-      setUncontrolledValue(next);
-      onValueChange?.(next);
-    },
-    isExpanded: (folder) => expanded.includes(folder),
-    setExpanded: (folder, open) => {
-      const next = expanded.filter((item) => item !== folder);
+  const context = useMemo<FileTreeContextValue>(
+    () => ({
+      value,
+      select: (next) => {
+        setUncontrolledValue(next);
+        onValueChange?.(next);
+      },
+      isExpanded: (folder) => expanded.includes(folder),
+      setExpanded: (folder, open) => {
+        const next = expanded.filter((item) => item !== folder);
 
-      if (open) next.push(folder);
-      setUncontrolledExpanded(next);
-      onExpandedChange?.(next);
-    },
-    focused,
-    setFocused,
-  };
+        if (open) next.push(folder);
+        setUncontrolledExpanded(next);
+        onExpandedChange?.(next);
+      },
+      focused,
+      setFocused,
+    }),
+    [expanded, focused, onExpandedChange, onValueChange, value],
+  );
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);

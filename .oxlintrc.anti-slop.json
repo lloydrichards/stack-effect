@@ -95,6 +95,7 @@
         "react/button-has-type": "error",
         "react/exhaustive-deps": "error",
         "react/jsx-key": "error",
+        "react/jsx-no-constructed-context-values": "error",
         "react/no-array-index-key": "error",
         "react/no-deriving-state-in-effects": "error",
         "react/rules-of-hooks": "error"
