@@ -31,6 +31,7 @@ sources:
 | Effect generators | Use the yielded Effect directly when a generator only forwards its result. |
 | Effect Layer composition | Provide independent Layers together in one `Effect.provide` call. Use `Layer.provide` or `Layer.provideMerge` to express dependencies between Layers. |
 | Schemas inside Effect generators | Yield Effect-based schema encoders and decoders so validation failures go through the typed error channel. |
+| Numeric schemas | Use `Schema.Finite` for numeric fields that require finite values. Document any field that intentionally accepts non-finite values at its lint exception. |
 | Tagged schemas | Use `Schema.TaggedStruct` to declare a struct with a literal `_tag`. Its constructor fills in the tag and its decoder checks the input tag. |
 | Schema class instances | Use the class constructor to create instances. A test that passes malformed structural data to a boundary can document a line-level exception. |
 | Tests | Reject Vitest and Jest module mocks. Await `expect.poll` assertions or explicitly return them from a helper and await the helper. |

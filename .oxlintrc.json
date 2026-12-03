@@ -52,6 +52,7 @@
     "effecttsgo/process-env-in-effect": "error",
     "effecttsgo/redundant-or-die": "error",
     "effecttsgo/schema-class-object-literal": "error",
+    "effecttsgo/schema-number": "error",
     "effecttsgo/schema-struct-with-tag": "error",
     "effecttsgo/schema-sync-in-effect": "error",
     "effecttsgo/unnecessary-effect-gen": "error",

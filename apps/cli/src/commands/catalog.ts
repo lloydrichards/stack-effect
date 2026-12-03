@@ -108,7 +108,7 @@ class WorkspaceCommandFailed extends Schema.TaggedError<WorkspaceCommandFailed>(
 
 class WorkspaceValidationFailed extends Schema.TaggedError<WorkspaceValidationFailed>()(
   "WorkspaceValidationFailed",
-  { command: Schema.String, exitCode: Schema.Number },
+  { command: Schema.String, exitCode: Schema.Finite },
 ) {
   override get message(): string {
     return `Workspace validation failed: ${this.command} exited with code ${this.exitCode}.`;

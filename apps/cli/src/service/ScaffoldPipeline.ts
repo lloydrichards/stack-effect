@@ -70,7 +70,7 @@ class ApplyWriteError extends Schema.TaggedError<ApplyWriteError>()(
 
 class FinalizeScriptError extends Schema.TaggedError<FinalizeScriptError>()(
   "FinalizeScriptError",
-  { message: Schema.String, failed: Schema.Number },
+  { message: Schema.String, failed: Schema.Finite },
 ) {}
 
 /** What to scaffold and where; the run mode says how. */

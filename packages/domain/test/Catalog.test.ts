@@ -1,5 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import {
+  CatalogCacheEntry,
+  CatalogLoadWarning,
   CatalogSources,
   formatCatalogSources,
   isCustomCatalogSource,
@@ -15,6 +17,35 @@ import { Result, Schema } from "effect";
 const decode = Schema.decodeUnknownResult(CatalogSources);
 
 const acme = { name: "acme", url: "https://catalog.acme.dev/v1.json" };
+
+it.each([
+  { timestamp: 1_700_000_000_000, accepted: true },
+  { timestamp: NaN, accepted: false },
+  { timestamp: Infinity, accepted: false },
+  { timestamp: -Infinity, accepted: false },
+])(
+  "checks validation time $timestamp for cache entries and warnings",
+  ({ timestamp, accepted }) => {
+    assert.strictEqual(
+      Schema.is(CatalogCacheEntry)({
+        sourceUrl: acme.url,
+        bytes: Uint8Array.of(),
+        digest: "digest",
+        validatedAt: timestamp,
+      }),
+      accepted,
+    );
+    assert.strictEqual(
+      Schema.is(CatalogLoadWarning)({
+        kind: "stale",
+        sourceUrl: acme.url,
+        lastValidatedAt: timestamp,
+        message: "Using cached catalog",
+      }),
+      accepted,
+    );
+  },
+);
 
 describe("CatalogSources", () => {
   it.each([

@@ -154,7 +154,7 @@ const hasPageToc = Schema.is(
         Schema.Struct({
           id: Schema.String,
           value: Schema.String,
-          depth: Schema.Number,
+          depth: Schema.Finite,
         }),
       ),
     ),

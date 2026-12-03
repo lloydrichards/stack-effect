@@ -943,7 +943,7 @@ export const CatalogCacheEntry = Schema.Struct({
   digest: Schema.String,
   etag: Schema.optional(Schema.String),
   lastModified: Schema.optional(Schema.String),
-  validatedAt: Schema.Number,
+  validatedAt: Schema.Finite,
 });
 
 export type CatalogCacheEntry = typeof CatalogCacheEntry.Type;
@@ -1079,7 +1079,7 @@ export class CatalogLoadError extends Schema.TaggedError<CatalogLoadError>()(
 export const CatalogLoadWarning = Schema.Struct({
   kind: Schema.Literals(["stale", "persistence"]),
   sourceUrl: Schema.String,
-  lastValidatedAt: Schema.Number,
+  lastValidatedAt: Schema.Finite,
   message: Schema.String,
 });
 
