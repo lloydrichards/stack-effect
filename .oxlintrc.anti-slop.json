@@ -58,6 +58,7 @@
       "files": ["apps/docs/app/**", "apps/docs/stories/**"],
       "plugins": ["react"],
       "rules": {
+        "react/jsx-key": "error",
         "react/rules-of-hooks": "error"
       }
     },
