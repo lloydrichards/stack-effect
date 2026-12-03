@@ -26,6 +26,7 @@ sources:
 | TypeScript throws | Throw `Error` objects. Caught values can be rethrown unchanged. Document framework-specific exceptions at the throw, such as the Builder route's HTTP response. |
 | Type-checked Effect code | Standard Oxlint rejects assertions that narrow the error or requirements channel of an Effect, Stream, or Layer. Derive schema aliases from `typeof X.Type` or `typeof X.Encoded`. Use the named aliases in signatures. Use a typed Schema decoder when the input already matches the schema's encoded type. Use `decodeUnknown` variants for inputs whose type must be checked at the boundary. |
 | Effect success values | Use `Effect.succeedSome` and `Effect.succeedNone` for an Effect that succeeds with an `Option`. Use `Effect.undefined` for an Effect that succeeds with `undefined`. |
+| Effect defect conversion | Apply `Effect.orDie` once to the generator when every yielded operation uses the same defect policy. |
 | Schemas inside Effect generators | Yield Effect-based schema encoders and decoders so validation failures go through the typed error channel. |
 | Tagged schemas | Use `Schema.TaggedStruct` to declare a struct with a literal `_tag`. Its constructor fills in the tag and its decoder checks the input tag. |
 | Schema class instances | Use the class constructor to create instances. A test that passes malformed structural data to a boundary can document a line-level exception. |

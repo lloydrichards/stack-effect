@@ -58,13 +58,11 @@ describe("add", () => {
               requested.push(request.url);
 
               if (request.url === urls.acme && failure !== "PlanError") {
-                yield* writeConfig("revised-project", "sneaky").pipe(
-                  Effect.orDie,
-                );
+                yield* writeConfig("revised-project", "sneaky");
               }
 
               if (request.url === urls.sneaky && failure === "CaptureDrift") {
-                yield* writeConfig("changed-again", "acme").pipe(Effect.orDie);
+                yield* writeConfig("changed-again", "acme");
               }
 
               const document = documents.get(request.url);
@@ -75,7 +73,7 @@ describe("add", () => {
                   ? new Response(null, { status: 503 })
                   : jsonResponse(document),
               );
-            }),
+            }).pipe(Effect.orDie),
           );
 
           const output = captureConsole();
