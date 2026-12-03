@@ -72,6 +72,7 @@
       "files": ["apps/docs/app/**", "apps/docs/stories/**"],
       "plugins": ["react"],
       "rules": {
+        "react/button-has-type": "error",
         "react/exhaustive-deps": "error",
         "react/jsx-key": "error",
         "react/no-deriving-state-in-effects": "error",

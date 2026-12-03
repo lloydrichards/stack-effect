@@ -289,6 +289,7 @@ const SidebarRail = ({
 
   return (
     <button
+      type="button"
       data-sidebar="rail"
       data-slot="sidebar-rail"
       aria-label="Toggle Sidebar"
