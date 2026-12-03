@@ -28,6 +28,10 @@
       "error",
       { "allowThrowingAny": false, "allowThrowingUnknown": false }
     ],
+    "typescript/restrict-template-expressions": [
+      "error",
+      { "allowNever": true }
+    ],
     "typescript/switch-exhaustiveness-check": "error",
     "layout/no-src-tests": "error",
     "layout/stories-dir": "error",
