@@ -310,11 +310,13 @@ export class RepositoryState extends Context.Service<
             }),
         });
 
-        return RepositoryEntry.file({
-          path: snapshotPath,
-          contents,
-          ...(entry.value.type === "SymbolicLink" ? { configLink: true } : {}),
-        });
+        const file = { path: snapshotPath, contents };
+
+        return RepositoryEntry.file(
+          entry.value.type === "SymbolicLink"
+            ? { ...file, configLink: true }
+            : file,
+        );
       });
 
       const readEntries = Effect.fnUntraced(function* (
@@ -338,13 +340,13 @@ export class RepositoryState extends Context.Service<
                 new TextEncoder().encode(entry.contents),
               )
               .pipe(
-                Effect.map((sha256) =>
-                  PlanBaselinePath.cases.file.make({
-                    path: entry.path,
-                    sha256,
-                    ...(entry.configLink ? { configLink: true } : {}),
-                  }),
-                ),
+                Effect.map((sha256) => {
+                  const file = { path: entry.path, sha256 };
+
+                  return PlanBaselinePath.cases.file.make(
+                    entry.configLink ? { ...file, configLink: true } : file,
+                  );
+                }),
               )
           : Effect.succeed(entry);
 

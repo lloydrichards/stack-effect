@@ -109,6 +109,7 @@ for (const mode of modes) {
     const config = new StackConfig({
       name: "hierarchy-control",
       runtime: mode.runtime,
+      // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Exercise workspace defaults with the monorepo key absent.
       ...("monorepo" in mode ? { monorepo: mode.monorepo } : {}),
     });
 

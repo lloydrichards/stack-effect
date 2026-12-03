@@ -523,6 +523,7 @@ describe("Finalizer", () => {
                 label: "Setup",
                 command: "echo setup",
                 phase: "finalize",
+                // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- The fixture exercises default workdir resolution with the key absent.
                 ...(workdir === undefined ? {} : { workdir }),
               },
             ],

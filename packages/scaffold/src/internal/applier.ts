@@ -343,6 +343,7 @@ export const makeApplier = Effect.gen(function* () {
         unattempted: remaining,
         directories: reportedDirectories,
         message: "Publication stopped.",
+        // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Only include cleanup details when releasing the publication lock fails.
         ...(cleanup === undefined ? {} : { cleanup }),
       });
     });

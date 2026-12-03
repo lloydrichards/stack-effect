@@ -128,15 +128,15 @@ export const makeBlueprintEdge = (
   from: BlueprintNodeId,
   to: BlueprintNodeId,
   role?: string,
-): BlueprintEdge => ({
-  id: BlueprintEdgeId.make(
+): BlueprintEdge => {
+  const id = BlueprintEdgeId.make(
     `${reason}=>${from}=>${to}${role ? `=>${role}` : ""}`,
-  ),
-  from,
-  to,
-  reason,
-  ...(role === undefined ? {} : { role }),
-});
+  );
+
+  const edge = { id, from, to, reason };
+
+  return role === undefined ? edge : { ...edge, role };
+};
 
 const BlueprintFields = Schema.Struct({
   nodes: Schema.Array(BlueprintNode),

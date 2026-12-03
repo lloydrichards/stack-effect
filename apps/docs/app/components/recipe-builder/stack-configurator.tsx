@@ -127,13 +127,19 @@ export const ProjectFields = () => {
               value === "bun" || value === "deno" ? value : "node";
 
             if (nextRuntime === runtime) return;
-            form.setFieldValue("config", (current) => ({
-              ...current,
-              runtime: makeRuntime(nextRuntime, packageManager),
-              ...(catalog
-                ? toolingForRuntime(catalog, config, nextRuntime)
-                : {}),
-            }));
+            form.setFieldValue("config", (current) => {
+              const updated = {
+                ...current,
+                runtime: makeRuntime(nextRuntime, packageManager),
+              };
+
+              return catalog
+                ? {
+                    ...updated,
+                    ...toolingForRuntime(catalog, config, nextRuntime),
+                  }
+                : updated;
+            });
           }}
         >
           <ToggleGroupItem value="bun" className="w-full">

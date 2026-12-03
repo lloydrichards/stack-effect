@@ -98,18 +98,17 @@ export const fileTree = (
           Number(Boolean(right.children)) - Number(Boolean(left.children)) ||
           left.name.localeCompare(right.name),
       )
-      .map((node) => ({
-        name: node.name,
-        ...(node.path
-          ? { path: node.path, change: statuses.get(node.path) }
-          : {}),
-        ...(node.children
-          ? {
-              children: serialize(node.children, prefix + node.name + "/"),
-              folderChanges: folderChanges.get(prefix + node.name),
-            }
-          : {}),
-      }));
+      .map(({ name, path, children }) => {
+        if (children) {
+          return {
+            name,
+            children: serialize(children, prefix + name + "/"),
+            folderChanges: folderChanges.get(prefix + name),
+          };
+        }
+
+        return path ? { name, path, change: statuses.get(path) } : { name };
+      });
 
   return serialize(root);
 };

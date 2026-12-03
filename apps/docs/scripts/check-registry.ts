@@ -48,16 +48,17 @@ const program = Effect.gen(function* () {
     LABS_CATALOG_ASSET_PATH,
     CONFIG_SCHEMA_ASSET_PATH,
   ]).pipe(
-    Effect.provideService(FetchHttpClient.RequestInit, {
-      redirect: "manual",
-      ...(Option.isSome(bypass)
+    Effect.provideService(
+      FetchHttpClient.RequestInit,
+      Option.isSome(bypass)
         ? {
+            redirect: "manual",
             headers: {
               "x-vercel-protection-bypass": Redacted.value(bypass.value),
             },
           }
-        : {}),
-    }),
+        : { redirect: "manual" },
+    ),
   );
 
   yield* Effect.forEach(results, (check) =>

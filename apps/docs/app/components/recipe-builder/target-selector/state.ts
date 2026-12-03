@@ -216,6 +216,7 @@ export const buildModuleRelationshipNodes = (
             owner,
             moduleId: child.moduleId,
             requirement: child.requirement,
+            // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Only optional children carry their parent's configuration.
             ...(child.requirement === "optional" && configuration
               ? { configuration }
               : {}),
@@ -238,6 +239,7 @@ export const buildModuleRelationshipNodes = (
           module: child,
           requirement: candidate.requirement,
           children: childrenFor(child, candidate.owner),
+          // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Keep configuration absent on candidates that have no configuration controls.
           ...("configuration" in candidate
             ? { configuration: candidate.configuration }
             : {}),

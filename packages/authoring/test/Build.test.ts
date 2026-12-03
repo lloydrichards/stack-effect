@@ -47,6 +47,7 @@ for (const hierarchicalField of ["owner", "default", "dependency"] as const) {
                 kind: "package",
                 title: "Package",
                 description: "Package",
+                // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Only the default-name case supplies a defaultName to validate.
                 ...(hierarchicalField === "default"
                   ? { defaultName: "sdk/client" }
                   : {}),

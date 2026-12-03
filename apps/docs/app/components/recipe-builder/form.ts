@@ -283,6 +283,7 @@ export const toRecipePreviewInput = (
       $schema: STACK_CONFIG_SCHEMA_URL,
     }),
     recipe: {
+      // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Recipe payloads omit the bindings key when no roles are bound.
       ...(selection.bindings?.length ? { bindings: selection.bindings } : {}),
       targets: [
         ...(gitModule || values.developerExperienceModules.length > 0

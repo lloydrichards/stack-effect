@@ -214,39 +214,51 @@ export const make = (cache: CatalogCache["Service"]) =>
     const execute = (
       sourceUrl: CatalogSourceUrl,
       validators: CatalogCacheEntry | undefined,
-    ) =>
-      client
-        .execute(
-          HttpClientRequest.get(sourceUrl).pipe(
-            HttpClientRequest.setHeaders({
-              accept: "application/json",
-              ...(validators?.etag ? { "if-none-match": validators.etag } : {}),
-              ...(validators?.lastModified
-                ? { "if-modified-since": validators.lastModified }
-                : {}),
-            }),
-          ),
-        )
-        .pipe(
-          // Trace headers are not CORS-safelisted, so a browser would
-          // preflight every catalog fetch, and hosts need not allow them.
-          Effect.provideService(HttpClient.TracerPropagationEnabled, false),
-          Effect.mapError(
-            (cause) =>
-              new LoadIssue({
-                reason: new CatalogUnavailable(),
-                message: `Could not fetch catalog from ${sourceUrl}.`,
-                cause,
-              }),
-          ),
+    ) => {
+      let request = HttpClientRequest.acceptJson(
+        HttpClientRequest.get(sourceUrl),
+      );
+
+      if (validators?.etag)
+        request = HttpClientRequest.setHeader(
+          request,
+          "if-none-match",
+          validators.etag,
         );
 
-    const validatorsOf = (response: HttpClientResponse.HttpClientResponse) => ({
-      ...(response.headers["etag"] ? { etag: response.headers["etag"] } : {}),
-      ...(response.headers["last-modified"]
-        ? { lastModified: response.headers["last-modified"] }
-        : {}),
-    });
+      if (validators?.lastModified)
+        request = HttpClientRequest.setHeader(
+          request,
+          "if-modified-since",
+          validators.lastModified,
+        );
+
+      return client.execute(request).pipe(
+        // Trace headers are not CORS-safelisted, so a browser would
+        // preflight every catalog fetch, and hosts need not allow them.
+        Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+        Effect.mapError(
+          (cause) =>
+            new LoadIssue({
+              reason: new CatalogUnavailable(),
+              message: `Could not fetch catalog from ${sourceUrl}.`,
+              cause,
+            }),
+        ),
+      );
+    };
+
+    const validatorsOf = (response: HttpClientResponse.HttpClientResponse) => {
+      const validators: Partial<Record<"etag" | "lastModified", string>> = {};
+      const etag = response.headers["etag"];
+      const lastModified = response.headers["last-modified"];
+
+      if (etag) validators.etag = etag;
+
+      if (lastModified) validators.lastModified = lastModified;
+
+      return validators;
+    };
 
     const readCurrent = Effect.fnUntraced(function* (
       sourceUrl: CatalogSourceUrl,

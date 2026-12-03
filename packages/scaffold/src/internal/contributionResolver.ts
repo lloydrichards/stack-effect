@@ -74,12 +74,15 @@ const resolveContributionTokens = (
       ? {
           ...spec,
           moduleSpecifier: resolveString(spec.moduleSpecifier),
+          // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Preserve an omitted namedImports key during resolution.
           ...(spec.namedImports === undefined
             ? {}
             : { namedImports: spec.namedImports.map(resolveString) }),
+          // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Preserve an omitted defaultImport key during resolution.
           ...(spec.defaultImport === undefined
             ? {}
             : { defaultImport: resolveString(spec.defaultImport) }),
+          // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Preserve an omitted namespaceImport key during resolution.
           ...(spec.namespaceImport === undefined
             ? {}
             : { namespaceImport: resolveString(spec.namespaceImport) }),
@@ -131,6 +134,7 @@ const resolveContributionTokens = (
           functionName: c.functionName,
           field: resolveCode(c.field),
           value: resolveCode(c.value),
+          // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Keep import absent on object edits that need no import.
           ...(c.import === undefined
             ? {}
             : { import: resolveImport(c.import) }),
@@ -141,6 +145,7 @@ const resolveContributionTokens = (
           path: resolveString(c.path),
           slotId: c.slotId,
           content: resolveCode(c.content),
+          // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Keep import absent on JSX edits that need no import.
           ...(c.import === undefined
             ? {}
             : { import: resolveImport(c.import) }),
@@ -281,6 +286,7 @@ const makeContributionResolver = Effect.gen(function* () {
     const scaffoldRecipe = recipes.renderCreateCommand({
       config,
       selection: {
+        // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Selection.bindings is an exact optional key.
         ...(blueprint.bindings ? { bindings: blueprint.bindings } : {}),
         targets: targets.map((node) => ({
           identity: node.identity,

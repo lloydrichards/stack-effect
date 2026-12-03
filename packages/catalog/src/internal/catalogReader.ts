@@ -294,6 +294,7 @@ export const makeCatalogReader = Effect.gen(function* () {
           visibility: module.visibility ?? "public",
           supportedRuntimes: module.supportedRuntimes,
           dependencies: module.dependencies,
+          // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Omit provides for modules with no declared capabilities.
           ...(module.provides ? { provides: module.provides } : {}),
           implies: module.implies ?? [],
           conflictsWith: module.conflictsWith ?? [],
@@ -314,6 +315,7 @@ export const makeCatalogReader = Effect.gen(function* () {
           title: target.title,
           description: target.description,
           defaultName: target.defaultName,
+          // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Preserve placement omission for targets using default placement.
           ...(target.placement ? { placement: target.placement } : {}),
           supportedRuntimes: target.supportedRuntimes,
           requiredModules: target.requiredModules ?? [],

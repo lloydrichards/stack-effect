@@ -575,13 +575,14 @@ export const make = Effect.gen(function* () {
       bindings,
     );
 
-    return {
-      ...(bindings.length ? { bindings } : {}),
-      targets: resolved.map(({ requested, modules }) => ({
-        identity: requested,
-        modules: modules.map((id) => ({ id })),
-      })),
-    };
+    const selectionTargets = resolved.map(({ requested, modules }) => ({
+      identity: requested,
+      modules: modules.map((id) => ({ id })),
+    }));
+
+    return bindings.length
+      ? { bindings, targets: selectionTargets }
+      : { targets: selectionTargets };
   });
 
   const renderCreateCommand = ({

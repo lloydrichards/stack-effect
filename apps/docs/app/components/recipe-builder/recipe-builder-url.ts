@@ -245,16 +245,21 @@ const toInitialValues = (
 
   if (formTargets === undefined) return undefined;
 
-  const decoded = Schema.decodeOption(RecipeBuilderFormValues)({
+  const formValues = {
     config,
     gitEnabled: !recipe.noGit,
     developerExperienceModules: workspaceModules.filter(
       (module) => module !== "workspace-devenv-git",
     ),
     targets: formTargets,
-    ...(recipe.bindings.length ? { bindings: recipe.bindings } : {}),
     supportSelections: [],
-  });
+  };
+
+  const decoded = Schema.decodeOption(RecipeBuilderFormValues)(
+    recipe.bindings.length
+      ? { ...formValues, bindings: recipe.bindings }
+      : formValues,
+  );
 
   return Option.getOrUndefined(decoded);
 };

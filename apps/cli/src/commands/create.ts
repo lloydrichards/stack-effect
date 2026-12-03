@@ -193,12 +193,9 @@ export const create = Command.make(
       );
 
       const selection = yield* recipes.resolve(
-        {
-          ...recipeSpec,
-          ...(Option.isSome(flags.bindings)
-            ? { bindings: flags.bindings.value }
-            : {}),
-        },
+        Option.isSome(flags.bindings)
+          ? { ...recipeSpec, bindings: flags.bindings.value }
+          : recipeSpec,
         RecipeResolveOptions.make({
           config,
           providerStrategy: { _tag: "fail-on-ambiguous" },

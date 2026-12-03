@@ -632,6 +632,7 @@ export const make = Effect.gen(function* () {
     const blueprint = yield* Blueprint.makeEffect({
       nodes: [...targets, ...HashMap.values(finalState.attachedModules)],
       edges: [...HashMap.values(finalState.edges)],
+      // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Blueprint.bindings is an exact optional key.
       ...(bindings.length ? { bindings } : {}),
     }).pipe(
       Effect.mapError(

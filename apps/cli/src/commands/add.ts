@@ -799,17 +799,18 @@ const runAdd = Effect.fn("runAdd")(function* (
   const { config, repositoryRoot, configContents } = project;
   const recipes = yield* RecipeResolver;
 
+  const recipeTargets = Arr.map(targets, (target) => ({
+    target: new TargetIdentity({
+      kind: target.kind,
+      name: target.name,
+    }),
+    modules: target.modules,
+  }));
+
   const selection = yield* recipes.resolve(
-    {
-      ...(bindings.length ? { bindings } : {}),
-      targets: Arr.map(targets, (target) => ({
-        target: new TargetIdentity({
-          kind: target.kind,
-          name: target.name,
-        }),
-        modules: target.modules,
-      })),
-    },
+    bindings.length
+      ? { bindings, targets: recipeTargets }
+      : { targets: recipeTargets },
     RecipeResolveOptions.make({
       config,
       providerStrategy: { _tag: "fail-on-ambiguous" },

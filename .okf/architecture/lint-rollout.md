@@ -25,7 +25,7 @@ sources:
 
 The `require-readable-spacing` rule enforces blank lines between syntax groups and preserves runs of single-line bindings. Oxlint can apply its whitespace fixes and Oxfmt preserves them.
 
-Conditional spreads stay available because a missing property can differ from an explicit `undefined`. The broad bans on `unknown` parameters, `unknown` returns, and open dictionary values stay off to allow decoding boundaries and JSON composition. The `shape` naming rule stays off because the repo uses that term in service contracts. The service-constructor import rule stays off because its `make*` heuristic also flags pure helpers.
+The conditional empty-object spread rule prefers explicit construction. When omission is part of the contract and a spread keeps a record readable, explain the omitted key at the suppression. The broad bans on `unknown` parameters, `unknown` returns, and open dictionary values stay off to allow decoding boundaries and JSON composition. The `shape` naming rule stays off because the repo uses that term in service contracts. The service-constructor import rule stays off because its `make*` heuristic also flags pure helpers.
 
 ## Fix existing findings
 

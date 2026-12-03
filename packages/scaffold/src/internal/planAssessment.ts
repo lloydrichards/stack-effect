@@ -860,6 +860,7 @@ const planConflict = {
       name: dep.name,
       contributors: dep.contributors,
       requiredVersion: dep.value,
+      // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Omit the current version when it cannot be shown as a valid declaration.
       ...(currentVersion !== undefined &&
       versionDeclaration.test(currentVersion)
         ? { currentVersion }

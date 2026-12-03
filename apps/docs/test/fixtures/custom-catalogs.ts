@@ -58,6 +58,7 @@ const document = (
     requiredCapabilities: V1_INTERPRETER_CAPABILITIES,
     targets: fragment.targets ?? [],
     modules: fragment.modules ?? [],
+    // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Keep standalone catalog fixtures free of the requires key.
     ...(fragment.requires ? { requires: fragment.requires } : {}),
   });
 

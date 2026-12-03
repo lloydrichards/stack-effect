@@ -3,12 +3,17 @@ import { templates } from "@repo/authoring/Template";
 
 const template = templates(new URL("../templates/", import.meta.url));
 
-const file = (path: string, source: string, conflictOnModify?: boolean) => ({
-  _tag: "file" as const,
-  path,
-  contents: template(source),
-  ...(conflictOnModify === undefined ? {} : { conflictOnModify }),
-});
+const file = (path: string, source: string, conflictOnModify?: boolean) => {
+  const contribution = {
+    _tag: "file" as const,
+    path,
+    contents: template(source),
+  };
+
+  return conflictOnModify === undefined
+    ? contribution
+    : { ...contribution, conflictOnModify };
+};
 
 export const targetGroup = defineTargets(import.meta.url, [
   {

@@ -106,6 +106,7 @@ const sourcesFor = (sources: CatalogSources): RecipeBuilderCatalog["sources"] =>
         ? ["official"]
         : [],
       freshness: warning === "stale" ? "cached" : "current",
+      // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Mirror the worker response with no warning key for current catalog data.
       ...(warning === undefined
         ? {}
         : {

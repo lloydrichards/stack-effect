@@ -560,6 +560,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
           ? usedTemplateCapabilities.has(capability)
           : true,
     ),
+    // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Only catalogs composed with Official declare the requires key.
     ...(official === undefined ? {} : { requires: ["official"] }),
     targets: composed.targets.filter((target) =>
       ownedBy(composed.origins?.targets, target.kind),

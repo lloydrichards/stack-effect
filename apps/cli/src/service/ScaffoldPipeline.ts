@@ -565,6 +565,7 @@ const writeScaffold = Effect.fnUntraced(function* (
               (error) =>
                 new ApplyWriteError({
                   message: formatPublication(error),
+                  // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Attach a cause only when publication cleanup failed.
                   ...(error.cleanup === undefined
                     ? {}
                     : { cause: error.cleanup.cause }),

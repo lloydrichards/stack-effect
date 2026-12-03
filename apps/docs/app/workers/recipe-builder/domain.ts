@@ -159,8 +159,8 @@ const isOwnershipFailure = Schema.is(
 export const makeRecipeBuilderRpcError = (
   operation: "preview" | "catalog",
   error?: unknown,
-) =>
-  new RecipeBuilderRpcError({
+) => {
+  const base = {
     message: Schema.decodeUnknownOption(
       Schema.Struct({ message: Schema.String }),
     )(error).pipe(
@@ -173,16 +173,22 @@ export const makeRecipeBuilderRpcError = (
       }),
     ),
     causes: causeMessages(error),
-    ...(Schema.is(AmbiguousRecipeProvider)(error)
-      ? { providerChoice: error }
-      : {}),
-    ...(isOwnershipFailure(error) && error.ownershipConflict
-      ? {
-          ownershipConflict: error.ownershipConflict,
-          ...(error.blueprint ? { blueprint: error.blueprint } : {}),
-        }
-      : {}),
-  });
+  };
+
+  if (Schema.is(AmbiguousRecipeProvider)(error)) {
+    return new RecipeBuilderRpcError({ ...base, providerChoice: error });
+  }
+
+  if (isOwnershipFailure(error) && error.ownershipConflict) {
+    const conflict = { ...base, ownershipConflict: error.ownershipConflict };
+
+    return new RecipeBuilderRpcError(
+      error.blueprint ? { ...conflict, blueprint: error.blueprint } : conflict,
+    );
+  }
+
+  return new RecipeBuilderRpcError(base);
+};
 
 export class RecipeBuilderRpc extends RpcGroup.make(
   Rpc.make("preview", {
