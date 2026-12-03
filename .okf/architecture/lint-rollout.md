@@ -2,6 +2,7 @@
 type: decision
 sources:
   - resource: ../../.oxlintrc.json
+  - resource: ../../packages/config-typescript/base.json
   - resource: ../../package.json
   - resource: ../../.github/workflows/check-cli.yml
   - resource: ../../.github/workflows/check-docs.yml
@@ -19,6 +20,8 @@ sources:
 `bun lint` runs Oxlint with the root `.oxlintrc.json` and then Fallow. CLI and docs CI use the same command. Oxlint includes the vendored anti-slop rules in that pass. Configured errors fail the check. Use `bunx oxlint packages/scaffold/src` to check a smaller scope with the same config.
 
 Fix a rule's existing violations when enabling it as an error. Explain a necessary exception at the reported line. The config owns rule severity and file scope, and the coding taste guide explains how to apply the conventions.
+
+The shared TypeScript config lists accepted unstable Effect APIs in `allowedUnstableApis`. Use exact `package/module#export` entries so the warning still reports other unstable APIs.
 
 ## Repository-wide checks
 

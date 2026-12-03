@@ -12,7 +12,7 @@ describe("MultiSelect", () => {
     { title: "Alpha", value: "alpha" },
     { title: "Beta", value: "beta" },
     { title: "Gamma", value: "gamma" },
-  ];
+  ] as const;
 
   it.effect("submits empty array when nothing selected", () =>
     Effect.gen(function* () {
