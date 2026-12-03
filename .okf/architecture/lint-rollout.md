@@ -1,0 +1,37 @@
+---
+type: decision
+sources:
+  - resource: ../../.oxlintrc.anti-slop.json
+  - resource: ../../tools/oxlint/check-anti-slop.mjs
+  - resource: ../../tools/oxlint/anti-slop-baseline.json
+  - resource: ../../.agents/TASTE.md
+  - resource: https://github.com/dmmulroy/anti-slop/tree/63dbb09f73438e550a6991dc6d778f979ffbf183
+---
+
+# Anti-slop lint rollout
+
+`bun lint` runs the existing Oxlint checks and the anti-slop check before Fallow. Both the CLI and docs CI workflows run it. Use `bun run lint:anti-slop` to run the anti-slop check on its own.
+
+## Rule scope
+
+| Where | Rules and rationale |
+| --- | --- |
+| Repository code, including React components, Storybook, and tests | Reject chained assertions, broad `object` inputs, aliases for `unknown`, known-value widening, widening before asserting, and unnecessary reflection. Type assertions need a nearby `SAFETY` comment that states the invariant. Array and reducer rules flag supported eager passes and repeated accumulator copies. |
+| Tests | Reject Vitest and Jest module mocks. Existing mocks are in the baseline. |
+| Effect packages, CLI source, and Recipe Builder's workers and atom state | Use tagged error handlers and Effect matching. The runtime `typeof` rule allows explicit type guards. React components and Storybook can still narrow ordinary JavaScript unions and map UI status to labels. |
+| Domain and scaffold source | Use Effect constructors for tagged values. Catalog declarations and test fixtures can still construct literal tagged data for authoring and decoding. |
+| Generated templates, template fixtures, and vendored plugin source | Excluded from the anti-slop check. |
+
+The `require-readable-spacing` rule is off. The repo's coding taste guide calls for spacing between distinct stages, and the upstream syntax-based rule flagged over 4,000 locations. Conditional spreads stay available because a missing property can differ from an explicit `undefined`. The broad bans on `unknown` parameters, `unknown` returns, and open dictionary values stay off to allow decoding boundaries and JSON composition. The `shape` naming rule stays off because the repo uses that term in service contracts. The service-constructor import rule stays off because its `make*` heuristic also flags pure helpers.
+
+## Fix existing findings
+
+Run the raw profile on the workspace you are cleaning up. It reports existing and new findings.
+
+```sh
+bunx oxlint -c .oxlintrc.anti-slop.json packages/scaffold/src
+```
+
+Fix the findings and run `bun run lint:anti-slop --prune`. Commit the reduced baseline with the fixes. Prune removes entries that no longer match and fails if the changes introduce new findings.
+
+The baseline tracks each finding by file, rule, diagnostic text, and reported source lines. A line-number shift alone keeps the match. If you edit the reported line or move it to another file, resolve the finding there. Additional occurrences also fail the check.

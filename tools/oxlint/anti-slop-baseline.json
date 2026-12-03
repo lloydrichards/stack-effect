@@ -1,0 +1,311 @@
+{
+  "apps/cli/e2e/harness.ts": [
+    "anti-slop(require-safety-comment-for-type-assertion) 671efa8b5bb1d189"
+  ],
+  "apps/cli/e2e/matrix.test.ts": [
+    "anti-slop(no-array-filter-map) 3ab68a72eb45880b",
+    "anti-slop(no-known-value-widening) c26dbda4b4ed9ce3",
+    "anti-slop(no-known-value-widening) f61f698e50cbe4ea",
+    "anti-slop(require-safety-comment-for-type-assertion) 20442db4f2423dbd"
+  ],
+  "apps/cli/src/cliProgram.ts": [
+    "anti-slop(no-array-filter-map) a395a28d81f83fca"
+  ],
+  "apps/cli/src/commands/catalog.ts": [
+    "anti-slop(require-safety-comment-for-type-assertion) 9dbb3cf03212c051",
+    "anti-slop-effect(no-manual-effect-error-tag) 8dfdf92abb1fd519",
+    "anti-slop-effect(no-manual-effect-error-tag) 957ee6082ada14e4",
+    "anti-slop-effect(no-manual-tag-comparison) 3843ed87a237c710",
+    "anti-slop-effect(no-manual-tag-comparison) 5f5f3a9f053d96a1"
+  ],
+  "apps/cli/src/commands/create.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 9d6f3fad702dbd24"
+  ],
+  "apps/cli/src/commands/graph.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 0c3af585e9f6845e",
+    "anti-slop-effect(no-manual-tag-comparison) 42064dfe7a775bab",
+    "anti-slop-effect(no-manual-tag-comparison) 5e5a33e6f054ecb5",
+    "anti-slop-effect(no-manual-tag-comparison) 603a765725e3bf91",
+    "anti-slop-effect(no-manual-tag-comparison) ecdc96496db01833",
+    "anti-slop-effect(no-manual-tag-comparison) efe50f3f456728ab"
+  ],
+  "apps/cli/src/commands/init.ts": [
+    "anti-slop(require-safety-comment-for-type-assertion) 60bbf7d937e1a059",
+    "anti-slop-effect(no-manual-tag-comparison) 9d6f3fad702dbd24"
+  ],
+  "apps/cli/src/components/DryRunPreview.ts": [
+    "anti-slop(no-known-value-widening) 343bc1d91dcbe45d"
+  ],
+  "apps/cli/src/components/ScaffoldTree.ts": [
+    "anti-slop(require-safety-comment-for-type-assertion) 416ce26bc5ba6527"
+  ],
+  "apps/cli/src/docs/CliReference.ts": [
+    "anti-slop(no-array-filter-map) 83fdb9814d47748a"
+  ],
+  "apps/cli/src/lib/LlmPlan.ts": [
+    "anti-slop(require-safety-comment-for-type-assertion) 052c19c887332d56"
+  ],
+  "apps/cli/src/service/ConfigureService.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 5f2ac3c44e170737"
+  ],
+  "apps/cli/src/service/FileCatalogCache.ts": [
+    "anti-slop-effect(no-manual-effect-error-tag) e3ffe8daa2894886"
+  ],
+  "apps/cli/src/service/ScaffoldPipeline.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 212d7f43a94e09ae",
+    "anti-slop-effect(no-manual-tag-comparison) 6b6f6cc3accd281d"
+  ],
+  "apps/cli/test/fixtures/catalogSources.ts": [
+    "anti-slop(no-known-value-widening) fba96575aecba3ff"
+  ],
+  "apps/docs/app/atom/recipe-builder-atom.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 937b7e15f5ef3781",
+    "anti-slop-effect(no-manual-tag-comparison) f5ee6ec76463a15b"
+  ],
+  "apps/docs/app/components/atoms/sidebar.tsx": [
+    "anti-slop(require-safety-comment-for-type-assertion) 36f974fcef33dc51",
+    "anti-slop(require-safety-comment-for-type-assertion) 4cad01d677acc906"
+  ],
+  "apps/docs/app/components/atoms/toggle-group.tsx": [
+    "anti-slop(require-safety-comment-for-type-assertion) d1341c42c4d4da19"
+  ],
+  "apps/docs/app/components/catalog-graph/catalog-canvas.tsx": [
+    "anti-slop(no-array-filter-map) bfb29d0bee62cc20",
+    "anti-slop(no-array-filter-map) cfce2c91180fe327",
+    "anti-slop(require-safety-comment-for-type-assertion) fc2ff4db21d9f78e"
+  ],
+  "apps/docs/app/components/prose-components.tsx": [
+    "anti-slop(require-safety-comment-for-type-assertion) e97304dedd55a3c8"
+  ],
+  "apps/docs/app/components/recipe-builder/recipe-builder-url.ts": [
+    "anti-slop(no-array-filter-map) c270f1871360db7f"
+  ],
+  "apps/docs/app/components/recipe-builder/target-selector/state.ts": [
+    "anti-slop(no-known-value-widening) 774ccfb2d800b678",
+    "oxc(no-accumulating-spread) 89130d5635e6f944"
+  ],
+  "apps/docs/app/lib/syntax-highlighter.ts": [
+    "anti-slop(no-known-value-widening) 21758a5c9729e293",
+    "anti-slop(no-known-value-widening) d747de913f3605c1"
+  ],
+  "apps/docs/app/root.tsx": [
+    "anti-slop(require-safety-comment-for-type-assertion) a53efcca8150198a"
+  ],
+  "apps/docs/app/routes/catalog-explorer.tsx": [
+    "anti-slop(no-array-filter-map) 3bb6f81b32f02c49"
+  ],
+  "apps/docs/app/workers/IndexedDbCatalogCache.ts": [
+    "anti-slop(require-safety-comment-for-type-assertion) 35f869acc88af0ff",
+    "anti-slop(require-safety-comment-for-type-assertion) a962a218757091ae"
+  ],
+  "apps/docs/app/workers/recipe-builder/recipe-builder.worker.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 2753d350bee92371",
+    "anti-slop-effect(no-manual-tag-comparison) c2abb6369be72dab",
+    "anti-slop-effect(no-manual-tag-comparison) df50f6357c55edfb",
+    "anti-slop-effect(prefer-effect-match) 70ac74255da056ff"
+  ],
+  "apps/docs/test/components/recipe-builder/recipe-builder-url.unit.test.ts": [
+    "anti-slop(require-safety-comment-for-type-assertion) 50773ccc072bc580"
+  ],
+  "apps/docs/test/components/recipe-builder/recipe-builder.browser.test.tsx": [
+    "anti-slop(no-module-mocking) b53d9ce86de693fd",
+    "anti-slop(no-module-mocking) bf6742628270f83b",
+    "anti-slop(no-module-mocking) e373bc7df1e2c36f",
+    "anti-slop(require-safety-comment-for-type-assertion) 37049250e861b978",
+    "anti-slop(require-safety-comment-for-type-assertion) 55721e5954f7e5ff",
+    "anti-slop(require-safety-comment-for-type-assertion) 805796ec85317e3f",
+    "anti-slop(require-safety-comment-for-type-assertion) e6a8700405c91720",
+    "anti-slop(require-safety-comment-for-type-assertion) ede7d81c064590b4",
+    "anti-slop(require-safety-comment-for-type-assertion) f45ecc2ec9e6b725",
+    "anti-slop(require-safety-comment-for-type-assertion) fe56cf80be5f1cc3"
+  ],
+  "apps/docs/test/registry-checks.unit.test.ts": [
+    "anti-slop(no-array-filter-map) b998d9853a5f4748"
+  ],
+  "catalogs/official/src/modules/worker-http-client.ts": [
+    "anti-slop(no-array-filter-map) a327ec56c0cfe176"
+  ],
+  "packages/authoring/src/internal/build.ts": [
+    "anti-slop(no-runtime-typeof) 59ee82efd3435d48",
+    "anti-slop(no-runtime-typeof) b4ec166d7be8cbbf",
+    "anti-slop(no-runtime-typeof) fc7f35e2588d64d9",
+    "anti-slop-effect(no-manual-tag-comparison) 1c4fe365c4966903",
+    "anti-slop-effect(no-manual-tag-comparison) 3e44e52182e39ab6",
+    "anti-slop-effect(no-manual-tag-comparison) 72f4ddca8fe8dbc9",
+    "anti-slop-effect(no-manual-tag-comparison) 88da9ed442b8deba",
+    "anti-slop-effect(no-manual-tag-comparison) bca647f780613541"
+  ],
+  "packages/catalog/src/Protocol.ts": [
+    "anti-slop(no-array-filter-map) ef198768025335ca",
+    "anti-slop-effect(no-manual-tag-comparison) 0d6bcd4c3831edd8",
+    "anti-slop-effect(no-manual-tag-comparison) 13050f7c3ce67c2e",
+    "anti-slop-effect(no-manual-tag-comparison) 5eec21fe41a40a93",
+    "anti-slop-effect(no-manual-tag-comparison) 65c56ceb8d1ce52c",
+    "anti-slop-effect(no-manual-tag-comparison) 79993b998979967a",
+    "anti-slop-effect(no-manual-tag-comparison) eebe2db6da043652",
+    "anti-slop-effect(no-manual-tag-comparison) eebe2db6da043652"
+  ],
+  "packages/catalog/src/internal/catalogReader.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) af21454e18b3e888"
+  ],
+  "packages/catalog/src/internal/compose.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 07558f2c2697933e",
+    "anti-slop-effect(no-manual-tag-comparison) 1a3ac18139e0729b",
+    "anti-slop-effect(no-manual-tag-comparison) 5a2878e790f79b84",
+    "anti-slop-effect(no-manual-tag-comparison) 60c00af47a258473",
+    "anti-slop-effect(no-manual-tag-comparison) 666ced7fba85d8c8",
+    "anti-slop-effect(no-manual-tag-comparison) 6cd7ab5a29300756",
+    "anti-slop-effect(no-manual-tag-comparison) 7bc66ff12b093fe7",
+    "anti-slop-effect(no-manual-tag-comparison) 8db0e26446bab43c",
+    "anti-slop-effect(no-manual-tag-comparison) 97cbc5a24ea47518"
+  ],
+  "packages/domain/src/Apply.ts": [
+    "anti-slop(no-array-filter-map) bc39ea16d59e4806"
+  ],
+  "packages/domain/src/Blueprint.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 309bdb6c7002b718",
+    "anti-slop-effect(no-manual-tag-comparison) 33ef6d95bf38c817"
+  ],
+  "packages/domain/src/Plan.ts": [
+    "anti-slop(no-array-filter-map) 6bedda8fe71e2037",
+    "anti-slop(no-array-filter-map) edb49e1ea838f442"
+  ],
+  "packages/domain/src/StackConfig.ts": [
+    "anti-slop(no-known-value-widening) 14d14b89fddff2fb",
+    "anti-slop(no-known-value-widening) 6c7291161fd3dd6b",
+    "anti-slop(no-known-value-widening) 99a4d1a83b5ee3e1",
+    "anti-slop-effect(no-manual-tagged-construction) 8a637a97b734963c"
+  ],
+  "packages/scaffold/src/Apply.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 6529b34411082f83",
+    "anti-slop-effect(no-manual-tagged-construction) 2ef1f042f1a87ef5"
+  ],
+  "packages/scaffold/src/internal/applier.ts": [
+    "anti-slop(no-array-filter-map) 1db31c04513e093c",
+    "anti-slop(no-array-filter-map) 2fe660ec1a49115c",
+    "anti-slop(no-array-filter-map) a1c941e4b4cf477b",
+    "anti-slop(no-array-filter-map) f9b33bddaf0f310a",
+    "anti-slop-effect(no-manual-tag-comparison) 6b75332aa6a9aa23",
+    "anti-slop-effect(no-manual-tag-comparison) 6b75332aa6a9aa23",
+    "anti-slop-effect(no-manual-tag-comparison) 945645eb625195c1",
+    "anti-slop-effect(no-manual-tag-comparison) d7b5e28b1c023e05",
+    "anti-slop-effect(no-manual-tagged-construction) e49e105e82e2fd6b"
+  ],
+  "packages/scaffold/src/internal/atomicWriter.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 14410fe5621947e5",
+    "anti-slop-effect(no-manual-tag-comparison) 47fa4898a61c8671",
+    "anti-slop-effect(no-manual-tag-comparison) 6d5482f8148e1c65",
+    "anti-slop-effect(no-manual-tag-comparison) 7df3adb7f405cb0d",
+    "anti-slop-effect(no-manual-tag-comparison) e37fda25cc9b0bc5"
+  ],
+  "packages/scaffold/src/internal/blueprintResolver.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 9c54667050f21265",
+    "anti-slop-effect(no-manual-tag-comparison) bea16b18092ec842",
+    "anti-slop-effect(no-manual-tagged-construction) eafe41a201c7e53b"
+  ],
+  "packages/scaffold/src/internal/capturedPlan.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 0f040d11d3bbe278",
+    "anti-slop-effect(no-manual-tag-comparison) 78a816d01fd8190d",
+    "anti-slop-effect(no-manual-tag-comparison) 83ef60b1bbef80bd"
+  ],
+  "packages/scaffold/src/internal/catalogLoader.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 6f03f1023cb1766a",
+    "anti-slop-effect(no-manual-tag-comparison) f3cb80f3593bd994"
+  ],
+  "packages/scaffold/src/internal/contributionResolver.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 2096bfd3a37e1367"
+  ],
+  "packages/scaffold/src/internal/finalizer.ts": [
+    "anti-slop(no-array-filter-map) 52e83e2ed4a0c3b8",
+    "anti-slop-effect(no-manual-tag-comparison) 0bb904e0eae7fd0f"
+  ],
+  "packages/scaffold/src/internal/jsonComposition.ts": [
+    "anti-slop(no-known-value-widening) be08817a18a049b2"
+  ],
+  "packages/scaffold/src/internal/packageOwnership.ts": [
+    "anti-slop(no-array-filter-map) eb9290fad85941db"
+  ],
+  "packages/scaffold/src/internal/planAssessment.ts": [
+    "anti-slop(no-array-filter-map) c8362950b1d6c633",
+    "anti-slop(no-runtime-typeof) 25cb8ba5e3c39962",
+    "anti-slop(no-runtime-typeof) 4a937979b0b879a6",
+    "anti-slop-effect(no-manual-tag-comparison) 0d75dd879a79cd66",
+    "anti-slop-effect(no-manual-tag-comparison) 268a508637c7c5ef",
+    "anti-slop-effect(no-manual-tag-comparison) 58ede75c8634617e",
+    "anti-slop-effect(no-manual-tag-comparison) c84f6f2d7d89ffbf",
+    "anti-slop-effect(no-manual-tagged-construction) 206bb0503fa19d94",
+    "anti-slop-effect(no-manual-tagged-construction) 3b3403315cc4a12e",
+    "anti-slop-effect(no-manual-tagged-construction) 5275b9d362ba53f3",
+    "anti-slop-effect(no-manual-tagged-construction) 7d46f61003fa28d3",
+    "anti-slop-effect(no-manual-tagged-construction) 8a6e4e1e9030cee6",
+    "anti-slop-effect(no-manual-tagged-construction) a53137fb5fae9925",
+    "anti-slop-effect(no-manual-tagged-construction) accfbeb034964280"
+  ],
+  "packages/scaffold/src/internal/planner.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 5d0936108d576038",
+    "anti-slop-effect(no-manual-tag-comparison) 97f92c647a767329"
+  ],
+  "packages/scaffold/src/internal/planningIntent.ts": [
+    "anti-slop(no-array-filter-map) ebbef2f9788d4d0d"
+  ],
+  "packages/scaffold/src/internal/recipeResolver.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 93c5463fd21e6047",
+    "anti-slop-effect(no-manual-tag-comparison) 9ed2180d8082524e",
+    "anti-slop-effect(no-manual-tag-comparison) b7f40ab2d95a7f97",
+    "anti-slop-effect(no-manual-tag-comparison) f0beff30002e717a",
+    "anti-slop-effect(no-manual-tag-comparison) fbddda735bbc0ec5"
+  ],
+  "packages/scaffold/src/internal/repositoryState.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 32e2415d14083e15",
+    "anti-slop-effect(no-manual-tag-comparison) 4a1bb8d837faefff",
+    "anti-slop-effect(no-manual-tag-comparison) 623a6ad2a110fb49",
+    "anti-slop-effect(no-manual-tag-comparison) 88ed6136a4f93b0b",
+    "anti-slop-effect(no-manual-tag-comparison) 985531d606297963",
+    "anti-slop-effect(no-manual-tagged-construction) 559f10d14ad2ea0f",
+    "anti-slop-effect(no-manual-tagged-construction) 5bb26bcb3453677e",
+    "anti-slop-effect(no-manual-tagged-construction) 6162d1b7d7bde8c9",
+    "anti-slop-effect(no-manual-tagged-construction) 94756673df711ad9",
+    "anti-slop-effect(no-manual-tagged-construction) d7eae1285c498d2e",
+    "anti-slop-effect(no-manual-tagged-construction) e27ec136797f5333"
+  ],
+  "packages/scaffold/src/internal/resolveWrites.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 3d5daad416d4cdc2"
+  ],
+  "packages/scaffold/src/internal/typeScriptComposition.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) d2e48446a510965c"
+  ],
+  "packages/scaffold/src/internal/workspaceMembership.ts": [
+    "anti-slop(no-array-filter-map) 521dbdbe41f6d015",
+    "anti-slop(no-array-filter-map) 874ef211dfb55ef4",
+    "anti-slop-effect(no-manual-tagged-construction) d52b8091356698fe"
+  ],
+  "packages/scaffold/test/Blueprint.test.ts": [
+    "anti-slop(require-safety-comment-for-type-assertion) 0aaaed960487f8ec"
+  ],
+  "packages/tui/src/components/Confirm.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
+  ],
+  "packages/tui/src/components/HorizontalSelect.ts": [
+    "anti-slop(require-safety-comment-for-type-assertion) 098d0da984011bd1",
+    "anti-slop(require-safety-comment-for-type-assertion) 7192a5ed664f7b5c",
+    "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0",
+    "oxc(no-accumulating-spread) f4d94f03e8f61279"
+  ],
+  "packages/tui/src/components/MultiSelect.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
+  ],
+  "packages/tui/src/components/NestedMultiSelect.ts": [
+    "anti-slop(require-safety-comment-for-type-assertion) 46641aa4c299890d",
+    "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
+  ],
+  "packages/tui/src/components/Select.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
+  ],
+  "packages/tui/src/components/TextInput.ts": [
+    "anti-slop(no-runtime-typeof) 1e23fa8bdd6d785a",
+    "anti-slop-effect(no-manual-tag-comparison) 6e165c85889ab1d0"
+  ],
+  "packages/tui/src/lib/Layout.ts": [
+    "anti-slop-effect(no-manual-tag-comparison) 09d9114a4df05d3e"
+  ]
+}

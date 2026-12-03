@@ -1,0 +1,60 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "off"
+  },
+  "jsPlugins": [
+    {
+      "name": "anti-slop",
+      "specifier": "./tools/oxlint/anti-slop/index.ts"
+    },
+    {
+      "name": "anti-slop-effect",
+      "specifier": "./tools/oxlint/anti-slop/effect/index.ts"
+    }
+  ],
+  "rules": {
+    "oxc/no-accumulating-spread": "error",
+    "anti-slop/no-array-filter-map": "error",
+    "anti-slop/no-chained-type-assertions": "error",
+    "anti-slop/no-known-value-widening": "error",
+    "anti-slop/no-module-mocking": "error",
+    "anti-slop/no-object-parameters": "error",
+    "anti-slop/no-reduce-accumulator-copy": "error",
+    "anti-slop/no-reflect-apply": "error",
+    "anti-slop/no-reflect-get": "error",
+    "anti-slop/no-unknown-type-aliases": "error",
+    "anti-slop/no-widen-then-assert": "error",
+    "anti-slop/require-safety-comment-for-type-assertion": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "apps/cli/src/**",
+        "apps/docs/app/atom/**",
+        "apps/docs/app/workers/**",
+        "packages/*/src/**"
+      ],
+      "rules": {
+        "anti-slop/no-runtime-typeof": ["error", { "allowInTypeGuards": true }],
+        "anti-slop-effect/no-manual-effect-error-tag": "error",
+        "anti-slop-effect/no-manual-tag-comparison": "error",
+        "anti-slop-effect/prefer-effect-match": "error"
+      }
+    },
+    {
+      "files": ["packages/domain/src/**", "packages/scaffold/src/**"],
+      "rules": {
+        "anti-slop-effect/no-manual-tagged-construction": "error"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    ".agents/**",
+    ".claude/**",
+    ".codex/**",
+    "packages/authoring/test/fixtures/**/templates/**",
+    "catalogs/**/templates/**",
+    "tools/oxlint/anti-slop/**"
+  ]
+}

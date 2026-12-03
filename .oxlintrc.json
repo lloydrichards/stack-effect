@@ -259,7 +259,8 @@
   "ignorePatterns": [
     ".claude/worktrees/**",
     "packages/authoring/test/fixtures/**/templates/**",
-    "catalogs/**/templates/**"
+    "catalogs/**/templates/**",
+    "tools/oxlint/anti-slop/**"
   ],
   "settings": {
     "shadcn": {

@@ -4,7 +4,8 @@
     ".reference/**",
     "workspace/**",
     "catalogs/**/templates/**",
-    "apps/docs/app/content/reference/cli/**"
+    "apps/docs/app/content/reference/cli/**",
+    "tools/oxlint/anti-slop/**"
   ],
   "production": {
     "ignore": [
@@ -21,5 +22,5 @@
     }
   ],
   "usedClassMembers": ["message"],
-  "ignoreDependencies": ["@effect/language-service"]
+  "ignoreDependencies": ["@effect/language-service", "@oxlint/plugins"]
 }
