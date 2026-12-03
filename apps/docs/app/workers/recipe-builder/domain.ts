@@ -150,8 +150,7 @@ export const causeMessages = (error: unknown): ReadonlyArray<string> =>
   );
 
 const isOwnershipFailure = Schema.is(
-  Schema.Struct({
-    _tag: Schema.Literal("PlanError"),
+  Schema.TaggedStruct("PlanError", {
     ownershipConflict: PlanError.fields.ownershipConflict,
     blueprint: PlanError.fields.blueprint,
   }),
