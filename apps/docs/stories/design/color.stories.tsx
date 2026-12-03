@@ -16,13 +16,13 @@ type Swatch = {
 const SwatchList = ({ colors }: { colors: Record<string, string> }) => {
   return (
     <div className="flex overflow-clip rounded-md border shadow">
-      {Object.entries(colors).map(([name, value], idx) => {
+      {Object.entries(colors).map(([name, value]) => {
         const styles = getComputedStyle(document.documentElement);
         const color = styles.getPropertyValue(value);
 
         return (
           <div
-            key={idx}
+            key={name}
             className="flex w-full flex-col gap-1 bg-background pb-3"
           >
             <div className="h-16 w-full" style={{ backgroundColor: color }} />

@@ -55,8 +55,8 @@ const meta: Meta<{
         </TableRow>
       </TableHeader>
       <TableBody>
-        {args.scale.map(({ name, value }, idx) => (
-          <SpacingRow key={idx} value={value} name={name} />
+        {args.scale.map(({ name, value }) => (
+          <SpacingRow key={name} value={value} name={name} />
         ))}
       </TableBody>
     </Table>

@@ -179,9 +179,11 @@ const HighlightedSourceCode = ({
   readonly source: HighlightedSource;
 }) => {
   return source.map((line, lineIndex) => (
+    // oxlint-disable-next-line react/no-array-index-key -- The read-only file preview identifies lines by position.
     <span key={lineIndex} className="block min-h-6">
       {line.map((token, tokenIndex) => (
         <span
+          // oxlint-disable-next-line react/no-array-index-key -- Tokens with identical text can appear at different positions in a line.
           key={`${tokenIndex}-${token.content.slice(0, 8)}`}
           className={cn(
             "text-(--shiki-light) dark:text-(--shiki-dark)",
