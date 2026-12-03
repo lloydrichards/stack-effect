@@ -12,9 +12,7 @@
     "anti-slop(no-array-filter-map) a395a28d81f83fca"
   ],
   "apps/cli/src/commands/catalog.ts": [
-    "anti-slop(require-safety-comment-for-type-assertion) 9dbb3cf03212c051",
-    "anti-slop-effect(no-manual-effect-error-tag) 8dfdf92abb1fd519",
-    "anti-slop-effect(no-manual-effect-error-tag) 957ee6082ada14e4"
+    "anti-slop(require-safety-comment-for-type-assertion) 9dbb3cf03212c051"
   ],
   "apps/cli/src/commands/init.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 60bbf7d937e1a059"
@@ -30,9 +28,6 @@
   ],
   "apps/cli/src/lib/LlmPlan.ts": [
     "anti-slop(require-safety-comment-for-type-assertion) 052c19c887332d56"
-  ],
-  "apps/cli/src/service/FileCatalogCache.ts": [
-    "anti-slop-effect(no-manual-effect-error-tag) e3ffe8daa2894886"
   ],
   "apps/cli/test/fixtures/catalogSources.ts": [
     "anti-slop(no-known-value-widening) fba96575aecba3ff"

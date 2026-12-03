@@ -485,6 +485,23 @@ describe("init", () => {
     );
 
     it.effect(
+      "should refuse to reset a default workspace path that is a file",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const file = "workspace/catalog-built";
+
+          yield* cli.withinProject(".", function* (project) {
+            yield* project.writeFile(file, "keep this file");
+            yield* cli.run("catalog", "workspace", "reset");
+            yield* cli.expectExitCode(1);
+            yield* cli.expectErrorContaining("Refusing to reset");
+            yield* project.expectFileContaining(file, "keep this file");
+          });
+        }),
+    );
+
+    it.effect(
       "should select Oxfmt when the catalog workspace is reset",
       () =>
         Effect.gen(function* () {

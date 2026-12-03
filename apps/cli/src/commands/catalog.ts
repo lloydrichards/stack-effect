@@ -655,15 +655,10 @@ const reset = Command.make(
         return yield* refused;
       }
       const entries = yield* fs.readDirectory(repositoryRoot).pipe(
-        Effect.catchIf(
-          (error) => error.reason._tag === "NotFound",
-          () => Effect.succeed<ReadonlyArray<string>>([]),
-        ),
-        // A root that is a file.
-        Effect.catchIf(
-          (error) => error.reason._tag === "BadResource",
-          () => refused,
-        ),
+        Effect.catchReasons("PlatformError", {
+          NotFound: () => Effect.succeed<ReadonlyArray<string>>([]),
+          BadResource: () => refused,
+        }),
       );
       if (
         entries.length > 0 &&

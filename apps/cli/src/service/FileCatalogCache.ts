@@ -73,9 +73,8 @@ export const fileCatalogCacheLayer = (directory?: string) =>
       ) {
         const location = yield* entryPath(sourceUrl);
         const json = yield* fs.readFileString(location).pipe(
-          Effect.catchIf(
-            (error) => error.reason._tag === "NotFound",
-            () => Effect.as(Effect.void, undefined),
+          Effect.catchReason("PlatformError", "NotFound", () =>
+            Effect.as(Effect.void, undefined),
           ),
           Effect.mapError(
             (cause) =>
