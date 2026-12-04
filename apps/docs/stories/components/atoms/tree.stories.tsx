@@ -864,20 +864,24 @@ export const ShouldJoinNodeIconsToGuides = {
 
 export const ShouldKeepRailThroughMissingBranch = {
   ...WithGuides,
-  args: { ...WithGuides.args, className: "w-full max-w-sm", rowSize: "sm" },
+  args: {
+    ...WithGuides.args,
+    className: "w-full max-w-sm [--tree-path-width:3px]",
+    rowSize: "sm",
+    branchVariant: "line",
+  },
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas }) => {
-    const omitted = canvas
-      .getByRole("treeitem", { name: "package.json" })
-      .closest('[data-slot="tree-item"]');
-
+    const file = canvas.getByRole("treeitem", { name: "package.json" });
+    const omitted = file.closest('[data-slot="tree-item"]');
     const following = canvas.getByRole("treeitem", { name: "README.md" });
-    const elbow = following.previousElementSibling;
+    const branch = following.previousElementSibling;
 
-    if (!omitted || !elbow)
+    if (!omitted || !branch)
       throw new Error("Expected an omitted and a drawn branch");
 
     const rail = getComputedStyle(omitted, "::before");
+    const highlighted = getComputedStyle(omitted, "::after");
 
     await expect(omitted.querySelector('[data-slot="tree-branch"]')).toBeNull();
     await expect(rail.content).toBe('""');
@@ -885,8 +889,25 @@ export const ShouldKeepRailThroughMissingBranch = {
     await expect(
       omitted.getBoundingClientRect().left +
         Number.parseFloat(rail.insetInlineStart),
-    ).toBeCloseTo(elbow.getBoundingClientRect().left);
+    ).toBeCloseTo(branch.getBoundingClientRect().left);
     await expect(getComputedStyle(following).paddingInlineStart).toBe("0px");
+    await expect(highlighted.content).toBe("none");
+
+    await userEvent.click(file);
+    await expect(highlighted.content).toBe('""');
+    await expect(highlighted.borderInlineStartWidth).toBe("3px");
+    await expect(Number.parseFloat(highlighted.height)).toBeCloseTo(
+      file.getBoundingClientRect().height / 2,
+    );
+    await expect(rail.borderInlineStartWidth).toBe("1px");
+
+    await userEvent.click(following);
+    await expect(highlighted.content).toBe("none");
+    await expect(rail.borderInlineStartWidth).toBe("3px");
+    await expect(branch).toHaveAttribute("data-variant", "line");
+    await expect(getComputedStyle(branch, "::before").borderBlockEndWidth).toBe(
+      "0px",
+    );
   },
 } satisfies StoryObj<GuidesStoryArgs>;
 

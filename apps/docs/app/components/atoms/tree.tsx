@@ -353,6 +353,10 @@ const treeItemVariants = cva(
     // Highlight the incoming branch and its node without styling their children.
     "group-data-highlight-path/tree:has-[[data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*)]:[&>:is([data-slot=tree-branch],[data-slot=tree-row])]:[--tree-incoming-stroke:var(--tree-path-stroke)]",
     "group-data-highlight-path/tree:[&:has([data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*))>[data-slot=tree-branch]]:before:z-11",
+    // Carry the highlight to the midpoint of a selected row on a rail with no branch of its own.
+    "after:pointer-events-none after:absolute after:[grid-area:1/1/2/2] after:[inset-block:0_50%] after:start-[calc(var(--tree-anchor)_-_var(--tree-indent))] after:z-11 after:content-none",
+    "after:[border-inline-start:var(--tree-path-stroke)]",
+    "group-data-highlight-path/tree:not-data-root:not-has-[>[data-slot=tree-branch]]:has-[>[data-slot=tree-row][aria-selected=true]:not([hidden])]:has-[~[data-slot=tree-item]:not([hidden],[data-root])>[data-slot=tree-branch]]:after:content-(--tree-guide-content)",
   ],
   {
     variants: {
