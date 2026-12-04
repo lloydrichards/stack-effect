@@ -133,6 +133,28 @@ export const ShouldSelectFile: Story = {
     await expect(main).toHaveAccessibleDescription("Added");
     await expect(within(main).getByText("A", { exact: true })).toBeVisible();
 
+    const folderBranch = src.previousElementSibling;
+
+    if (!folderBranch) throw new Error("Expected the folder guide");
+
+    const highlightedColor = elbow.borderBlockEndColor;
+
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    await expect(src).toHaveFocus();
+    await expect(src).toHaveAttribute("aria-expanded", "false");
+    await expect(src).not.toHaveAttribute("aria-selected");
+    await expect(main).not.toBeInTheDocument();
+    await expect(
+      getComputedStyle(folderBranch, "::before").borderBlockEndColor,
+    ).toBe(highlightedColor);
+    await expect(stem.content).toBe("none");
+    await expect(args.onSelect).toHaveBeenCalledTimes(1);
+
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowDown}");
+    const reopened = canvas.getByRole("treeitem", { name: "main.ts" });
+    await expect(reopened).toHaveFocus();
+    await expect(reopened).toHaveAttribute("aria-selected", "true");
+
     const changed = canvas.getByText("M", { exact: true });
     await expect(changed).toBeVisible();
     await expect(

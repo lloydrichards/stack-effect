@@ -76,7 +76,8 @@ type GuidesStoryArgs = Pick<
  * Its junction connects to the child rail when the folder opens.
  *
  * Guides default to a 1px solid line in the border color. In tree mode,
- * `highlightPath` traces the visible selection in the primary color.
+ * `highlightPath` traces the selection in the primary color. Closing a folder
+ * stops the highlight at that folder while its descendant stays selected.
  * Override `--tree-guide-style`, `--tree-guide-width`, and `--tree-guide-color`
  * or their `--tree-path-*` counterparts through the Tree's `className`.
  * The path inherits the guide pattern and width by default.
@@ -838,7 +839,8 @@ export const ShouldJoinNodeIconsToGuides = {
     await expect(services).toHaveAttribute("aria-expanded", "false");
     await expect(junctionStyle.content).toBe("none");
     await expect(api).not.toBeInTheDocument();
-    await expect(rootStem.borderInlineStart).toBe(`2px dotted ${guideColor}`);
+    await expect(rootStem.borderInlineStart).toBe(`3px solid ${pathColor}`);
+    await expect(services).not.toHaveAttribute("aria-selected");
 
     await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowDown}");
     await expect(index).toHaveFocus();

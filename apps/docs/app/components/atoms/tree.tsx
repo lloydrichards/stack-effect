@@ -43,6 +43,11 @@ type TreeItemState = {
   depth: number;
 };
 
+type SelectionPath = {
+  value: string;
+  ancestors: ReadonlyArray<string>;
+};
+
 const TreeContext = createContext<TreeContextValue | undefined>(undefined);
 const TreeItemContext = createContext<TreeItemState | undefined>(undefined);
 const treeRowSelector = '[data-slot="tree-row"][role="treeitem"]';
@@ -75,6 +80,50 @@ const ancestorRows = (row: HTMLElement) => {
   }
 
   return rows;
+};
+
+const updateCollapsedPath = (
+  root: HTMLElement,
+  value: string | undefined,
+  previous: SelectionPath | undefined,
+) => {
+  const shownRow = `${treeRowSelector}:not(:scope [hidden], :scope [hidden] *)`;
+  const previousEnd = root.querySelector(`${treeRowSelector}[data-path-end]`);
+
+  const selected = root.querySelector<HTMLElement>(
+    `${shownRow}[aria-selected="true"]`,
+  );
+
+  if (value !== undefined && selected) {
+    previousEnd?.removeAttribute("data-path-end");
+
+    return {
+      value,
+      ancestors: ancestorRows(selected)
+        .map((row) => row.dataset["value"])
+        .filter((value) => value !== undefined),
+    };
+  }
+
+  // Closed groups unmount their rows. The remembered values survive reopening an outer folder.
+  const path = previous?.value === value ? previous : undefined;
+
+  const end = path
+    ? Array.from(
+        root.querySelectorAll<HTMLElement>(
+          `${shownRow}[aria-expanded="false"]`,
+        ),
+      ).find((row) =>
+        path.ancestors.some((value) => value === row.dataset["value"]),
+      )
+    : undefined;
+
+  if (end !== previousEnd) {
+    previousEnd?.removeAttribute("data-path-end");
+    end?.setAttribute("data-path-end", "");
+  }
+
+  return path;
 };
 
 const onTreeKeyDown = (
@@ -154,7 +203,7 @@ const treeVariants = cva(
   [
     "group/tree list-none [--tree-row-inset:--spacing(2)] [--tree-guide-content:none]",
     "[--tree-guide-width:1px] [--tree-guide-style:solid] [--tree-guide-color:var(--border)]",
-    "[--tree-path-width:var(--tree-guide-width)] [--tree-path-style:var(--tree-guide-style)] [--tree-path-color:var(--primary)]",
+    "[--tree-path-width:1px] [--tree-path-style:var(--tree-guide-style)] [--tree-path-color:var(--primary)]",
     "[--tree-guide-stroke:var(--tree-guide-width)_var(--tree-guide-style)_var(--tree-guide-color)]",
     "[--tree-path-stroke:var(--tree-path-width)_var(--tree-path-style)_var(--tree-path-color)]",
   ],
@@ -210,6 +259,7 @@ export const Tree = ({ style, ...treeProps }: TreeProps) => {
 
   const rootRef = useRef<HTMLUListElement>(null);
   const focusPath = useRef<ReadonlyArray<HTMLElement>>([]);
+  const selectionPath = useRef<SelectionPath>(undefined);
   const [uncontrolledExpanded, setExpanded] = useState(defaultExpanded);
 
   const [uncontrolledValue, setValue] = useState(defaultValue);
@@ -228,6 +278,13 @@ export const Tree = ({ style, ...treeProps }: TreeProps) => {
     const root = rootRef.current;
 
     if (mode !== "tree" || !root) return;
+
+    if (highlightPath || selectionPath.current)
+      selectionPath.current = updateCollapsedPath(
+        root,
+        highlightPath ? value : undefined,
+        selectionPath.current,
+      );
 
     const tabStop = root.querySelector<HTMLElement>(
       `${focusableRowSelector}[tabindex="0"]`,
@@ -349,14 +406,14 @@ const treeItemVariants = cva(
     "before:[border-inline-start:var(--tree-guide-stroke)]",
     // Keep the rail continuous through rows that omit a branch.
     "has-[~[data-slot=tree-item]:not([hidden],[data-root])>[data-slot=tree-branch]]:before:content-(--tree-guide-content)",
-    "group-data-highlight-path/tree:has-[~[data-slot=tree-item]_[data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*)]:before:[border-inline-start:var(--tree-path-stroke)]",
+    "group-data-highlight-path/tree:has-[~[data-slot=tree-item]_[data-slot=tree-row]:is([aria-selected=true],[data-path-end]):not([hidden],[hidden]_*)]:before:[border-inline-start:var(--tree-path-stroke)]",
     // Highlight the incoming branch and its node without styling their children.
-    "group-data-highlight-path/tree:has-[[data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*)]:[&>:is([data-slot=tree-branch],[data-slot=tree-row])]:[--tree-incoming-stroke:var(--tree-path-stroke)]",
-    "group-data-highlight-path/tree:[&:has([data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*))>[data-slot=tree-branch]]:before:z-11",
+    "group-data-highlight-path/tree:has-[[data-slot=tree-row]:is([aria-selected=true],[data-path-end]):not([hidden],[hidden]_*)]:[&>:is([data-slot=tree-branch],[data-slot=tree-row])]:[--tree-incoming-stroke:var(--tree-path-stroke)]",
+    "group-data-highlight-path/tree:[&:has([data-slot=tree-row]:is([aria-selected=true],[data-path-end]):not([hidden],[hidden]_*))>[data-slot=tree-branch]]:before:z-11",
     // Carry the highlight to the midpoint of a selected row on a rail with no branch of its own.
     "after:pointer-events-none after:absolute after:[grid-area:1/1/2/2] after:[inset-block:0_50%] after:start-[calc(var(--tree-anchor)_-_var(--tree-indent))] after:z-11 after:content-none",
     "after:[border-inline-start:var(--tree-path-stroke)]",
-    "group-data-highlight-path/tree:not-data-root:not-has-[>[data-slot=tree-branch]]:has-[>[data-slot=tree-row][aria-selected=true]:not([hidden])]:has-[~[data-slot=tree-item]:not([hidden],[data-root])>[data-slot=tree-branch]]:after:content-(--tree-guide-content)",
+    "group-data-highlight-path/tree:not-data-root:not-has-[>[data-slot=tree-branch]]:has-[>[data-slot=tree-row]:is([aria-selected=true],[data-path-end]):not([hidden])]:has-[~[data-slot=tree-item]:not([hidden],[data-root])>[data-slot=tree-branch]]:after:content-(--tree-guide-content)",
   ],
   {
     variants: {
@@ -497,7 +554,7 @@ const treeRowVariants = cva(
     "[--tree-row-anchor:calc(var(--tree-row-padding)_+_var(--tree-leading-size)_/_2)] [--tree-row-offset:calc(var(--tree-anchor)_-_var(--tree-row-anchor))]",
     // A visible child branch starts the next rail at the parent's lead icon.
     "has-[+[data-slot=tree-group]:not([hidden])>[data-slot=tree-item]:not([hidden])>[data-slot=tree-branch]]:[--tree-row-stem:var(--tree-stem-content,var(--tree-guide-content))]",
-    "group-data-highlight-path/tree:has-[+[data-slot=tree-group]_[data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*)]:[--tree-outgoing-stroke:var(--tree-path-stroke)]",
+    "group-data-highlight-path/tree:has-[+[data-slot=tree-group]_[data-slot=tree-row]:is([aria-selected=true],[data-path-end]):not([hidden],[hidden]_*)]:[--tree-outgoing-stroke:var(--tree-path-stroke)]",
     "after:pointer-events-none after:absolute after:start-(--tree-row-anchor) after:content-[var(--tree-row-stem,none)]",
     "after:[inset-block:calc(50%_+_var(--tree-anchor-size)_/_2)_var(--tree-stem-end,0px)]",
     "after:[border-inline-start:var(--tree-outgoing-stroke,var(--tree-guide-stroke))]",
