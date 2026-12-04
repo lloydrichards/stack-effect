@@ -1146,6 +1146,48 @@ test("keeps both desktop repository panes usable when resizing by keyboard", asy
   }
 });
 
+test("tabs to the selected file after refreshing the collapsed repository", async () => {
+  const { innerWidth, innerHeight } = window;
+  await page.viewport(1550, 900);
+
+  try {
+    await renderRecipeBuilder("/builder", appStyles);
+
+    const repository = page.getByRole("region", {
+      name: "Generated repository",
+    });
+
+    const toggle = repository.getByRole("button", {
+      name: /Generated repository/u,
+    });
+
+    const selectedFile = repository.getByRole("treeitem", {
+      name: "stack.effect.json",
+      selected: true,
+    });
+
+    await expect.element(selectedFile).toBeVisible();
+
+    await toggle.click();
+    await expect.element(selectedFile).not.toBeInTheDocument();
+    await page.getByLabelText("Project name").fill("refreshed-recipe");
+    await expect
+      .poll(() => repository.element().textContent)
+      .toContain("refreshed-recipe");
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await toggle.click();
+    await userEvent.keyboard("{Tab}");
+    await expect
+      .element(repository.getByRole("button", { name: /Latest changes/u }))
+      .toHaveFocus();
+    await userEvent.keyboard("{Tab}");
+    await expect.element(selectedFile).toHaveFocus();
+  } finally {
+    await page.viewport(innerWidth, innerHeight);
+  }
+});
+
 test("should clear the cached-catalog notice when a retried catalog load is current", async () => {
   workerCalls.catalogWarning = "stale";
   await renderRecipeBuilder();
