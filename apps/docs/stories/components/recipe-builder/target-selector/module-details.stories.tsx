@@ -70,7 +70,7 @@ export const ShouldOpenWithHoverAndKeyboard: Story = {
 
     const body = within(canvasElement.ownerDocument.body);
     const dialog = { name: args.title };
-    const row = trigger.closest(".module-row");
+    const row = trigger.closest('[data-slot="tree-row"]');
 
     await expect(trigger.getBoundingClientRect().width).toBe(24);
     await expect(trigger.getBoundingClientRect().height).toBe(24);

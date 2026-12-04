@@ -2,7 +2,7 @@ import { LockKeyhole, X } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { Checkbox } from "~/components/atoms/checkbox";
 import { FieldDescription } from "~/components/atoms/field";
-import { cn } from "~/lib/utils";
+import { TreeLabel, TreeRow } from "~/components/atoms/tree";
 
 export const ModuleRow = ({
   required,
@@ -27,17 +27,17 @@ export const ModuleRow = ({
 
   return (
     <>
-      <div className="module-row relative flex min-h-8 items-center gap-x-1 py-1 text-sm/5">
+      <TreeRow size="sm" data-module-row>
         {required ? (
           <>
             <LockKeyhole
               aria-hidden="true"
               className="me-1 size-4 shrink-0 p-px text-muted-foreground"
             />
-            <span className="min-w-0 wrap-anywhere text-muted-foreground">
+            <TreeLabel variant="muted">
               {children}
               <span className="sr-only"> (automatically included)</span>
-            </span>
+            </TreeLabel>
           </>
         ) : (
           <>
@@ -56,19 +56,17 @@ export const ModuleRow = ({
                 />
               )}
             </span>
-            <label
-              htmlFor={id}
-              className={cn(
-                "min-w-0 wrap-anywhere",
-                disabled ? "text-muted-foreground" : "cursor-pointer",
-              )}
+            <TreeLabel
+              render={<label htmlFor={id} />}
+              variant={disabled ? "muted" : undefined}
+              className={disabled ? undefined : "cursor-pointer"}
             >
               {children}
-            </label>
+            </TreeLabel>
           </>
         )}
         {details}
-      </div>
+      </TreeRow>
       {reason && (
         <div className="pb-1 pl-6">
           <FieldDescription id={id + "-reason"}>{reason}</FieldDescription>

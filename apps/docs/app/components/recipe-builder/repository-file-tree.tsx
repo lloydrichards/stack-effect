@@ -1,14 +1,21 @@
-import { useEffect, useRef, useState } from "react";
 import {
-  FileTree,
-  FileTreeFile,
-  FileTreeFolder,
-  FileTreeFolderContent,
-  FileTreeFolderTrigger,
-  FileTreeLabel,
-  FileTreeStatusMarker,
-} from "~/components/atoms/file-tree";
+  ChevronDown,
+  ChevronRight,
+  FileCode2,
+  Folder,
+  FolderOpen,
+} from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Button } from "~/components/atoms/button";
 import { ScrollArea } from "~/components/atoms/scroll-area";
+import {
+  Tree,
+  TreeBranch,
+  TreeGroup,
+  TreeItem,
+  TreeLabel,
+  TreeRow,
+} from "~/components/atoms/tree";
 import type { FileTreeNodeData } from "./repository-files";
 
 export const RepositoryFileTreeHeader = () => (
@@ -76,9 +83,15 @@ export const RepositoryFileTree = ({
   }, [activeFolder, folderVisible]);
 
   return (
-    <div ref={containerRef} className="flex h-full min-h-0 flex-col">
+    <div
+      ref={containerRef}
+      className="repository-file-guides flex h-full min-h-0 flex-col"
+    >
       <ScrollArea className="min-h-0 flex-1" viewportClassName="p-2">
-        <FileTree
+        <Tree
+          mode="tree"
+          indentation={12}
+          highlightPath
           aria-label="Generated files"
           value={activeFile}
           onValueChange={onSelect}
@@ -91,11 +104,54 @@ export const RepositoryFileTree = ({
             expanded={expanded}
             activeFolder={activeFolder}
           />
-        </FileTree>
+        </Tree>
       </ScrollArea>
     </div>
   );
 };
+
+const RepositoryFileRow = ({
+  kind,
+  active,
+  description,
+  title,
+  children,
+}: {
+  kind: "file" | "folder";
+  active?: boolean;
+  description?: string | undefined;
+  title?: string | undefined;
+  children: ReactNode;
+}) => (
+  <TreeRow
+    render={<Button variant="ghost" />}
+    data-kind={kind}
+    data-active={active ? "" : undefined}
+    aria-description={description}
+    title={title}
+  >
+    {({ open }) => {
+      if (kind === "file")
+        return (
+          <>
+            <FileCode2 aria-hidden="true" />
+            {children}
+          </>
+        );
+
+      const Chevron = open ? ChevronDown : ChevronRight;
+      const Icon = open ? FolderOpen : Folder;
+
+      return (
+        <>
+          <Chevron aria-hidden="true" />
+          <Icon aria-hidden="true" data-folder-icon="" />
+          {children}
+        </>
+      );
+    }}
+  </TreeRow>
+);
 
 const RepositoryNodes = ({
   nodes,
@@ -113,19 +169,22 @@ const RepositoryNodes = ({
 
     if (!node.children)
       return (
-        <FileTreeFile key={path} value={path} aria-description={node.change}>
-          <FileTreeLabel status={toStatus(node.change)}>
-            {node.name}
-          </FileTreeLabel>
-          {node.change && (
-            <FileTreeStatusMarker
-              status={toStatus(node.change)}
-              title={node.change}
-            >
-              {node.change === "Added" ? "A" : "M"}
-            </FileTreeStatusMarker>
-          )}
-        </FileTreeFile>
+        <TreeItem key={path} value={path}>
+          <TreeBranch />
+          <RepositoryFileRow kind="file" description={node.change}>
+            <TreeLabel data-status={node.change}>{node.name}</TreeLabel>
+            {node.change && (
+              <span
+                aria-hidden="true"
+                data-status={node.change}
+                className="ms-auto shrink-0 px-1 font-mono text-xs"
+                title={node.change}
+              >
+                {node.change === "Added" ? "A" : "M"}
+              </span>
+            )}
+          </RepositoryFileRow>
+        </TreeItem>
       );
 
     // Closed folders summarise the changes inside them.
@@ -154,31 +213,35 @@ const RepositoryNodes = ({
       .join(". ");
 
     return (
-      <FileTreeFolder key={path} value={path}>
-        <FileTreeFolderTrigger
-          aria-description={description || undefined}
+      <TreeItem key={path} value={path} activation="disclose">
+        <TreeBranch />
+        <RepositoryFileRow
+          kind="folder"
+          description={description || undefined}
           title={summary}
           active={active}
         >
-          <FileTreeLabel status={toStatus(change)}>{node.name}</FileTreeLabel>
+          <TreeLabel data-status={change}>{node.name}</TreeLabel>
           {summary && (
-            <FileTreeStatusMarker status={toStatus(change)} variant="dot" />
+            <span
+              aria-hidden="true"
+              data-status={change}
+              data-folder-status=""
+              className="ms-auto me-1.5 size-1.5 shrink-0 rounded-full"
+            />
           )}
-        </FileTreeFolderTrigger>
-        <FileTreeFolderContent>
+        </RepositoryFileRow>
+        <TreeGroup>
           <RepositoryNodes
             nodes={node.children}
             prefix={path + "/"}
             expanded={expanded}
             activeFolder={activeFolder}
           />
-        </FileTreeFolderContent>
-      </FileTreeFolder>
+        </TreeGroup>
+      </TreeItem>
     );
   });
-
-const toStatus = (change: FileTreeNodeData["change"]) =>
-  change === "Changed" ? "changed" : change === "Added" ? "added" : undefined;
 
 /** Adds every folder above `path`, keeping the same array when none are new. */
 const withFolders = (
