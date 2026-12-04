@@ -1,5 +1,14 @@
 # @stack-effect/docs
 
+## 0.7.4
+
+### Patch Changes
+
+- fdb6d6d: New Foldkit Cluster Counter projects keep history rows attached to their counter IDs as the list updates.
+- 4c11ce8: Recipe Builder highlights the folder path to the selected file in the repository explorer.
+- 27ee024: The documentation table of contents adapts to the available width and moves keyboard focus to the selected heading. Code examples have stronger contrast in light mode. Recipe Builder keeps both repository panes usable when resizing and makes catalog recovery actions easier to reach on small screens.
+- e30e2c0: Recipe Builder lets you choose one stack preset or clear it with None. Click anywhere on a target row to open its module settings.
+
 ## 0.7.3
 
 ### Patch Changes
