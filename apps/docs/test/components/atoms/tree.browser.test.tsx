@@ -1,4 +1,5 @@
 import { expect, test } from "@effect/vitest";
+import { createRef } from "react";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import "../../../app/app.css";
@@ -10,6 +11,20 @@ import {
   TreeLabel,
   TreeRow,
 } from "../../../app/components/atoms/tree";
+
+test("forwards the ref to the tree root and clears it on unmount", async () => {
+  const ref = createRef<HTMLUListElement>();
+
+  const screen = await render(
+    <Tree ref={ref} mode="tree" aria-label="Project files" />,
+  );
+
+  expect(ref.current).toBe(
+    page.getByRole("tree", { name: "Project files" }).element(),
+  );
+  await screen.unmount();
+  expect(ref.current).toBeNull();
+});
 
 test("composes state-dependent styles from rendered row buttons", async () => {
   await render(

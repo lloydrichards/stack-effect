@@ -34,7 +34,7 @@ type TreeContextValue = {
 };
 
 type TreeItemState = {
-  activation?: "disclose" | "select" | undefined;
+  activation?: "disclose" | undefined;
   value?: string | undefined;
   labelId: string;
   groupId: string;
@@ -162,16 +162,13 @@ const treeVariants = cva(
         ],
         false: null,
       },
-      guides: { true: null, false: null },
+      guides: { true: "data-indented:[--tree-guide-content:'']", false: null },
       guideStyle: {
         solid: "[--tree-guide-style:solid]",
         dashed: "[--tree-guide-style:dashed]",
         dotted: "[--tree-guide-style:dotted]",
       },
     },
-    compoundVariants: [
-      { indented: true, guides: true, class: "[--tree-guide-content:'']" },
-    ],
   },
 );
 
@@ -206,6 +203,7 @@ export const Tree = ({ style, ...treeProps }: TreeProps) => {
     value: controlledValue,
     defaultValue,
     onValueChange,
+    ref,
     className,
     onFocus,
     onKeyDown,
@@ -308,33 +306,28 @@ export const Tree = ({ style, ...treeProps }: TreeProps) => {
     "--tree-indent": indented ? `${indentation}px` : undefined,
   };
 
-  return (
-    <TreeContext value={tree}>
-      <ul
-        data-slot="tree"
-        {...props}
-        ref={rootRef}
-        role={mode}
-        data-indented={indented ? "" : undefined}
-        data-guides={guides ? undefined : "off"}
-        data-highlight-path={tree && highlightPath ? "" : undefined}
-        style={treeStyle}
-        className={cn(
-          treeVariants({ indented, guides, guideStyle }),
-          className,
-        )}
-        onFocus={tree ? handleFocus : onFocus}
-        onKeyDown={
-          tree
-            ? (event) => {
-                onKeyDown?.(event);
-                onTreeKeyDown(event, tree.toggle);
-              }
-            : onKeyDown
-        }
-      />
-    </TreeContext>
-  );
+  const element = useRender({
+    defaultTagName: "ul",
+    ref: [rootRef, ref ?? null],
+    props: {
+      "data-slot": "tree",
+      ...props,
+      role: mode,
+      "data-indented": indented ? "" : undefined,
+      "data-highlight-path": tree && highlightPath ? "" : undefined,
+      style: treeStyle,
+      className: cn(treeVariants({ indented, guides, guideStyle }), className),
+      onFocus: tree ? handleFocus : onFocus,
+      onKeyDown: tree
+        ? (event: KeyboardEvent<HTMLUListElement>) => {
+            onKeyDown?.(event);
+            onTreeKeyDown(event, tree.toggle);
+          }
+        : onKeyDown,
+    },
+  });
+
+  return <TreeContext value={tree}>{element}</TreeContext>;
 };
 
 const treeItemVariants = cva(
@@ -356,15 +349,11 @@ const treeItemVariants = cva(
           "group-data-indented/tree:ps-[var(--tree-root-padding,var(--tree-root-indent))]",
         true: "group-data-indented/tree:ps-(--tree-indent)",
       },
-      root: { true: null, false: null },
-    },
-    compoundVariants: [
-      {
-        nested: false,
-        root: true,
-        class: "[--tree-root-indent:0px] [&>[data-slot=tree-branch]]:hidden",
+      root: {
+        true: "[--tree-root-indent:0px] [&>[data-slot=tree-branch]]:hidden",
+        false: null,
       },
-    ],
+    },
   },
 );
 
@@ -386,6 +375,7 @@ export const TreeItem = ({
   const id = useId();
   const open = value !== undefined && tree?.expanded.includes(value) === true;
   const depth = parent ? parent.depth + 1 : 0;
+  const isRoot = depth === 0 && root === true;
 
   const state = useMemo<TreeItemState>(
     () => ({
@@ -407,10 +397,13 @@ export const TreeItem = ({
       <li
         {...props}
         data-slot="tree-item"
-        data-root={root ? "" : undefined}
+        data-root={isRoot ? "" : undefined}
         role={tree ? "none" : undefined}
         style={itemStyle}
-        className={cn(treeItemVariants({ nested: depth > 0, root }), className)}
+        className={cn(
+          treeItemVariants({ nested: depth > 0, root: isRoot }),
+          className,
+        )}
       />
     </TreeItemContext>
   );

@@ -564,7 +564,7 @@ export const WithGuides = {
     controls: {
       include: ["guides", "guideStyle", "indentation", "branchVariant"],
     },
-    docs: { source: { code: jsxSources["RenderGuides"] } },
+    docs: { source: { code: renderSources["RenderGuides"] } },
   },
   render: function RenderGuides({
     guides = true,
@@ -677,7 +677,7 @@ export const WithGuidesAndDisclosure = {
   args: { ...WithGuides.args, mode: "list", rowSize: "sm" },
   parameters: {
     controls: { include: ["rowSize", "indentation"] },
-    docs: { source: { code: jsxSources["RenderGuidesAndDisclosure"] } },
+    docs: { source: { code: renderSources["RenderGuidesAndDisclosure"] } },
   },
   render: function RenderGuidesAndDisclosure({
     guides = true,
