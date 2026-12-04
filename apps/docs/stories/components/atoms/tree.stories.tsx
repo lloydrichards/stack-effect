@@ -904,6 +904,40 @@ export const ShouldAlignBranchWithDisclosure = {
   },
 } satisfies StoryObj<GuidesStoryArgs>;
 
+export const ShouldKeepIndentationWithGuidesHidden = {
+  ...WithGuidesAndDisclosure,
+  args: { ...WithGuidesAndDisclosure.args, indentation: 32, guides: false },
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvas }) => {
+    const disclosure = canvas.getByRole("button", {
+      name: "Toggle src folder",
+    });
+
+    const parent = disclosure.closest('[data-slot="tree-row"]');
+
+    const child = canvas
+      .getByText("index.ts", { exact: true })
+      .closest('[data-slot="tree-row"]');
+
+    const parentIcon = disclosure.querySelector("svg");
+    const childIcon = child?.querySelector("svg");
+    const elbow = child?.previousElementSibling;
+
+    if (!parent || !parentIcon || !childIcon || !elbow)
+      throw new Error("Expected a chevron and a child file icon");
+
+    const rootBounds = parentIcon.getBoundingClientRect();
+    const childBounds = childIcon.getBoundingClientRect();
+    await expect(
+      childBounds.left +
+        childBounds.width / 2 -
+        (rootBounds.left + rootBounds.width / 2),
+    ).toBeCloseTo(32);
+    await expect(getComputedStyle(parent, "::after").content).toBe("none");
+    await expect(getComputedStyle(elbow, "::before").content).toBe("none");
+  },
+} satisfies StoryObj<GuidesStoryArgs>;
+
 /** Own expansion and selection in the caller so external controls can update both. */
 export const ControlledState: Story = {
   parameters: {

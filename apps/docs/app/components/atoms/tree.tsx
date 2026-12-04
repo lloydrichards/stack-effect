@@ -237,7 +237,20 @@ export const Tree = ({ style, ...treeProps }: TreeProps) => {
 
     if (tabStop && isVisible(tabStop)) return;
 
-    const rows = focusableRows(root);
+    const visibleRows = focusableRows(root);
+    const treeHidden = visibleRows.length === 0 && !isVisible(root);
+
+    // A collapsed panel can reveal the tree without another render.
+    const rows = treeHidden
+      ? Array.from(
+          root.querySelectorAll<HTMLElement>(
+            `${focusableRowSelector}:not(:scope [hidden], :scope [hidden] *)`,
+          ),
+        )
+      : visibleRows;
+
+    if (tabStop && rows.includes(tabStop)) return;
+
     const [previous, ...parents] = focusPath.current;
 
     const fallback =
@@ -248,6 +261,7 @@ export const Tree = ({ style, ...treeProps }: TreeProps) => {
     setFocused(fallback?.dataset["focusKey"]);
 
     if (
+      !treeHidden &&
       previous &&
       !rows.includes(previous) &&
       root.ownerDocument.activeElement === root.ownerDocument.body
