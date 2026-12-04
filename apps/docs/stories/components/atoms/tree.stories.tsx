@@ -38,8 +38,8 @@ import renderSources from "./tree.stories.tsx?story-renders";
 type GuidesStoryArgs = Pick<
   ComponentProps<typeof Tree>,
   | "mode"
+  | "className"
   | "guides"
-  | "guideStyle"
   | "indentation"
   | "highlightPath"
   | "defaultValue"
@@ -75,9 +75,12 @@ type GuidesStoryArgs = Pick<
  * Place `TreeNodeIcon` first in `TreeRow` to connect the row to the guides.
  * Its junction connects to the child rail when the folder opens.
  *
- * Set `guideStyle` to choose the stroke. In tree mode, `highlightPath` colors
- * the guides to the visible selection. Use `--tree-guide-color` and
- * `--tree-path-color` to customize the colors.
+ * Guides default to a 1px solid line in the border color. In tree mode,
+ * `highlightPath` traces the visible selection in the primary color.
+ * Override `--tree-guide-style`, `--tree-guide-width`, and `--tree-guide-color`
+ * or their `--tree-path-*` counterparts through the Tree's `className`.
+ * The path inherits the guide pattern and width by default. Use `guideStyle`
+ * and `pathStyle` on TreeBranch or TreeNodeIcon for individual segments.
  *
  * See [RepositoryFileTree](?path=/story/recipe-builder-repositoryfiletree--default)
  * and [TargetModuleTree](?path=/story/recipe-builder-targetmoduletree--default)
@@ -537,22 +540,18 @@ export const ShouldKeepSelectionOnModifiedLinkClicks: Story = {
   },
 };
 
-/** Connect a root item to its children and choose how each branch marks the rail. */
+/** Use className to make the guides dotted and the selected path thicker and solid. */
 export const WithGuides = {
   args: {
     mode: "tree",
     guides: true,
-    guideStyle: "solid",
     indentation: 16,
     rowSize: "default",
     branchVariant: "elbow",
+    defaultValue: "src/services/api.ts",
   },
   argTypes: {
     guides: { control: "boolean" },
-    guideStyle: {
-      control: "inline-radio",
-      options: ["solid", "dashed", "dotted"],
-    },
     indentation: { control: { type: "number", min: 0, step: 1 } },
     rowSize: { control: "inline-radio", options: ["default", "sm"] },
     branchVariant: {
@@ -562,29 +561,29 @@ export const WithGuides = {
   },
   parameters: {
     controls: {
-      include: ["guides", "guideStyle", "indentation", "branchVariant"],
+      include: ["guides", "indentation", "branchVariant"],
     },
     docs: { source: { code: renderSources["RenderGuides"] } },
   },
   render: function RenderGuides({
+    // oxlint-disable-next-line shadcn/no-arbitrary-values, shadcn/no-restyle -- Demonstrate Tree's connector overrides with theme tokens.
+    className = "w-full max-w-sm [--tree-guide-style:dotted] [--tree-guide-width:2px] [--tree-guide-color:var(--muted-foreground)] [--tree-path-style:solid] [--tree-path-width:3px] [--tree-path-color:var(--info)]",
     guides = true,
-    guideStyle,
     indentation,
     rowSize,
     branchVariant,
-    highlightPath,
+    highlightPath = true,
     defaultValue,
   }) {
     return (
       <Tree
         mode="tree"
         guides={guides}
-        guideStyle={guideStyle}
         aria-label="Files"
         defaultExpanded={["project", "src", "src/services"]}
         defaultValue={defaultValue}
         highlightPath={highlightPath}
-        className="w-full max-w-sm"
+        className={className}
         indentation={indentation}
       >
         <TreeItem root value="project" activation="disclose">
@@ -610,7 +609,7 @@ export const WithGuides = {
                 <TreeItem value="src/services" activation="disclose">
                   <TreeBranch variant={branchVariant} />
                   <TreeRow size={rowSize}>
-                    <TreeNodeIcon />
+                    <TreeNodeIcon guideStyle="dashed" pathStyle="dashed" />
                     <TreeLabel>services</TreeLabel>
                   </TreeRow>
                   <TreeGroup>
@@ -640,7 +639,11 @@ export const WithGuides = {
               </TreeRow>
             </TreeItem>
             <TreeItem value="README.md">
-              <TreeBranch variant={branchVariant} />
+              <TreeBranch
+                variant={branchVariant}
+                guideStyle="solid"
+                pathStyle="dotted"
+              />
               <TreeRow size={rowSize}>
                 <FileText aria-hidden="true" className="size-4" />
                 <TreeLabel>README.md</TreeLabel>
@@ -658,7 +661,7 @@ export const WithNodeIcons = {
   ...WithGuides,
   args: {
     ...WithGuides.args,
-    defaultValue: "src/services/api.ts",
+    className: "w-full max-w-sm",
     highlightPath: true,
   },
   argTypes: {
@@ -674,14 +677,19 @@ export const WithNodeIcons = {
 /** Align a branch with a separate disclosure button in a small list row. */
 export const WithGuidesAndDisclosure = {
   ...WithGuides,
-  args: { ...WithGuides.args, mode: "list", rowSize: "sm" },
+  args: {
+    mode: "list",
+    guides: true,
+    indentation: 16,
+    rowSize: "sm",
+    branchVariant: "elbow",
+  },
   parameters: {
     controls: { include: ["rowSize", "indentation"] },
     docs: { source: { code: renderSources["RenderGuidesAndDisclosure"] } },
   },
   render: function RenderGuidesAndDisclosure({
     guides = true,
-    guideStyle,
     indentation,
     rowSize,
     branchVariant,
@@ -690,7 +698,6 @@ export const WithGuidesAndDisclosure = {
       <Tree
         mode="list"
         guides={guides}
-        guideStyle={guideStyle}
         aria-label="Files"
         className="w-full max-w-sm"
         indentation={indentation}
@@ -724,7 +731,12 @@ export const WithGuidesAndDisclosure = {
 
 export const ShouldConnectRootGuides = {
   ...WithGuides,
-  args: { ...WithGuides.args, rowSize: "sm", branchVariant: "circle" },
+  args: {
+    ...WithGuides.args,
+    rowSize: "sm",
+    branchVariant: "circle",
+    defaultValue: undefined,
+  },
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas }) => {
     const tree = canvas.getByRole("tree", { name: "Files" });
@@ -762,25 +774,35 @@ export const ShouldConnectRootGuides = {
 } satisfies StoryObj<GuidesStoryArgs>;
 
 export const ShouldJoinNodeIconsToGuides = {
-  ...WithNodeIcons,
+  ...WithGuides,
   args: {
-    ...WithNodeIcons.args,
+    ...WithGuides.args,
     branchVariant: "circle",
     rowSize: "sm",
-    guideStyle: "dotted",
   },
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas }) => {
+    const tree = canvas.getByRole("tree", { name: "Files" });
     const services = canvas.getByRole("treeitem", { name: "services" });
     const api = canvas.getByRole("treeitem", { name: "api.ts" });
     const index = canvas.getByRole("treeitem", { name: "index.ts" });
     const root = canvas.getByRole("treeitem", { name: "project" });
+    const readme = canvas.getByRole("treeitem", { name: "README.md" });
     const junction = services.querySelector('[data-slot="tree-node-icon"]');
     const leaf = api.querySelector('[data-slot="tree-node-icon"]');
     const incoming = api.previousElementSibling;
     const sibling = index.previousElementSibling;
+    const continuation = services.closest('[data-slot="tree-item"]');
+    const readmeBranch = readme.previousElementSibling;
 
-    if (!junction || !leaf || !incoming || !sibling)
+    if (
+      !junction ||
+      !leaf ||
+      !incoming ||
+      !sibling ||
+      !continuation ||
+      !readmeBranch
+    )
       throw new Error("Expected connectors for the branch and file");
 
     const junctionBounds = junction.getBoundingClientRect();
@@ -788,9 +810,13 @@ export const ShouldJoinNodeIconsToGuides = {
     const branchBounds = incoming.getBoundingClientRect();
     const junctionStyle = getComputedStyle(junction, "::after");
     const leafStroke = getComputedStyle(leaf, "::before");
-    const pathColor = leafStroke.borderBlockEndColor;
     const offPath = getComputedStyle(sibling, "::before");
-    const guideColor = offPath.borderBlockEndColor;
+    const siblingRail = getComputedStyle(continuation, "::before");
+    const readmeStroke = getComputedStyle(readmeBranch, "::before");
+    const rootStem = getComputedStyle(root, "::after");
+    const theme = getComputedStyle(tree);
+    const pathColor = theme.getPropertyValue("--info").trim();
+    const guideColor = theme.getPropertyValue("--muted-foreground").trim();
 
     await expect(incoming).toHaveAttribute("data-variant", "circle");
     await expect(branchBounds.right).toBeCloseTo(leafBounds.left);
@@ -798,12 +824,14 @@ export const ShouldJoinNodeIconsToGuides = {
       junctionBounds.left + junctionBounds.width / 2,
     );
     await expect(junctionStyle.content).toBe('""');
-    await expect(junctionStyle.borderInlineStartColor).toBe(pathColor);
-    await expect(guideColor).not.toBe(pathColor);
-    await expect(junctionStyle.borderInlineStartStyle).toBe("dotted");
-    await expect(leafStroke.borderBlockEndStyle).toBe("dotted");
-    await expect(getComputedStyle(root, "::after").borderInlineStartColor).toBe(
-      pathColor,
+    await expect(junctionStyle.borderInlineStart).toBe(
+      `3px dashed ${pathColor}`,
+    );
+    await expect(leafStroke.borderBlockEnd).toBe(`3px solid ${pathColor}`);
+    await expect(offPath.borderBlockEnd).toBe(`2px dotted ${guideColor}`);
+    await expect(rootStem.borderInlineStart).toBe(`3px solid ${pathColor}`);
+    await expect(readmeStroke.borderInlineStart).toBe(
+      `2px solid ${guideColor}`,
     );
     await expect(leaf).toHaveAttribute("aria-hidden", "true");
     await expect(getComputedStyle(leaf, "::after").content).toBe("none");
@@ -815,9 +843,7 @@ export const ShouldJoinNodeIconsToGuides = {
     await expect(services).toHaveAttribute("aria-expanded", "false");
     await expect(junctionStyle.content).toBe("none");
     await expect(api).not.toBeInTheDocument();
-    await expect(getComputedStyle(root, "::after").borderInlineStartColor).toBe(
-      guideColor,
-    );
+    await expect(rootStem.borderInlineStart).toBe(`2px dotted ${guideColor}`);
 
     await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowDown}");
     await expect(index).toHaveFocus();
@@ -826,14 +852,18 @@ export const ShouldJoinNodeIconsToGuides = {
     ).toHaveAttribute("aria-selected", "true");
     await userEvent.keyboard("{Enter}");
     await expect(index).toHaveAttribute("aria-selected", "true");
-    await expect(offPath.borderBlockEndColor).toBe(pathColor);
-    await expect(junctionStyle.borderInlineStartColor).toBe(guideColor);
+    await expect(offPath.borderBlockEnd).toBe(`3px solid ${pathColor}`);
+    await expect(siblingRail.borderInlineStart).toBe(`3px solid ${pathColor}`);
+    await expect(junctionStyle.borderInlineStart).toBe(
+      `2px dashed ${guideColor}`,
+    );
     await expect(junctionStyle.content).toBe('""');
 
-    await userEvent.keyboard("{End}");
-    await expect(
-      canvas.getByRole("treeitem", { name: "README.md" }),
-    ).toHaveFocus();
+    await userEvent.keyboard("{End}{Enter}");
+    await expect(readme).toHaveFocus();
+    await expect(readmeStroke.borderInlineStart).toBe(
+      `3px dotted ${pathColor}`,
+    );
     await userEvent.keyboard("{Home}");
     await expect(root).toHaveFocus();
   },
@@ -841,7 +871,7 @@ export const ShouldJoinNodeIconsToGuides = {
 
 export const ShouldKeepRailThroughMissingBranch = {
   ...WithGuides,
-  args: { ...WithGuides.args, rowSize: "sm" },
+  args: { ...WithGuides.args, className: "w-full max-w-sm", rowSize: "sm" },
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas }) => {
     const omitted = canvas
