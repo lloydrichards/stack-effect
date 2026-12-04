@@ -1,0 +1,59 @@
+@utility repository-file-guides {
+  & [data-slot="tree"] {
+    /* Align each child rail with the parent chevron, inside its 1px row border. */
+    --tree-guide-inset: calc(--spacing(1) + 1px - var(--tree-root-indent));
+    --tree-stem-end: -1px;
+  }
+
+  & [data-slot="tree-item"] > [data-slot="tree-row"][data-kind] {
+    --tree-row-depth-inset: calc(var(--tree-depth) * var(--tree-indent));
+    --tree-row-padding: --spacing(1);
+    --tree-row-anchor: calc(
+      var(--tree-row-depth-inset) + var(--tree-row-padding) +
+        var(--tree-leading-size) / 2
+    );
+    --tree-row-offset: calc(
+      -1 * (var(--tree-row-depth-inset) + var(--tree-root-indent))
+    );
+    @apply border pe-1;
+    padding-inline-start: calc(
+      var(--tree-row-padding) + var(--tree-row-depth-inset)
+    );
+
+    &[data-kind="file"] {
+      --tree-row-padding: --spacing(5);
+    }
+
+    &[data-active] {
+      @apply font-semibold;
+    }
+  }
+
+  & [data-slot="tree-branch"]:has(+ [data-slot="tree-row"][data-kind="file"]) {
+    --tree-elbow-gap: calc(-1 * --spacing(4));
+  }
+
+  & [data-slot="tree-label"] {
+    @apply truncate whitespace-nowrap underline-offset-2;
+  }
+
+  & [data-slot="tree-row"]:hover [data-slot="tree-label"] {
+    @apply underline;
+  }
+
+  & [data-folder-icon] {
+    @apply text-muted-foreground;
+  }
+
+  & [data-folder-status] {
+    @apply bg-current;
+  }
+
+  & [data-status="Added"] {
+    @apply text-success-text;
+  }
+
+  & [data-status="Changed"] {
+    @apply text-warning-text;
+  }
+}

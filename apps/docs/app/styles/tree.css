@@ -1,0 +1,210 @@
+@utility tree-indented {
+  --tree-anchor-size: --spacing(4);
+  --tree-disclosure-size: --spacing(6);
+  --tree-anchor: calc(
+    var(--tree-guide-inset, var(--tree-row-inset)) + var(--tree-anchor-size) / 2
+  );
+  --tree-root-indent: var(--tree-indent);
+  --tree-guide-content: "";
+  isolation: isolate;
+
+  @media (any-pointer: coarse) {
+    --tree-disclosure-size: --spacing(11);
+  }
+
+  &[data-guides="off"] {
+    --tree-guide-content: none;
+  }
+
+  & [data-slot="tree-item"]:not([hidden]) {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+
+  & > [data-slot="tree-item"][data-root] {
+    --tree-root-indent: 0px;
+
+    & > [data-slot="tree-branch"] {
+      display: none;
+    }
+  }
+
+  & > [data-slot="tree-item"] {
+    padding-inline-start: var(--tree-root-padding, var(--tree-root-indent));
+  }
+
+  & [data-slot="tree-group"] > [data-slot="tree-item"] {
+    padding-inline-start: var(--tree-indent);
+  }
+
+  & [data-slot="tree-item"] > [data-slot="tree-row"] {
+    --tree-leading-size: var(--tree-anchor-size);
+    --tree-row-anchor: calc(
+      var(--tree-row-padding) + var(--tree-leading-size) / 2
+    );
+    --tree-row-offset: calc(var(--tree-anchor) - var(--tree-row-anchor));
+    grid-area: 1 / 1;
+    margin-inline-start: var(--tree-row-offset);
+    inline-size: calc(100% - var(--tree-row-offset));
+
+    &:has(> [data-slot="tree-disclosure"]:first-child) {
+      --tree-leading-size: var(--tree-disclosure-size);
+    }
+  }
+
+  & [data-slot="tree-disclosure"] {
+    inline-size: var(--tree-disclosure-size);
+    block-size: var(--tree-disclosure-size);
+  }
+
+  & [data-slot="tree-branch"] {
+    /* The first grid row tracks the row height even when a label wraps. */
+    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
+    inset-block: 0;
+    inset-inline-start: calc(var(--tree-anchor) - var(--tree-indent));
+    inline-size: max(
+      0px,
+      calc(
+        var(--tree-indent) - var(--tree-anchor-size) / 2 -
+          var(--tree-elbow-gap, 0px)
+      )
+    );
+    pointer-events: none;
+  }
+
+  & [data-slot="tree-branch"]::before {
+    position: absolute;
+    inset-block: 0 50%;
+    inset-inline: 0;
+    border-inline-start: 1px var(--tree-guide-style, solid)
+      var(--tree-branch-color, var(--tree-guide-color, var(--border)));
+    content: var(--tree-guide-content);
+  }
+
+  & [data-slot="tree-branch"][data-variant="elbow"]::before {
+    border-block-end: 1px var(--tree-guide-style, solid)
+      var(--tree-branch-color, var(--tree-guide-color, var(--border)));
+  }
+
+  &
+    [data-slot="tree-branch"]:has(
+      + [data-slot="tree-row"] > [data-slot="tree-node-icon"]:first-child
+    ) {
+    --tree-elbow-gap: 0px;
+
+    &::before {
+      border-block-end: 1px var(--tree-guide-style, solid)
+        var(--tree-branch-color, var(--tree-guide-color, var(--border)));
+    }
+  }
+
+  & [data-slot="tree-node-icon"]::before {
+    position: absolute;
+    inset-block: 0 50%;
+    inset-inline: 0;
+    border-block-end: 1px var(--tree-guide-style, solid)
+      var(--tree-branch-color, var(--tree-guide-color, var(--border)));
+    content: var(--tree-guide-content);
+  }
+
+  & [data-slot="tree-branch"][data-variant="circle"]::after {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: -3px;
+    z-index: 11;
+    inline-size: 7px;
+    block-size: 7px;
+    transform: translateY(-50%);
+    border: 1px solid
+      var(--tree-branch-color, var(--tree-guide-color, var(--border)));
+    border-radius: 50%;
+    background-color: var(--background);
+    content: var(--tree-guide-content);
+  }
+
+  /* A later visible branch keeps the rail running through intervening rows. */
+  &
+    [data-slot="tree-item"]:has(
+      ~ [data-slot="tree-item"]:not([hidden], [data-root])
+        > [data-slot="tree-branch"]
+    )::before {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--tree-anchor);
+    z-index: 10;
+    border-inline-start: 1px var(--tree-guide-style, solid)
+      var(--tree-guide-color, var(--border));
+    pointer-events: none;
+    content: var(--tree-guide-content);
+  }
+
+  &
+    [data-slot="tree-row"]:has(
+      + [data-slot="tree-group"]:not([hidden])
+        > [data-slot="tree-item"]:not([hidden])
+        > [data-slot="tree-branch"]
+    ) {
+    &::after,
+    & > [data-slot="tree-node-icon"]:first-child::after {
+      position: absolute;
+      border-inline-start: 1px var(--tree-guide-style, solid)
+        var(--tree-stem-color, var(--tree-guide-color, var(--border)));
+      pointer-events: none;
+      content: var(--tree-stem-content, var(--tree-guide-content));
+    }
+
+    &::after {
+      inset-block: calc(50% + var(--tree-anchor-size) / 2)
+        var(--tree-stem-end, 0px);
+      inset-inline-start: var(--tree-row-anchor);
+    }
+
+    & > [data-slot="tree-node-icon"]:first-child::after {
+      inset-block: calc(50% - 1px) 0;
+      inset-inline-start: 50%;
+    }
+  }
+
+  &[data-highlight-path] {
+    &
+      [data-slot="tree-item"]:has(
+        [data-slot="tree-row"][aria-selected="true"]:not([hidden], [hidden] *)
+      )
+      > :is([data-slot="tree-branch"], [data-slot="tree-row"]) {
+      --tree-branch-color: var(--tree-path-color, var(--primary));
+
+      &[data-slot="tree-branch"]::before {
+        /* The incoming segment crosses the rail through to later siblings. */
+        z-index: 11;
+      }
+    }
+
+    /* Color the stem below each ancestor and the rail through earlier siblings. */
+    &
+      [data-slot="tree-row"]:has(
+        + [data-slot="tree-group"]
+          [data-slot="tree-row"][aria-selected="true"]:not([hidden], [hidden] *)
+      ) {
+      --tree-stem-color: var(--tree-path-color, var(--primary));
+    }
+
+    &
+      [data-slot="tree-item"]:has(
+        ~ [data-slot="tree-item"]
+          [data-slot="tree-row"][aria-selected="true"]:not([hidden], [hidden] *)
+      )::before {
+      border-inline-start-color: var(--tree-path-color, var(--primary));
+    }
+  }
+}
+
+/* Nested guides leave top-level item padding to the container. */
+@utility tree-group-guides {
+  --tree-root-padding: 0px;
+  --tree-guide-inset: 0px;
+  --tree-elbow-gap: 0.2rem;
+  --tree-stem-content: none;
+}

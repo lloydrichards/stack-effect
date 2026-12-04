@@ -1,19 +1,14 @@
 import { TargetIdentity, TargetKind } from "@repo/domain/Catalog";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Schema } from "effect";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import {
-  buildTargetModuleNodes,
-  type TargetModuleNode,
-} from "~/components/recipe-builder/target-selector/target-module-nodes";
+import { buildTargetModuleNodes } from "~/components/recipe-builder/target-selector/target-module-nodes";
 import {
   TargetModuleTree,
-  TargetModuleTreeChildren,
   TargetModuleTreeEmpty,
   TargetModuleTreeItems,
   TargetModuleTreeLegend,
-  TargetModuleTreeRow,
 } from "~/components/recipe-builder/target-selector/target-module-tree";
 import { CatalogModule } from "~/workers/recipe-builder/domain";
 import renderSources from "./target-module-tree.stories.tsx?story-renders";
@@ -113,23 +108,10 @@ const meta = {
       },
     });
 
-    const renderNode = (node: TargetModuleNode): ReactNode => (
-      <li key={node.key}>
-        <TargetModuleTreeRow node={node} />
-        {node.children.length > 0 && (
-          <TargetModuleTreeChildren
-            aria-label={`Dependencies of ${node.title}`}
-          >
-            {node.children.map(renderNode)}
-          </TargetModuleTreeChildren>
-        )}
-      </li>
-    );
-
     return (
       <TargetModuleTree empty={nodes.length === 0} disabled={args.disabled}>
         <TargetModuleTreeLegend />
-        <TargetModuleTreeItems>{nodes.map(renderNode)}</TargetModuleTreeItems>
+        <TargetModuleTreeItems nodes={nodes} />
         <TargetModuleTreeEmpty>
           No optional modules for this target.
         </TargetModuleTreeEmpty>
@@ -183,10 +165,13 @@ export const Default: Story = {
     await expect(included.getByText("HTTP API Endpoints")).toBeVisible();
     await expect(included.queryByRole("checkbox")).not.toBeInTheDocument();
 
-    client.focus();
+    await userEvent.tab();
+    await expect(client).toHaveFocus();
     await userEvent.keyboard(" ");
+    await expect(client).not.toBeChecked();
     await expect(canvas.queryByRole("list", listLabel)).not.toBeInTheDocument();
-    await userEvent.keyboard(" ");
+    await userEvent.click(canvas.getByText("HTTP API Client", { exact: true }));
+    await expect(client).toBeChecked();
     await expect(canvas.getByRole("list", listLabel)).toBeVisible();
   },
 };

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import {
   RepositoryFileTree,
   RepositoryFileTreeHeader,
@@ -28,7 +28,7 @@ const nodes = fileTree(
 );
 
 /**
- * Recipe Builder's repository files, built on `ui/FileTree`. Files show
+ * Recipe Builder's repository files, composed with `Tree`. Files show
  * whether the Selection adds (A) or changes (M) them, and closed folders
  * summarise the changes inside.
  */
@@ -77,15 +77,66 @@ export const WithActiveFolder: Story = {
   args: { activeFolder: "apps/server" },
 };
 
+/** Follow the guides to a file selected inside a nested folder. */
+export const WithActiveFile: Story = {
+  args: { activeFile: "apps/server/src/main.ts" },
+};
+
 export const ShouldSelectFile: Story = {
-  name: "should select a file inside a closed folder",
+  name: "should open folders and select a file with the keyboard",
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("treeitem", { name: "server" }));
-    await userEvent.click(canvas.getByRole("treeitem", { name: "src" }));
+    const server = canvas.getByRole("treeitem", { name: "server" });
+    server.focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    const src = canvas.getByRole("treeitem", { name: "src" });
+    await expect(src).toHaveFocus();
+
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowDown}");
     const main = canvas.getByRole("treeitem", { name: "main.ts" });
-    await userEvent.click(main);
+    await expect(main).toHaveFocus();
+    await expect(args.onSelect).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{Enter}");
     await expect(args.onSelect).toHaveBeenCalledWith("apps/server/src/main.ts");
     await expect(main).toHaveAttribute("aria-selected", "true");
+
+    const api = canvas.getByRole("treeitem", { name: "Api.ts" });
+    const incoming = main.previousElementSibling;
+    const sibling = api.previousElementSibling;
+    const fileIcon = main.querySelector("svg");
+    const folderChevron = src.querySelector("svg");
+
+    if (!incoming || !sibling || !fileIcon || !folderChevron)
+      throw new Error("Expected the file guides and row icons");
+
+    const stem = getComputedStyle(src, "::after");
+    const elbow = getComputedStyle(incoming, "::before");
+    const branch = incoming.getBoundingClientRect();
+    const chevron = folderChevron.getBoundingClientRect();
+
+    await expect(stem.content).toBe('""');
+    await expect(stem.borderInlineStartColor).toBe(elbow.borderBlockEndColor);
+    await expect(
+      getComputedStyle(sibling, "::before").borderBlockEndColor,
+    ).not.toBe(elbow.borderBlockEndColor);
+    await expect(branch.left).toBeCloseTo(chevron.left + chevron.width / 2);
+    await expect(branch.right).toBeCloseTo(
+      fileIcon.getBoundingClientRect().left,
+    );
+    await expect(
+      src.getBoundingClientRect().bottom -
+        Number.parseFloat(getComputedStyle(src).borderBlockEndWidth) -
+        Number.parseFloat(stem.insetBlockEnd),
+    ).toBeCloseTo(sibling.getBoundingClientRect().top);
+
+    await expect(main).toHaveAccessibleDescription("Added");
+    await expect(within(main).getByText("A", { exact: true })).toBeVisible();
+
+    const changed = canvas.getByText("M", { exact: true });
+    await expect(changed).toBeVisible();
+    await expect(
+      changed.closest('[role="treeitem"]'),
+    ).toHaveAccessibleDescription("Changed");
   },
 };

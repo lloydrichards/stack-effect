@@ -1,0 +1,549 @@
+"use client";
+
+/** Recursive tree and list parts with optional connector lines. */
+
+import { Collapsible } from "@base-ui/react/collapsible";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { ChevronRight } from "lucide-react";
+import {
+  type ComponentProps,
+  createContext,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Button } from "~/components/atoms/button";
+import { cn } from "~/lib/utils";
+
+type TreeContextValue = {
+  expanded: ReadonlyArray<string>;
+  focused: string | undefined;
+  value: string | undefined;
+  select: (value: string) => void;
+  toggle: (value: string) => void;
+};
+
+type TreeItemState = {
+  activation?: "disclose" | "select" | undefined;
+  value?: string | undefined;
+  labelId: string;
+  groupId: string;
+  focusKey: string;
+  open: boolean;
+  depth: number;
+};
+
+const TreeContext = createContext<TreeContextValue | undefined>(undefined);
+const TreeItemContext = createContext<TreeItemState | undefined>(undefined);
+const treeRowSelector = '[data-slot="tree-row"][role="treeitem"]';
+const disabledRowSelector = ':disabled, [aria-disabled="true"]';
+const focusableRowSelector = `${treeRowSelector}:not(${disabledRowSelector})`;
+const emptyExpanded: ReadonlyArray<string> = [];
+
+const valueFocusKey = (value: string | undefined) =>
+  value === undefined ? undefined : `value:${value}`;
+
+const isVisible = (row: HTMLElement) =>
+  row.getClientRects().length > 0 &&
+  getComputedStyle(row).visibility === "visible";
+
+const focusableRows = (root: Element) =>
+  Array.from(root.querySelectorAll<HTMLElement>(focusableRowSelector)).filter(
+    isVisible,
+  );
+
+const parentRow = (row: HTMLElement) =>
+  row
+    .closest('[data-slot="tree-group"]')
+    ?.parentElement?.querySelector<HTMLElement>(`:scope > ${treeRowSelector}`);
+
+const ancestorRows = (row: HTMLElement) => {
+  const rows: Array<HTMLElement> = [];
+
+  for (let parent = parentRow(row); parent; parent = parentRow(parent)) {
+    rows.push(parent);
+  }
+
+  return rows;
+};
+
+const onTreeKeyDown = (
+  event: KeyboardEvent<HTMLUListElement>,
+  toggle: TreeContextValue["toggle"],
+) => {
+  const row = event.target;
+
+  if (
+    event.defaultPrevented ||
+    !(row instanceof HTMLElement) ||
+    !row.matches(focusableRowSelector)
+  )
+    return;
+
+  const rows = focusableRows(event.currentTarget);
+  const index = rows.indexOf(row);
+
+  if (index === -1) return;
+
+  const expanded = row.getAttribute("aria-expanded");
+
+  const focus = (target: HTMLElement | null | undefined) => {
+    event.preventDefault();
+    target?.focus();
+  };
+
+  const toggleDisclosure = () => {
+    const value = row.dataset["value"];
+
+    if (value === undefined) return;
+
+    event.preventDefault();
+    toggle(value);
+  };
+
+  switch (event.key) {
+    case "ArrowDown":
+      return focus(rows[index + 1]);
+    case "ArrowUp":
+      return focus(rows[index - 1]);
+    case "Home":
+      return focus(rows[0]);
+    case "End":
+      return focus(rows.at(-1));
+    case "ArrowRight": {
+      if (expanded === "true") {
+        const group = row.nextElementSibling;
+
+        return focus(rows.find((candidate) => group?.contains(candidate)));
+      }
+
+      if (expanded === "false") toggleDisclosure();
+
+      return;
+    }
+
+    case "ArrowLeft": {
+      if (expanded === "true") return toggleDisclosure();
+
+      return focus(ancestorRows(row).find((parent) => rows.includes(parent)));
+    }
+  }
+};
+
+type TreeStateProps = {
+  expanded?: ReadonlyArray<string>;
+  defaultExpanded?: ReadonlyArray<string>;
+  onExpandedChange?: (expanded: ReadonlyArray<string>) => void;
+  /** Pass undefined explicitly to clear a controlled selection. */
+  value?: string | undefined;
+  defaultValue?: string | undefined;
+  onValueChange?: (value: string) => void;
+};
+
+type TreeProps = Omit<ComponentProps<"ul">, "value" | "defaultValue"> & {
+  /** Pixels per level. Defaults to 16. Use 0 for caller-managed spacing. */
+  indentation?: number | undefined;
+  /** Paints the connectors in an indented tree. Defaults to true. */
+  guides?: boolean;
+  /** Stroke style for the guide rails and elbows. Defaults to solid. */
+  guideStyle?: "solid" | "dashed" | "dotted" | undefined;
+} & (
+    | ({ mode: "tree"; highlightPath?: boolean | undefined } & TreeStateProps)
+    | ({
+        mode: "list";
+        highlightPath?: never;
+      } & { [Key in keyof TreeStateProps]?: never })
+  );
+
+/** Owns disclosure, selection and roving focus in tree mode. List mode keeps native tab order. */
+export const Tree = ({ style, ...treeProps }: TreeProps) => {
+  const {
+    mode,
+    indentation = 16,
+    guides = true,
+    guideStyle,
+    highlightPath,
+    expanded: controlledExpanded,
+    defaultExpanded = emptyExpanded,
+    onExpandedChange,
+    value: controlledValue,
+    defaultValue,
+    onValueChange,
+    className,
+    onFocus,
+    onKeyDown,
+    ...props
+  } = treeProps;
+
+  const rootRef = useRef<HTMLUListElement>(null);
+  const focusPath = useRef<ReadonlyArray<HTMLElement>>([]);
+  const [uncontrolledExpanded, setExpanded] = useState(defaultExpanded);
+
+  const [uncontrolledValue, setValue] = useState(defaultValue);
+
+  const expanded = controlledExpanded ?? uncontrolledExpanded;
+  const selectionControlled = "value" in treeProps;
+  const value = selectionControlled ? controlledValue : uncontrolledValue;
+  const [focused, setFocused] = useState(() => valueFocusKey(value));
+
+  useEffect(() => {
+    if (value !== undefined) setFocused(valueFocusKey(value));
+  }, [value]);
+
+  // oxlint-disable-next-line react/exhaustive-deps -- Check visibility after each commit, including when an ancestor group unmounts.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+
+    if (mode !== "tree" || !root) return;
+
+    const tabStop = root.querySelector<HTMLElement>(
+      `${focusableRowSelector}[tabindex="0"]`,
+    );
+
+    if (tabStop && isVisible(tabStop)) return;
+
+    const rows = focusableRows(root);
+    const [previous, ...parents] = focusPath.current;
+
+    const fallback =
+      parents.find((row) => rows.includes(row)) ??
+      rows.find((row) => row.getAttribute("aria-selected") === "true") ??
+      rows[0];
+
+    setFocused(fallback?.dataset["focusKey"]);
+
+    if (
+      previous &&
+      !rows.includes(previous) &&
+      root.ownerDocument.activeElement === root.ownerDocument.body
+    ) {
+      fallback?.focus();
+    }
+  });
+
+  const handleFocus = (event: FocusEvent<HTMLUListElement>) => {
+    onFocus?.(event);
+    const row = event.target;
+
+    if (!row.matches(focusableRowSelector)) return;
+
+    focusPath.current = [row, ...ancestorRows(row)];
+    setFocused(row.dataset["focusKey"]);
+  };
+
+  const tree = useMemo<TreeContextValue | undefined>(
+    () =>
+      mode === "tree"
+        ? {
+            expanded,
+            focused,
+            value,
+            select: (path: string) => {
+              if (!selectionControlled) setValue(path);
+              onValueChange?.(path);
+            },
+            toggle: (path: string) => {
+              const next = expanded.includes(path)
+                ? expanded.filter((entry) => entry !== path)
+                : [...expanded, path];
+
+              if (controlledExpanded === undefined) setExpanded(next);
+              onExpandedChange?.(next);
+            },
+          }
+        : undefined,
+    [
+      controlledExpanded,
+      expanded,
+      focused,
+      mode,
+      onExpandedChange,
+      onValueChange,
+      selectionControlled,
+      value,
+    ],
+  );
+
+  const indented = Number.isFinite(indentation) && indentation > 0;
+
+  const treeStyle = {
+    ...style,
+    "--tree-indent": indented ? `${indentation}px` : undefined,
+    "--tree-guide-style": guideStyle,
+  };
+
+  return (
+    <TreeContext value={tree}>
+      <ul
+        data-slot="tree"
+        {...props}
+        ref={rootRef}
+        role={mode}
+        data-guides={guides ? undefined : "off"}
+        data-highlight-path={tree && highlightPath ? "" : undefined}
+        style={treeStyle}
+        className={cn(
+          "list-none [--tree-row-inset:--spacing(2)]",
+          indented && "tree-indented",
+          className,
+        )}
+        onFocus={tree ? handleFocus : onFocus}
+        onKeyDown={
+          tree
+            ? (event) => {
+                onKeyDown?.(event);
+                onTreeKeyDown(event, tree.toggle);
+              }
+            : onKeyDown
+        }
+      />
+    </TreeContext>
+  );
+};
+
+/** Groups a row and its descendants. In tree mode, valued items select by default. */
+export const TreeItem = ({
+  activation,
+  root,
+  value,
+  className,
+  style,
+  ...props
+}: ComponentProps<"li"> &
+  Pick<TreeItemState, "activation" | "value"> & {
+    /** Skips the incoming guide gutter on a top-level root item. */
+    root?: boolean;
+  }) => {
+  const tree = useContext(TreeContext);
+  const parent = useContext(TreeItemContext);
+  const id = useId();
+  const open = value !== undefined && tree?.expanded.includes(value) === true;
+  const depth = parent ? parent.depth + 1 : 0;
+
+  const state = useMemo<TreeItemState>(
+    () => ({
+      activation,
+      value,
+      labelId: `${id}-label`,
+      groupId: `${id}-group`,
+      focusKey: valueFocusKey(value) ?? id,
+      open,
+      depth,
+    }),
+    [activation, depth, id, open, value],
+  );
+
+  const itemStyle = { ...style, "--tree-depth": depth };
+
+  return (
+    <TreeItemContext value={state}>
+      <li
+        {...props}
+        data-slot="tree-item"
+        data-root={root ? "" : undefined}
+        role={tree ? "none" : undefined}
+        style={itemStyle}
+        className={className}
+      />
+    </TreeItemContext>
+  );
+};
+
+/** Marks a row on its guide rail. Place it before TreeRow in an indented TreeItem. */
+export const TreeBranch = ({
+  className,
+  style,
+  variant = "elbow",
+}: Pick<ComponentProps<"span">, "className" | "style"> & {
+  variant?: "elbow" | "line" | "circle" | undefined;
+}) => (
+  <span
+    data-slot="tree-branch"
+    data-variant={variant}
+    aria-hidden="true"
+    className={className}
+    style={style}
+  />
+);
+
+/** Continues the guides through a row. Place it first in the TreeRow. */
+export const TreeNodeIcon = ({
+  className,
+  style,
+}: Pick<ComponentProps<"span">, "className" | "style">) => (
+  <span
+    data-slot="tree-node-icon"
+    aria-hidden="true"
+    className={cn(
+      "pointer-events-none relative size-[var(--tree-anchor-size,1rem)] shrink-0",
+      className,
+    )}
+    style={style}
+  />
+);
+
+/** Lays out row contents and applies the item's activation to a tree-mode button. */
+export const TreeRow = ({
+  render,
+  className,
+  children,
+  size = "default",
+  ...props
+}: Omit<useRender.ComponentProps<"div">, "children"> & {
+  children?: ReactNode | ((state: { open: boolean }) => ReactNode);
+  size?: "default" | "sm" | undefined;
+}) => {
+  const tree = useContext(TreeContext);
+  const item = useContext(TreeItemContext);
+  const value = item?.value;
+  const open = item?.open === true;
+  const disclose = item?.activation === "disclose";
+
+  const selected =
+    tree && value !== undefined && !disclose ? tree.value === value : undefined;
+
+  const keyboardProps = tree
+    ? {
+        role: "treeitem",
+        type: "button",
+        tabIndex: item && tree.focused === item.focusKey ? 0 : -1,
+        "data-focus-key": item?.focusKey,
+        "aria-labelledby": disclose ? item?.labelId : undefined,
+        "aria-expanded": disclose ? open : undefined,
+        "aria-owns": disclose && open ? item?.groupId : undefined,
+        "aria-selected": selected,
+        "aria-current": selected ? true : undefined,
+        onClick: (event: MouseEvent) => {
+          if (event.defaultPrevented) return;
+
+          if (event.currentTarget.matches(disabledRowSelector)) {
+            event.preventDefault();
+
+            return;
+          }
+
+          if (value === undefined) return;
+
+          if (
+            event.currentTarget.matches("a[href]") &&
+            (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+          )
+            return;
+
+          if (disclose) tree.toggle(value);
+          else tree.select(value);
+        },
+      }
+    : undefined;
+
+  const rowProps = {
+    ...keyboardProps,
+    "data-slot": "tree-row",
+    "data-value": value,
+    children: typeof children === "function" ? children({ open }) : children,
+    className: cn(
+      "group/tree-row relative flex min-h-8 w-full min-w-0 items-center justify-start gap-2 border-0 px-(--tree-row-padding) py-1 text-start [&>svg]:shrink-0 [--tree-row-padding:var(--tree-row-inset)]",
+      // Keep buttons above the expanded checkbox hit area where the two overlap.
+      "[&:has(>[data-slot=checkbox])>button:not([data-slot=checkbox])]:z-1",
+      tree &&
+        "gap-1.5 aria-expanded:bg-transparent hover:bg-transparent dark:hover:bg-transparent",
+      "aria-selected:bg-accent aria-selected:hover:bg-accent dark:aria-selected:hover:bg-accent",
+      size === "sm" && "gap-x-1 text-sm/5 [--tree-row-padding:0px]",
+      className,
+    ),
+  };
+
+  return useRender({
+    defaultTagName: tree ? "button" : "div",
+    render,
+    state: { open: disclose && open },
+    props: mergeProps<"div">(rowProps, props),
+  });
+};
+
+/** Owns the disclosure state for a list item and its nested group. */
+export const TreeDisclosureItem = ({
+  root = false,
+  ...props
+}: Omit<Collapsible.Root.Props, "ref" | "render"> &
+  Pick<ComponentProps<typeof TreeItem>, "root">) => (
+  <Collapsible.Root {...props} render={<TreeItem root={root} />} />
+);
+
+/** Toggles a list row's panel as a separate button inside TreeDisclosureItem. */
+export const TreeDisclosure = (
+  props: Omit<Collapsible.Trigger.Props, "children" | "render">,
+) => (
+  <Collapsible.Trigger
+    data-slot="tree-disclosure"
+    render={<Button variant="ghost" size="icon-compact" />}
+    {...props}
+  >
+    <ChevronRight
+      aria-hidden="true"
+      className="rtl:rotate-180 group-data-panel-open/button:rotate-90 rtl:group-data-panel-open/button:rotate-90"
+    />
+  </Collapsible.Trigger>
+);
+
+/** Renders nested items and follows its parent's disclosure state. */
+export const TreeGroup = ({
+  className,
+  id,
+  ...props
+}: ComponentProps<"ul">) => {
+  const tree = useContext(TreeContext);
+  const item = useContext(TreeItemContext);
+
+  if (item?.activation === "disclose" && !item.open) return null;
+
+  return (
+    <ul
+      {...props}
+      data-slot="tree-group"
+      role={tree ? "group" : "list"}
+      id={tree ? item?.groupId : id}
+      className={cn("list-none", className)}
+    />
+  );
+};
+
+/** Renders the nested group controlled by TreeDisclosure. */
+export const TreeDisclosureGroup = (
+  props: Omit<Collapsible.Panel.Props, "ref" | "render">,
+) => <Collapsible.Panel {...props} render={<TreeGroup />} />;
+
+/** Names a row, including when an expanded branch owns a group. */
+export const TreeLabel = ({
+  render,
+  className,
+  variant,
+  ...props
+}: useRender.ComponentProps<"span"> & { variant?: "muted" | undefined }) => {
+  const tree = useContext(TreeContext);
+  const item = useContext(TreeItemContext);
+
+  return useRender({
+    defaultTagName: "span",
+    render,
+    props: {
+      "data-slot": "tree-label",
+      id: tree ? item?.labelId : undefined,
+      className: cn(
+        "min-w-0 wrap-anywhere whitespace-normal",
+        variant === "muted" && "text-muted-foreground",
+        className,
+      ),
+      ...props,
+    },
+  });
+};

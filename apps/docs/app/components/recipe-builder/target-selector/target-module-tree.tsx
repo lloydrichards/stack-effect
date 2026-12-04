@@ -6,6 +6,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "~/components/atoms/field";
+import { Tree, TreeBranch, TreeGroup, TreeItem } from "~/components/atoms/tree";
 import { CatalogSourceBadge } from "../catalog-source-badge";
 import { ModuleDetails } from "./module-details";
 import { ModuleRow } from "./module-row";
@@ -57,28 +58,6 @@ export const TargetModuleTreeLegend = () =>
     </FieldLegend>
   );
 
-export const TargetModuleTreeItems = ({ children }: { children: ReactNode }) =>
-  useContext(EmptyTreeContext) ? null : (
-    <FieldGroup
-      variant="divided"
-      render={<ul role="list" data-slot="checkbox-group" />}
-    >
-      {children}
-    </FieldGroup>
-  );
-
-export const TargetModuleTreeChildren = ({
-  children,
-  "aria-label": label,
-}: {
-  readonly children: ReactNode;
-  readonly "aria-label": string;
-}) => (
-  <ul aria-label={label} className="module-tree ml-2">
-    {children}
-  </ul>
-);
-
 export const TargetModuleTreeEmpty = ({ children }: { children: ReactNode }) =>
   useContext(EmptyTreeContext) ? (
     <div className="py-2">
@@ -88,28 +67,67 @@ export const TargetModuleTreeEmpty = ({ children }: { children: ReactNode }) =>
     </div>
   ) : null;
 
-export const TargetModuleTreeRow = ({ node }: { node: TargetModuleNode }) => (
-  <ModuleRow
-    required={node.required}
-    checked={node.checked}
-    disabled={node.disabled}
-    onToggle={node.onToggle}
-    reason={node.reason}
-    conflict={node.conflict}
-    details={
-      <ModuleDetails
-        title={node.title}
-        description={node.description}
-        {...node.relationship}
-      />
-    }
-  >
-    <span>{node.title}</span>
-    {node.source !== undefined && (
-      <>
-        {" "}
-        <CatalogSourceBadge source={node.source} />
-      </>
+const TargetModuleTreeItem = ({
+  node,
+  nested = false,
+}: {
+  node: TargetModuleNode;
+  nested?: boolean;
+}) => (
+  <TreeItem>
+    {nested && <TreeBranch />}
+    <ModuleRow
+      required={node.required}
+      checked={node.checked}
+      disabled={node.disabled}
+      onToggle={node.onToggle}
+      reason={node.reason}
+      conflict={node.conflict}
+      details={
+        <ModuleDetails
+          title={node.title}
+          description={node.description}
+          {...node.relationship}
+        />
+      }
+    >
+      <span>{node.title}</span>
+      {node.source !== undefined && (
+        <>
+          {" "}
+          <CatalogSourceBadge source={node.source} />
+        </>
+      )}
+    </ModuleRow>
+    {node.children.length > 0 && (
+      <TreeGroup aria-label={`Dependencies of ${node.title}`}>
+        {node.children.map((child) => (
+          <TargetModuleTreeItem key={child.key} node={child} nested />
+        ))}
+      </TreeGroup>
     )}
-  </ModuleRow>
+  </TreeItem>
 );
+
+export const TargetModuleTreeItems = ({
+  nodes,
+}: {
+  nodes: ReadonlyArray<TargetModuleNode>;
+}) =>
+  useContext(EmptyTreeContext) ? null : (
+    <FieldGroup
+      variant="divided"
+      render={
+        <Tree
+          mode="list"
+          indentation={24}
+          className="tree-group-guides"
+          data-slot="checkbox-group"
+        />
+      }
+    >
+      {nodes.map((node) => (
+        <TargetModuleTreeItem key={node.key} node={node} />
+      ))}
+    </FieldGroup>
+  );
