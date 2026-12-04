@@ -121,7 +121,7 @@ export const TargetModuleTreeItems = ({
         <Tree
           mode="list"
           indentation={24}
-          className="tree-group-guides"
+          className="[--tree-root-padding:0px] [--tree-guide-inset:0px] [--tree-elbow-gap:--spacing(0.8)] [--tree-stem-content:none]"
           data-slot="checkbox-group"
         />
       }

@@ -4,7 +4,6 @@
 @import "@fontsource-variable/jetbrains-mono";
 @import "./styles/mdx.css";
 @import "./styles/catalog-graph.css";
-@import "./styles/tree.css";
 @import "./styles/repository-file-tree.css";
 
 @custom-variant dark (&:is(.dark *));

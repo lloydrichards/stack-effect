@@ -288,12 +288,20 @@ export const Tree = ({ style, ...treeProps }: TreeProps) => {
         {...props}
         ref={rootRef}
         role={mode}
+        data-indented={indented ? "" : undefined}
         data-guides={guides ? undefined : "off"}
         data-highlight-path={tree && highlightPath ? "" : undefined}
         style={treeStyle}
         className={cn(
-          "list-none [--tree-row-inset:--spacing(2)]",
-          indented && "tree-indented",
+          "group/tree list-none [--tree-row-inset:--spacing(2)]",
+          indented && [
+            "isolate [--tree-root-indent:var(--tree-indent)] [--tree-anchor-size:--spacing(4)]",
+            "[--tree-disclosure-size:--spacing(6)] any-pointer-coarse:[--tree-disclosure-size:--spacing(11)]",
+            "[--tree-anchor:calc(var(--tree-guide-inset,var(--tree-row-inset))_+_var(--tree-anchor-size)_/_2)]",
+          ],
+          indented && guides
+            ? "[--tree-guide-content:'']"
+            : "[--tree-guide-content:none]",
           className,
         )}
         onFocus={tree ? handleFocus : onFocus}
@@ -352,7 +360,24 @@ export const TreeItem = ({
         data-root={root ? "" : undefined}
         role={tree ? "none" : undefined}
         style={itemStyle}
-        className={className}
+        className={cn(
+          "group-data-indented/tree:relative group-data-indented/tree:[&:not([hidden])]:grid group-data-indented/tree:grid-cols-1 group-data-indented/tree:grid-rows-[auto]",
+          depth === 0
+            ? "group-data-indented/tree:ps-[var(--tree-root-padding,var(--tree-root-indent))]"
+            : "group-data-indented/tree:ps-(--tree-indent)",
+          depth === 0 &&
+            root &&
+            "[--tree-root-indent:0px] [&>[data-slot=tree-branch]]:hidden",
+          "before:pointer-events-none before:absolute before:[inset-block:0] before:start-(--tree-anchor) before:z-10 before:content-none",
+          "before:[border-inline-start:1px_var(--tree-guide-style,solid)_var(--tree-guide-color,var(--border))]",
+          // Keep the rail continuous through rows that omit a branch.
+          "has-[~[data-slot=tree-item]:not([hidden],[data-root])>[data-slot=tree-branch]]:before:content-(--tree-guide-content)",
+          "group-data-highlight-path/tree:has-[~[data-slot=tree-item]_[data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*)]:before:[border-inline-start-color:var(--tree-path-color,var(--primary))]",
+          // Color the incoming branch and its node without coloring their children.
+          "group-data-highlight-path/tree:[&:has([data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*))>:is([data-slot=tree-branch],[data-slot=tree-row])]:[--tree-branch-color:var(--tree-path-color,var(--primary))]",
+          "group-data-highlight-path/tree:[&:has([data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*))>[data-slot=tree-branch]]:before:z-11",
+          className,
+        )}
       />
     </TreeItemContext>
   );
@@ -370,7 +395,24 @@ export const TreeBranch = ({
     data-slot="tree-branch"
     data-variant={variant}
     aria-hidden="true"
-    className={className}
+    className={cn(
+      // The first grid track follows the row height, including wrapped labels.
+      "pointer-events-none group-data-indented/tree:absolute group-data-indented/tree:[grid-area:1/1/2/2]",
+      "[inset-block:0] start-[calc(var(--tree-anchor)_-_var(--tree-indent))]",
+      "[inline-size:max(0px,calc(var(--tree-indent)_-_var(--tree-anchor-size)_/_2_-_var(--tree-elbow-gap,0px)))]",
+      "[--tree-branch-stroke:1px_var(--tree-guide-style,solid)_var(--tree-branch-color,var(--tree-guide-color,var(--border)))]",
+      "before:absolute before:[inset-inline:0] before:[inset-block:0_50%] before:content-[var(--tree-guide-content,none)]",
+      "before:[border-inline-start:var(--tree-branch-stroke)] before:[border-block-end:var(--tree-elbow,none)]",
+      variant === "elbow" && "[--tree-elbow:var(--tree-branch-stroke)]",
+      "has-[+[data-slot=tree-row]>[data-slot=tree-node-icon]:first-child]:[--tree-elbow:var(--tree-branch-stroke)]",
+      "has-[+[data-slot=tree-row]>[data-slot=tree-node-icon]:first-child]:[--tree-elbow-gap:0px]",
+      variant === "circle" && [
+        "after:absolute after:[inset-block-start:50%] after:start-[-3px] after:z-11 after:size-[7px]",
+        "after:-translate-y-1/2 after:rounded-[50%] after:bg-background after:content-[var(--tree-guide-content,none)]",
+        "after:[border:1px_solid_var(--tree-branch-color,var(--tree-guide-color,var(--border)))]",
+      ],
+      className,
+    )}
     style={style}
   />
 );
@@ -385,6 +427,10 @@ export const TreeNodeIcon = ({
     aria-hidden="true"
     className={cn(
       "pointer-events-none relative size-[var(--tree-anchor-size,1rem)] shrink-0",
+      "before:absolute before:[inset-inline:0] before:[inset-block:0_50%] before:content-[var(--tree-guide-content,none)]",
+      "before:[border-block-end:1px_var(--tree-guide-style,solid)_var(--tree-branch-color,var(--tree-guide-color,var(--border)))]",
+      "after:absolute after:start-1/2 after:[inset-block:calc(50%_-_1px)_0] after:content-none first:after:content-[var(--tree-row-stem,none)]",
+      "after:[border-inline-start:1px_var(--tree-guide-style,solid)_var(--tree-stem-color,var(--tree-guide-color,var(--border)))]",
       className,
     )}
     style={style}
@@ -452,6 +498,15 @@ export const TreeRow = ({
     children: typeof children === "function" ? children({ open }) : children,
     className: cn(
       "group/tree-row relative flex min-h-8 w-full min-w-0 items-center justify-start gap-2 border-0 px-(--tree-row-padding) py-1 text-start [&>svg]:shrink-0 [--tree-row-padding:var(--tree-row-inset)]",
+      "group-data-indented/tree:[grid-area:1/1] group-data-indented/tree:ms-(--tree-row-offset) group-data-indented/tree:[inline-size:calc(100%_-_var(--tree-row-offset))]",
+      "[--tree-leading-size:var(--tree-anchor-size)] has-[>[data-slot=tree-disclosure]:first-child]:[--tree-leading-size:var(--tree-disclosure-size)]",
+      "[--tree-row-anchor:calc(var(--tree-row-padding)_+_var(--tree-leading-size)_/_2)] [--tree-row-offset:calc(var(--tree-anchor)_-_var(--tree-row-anchor))]",
+      // A visible child branch starts the next rail at the parent's lead icon.
+      "has-[+[data-slot=tree-group]:not([hidden])>[data-slot=tree-item]:not([hidden])>[data-slot=tree-branch]]:[--tree-row-stem:var(--tree-stem-content,var(--tree-guide-content))]",
+      "group-data-highlight-path/tree:has-[+[data-slot=tree-group]_[data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*)]:[--tree-stem-color:var(--tree-path-color,var(--primary))]",
+      "after:pointer-events-none after:absolute after:start-(--tree-row-anchor) after:content-[var(--tree-row-stem,none)]",
+      "after:[inset-block:calc(50%_+_var(--tree-anchor-size)_/_2)_var(--tree-stem-end,0px)]",
+      "after:[border-inline-start:1px_var(--tree-guide-style,solid)_var(--tree-stem-color,var(--tree-guide-color,var(--border)))]",
       // Keep buttons above the expanded checkbox hit area where the two overlap.
       "[&:has(>[data-slot=checkbox])>button:not([data-slot=checkbox])]:z-1",
       tree &&
@@ -485,7 +540,13 @@ export const TreeDisclosure = (
 ) => (
   <Collapsible.Trigger
     data-slot="tree-disclosure"
-    render={<Button variant="ghost" size="icon-compact" />}
+    render={
+      <Button
+        variant="ghost"
+        size="icon-compact"
+        className="group-data-indented/tree:size-(--tree-disclosure-size)"
+      />
+    }
     {...props}
   >
     <ChevronRight
