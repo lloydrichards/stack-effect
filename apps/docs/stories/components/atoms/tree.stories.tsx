@@ -79,8 +79,7 @@ type GuidesStoryArgs = Pick<
  * `highlightPath` traces the visible selection in the primary color.
  * Override `--tree-guide-style`, `--tree-guide-width`, and `--tree-guide-color`
  * or their `--tree-path-*` counterparts through the Tree's `className`.
- * The path inherits the guide pattern and width by default. Use `guideStyle`
- * and `pathStyle` on TreeBranch or TreeNodeIcon for individual segments.
+ * The path inherits the guide pattern and width by default.
  *
  * See [RepositoryFileTree](?path=/story/recipe-builder-repositoryfiletree--default)
  * and [TargetModuleTree](?path=/story/recipe-builder-targetmoduletree--default)
@@ -609,7 +608,7 @@ export const WithGuides = {
                 <TreeItem value="src/services" activation="disclose">
                   <TreeBranch variant={branchVariant} />
                   <TreeRow size={rowSize}>
-                    <TreeNodeIcon guideStyle="dashed" pathStyle="dashed" />
+                    <TreeNodeIcon />
                     <TreeLabel>services</TreeLabel>
                   </TreeRow>
                   <TreeGroup>
@@ -639,11 +638,7 @@ export const WithGuides = {
               </TreeRow>
             </TreeItem>
             <TreeItem value="README.md">
-              <TreeBranch
-                variant={branchVariant}
-                guideStyle="solid"
-                pathStyle="dotted"
-              />
+              <TreeBranch variant={branchVariant} />
               <TreeRow size={rowSize}>
                 <FileText aria-hidden="true" className="size-4" />
                 <TreeLabel>README.md</TreeLabel>
@@ -825,13 +820,13 @@ export const ShouldJoinNodeIconsToGuides = {
     );
     await expect(junctionStyle.content).toBe('""');
     await expect(junctionStyle.borderInlineStart).toBe(
-      `3px dashed ${pathColor}`,
+      `3px solid ${pathColor}`,
     );
     await expect(leafStroke.borderBlockEnd).toBe(`3px solid ${pathColor}`);
     await expect(offPath.borderBlockEnd).toBe(`2px dotted ${guideColor}`);
     await expect(rootStem.borderInlineStart).toBe(`3px solid ${pathColor}`);
     await expect(readmeStroke.borderInlineStart).toBe(
-      `2px solid ${guideColor}`,
+      `2px dotted ${guideColor}`,
     );
     await expect(leaf).toHaveAttribute("aria-hidden", "true");
     await expect(getComputedStyle(leaf, "::after").content).toBe("none");
@@ -855,15 +850,13 @@ export const ShouldJoinNodeIconsToGuides = {
     await expect(offPath.borderBlockEnd).toBe(`3px solid ${pathColor}`);
     await expect(siblingRail.borderInlineStart).toBe(`3px solid ${pathColor}`);
     await expect(junctionStyle.borderInlineStart).toBe(
-      `2px dashed ${guideColor}`,
+      `2px dotted ${guideColor}`,
     );
     await expect(junctionStyle.content).toBe('""');
 
     await userEvent.keyboard("{End}{Enter}");
     await expect(readme).toHaveFocus();
-    await expect(readmeStroke.borderInlineStart).toBe(
-      `3px dotted ${pathColor}`,
-    );
+    await expect(readmeStroke.borderInlineStart).toBe(`3px solid ${pathColor}`);
     await userEvent.keyboard("{Home}");
     await expect(root).toHaveFocus();
   },
