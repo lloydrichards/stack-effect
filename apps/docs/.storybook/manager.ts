@@ -5,6 +5,17 @@ addons.setConfig({
 });
 
 const storyPathAliases = new Map([
+  ["/docs/ui-filetree--docs", "/docs/atoms-tree--docs"],
+  ["/story/ui-filetree--default", "/story/atoms-tree--default"],
+  ["/story/ui-filetree--with-selection", "/story/atoms-tree--default"],
+  [
+    "/story/ui-filetree--with-status-markers",
+    "/story/recipe-builder-repositoryfiletree--with-active-file",
+  ],
+  [
+    "/story/ui-filetree--with-status",
+    "/story/recipe-builder-repositoryfiletree--with-active-file",
+  ],
   ["/docs/ui-disclosurepanel--docs", "/docs/molecules-disclosurepanel--docs"],
   [
     "/story/ui-disclosurepanel--default",
