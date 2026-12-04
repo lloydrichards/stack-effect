@@ -150,28 +150,13 @@ type TreeStateProps = {
   onValueChange?: (value: string) => void;
 };
 
-const treeStrokes =
-  "[--tree-guide-stroke:var(--tree-guide-width)_var(--tree-guide-style)_var(--tree-guide-color)] [--tree-path-stroke:var(--tree-path-width)_var(--tree-path-style)_var(--tree-path-color)]";
-
-const treeStrokeVariants = {
-  guideStyle: {
-    solid: "[--tree-guide-style:solid]",
-    dashed: "[--tree-guide-style:dashed]",
-    dotted: "[--tree-guide-style:dotted]",
-  },
-  pathStyle: {
-    solid: "[--tree-path-style:solid]",
-    dashed: "[--tree-path-style:dashed]",
-    dotted: "[--tree-path-style:dotted]",
-  },
-};
-
 const treeVariants = cva(
   [
     "group/tree list-none [--tree-row-inset:--spacing(2)] [--tree-guide-content:none]",
     "[--tree-guide-width:1px] [--tree-guide-style:solid] [--tree-guide-color:var(--border)]",
     "[--tree-path-width:var(--tree-guide-width)] [--tree-path-style:var(--tree-guide-style)] [--tree-path-color:var(--primary)]",
-    treeStrokes,
+    "[--tree-guide-stroke:var(--tree-guide-width)_var(--tree-guide-style)_var(--tree-guide-color)]",
+    "[--tree-path-stroke:var(--tree-path-width)_var(--tree-path-style)_var(--tree-path-color)]",
   ],
   {
     variants: {
@@ -366,7 +351,7 @@ const treeItemVariants = cva(
     "has-[~[data-slot=tree-item]:not([hidden],[data-root])>[data-slot=tree-branch]]:before:content-(--tree-guide-content)",
     "group-data-highlight-path/tree:has-[~[data-slot=tree-item]_[data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*)]:before:[border-inline-start:var(--tree-path-stroke)]",
     // Highlight the incoming branch and its node without styling their children.
-    "group-data-highlight-path/tree:has-[[data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*)]:[&>[data-slot=tree-branch],&>[data-slot=tree-row]>[data-slot=tree-node-icon]]:[--tree-incoming-stroke:var(--tree-path-stroke)]",
+    "group-data-highlight-path/tree:has-[[data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*)]:[&>:is([data-slot=tree-branch],[data-slot=tree-row])]:[--tree-incoming-stroke:var(--tree-path-stroke)]",
     "group-data-highlight-path/tree:[&:has([data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*))>[data-slot=tree-branch]]:before:z-11",
   ],
   {
@@ -438,7 +423,6 @@ export const TreeItem = ({
 
 const treeBranchVariants = cva(
   [
-    treeStrokes,
     // The first grid track follows the row height, including wrapped labels.
     "pointer-events-none group-data-indented/tree:absolute group-data-indented/tree:[grid-area:1/1/2/2]",
     "[inset-block:0] start-[calc(var(--tree-anchor)_-_var(--tree-indent))]",
@@ -451,7 +435,6 @@ const treeBranchVariants = cva(
   ],
   {
     variants: {
-      ...treeStrokeVariants,
       variant: {
         elbow: "[--tree-elbow:var(--tree-branch-stroke)]",
         line: null,
@@ -465,55 +448,39 @@ const treeBranchVariants = cva(
   },
 );
 
-type TreeBranchVariants = VariantProps<typeof treeBranchVariants>;
-
 /** Marks a row on its guide rail. Place it before TreeRow in an indented TreeItem. */
 export const TreeBranch = ({
   className,
-  guideStyle,
-  pathStyle,
   style,
   variant = "elbow",
-}: Pick<ComponentProps<"span">, "className" | "style"> &
-  Omit<TreeBranchVariants, "variant"> & {
-    variant?: Exclude<TreeBranchVariants["variant"], null>;
-  }) => (
+}: Pick<ComponentProps<"span">, "className" | "style"> & {
+  variant?: Exclude<VariantProps<typeof treeBranchVariants>["variant"], null>;
+}) => (
   <span
     data-slot="tree-branch"
     data-variant={variant}
     aria-hidden="true"
-    className={cn(
-      treeBranchVariants({ guideStyle, pathStyle, variant }),
-      className,
-    )}
+    className={cn(treeBranchVariants({ variant }), className)}
     style={style}
   />
-);
-
-const treeNodeIconVariants = cva(
-  [
-    treeStrokes,
-    "pointer-events-none relative size-[var(--tree-anchor-size,1rem)] shrink-0",
-    "before:absolute before:[inset-inline:0] before:[inset-block:0_50%] before:content-[var(--tree-guide-content,none)]",
-    "before:[border-block-end:var(--tree-incoming-stroke,var(--tree-guide-stroke))]",
-    "after:absolute after:start-1/2 after:[inset-block:calc(50%_-_1px)_0] after:content-none first:after:content-[var(--tree-row-stem,none)]",
-    "after:[border-inline-start:var(--tree-outgoing-stroke,var(--tree-guide-stroke))]",
-  ],
-  { variants: treeStrokeVariants },
 );
 
 /** Continues the guides through a row. Place it first in the TreeRow. */
 export const TreeNodeIcon = ({
   className,
-  guideStyle,
-  pathStyle,
   style,
-}: Pick<ComponentProps<"span">, "className" | "style"> &
-  VariantProps<typeof treeNodeIconVariants>) => (
+}: Pick<ComponentProps<"span">, "className" | "style">) => (
   <span
     data-slot="tree-node-icon"
     aria-hidden="true"
-    className={cn(treeNodeIconVariants({ guideStyle, pathStyle }), className)}
+    className={cn(
+      "pointer-events-none relative size-[var(--tree-anchor-size,1rem)] shrink-0",
+      "before:absolute before:[inset-inline:0] before:[inset-block:0_50%] before:content-[var(--tree-guide-content,none)]",
+      "before:[border-block-end:var(--tree-incoming-stroke,var(--tree-guide-stroke))]",
+      "after:absolute after:start-1/2 after:[inset-block:calc(50%_-_1px)_0] after:content-none first:after:content-[var(--tree-row-stem,none)]",
+      "after:[border-inline-start:var(--tree-outgoing-stroke,var(--tree-guide-stroke))]",
+      className,
+    )}
     style={style}
   />
 );
@@ -526,7 +493,7 @@ const treeRowVariants = cva(
     "[--tree-row-anchor:calc(var(--tree-row-padding)_+_var(--tree-leading-size)_/_2)] [--tree-row-offset:calc(var(--tree-anchor)_-_var(--tree-row-anchor))]",
     // A visible child branch starts the next rail at the parent's lead icon.
     "has-[+[data-slot=tree-group]:not([hidden])>[data-slot=tree-item]:not([hidden])>[data-slot=tree-branch]]:[--tree-row-stem:var(--tree-stem-content,var(--tree-guide-content))]",
-    "group-data-highlight-path/tree:has-[+[data-slot=tree-group]_[data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*)]:[&,&>[data-slot=tree-node-icon]]:[--tree-outgoing-stroke:var(--tree-path-stroke)]",
+    "group-data-highlight-path/tree:has-[+[data-slot=tree-group]_[data-slot=tree-row][aria-selected=true]:not([hidden],[hidden]_*)]:[--tree-outgoing-stroke:var(--tree-path-stroke)]",
     "after:pointer-events-none after:absolute after:start-(--tree-row-anchor) after:content-[var(--tree-row-stem,none)]",
     "after:[inset-block:calc(50%_+_var(--tree-anchor-size)_/_2)_var(--tree-stem-end,0px)]",
     "after:[border-inline-start:var(--tree-outgoing-stroke,var(--tree-guide-stroke))]",
