@@ -138,7 +138,11 @@ export const RepositoryFilePreview = ({
         <Toggle size="sm" pressed={wrap} onPressedChange={onWrapChange}>
           Wrap
         </Toggle>
-        <CopyButton label="Copy file" getValue={() => source} />
+        <CopyButton
+          key={`${activeFile}\0${source}`}
+          label="Copy file"
+          getValue={() => source}
+        />
       </CodeSurfaceHeader>
       <CodeSurface
         ref={codeRef}
