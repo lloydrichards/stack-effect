@@ -1,0 +1,11 @@
+@import "../app/app.css";
+
+/* Discover utilities from the same sources when Storybook uses a separate config directory. */
+@source "../app";
+@source "../stories";
+
+@media (width < 40rem) {
+  .sbdocs-content div:has(> table.docblock-argstable) {
+    overflow-x: auto;
+  }
+}

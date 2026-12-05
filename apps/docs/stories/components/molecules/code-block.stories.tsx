@@ -32,12 +32,23 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     const keyword = canvas.getByText("import", { exact: true });
     const moduleName = canvas.getByText('"effect"', { exact: true });
+    const surface = keyword.closest("pre");
+    const copyButton = canvas.getByRole("button", { name: "Copy code" });
+
+    if (!surface) throw new Error("Expected the MDX code surface");
 
     await expect(keyword).toBeVisible();
     await expect(moduleName).toBeVisible();
     await expect(keyword).not.toHaveStyle({
       color: getComputedStyle(moduleName).color,
     });
+    await expect(surface).toHaveStyle({ overflowX: "auto" });
+
+    const codeBounds = surface.getBoundingClientRect();
+    const copyBounds = copyButton.getBoundingClientRect();
+
+    await expect(copyBounds.bottom).toBeLessThanOrEqual(codeBounds.bottom);
+    await expect(copyBounds.right).toBeLessThanOrEqual(codeBounds.right);
   },
 };
 
