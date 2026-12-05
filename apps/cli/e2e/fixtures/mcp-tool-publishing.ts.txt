@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { Effect, Layer, Option, Ref, Schema } from "effect";
+import { readFile, rename } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { Effect, Layer, Schema } from "effect";
 import { AiError, McpClient, McpProtocol, McpSchema, McpServer, Tool, Toolkit } from "effect/ai";
 import { FetchHttpClient, HttpRouter } from "effect/http";
-import { chooseTimeZone } from "./src/examples/ChooseTimeZone";
-import { TimeZoneExample, workshopReportSource } from "./src/examples/WorkshopTools";
 
-const appDirectory = new URL(".", import.meta.url).pathname;
+const appDirectory = fileURLToPath(new URL(".", import.meta.url));
 const host = "127.0.0.1";
 const makeClient = (url: string) => McpClient.layerHttp({
   name: "tool-publishing-check",
@@ -37,62 +37,92 @@ const FailureHandlers = FailureToolkit.toLayer(FailureToolkit.of({
   })),
 }));
 
-async function checkExamples() {
-  const markdown = "# Workshop handout\n\nBring your notebook.";
-  const handout = Ref.makeUnsafe<Option.Option<string>>(Option.some(markdown));
+async function checkHandout(url: string) {
+  const handout = new URL("./workshop/handout.md", import.meta.url);
+  const hidden = new URL("./workshop/handout.hidden.md", import.meta.url);
+  const markdown = await readFile(handout, "utf8");
+
+  await Effect.runPromise(Effect.gen(function* () {
+    const client = yield* McpClient.McpClient;
+    const name = "get_workshop_handout";
+    const tool = new McpSchema.Tool({ name, inputSchema: { type: "object" } });
+    const result = yield* client.callTool({ tool });
+
+    assert.equal(result.structuredContent, undefined);
+    assert.deepEqual(result.content, [{
+      type: "resource",
+      resource: { uri: "workshop://handout", mimeType: "text/markdown", text: markdown },
+    }]);
+
+    const tools = yield* client.listTools();
+    assert(tools.some((listed) => listed.name === name));
+    assert.equal(tools.find((listed) => listed.name === name)?.outputSchema, undefined);
+
+    const invalid = yield* client.callTool({ tool, arguments: { format: "pdf" } });
+    assert.deepEqual(errorInfo(invalid), { kind: "invalidInput" });
+
+    yield* Effect.promise(() => rename(handout, hidden));
+    try {
+      assert(!(yield* client.listTools()).some((listed) => listed.name === name));
+      const stale = yield* client.callTool({ tool }).pipe(Effect.flip);
+      assert(stale.reason._tag === "ProtocolError");
+      assert.equal(stale.reason.code, -32602);
+    } finally {
+      yield* Effect.promise(() => rename(hidden, handout));
+    }
+
+    assert((yield* client.listTools()).some((listed) => listed.name === name));
+  }).pipe(Effect.provide(makeClient(url))));
+}
+
+async function requestWorkshopSchedule(url: string, ...arguments_: string[]) {
+  const child = Bun.spawn(["bun", "run", "workshop:schedule", ...arguments_], {
+    cwd: appDirectory,
+    env: { ...process.env, MCP_URL: url },
+    stdin: "ignore",
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: 15_000,
+  });
+  const [code, stdout, stderr] = await Promise.all([
+    child.exited,
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+  ]);
+  return { code, stdout, stderr };
+}
+
+async function checkWorkshopSchedule(url: string) {
+  const accepted = await requestWorkshopSchedule(url, "Europe/Zurich");
+  assert.equal(accepted.code, 0, accepted.stderr);
+  assert.match(accepted.stdout, /Which time zone should the workshop schedule use\?/);
+  assert.match(accepted.stdout, /Workshop schedule \(Europe\/Zurich\)/);
+  assert.match(accepted.stdout, /3:00 PM - Welcome and setup/);
+  assert.match(accepted.stdout, /3:30 PM - Group exercise/);
+
+  const declined = await requestWorkshopSchedule(url);
+  assert.equal(declined.code, 0, declined.stderr);
+  assert.match(declined.stdout, /Workshop schedule request canceled\./);
+
+  const invalid = await requestWorkshopSchedule(url, "Nowhere");
+  assert.notEqual(invalid.code, 0);
+  assert.match(invalid.stdout + invalid.stderr, /Choose a time zone from the form/);
+}
+
+async function checkUndeclaredFailure() {
   const application = HttpRouter.toWebHandler(McpServer.layerHttp({
-    name: "workshop-examples",
+    name: "undeclared-failure",
     version: "0.0.0",
     path: "/mcp",
     protocols: [McpProtocol.v2026_07_28],
-    registrations: Layer.mergeAll(
-      TimeZoneExample,
-      workshopReportSource(Ref.get(handout)),
-      McpServer.toolkit(FailureToolkit).pipe(Layer.provide(FailureHandlers)),
-    ),
+    registrations: McpServer.toolkit(FailureToolkit).pipe(Layer.provide(FailureHandlers)),
   }));
   const server = Bun.serve({ hostname: host, port: 0, fetch: (request) => application.handler(request) });
 
   try {
     await Effect.runPromise(Effect.gen(function* () {
       const client = yield* McpClient.McpClient;
-      const reportName = "workshop_report";
-      const report = new McpSchema.Tool({ name: reportName, inputSchema: { type: "object" } });
-      const result = yield* client.callTool({ tool: report, arguments: { format: "markdown" } });
-      assert.equal(result.structuredContent, undefined);
-      assert.deepEqual(result.content, [{
-        type: "resource",
-        resource: { uri: "workshop://handout", mimeType: "text/markdown", text: markdown },
-      }]);
-
       const tools = yield* client.listTools();
-      assert.equal(tools.find(({ name }) => name === reportName)?.outputSchema, undefined);
-      assert(tools.some(({ name }) => name === reportName));
-      const invalidFormat = yield* client.callTool({ tool: report, arguments: { format: "pdf" } });
-      assert.deepEqual(errorInfo(invalidFormat), { kind: "invalidInput" });
-      yield* Ref.set(handout, Option.none());
-      assert(!(yield* client.listTools()).some(({ name }) => name === reportName));
-      const staleCall = yield* client.callTool({ tool: report, arguments: { format: "markdown" } }).pipe(Effect.flip);
-      assert(staleCall.reason._tag === "ProtocolError");
-      assert.equal(staleCall.reason.code, -32602);
-
-      const accepted = yield* chooseTimeZone((form) => Effect.sync(() => {
-        assert.equal(form.message, "Which time zone should the workshop schedule use?");
-        return new McpSchema.ElicitAcceptResult({ action: "accept", content: { timeZone: "UTC" } });
-      }));
-      assert.deepEqual(accepted.content, [{ type: "text", text: "UTC" }]);
-      assert.equal(accepted.structuredContent, undefined);
-      const declined = yield* chooseTimeZone(() => Effect.succeed(new McpSchema.ElicitDeclineResult({ action: "decline" })));
-      assert.deepEqual(declined.content, [{ type: "text", text: "Time zone selection declined or canceled." }]);
-      const invalidAnswer = yield* chooseTimeZone(() => Effect.succeed(new McpSchema.ElicitAcceptResult({ action: "accept", content: { timeZone: "Nowhere" } }))).pipe(Effect.flip);
-      assert(invalidAnswer.reason._tag === "ProtocolError");
-      assert.equal(invalidAnswer.reason.code, -32602);
-      assert.match(invalidAnswer.reason.message, /Choose a time zone from the form/);
-      assert.throws(() => new McpSchema.InputRequired({
-        // @ts-expect-error The constructor must also validate values from JavaScript at runtime.
-        inputRequests: { time_zone: { method: "unknown", params: {} } },
-      }));
-
       const undeclared = tools.find(({ name }) => name === "undeclared_failure");
       assert(undeclared);
       const internal = yield* client.callTool({ tool: undeclared });
@@ -104,6 +134,11 @@ async function checkExamples() {
     await application.dispose();
   }
 }
+
+assert.throws(() => new McpSchema.InputRequired({
+  // @ts-expect-error The constructor must also validate values from JavaScript at runtime.
+  inputRequests: { time_zone: { method: "unknown", params: {} } },
+}));
 
 const legacy = "2025-11-25";
 const legacyRequest = (url: string, id: number, method: string, params?: object, session?: string) => fetch(url, {
@@ -174,6 +209,9 @@ async function checkGeneratedServer() {
       const time = yield* client.callTool({ tool: clock, arguments: { timezone: "UTC" }, schema: Schema.Struct({ timezone: Schema.String }) });
       assert.equal(time.timezone, "UTC");
     }).pipe(Effect.provide(makeClient(url))));
+
+    await checkHandout(url);
+    await checkWorkshopSchedule(url);
   } finally {
     server.kill();
     await server.exited;
@@ -196,5 +234,5 @@ async function checkGeneratedServer() {
 }
 
 await checkGeneratedServer();
-await checkExamples();
+await checkUndeclaredFailure();
 console.log("MCP Tool Publishing passed");

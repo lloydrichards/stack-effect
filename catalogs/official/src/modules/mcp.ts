@@ -28,29 +28,12 @@ export const mcpModules = defineModules(import.meta.url, [
         moduleId: "mcp-toolkit-math",
         requirement: "optional",
       },
-    ],
-    contributions: [
       {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "effect",
-        value: EFFECT_VERSION,
+        moduleId: "mcp-workshop-tools",
+        requirement: "optional",
       },
-      ...[
-        "MCP.tools.md",
-        "src/examples/ChooseTimeZone.ts",
-        "src/examples/WorkshopTools.ts",
-      ].map((path) => ({
-        _tag: "file" as const,
-        path: `{{stack:targetPath}}/${path}`,
-        contents: template(`./mcp-tools/${path}`),
-        conflictOnModify: true,
-      })),
     ],
-    nextSteps: [
-      "Read {{stack:targetPath}}/MCP.tools.md for the Tool Publishing examples.",
-    ],
+    contributions: [],
   },
   {
     id: "mcp-toolkit-datetime",
@@ -120,6 +103,57 @@ export const mcpModules = defineModules(import.meta.url, [
           namedImports: ["MathToolkit", "MathToolkitHandlers"],
         },
       },
+    ],
+  },
+  {
+    id: "mcp-workshop-tools",
+    supportedRuntimes: ["bun", "node", "deno"],
+    title: "Workshop Tools",
+    description:
+      "Publish a time-zone-aware schedule and serve the workshop handout while it is available",
+    supportedOn: [{ _tag: "kind", kind: mcpServerKind }],
+    dependencies: [],
+    contributions: [
+      {
+        _tag: "pkg-json-entry",
+        path: "{{stack:targetPath}}/package.json",
+        field: "dependencies",
+        name: "effect",
+        value: EFFECT_VERSION,
+      },
+      {
+        _tag: "pkg-json-entry",
+        path: "{{stack:targetPath}}/package.json",
+        field: "scripts",
+        name: "workshop:schedule",
+        value:
+          "{{stack:#if runtime=bun}}bun run src/clients/WorkshopSchedule.ts{{stack:/if}}{{stack:#if runtime=node}}tsx src/clients/WorkshopSchedule.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --allow-env --allow-net src/clients/WorkshopSchedule.ts{{stack:/if}}",
+      },
+      ...[
+        "MCP.tools.md",
+        "src/clients/WorkshopSchedule.ts",
+        "src/tools/WorkshopTools.ts",
+        "workshop/handout.md",
+      ].map((path) => ({
+        _tag: "file" as const,
+        path: `{{stack:targetPath}}/${path}`,
+        contents: template(`./mcp-workshop-tools/${path}`),
+        conflictOnModify: true,
+      })),
+      {
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/src/index.ts",
+        targetVariable: "McpCapabilities",
+        functionName: "Layer.mergeAll",
+        argument: "WorkshopTools",
+        import: {
+          moduleSpecifier: "./tools/WorkshopTools",
+          namedImports: ["WorkshopTools"],
+        },
+      },
+    ],
+    nextSteps: [
+      "Read {{stack:targetPath}}/MCP.tools.md to request the workshop schedule and handout.",
     ],
   },
   {

@@ -127,7 +127,7 @@ Todo HTTP and RPC require the same `server-todo-persistence` module on their ser
 
 ## MCP tool publishing
 
-Official Tool Publishing keeps static tools on Effect toolkit registrations in `McpCapabilities`. Text results use MCP content. Structured results retain their schema for typed consumers. Effect owns MCP error classification and input continuation. The module contributes an optional direct-client elicitation example and a documented server example for live tool discovery and dispatch. Application code chooses when to register that source. The base MCP server owns the optional `MCP_MAX_SESSIONS` setting for stateful protocols. See sources `mcp-tool-publishing` and `mcp-server`.
+Official Tool Publishing keeps static tools on Effect toolkit registrations in `McpCapabilities`. Text results use MCP content. Structured results retain their schema for typed consumers. Effect owns MCP error classification and input continuation. Selecting the optional Workshop Tools module registers an elicited schedule and a Markdown handout source through `McpCapabilities`. The generated direct Effect client completes the schedule form. Discovery and dispatch read the handout file on each request. The base MCP server owns the optional `MCP_MAX_SESSIONS` setting for stateful protocols. See sources `mcp-tool-publishing` and `mcp-server`.
 
 ## MCP UI targets
 
