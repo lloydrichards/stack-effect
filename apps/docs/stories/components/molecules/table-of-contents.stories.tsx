@@ -11,12 +11,6 @@ import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import { TableOfContents } from "~/components/molecules/table-of-contents";
 import { useActiveHeading } from "~/hooks/use-active-heading";
 
-const toc = [
-  { id: "install", value: "Install", depth: 2 },
-  { id: "choose-targets", value: "Choose targets", depth: 3 },
-  { id: "next-steps", value: "Next steps", depth: 2 },
-];
-
 /**
  * Page navigation built from the MDX headings. Wrap the document in
  * `TableOfContents`. It shows a collapsible above the content below 60rem of
@@ -31,18 +25,6 @@ const meta = {
   parameters: {
     layout: "fullscreen",
     docs: {
-      source: {
-        language: "tsx",
-        code: `const toc = [
-  { id: "install", value: "Install", depth: 2 },
-  { id: "choose-targets", value: "Choose targets", depth: 3 },
-];
-
-<TableOfContents toc={toc} activeId="install">
-  <h2 id="install">Install</h2>
-  <h3 id="choose-targets">Choose targets</h3>
-</TableOfContents>`,
-      },
       page: () => (
         <>
           <Title />
@@ -63,56 +45,52 @@ const meta = {
     },
   },
   argTypes: { activeId: { control: false }, children: { control: false } },
-  args: {
-    activeId: "",
-    children: null,
-    toc,
+  render: function RenderTableOfContents(args) {
+    const toc = useMemo(
+      () =>
+        args.toc ?? [
+          { id: "install", value: "Install", depth: 2 },
+          { id: "choose-targets", value: "Choose targets", depth: 3 },
+          { id: "next-steps", value: "Next steps", depth: 2 },
+        ],
+      [args.toc],
+    );
+
+    const headingIds = useMemo(() => toc.map(({ id }) => id), [toc]);
+    const activeId = useActiveHeading(headingIds);
+
+    return (
+      <main className="p-4">
+        <TableOfContents toc={toc} activeId={activeId}>
+          <section
+            aria-label="Example document"
+            className="h-80 overflow-y-auto rounded-md border p-4 pb-60"
+            tabIndex={0}
+          >
+            <h1 className="mb-12 text-2xl font-semibold">Getting started</h1>
+            {toc.map(({ id, value, depth }) => {
+              const Heading = depth === 4 ? "h4" : depth === 3 ? "h3" : "h2";
+
+              return (
+                <Heading
+                  key={id}
+                  id={id}
+                  className="mb-16 scroll-m-20 text-lg font-semibold last:mb-0"
+                >
+                  {value}
+                </Heading>
+              );
+            })}
+          </section>
+        </TableOfContents>
+      </main>
+    );
   },
-  render: ({ toc, activeId }) => (
-    <TableOfContents toc={toc} activeId={activeId}>
-      <section
-        aria-label="Example document"
-        className="h-80 overflow-y-auto rounded-md border p-4 pb-60"
-        tabIndex={0}
-      >
-        <h1 className="mb-12 text-2xl font-semibold">Getting started</h1>
-        {toc.map(({ id, value, depth }) => {
-          const Heading = depth === 4 ? "h4" : depth === 3 ? "h3" : "h2";
-
-          return (
-            <Heading
-              key={id}
-              id={id}
-              className="mb-16 scroll-m-20 text-lg font-semibold last:mb-0"
-            >
-              {value}
-            </Heading>
-          );
-        })}
-      </section>
-    </TableOfContents>
-  ),
-  decorators: [
-    (Story, { args }) => {
-      const headingIds = useMemo(
-        () => args.toc.map(({ id }) => id),
-        [args.toc],
-      );
-
-      const activeId = useActiveHeading(headingIds);
-
-      return (
-        <main className="p-4">
-          <Story args={{ ...args, activeId }} />
-        </main>
-      );
-    },
-  ],
 } satisfies Meta<typeof TableOfContents>;
 
 export default meta;
 
-type Story = StoryObj<typeof meta>;
+type Story = Omit<StoryObj<typeof meta>, "args">;
 
 export const Mobile: Story = {
   globals: { viewport: { value: "mobile2", isRotated: false } },

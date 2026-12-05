@@ -53,15 +53,15 @@ const meta = {
     </div>
   ),
   render: function RenderFileTree(args) {
-    const [activeFile, setActiveFile] = useState(args.activeFile);
+    const [selectedFile, setSelectedFile] = useState<string>();
 
     return (
       <RepositoryFileTree
         {...args}
-        activeFile={activeFile}
+        {...(selectedFile === undefined ? {} : { activeFile: selectedFile })}
         onSelect={(path) => {
-          setActiveFile(path);
-          args.onSelect(path);
+          setSelectedFile(path);
+          args.onSelect?.(path);
         }}
       />
     );

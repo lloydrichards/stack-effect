@@ -12,14 +12,14 @@ const meta = {
   tags: ["autodocs"],
   args: { getValue: () => "bun install", reveal: "hover" },
   render: (args) => {
-    const command = args.getValue();
+    const command = args.getValue?.() ?? "bun install";
 
     return (
       <div className="group relative w-full max-w-80 rounded-sm border border-code-block-border bg-code-block p-4 pr-14">
         <code className="font-mono text-sm text-code-block-foreground">
           {command}
         </code>
-        <CopyButton {...args} />
+        <CopyButton {...args} getValue={() => command} />
       </div>
     );
   },
