@@ -2,6 +2,7 @@
 
 import { useAtom } from "@effect/atom-react";
 import {
+  type CatalogSources,
   TargetIdentity,
   TargetKind,
   defaultCatalogSources,
@@ -29,6 +30,7 @@ import {
   ownerKey,
   resolvedOwnerKey,
   type RecipeBuilderFormApi,
+  type RecipeBuilderFormValues,
   type TargetInstance,
   toRecipePreviewInput,
 } from "./form";
@@ -106,15 +108,45 @@ const compatibilityMessage = ({
         ]),
   ].join(" ") || undefined;
 
+const reconciledFields = [
+  "targets",
+  "supportSelections",
+  "developerExperienceModules",
+  "bindings",
+] as const;
+
+type CatalogRemoval = {
+  readonly sessionId: number;
+  readonly catalogs: CatalogSources;
+  readonly before: RecipeBuilderFormValues;
+  readonly after: RecipeBuilderFormValues;
+};
+
+const canUndoRemoval = (
+  removal: CatalogRemoval,
+  values: RecipeBuilderFormValues,
+) =>
+  reconciledFields.every(
+    (field) =>
+      removal.before[field] === removal.after[field] ||
+      removal.after[field] === values[field],
+  );
+
 export const useRecipeBuilderWorker = (
   form: RecipeBuilderFormApi,
   enabled = true,
+  catalogsBeforeRemoval?: CatalogSources,
 ) => {
   const values = useSelector(form.store, (state) => state.values);
   const formValid = useSelector(form.store, (state) => state.isValid);
   const [catalogRequestResult, requestCatalog] = useAtom(catalogAtom);
   const [previewRequestResult, requestPreview] = useAtom(previewAtom);
-  const [compatibilityNotice, setCompatibilityNotice] = useState<string>();
+
+  const [compatibilityNotice, setCompatibilityNotice] = useState<{
+    readonly message: string;
+    readonly removal: CatalogRemoval | undefined;
+  }>();
+
   const catalogSources = values.config.catalogs ?? defaultCatalogSources;
   const sourcesKey = formatCatalogSources(catalogSources);
 
@@ -237,15 +269,35 @@ export const useRecipeBuilderWorker = (
         nextCatalog,
       );
 
-      setCompatibilityNotice(
-        compatibilityMessage({
-          ...reconciliation,
-          removedModules: [
-            ...reconciliation.removedModules,
-            ...support.removedModules,
-          ],
-        }),
+      const available = new Set(
+        [
+          ...nextCatalog.configuration.presets,
+          ...nextCatalog.configuration.devenv,
+        ].map(({ value }) => value),
       );
+
+      for (const entry of nextCatalog.targetModules)
+        if (entry.owner.kind === "workspace")
+          for (const module of entry.modules) available.add(module.id);
+
+      const removedWorkspaceModules = new Set(
+        values.developerExperienceModules.filter((id) => !available.has(id)),
+      );
+
+      const restoringCatalogs =
+        catalogsBeforeRemoval === values.config.catalogs
+          ? undefined
+          : catalogsBeforeRemoval;
+
+      const message = compatibilityMessage({
+        ...reconciliation,
+        removedModules: [
+          ...reconciliation.removedModules,
+          ...support.removedModules,
+          ...(restoringCatalogs ? removedWorkspaceModules : []),
+        ],
+      });
+
       batch(() => {
         if (reconciliation.targets !== targets)
           form.setFieldValue("targets", reconciliation.targets, {
@@ -255,29 +307,13 @@ export const useRecipeBuilderWorker = (
         if (support.selections !== values.supportSelections)
           form.setFieldValue("supportSelections", support.selections);
 
-        const available = new Set(
-          [
-            ...nextCatalog.configuration.presets,
-            ...nextCatalog.configuration.devenv,
-          ].map(({ value }) => value),
-        );
-
-        for (const entry of nextCatalog.targetModules)
-          if (entry.owner.kind === "workspace")
-            for (const module of entry.modules) available.add(module.id);
-
-        const retained = values.developerExperienceModules.filter((id) =>
-          available.has(id),
-        );
-
-        if (retained.length !== values.developerExperienceModules.length) {
-          const removed = new Set(
+        if (removedWorkspaceModules.size > 0) {
+          form.setFieldValue(
+            "developerExperienceModules",
             values.developerExperienceModules.filter(
-              (id) => !available.has(id),
+              (id) => !removedWorkspaceModules.has(id),
             ),
           );
-
-          form.setFieldValue("developerExperienceModules", retained);
 
           if (values.bindings)
             form.setFieldValue(
@@ -285,10 +321,36 @@ export const useRecipeBuilderWorker = (
               values.bindings.filter(
                 (binding) =>
                   binding.owner.kind !== "workspace" ||
-                  !removed.has(binding.moduleId),
+                  !removedWorkspaceModules.has(binding.moduleId),
               ),
             );
         }
+      });
+
+      const after = form.store.state.values;
+      setCompatibilityNotice((current) => {
+        // Pruning targets can refresh the same catalog. Keep the original undo.
+        if (
+          current?.removal?.sessionId === sessionId &&
+          current.removal.catalogs === restoringCatalogs &&
+          canUndoRemoval(current.removal, after)
+        )
+          return current;
+
+        if (message === undefined) return undefined;
+
+        return {
+          message,
+          removal:
+            restoringCatalogs === undefined
+              ? undefined
+              : {
+                  sessionId,
+                  catalogs: restoringCatalogs,
+                  before: values,
+                  after,
+                },
+        };
       });
     },
   );
@@ -329,16 +391,50 @@ export const useRecipeBuilderWorker = (
     values,
   ]);
 
+  const removal = compatibilityNotice?.removal;
+
+  const undoCatalogRemoval = useCallback(() => {
+    if (
+      removal?.sessionId !== sessionId ||
+      removal.catalogs !== catalogsBeforeRemoval ||
+      !canUndoRemoval(removal, form.store.state.values)
+    )
+      return;
+
+    batch(() => {
+      form.setFieldValue("config", (config) => ({
+        ...config,
+        catalogs: removal.catalogs,
+      }));
+
+      for (const field of reconciledFields) {
+        if (removal.before[field] !== removal.after[field])
+          form.setFieldValue(field, removal.before[field], {
+            dontUpdateMeta: true,
+          });
+      }
+    });
+    setCompatibilityNotice(undefined);
+  }, [catalogsBeforeRemoval, form, removal, sessionId]);
+
+  const duplicateTargetNotice = duplicateTarget && catalog !== undefined;
+
   return {
     canPreview,
     catalog,
     catalogFailed,
     catalogOwnersByTargetId,
     catalogResult,
-    compatibilityNotice:
-      duplicateTarget && catalog !== undefined
-        ? "Two selections refer to the same target. Rename or remove one before previewing."
-        : compatibilityNotice,
+    compatibilityNotice: duplicateTargetNotice
+      ? "Two selections refer to the same target. Rename or remove one before previewing."
+      : compatibilityNotice?.message,
+    undoCatalogRemoval:
+      !duplicateTargetNotice &&
+      removal?.sessionId === sessionId &&
+      removal.catalogs === catalogsBeforeRemoval &&
+      canUndoRemoval(removal, values)
+        ? undoCatalogRemoval
+        : undefined,
     previewResult,
     retryCatalog,
   };

@@ -2,6 +2,7 @@ import {
   type CatalogSources,
   CustomCatalogSource,
   defaultCatalogSources,
+  formatCatalogSource,
 } from "@repo/domain/Catalog";
 import { useSelector } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
@@ -70,6 +71,9 @@ export const useRecipeBuilderUrlState = () => {
 
   const catalogs = values.config.catalogs;
 
+  const [catalogsBeforeRemoval, setCatalogsBeforeRemoval] =
+    useState<CatalogSources>();
+
   const unconfirmedCatalogs = useMemo(
     () =>
       (catalogs ?? []).flatMap((source) =>
@@ -91,6 +95,18 @@ export const useRecipeBuilderUrlState = () => {
 
   const setCatalogs = useCallback(
     (next: CatalogSources | undefined) => {
+      const remaining = next ?? defaultCatalogSources;
+      const previous = catalogs?.map(formatCatalogSource);
+      setCatalogsBeforeRemoval(
+        previous !== undefined &&
+          remaining.length < previous.length &&
+          remaining.every((source) =>
+            previous.includes(formatCatalogSource(source)),
+          )
+          ? catalogs
+          : undefined,
+      );
+
       // Approve only URLs the visitor adds here. Editing the list must not
       // approve URLs that came from the link.
       const current = new Set(
@@ -139,6 +155,7 @@ export const useRecipeBuilderUrlState = () => {
     ) {
       externalNavigationPendingRef.current = true;
       initialValuesRef.current = decoded.initialValues;
+      setCatalogsBeforeRemoval(undefined);
       form.reset(decoded.initialValues);
     }
   }, [decoded.initialValues, decodedSearch, form, formSearch, search]);
@@ -180,6 +197,7 @@ export const useRecipeBuilderUrlState = () => {
     unconfirmedCatalogs,
     confirmCatalogs,
     setCatalogs,
+    catalogsBeforeRemoval,
     workerEnabled:
       decoded.issue === undefined && unconfirmedCatalogs.length === 0,
   };

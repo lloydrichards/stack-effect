@@ -107,6 +107,7 @@ export const BuilderStoryState = ({
           catalogFailed: false,
           catalogOwnersByTargetId: new Map(),
           compatibilityNotice: undefined,
+          undoCatalogRemoval: undefined,
           retryCatalog: () => {},
         }}
         preview={{

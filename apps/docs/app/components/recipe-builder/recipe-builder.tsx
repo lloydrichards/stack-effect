@@ -26,6 +26,7 @@ import {
   useRecipeBuilderUrl,
 } from "./recipe-builder-context";
 import { RecipeBuilderProvider } from "./recipe-builder-provider";
+import { TargetSelectionNotice } from "./target-selection-notice";
 
 export const RecipeBuilder = () => {
   return (
@@ -212,7 +213,7 @@ const CatalogWarningNotice = ({
 };
 
 const RecipeNotices = () => {
-  const { catalog, catalogFailed, compatibilityNotice } =
+  const { catalog, catalogFailed, compatibilityNotice, undoCatalogRemoval } =
     useRecipeBuilderCatalog();
 
   const { previewResult } = useRecipeBuilderPreview();
@@ -291,11 +292,10 @@ const RecipeNotices = () => {
         .orNull()}
 
       {compatibilityNotice ? (
-        <Alert>
-          <AlertCircle />
-          <AlertTitle>Target selection</AlertTitle>
-          <AlertDescription>{compatibilityNotice}</AlertDescription>
-        </Alert>
+        <TargetSelectionNotice
+          message={compatibilityNotice}
+          onUndo={undoCatalogRemoval}
+        />
       ) : null}
 
       {urlIssue ? (
