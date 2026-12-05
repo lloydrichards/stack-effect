@@ -181,7 +181,12 @@ const TargetNameSettings = ({
   targets,
 }: TargetSettingsProps) => {
   const form = useRecipeBuilderFormContext();
-  const nameBeforeEditing = useRef(target.name);
+
+  const nameEdit = useRef({
+    previous: target.name,
+    renameBindings: onRenameTargetBindings,
+  });
+
   const [draftName, setDraftName] = useState<string>();
   const nameLocked = (target.requirements?.length ?? 0) > 0;
   const nameCopy = targetNameCopy(catalog, target.kind);
@@ -252,14 +257,15 @@ const TargetNameSettings = ({
               disabled={nameLocked}
               spellCheck={false}
               onFocus={() => {
-                nameBeforeEditing.current = field.state.value;
+                nameEdit.current = {
+                  previous: field.state.value,
+                  renameBindings: onRenameTargetBindings,
+                };
               }}
               onBlur={() => {
                 field.handleBlur();
-                onRenameTargetBindings(
-                  nameBeforeEditing.current,
-                  field.state.value,
-                );
+                const { previous, renameBindings } = nameEdit.current;
+                renameBindings(previous, field.state.value);
               }}
               onChange={(event) => field.handleChange(event.target.value)}
             />

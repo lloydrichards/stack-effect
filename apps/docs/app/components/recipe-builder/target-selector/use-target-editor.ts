@@ -32,7 +32,11 @@ import {
   useRecipeBuilderFormContext,
   useRecipeBuilderPreview,
 } from "../recipe-builder-context";
-import { foreignRequirements } from "./dependency-requirements";
+import {
+  bindingsAfterModuleEdit,
+  fallbackBindingsTo,
+  foreignRequirements,
+} from "./dependency-requirements";
 import {
   removeModuleSupportSelections,
   removeTargetAndDependencies,
@@ -415,23 +419,15 @@ export const useTargetEditor = () => {
       const currentBindings = form.store.state.values.bindings;
 
       if (currentBindings?.length) {
-        const removed = new Map(
-          currentTargets.map((previous) => [
-            keyFor(previous),
-            new Set(
-              previous.modules.filter(
-                (id) =>
-                  !updated.some(
-                    (entry) =>
-                      entry.id === previous.id && entry.modules.includes(id),
-                  ),
-              ),
-            ),
-          ]),
-        );
-
-        const retained = currentBindings.filter(
-          ({ owner, moduleId }) => !removed.get(keyFor(owner))?.has(moduleId),
+        const retained = bindingsAfterModuleEdit(
+          currentBindings,
+          currentTargets,
+          updated,
+          {
+            blueprint,
+            catalog,
+            keyFor,
+          },
         );
 
         if (retained.length !== currentBindings.length)
@@ -538,17 +534,31 @@ export const useTargetEditor = () => {
 
     if (Option.isNone(next)) return;
     const key = keyFor({ kind: target.kind, name: previous });
-    const current = form.store.state.values.bindings;
 
-    if (!current?.length) return;
-    form.setFieldValue(
-      "bindings",
-      current.map((binding) => ({
-        ...binding,
-        owner: keyFor(binding.owner) === key ? next.value : binding.owner,
-        target: keyFor(binding.target) === key ? next.value : binding.target,
-      })),
-    );
+    const rename = (binding: NonNullable<typeof bindings>[number]) => ({
+      ...binding,
+      owner: keyFor(binding.owner) === key ? next.value : binding.owner,
+      target: keyFor(binding.target) === key ? next.value : binding.target,
+    });
+
+    const current = form.store.state.values.bindings ?? [];
+    const updated = current.map(rename);
+
+    if (blueprint && catalog && key !== keyFor(next.value)) {
+      for (const fallback of fallbackBindingsTo(
+        blueprint,
+        catalog,
+        key,
+        next.value,
+      ).map(rename)) {
+        if (
+          !updated.some((binding) => sameBindingRole(binding, fallback, keyFor))
+        )
+          updated.push(fallback);
+      }
+    }
+
+    if (updated.length > 0) form.setFieldValue("bindings", updated);
   };
 
   const renamePresetTarget = (target: TargetInstance, name: string) => {
