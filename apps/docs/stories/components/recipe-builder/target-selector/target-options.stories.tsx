@@ -60,6 +60,45 @@ export const PreviewTargetPath: Story = {
   },
 };
 
+export const ShouldUseTheCatalogDefaultWhenNameIsBlank: Story = {
+  tags: ["!dev", "!autodocs"],
+  args: {
+    catalog: {
+      ...recipeCatalogFixture,
+      targets: [
+        {
+          kind: TargetKind.make("package"),
+          title: "Shared Package",
+          description: "A reusable workspace package",
+          defaultName: "Shared Package",
+          requiredModules: [],
+        },
+      ],
+    },
+  },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: /Shared Package/u }),
+    );
+
+    const name = canvas.getByRole("textbox", {
+      name: "Target name (optional)",
+    });
+
+    const add = canvas.getByRole("button", { name: "Add Shared Package" });
+
+    await expect(name).toHaveValue("");
+    await expect(canvas.getByText("packages/shared-package")).toBeVisible();
+    await expect(add).toBeEnabled();
+
+    await userEvent.click(add);
+    await expect(args.onAddTarget).toHaveBeenCalledWith(
+      "package",
+      "shared-package",
+    );
+  },
+};
+
 /** Distinguish targets with the same title from different catalogs. */
 export const CatalogSources: Story = {
   args: {
