@@ -11,6 +11,7 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { RecipeBuilderClient } from "../../../app/atom/recipe-builder-client";
+import { RepositoryWorkspace } from "../../../app/components/organisms/repository-workspace";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
 import {
   RecipeBuilderRpc,
@@ -1192,35 +1193,69 @@ test("fits a long registry URL and a retry touch target in the mobile cache noti
   }
 });
 
-test("keeps both desktop repository panes usable when resizing by keyboard", async () => {
+test("keeps file rows and source visible when a path wraps in a short desktop pane", async () => {
   const { innerWidth, innerHeight } = window;
-  const { default: styles } = await import("../../../app/app.css?inline");
   const stylesheet = document.createElement("style");
-  stylesheet.textContent = styles;
-  await page.viewport(1550, 900);
+  stylesheet.textContent = appStyles;
+  await page.viewport(1024, 450);
   document.head.append(stylesheet);
 
   try {
-    await renderRecipeBuilder();
+    const path =
+      "apps/web/src/components/generated/preview/configuration/generated-configuration-with-a-long-name.ts";
 
-    const repository = page.getByRole("region", {
-      name: "Generated repository",
-    });
+    await render(
+      <div style={{ width: 523 }}>
+        <RepositoryWorkspace
+          files={[{ path, contents: "export const config = 1;\n" }]}
+          changes={[]}
+        />
+      </div>,
+    );
 
-    const divider = repository.getByRole("separator");
-
+    const divider = page.getByRole("separator");
     await expect.element(divider).toHaveAttribute("aria-valuenow", "25");
     await divider.click();
     await userEvent.keyboard("{Home}");
     await expect.element(divider).toHaveAttribute("aria-valuenow", "18");
     await userEvent.keyboard("{End}");
     await expect.element(divider).toHaveAttribute("aria-valuenow", "65");
+
+    const filePath = page.getByRole("region", {
+      name: "File path",
+      exact: true,
+    });
+
+    await expect.element(filePath).toHaveTextContent(path);
+    await expect.element(filePath).toHaveAttribute("tabindex", "0");
+
+    const tree = page.getByRole("tree", { name: "Generated files" });
+    const preview = page.getByRole("region", { name: path, exact: true });
+    await expect.element(preview).toHaveTextContent("export const config = 1;");
+
     await expect
-      .element(repository.getByRole("tree", { name: "Generated files" }))
-      .toBeVisible();
+      .poll(() => {
+        const row = tree
+          .getByRole("treeitem")
+          .first()
+          .element()
+          .getBoundingClientRect();
+
+        return tree.element().getBoundingClientRect().bottom - row.bottom;
+      })
+      .toBeGreaterThanOrEqual(0);
+
     await expect
-      .element(repository.getByRole("region", { name: "stack.effect.json" }))
-      .toBeVisible();
+      .poll(() => {
+        const source = preview.element().querySelector("[data-line]");
+        assert.exists(source);
+
+        return (
+          preview.element().getBoundingClientRect().bottom -
+          source.getBoundingClientRect().bottom
+        );
+      })
+      .toBeGreaterThanOrEqual(0);
   } finally {
     stylesheet.remove();
     await page.viewport(innerWidth, innerHeight);
