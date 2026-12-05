@@ -26,12 +26,12 @@ Keep `play` on the story when it demonstrates the intent and leaves the canvas u
 
 Check agreed layout requirements directly. For example, assert that a recovery button fits inside a narrow alert and retains its touch target. Review emphasis, spacing, and legibility in the canvas. Use human review for visual judgment and explicit assertions for measurable requirements.
 
-## Share examples through MCP
+## Share examples with coding agents
 
-Regular stories under `stories/components/atoms/`, `molecules/`, and `organisms/` appear in MCP automatically. Add `draft` or `!manifest` to keep a shared example out of MCP. Test stories tagged `!dev` stay out of MCP. `!autodocs` controls the Docs tab independently.
+Regular stories under `stories/components/atoms/`, `molecules/`, and `organisms/` appear in the reviewed component manifest automatically. Add `draft` or `!manifest` to exclude a shared example. Test stories tagged `!dev` are excluded from the manifest. `!autodocs` controls the Docs tab independently.
 
 Use Controls to explore component props. Edit shared examples in source and review the rendered story and usage together. For a feature story that needs **Save** in local development, set `parameters.controls.disableSaveFromUI: false` on its metadata. After review, expose an individual feature story with `tags: ["manifest"]` and `parameters.controls.disableSaveFromUI: true`.
 
-Open drafts in the sidebar and run interaction checks from the test panel. Check the usage MCP returns for any example that depends on a fixture, loader, or router.
+Open drafts in the sidebar and run interaction checks from the test panel. Check the usage the Storybook CLI returns for any example that depends on a fixture, loader, or router.
 
-Run `bun run --cwd apps/docs test:storybook` and check the published examples with `docs-list` and `docs-show-story`. Check the canvas at widths relevant to the example. [Storybook tags](https://storybook.js.org/docs/10/writing-stories/tags), [Storybook interaction tests](https://storybook.js.org/docs/writing-tests/interaction-testing)
+Run `bun run --cwd apps/docs test:storybook` and check the canvas at widths relevant to the example. From `apps/docs`, find the story ID with `npx storybook tools docs list --withStoryIds true` and inspect its example with `npx storybook tools docs show-story --storyId <id>`. [Storybook tags](https://storybook.js.org/docs/11/writing-stories/tags), [Storybook interaction tests](https://storybook.js.org/docs/writing-tests/interaction-testing)
