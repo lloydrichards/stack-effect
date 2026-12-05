@@ -1,0 +1,154 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "~/components/atoms/resizable";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "~/components/atoms/tabs";
+import {
+  RepositoryFileTree,
+  RepositoryFileTreeHeader,
+} from "~/components/molecules/repository-file-tree";
+import {
+  GeneratedRepository,
+  LatestFileChanges,
+  RepositoryFilePreview,
+} from "./repository-workspace/generated-repository";
+import type {
+  FileChange,
+  RepositoryFiles,
+} from "./repository-workspace/repository-files";
+import { useRepositoryFiles } from "./repository-workspace/use-repository-files";
+
+type RepositoryWorkspaceProps = {
+  /** Use undefined before files are available and an empty array once a repository is known to be empty. */
+  files: RepositoryFiles | undefined;
+  changes: ReadonlyArray<FileChange>;
+  highlightedFolder?: string | undefined;
+  /** Content for the loading, failure or empty state, supplied by the caller. */
+  placeholder?: ReactNode;
+};
+
+export const RepositoryWorkspace = ({
+  highlightedFolder,
+  files,
+  changes,
+  placeholder,
+}: RepositoryWorkspaceProps) => (
+  <GeneratedRepository fileCount={files?.length}>
+    {files?.length ? (
+      <RepositoryContents
+        highlightedFolder={highlightedFolder}
+        files={files}
+        changes={changes}
+      />
+    ) : (
+      <>
+        {files && <LatestFileChanges changes={changes} />}
+        {placeholder}
+      </>
+    )}
+  </GeneratedRepository>
+);
+
+const RepositoryContents = ({
+  highlightedFolder,
+  files,
+  changes,
+}: {
+  files: RepositoryFiles;
+  highlightedFolder?: string | undefined;
+  changes: ReadonlyArray<FileChange>;
+}) => {
+  const [mobilePane, setMobilePane] = useState("files");
+  const mobilePreview = useRef<HTMLPreElement>(null);
+  const focusPreviewOnOpen = useRef(false);
+
+  const { activeFile, tree, selectFile, highlightedSource } =
+    useRepositoryFiles(files, changes);
+
+  const openPreview = (path: string) => {
+    selectFile(path);
+    setMobilePane("preview");
+  };
+
+  const openFromMobileTree = (path: string) => {
+    focusPreviewOnOpen.current =
+      document.activeElement?.matches('[role="treeitem"]:focus-visible') ===
+      true;
+    openPreview(path);
+  };
+
+  useLayoutEffect(() => {
+    if (mobilePane !== "preview" || !focusPreviewOnOpen.current) return;
+
+    focusPreviewOnOpen.current = false;
+    mobilePreview.current?.focus();
+  }, [mobilePane]);
+
+  return (
+    <>
+      <LatestFileChanges changes={changes} onSelect={openPreview} />
+      <div className="hidden h-[max(10rem,calc(100dvh-18rem))] lg:block">
+        <ResizablePanelGroup orientation="horizontal">
+          <ResizablePanel defaultSize="25%" minSize="18%">
+            <div className="flex h-full min-h-0 flex-col">
+              <RepositoryFileTreeHeader />
+              <RepositoryFileTree
+                activeFolder={highlightedFolder}
+                activeFile={activeFile}
+                nodes={tree}
+                onSelect={selectFile}
+              />
+            </div>
+          </ResizablePanel>
+          <ResizableHandle withHandle />
+          <ResizablePanel defaultSize="75%" minSize="35%">
+            <RepositoryFilePreview
+              activeFile={activeFile}
+              highlightedSource={highlightedSource}
+            />
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </div>
+      <Tabs
+        value={mobilePane}
+        onValueChange={setMobilePane}
+        className="lg:hidden"
+      >
+        <TabsList className="w-full" aria-label="Repository view">
+          <TabsTrigger value="files">Files</TabsTrigger>
+          <TabsTrigger value="preview">Preview</TabsTrigger>
+        </TabsList>
+        <TabsContent
+          value="files"
+          keepMounted
+          className="flex h-[60vh] min-h-80 max-h-120 flex-col overflow-hidden"
+        >
+          <RepositoryFileTree
+            activeFolder={highlightedFolder}
+            activeFile={activeFile}
+            nodes={tree}
+            onSelect={openFromMobileTree}
+          />
+        </TabsContent>
+        <TabsContent
+          value="preview"
+          keepMounted
+          className="flex h-[60vh] min-h-80 max-h-120 flex-col overflow-hidden"
+        >
+          <RepositoryFilePreview
+            activeFile={activeFile}
+            highlightedSource={highlightedSource}
+            codeRef={mobilePreview}
+          />
+        </TabsContent>
+      </Tabs>
+    </>
+  );
+};

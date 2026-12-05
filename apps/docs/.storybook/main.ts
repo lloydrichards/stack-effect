@@ -45,6 +45,8 @@ const config: StorybookConfig & {
               "./stories/components/molecules/select-field.stories.tsx" ||
             path === "./stories/components/molecules/text-field.stories.tsx" ||
             path ===
+              "./stories/components/organisms/repository-workspace.stories.tsx" ||
+            path ===
               "./stories/components/recipe-builder/target-selector/target-options.stories.tsx",
         )
         .map(async (component) => {

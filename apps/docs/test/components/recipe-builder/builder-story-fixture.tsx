@@ -1,5 +1,6 @@
 import { Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
 import { ModuleId, TargetIdentity, TargetKind } from "@repo/domain/Catalog";
+import type { RecipePreview } from "@repo/domain/Recipe";
 import { AsyncResult } from "effect/reactivity";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
@@ -9,7 +10,6 @@ import {
   useRecipeBuilderForm,
 } from "~/components/recipe-builder/form";
 import { RecipeBuilderState } from "~/components/recipe-builder/recipe-builder-state";
-import type { Files } from "~/components/recipe-builder/repository-files";
 import type { RecipeBuilderCatalog } from "~/workers/recipe-builder/domain";
 import { clientTargetFixture, recipeCatalogFixture } from "./recipe-fixtures";
 
@@ -62,7 +62,7 @@ const storyCatalog: RecipeBuilderCatalog = {
   },
 };
 
-export const generatedFiles: Files = [
+export const generatedFiles: NonNullable<RecipePreview["files"]> = [
   {
     path: "README.md",
     status: "modified",
