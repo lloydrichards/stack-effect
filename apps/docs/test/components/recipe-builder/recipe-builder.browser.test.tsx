@@ -158,7 +158,6 @@ const recipeBuilderTestHandlers = RecipeBuilderRpc.toLayer({
         configuration: request.sources.some(({ name }) => name === "official")
           ? recipeCatalogFixture.configuration
           : {
-              databases: [],
               git: [],
               typescript: [],
               presets: [],
@@ -793,83 +792,6 @@ test("should generate a usable preview when the user completes a valid Selection
   await expect.element(domainTarget).toBeVisible();
   await page.getByText("HTTP API Client", { exact: true }).click();
   await expect.element(domainTarget).not.toBeInTheDocument();
-});
-
-test("selects a database-backed module after choosing its provider", async () => {
-  await renderRecipeBuilder();
-  await openReactTarget();
-
-  const todoModule = page.getByRole("checkbox", { name: /Todo List/u });
-  const providers = page.getByRole("radiogroup", { name: "Database provider" });
-  await expect.element(todoModule).toBeEnabled();
-  await page.getByText("Todo List", { exact: true }).click();
-  await expect
-    .element(page.getByRole("radio", { name: "SQLite" }))
-    .not.toBeChecked();
-  await expect
-    .element(page.getByRole("radio", { name: "Postgres" }))
-    .not.toBeChecked();
-  await expect
-    .element(page.getByRole("button", { name: "Copy command" }))
-    .toBeDisabled();
-  await expect
-    .element(page.getByLabelText("Command to run locally"))
-    .toHaveTextContent("Choose a database provider in Targets & files");
-
-  await page.getByText("Target settings", { exact: true }).click();
-  await page
-    .getByRole("button", { name: "Remove target db", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Configure modules for web, client-react" })
-    .click();
-  await expect.element(todoModule).not.toBeChecked();
-  await page.getByText("Todo List", { exact: true }).click();
-
-  await providers.getByText("SQLite", { exact: true }).click();
-  await page.getByText("Target settings", { exact: true }).click();
-  await expect
-    .element(
-      page.getByRole("button", { name: "Remove target db", exact: true }),
-    )
-    .toBeDisabled();
-  await expect
-    .element(page.getByText("Remove Todo List to remove the database."))
-    .toBeVisible();
-
-  const selectedTargets = () =>
-    new URLSearchParams(
-      page.getByLabelText("Recipe URL search").element().textContent ?? "",
-    ).getAll("target");
-
-  await expect
-    .poll(selectedTargets)
-    .toContain("package-db/db:package-db-sqlite");
-
-  await providers.getByText("Postgres", { exact: true }).click();
-  await expect
-    .poll(selectedTargets)
-    .toContain("package-db/db:package-db-postgres");
-  await expect
-    .poll(selectedTargets)
-    .not.toContain("package-db/db:package-db-sqlite");
-});
-
-test("should name only the source module after restoring an implied database recipe", async () => {
-  await renderRecipeBuilder(
-    "/builder?name=shared&target=client-react%2Fweb%3Aconfig-typescript-vite%2Cclient-react-http-api-todos&target=package-db%2Fdb%3Apackage-db-sqlite&target=server%2Fapi%3Aserver-http-api-todos",
-  );
-  await targetsStep();
-  await page
-    .getByRole("button", { name: "Configure modules for db, package-db" })
-    .click();
-
-  await expect
-    .element(page.getByText("Remove Todo List to remove the database."))
-    .toBeVisible();
-  await expect
-    .element(page.getByText(/Todo List and Todo Endpoints \(HTTP API\)/u))
-    .not.toBeInTheDocument();
 });
 
 test("should log a share after copying a valid recipe link", async ({

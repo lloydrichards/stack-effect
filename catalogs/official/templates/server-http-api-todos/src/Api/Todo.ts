@@ -1,4 +1,4 @@
-import { TodoRepository } from "@repo/db/TodoRepository";
+import { TodoRepository } from "../services/TodoRepository";
 import { TodoApi } from "@repo/domain/TodoApi";
 import { Effect, Layer } from "effect";
 import { HttpApiBuilder } from "effect/http-api";

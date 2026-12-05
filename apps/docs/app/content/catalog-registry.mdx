@@ -14,6 +14,20 @@ If a network failure or temporary server error prevents a current load, Stack Ef
 
 With no usable cache, the operation stops before generating files. An invalid document, unsupported catalog capability, or permanent HTTP error also stops the operation, even if an older cache exists. Retry in Recipe Builder starts a new session and checks the registry again.
 
+## Use a named database for Todo List
+
+Todo List uses the Database Package selected by the server's `database` role. The role defaults to `package-db/db`. Bind it to another Database Package with `--bind-target`.
+
+```bash
+bunx stack-effect@latest create todo-app \
+  --target client-react/web:client-react-http-api-todos \
+  --target server/api:server-http-api-todos \
+  --target package-db/team/tasks:package-db-sqlite \
+  --bind-target '{"owner":{"kind":"server","name":"api"},"moduleId":"server-todo-persistence","role":"database","target":{"kind":"package-db","name":"team/tasks"}}'
+```
+
+Select `package-db-postgres` instead of `package-db-sqlite` to use Postgres. [Open the recipe in Recipe Builder](/builder?name=todo-app&target=client-react%2Fweb%3Aconfig-typescript-vite%2Cclient-react-http-api-todos&target=server%2Fapi%3Aserver-http-api-todos&bind-target=%7B%22owner%22%3A%7B%22kind%22%3A%22server%22%2C%22name%22%3A%22api%22%7D%2C%22moduleId%22%3A%22server-todo-persistence%22%2C%22role%22%3A%22database%22%2C%22target%22%3A%7B%22kind%22%3A%22package-db%22%2C%22name%22%3A%22team%2Ftasks%22%7D%7D) to choose a provider for `team/tasks`. The link carries the same binding.
+
 ## Try the Labs catalog
 
 Labs contains experimental examples. A fresh Recipe Builder session loads the official catalog and the Labs catalog from the same site. Remove Labs in **Catalog sources** to work with official modules only. The CLI defaults to the official catalog. To use Labs in a new CLI project, pass `--catalog official --catalog labs`. The CLI expands `labs` to the production URL and saves the URL in `stack.effect.json`. Use Stack Effect 0.24.0 or later with the hosted Labs catalog.

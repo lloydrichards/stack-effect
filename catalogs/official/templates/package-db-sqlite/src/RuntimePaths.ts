@@ -53,19 +53,29 @@ export const resolveRuntimeAsset = (
 
 export const makeDatabaseConfig = (
   moduleUrl: URL,
+  targetPath: string,
   platform: Layer.Layer<FileSystem.FileSystem | Path.Path>,
-): Config.Config<{ filename: string }> => Config.all({
-  filename: Config.String("DATABASE_FILE").pipe(
-    Config.option,
-    Config.mapEffect((filename) =>
-      Option.match(filename, {
-        onSome: (filename) => Effect.succeed(filename),
-        onNone: () =>
-          resolveRuntimeAsset(moduleUrl, "data/app.sqlite").pipe(Effect.provide(platform)),
-      }),
+): Config.Config<{ filename: string }> => {
+  const defaultFile =
+    targetPath === "packages/db"
+      ? "data/app.sqlite"
+      : `data/${targetPath}/app.sqlite`;
+
+  return Config.all({
+    filename: Config.String("DATABASE_FILE").pipe(
+      Config.option,
+      Config.mapEffect((filename) =>
+        Option.match(filename, {
+          onSome: (filename) => Effect.succeed(filename),
+          onNone: () =>
+            resolveRuntimeAsset(moduleUrl, defaultFile).pipe(
+              Effect.provide(platform),
+            ),
+        }),
+      ),
     ),
-  ),
-});
+  });
+};
 
 // Explicit migration directories must be absolute; defaults use the project marker.
 export const makeMigrationsDirectoryConfig = (

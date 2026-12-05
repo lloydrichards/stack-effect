@@ -22,7 +22,6 @@ import { useForm } from "@tanstack/react-form";
 import { Array as Arr, Context, Option, Schema } from "effect";
 import type { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
 import { mcpUiPreviewSelection } from "./mcp-ui-selection";
-import { needsDatabaseProvider } from "./module-choices";
 
 /** The CLI project name rule, minus `.`, which only makes sense with `--root`. */
 export const ProjectName = Schema.String.check(
@@ -79,7 +78,6 @@ const TargetInstance = Schema.Struct({
   modules: Schema.Array(Schema.String),
   requirements: Schema.optional(Schema.Array(TargetModuleRequirement)),
   addedByDependency: Schema.optional(Schema.Boolean),
-  requestedDatabaseCapability: Schema.optional(Schema.String),
 });
 
 export type TargetInstance = typeof TargetInstance.Type;
@@ -245,17 +243,7 @@ export const toRecipePreviewInput = (
         : [],
     );
 
-  const selection = catalog
-    ? mcpUiPreviewSelection(
-        {
-          ...values,
-          targets: values.targets.filter(
-            (target) => !needsDatabaseProvider(catalog, target),
-          ),
-        },
-        catalog,
-      )
-    : values;
+  const selection = catalog ? mcpUiPreviewSelection(values, catalog) : values;
 
   const targets = Arr.fromIterable(
     [...selection.targets, ...supportTargets]

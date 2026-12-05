@@ -35,27 +35,6 @@ const documentedApiSeam = {
   functionName: "ServerApi.add",
 } as const;
 
-const todoRepositoryWiring = [
-  {
-    _tag: "file",
-    path: "{{stack:targetPath}}/src/services/TodoRepository.ts",
-    contents: template(
-      "./server-todo-repository/src/Services/TodoRepository.ts",
-    ),
-  },
-  {
-    _tag: "ts-call-arg",
-    path: "{{stack:targetPath}}/src/index.ts",
-    targetVariable: "RouterDependencies",
-    functionName: "Layer.mergeAll",
-    argument: "TodoRepositoryLayer",
-    import: {
-      moduleSpecifier: "./services/TodoRepository",
-      namedImports: ["TodoRepositoryLayer"],
-    },
-  },
-] as const;
-
 export const serverModules = defineModules(import.meta.url, [
   {
     id: "server-sqlite-dev-permission",
@@ -228,6 +207,50 @@ export const serverModules = defineModules(import.meta.url, [
     ],
   },
   {
+    id: "server-todo-persistence",
+    title: "Todo Persistence",
+    description:
+      "Loads the Todo repository and migrations from the selected database package",
+    visibility: "internal",
+    supportedRuntimes: ["bun", "node", "deno"],
+    supportedOn: [{ _tag: "kind", kind: serverKind }],
+    dependencies: [
+      {
+        _tag: "required-module",
+        target: dbTarget,
+        moduleId: "package-db-todo-repository",
+        role: "database",
+      },
+    ],
+    contributions: [
+      {
+        _tag: "pkg-json-entry",
+        path: "{{stack:targetPath}}/package.json",
+        field: "dependencies",
+        name: "{{stack:dependencyPackage=server-todo-persistence/database}}",
+        value: "{{stack:workspaceDependency}}",
+      },
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/src/services/TodoRepository.ts",
+        contents: template(
+          "./server-todo-repository/src/Services/TodoRepository.ts",
+        ),
+      },
+      {
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/src/index.ts",
+        targetVariable: "RouterDependencies",
+        functionName: "Layer.mergeAll",
+        argument: "TodoRepositoryLayer",
+        import: {
+          moduleSpecifier: "./services/TodoRepository",
+          namedImports: ["TodoRepositoryLayer"],
+        },
+      },
+    ],
+  },
+  {
     id: "server-http-api-todos",
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Todo Endpoints (HTTP API)",
@@ -246,8 +269,8 @@ export const serverModules = defineModules(import.meta.url, [
       },
       {
         _tag: "required-module",
-        target: dbTarget,
-        moduleId: "package-db-todo-repository",
+        target: "self",
+        moduleId: "server-todo-persistence",
       },
     ],
     contributions: [
@@ -266,13 +289,6 @@ export const serverModules = defineModules(import.meta.url, [
         },
       },
       {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "@repo/db",
-        value: "{{stack:workspaceDependency}}",
-      },
-      {
         _tag: "ts-call-arg",
         path: "{{stack:targetPath}}/src/index.ts",
         targetVariable: "AllRouters",
@@ -283,7 +299,6 @@ export const serverModules = defineModules(import.meta.url, [
           namedImports: ["TodoRoutes"],
         },
       },
-      ...todoRepositoryWiring,
     ],
   },
   {
@@ -305,8 +320,8 @@ export const serverModules = defineModules(import.meta.url, [
       },
       {
         _tag: "required-module",
-        target: dbTarget,
-        moduleId: "package-db-todo-repository",
+        target: "self",
+        moduleId: "server-todo-persistence",
       },
     ],
     contributions: [
@@ -314,13 +329,6 @@ export const serverModules = defineModules(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/src/rpc/Todo.ts",
         contents: template("./server-http-rpc-todos/src/Rpc/Todo.ts"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "@repo/db",
-        value: "{{stack:workspaceDependency}}",
       },
       {
         _tag: "ts-call-arg",
@@ -333,7 +341,6 @@ export const serverModules = defineModules(import.meta.url, [
           namedImports: ["TodoRpcHandlers"],
         },
       },
-      ...todoRepositoryWiring,
     ],
   },
   {

@@ -18,7 +18,6 @@ const meta = {
     catalog: recipeCatalogFixture,
     catalogFailed: false,
     instances: [],
-    onAddDatabase: fn(),
     onAddTarget: fn(),
     runtime: "bun",
   },

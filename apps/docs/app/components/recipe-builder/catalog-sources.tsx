@@ -210,7 +210,7 @@ export const CatalogSourcesPanel = () => {
               ? `The official catalog stays selected because ${requiringOfficial.join(", ")} ${requiringOfficial.length === 1 ? "requires" : "require"} it. `
               : officialSelected
                 ? "To try a standalone catalog on its own, add it and remove the official catalog. "
-                : "Without the official catalog, tool, database, and Git options are unavailable, and your catalogs must supply the workspace. "}
+                : "Without Official, your selected catalogs must supply the workspace targets and tooling. "}
             The command and shared link include every selected catalog.
           </FieldDescription>
         </div>

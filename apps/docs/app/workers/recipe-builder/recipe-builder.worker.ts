@@ -228,27 +228,10 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
         const catalogs = loaded.catalog;
         const knownKinds = new Set<string>(catalogs.getTargetKinds());
 
-        const databases = catalogs.getModules().flatMap((module) =>
-          module.projectDatabase
-            ? [
-                {
-                  ...module.projectDatabase,
-                  moduleId: module.id,
-                  supportedRuntimes:
-                    module.supportedRuntimes ?? defaultSupportedRuntimes,
-                },
-              ]
-            : [],
-        );
-
         const projection = yield* catalogs
           // Targets from a source no longer selected have nothing to project.
           .toBuilderCatalog(
-            [
-              ...owners,
-              workspace,
-              ...databases.map(({ target }) => target),
-            ].filter(({ kind }) => knownKinds.has(kind)),
+            [...owners, workspace].filter(({ kind }) => knownKinds.has(kind)),
           )
           .pipe(
             Effect.mapError((error) =>
@@ -278,7 +261,6 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
             ),
           })),
           configuration: {
-            databases,
             git: configurationChoices(catalogs, "git"),
             typescript: configurationChoices(catalogs, "typescript"),
             monorepo: configurationChoices(catalogs, "monorepo"),
