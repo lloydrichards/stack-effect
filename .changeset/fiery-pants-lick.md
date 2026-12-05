@@ -3,4 +3,4 @@
 "@stack-effect/author": patch
 ---
 
-Generated projects and catalog authoring now use Effect 4.2.0. If `add` reports a dependency conflict, update your Effect packages and `@effect/platform-node-shared` override together before retrying. Existing Foldkit projects that use npm also need the scoped Foldkit and Vite plugin overrides from a fresh scaffold ([#547](https://github.com/lloydrichards/stack-effect/issues/547)).
+Generated projects and catalog authoring now use Effect 4.2.0. `add` reports old Effect pins before writing a new target. Update your Effect packages and `@effect/platform-node-shared` override together before retrying. When adding Foldkit with npm, apply the scoped overrides reported by `add` ([#547](https://github.com/lloydrichards/stack-effect/issues/547)).

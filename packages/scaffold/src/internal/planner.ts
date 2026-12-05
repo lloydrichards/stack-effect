@@ -4,11 +4,12 @@ import type { Blueprint } from "@repo/domain/Blueprint";
 import {
   CaptureDrift,
   Plan,
+  PlanConflict,
   PlanError,
   RepositoryPath,
   repositoryRootPath,
 } from "@repo/domain/Plan";
-import type { StackConfig } from "@repo/domain/StackConfig";
+import type { PackageManagerName, StackConfig } from "@repo/domain/StackConfig";
 import { Array as Arr, Context, Effect, Predicate, SchemaIssue } from "effect";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -26,6 +27,7 @@ import {
 } from "./publicationCandidate";
 import type { RepositoryEntry } from "./repositoryState";
 import * as RepositoryState from "./repositoryState";
+import { validateWorkspaceDependencyVersions } from "./workspaceDependencyVersions";
 import {
   registerWorkspaceMembers,
   workspaceManifestPaths,
@@ -73,10 +75,12 @@ const projectPlan = Effect.fnUntraced(function* ({
   planningPaths,
   repositoryEntries,
   baseline,
+  packageManager,
 }: {
   planningPaths: ReadonlyArray<PlanningIntentPath>;
   repositoryEntries: ReadonlyArray<RepositoryEntry>;
   baseline: Plan["baseline"];
+  packageManager: PackageManagerName;
 }) {
   const snapshotPaths = new Map(
     repositoryEntries.map(
@@ -103,6 +107,18 @@ const projectPlan = Effect.fnUntraced(function* ({
     ),
   );
 
+  const conflicts = assessedPaths.flatMap(
+    ({ assessment }) => assessment.conflicts,
+  );
+
+  if (!conflicts.some(PlanConflict.isAnyOf(["dependencies"]))) {
+    yield* validateWorkspaceDependencyVersions({
+      outcomes: assessedOutcomes,
+      existingFiles,
+      packageManager,
+    });
+  }
+
   const outcomes = yield* PlanAssessment.settleComposedOutcomes(
     yield* registerWorkspaceMembers(
       assessedOutcomes,
@@ -115,7 +131,7 @@ const projectPlan = Effect.fnUntraced(function* ({
   const plan = yield* Plan.makeEffect({
     baseline,
     outcomes,
-    conflicts: assessedPaths.flatMap(({ assessment }) => assessment.conflicts),
+    conflicts,
   }).pipe(
     Effect.mapError(
       (cause) =>
@@ -187,6 +203,11 @@ export const makePlanner = Effect.gen(function* () {
         repositoryRootPath,
         ...additionalPaths,
         ...workspaceManifestPaths,
+        ...owners.flatMap((owner) => {
+          const manifest = manifestPathOf(owner);
+
+          return [...PlanAssessment.collectAncestorPaths(manifest), manifest];
+        }),
         ...planningPaths.flatMap((planningPath) => [
           planningPath.path,
           ...PlanAssessment.collectAncestorPaths(planningPath.path),
@@ -266,6 +287,7 @@ export const makePlanner = Effect.gen(function* () {
       planningPaths,
       repositoryEntries: captured.entries,
       baseline,
+      packageManager: config.packageManagerName,
     });
 
     const current = yield* repository.capture(
