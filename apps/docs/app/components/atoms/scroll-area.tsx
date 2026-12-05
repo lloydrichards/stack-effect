@@ -24,7 +24,7 @@ const ScrollArea = ({
           viewportClassName,
         )}
       >
-        {children}
+        <ScrollAreaPrimitive.Content>{children}</ScrollAreaPrimitive.Content>
       </ScrollAreaPrimitive.Viewport>
       {(scrollbars === "vertical" || scrollbars === "both") && <ScrollBar />}
       {(scrollbars === "horizontal" || scrollbars === "both") && (
