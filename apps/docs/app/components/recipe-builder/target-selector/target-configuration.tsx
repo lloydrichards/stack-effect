@@ -4,14 +4,8 @@ import { Result, Schema, SchemaIssue } from "effect";
 import { Trash2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "~/components/atoms/button";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "~/components/atoms/field";
-import { Input } from "~/components/atoms/input";
+import { FieldDescription, FieldGroup } from "~/components/atoms/field";
+import { TextField } from "~/components/molecules/text-field";
 import type {
   CatalogModule,
   RecipeBuilderCatalog,
@@ -198,7 +192,6 @@ const TargetNameSettings = ({
   const form = useRecipeBuilderFormContext();
   const nameBeforeEditing = useRef(target.name);
   const [draftName, setDraftName] = useState<string>();
-  const targetNameDescriptionId = `target-name-description-${target.id}`;
   const nameLocked = (target.requirements?.length ?? 0) > 0;
   const nameCopy = targetNameCopy(catalog, target.kind);
 
@@ -222,42 +215,29 @@ const TargetNameSettings = ({
     : [];
 
   const presetNameField = onRenamePresetTarget && (
-    <Field data-invalid={presetErrors.length > 0}>
-      <FieldLabel htmlFor={`target-name-${target.id}`}>Target name</FieldLabel>
-      <Input
-        id={`target-name-${target.id}`}
-        value={draftName ?? target.name}
-        placeholder={nameCopy.placeholder}
-        disabled={nameLocked}
-        spellCheck={false}
-        onChange={(event) => {
-          const name = event.target.value;
+    <TextField
+      id={`target-name-${target.id}`}
+      label="Target name"
+      hint={targetNameDescription}
+      errors={presetErrors}
+      value={draftName ?? target.name}
+      placeholder={nameCopy.placeholder}
+      disabled={nameLocked}
+      spellCheck={false}
+      onChange={(event) => {
+        const name = event.target.value;
 
-          const errors = presetNameErrors(
-            { ...target, name },
-            form.state.values.targets,
-            defaultName,
-          );
+        const errors = presetNameErrors(
+          { ...target, name },
+          form.state.values.targets,
+          defaultName,
+        );
 
-          setDraftName(errors.length ? name : undefined);
+        setDraftName(errors.length ? name : undefined);
 
-          if (errors.length === 0) onRenamePresetTarget(name);
-        }}
-        aria-describedby={
-          presetErrors.length > 0
-            ? `${targetNameDescriptionId} ${targetNameDescriptionId}-error`
-            : targetNameDescriptionId
-        }
-        aria-invalid={presetErrors.length > 0}
-      />
-      <FieldDescription id={targetNameDescriptionId}>
-        {targetNameDescription}
-      </FieldDescription>
-      <FieldError
-        id={`${targetNameDescriptionId}-error`}
-        errors={presetErrors}
-      />
-    </Field>
+        if (errors.length === 0) onRenamePresetTarget(name);
+      }}
+    />
   );
 
   const nameField = (
@@ -269,39 +249,29 @@ const TargetNameSettings = ({
             field.state.meta.isTouched && !field.state.meta.isValid;
 
           return (
-            <Field
-              data-invalid={isInvalid}
-              data-disabled={nameLocked || undefined}
-            >
-              <FieldLabel htmlFor={`target-name-${target.id}`}>
-                Target name
-              </FieldLabel>
-              <Input
-                id={`target-name-${target.id}`}
-                name={field.name}
-                value={field.state.value}
-                placeholder={nameCopy.placeholder}
-                disabled={nameLocked}
-                spellCheck={false}
-                onFocus={() => {
-                  nameBeforeEditing.current = field.state.value;
-                }}
-                onBlur={() => {
-                  field.handleBlur();
-                  onRenameTargetBindings(
-                    nameBeforeEditing.current,
-                    field.state.value,
-                  );
-                }}
-                onChange={(event) => field.handleChange(event.target.value)}
-                aria-describedby={targetNameDescriptionId}
-                aria-invalid={isInvalid}
-              />
-              <FieldDescription id={targetNameDescriptionId}>
-                {targetNameDescription}
-              </FieldDescription>
-              {isInvalid && <FieldError errors={field.state.meta.errors} />}
-            </Field>
+            <TextField
+              id={`target-name-${target.id}`}
+              label="Target name"
+              hint={targetNameDescription}
+              invalid={isInvalid}
+              errors={isInvalid ? field.state.meta.errors : undefined}
+              name={field.name}
+              value={field.state.value}
+              placeholder={nameCopy.placeholder}
+              disabled={nameLocked}
+              spellCheck={false}
+              onFocus={() => {
+                nameBeforeEditing.current = field.state.value;
+              }}
+              onBlur={() => {
+                field.handleBlur();
+                onRenameTargetBindings(
+                  nameBeforeEditing.current,
+                  field.state.value,
+                );
+              }}
+              onChange={(event) => field.handleChange(event.target.value)}
+            />
           );
         }}
       />

@@ -10,15 +10,9 @@ import {
   type RefObject,
 } from "react";
 import { Button } from "~/components/atoms/button";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "~/components/atoms/field";
+import { FieldDescription } from "~/components/atoms/field";
 import { InlineMetadata } from "~/components/atoms/inline-metadata";
-import { Input } from "~/components/atoms/input";
-import { Label } from "~/components/atoms/label";
+import { TextField } from "~/components/molecules/text-field";
 import type { RecipeBuilderCatalog } from "../../../workers/recipe-builder/domain";
 import { CatalogSourceBadge } from "../catalog-source-badge";
 import { KebabTargetName, type TargetInstance } from "../form";
@@ -218,25 +212,17 @@ const TargetReview = ({
         <FieldDescription>{selected.description}</FieldDescription>
       )}
       {definition && (
-        <Field data-invalid={errors.length > 0}>
-          <FieldLabel htmlFor={`${id}-name`}>Target name (optional)</FieldLabel>
-          <Input
-            id={`${id}-name`}
-            value={name}
-            placeholder="e.g. team/api"
-            autoCapitalize="none"
-            spellCheck={false}
-            aria-invalid={errors.length > 0}
-            aria-describedby={
-              errors.length ? `${id}-hint ${id}-error` : `${id}-hint`
-            }
-            onChange={(event) => setName(event.target.value)}
-          />
-          <FieldDescription id={`${id}-hint`}>
-            Leave blank for the default folder. Use / to nest folders.
-          </FieldDescription>
-          <FieldError id={`${id}-error`} errors={errors} />
-        </Field>
+        <TextField
+          id={`${id}-name`}
+          label="Target name (optional)"
+          hint="Leave blank for the default folder. Use / to nest folders."
+          errors={errors}
+          value={name}
+          placeholder="e.g. team/api"
+          autoCapitalize="none"
+          spellCheck={false}
+          onChange={(event) => setName(event.target.value)}
+        />
       )}
       {path && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -368,16 +354,14 @@ export const AddTargetPicker = ({
           </FieldDescription>
         ) : (
           <>
-            <div className="space-y-2">
-              <Label htmlFor={`${id}-search`}>Search targets</Label>
-              <Input
-                id={`${id}-search`}
-                type="search"
-                value={query}
-                placeholder="Try HTTP API or React"
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </div>
+            <TextField
+              id={`${id}-search`}
+              label="Search targets"
+              type="search"
+              value={query}
+              placeholder="Try HTTP API or React"
+              onChange={(event) => setQuery(event.target.value)}
+            />
             {results.length ? (
               <TargetResults
                 options={results}

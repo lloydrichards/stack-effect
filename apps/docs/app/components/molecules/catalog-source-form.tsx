@@ -1,8 +1,8 @@
 import { type FormEvent, useId, useState } from "react";
 import { Button } from "~/components/atoms/button";
-import { Field, FieldError, FieldLabel } from "~/components/atoms/field";
-import { Input } from "~/components/atoms/input";
+import { FieldError } from "~/components/atoms/field";
 import { cn } from "~/lib/utils";
+import { TextField } from "./text-field";
 
 type CatalogSourceFormProps = {
   readonly onAdd: (source: { name: string; url: string }) => string | undefined;
@@ -48,25 +48,23 @@ export const CatalogSourceForm = ({
       noValidate={noValidate}
       onSubmit={submit}
     >
-      <Field className={fieldClassName}>
-        <FieldLabel htmlFor={`${id}-name`}>Catalog name</FieldLabel>
-        <Input
-          id={`${id}-name`}
-          name="name"
-          placeholder="my-catalog"
-          required={!noValidate}
-        />
-      </Field>
-      <Field className={fieldClassName}>
-        <FieldLabel htmlFor={`${id}-url`}>{urlLabel}</FieldLabel>
-        <Input
-          id={`${id}-url`}
-          name="url"
-          type={noValidate ? "text" : "url"}
-          placeholder="https://catalog.example.dev/registry/v1/catalog.json"
-          required={!noValidate}
-        />
-      </Field>
+      <TextField
+        className={fieldClassName}
+        id={`${id}-name`}
+        label="Catalog name"
+        name="name"
+        placeholder="my-catalog"
+        required={!noValidate}
+      />
+      <TextField
+        className={fieldClassName}
+        id={`${id}-url`}
+        label={urlLabel}
+        name="url"
+        type={noValidate ? "text" : "url"}
+        placeholder="https://catalog.example.dev/registry/v1/catalog.json"
+        required={!noValidate}
+      />
       <Button variant="outline" size={compact ? "sm" : "default"} type="submit">
         Add catalog
       </Button>

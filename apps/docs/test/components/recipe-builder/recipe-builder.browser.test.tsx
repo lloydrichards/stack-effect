@@ -1335,6 +1335,11 @@ test("should show a validation error for a dot project name and recover", async 
 
   await expect.element(name).toHaveAttribute("aria-invalid", "true");
   await expect
+    .element(name)
+    .toHaveAccessibleDescription(
+      "Use a project name that is a single safe directory name.",
+    );
+  await expect
     .element(
       page.getByText(
         "Use a project name that is a single safe directory name.",
