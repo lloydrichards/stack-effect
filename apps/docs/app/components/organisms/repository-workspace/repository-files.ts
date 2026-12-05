@@ -46,9 +46,9 @@ export const fileTree = (
     ),
   );
 
-  const folderChanges = new Map<string, Record<FileChange["status"], number>>();
+  const folderChanges = new Map<string, Record<"Added" | "Changed", number>>();
 
-  for (const { path, status } of changes) {
+  for (const [path, status] of statuses) {
     let parent = "";
 
     for (const part of path.split("/").slice(0, -1)) {
@@ -57,7 +57,6 @@ export const fileTree = (
       const counts = folderChanges.get(parent) ?? {
         Added: 0,
         Changed: 0,
-        Removed: 0,
       };
 
       counts[status]++;

@@ -16,7 +16,6 @@ import {
 } from "~/components/molecules/repository-file-tree";
 import {
   GeneratedRepository,
-  LatestFileChanges,
   RepositoryFilePreview,
 } from "./repository-workspace/generated-repository";
 import type {
@@ -48,10 +47,7 @@ export const RepositoryWorkspace = ({
         changes={changes}
       />
     ) : (
-      <>
-        {files && <LatestFileChanges changes={changes} />}
-        {placeholder}
-      </>
+      placeholder
     )}
   </GeneratedRepository>
 );
@@ -67,22 +63,20 @@ const RepositoryContents = ({
 }) => {
   const [mobilePane, setMobilePane] = useState("files");
   const [wrap, setWrap] = useState(false);
+  const desktopPanes = useRef<HTMLDivElement>(null);
+  const desktopPreviewHeader = useRef<HTMLDivElement>(null);
   const mobilePreview = useRef<HTMLPreElement>(null);
   const focusPreviewOnOpen = useRef(false);
 
   const { activeFile, tree, selectFile, source, highlightedSource } =
     useRepositoryFiles(files, changes);
 
-  const openPreview = (path: string) => {
-    selectFile(path);
-    setMobilePane("preview");
-  };
-
   const openFromMobileTree = (path: string) => {
     focusPreviewOnOpen.current =
       document.activeElement?.matches('[role="treeitem"]:focus-visible') ===
       true;
-    openPreview(path);
+    selectFile(path);
+    setMobilePane("preview");
   };
 
   useLayoutEffect(() => {
@@ -92,10 +86,31 @@ const RepositoryContents = ({
     mobilePreview.current?.focus();
   }, [mobilePane]);
 
+  useLayoutEffect(() => {
+    const panes = desktopPanes.current;
+    const header = desktopPreviewHeader.current;
+
+    if (!panes || !header) return;
+
+    // The resize panels lay out independently, and a long path can wrap as they resize.
+    const alignHeaders = () => {
+      const { height } = header.getBoundingClientRect();
+      panes.style.setProperty("--repository-header-height", `${height}px`);
+    };
+
+    alignHeaders();
+    const observer = new ResizeObserver(alignHeaders);
+    observer.observe(header, { box: "border-box" });
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <>
-      <LatestFileChanges changes={changes} onSelect={openPreview} />
-      <div className="hidden h-[max(10rem,calc(100dvh-18rem))] lg:block">
+    <div className="bg-background text-foreground">
+      <div
+        ref={desktopPanes}
+        className="hidden h-[max(10rem,calc(100dvh-18rem))] lg:block"
+      >
         <ResizablePanelGroup orientation="horizontal">
           <ResizablePanel defaultSize="25%" minSize="18%">
             <div className="flex h-full min-h-0 flex-col">
@@ -116,6 +131,7 @@ const RepositoryContents = ({
               highlightedSource={highlightedSource}
               wrap={wrap}
               onWrapChange={setWrap}
+              headerRef={desktopPreviewHeader}
             />
           </ResizablePanel>
         </ResizablePanelGroup>
@@ -156,6 +172,6 @@ const RepositoryContents = ({
           />
         </TabsContent>
       </Tabs>
-    </>
+    </div>
   );
 };

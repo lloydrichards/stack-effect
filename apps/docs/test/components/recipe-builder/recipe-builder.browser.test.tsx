@@ -1203,9 +1203,11 @@ test("keeps both desktop repository panes usable when resizing by keyboard", asy
   try {
     await renderRecipeBuilder();
 
-    const divider = page
-      .getByRole("region", { name: "Generated repository" })
-      .getByRole("separator");
+    const repository = page.getByRole("region", {
+      name: "Generated repository",
+    });
+
+    const divider = repository.getByRole("separator");
 
     await expect.element(divider).toHaveAttribute("aria-valuenow", "25");
     await divider.click();
@@ -1213,6 +1215,12 @@ test("keeps both desktop repository panes usable when resizing by keyboard", asy
     await expect.element(divider).toHaveAttribute("aria-valuenow", "18");
     await userEvent.keyboard("{End}");
     await expect.element(divider).toHaveAttribute("aria-valuenow", "65");
+    await expect
+      .element(repository.getByRole("tree", { name: "Generated files" }))
+      .toBeVisible();
+    await expect
+      .element(repository.getByRole("region", { name: "stack.effect.json" }))
+      .toBeVisible();
   } finally {
     stylesheet.remove();
     await page.viewport(innerWidth, innerHeight);
@@ -1250,10 +1258,6 @@ test("tabs to the selected file after refreshing the collapsed repository", asyn
     await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
 
     await toggle.click();
-    await userEvent.keyboard("{Tab}");
-    await expect
-      .element(repository.getByRole("button", { name: /Latest changes/u }))
-      .toHaveFocus();
     await userEvent.keyboard("{Tab}");
     await expect.element(selectedFile).toHaveFocus();
   } finally {
