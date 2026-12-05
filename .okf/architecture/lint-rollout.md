@@ -7,6 +7,8 @@ sources:
   - resource: ../../.github/workflows/check-cli.yml
   - resource: ../../.github/workflows/check-docs.yml
   - resource: ../../.agents/TASTE.md
+  - resource: ../../apps/docs/AGENTS.md
+  - resource: ../../apps/docs/STORYBOOK.md
   - resource: ../../tools/oxlint/anti-slop/UPSTREAM.md
   - resource: https://github.com/dmmulroy/anti-slop/tree/63dbb09f73438e550a6991dc6d778f979ffbf183
   - resource: https://github.com/foldkit/foldkit/blob/@foldkit/oxlint-plugin@0.15.1/packages/oxlint-plugin-foldkit/src/rules/keyed-required-for-mapped-rows.ts
@@ -47,6 +49,8 @@ The shared TypeScript config lists accepted unstable Effect APIs in `allowedUnst
 | Tests | Type `vi.fn` with the signature it replaces. Avoid Vitest and Jest module mocking, and explain specific exceptions such as CLI tests replacing command-owned services. Await `expect.poll` and give cases with different expected outcomes their own tests. |
 
 The service-constructor import rule protects the configured implementation modules by path. Their owning Layer modules may import or re-export them. Callers use the service or Layer from its owner.
+
+The docs workspace checks visual overrides at call sites for atoms, molecules, and organisms. Shared components own their theme-token colors and internal structure. Callers compose them with layout classes and named variants. The direct color check applies to Recipe Builder and its stories. Extend that scope as other feature areas move their visual treatments to shared components.
 
 ## Generated projects
 

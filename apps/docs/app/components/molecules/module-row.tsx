@@ -1,8 +1,31 @@
-import { LockKeyhole, X } from "lucide-react";
+import { LockKeyhole, Square, SquareX, X } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { Checkbox } from "~/components/atoms/checkbox";
-import { FieldDescription } from "~/components/atoms/field";
+import { FieldDescription, FieldLegend } from "~/components/atoms/field";
 import { TreeLabel, TreeRow } from "~/components/atoms/tree";
+
+export const ModuleLegend = () => (
+  <FieldLegend
+    variant="label"
+    className="flex w-full flex-wrap items-center justify-between gap-2"
+  >
+    Modules
+    <span className="flex items-center gap-3 text-xs font-normal text-muted-foreground">
+      <span className="inline-flex items-center gap-1">
+        <LockKeyhole aria-hidden="true" className="size-3" />
+        Included automatically
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <Square aria-hidden="true" className="size-3" />
+        Optional
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <SquareX aria-hidden="true" className="size-3" />
+        Conflicts
+      </span>
+    </span>
+  </FieldLegend>
+);
 
 export const ModuleRow = ({
   required,

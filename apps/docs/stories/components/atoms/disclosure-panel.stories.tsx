@@ -21,21 +21,25 @@ const meta = {
   component: DisclosurePanel,
   tags: ["autodocs"],
   parameters: { layout: "padded" },
-  render: ({ meta, ...args }) => (
-    <DisclosurePanel {...args}>
-      <DisclosurePanelTrigger
-        description="Registries used to resolve targets and modules."
-        meta={meta}
-      >
-        Catalog sources
-      </DisclosurePanelTrigger>
-      <DisclosurePanelContent>
-        <p className="p-4 text-sm text-muted-foreground">
-          Official catalog, pinned to the latest published digest.
-        </p>
-      </DisclosurePanelContent>
-    </DisclosurePanel>
-  ),
+  render: (args) => {
+    const { meta: metadata, ...panelProps } = args;
+
+    return (
+      <DisclosurePanel {...panelProps}>
+        <DisclosurePanelTrigger
+          description="Registries used to resolve targets and modules."
+          meta={metadata}
+        >
+          Catalog sources
+        </DisclosurePanelTrigger>
+        <DisclosurePanelContent>
+          <p className="p-4 text-sm text-muted-foreground">
+            Official catalog, pinned to the latest published digest.
+          </p>
+        </DisclosurePanelContent>
+      </DisclosurePanel>
+    );
+  },
 } satisfies Meta<StoryArgs>;
 
 export default meta;

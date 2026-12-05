@@ -1,15 +1,13 @@
-import { LockKeyhole, Square, SquareX } from "lucide-react";
 import { createContext, useContext, type ReactNode } from "react";
 import {
   FieldDescription,
   FieldGroup,
-  FieldLegend,
   FieldSet,
 } from "~/components/atoms/field";
 import { Tree, TreeBranch, TreeGroup, TreeItem } from "~/components/atoms/tree";
+import { ModuleLegend, ModuleRow } from "~/components/molecules/module-row";
 import { CatalogSourceBadge } from "../catalog-source-badge";
 import { ModuleDetails } from "./module-details";
-import { ModuleRow } from "./module-row";
 import type { TargetModuleNode } from "./target-module-nodes";
 
 const EmptyTreeContext = createContext(false);
@@ -35,28 +33,7 @@ export const TargetModuleTree = ({
 );
 
 export const TargetModuleTreeLegend = () =>
-  useContext(EmptyTreeContext) ? null : (
-    <FieldLegend
-      variant="label"
-      className="flex w-full flex-wrap items-center justify-between gap-2"
-    >
-      Modules
-      <span className="flex items-center gap-3 text-xs font-normal text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
-          <LockKeyhole aria-hidden="true" className="size-3" />
-          Included automatically
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <Square aria-hidden="true" className="size-3" />
-          Optional
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <SquareX aria-hidden="true" className="size-3" />
-          Conflicts
-        </span>
-      </span>
-    </FieldLegend>
-  );
+  useContext(EmptyTreeContext) ? null : <ModuleLegend />;
 
 export const TargetModuleTreeEmpty = ({ children }: { children: ReactNode }) =>
   useContext(EmptyTreeContext) ? (

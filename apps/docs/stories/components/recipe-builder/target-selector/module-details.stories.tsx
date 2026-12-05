@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { ModuleRow } from "~/components/molecules/module-row";
 import { ModuleDetails } from "~/components/recipe-builder/target-selector/module-details";
-import { ModuleRow } from "~/components/recipe-builder/target-selector/module-row";
 import renderSources from "./module-details.stories.tsx?story-renders";
 
 const meta = {
@@ -11,6 +11,7 @@ const meta = {
   tags: ["!autodocs"],
   parameters: {
     layout: "centered",
+    controls: { disableSaveFromUI: false },
     docs: { source: { code: renderSources["RenderModuleDetails"] } },
   },
   args: {

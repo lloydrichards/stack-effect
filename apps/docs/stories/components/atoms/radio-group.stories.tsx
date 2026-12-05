@@ -11,7 +11,7 @@ import renderSources from "./radio-group.stories.tsx?story-renders";
 const meta = {
   id: "ui-base-radiogroup",
   title: "atoms/RadioGroup",
-  component: RadioGroup<string>,
+  component: RadioGroup,
   tags: ["autodocs"],
 } satisfies Meta<typeof RadioGroup<string>>;
 

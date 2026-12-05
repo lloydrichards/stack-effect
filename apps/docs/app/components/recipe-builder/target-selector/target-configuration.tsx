@@ -4,6 +4,7 @@ import { Result, Schema, SchemaIssue } from "effect";
 import { Trash2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "~/components/atoms/button";
+import { DisclosureSummary } from "~/components/atoms/disclosure-panel";
 import { FieldDescription, FieldGroup } from "~/components/atoms/field";
 import { TextField } from "~/components/molecules/text-field";
 import type {
@@ -307,9 +308,7 @@ const TargetSettings = (props: TargetSettingsProps) => {
 
   return (
     <details ref={details} className="mt-3 border-t pt-2">
-      <summary className="w-fit cursor-pointer py-2 text-xs font-medium text-muted-foreground">
-        Target settings
-      </summary>
+      <DisclosureSummary>Target settings</DisclosureSummary>
       {!database && <TargetNameSettings {...props} />}
       {(database || targetIndex >= 0) && (
         <TargetRemoval

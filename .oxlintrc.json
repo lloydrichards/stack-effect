@@ -384,7 +384,7 @@
         "apps/docs/stories/components/recipe-builder/**"
       ],
       "rules": {
-        "design/color-classes": "warn"
+        "design/color-classes": "error"
       }
     },
     {
@@ -454,6 +454,7 @@
   ],
   "settings": {
     "shadcn": {
+      "ui": ["~/components/molecules", "~/components/organisms"],
       "mergeFunctions": ["navigationMenuTriggerStyle"]
     }
   }

@@ -5,6 +5,7 @@ import type { StorybookConfig } from "@storybook/react-vite";
 import { babelParse, babelPrint, types } from "storybook/internal/babel";
 import type { Manifests } from "storybook/internal/types";
 import { rehypeCode } from "../scripts/rehype-code.ts";
+import { indexSharedStories } from "./story-policy.ts";
 
 const config: StorybookConfig & {
   experimental_manifests: (
@@ -12,6 +13,7 @@ const config: StorybookConfig & {
   ) => Promise<Manifests | undefined>;
 } = {
   stories: ["../stories/**/*.stories.@(ts|tsx)"],
+  experimental_indexers: indexSharedStories,
   addons: [
     {
       name: "@storybook/addon-docs",
@@ -38,17 +40,7 @@ const config: StorybookConfig & {
     const components = Object.values(manifests?.components?.components ?? {});
     await Promise.all(
       components
-        .filter(
-          ({ path }) =>
-            path.startsWith("./stories/components/atoms/") ||
-            path ===
-              "./stories/components/molecules/select-field.stories.tsx" ||
-            path === "./stories/components/molecules/text-field.stories.tsx" ||
-            path ===
-              "./stories/components/organisms/repository-workspace.stories.tsx" ||
-            path ===
-              "./stories/components/recipe-builder/target-selector/target-options.stories.tsx",
-        )
+        .filter(({ path }) => path.startsWith("./stories/components/"))
         .map(async (component) => {
           const source = await readFile(component.path, "utf8");
 

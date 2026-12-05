@@ -12,38 +12,6 @@ import {
   SelectValue,
 } from "~/components/atoms/select";
 
-const foodGroups = [
-  {
-    label: "Fruits",
-    items: [
-      { value: "apple", label: "Apple" },
-      { value: "banana", label: "Banana" },
-      { value: "blueberry", label: "Blueberry" },
-      { value: "grapes", label: "Grapes" },
-      { value: "pineapple", label: "Pineapple" },
-    ],
-  },
-  {
-    label: "Vegetables",
-    items: [
-      { value: "aubergine", label: "Aubergine" },
-      { value: "broccoli", label: "Broccoli" },
-      { value: "carrot", label: "Carrot", disabled: true },
-      { value: "courgette", label: "Courgette" },
-      { value: "leek", label: "Leek" },
-    ],
-  },
-  {
-    label: "Meat",
-    items: [
-      { value: "beef", label: "Beef" },
-      { value: "chicken", label: "Chicken" },
-      { value: "lamb", label: "Lamb" },
-      { value: "pork", label: "Pork" },
-    ],
-  },
-];
-
 /**
  * Displays a list of options for the user to pick from—triggered by a button.
  */
@@ -56,28 +24,62 @@ const meta: Meta<typeof Select> = {
   args: {
     onValueChange: fn(),
   },
-  render: (args) => (
-    <Select {...args} items={foodGroups}>
-      <SelectTrigger aria-label="Food" className="w-full">
-        <SelectValue placeholder="Choose a food" />
-      </SelectTrigger>
-      <SelectContent>
-        {foodGroups.map(({ label, items }, index) => (
-          <Fragment key={label}>
-            {index > 0 && <SelectSeparator />}
-            <SelectGroup>
-              <SelectLabel>{label}</SelectLabel>
-              {items.map(({ value, label, disabled }) => (
-                <SelectItem key={value} value={value} disabled={disabled}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </Fragment>
-        ))}
-      </SelectContent>
-    </Select>
-  ),
+  render: (args) => {
+    const foodGroups = [
+      {
+        label: "Fruits",
+        items: [
+          { value: "apple", label: "Apple" },
+          { value: "banana", label: "Banana" },
+          { value: "blueberry", label: "Blueberry" },
+          { value: "grapes", label: "Grapes" },
+          { value: "pineapple", label: "Pineapple" },
+        ],
+      },
+      {
+        label: "Vegetables",
+        items: [
+          { value: "aubergine", label: "Aubergine" },
+          { value: "broccoli", label: "Broccoli" },
+          { value: "carrot", label: "Carrot", disabled: true },
+          { value: "courgette", label: "Courgette" },
+          { value: "leek", label: "Leek" },
+        ],
+      },
+      {
+        label: "Meat",
+        items: [
+          { value: "beef", label: "Beef" },
+          { value: "chicken", label: "Chicken" },
+          { value: "lamb", label: "Lamb" },
+          { value: "pork", label: "Pork" },
+        ],
+      },
+    ];
+
+    return (
+      <Select {...args} items={foodGroups}>
+        <SelectTrigger aria-label="Food" className="w-full">
+          <SelectValue placeholder="Choose a food" />
+        </SelectTrigger>
+        <SelectContent>
+          {foodGroups.map(({ label, items }, index) => (
+            <Fragment key={label}>
+              {index > 0 && <SelectSeparator />}
+              <SelectGroup>
+                <SelectLabel>{label}</SelectLabel>
+                {items.map(({ value, label, disabled }) => (
+                  <SelectItem key={value} value={value} disabled={disabled}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </Fragment>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  },
   parameters: {
     layout: "padded",
   },

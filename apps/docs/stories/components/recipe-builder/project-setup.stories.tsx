@@ -30,6 +30,7 @@ const meta = {
   tags: ["!autodocs"],
   parameters: {
     layout: "padded",
+    controls: { disableSaveFromUI: false },
     docs: { source: { code: renderSources["RenderProjectSetup"] } },
   },
   args: { onContinue: fn() },

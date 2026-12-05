@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CopyButton } from "~/components/atoms/copy-button";
 
-const command = "bun install";
-
 /**
  * Icon button that copies a value to the clipboard. It positions itself in the
  * top-right corner of its nearest relative parent.
@@ -12,15 +10,19 @@ const meta = {
   title: "atoms/CopyButton",
   component: CopyButton,
   tags: ["autodocs"],
-  args: { getValue: () => command, reveal: "hover" },
-  render: (args) => (
-    <div className="group relative w-full max-w-80 rounded-sm border border-code-block-border bg-code-block p-4 pr-14">
-      <code className="font-mono text-sm text-code-block-foreground">
-        {command}
-      </code>
-      <CopyButton {...args} />
-    </div>
-  ),
+  args: { getValue: () => "bun install", reveal: "hover" },
+  render: (args) => {
+    const command = args.getValue();
+
+    return (
+      <div className="group relative w-full max-w-80 rounded-sm border border-code-block-border bg-code-block p-4 pr-14">
+        <code className="font-mono text-sm text-code-block-foreground">
+          {command}
+        </code>
+        <CopyButton {...args} />
+      </div>
+    );
+  },
 } satisfies Meta<typeof CopyButton>;
 
 export default meta;

@@ -26,8 +26,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  tags: ["manifest"],
-  parameters: { controls: { disableSaveFromUI: true } },
   play: async ({ canvas, args }) => {
     const input = canvas.getByRole("textbox", { name: args.label });
 
@@ -37,8 +35,6 @@ export const Default: Story = {
 };
 
 export const WithError: Story = {
-  tags: ["manifest"],
-  parameters: { controls: { disableSaveFromUI: true } },
   args: {
     defaultValue: "server-api",
     errors: [

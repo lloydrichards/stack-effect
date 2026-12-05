@@ -164,9 +164,23 @@ const DisclosurePanelContent = ({
   </Collapsible.Panel>
 );
 
+const DisclosureSummary = ({
+  className,
+  ...props
+}: ComponentProps<"summary">) => (
+  <summary
+    className={cn(
+      "w-fit cursor-pointer py-2 text-xs font-medium text-muted-foreground",
+      className,
+    )}
+    {...props}
+  />
+);
+
 export {
   DisclosurePanel,
   DisclosurePanelContent,
   DisclosurePanelMeta,
   DisclosurePanelTrigger,
+  DisclosureSummary,
 };

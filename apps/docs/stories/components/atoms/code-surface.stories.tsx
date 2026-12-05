@@ -24,12 +24,17 @@ const meta = {
       highlightedSource: await highlightSource("config.ts", source),
     }),
   ],
-  render: (args, { loaded }) => (
-    <CodeSurface {...args} highlightedSource={loaded["highlightedSource"]} />
-  ),
+  render: (args, { loaded }) => {
+    const surfaceProps = {
+      ...args,
+      highlightedSource: loaded["highlightedSource"],
+    };
+
+    return <CodeSurface {...surfaceProps} />;
+  },
 } satisfies Meta<typeof CodeSurface>;
 
 export default meta;
 
-/** Read highlighted source with line numbers. Toggle Wrap to compare how the long line fits. */
+/** Pass the tokens from the story loader to CodeSurface. Toggle Wrap to compare how the long line fits. */
 export const Default: StoryObj<typeof meta> = {};

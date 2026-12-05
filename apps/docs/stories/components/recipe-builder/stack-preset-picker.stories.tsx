@@ -7,7 +7,7 @@ const meta = {
   title: "recipe-builder/StackPresetPicker",
   component: StackPresetPicker,
   tags: ["!autodocs"],
-  parameters: { layout: "padded" },
+  parameters: { layout: "padded", controls: { disableSaveFromUI: false } },
   decorators: (Story) => (
     <BuilderStoryState>
       <Story />

@@ -6,18 +6,6 @@ import { RepositoryWorkspace } from "~/components/organisms/repository-workspace
 const longPath = /generated-configuration-with-a-long-name\.ts$/u;
 const removedPath = /removed-legacy-preview-configuration\.ts$/u;
 
-const narrowFile = {
-  path: "src/config.ts",
-  contents: [
-    "export const config = {",
-    '  packageName: "configuration-generated-for-a-project-with-a-long-name",',
-    "",
-    '  runtime: "bun",',
-    "};",
-    "",
-  ].join("\n"),
-};
-
 const meta = {
   id: "recipe-builder-generatedrepository",
   title: "organisms/RepositoryWorkspace",
@@ -79,8 +67,6 @@ type Story = StoryObj<typeof meta>;
 /** Inspect the selected file beside the file tree and latest changes. */
 export const Default: Story = {
   globals: { viewport: { value: "desktop", isRotated: false } },
-  tags: ["manifest"],
-  parameters: { controls: { disableSaveFromUI: true } },
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole("button", { name: /^Latest changes/ });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -115,8 +101,6 @@ export const Default: Story = {
 export const MobilePreview: Story = {
   name: "Open a file in the mobile preview",
   globals: { viewport: { value: "mobile", isRotated: false } },
-  tags: ["manifest"],
-  parameters: { controls: { disableSaveFromUI: true } },
   play: async ({ canvas }) => {
     const filesTab = canvas.getByRole("tab", { name: "Files" });
     const previewTab = canvas.getByRole("tab", { name: "Preview" });
@@ -167,15 +151,35 @@ export const MobilePreview: Story = {
 /** Wrap a long line in a 320 px viewport and copy the original file. */
 export const NarrowFile: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
-  args: { files: [narrowFile], changes: [], highlightedFolder: undefined },
-  play: async ({ canvas }) => {
+  args: {
+    files: [
+      {
+        path: "src/config.ts",
+        contents: [
+          "export const config = {",
+          '  packageName: "configuration-generated-for-a-project-with-a-long-name",',
+          "",
+          '  runtime: "bun",',
+          "};",
+          "",
+        ].join("\n"),
+      },
+    ],
+    changes: [],
+    highlightedFolder: undefined,
+  },
+  play: async ({ args, canvas }) => {
+    const file = args.files?.[0];
+
+    if (!file) throw new Error("Expected a file to preview");
+
     const user = userEvent.setup({
       document: canvas.getByRole("tree").ownerDocument,
     });
 
     await user.click(canvas.getByRole("treeitem", { name: "config.ts" }));
 
-    const preview = canvas.getByRole("region", { name: narrowFile.path });
+    const preview = canvas.getByRole("region", { name: file.path });
 
     const longLine = within(preview)
       .getByText(/configuration-generated-for-a-project/)
@@ -203,6 +207,6 @@ export const NarrowFile: Story = {
     await canvas.findByRole("button", { name: "Copy file (copied)" });
     await expect(
       preview.ownerDocument.defaultView?.navigator.clipboard.readText(),
-    ).resolves.toBe(narrowFile.contents);
+    ).resolves.toBe(file.contents);
   },
 };

@@ -18,6 +18,7 @@ const meta = {
   tags: ["!autodocs"],
   parameters: {
     layout: "padded",
+    controls: { disableSaveFromUI: false },
     viewport: {
       options: {
         mobile: MINIMAL_VIEWPORTS.mobile2,

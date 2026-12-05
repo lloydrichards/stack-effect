@@ -6,6 +6,7 @@ import {
   FieldLabel,
 } from "~/components/atoms/field";
 import { Input } from "~/components/atoms/input";
+import { cn } from "~/lib/utils";
 
 type TextFieldProps = Omit<
   ComponentProps<typeof Input>,
@@ -18,6 +19,7 @@ type TextFieldProps = Omit<
 > & {
   label: string;
   className?: string | undefined;
+  density?: "default" | "compact";
   hint?: string;
   errors?: ComponentProps<typeof FieldError>["errors"];
   invalid?: boolean;
@@ -32,6 +34,7 @@ export const TextField = ({
   invalid = false,
   disabled,
   className,
+  density = "default",
   ...inputProps
 }: TextFieldProps) => {
   const generatedId = useId();
@@ -46,7 +49,7 @@ export const TextField = ({
 
   return (
     <Field
-      className={className}
+      className={cn(density === "compact" && "gap-1 sm:gap-2", className)}
       data-invalid={isInvalid}
       data-disabled={disabled ? true : undefined}
     >
