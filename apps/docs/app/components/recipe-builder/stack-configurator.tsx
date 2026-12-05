@@ -19,7 +19,6 @@ import {
   FieldLegend,
   FieldSet,
 } from "~/components/atoms/field";
-import { Input } from "~/components/atoms/input";
 import {
   Select,
   SelectContent,
@@ -30,6 +29,7 @@ import {
 } from "~/components/atoms/select";
 import { Toggle } from "~/components/atoms/toggle";
 import { ToggleGroup, ToggleGroupItem } from "~/components/atoms/toggle-group";
+import { TextField } from "~/components/molecules/text-field";
 import type { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
 import { catalogToolDefaults } from "./form";
 import {
@@ -92,23 +92,22 @@ export const ProjectFields = () => {
             field.state.meta.isTouched && !field.state.meta.isValid;
 
           return (
-            <Field className="sm:col-span-2" data-invalid={isInvalid}>
-              <FieldLabel htmlFor="stack-project-name">Project name</FieldLabel>
-              <Input
-                id="stack-project-name"
-                name={field.name}
-                value={field.state.value}
-                required
-                spellCheck={false}
-                aria-invalid={isInvalid}
-                onChange={(event) => field.handleChange(event.target.value)}
-                onBlur={() => {
-                  field.handleChange(field.state.value.trim());
-                  field.handleBlur();
-                }}
-              />
-              {isInvalid && <FieldError errors={field.state.meta.errors} />}
-            </Field>
+            <TextField
+              className="sm:col-span-2"
+              id="stack-project-name"
+              label="Project name"
+              name={field.name}
+              value={field.state.value}
+              required
+              spellCheck={false}
+              invalid={isInvalid}
+              errors={isInvalid ? field.state.meta.errors : undefined}
+              onChange={(event) => field.handleChange(event.target.value)}
+              onBlur={() => {
+                field.handleChange(field.state.value.trim());
+                field.handleBlur();
+              }}
+            />
           );
         }}
       />
