@@ -22,14 +22,14 @@ export type FileTreeNodeData = {
   readonly name: string;
   readonly change?: "Added" | "Changed" | undefined;
   readonly folderChanges?:
-    | Readonly<Record<"Added" | "Changed" | "Removed", number>>
+    | Readonly<Record<"Added" | "Changed", number>>
     | undefined;
   readonly path?: string;
   readonly children?: ReadonlyArray<FileTreeNodeData>;
 };
 
 export const RepositoryFileTreeHeader = () => (
-  <div className="shrink-0 border-b px-3 py-2 text-xs font-medium text-muted-foreground">
+  <div className="flex min-h-[var(--repository-header-height,3rem)] shrink-0 items-center border-b px-3 py-2 text-xs font-medium text-muted-foreground">
     Files
   </div>
 );
@@ -192,8 +192,8 @@ const RepositoryNodes = ({
       return (
         <TreeItem key={path} value={path}>
           <TreeBranch className="[--tree-elbow-gap:calc(-1_*_--spacing(4))]" />
-          <RepositoryFileRow kind="file" description={node.change}>
-            <TreeLabel data-status={node.change}>{node.name}</TreeLabel>
+          <RepositoryFileRow kind="file" description={node.change} title={path}>
+            <TreeLabel>{node.name}</TreeLabel>
             {node.change && (
               <span
                 aria-hidden="true"
@@ -218,11 +218,7 @@ const RepositoryNodes = ({
           .join(", ")
       : undefined;
 
-    const change = counts
-      ? counts.Changed || counts.Removed
-        ? "Changed"
-        : "Added"
-      : undefined;
+    const change = counts?.Changed ? "Changed" : "Added";
 
     const active = path === activeFolder;
 
@@ -242,7 +238,7 @@ const RepositoryNodes = ({
           title={summary}
           active={active}
         >
-          <TreeLabel data-status={change}>{node.name}</TreeLabel>
+          <TreeLabel>{node.name}</TreeLabel>
           {summary && (
             <span
               aria-hidden="true"

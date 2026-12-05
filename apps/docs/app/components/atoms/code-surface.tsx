@@ -5,9 +5,9 @@ import { cn } from "~/lib/utils";
 
 const codeSurfaceVariants = cva(
   [
-    "bg-code-block p-4 text-code-block-foreground data-[wrap]:whitespace-pre-wrap data-[wrap]:wrap-anywhere",
+    "data-[wrap]:whitespace-pre-wrap data-[wrap]:wrap-anywhere",
     "[&>:is([data-line-numbers]>code,code[data-line-numbers])]:[counter-reset:line]",
-    "[&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:relative [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:ms-[5ch] [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:[counter-increment:line]",
+    "[&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:relative [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:ms-[var(--code-line-indent,5ch)] [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:[counter-increment:line]",
     "[&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:absolute [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:inset-bs-0 [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:end-[calc(100%+1ch)]",
     "[&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:[padding-block-start:inherit] [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:text-muted-foreground [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:select-none [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:content-[counter(line)_/_'']",
   ],
@@ -15,8 +15,8 @@ const codeSurfaceVariants = cva(
     variants: {
       variant: {
         default:
-          "overflow-x-auto rounded-sm border border-code-block-border font-mono text-sm",
-        pane: "overflow-auto font-terminal text-xs leading-6",
+          "overflow-x-auto rounded-sm border border-code-block-border bg-code-block p-4 font-mono text-sm text-code-block-foreground",
+        pane: "overflow-auto p-3 font-terminal text-xs leading-6",
       },
     },
     defaultVariants: { variant: "default" },
@@ -68,6 +68,7 @@ export const CodeSurface = ({
   lineNumbers,
   variant,
   wrap,
+  style,
   ...props
 }: CodeSurfaceProps) => (
   <pre
@@ -75,6 +76,14 @@ export const CodeSurface = ({
     data-line-numbers={lineNumbers ? "" : undefined}
     data-wrap={wrap ? "" : undefined}
     className={cn(codeSurfaceVariants({ variant }), className)}
+    style={
+      variant === "pane" && lineNumbers && highlightedSource
+        ? {
+            ...style,
+            "--code-line-indent": `${Math.max(2, String(highlightedSource.length).length) + 2}ch`,
+          }
+        : style
+    }
     {...props}
   >
     {highlightedSource ? (
@@ -92,7 +101,7 @@ export const CodeSurfaceHeader = ({
   <div
     data-slot="code-surface-header"
     className={cn(
-      "flex min-w-0 shrink-0 items-center gap-2 border-b bg-background px-3 py-2 font-mono text-xs [&>[data-icon=inline-start]]:size-6 [&>[data-icon=inline-start]]:shrink-0 [&>[data-icon=inline-start]]:text-primary",
+      "flex min-h-12 min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-2 font-mono text-xs",
       className,
     )}
     {...props}

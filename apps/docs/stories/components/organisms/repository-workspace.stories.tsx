@@ -3,8 +3,18 @@ import { expect, userEvent, within } from "storybook/test";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import { RepositoryWorkspace } from "~/components/organisms/repository-workspace";
 
-const longPath = /generated-configuration-with-a-long-name\.ts$/u;
-const removedPath = /removed-legacy-preview-configuration\.ts$/u;
+const longFilename = "generated-configuration-with-a-long-name.ts";
+const longPath = `apps/web/src/components/generated/preview/configuration/${longFilename}`;
+
+const pathInHeader = (preview: HTMLElement) => {
+  const path = preview.parentElement?.querySelector(
+    '[data-slot="code-surface-header"] code',
+  );
+
+  if (!path) throw new Error("Expected the file path in the preview header");
+
+  return path;
+};
 
 const meta = {
   id: "recipe-builder-generatedrepository",
@@ -41,21 +51,14 @@ const meta = {
         contents: '{ "name": "my-effect-app", "workspaces": ["apps/*"] }\n',
       },
       {
-        path: "apps/web/src/components/generated/preview/repository-latest-changes/generated-configuration-with-a-long-name.ts",
+        path: longPath,
         contents: "export const config = 1;\n",
       },
     ],
     changes: [
       { path: "apps/web/src/app.tsx", status: "Added" },
       { path: "README.md", status: "Changed" },
-      {
-        path: "apps/web/src/components/generated/preview/repository-latest-changes/generated-configuration-with-a-long-name.ts",
-        status: "Added",
-      },
-      {
-        path: "apps/web/src/components/generated/preview/repository-latest-changes/removed-legacy-preview-configuration.ts",
-        status: "Removed",
-      },
+      { path: longPath, status: "Added" },
     ],
   },
 } satisfies Meta<typeof RepositoryWorkspace>;
@@ -64,36 +67,24 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Inspect the selected file beside the file tree and latest changes. */
+/** Follow the guided tree and read the selected file's full path. */
 export const Default: Story = {
   globals: { viewport: { value: "desktop", isRotated: false } },
   play: async ({ canvas }) => {
-    const trigger = canvas.getByRole("button", { name: /^Latest changes/ });
-    await expect(trigger).toHaveAttribute("aria-expanded", "false");
-    trigger.focus();
-    await userEvent.keyboard("{Enter}");
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const file = canvas.getByRole("treeitem", { name: "app.tsx" });
+    await userEvent.click(file);
+    await expect(file).toHaveAttribute("aria-selected", "true");
+    await expect(file).toHaveAccessibleDescription("Added");
 
-    const changes = within(
-      canvas.getByRole("list", { name: "Latest file changes" }),
-    );
+    const preview = canvas.getByRole("region", {
+      name: "apps/web/src/app.tsx",
+    });
 
-    await expect(changes.getByText(removedPath)).toBeVisible();
-    await expect(
-      changes.queryByRole("button", { name: removedPath }),
-    ).not.toBeInTheDocument();
-    await expect(
-      changes.queryByRole("link", { name: removedPath }),
-    ).not.toBeInTheDocument();
-    await userEvent.click(
-      changes.getByRole("button", { name: "apps/web/src/app.tsx" }),
-    );
-    await expect(
-      canvas.getByRole("treeitem", { name: /app\.tsx/ }),
-    ).toHaveAttribute("aria-selected", "true");
-    await expect(
-      canvas.getByRole("region", { name: "apps/web/src/app.tsx" }),
-    ).toHaveTextContent("Hello, Effect!");
+    const path = pathInHeader(preview);
+
+    await expect(path).toBeVisible();
+    await expect(path.textContent).toBe("apps/web/src/app.tsx");
+    await expect(preview).toHaveTextContent("Hello, Effect!");
   },
 };
 
@@ -140,33 +131,28 @@ export const MobilePreview: Story = {
     await expect(appPreview).toHaveFocus();
 
     await userEvent.click(filesTab);
-    await userEvent.click(
-      canvas.getByRole("button", { name: /^Latest changes/ }),
-    );
-    const list = canvas.getByRole("list", { name: "Latest file changes" });
-    const changes = within(list);
 
-    const shortFile = changes.getByRole("button", {
-      name: "apps/web/src/app.tsx",
-    });
+    for (const folder of [
+      "components",
+      "generated",
+      "preview",
+      "configuration",
+    ])
+      await userEvent.click(canvas.getByRole("treeitem", { name: folder }));
 
-    const longFile = changes.getByRole("button", { name: longPath });
-    const removedFile = changes.getByText(removedPath);
-    await expect(longFile.getBoundingClientRect().height).toBeGreaterThan(
-      shortFile.getBoundingClientRect().height,
-    );
-    await expect(removedFile.getBoundingClientRect().height).toBeGreaterThan(
-      shortFile.getBoundingClientRect().height,
-    );
-    await expect(list.scrollWidth).toBe(list.clientWidth);
-
+    const longFile = canvas.getByRole("treeitem", { name: longFilename });
     longFile.focus();
     await userEvent.keyboard("{Enter}");
     await expect(previewTab).toHaveAttribute("aria-selected", "true");
-    await expect(longFile).toHaveFocus();
-    await expect(
-      canvas.getByRole("region", { name: longPath }),
-    ).toHaveTextContent("export const config = 1;");
+    const preview = canvas.getByRole("region", { name: longPath });
+    await expect(preview).toHaveFocus();
+    await expect(preview).toHaveTextContent("export const config = 1;");
+
+    const path = pathInHeader(preview);
+
+    await expect(path).toBeVisible();
+    await expect(path.textContent).toBe(longPath);
+    await expect(path.scrollWidth).toBe(path.clientWidth);
   },
 };
 
@@ -210,6 +196,13 @@ export const NarrowFile: Story = {
     if (!longLine) throw new Error("Expected the file's long line");
 
     const wrap = canvas.getByRole("button", { name: "Wrap" });
+    const copy = canvas.getByRole("button", { name: "Copy file" });
+    await expect(wrap.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+      44,
+    );
+    await expect(copy.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+      44,
+    );
     await expect(wrap).toHaveAttribute("aria-pressed", "false");
     await expect(preview.scrollWidth).toBeGreaterThan(preview.clientWidth);
     await expect(getComputedStyle(longLine, "::after").content).toContain(
@@ -225,7 +218,7 @@ export const NarrowFile: Story = {
       initialHeight,
     );
 
-    await user.click(canvas.getByRole("button", { name: "Copy file" }));
+    await user.click(copy);
     await canvas.findByRole("button", { name: "Copy file (copied)" });
     await expect(
       preview.ownerDocument.defaultView?.navigator.clipboard.readText(),
