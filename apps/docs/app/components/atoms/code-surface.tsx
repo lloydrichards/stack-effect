@@ -9,7 +9,7 @@ const codeSurfaceVariants = cva(
     "[&>:is([data-line-numbers]>code,code[data-line-numbers])]:[counter-reset:line]",
     "[&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:relative [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:ms-[var(--code-line-indent,5ch)] [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:[counter-increment:line]",
     "[&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:absolute [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:inset-bs-0 [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:end-[calc(100%+1ch)]",
-    "[&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:[padding-block-start:inherit] [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:text-muted-foreground [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:select-none [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:content-[counter(line)_/_'']",
+    "[&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:[padding-block-start:inherit] [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:text-muted-foreground [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:select-none [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:whitespace-nowrap [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:content-[counter(line)_/_'']",
   ],
   {
     variants: {
