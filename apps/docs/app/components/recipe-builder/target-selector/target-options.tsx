@@ -25,7 +25,7 @@ type TargetOption = {
   readonly description?: string | undefined;
   readonly source?: string | undefined;
   readonly unavailable?: string | undefined;
-  readonly definition?: RecipeBuilderCatalog["targets"][number];
+  readonly definition: RecipeBuilderCatalog["targets"][number];
 };
 
 type TargetOptionsProps = {
@@ -33,7 +33,6 @@ type TargetOptionsProps = {
   readonly catalogFailed: boolean;
   readonly instances: ReadonlyArray<Pick<TargetInstance, "kind" | "name">>;
   readonly runtime: RuntimeName;
-  readonly onAddDatabase?: (() => void) | undefined;
   readonly onAddTarget: (kind: string, name: string) => void;
   readonly onCancel?: (() => void) | undefined;
   readonly onReviewChange?: (reviewing: boolean) => void;
@@ -48,19 +47,9 @@ const targetOptions = (catalog: RecipeBuilderCatalog, runtime: RuntimeName) => {
   const showSources = catalog.sources.length > 1;
 
   return catalog.targets.flatMap((definition): TargetOption[] => {
-    const { kind, title, source, description, defaultName, visibility } =
-      definition;
+    const { kind, title, source, description, visibility } = definition;
 
-    if (
-      kind === "workspace" ||
-      visibility === "internal" ||
-      catalog.configuration.databases.some(
-        ({ target }) =>
-          target.kind === kind &&
-          (target.name === "" || target.name === defaultName),
-      )
-    )
-      return [];
+    if (kind === "workspace" || visibility === "internal") return [];
 
     const available = (
       definition.supportedRuntimes ?? defaultSupportedRuntimes
@@ -143,7 +132,7 @@ const TargetReview = ({
   instances: TargetOptionsProps["instances"];
   reviewHeading: RefObject<HTMLHeadingElement | null>;
   onCancel: () => void;
-  onConfirm: (identity: TargetIdentity | undefined) => void;
+  onConfirm: (identity: TargetIdentity) => void;
   onReviewChange: TargetOptionsProps["onReviewChange"];
 }) => {
   const [name, setName] = useState("");
@@ -155,35 +144,30 @@ const TargetReview = ({
     return () => onReviewChange?.(false);
   }, [onReviewChange]);
 
-  const defaultName = definition
-    ? nextTargetName(definition, instances, definitions)
-    : "";
+  const defaultName = nextTargetName(definition, instances, definitions);
 
   const decoded = decodeName(name || defaultName);
 
-  const identity =
-    definition && Result.isSuccess(decoded)
-      ? new TargetIdentity({ kind: definition.kind, name: decoded.success })
-      : undefined;
+  const identity = Result.isSuccess(decoded)
+    ? new TargetIdentity({ kind: definition.kind, name: decoded.success })
+    : undefined;
 
   const conflict =
-    definition && identity && name
+    identity && name
       ? conflictingTargetLocation(identity, definition, instances, definitions)
       : undefined;
 
-  const errors = !definition
-    ? []
-    : Result.isFailure(decoded)
-      ? [...formatNameIssues(decoded.failure.issue).issues]
-      : conflict
-        ? [
-            {
-              message: `This name conflicts with the target at ${conflict.path}.`,
-            },
-          ]
-        : [];
+  const errors = Result.isFailure(decoded)
+    ? [...formatNameIssues(decoded.failure.issue).issues]
+    : conflict
+      ? [
+          {
+            message: `This name conflicts with the target at ${conflict.path}.`,
+          },
+        ]
+      : [];
 
-  const path = identity?.toPath(definition?.defaultName, definition?.placement);
+  const path = identity?.toPath(definition.defaultName, definition.placement);
 
   return (
     <Card
@@ -194,8 +178,7 @@ const TargetReview = ({
           onSubmit={(event) => {
             event.preventDefault();
 
-            if (!definition || (identity && !errors.length))
-              onConfirm(identity);
+            if (identity && !errors.length) onConfirm(identity);
           }}
         />
       }
@@ -214,19 +197,17 @@ const TargetReview = ({
       {selected.description && (
         <FieldDescription>{selected.description}</FieldDescription>
       )}
-      {definition && (
-        <TextField
-          id={`${id}-name`}
-          label="Target name (optional)"
-          hint="Leave blank for the default folder. Use / to nest folders."
-          errors={errors}
-          value={name}
-          placeholder="e.g. team/api"
-          autoCapitalize="none"
-          spellCheck={false}
-          onChange={(event) => setName(event.target.value)}
-        />
-      )}
+      <TextField
+        id={`${id}-name`}
+        label="Target name (optional)"
+        hint="Leave blank for the default folder. Use / to nest folders."
+        errors={errors}
+        value={name}
+        placeholder="e.g. team/api"
+        autoCapitalize="none"
+        spellCheck={false}
+        onChange={(event) => setName(event.target.value)}
+      />
       {path && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-sm font-medium">Folder</span>
@@ -259,7 +240,6 @@ export const AddTargetPicker = ({
   catalogFailed,
   instances,
   runtime,
-  onAddDatabase,
   onAddTarget,
   onCancel,
   onReviewChange,
@@ -274,14 +254,6 @@ export const AddTargetPicker = ({
 
   const options =
     catalog && !catalogFailed ? targetOptions(catalog, runtime) : [];
-
-  if (onAddDatabase && catalog && !catalogFailed) {
-    options.unshift({
-      value: "database-provider",
-      title: "Database",
-      description: "Choose a database provider after adding this target.",
-    });
-  }
 
   const selected = options.find(
     (option) => option.value === value && !option.unavailable,
@@ -311,10 +283,7 @@ export const AddTargetPicker = ({
         reviewHeading={reviewHeading}
         onCancel={cancelReview}
         onReviewChange={onReviewChange}
-        onConfirm={(identity) => {
-          if (identity) onAddTarget(identity.kind, identity.name);
-          else onAddDatabase?.();
-        }}
+        onConfirm={({ kind, name }) => onAddTarget(kind, name)}
       />
     );
   }
@@ -323,7 +292,7 @@ export const AddTargetPicker = ({
 
   const results = options.filter(({ title, description, definition }) =>
     terms.every((term) =>
-      `${title} ${description ?? ""} ${definition?.source ?? ""}`
+      `${title} ${description ?? ""} ${definition.source ?? ""}`
         .toLowerCase()
         .includes(term),
     ),

@@ -1,11 +1,19 @@
-import { type Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
+import {
+  type Blueprint,
+  BlueprintNode,
+  toAttachedModuleNodeId,
+} from "@repo/domain/Blueprint";
 import {
   bindModuleDependencyTarget,
   ModuleDependency,
+  ModuleId,
+  type TargetIdentity,
+  TargetKey,
 } from "@repo/domain/Catalog";
 import type { DependencyBinding } from "@repo/domain/Selection";
 import type { RecipeBuilderCatalog } from "../../../workers/recipe-builder/domain";
-import { resolvedOwnerKey } from "../form";
+import { resolvedOwnerKey, type TargetInstance } from "../form";
+import { modulesForTarget } from "../module-choices";
 
 export const foreignRequirements = (
   blueprint: Blueprint | undefined,
@@ -97,4 +105,133 @@ export const foreignRequirements = (
   }
 
   return byTarget;
+};
+
+const reachableModules = (
+  blueprint: Blueprint,
+  targets: ReadonlyArray<TargetInstance>,
+  catalog: RecipeBuilderCatalog,
+  keyFor: (target: Pick<TargetInstance, "kind" | "name">) => string,
+) => {
+  const definitions = new Map<string, RecipeBuilderCatalog["targets"][number]>(
+    catalog.targets.map((target) => [target.kind, target]),
+  );
+
+  const modules = new Set<string>(
+    targets.flatMap((target) =>
+      [
+        ...target.modules,
+        ...(definitions.get(target.kind)?.requiredModules ?? []),
+      ].map((id) =>
+        toAttachedModuleNodeId(
+          TargetKey.make(keyFor(target)),
+          ModuleId.make(id),
+        ),
+      ),
+    ),
+  );
+
+  for (const node of blueprint.nodes) {
+    if (
+      BlueprintNode.guards["attached-module"](node) &&
+      node.targetId === "workspace/"
+    )
+      modules.add(node.id);
+  }
+
+  const dependencies = Map.groupBy(
+    blueprint.edges.filter(({ reason }) => reason === "required-module"),
+    ({ from }): string => from,
+  );
+
+  for (const id of modules) {
+    for (const edge of dependencies.get(id) ?? []) modules.add(edge.to);
+  }
+
+  return modules;
+};
+
+export const bindingsAfterModuleEdit = (
+  bindings: ReadonlyArray<DependencyBinding>,
+  previous: ReadonlyArray<TargetInstance>,
+  updated: ReadonlyArray<TargetInstance>,
+  context: {
+    blueprint: Blueprint | undefined;
+    catalog: RecipeBuilderCatalog;
+    keyFor: (target: Pick<TargetInstance, "kind" | "name">) => string;
+  },
+) => {
+  const { blueprint, catalog, keyFor } = context;
+
+  const before =
+    blueprint && reachableModules(blueprint, previous, catalog, keyFor);
+
+  const after =
+    blueprint && reachableModules(blueprint, updated, catalog, keyFor);
+
+  return bindings.filter(({ owner, moduleId }) => {
+    const key = keyFor(owner);
+    const id = toAttachedModuleNodeId(TargetKey.make(key), moduleId);
+
+    if (before?.has(id)) return after?.has(id) === true;
+
+    const selectedBefore = previous.find(
+      (target) => keyFor(target) === key,
+    )?.modules;
+
+    const selectedAfter = updated.find(
+      (target) => keyFor(target) === key,
+    )?.modules;
+
+    return (
+      !selectedBefore?.includes(moduleId) || selectedAfter?.includes(moduleId)
+    );
+  });
+};
+
+export const fallbackBindingsTo = (
+  blueprint: Blueprint,
+  catalog: RecipeBuilderCatalog,
+  targetKey: string,
+  target: TargetIdentity,
+): ReadonlyArray<DependencyBinding> => {
+  const nodes = new Map(blueprint.nodes.map((node) => [node.id, node]));
+
+  return blueprint.edges.flatMap((edge) => {
+    if (
+      edge.to !== targetKey ||
+      edge.reason !== "required-target" ||
+      !edge.role
+    )
+      return [];
+
+    const source = nodes.get(edge.from);
+
+    if (!BlueprintNode.guards["attached-module"](source)) return [];
+
+    const owner = nodes.get(source.targetId);
+
+    if (!BlueprintNode.guards.target(owner)) return [];
+
+    const definition = modulesForTarget(catalog, owner.identity).find(
+      ({ id }) => id === source.moduleId,
+    );
+
+    const dependency = definition?.dependencies.find(
+      ({ role }) => role === edge.role,
+    );
+
+    if (
+      !dependency ||
+      (ModuleDependency.guards["required-target"](dependency) &&
+        dependency.fromModule)
+    )
+      return [];
+
+    const moduleId = ModuleDependency.guards["required-module"](dependency)
+      ? (dependency.bindingModule ?? source.moduleId)
+      : source.moduleId;
+
+    return [{ owner: owner.identity, moduleId, role: edge.role, target }];
+  });
 };

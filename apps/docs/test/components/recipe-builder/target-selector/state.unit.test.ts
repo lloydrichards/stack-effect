@@ -5,7 +5,6 @@ import type { SupportSelection } from "../../../../app/components/recipe-builder
 import {
   buildModuleRelationshipNodes,
   nextTargetName,
-  moduleRequiresCapability,
   removeModuleSupportSelections,
   removeTargetAndDependencies,
   retainCatalogSupportSelections,
@@ -66,78 +65,6 @@ const unrelatedModuleFixture = makeCatalogModule({
 });
 
 describe("recipe builder state", () => {
-  it("should find a required capability through module dependencies", () => {
-    const repository = makeCatalogModule({
-      id: "package-db-todo-repository",
-      title: "Todo repository",
-      description: "Persistent todos",
-      visibility: "internal",
-      dependencies: [
-        {
-          _tag: "required-capability",
-          target: { kind: "package-db", name: "db" },
-          capability: "db-sql",
-        },
-      ],
-      implies: [],
-      children: [],
-    });
-
-    const serverTodo = makeCatalogModule({
-      id: "server-http-api-todos",
-      title: "Todo Endpoints (HTTP API)",
-      description: "Todo endpoints",
-      visibility: "public",
-      dependencies: [
-        {
-          _tag: "required-module",
-          target: { kind: "package-db", name: "db" },
-          moduleId: repository.id,
-        },
-      ],
-      implies: [],
-      children: [],
-    });
-
-    const clientTodo = makeCatalogModule({
-      id: "client-react-http-api-todos",
-      title: "Todo List",
-      description: "Todo UI",
-      visibility: "public",
-      dependencies: [],
-      implies: [{ targetKind: "server", moduleId: serverTodo.id }],
-      children: [],
-    });
-
-    const catalog = makeBuilderCatalog({
-      ...recipeCatalogFixture,
-      targetModules: [
-        {
-          owner: { kind: "client-react", name: "web" },
-          modules: [clientTodo],
-        },
-        {
-          owner: { kind: "server", name: "api" },
-          modules: [serverTodo],
-        },
-        {
-          owner: { kind: "package-db", name: "db" },
-          modules: [repository],
-        },
-      ],
-    });
-
-    assert.strictEqual(
-      moduleRequiresCapability(
-        clientTodo,
-        { kind: "client-react", name: "web" },
-        { capability: "db-sql", target: { kind: "package-db", name: "db" } },
-        catalog,
-      ),
-      true,
-    );
-  });
-
   it("should omit configuration children when building root dependency relationships", () => {
     assert.deepStrictEqual(
       buildModuleRelationshipNodes(

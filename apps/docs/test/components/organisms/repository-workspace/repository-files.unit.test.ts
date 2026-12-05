@@ -4,7 +4,7 @@ import {
   fileTree,
 } from "~/components/organisms/repository-workspace/repository-files";
 
-test("summarizes nested changes on surviving folders, including removals", () => {
+test("summarizes additions and edits in the generated file tree", () => {
   const file = (path: string, contents = "") => ({
     path,
     contents,
@@ -29,7 +29,7 @@ test("summarizes nested changes on surviving folders, including removals", () =>
     changes,
   );
 
-  const counts = { Added: 1, Changed: 1, Removed: 1 };
+  const counts = { Added: 1, Changed: 1 };
   expect(tree).toMatchObject([
     {
       name: "apps",
@@ -41,7 +41,7 @@ test("summarizes nested changes on surviving folders, including removals", () =>
           children: [
             {
               name: "new",
-              folderChanges: { Added: 1, Changed: 0, Removed: 0 },
+              folderChanges: { Added: 1, Changed: 0 },
               children: [{ name: "util.ts", change: "Added" }],
             },
             { name: "main.ts", change: "Changed" },
@@ -51,6 +51,7 @@ test("summarizes nested changes on surviving folders, including removals", () =>
     },
     { name: "README.md", change: undefined },
   ]);
+  assert.deepStrictEqual(tree[0]?.folderChanges, counts);
   assert.deepInclude(changes, {
     path: "apps/api/old/util.ts",
     status: "Removed",

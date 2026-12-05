@@ -1,4 +1,4 @@
-import { TodoRepository } from "@repo/db/TodoRepository";
+import { TodoRepository } from "../services/TodoRepository";
 import { TodoRpc } from "@repo/domain/TodoRpc";
 import { Effect } from "effect";
 

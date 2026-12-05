@@ -14,7 +14,7 @@ sources:
     resource: ../../apps/docs/app/content/alchemy.mdx
   - id: source-5
     resource: ../../catalogs/official/src/targetRegistry.ts
-generated: { by: codex, at: "2026-12-02T00:15:07+01:00" }
+generated: { by: codex, at: "2026-12-05T15:07:46+01:00" }
 ---
 
 # Catalog definitions
@@ -102,4 +102,4 @@ See the [catalog architecture](../architecture/catalog.md "implemented by").
 
 Target definitions can declare a placement root (`apps` or `packages`) and a default directory. Explicit names remain relative to that root. Builder, Plan, and Finalize use the same placement metadata. Catalogs without placement metadata retain the legacy directory rules.
 
-A module can declare a configuration value for its tooling category and choose the runtimes for which Builder uses it by default. A shared recipe inherits that default when the field is omitted. A supplied value records the user’s choice, and an empty value clears an optional tool. The copied command resolves omissions against the same catalog defaults. Recipe resolution checks that value in the composed catalog before applying legacy CLI mappings. A module with `projectDatabase` declares its setup label, provider capability, and owning target. Builder adds the selected provider to the recipe as a concrete target and module. Catalogs that use these fields declare the `target:placement` or `module:configuration` capabilities as applicable.
+A module can declare a configuration value for its tooling category and choose the runtimes for which Builder uses it by default. A shared recipe inherits that default when the field is omitted. A supplied value records the user’s choice, and an empty value clears an optional tool. The copied command resolves omissions against the same catalog defaults. Recipe resolution checks that value in the composed catalog before applying legacy CLI mappings. Catalogs that use placement or tool configuration fields declare the `target:placement` or `module:configuration` capability as applicable. The catalog protocol also accepts the legacy `projectDatabase` field. Recipe Builder derives provider choices from `provides`, `supportedOn`, and capability dependencies.

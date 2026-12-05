@@ -32,7 +32,7 @@ sources:
     resource: ../../apps/docs/app/components/recipe-builder/use-recipe-builder-worker.ts
   - id: copied-command
     resource: ../../packages/scaffold/src/internal/recipeResolver.ts
-generated: { by: codex, at: "2026-12-02T00:15:07+01:00" }
+generated: { by: codex, at: "2026-12-05T15:07:46+01:00" }
 ---
 
 # Catalog source selection
@@ -143,7 +143,7 @@ Every project still has a `workspace` target at `.`.
 - `plan --format raw|llm` includes `sources: [{ name, url, digest, freshness }]`.
 - When a custom source is selected, `graph` shows the source of each target and module. Official-only output is unchanged.
 - Recipe Builder shows which sources supplied the current choices and keeps stale and failed sources visible until generation.
-- Recipe Builder derives tooling and database choices from the selected catalogs. Unavailable tool choices can be cleared, and database modules that still resolve remain editable when their setup metadata disappears. Builder keeps Official selected while a loaded source declares it as a requirement and offers to add it when composition reports it missing.
+- Recipe Builder derives targets, modules, and tooling from the selected catalogs. Unavailable tool choices can be cleared. Capability providers remain selectable whenever the composed catalog supports them on the target. Builder keeps Official selected while a loaded source declares it as a requirement and offers to add it when composition reports it missing.
 - Explorer uses the loaded documents’ `requires` fields to update its toggles. When composition reports a missing source, Explorer enables that dependency if it is listed and its URL already has approval. Turning off a loaded source also turns off its declared dependents, including when the loaded sources fail to compose.
 - Catalog fetches send no trace headers. They are not CORS-safelisted, so a browser would preflight each fetch and fail on hosts that allow only the cache validators.
 - A browser fetch failure may come from CORS or from transport, and the browser cannot tell which. Its message names the source and URL and does not claim either cause.

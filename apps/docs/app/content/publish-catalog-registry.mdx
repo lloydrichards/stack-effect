@@ -385,7 +385,7 @@ An empty `catalogs` list is an error. It never falls back to the official catalo
 
 Open [Recipe Builder](/builder), expand **Catalog sources**, and add a name and URL. The rendered command and shared link include every source. A shared link repeats a `catalog` parameter for each source. Before it loads a link that names a custom URL, the Builder asks the visitor to confirm.
 
-To try a standalone catalog on its own, add it and then remove the official catalog. Builder shows the tooling, database, and Git choices supplied by the selected catalogs. If a tool becomes unavailable after you remove a catalog, choose **None** to clear it. While a selected catalog declares `requires: ["official"]`, the official catalog cannot be removed. A shared link that selects such a catalog without `official` fails to load, and offers **Add the official catalog**.
+To try a standalone catalog on its own, add it and then remove the official catalog. Builder shows the targets, modules, and tooling supplied by the selected catalogs. If a tool becomes unavailable after you remove a catalog, choose **None** to clear it. While a selected catalog declares `requires: ["official"]`, the official catalog cannot be removed. A shared link that selects such a catalog without `official` fails to load, and offers **Add the official catalog**.
 
 ### Configure project choices
 
@@ -395,8 +395,9 @@ Use these fields in your target and module definitions to control how Builder an
 | --- | --- |
 | Target `placement` | Sets the `apps` or `packages` root and the `defaultDirectory` used when the recipe leaves the name blank. Explicit names are relative to the root. |
 | Workspace module `configurationValue` | Gives the tool a value for its category, such as the value passed to `--lint`. Use `configurationDefaults` to list the runtimes that should select it by default. |
-| Module `projectDatabase` | Adds the module to Builder’s database choices. Supply a `title`, a `capability` the module provides, and the `target` it belongs to. |
 | Dependency `role` | Gives a preset dependency a name that a recipe can bind to another target of the same kind. See the [CAFE binding example](/alchemy#select-applications). |
+
+To offer database providers, declare the package target and modules that support it. Give interchangeable providers the same capability in `provides`. Features can require that capability on the database target with a `required-capability` dependency.
 
 Upgrade pinned versions of Stack Effect and `@stack-effect/author` before publishing or consuming a catalog that uses the new fields.
 

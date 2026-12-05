@@ -11,6 +11,7 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { RecipeBuilderClient } from "../../../app/atom/recipe-builder-client";
+import { RepositoryWorkspace } from "../../../app/components/organisms/repository-workspace";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
 import {
   RecipeBuilderRpc,
@@ -158,7 +159,6 @@ const recipeBuilderTestHandlers = RecipeBuilderRpc.toLayer({
         configuration: request.sources.some(({ name }) => name === "official")
           ? recipeCatalogFixture.configuration
           : {
-              databases: [],
               git: [],
               typescript: [],
               presets: [],
@@ -795,83 +795,6 @@ test("should generate a usable preview when the user completes a valid Selection
   await expect.element(domainTarget).not.toBeInTheDocument();
 });
 
-test("selects a database-backed module after choosing its provider", async () => {
-  await renderRecipeBuilder();
-  await openReactTarget();
-
-  const todoModule = page.getByRole("checkbox", { name: /Todo List/u });
-  const providers = page.getByRole("radiogroup", { name: "Database provider" });
-  await expect.element(todoModule).toBeEnabled();
-  await page.getByText("Todo List", { exact: true }).click();
-  await expect
-    .element(page.getByRole("radio", { name: "SQLite" }))
-    .not.toBeChecked();
-  await expect
-    .element(page.getByRole("radio", { name: "Postgres" }))
-    .not.toBeChecked();
-  await expect
-    .element(page.getByRole("button", { name: "Copy command" }))
-    .toBeDisabled();
-  await expect
-    .element(page.getByLabelText("Command to run locally"))
-    .toHaveTextContent("Choose a database provider in Targets & files");
-
-  await page.getByText("Target settings", { exact: true }).click();
-  await page
-    .getByRole("button", { name: "Remove target db", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Configure modules for web, client-react" })
-    .click();
-  await expect.element(todoModule).not.toBeChecked();
-  await page.getByText("Todo List", { exact: true }).click();
-
-  await providers.getByText("SQLite", { exact: true }).click();
-  await page.getByText("Target settings", { exact: true }).click();
-  await expect
-    .element(
-      page.getByRole("button", { name: "Remove target db", exact: true }),
-    )
-    .toBeDisabled();
-  await expect
-    .element(page.getByText("Remove Todo List to remove the database."))
-    .toBeVisible();
-
-  const selectedTargets = () =>
-    new URLSearchParams(
-      page.getByLabelText("Recipe URL search").element().textContent ?? "",
-    ).getAll("target");
-
-  await expect
-    .poll(selectedTargets)
-    .toContain("package-db/db:package-db-sqlite");
-
-  await providers.getByText("Postgres", { exact: true }).click();
-  await expect
-    .poll(selectedTargets)
-    .toContain("package-db/db:package-db-postgres");
-  await expect
-    .poll(selectedTargets)
-    .not.toContain("package-db/db:package-db-sqlite");
-});
-
-test("should name only the source module after restoring an implied database recipe", async () => {
-  await renderRecipeBuilder(
-    "/builder?name=shared&target=client-react%2Fweb%3Aconfig-typescript-vite%2Cclient-react-http-api-todos&target=package-db%2Fdb%3Apackage-db-sqlite&target=server%2Fapi%3Aserver-http-api-todos",
-  );
-  await targetsStep();
-  await page
-    .getByRole("button", { name: "Configure modules for db, package-db" })
-    .click();
-
-  await expect
-    .element(page.getByText("Remove Todo List to remove the database."))
-    .toBeVisible();
-  await expect
-    .element(page.getByText(/Todo List and Todo Endpoints \(HTTP API\)/u))
-    .not.toBeInTheDocument();
-});
-
 test("should log a share after copying a valid recipe link", async ({
   onTestFinished,
 }) => {
@@ -1192,27 +1115,69 @@ test("fits a long registry URL and a retry touch target in the mobile cache noti
   }
 });
 
-test("keeps both desktop repository panes usable when resizing by keyboard", async () => {
+test("keeps file rows and source visible when a path wraps in a short desktop pane", async () => {
   const { innerWidth, innerHeight } = window;
-  const { default: styles } = await import("../../../app/app.css?inline");
   const stylesheet = document.createElement("style");
-  stylesheet.textContent = styles;
-  await page.viewport(1550, 900);
+  stylesheet.textContent = appStyles;
+  await page.viewport(1024, 450);
   document.head.append(stylesheet);
 
   try {
-    await renderRecipeBuilder();
+    const path =
+      "apps/web/src/components/generated/preview/configuration/generated-configuration-with-a-long-name.ts";
 
-    const divider = page
-      .getByRole("region", { name: "Generated repository" })
-      .getByRole("separator");
+    await render(
+      <div style={{ width: 523 }}>
+        <RepositoryWorkspace
+          files={[{ path, contents: "export const config = 1;\n" }]}
+          changes={[]}
+        />
+      </div>,
+    );
 
+    const divider = page.getByRole("separator");
     await expect.element(divider).toHaveAttribute("aria-valuenow", "25");
     await divider.click();
     await userEvent.keyboard("{Home}");
     await expect.element(divider).toHaveAttribute("aria-valuenow", "18");
     await userEvent.keyboard("{End}");
     await expect.element(divider).toHaveAttribute("aria-valuenow", "65");
+
+    const filePath = page.getByRole("region", {
+      name: "File path",
+      exact: true,
+    });
+
+    await expect.element(filePath).toHaveTextContent(path);
+    await expect.element(filePath).toHaveAttribute("tabindex", "0");
+
+    const tree = page.getByRole("tree", { name: "Generated files" });
+    const preview = page.getByRole("region", { name: path, exact: true });
+    await expect.element(preview).toHaveTextContent("export const config = 1;");
+
+    await expect
+      .poll(() => {
+        const row = tree
+          .getByRole("treeitem")
+          .first()
+          .element()
+          .getBoundingClientRect();
+
+        return tree.element().getBoundingClientRect().bottom - row.bottom;
+      })
+      .toBeGreaterThanOrEqual(0);
+
+    await expect
+      .poll(() => {
+        const source = preview.element().querySelector("[data-line]");
+        assert.exists(source);
+
+        return (
+          preview.element().getBoundingClientRect().bottom -
+          source.getBoundingClientRect().bottom
+        );
+      })
+      .toBeGreaterThanOrEqual(0);
   } finally {
     stylesheet.remove();
     await page.viewport(innerWidth, innerHeight);
@@ -1250,10 +1215,6 @@ test("tabs to the selected file after refreshing the collapsed repository", asyn
     await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
 
     await toggle.click();
-    await userEvent.keyboard("{Tab}");
-    await expect
-      .element(repository.getByRole("button", { name: /Latest changes/u }))
-      .toHaveFocus();
     await userEvent.keyboard("{Tab}");
     await expect.element(selectedFile).toHaveFocus();
   } finally {

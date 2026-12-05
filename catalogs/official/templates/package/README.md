@@ -25,7 +25,7 @@ Run from this directory:
 {{stack:runCommand}} db:health
 ```
 
-The default database is `<project-root>/data/app.sqlite`; migrations live in `{{stack:targetPath}}/src/migrations`. Defaults resolve from the nearest `stack.effect.json` above the module, independently of the working directory.
+SQLite stores data in `data/<package-path>/app.sqlite` under the project root. The default `packages/db` target uses `data/app.sqlite`. Migrations live in `{{stack:targetPath}}/src/migrations`. Defaults resolve from the nearest `stack.effect.json` above the module, independently of the working directory.
 
 `DATABASE_FILE` overrides the database path; explicit relative paths use the process working directory. `MIGRATIONS_DIRECTORY` overrides the migration directory and must be absolute.
 
@@ -36,8 +36,10 @@ The health command and API startup apply pending migrations. For deployment, pre
 From this directory, copy `.env.example` to `.env` and update the connection settings. Ensure the consuming process loads those values. Start Postgres from the project root:
 
 ```sh
-docker compose -f {{stack:targetPath}}/docker-compose.yml up -d
+docker compose --env-file {{stack:targetPath}}/.env -f {{stack:targetPath}}/docker-compose.yml up -d
 ```
+
+When running multiple local Postgres packages, give each Compose project a distinct name with `-p`. Set a different `POSTGRES_PORT` in each package’s `.env` and update its `DATABASE_URL` to use that port.
 
 Then run from this directory:
 

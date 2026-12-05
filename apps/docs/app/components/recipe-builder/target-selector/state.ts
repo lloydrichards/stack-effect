@@ -11,7 +11,6 @@ import type {
 } from "../../../workers/recipe-builder/domain";
 import {
   ownerKey,
-  resolvedOwnerKey,
   type SupportConfiguration,
   type SupportSelection,
   type TargetInstance,
@@ -22,101 +21,6 @@ type Owner = SupportConfiguration["owner"];
 
 const moduleKey = (owner: Owner, moduleId: string) =>
   `${ownerKey(owner)}#${moduleId}`;
-
-export const moduleRequiresCapability = (
-  root: CatalogModule,
-  rootOwner: Owner,
-  provider: { capability: string; target: Owner },
-  catalog: RecipeBuilderCatalog | undefined,
-): boolean => {
-  if (catalog === undefined) return false;
-
-  const keyFor = (target: Owner) =>
-    resolvedOwnerKey(
-      target,
-      catalog.targets.find(({ kind }) => kind === target.kind)?.defaultName,
-    );
-
-  const modulesByOwner = new Map(
-    catalog.targetModules.map(({ owner, modules }) => [
-      ownerKey(owner),
-      new Map(modules.map((module) => [module.id, module])),
-    ]),
-  );
-
-  const visited = new Set<string>();
-
-  const visit = (module: CatalogModule, owner: Owner): boolean => {
-    const key = moduleKey(owner, module.id);
-
-    if (visited.has(key)) return false;
-    visited.add(key);
-
-    if (
-      module.dependencies.some(
-        (dependency) =>
-          ModuleDependency.guards["required-capability"](dependency) &&
-          dependency.capability === provider.capability &&
-          keyFor(bindModuleDependencyTarget(owner, dependency.target)) ===
-            keyFor(provider.target),
-      )
-    ) {
-      return true;
-    }
-
-    const requiredModules = module.dependencies.flatMap((dependency) => {
-      if (!ModuleDependency.guards["required-module"](dependency)) return [];
-      const destination = bindModuleDependencyTarget(owner, dependency.target);
-
-      return [
-        {
-          owner: destination,
-          module: modulesByOwner
-            .get(ownerKey(destination))
-            ?.get(dependency.moduleId),
-        },
-      ];
-    });
-
-    const impliedModules = module.implies.flatMap((implication) => {
-      const entry = catalog.targetModules.find(
-        ({ owner: candidate, modules }) =>
-          candidate.kind === implication.targetKind &&
-          modules.some(({ id }) => id === implication.moduleId),
-      );
-
-      return entry
-        ? [
-            {
-              owner: entry.owner,
-              module: entry.modules.find(
-                ({ id }) => id === implication.moduleId,
-              ),
-            },
-          ]
-        : [];
-    });
-
-    const requiredChildren = module.children.flatMap((child) =>
-      child.requirement === "required"
-        ? [
-            {
-              owner,
-              module: modulesByOwner.get(ownerKey(owner))?.get(child.moduleId),
-            },
-          ]
-        : [],
-    );
-
-    return [...requiredModules, ...impliedModules, ...requiredChildren].some(
-      (candidate) =>
-        candidate.module !== undefined &&
-        visit(candidate.module, candidate.owner),
-    );
-  };
-
-  return visit(root, rootOwner);
-};
 
 export type ModuleRelationshipNode = {
   readonly owner: Owner;

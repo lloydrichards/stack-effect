@@ -316,23 +316,6 @@ describe("recipe builder URL", () => {
     );
   });
 
-  it("keeps an empty database draft out of a share link", () => {
-    const encoded = encodeRecipeBuilderUrl({
-      ...fullStackRecipeFixture,
-      targets: [
-        {
-          id: "db-draft",
-          kind: "package-db",
-          name: "db",
-          modules: [],
-          requestedDatabaseCapability: "db-sql",
-        },
-      ],
-    });
-
-    assert.deepEqual(encoded.getAll("target"), []);
-  });
-
   it("preserves package/db with the same provider ID in a standalone catalog", () => {
     const decoded = decodeRecipeBuilderUrl(
       new URLSearchParams({

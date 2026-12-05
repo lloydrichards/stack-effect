@@ -8,7 +8,7 @@ import { Badge } from "~/components/atoms/badge";
 import { CommandDock } from "~/components/organisms/command-dock";
 import { trackEvent } from "~/lib/analytics";
 import { mcpUiPending } from "./mcp-ui-selection";
-import { needsDatabaseProvider, needsModuleChoice } from "./module-choices";
+import { needsModuleChoice } from "./module-choices";
 import {
   useRecipeBuilderCatalog,
   useRecipeBuilderFormContext,
@@ -31,9 +31,6 @@ export const RecipeCommand = ({
   const preview = Option.getOrUndefined(AsyncResult.value(previewResult));
 
   const pendingChoice = useSelector(form.store, ({ values }) => {
-    if (values.targets.some((target) => needsDatabaseProvider(catalog, target)))
-      return "Choose a database provider in Targets & files";
-
     if (values.targets.some((target) => needsModuleChoice(catalog, target)))
       return "Choose a module for each target in Targets & files";
 

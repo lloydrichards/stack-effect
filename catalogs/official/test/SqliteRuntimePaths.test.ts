@@ -30,7 +30,28 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
         const url = yield* path.toFileUrl(path.join(directory, "Database.ts"));
         const provider = ConfigProvider.fromUnknown({});
         assert.deepStrictEqual(
-          yield* makeDatabaseConfig(url, NodeServices.layer).parse(provider),
+          yield* makeDatabaseConfig(
+            url,
+            "packages/storage/db",
+            NodeServices.layer,
+          ).parse(provider),
+          {
+            filename: path.join(project, "data/packages/storage/db/app.sqlite"),
+          },
+        );
+        const defaultPackage = path.join(project, "packages/db/src");
+        yield* fs.makeDirectory(defaultPackage, { recursive: true });
+
+        const defaultUrl = yield* path.toFileUrl(
+          path.join(defaultPackage, "Database.ts"),
+        );
+
+        assert.deepStrictEqual(
+          yield* makeDatabaseConfig(
+            defaultUrl,
+            "packages/db",
+            NodeServices.layer,
+          ).parse(provider),
           { filename: path.join(project, "data/app.sqlite") },
         );
         assert.strictEqual(
@@ -63,9 +84,11 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
           ":memory:",
         ]) {
           assert.deepStrictEqual(
-            yield* makeDatabaseConfig(url, NodeServices.layer).parse(
-              ConfigProvider.fromUnknown({ DATABASE_FILE: filename }),
-            ),
+            yield* makeDatabaseConfig(
+              url,
+              "packages/storage/db",
+              NodeServices.layer,
+            ).parse(ConfigProvider.fromUnknown({ DATABASE_FILE: filename })),
             { filename },
           );
         }

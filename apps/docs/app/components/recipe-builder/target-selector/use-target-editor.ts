@@ -13,7 +13,6 @@ import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "~/lib/analytics";
 import { recipeBuilderRpcError } from "../../../atom/recipe-builder-atom";
 import type { CatalogModule } from "../../../workers/recipe-builder/domain";
-import { useDatabaseTarget } from "../database-selector";
 import {
   type ownerKey,
   resolvedOwnerKey,
@@ -26,19 +25,18 @@ import {
   mcpServerAssignment,
   sameBindingRole,
 } from "../mcp-ui-selection";
-import {
-  modulesDependingOn,
-  modulesForTarget,
-  projectDatabaseOptions,
-  sharesCapability,
-} from "../module-choices";
+import { modulesForTarget } from "../module-choices";
 import { usePresetTargets } from "../preset-targets";
 import {
   useRecipeBuilderCatalog,
   useRecipeBuilderFormContext,
   useRecipeBuilderPreview,
 } from "../recipe-builder-context";
-import { foreignRequirements } from "./dependency-requirements";
+import {
+  bindingsAfterModuleEdit,
+  fallbackBindingsTo,
+  foreignRequirements,
+} from "./dependency-requirements";
 import {
   removeModuleSupportSelections,
   removeTargetAndDependencies,
@@ -185,8 +183,6 @@ export const useTargetEditor = () => {
 
   const foreign = foreignRequirements(blueprint, catalog, bindings);
   const providerChoice = failure?.providerChoice;
-  const database = useDatabaseTarget(keyFor);
-  const { isDatabaseTarget } = database;
   const workspace = { kind: "workspace", name: "" };
 
   const workspaceProviderSelected = modulesForTarget(catalog, workspace).some(
@@ -230,6 +226,7 @@ export const useTargetEditor = () => {
   );
 
   const [activeId, setActiveId] = useState<string>();
+  const openedProviderTarget = useRef<string | undefined>(undefined);
 
   const pendingProviderTarget =
     providerChoice &&
@@ -237,8 +234,16 @@ export const useTargetEditor = () => {
       ?.id;
 
   useEffect(() => {
-    if (pendingProviderTarget) setActiveId(pendingProviderTarget);
-  }, [pendingProviderTarget]);
+    if (previewResult.waiting || AsyncResult.isInitial(previewResult)) return;
+
+    // A retry of the same choice should leave the user's current target open.
+    if (
+      pendingProviderTarget &&
+      pendingProviderTarget !== openedProviderTarget.current
+    )
+      setActiveId(pendingProviderTarget);
+    openedProviderTarget.current = pendingProviderTarget;
+  }, [pendingProviderTarget, previewResult]);
   const [settingsTargetId, setSettingsTargetId] = useState<string>();
   const nextTargetRef = useRef(0);
 
@@ -414,23 +419,15 @@ export const useTargetEditor = () => {
       const currentBindings = form.store.state.values.bindings;
 
       if (currentBindings?.length) {
-        const removed = new Map(
-          currentTargets.map((previous) => [
-            keyFor(previous),
-            new Set(
-              previous.modules.filter(
-                (id) =>
-                  !updated.some(
-                    (entry) =>
-                      entry.id === previous.id && entry.modules.includes(id),
-                  ),
-              ),
-            ),
-          ]),
-        );
-
-        const retained = currentBindings.filter(
-          ({ owner, moduleId }) => !removed.get(keyFor(owner))?.has(moduleId),
+        const retained = bindingsAfterModuleEdit(
+          currentBindings,
+          currentTargets,
+          updated,
+          {
+            blueprint,
+            catalog,
+            keyFor,
+          },
         );
 
         if (retained.length !== currentBindings.length)
@@ -444,14 +441,7 @@ export const useTargetEditor = () => {
   };
 
   const toggleModule = (module: CatalogModule) => {
-    if (!activeTarget) return;
-    const requiredDatabase = database.requestProvider(activeTarget, module);
-
-    if (requiredDatabase) {
-      openDatabaseTarget(requiredDatabase.target, requiredDatabase.capability);
-    } else {
-      applyModuleToggle(activeTarget, module);
-    }
+    if (activeTarget) applyModuleToggle(activeTarget, module);
   };
 
   const toggleSupportModule = (
@@ -544,17 +534,31 @@ export const useTargetEditor = () => {
 
     if (Option.isNone(next)) return;
     const key = keyFor({ kind: target.kind, name: previous });
-    const current = form.store.state.values.bindings;
 
-    if (!current?.length) return;
-    form.setFieldValue(
-      "bindings",
-      current.map((binding) => ({
-        ...binding,
-        owner: keyFor(binding.owner) === key ? next.value : binding.owner,
-        target: keyFor(binding.target) === key ? next.value : binding.target,
-      })),
-    );
+    const rename = (binding: NonNullable<typeof bindings>[number]) => ({
+      ...binding,
+      owner: keyFor(binding.owner) === key ? next.value : binding.owner,
+      target: keyFor(binding.target) === key ? next.value : binding.target,
+    });
+
+    const current = form.store.state.values.bindings ?? [];
+    const updated = current.map(rename);
+
+    if (blueprint && catalog && key !== keyFor(next.value)) {
+      for (const fallback of fallbackBindingsTo(
+        blueprint,
+        catalog,
+        key,
+        next.value,
+      ).map(rename)) {
+        if (
+          !updated.some((binding) => sameBindingRole(binding, fallback, keyFor))
+        )
+          updated.push(fallback);
+      }
+    }
+
+    if (updated.length > 0) form.setFieldValue("bindings", updated);
   };
 
   const renamePresetTarget = (target: TargetInstance, name: string) => {
@@ -608,82 +612,6 @@ export const useTargetEditor = () => {
 
     if (!existing && activeId === target.id)
       setActiveId(`resolved:${keyFor(next.value)}`);
-  };
-
-  const openDatabaseTarget = (owner: TargetIdentity, capability: string) => {
-    const current = form.store.state.values.targets;
-    const existing = current.find((target) => keyFor(target) === keyFor(owner));
-    const id = existing?.id ?? `${owner.kind}-${nextId()}`;
-    form.setFieldValue(
-      "targets",
-      existing
-        ? current.map((target) =>
-            target.id === id
-              ? { ...target, requestedDatabaseCapability: capability }
-              : target,
-          )
-        : [
-            ...current,
-            {
-              id,
-              kind: owner.kind,
-              name: owner.name,
-              modules: [],
-              requestedDatabaseCapability: capability,
-            },
-          ],
-    );
-    setActiveId(id);
-  };
-
-  const addDatabase = () => {
-    const provider = database.add();
-
-    if (provider) openDatabaseTarget(provider.target, provider.capability);
-  };
-
-  const selectDatabaseProvider = (target: TargetInstance, id: string) => {
-    const modules = modulesForTarget(
-      catalog,
-      catalogOwnersByTargetId.get(target.id) ?? target,
-    );
-
-    const provider = modules.find((module) => module.id === id);
-    const options = projectDatabaseOptions(catalog, target);
-    const choice = options.find(({ moduleId }) => moduleId === id);
-
-    if (!choice || !provider || target.modules.includes(provider.id)) return;
-
-    const removals = modulesDependingOn(
-      modules,
-      new Set(
-        modules
-          .filter(
-            (module) =>
-              target.modules.includes(module.id) &&
-              sharesCapability(provider, module),
-          )
-          .map(({ id }) => id),
-      ),
-      target,
-      defaultNameFor(target.kind),
-    );
-
-    batch(() => {
-      applyModuleToggle(target, provider, removals);
-
-      if (target.requestedDatabaseCapability !== choice.capability) return;
-      form.setFieldValue("targets", (current) =>
-        current.map((candidate) =>
-          candidate.id === target.id
-            ? { ...candidate, requestedDatabaseCapability: undefined }
-            : candidate,
-        ),
-      );
-      const pending = database.complete(target);
-
-      if (pending) applyModuleToggle(pending.target, pending.module);
-    });
   };
 
   const chooseProvider = (target: TargetInstance, id: string) => {
@@ -751,12 +679,8 @@ export const useTargetEditor = () => {
   };
 
   const removeTarget = (id: string) => {
-    const target = targets.find((candidate) => candidate.id === id);
     const index = explicitTargets.findIndex((target) => target.id === id);
-
-    const remaining = database.cancelRemoved(
-      removeTargetAndDependencies(explicitTargets, id),
-    );
+    const remaining = removeTargetAndDependencies(explicitTargets, id);
 
     const removed = explicitTargets.filter(
       (target) => !remaining.some((candidate) => candidate.id === target.id),
@@ -786,8 +710,7 @@ export const useTargetEditor = () => {
       );
     });
 
-    if (id === activeId)
-      setActiveId(target?.requestedDatabaseCapability ? undefined : focusId);
+    if (id === activeId) setActiveId(focusId);
     window.requestAnimationFrame(() =>
       targetButtons.current.get(focusId ?? "")?.focus(),
     );
@@ -817,11 +740,6 @@ export const useTargetEditor = () => {
       presetTargets.get(keyFor(target))?.title ??
       roles.get(keyFor(target))?.[0]?.preset.title,
     addTarget,
-    addDatabase,
-    canAddDatabase: database.canAdd,
-    isDatabaseTarget,
-    selectDatabaseProvider,
-    acceptsDatabaseProvider: database.acceptsDatabaseProvider,
     selectModuleChoice,
     setMcpServer,
     renameTargetBindings,
