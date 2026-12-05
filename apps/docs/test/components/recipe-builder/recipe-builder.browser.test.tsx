@@ -1268,6 +1268,15 @@ test.each(["sdk//web", "."])(
     await page.getByLabelText("Target name").fill(name);
 
     await expect
+      .element(
+        page.getByRole("button", {
+          name: `Configure modules for ${name}, client-react`,
+        }),
+      )
+      .toHaveAccessibleDescription(
+        /Target names must contain safe, non-empty directory segments/u,
+      );
+    await expect
       .element(page.getByText("1 file", { exact: true }))
       .toBeVisible();
     await expect

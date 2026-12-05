@@ -1,9 +1,17 @@
 import { Accordion } from "@base-ui/react/accordion";
 import { ChevronDown, CornerDownRight } from "lucide-react";
-import { useId, type Ref } from "react";
+import { Fragment, useId, type Ref } from "react";
 import { Button } from "~/components/atoms/button";
 import { FieldError } from "~/components/atoms/field";
 import { InlineMetadata } from "~/components/atoms/inline-metadata";
+
+const wrapPath = (path: string) =>
+  Array.from(path.matchAll(/[^/]*\/|[^/]+/gu), (segment) => (
+    <Fragment key={segment.index}>
+      {segment[0]}
+      <wbr />
+    </Fragment>
+  ));
 
 export const TargetCard = ({
   kind,
@@ -32,35 +40,37 @@ export const TargetCard = ({
   const originId = `target-origin-${id}`;
 
   return (
-    <div className="relative flex min-h-14 w-full items-center justify-between gap-4 py-3">
-      <div className="flex min-w-0 flex-col gap-1 text-left">
-        <span className="break-all font-heading text-base font-semibold">
-          {displayName}
-          {usesDefaultName && " (default)"}
-        </span>
-        <InlineMetadata variant="text">
-          {selectedDirectly ? `${title} · Selected directly` : title}
+    <div className="relative grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-4 py-3">
+      <span className="col-start-1 row-start-1 font-heading text-base leading-snug font-semibold wrap-anywhere">
+        {wrapPath(displayName)}
+        {usesDefaultName && " (default)"}
+      </span>
+      {path && (
+        <InlineMetadata id={pathId} className="col-span-full">
+          <code className="min-w-0 whitespace-normal wrap-anywhere">
+            {wrapPath(path)}
+          </code>
         </InlineMetadata>
-        {path && (
-          <InlineMetadata id={pathId}>
-            <code className="min-w-0 whitespace-normal wrap-anywhere">
-              {path}
-            </code>
-          </InlineMetadata>
-        )}
-        {origin && (
-          <InlineMetadata id={originId} variant="text">
-            <CornerDownRight aria-hidden="true" data-icon="inline-start" />
-            {origin}
-          </InlineMetadata>
-        )}
-        {nameError && (
-          <FieldError id={errorId} role="none">
-            {nameError}
-          </FieldError>
-        )}
-      </div>
-      <Accordion.Header className="m-0 shrink-0">
+      )}
+      <InlineMetadata className="col-span-full" variant="text">
+        {selectedDirectly ? `${title} · Selected directly` : title}
+      </InlineMetadata>
+      {origin && (
+        <InlineMetadata id={originId} className="col-span-full" variant="text">
+          <CornerDownRight aria-hidden="true" data-icon="inline-start" />
+          <span className="min-w-0">{origin}</span>
+        </InlineMetadata>
+      )}
+      {nameError && (
+        <FieldError
+          id={errorId}
+          role="none"
+          className="col-span-full wrap-anywhere"
+        >
+          {nameError}
+        </FieldError>
+      )}
+      <Accordion.Header className="col-start-2 row-start-1 m-0">
         <Accordion.Trigger
           ref={triggerRef}
           render={<Button variant="row-link" />}

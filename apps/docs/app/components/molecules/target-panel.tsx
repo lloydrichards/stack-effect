@@ -1,5 +1,6 @@
 import { Accordion } from "@base-ui/react/accordion";
 import type { ReactNode } from "react";
+import { Card } from "~/components/atoms/card";
 
 export const TargetPanel = ({
   id,
@@ -8,13 +9,11 @@ export const TargetPanel = ({
   readonly id: string;
   readonly children?: ReactNode;
 }) => (
-  <Accordion.Item value={id} render={<li />}>
+  <Accordion.Item value={id} render={<Card render={<li />} />}>
     {children}
   </Accordion.Item>
 );
 
 export const TargetPanelContent = ({ children }: { children: ReactNode }) => (
-  <Accordion.Panel className="mb-4 border-l-2 border-primary/40 pl-4">
-    {children}
-  </Accordion.Panel>
+  <Accordion.Panel className="min-w-0 px-4 pb-4">{children}</Accordion.Panel>
 );

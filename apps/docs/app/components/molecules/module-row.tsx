@@ -10,7 +10,7 @@ export const ModuleLegend = () => (
     className="flex w-full flex-wrap items-center justify-between gap-2"
   >
     Modules
-    <span className="flex items-center gap-3 text-xs font-normal text-muted-foreground">
+    <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs font-normal whitespace-nowrap text-muted-foreground">
       <span className="inline-flex items-center gap-1">
         <LockKeyhole aria-hidden="true" className="size-3" />
         Included automatically
