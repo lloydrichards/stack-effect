@@ -346,18 +346,23 @@ const ExclusiveModuleChoices = ({
   const options = choices.map((choice) => {
     const removals = removalsFor(choice);
 
+    const conflict = attached.find(
+      (module) => !removals.has(module.id) && modulesConflict(choice, module),
+    );
+
     return {
       value: choice.id,
       label: choice.title,
+      reason:
+        choice.id !== selected?.id && conflict
+          ? `Conflicts with ${conflict.title}.`
+          : undefined,
       disabled:
         choice.id !== selected?.id &&
         (locked(removals) ||
           removals.has(choice.id) ||
           !supported(choice) ||
-          attached.some(
-            (module) =>
-              !removals.has(module.id) && modulesConflict(choice, module),
-          )),
+          conflict !== undefined),
     };
   });
 
@@ -704,6 +709,7 @@ export const ActiveTargetConfiguration = ({
         editor.activeProviderChoice && (
           <ProviderChoices
             label={choiceLabel(editor.activeProviderChoice.capability)}
+            description="Choose a provider to configure this target’s modules."
             capability={editor.activeProviderChoice.capability}
             choices={editor.activeProviderChoice.providers.map(
               ({ moduleId, title }) => ({ value: moduleId, label: title }),

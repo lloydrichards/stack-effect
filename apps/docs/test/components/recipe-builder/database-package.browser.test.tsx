@@ -94,11 +94,32 @@ test("restores an existing Todo recipe and uses ordinary provider choices", asyn
   const params = new URLSearchParams({ name: "todo" });
   params.append(
     "target",
-    "client-react/web:config-typescript-vite,client-react-http-api-todos",
+    "client-react/team/customer-operations/web:config-typescript-vite,client-react-http-api-todos",
   );
   params.append("target", "server/api:server-http-api-todos");
   params.append("target", "package-db/db:package-db-sqlite");
   await openBuilder(`?${params}`);
+
+  const react = page.getByRole("button", {
+    name: "Configure modules for team/customer-operations/web, client-react",
+  });
+
+  await expect
+    .element(react)
+    .toHaveAccessibleDescription("apps/team/customer-operations/web");
+  await react.click();
+
+  const worker = page.getByRole("radio", {
+    name: "HTTP API Client (Cloudflare Worker)",
+  });
+
+  await expect.element(worker).toBeDisabled();
+  await expect
+    .element(worker)
+    .toHaveAccessibleDescription("Conflicts with Todo List.");
+  await expect
+    .element(page.getByText("Conflicts with Todo List.", { exact: true }))
+    .toBeVisible();
 
   await databaseModules.click();
   const sqlite = page.getByRole("radio", { name: "SQLite Database" });

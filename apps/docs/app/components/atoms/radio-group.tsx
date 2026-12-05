@@ -14,6 +14,7 @@ const radioGroupVariants = cva("group/radio-group w-full", {
     layout: {
       list: "grid divide-y border-y",
       inline: "flex flex-wrap gap-x-5 gap-y-2",
+      rows: "grid gap-1",
     },
   },
   defaultVariants: { layout: "list" },
@@ -56,6 +57,9 @@ const RadioGroupChoice = <Value,>({
             "group-data-[layout=list]/radio-group:w-full group-data-[layout=list]/radio-group:items-start group-data-[layout=list]/radio-group:gap-3 group-data-[layout=list]/radio-group:px-2 group-data-[layout=list]/radio-group:py-3 group-data-[layout=list]/radio-group:leading-normal",
             "group-data-[layout=list]/radio-group:hover:bg-muted/30 group-data-[layout=list]/radio-group:has-data-checked:bg-muted/40",
             "group-data-[layout=list]/radio-group:has-[:focus-visible]:outline-2 group-data-[layout=list]/radio-group:has-[:focus-visible]:-outline-offset-2 group-data-[layout=list]/radio-group:has-[:focus-visible]:outline-ring",
+            "group-data-[layout=rows]/radio-group:min-h-11 group-data-[layout=rows]/radio-group:items-start group-data-[layout=rows]/radio-group:rounded-md group-data-[layout=rows]/radio-group:px-2 group-data-[layout=rows]/radio-group:py-3",
+            "group-data-[layout=rows]/radio-group:has-data-disabled:text-muted-foreground group-data-[layout=rows]/radio-group:hover:not-has-data-disabled:bg-muted/50 group-data-[layout=rows]/radio-group:has-data-checked:bg-primary/10",
+            "group-data-[layout=rows]/radio-group:has-[:focus-visible]:outline-2 group-data-[layout=rows]/radio-group:has-[:focus-visible]:-outline-offset-2 group-data-[layout=rows]/radio-group:has-[:focus-visible]:outline-ring forced-colors:group-data-[layout=rows]/radio-group:has-[:focus-visible]:outline-[Highlight]",
           )}
         />
       }
@@ -68,6 +72,7 @@ const RadioGroupChoice = <Value,>({
           "relative flex aspect-square size-4 shrink-0 rounded-full border border-input outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
           "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground dark:data-checked:bg-primary",
           "group-data-[layout=list]/radio-group:mt-0.5 group-data-[layout=list]/radio-group:focus-visible:ring-0 group-data-[layout=list]/radio-group:focus-visible:not-data-checked:border-input group-data-[layout=list]/radio-group:focus-visible:data-checked:border-primary",
+          "group-data-[layout=rows]/radio-group:mt-0.5 group-data-[layout=rows]/radio-group:focus-visible:ring-0",
         )}
       >
         <RadioPrimitive.Indicator
@@ -89,7 +94,7 @@ const RadioGroupChoiceLabel = ({ children }: { children: ReactNode }) => (
     data-slot="radio-group-choice-label"
     nativeLabel={false}
     render={<span />}
-    className="group-data-[layout=list]/radio-group:font-medium"
+    className="min-w-0 wrap-anywhere group-data-[layout=list]/radio-group:font-medium"
   >
     {children}
   </FieldPrimitive.Label>

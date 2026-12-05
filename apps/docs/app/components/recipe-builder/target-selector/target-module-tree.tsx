@@ -1,9 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import {
-  FieldDescription,
-  FieldGroup,
-  FieldSet,
-} from "~/components/atoms/field";
+import { FieldDescription, FieldSet } from "~/components/atoms/field";
 import { Tree, TreeBranch, TreeGroup, TreeItem } from "~/components/atoms/tree";
 import { ModuleLegend, ModuleRow } from "~/components/molecules/module-row";
 import { CatalogSourceBadge } from "../catalog-source-badge";
@@ -92,19 +88,14 @@ export const TargetModuleTreeItems = ({
   nodes: ReadonlyArray<TargetModuleNode>;
 }) =>
   useContext(EmptyTreeContext) ? null : (
-    <FieldGroup
-      variant="divided"
-      render={
-        <Tree
-          mode="list"
-          indentation={24}
-          className="[--tree-root-padding:0px] [--tree-guide-inset:0px] [--tree-elbow-gap:--spacing(0.8)] [--tree-stem-content:none]"
-          data-slot="checkbox-group"
-        />
-      }
+    <Tree
+      mode="list"
+      indentation={16}
+      className="[--tree-root-padding:0px] [--tree-guide-inset:0px] [--tree-elbow-gap:--spacing(0.8)] [--tree-stem-content:none]"
+      data-slot="checkbox-group"
     >
       {nodes.map((node) => (
         <TargetModuleTreeItem key={node.key} node={node} />
       ))}
-    </FieldGroup>
+    </Tree>
   );
