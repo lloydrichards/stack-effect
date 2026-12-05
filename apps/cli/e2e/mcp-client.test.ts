@@ -16,7 +16,7 @@ const readFixture = (name: string) =>
 describe("MCP Tool Publishing", () => {
   layer(CLI.layer)("generated MCP server", (it) => {
     it.effect(
-      "requires Effect 4.2 before adding Tool Publishing to an existing MCP server",
+      "adds Workshop Tools to an existing MCP server on Effect 4.2",
       () =>
         Effect.gen(function* () {
           const cli = yield* CLI;
@@ -29,7 +29,7 @@ describe("MCP Tool Publishing", () => {
             "--root",
             cli.workdir,
             "--target",
-            "server-mcp/remote",
+            "server-mcp/remote:mcp-tools",
             "--yes",
             "--no-git",
           );
@@ -51,7 +51,7 @@ describe("MCP Tool Publishing", () => {
             "--root",
             root,
             "--target",
-            "server-mcp/remote:mcp-tools",
+            "server-mcp/remote:mcp-workshop-tools",
             "--yes",
           ];
 
@@ -74,10 +74,10 @@ describe("MCP Tool Publishing", () => {
           yield* cli.withinProject(name, function* (project) {
             yield* project.expectFileNotExists("apps/remote/MCP.tools.md");
             yield* project.expectFileNotExists(
-              "apps/remote/src/examples/ChooseTimeZone.ts",
+              "apps/remote/src/clients/WorkshopSchedule.ts",
             );
             yield* project.expectFileNotExists(
-              "apps/remote/src/examples/WorkshopTools.ts",
+              "apps/remote/src/tools/WorkshopTools.ts",
             );
           });
 
@@ -90,6 +90,10 @@ describe("MCP Tool Publishing", () => {
           assert.equal(yield* fs.readFileString(readme), originalReadme);
           yield* cli.withinProject(name, function* (project) {
             yield* project.expectFileExists("apps/remote/MCP.tools.md");
+            yield* project.expectFileContaining(
+              "apps/remote/src/index.ts",
+              "./tools/WorkshopTools",
+            );
             yield* project.expectTypeCheckPasses();
           });
         }).pipe(Effect.provide(NodeServices.layer)),
@@ -108,7 +112,7 @@ describe("MCP Tool Publishing", () => {
             "--root",
             cli.workdir,
             "--target",
-            "server-mcp/remote:mcp-tools,mcp-toolkit-math,mcp-toolkit-datetime",
+            "server-mcp/remote:mcp-tools,mcp-toolkit-math,mcp-toolkit-datetime,mcp-workshop-tools",
             "--yes",
             "--no-git",
           );
@@ -128,7 +132,7 @@ describe("MCP Tool Publishing", () => {
             );
             yield* project.expectFileContaining(
               "apps/remote/MCP.tools.md",
-              "workshopReportSource",
+              "McpServer.toolSource",
             );
 
             const added = yield* cli.run(
@@ -136,7 +140,7 @@ describe("MCP Tool Publishing", () => {
               "--root",
               project.dir,
               "--target",
-              "server-mcp/remote:mcp-tools",
+              "server-mcp/remote:mcp-tools,mcp-workshop-tools",
               "--yes",
             );
 
