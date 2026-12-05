@@ -65,7 +65,12 @@ export const RepositoryFilePreview = ({
   return (
     <div className="flex h-full min-w-0 flex-col">
       <CodeSurfaceHeader ref={headerRef}>
-        <div className="flex min-w-0 max-w-full flex-auto items-start gap-2">
+        <div
+          className="flex min-w-0 max-w-full flex-auto items-start gap-2 lg:max-h-[3lh] lg:overflow-y-auto"
+          role="region"
+          aria-label="File path"
+          tabIndex={0}
+        >
           <FileCode2
             className="mt-0.5 hidden size-4 shrink-0 text-muted-foreground lg:block"
             aria-hidden="true"
