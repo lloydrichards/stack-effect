@@ -5,12 +5,11 @@ import { FieldDescription, FieldLegend } from "~/components/atoms/field";
 import { TreeLabel, TreeRow } from "~/components/atoms/tree";
 
 export const ModuleLegend = () => (
-  <FieldLegend
-    variant="label"
-    className="flex w-full flex-wrap items-center justify-between gap-2"
-  >
-    Modules
-    <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs font-normal whitespace-nowrap text-muted-foreground">
+  <FieldLegend className="w-full">
+    <span className="flex items-center gap-2 after:h-px after:flex-1 after:bg-border">
+      Modules
+    </span>
+    <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs font-normal whitespace-nowrap text-muted-foreground">
       <span className="inline-flex items-center gap-1">
         <LockKeyhole aria-hidden="true" className="size-3" />
         Included automatically
@@ -57,7 +56,7 @@ export const ModuleRow = ({
               aria-hidden="true"
               className="me-1 size-4 shrink-0 p-px text-muted-foreground"
             />
-            <TreeLabel variant="muted">
+            <TreeLabel variant="muted" className="flex-1">
               {children}
               <span className="sr-only"> (automatically included)</span>
             </TreeLabel>
@@ -82,7 +81,7 @@ export const ModuleRow = ({
             <TreeLabel
               render={<label htmlFor={id} />}
               variant={disabled ? "muted" : undefined}
-              className={disabled ? undefined : "cursor-pointer"}
+              className={disabled ? "flex-1" : "flex-1 cursor-pointer"}
             >
               {children}
             </TreeLabel>

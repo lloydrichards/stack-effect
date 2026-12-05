@@ -570,7 +570,7 @@ const treeRowVariants = cva(
       },
       size: {
         default: null,
-        sm: "gap-x-1 text-sm/5 [--tree-row-padding:0px]",
+        sm: "gap-x-1 py-0 text-sm/5 [--tree-row-padding:0px]",
       },
     },
     defaultVariants: { size: "default" },
