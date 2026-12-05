@@ -1,8 +1,9 @@
 // Vite reads the authored story before compiling its render to JavaScript.
 // @effect-diagnostics nodeBuiltinImport:off
 import { readFile } from "node:fs/promises";
+import { parse } from "@babel/parser";
+import * as types from "@babel/types";
 import tailwindcss from "@tailwindcss/vite";
-import { babelParse, types } from "storybook/internal/babel";
 import { defineConfig, type Plugin } from "vite";
 
 const returnedJsx = (render: types.FunctionExpression) => {
@@ -38,7 +39,13 @@ const storyRenderSources: Plugin = {
     this.addWatchFile(path);
     const source = await readFile(path, "utf8");
     const renders: Record<string, string> = {};
-    types.traverseFast(babelParse(source), (node) => {
+
+    const ast = parse(source, {
+      sourceType: "module",
+      plugins: ["typescript", "jsx"],
+    });
+
+    types.traverseFast(ast, (node) => {
       const render = jsxOnly
         ? node
         : types.isObjectProperty(node) &&
