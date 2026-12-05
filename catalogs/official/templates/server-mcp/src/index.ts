@@ -1,13 +1,17 @@
 {{stack:#if runtime=bun}}import { BunHttpServer, BunRuntime } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoHttpServer, DenoRuntime } from "@effect/platform-deno";{{stack:/if}}{{stack:#if runtime=node}}import { NodeHttpServer, NodeRuntime } from "@effect/platform-node";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layerConfig requires the Node server factory.
 import { createServer } from "node:http";{{stack:/if}}
-import { Config, Effect, Layer } from "effect";
+import { Config, Effect, Layer, Option, Schema } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import { HttpRouter, HttpServer } from "effect/http";
 
 export const McpServerConfig = Config.all({
   port: Config.Number("MCP_PORT").pipe(Config.withDefault(9009)),
   hostname: Config.String("MCP_HOST").pipe(Config.withDefault("0.0.0.0")),
+  maxSessions: Config.schema(
+    Schema.Int.check(Schema.isGreaterThan(0)),
+    "MCP_MAX_SESSIONS",
+  ).pipe(Config.option),
   allowedOrigins: Config.String("MCP_ALLOWED_ORIGINS").pipe(
     Config.withDefault("http://localhost:3000"),
   ),
@@ -36,6 +40,7 @@ const main = Effect.gen(function* () {
       McpProtocol.v2025_06_18,
     ],
     allowedOrigins,
+    maxSessions: Option.getOrUndefined(config.maxSessions),
     registrations: McpCapabilities,
   }).pipe(
     HttpRouter.serve,

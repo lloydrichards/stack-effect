@@ -8,6 +8,10 @@ sources:
     resource: ../../packages/catalog/src/Catalog.ts
   - id: source-2
     resource: ../../catalogs/official/src/targetRegistry.ts
+  - id: mcp-tool-publishing
+    resource: ../../catalogs/official/src/modules/mcp.ts
+  - id: mcp-server
+    resource: ../../catalogs/official/templates/server-mcp/src/index.ts
   - id: source-3
     resource: ../../catalogs/official/src/moduleRegistry.ts
   - id: labs-library
@@ -120,6 +124,10 @@ When recipe resolution reports an ambiguous capability provider, Builder shows t
 Database Package uses the standard target picker. SQLite and Postgres appear on the target through their shared `db-sql` capability. The recipe resolver selects a sole compatible provider or reports a choice when several match. Builder stores an explicit choice as a module on the target and shares it through the ordinary `target` parameter. (Sources `target-picker`, `module-choices`, `provider-resolution`.)
 
 Todo HTTP and RPC require the same `server-todo-persistence` module on their server. Its `database` role defaults to `package-db/db`. A recipe can bind it to another Database Package. Todo Repository then requires `db-sql` on its own target, and generated server imports and manifest dependencies use the package resolved for that role. The CLI and Builder share links carry the binding as `bind-target`. (Sources `todo-database-role`, `provider-resolution`.)
+
+## MCP tool publishing
+
+Official Tool Publishing keeps static tools on Effect toolkit registrations in `McpCapabilities`. Text results use MCP content. Structured results retain their schema for typed consumers. Effect owns MCP error classification and input continuation. The module contributes an optional direct-client elicitation example and a documented server example for live tool discovery and dispatch. Application code chooses when to register that source. The base MCP server owns the optional `MCP_MAX_SESSIONS` setting for stateful protocols. See sources `mcp-tool-publishing` and `mcp-server`.
 
 ## MCP UI targets
 

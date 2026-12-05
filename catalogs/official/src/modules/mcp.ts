@@ -29,7 +29,16 @@ export const mcpModules = defineModules(import.meta.url, [
         requirement: "optional",
       },
     ],
-    contributions: [],
+    contributions: [
+      "MCP.tools.md",
+      "src/examples/ChooseTimeZone.ts",
+      "src/examples/WorkshopTools.ts",
+    ].map((path) => ({
+      _tag: "file" as const,
+      path: `{{stack:targetPath}}/${path}`,
+      contents: template(`./mcp-tools/${path}`),
+      conflictOnModify: true,
+    })),
   },
   {
     id: "mcp-toolkit-datetime",
