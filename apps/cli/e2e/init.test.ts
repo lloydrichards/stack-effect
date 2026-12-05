@@ -1,4 +1,5 @@
 import { assert, describe, layer } from "@effect/vitest";
+import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
 import { Effect, Schema } from "effect";
 import { labsCatalogArgs } from "./fixtures/labs-source";
 import { CLI } from "./harness";
@@ -11,6 +12,34 @@ import { CLI } from "./harness";
  */
 describe("init", () => {
   layer(CLI.layer)("layer", (it) => {
+    it.effect(
+      "installs a generated Foldkit project with npm",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const name = "foldkit-npm";
+          yield* cli.run(
+            "create",
+            name,
+            "--root",
+            cli.workdir,
+            "--target",
+            "client-foldkit/web:client-foldkit-http-api",
+            "--runtime",
+            "node",
+            "--package-manager",
+            "npm",
+            "--yes",
+            "--no-git",
+          );
+          yield* cli.expectExitCode(0);
+          yield* cli.withinProject(name, function* (project) {
+            yield* project.expectTypeCheckPasses("npm");
+          });
+        }),
+      { timeout: 120_000 },
+    );
+
     it.effect(
       "uses an explicit app directory and falls back to the catalog default",
       () =>
@@ -811,7 +840,7 @@ describe("init", () => {
             );
             yield* project.expectFileContaining(
               `${web}/package.json`,
-              '"@effect/platform-browser": "4.1.7"',
+              `"@effect/platform-browser": "${EFFECT_VERSION}"`,
             );
             yield* project.expectFileNotExists("apps/server-api/package.json");
             yield* project.expectFileNotExists("packages/domain/package.json");

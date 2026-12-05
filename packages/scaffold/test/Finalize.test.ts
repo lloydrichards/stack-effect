@@ -767,6 +767,10 @@ describe("Finalizer", () => {
                   stderr: Stream.empty,
                   all: Stream.empty,
                   exitCode,
+                  exitStatus: Effect.map(exitCode, (code) => ({
+                    _tag: "Exited",
+                    code,
+                  })),
                   isRunning: Effect.succeed(true),
                   kill: () => Effect.void,
                   getInputFd: () => Sink.drain,
@@ -938,6 +942,10 @@ describe("Finalizer", () => {
                         stderr,
                         all: Stream.merge(stdout, stderr),
                         exitCode: Effect.succeed(ExitCode(0)),
+                        exitStatus: Effect.succeed({
+                          _tag: "Exited",
+                          code: ExitCode(0),
+                        }),
                         isRunning: Effect.succeed(false),
                         kill: () => Effect.void,
                         getInputFd: () => Sink.drain,

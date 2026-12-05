@@ -4,6 +4,7 @@ import {
   applyHostFonts,
   applyHostStyleVariables,
   type McpUiHostContext,
+  type McpUiToolResultNotification,
 } from "@modelcontextprotocol/ext-apps";
 import {
   Context,
@@ -42,6 +43,10 @@ const applyHostContext = (context: McpUiHostContext) => {
     applyHostFonts(context.styles.css.fonts);
   }
 };
+
+const successPayload = (result: McpUiToolResultNotification["params"]) =>
+  result.structuredContent ??
+  result.content.find((part) => part.type === "text")?.text;
 
 /** The schemas of an Effect `Tool`, as the page needs them to call it. */
 export type AppTool<P, PI extends Readonly<Record<string, unknown>>, S, F> = {
@@ -83,7 +88,7 @@ export class McpAppHost extends Context.Service<
       app.ontoolinput = () => publish(Option.none());
       app.ontoolresult = (result) => {
         if (result.isError !== true) {
-          publish(Option.fromNullishOr(result.structuredContent));
+          publish(Option.fromNullishOr(successPayload(result)));
         }
       };
       app.onhostcontextchanged = (changed) => applyHostContext(changed);
@@ -139,8 +144,8 @@ export class McpAppHost extends Context.Service<
           return yield* Effect.fail(failure);
         }
 
-        return yield* Schema.decodeUnknownEffect(tool.successSchema)(
-          result.structuredContent,
+        return yield* Schema.decodeEffect(tool.successSchema)(
+          successPayload(result),
         ).pipe(
           Effect.mapError(
             (cause) => new McpToolCallError({ tool: tool.name, cause }),
