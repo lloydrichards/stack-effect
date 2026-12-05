@@ -1,5 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, layer } from "@effect/vitest";
+import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
 import { Effect, FileSystem } from "effect";
 import { CLI } from "./harness";
 
@@ -14,6 +15,87 @@ const readFixture = (name: string) =>
 
 describe("MCP Tool Publishing", () => {
   layer(CLI.layer)("generated MCP server", (it) => {
+    it.effect(
+      "requires Effect 4.2 before adding Tool Publishing to an existing MCP server",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const fs = yield* FileSystem.FileSystem;
+          const name = "mcp-tool-publishing-upgrade";
+
+          yield* cli.run(
+            "create",
+            name,
+            "--root",
+            cli.workdir,
+            "--target",
+            "server-mcp/remote",
+            "--yes",
+            "--no-git",
+          );
+          yield* cli.expectExitCode(0);
+
+          const root = `${cli.workdir}/${name}`;
+          const manifest = `${root}/apps/remote/package.json`;
+          const readme = `${root}/apps/remote/README.md`;
+
+          const current = yield* fs.readFileString(manifest);
+          const originalReadme = yield* fs.readFileString(readme);
+
+          const legacy = current.replaceAll(`"${EFFECT_VERSION}"`, '"4.1.7"');
+          assert.notEqual(legacy, current);
+          yield* fs.writeFileString(manifest, legacy);
+
+          const add = [
+            "add",
+            "--root",
+            root,
+            "--target",
+            "server-mcp/remote:mcp-tools",
+            "--yes",
+          ];
+
+          const preview = yield* cli.run(...add, "--dry-run");
+
+          assert.equal(preview.exitCode, 0, preview.stderr);
+          assert.include(
+            preview.stdout,
+            "dependency conflict: dependencies.effect",
+          );
+
+          const blocked = yield* cli.run(...add);
+
+          assert.equal(blocked.exitCode, 1, blocked.stderr);
+          assert.include(
+            blocked.stderr,
+            `effect (declared "4.1.7", requires "${EFFECT_VERSION}")`,
+          );
+          assert.equal(yield* fs.readFileString(manifest), legacy);
+          yield* cli.withinProject(name, function* (project) {
+            yield* project.expectFileNotExists("apps/remote/MCP.tools.md");
+            yield* project.expectFileNotExists(
+              "apps/remote/src/examples/ChooseTimeZone.ts",
+            );
+            yield* project.expectFileNotExists(
+              "apps/remote/src/examples/WorkshopTools.ts",
+            );
+          });
+
+          yield* fs.writeFileString(manifest, current);
+
+          const added = yield* cli.run(...add);
+
+          assert.equal(added.exitCode, 0, added.stderr);
+          assert.include(added.stdout, "Read apps/remote/MCP.tools.md");
+          assert.equal(yield* fs.readFileString(readme), originalReadme);
+          yield* cli.withinProject(name, function* (project) {
+            yield* project.expectFileExists("apps/remote/MCP.tools.md");
+            yield* project.expectTypeCheckPasses();
+          });
+        }).pipe(Effect.provide(NodeServices.layer)),
+      { timeout: 120_000 },
+    );
+
     it.effect(
       "publishes native results and errors, resumes elicitation, and limits legacy sessions",
       () =>
