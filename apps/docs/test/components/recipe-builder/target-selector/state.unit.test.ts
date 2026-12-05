@@ -537,6 +537,22 @@ describe("recipe builder state", () => {
     );
   });
 
+  it("uses a canonical suffix when the catalog default package name is taken", () => {
+    const definition = {
+      kind: TargetKind.make("package"),
+      defaultName: "Shared Package",
+    };
+
+    assert.strictEqual(
+      nextTargetName(
+        definition,
+        [{ kind: "package", name: "shared-package" }],
+        [definition],
+      ),
+      "shared-package-2",
+    );
+  });
+
   it("should fill the first available suffix when default target names have a gap", () => {
     const definition = recipeCatalogFixture.targets.find(
       (target) => target.kind === "client-react",

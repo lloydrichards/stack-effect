@@ -316,7 +316,12 @@ export const nextTargetName = (
   definitions: ReadonlyArray<TargetNameDefinition>,
 ): string => {
   const { kind, defaultName, placement } = definition;
-  const baseName = defaultName ?? kind;
+
+  const canonicalName = (name: string) =>
+    new TargetIdentity({ kind, name }).withDefaultName().name;
+
+  const catalogName = (defaultName ?? kind).trim();
+  const baseName = catalogName ? canonicalName(catalogName) : "";
   const owners = targetLocations(targets, definitions);
 
   const available = (identity: TargetIdentity) =>
@@ -347,7 +352,10 @@ export const nextTargetName = (
           .slice(1)
           .join("/"));
 
-  const suffixBase = (defaultFolder || baseName || kind).replaceAll("/", "-");
+  const suffixBase = canonicalName(
+    defaultFolder.trim() || baseName || kind,
+  ).replaceAll("/", "-");
+
   const withSuffix = (suffix: number) => `${suffixBase}-${suffix}`;
   let suffix = 2;
 
