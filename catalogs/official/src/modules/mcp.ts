@@ -30,15 +30,27 @@ export const mcpModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      "MCP.tools.md",
-      "src/examples/ChooseTimeZone.ts",
-      "src/examples/WorkshopTools.ts",
-    ].map((path) => ({
-      _tag: "file" as const,
-      path: `{{stack:targetPath}}/${path}`,
-      contents: template(`./mcp-tools/${path}`),
-      conflictOnModify: true,
-    })),
+      {
+        _tag: "pkg-json-entry",
+        path: "{{stack:targetPath}}/package.json",
+        field: "dependencies",
+        name: "effect",
+        value: EFFECT_VERSION,
+      },
+      ...[
+        "MCP.tools.md",
+        "src/examples/ChooseTimeZone.ts",
+        "src/examples/WorkshopTools.ts",
+      ].map((path) => ({
+        _tag: "file" as const,
+        path: `{{stack:targetPath}}/${path}`,
+        contents: template(`./mcp-tools/${path}`),
+        conflictOnModify: true,
+      })),
+    ],
+    nextSteps: [
+      "Read {{stack:targetPath}}/MCP.tools.md for the Tool Publishing examples.",
+    ],
   },
   {
     id: "mcp-toolkit-datetime",
