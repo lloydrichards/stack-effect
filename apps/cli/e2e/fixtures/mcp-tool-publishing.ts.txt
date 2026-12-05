@@ -1,0 +1,200 @@
+import assert from "node:assert/strict";
+import { Effect, Layer, Option, Ref, Schema } from "effect";
+import { AiError, McpClient, McpProtocol, McpSchema, McpServer, Tool, Toolkit } from "effect/ai";
+import { FetchHttpClient, HttpRouter } from "effect/http";
+import { chooseTimeZone } from "./src/examples/ChooseTimeZone";
+import { TimeZoneExample, workshopReportSource } from "./src/examples/WorkshopTools";
+
+const appDirectory = new URL(".", import.meta.url).pathname;
+const host = "127.0.0.1";
+const makeClient = (url: string) => McpClient.layerHttp({
+  name: "tool-publishing-check",
+  version: "0.0.0",
+  url,
+  protocol: McpProtocol.v2026_07_28,
+  capabilities: { elicitation: { form: {} } },
+}).pipe(Layer.provide(FetchHttpClient.layer));
+
+const errorInfo = (result: McpSchema.CallToolResult) => {
+  assert.equal(result.isError, true);
+  return Schema.decodeUnknownSync(McpSchema.ToolErrorInfo)(result._meta?.[McpSchema.TOOL_ERROR_META_KEY]);
+};
+
+const Undeclared = Tool.make("undeclared_failure", {
+  description: "Exercise a toolkit failure outside the declared schema.",
+  parameters: Tool.EmptyParams,
+  success: Schema.String,
+  failure: Schema.Literal("expected failure"),
+  failureMode: "return",
+});
+const FailureToolkit = Toolkit.make(Undeclared);
+const failureDetail = "internal detail must stay off the wire";
+const FailureHandlers = FailureToolkit.toLayer(FailureToolkit.of({
+  undeclared_failure: () => Effect.fail(AiError.make({
+    module: "Test",
+    method: "undeclared_failure",
+    reason: new AiError.UnknownError({ description: failureDetail }),
+  })),
+}));
+
+async function checkExamples() {
+  const markdown = "# Workshop handout\n\nBring your notebook.";
+  const handout = Ref.makeUnsafe<Option.Option<string>>(Option.some(markdown));
+  const application = HttpRouter.toWebHandler(McpServer.layerHttp({
+    name: "workshop-examples",
+    version: "0.0.0",
+    path: "/mcp",
+    protocols: [McpProtocol.v2026_07_28],
+    registrations: Layer.mergeAll(
+      TimeZoneExample,
+      workshopReportSource(Ref.get(handout)),
+      McpServer.toolkit(FailureToolkit).pipe(Layer.provide(FailureHandlers)),
+    ),
+  }));
+  const server = Bun.serve({ hostname: host, port: 0, fetch: (request) => application.handler(request) });
+
+  try {
+    await Effect.runPromise(Effect.gen(function* () {
+      const client = yield* McpClient.McpClient;
+      const reportName = "workshop_report";
+      const report = new McpSchema.Tool({ name: reportName, inputSchema: { type: "object" } });
+      const result = yield* client.callTool({ tool: report, arguments: { format: "markdown" } });
+      assert.equal(result.structuredContent, undefined);
+      assert.deepEqual(result.content, [{
+        type: "resource",
+        resource: { uri: "workshop://handout", mimeType: "text/markdown", text: markdown },
+      }]);
+
+      const tools = yield* client.listTools();
+      assert.equal(tools.find(({ name }) => name === reportName)?.outputSchema, undefined);
+      assert(tools.some(({ name }) => name === reportName));
+      const invalidFormat = yield* client.callTool({ tool: report, arguments: { format: "pdf" } });
+      assert.deepEqual(errorInfo(invalidFormat), { kind: "invalidInput" });
+      yield* Ref.set(handout, Option.none());
+      assert(!(yield* client.listTools()).some(({ name }) => name === reportName));
+      const staleCall = yield* client.callTool({ tool: report, arguments: { format: "markdown" } }).pipe(Effect.flip);
+      assert(staleCall.reason._tag === "ProtocolError");
+      assert.equal(staleCall.reason.code, -32602);
+
+      const accepted = yield* chooseTimeZone((form) => Effect.sync(() => {
+        assert.equal(form.message, "Which time zone should the workshop schedule use?");
+        return new McpSchema.ElicitAcceptResult({ action: "accept", content: { timeZone: "UTC" } });
+      }));
+      assert.deepEqual(accepted.content, [{ type: "text", text: "UTC" }]);
+      assert.equal(accepted.structuredContent, undefined);
+      const declined = yield* chooseTimeZone(() => Effect.succeed(new McpSchema.ElicitDeclineResult({ action: "decline" })));
+      assert.deepEqual(declined.content, [{ type: "text", text: "Time zone selection declined or canceled." }]);
+      const invalidAnswer = yield* chooseTimeZone(() => Effect.succeed(new McpSchema.ElicitAcceptResult({ action: "accept", content: { timeZone: "Nowhere" } }))).pipe(Effect.flip);
+      assert(invalidAnswer.reason._tag === "ProtocolError");
+      assert.equal(invalidAnswer.reason.code, -32602);
+      assert.match(invalidAnswer.reason.message, /Choose a time zone from the form/);
+      assert.throws(() => new McpSchema.InputRequired({
+        // @ts-expect-error The constructor must also validate values from JavaScript at runtime.
+        inputRequests: { time_zone: { method: "unknown", params: {} } },
+      }));
+
+      const undeclared = tools.find(({ name }) => name === "undeclared_failure");
+      assert(undeclared);
+      const internal = yield* client.callTool({ tool: undeclared });
+      assert.deepEqual(errorInfo(internal), { kind: "internal" });
+      assert.deepEqual(internal.content, [{ type: "text", text: "Tool execution failed due to an internal server error." }]);
+    }).pipe(Effect.provide(makeClient(`http://${host}:${server.port}/mcp`))));
+  } finally {
+    server.stop(true);
+    await application.dispose();
+  }
+}
+
+const legacy = "2025-11-25";
+const legacyRequest = (url: string, id: number, method: string, params?: object, session?: string) => fetch(url, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Accept: "application/json, text/event-stream",
+    "MCP-Protocol-Version": legacy,
+    ...(session === undefined ? {} : { "MCP-Session-Id": session }),
+  },
+  body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+});
+
+async function initialize(url: string, id: number) {
+  const response = await legacyRequest(url, id, "initialize", {
+    protocolVersion: legacy,
+    capabilities: {},
+    clientInfo: { name: "legacy-check", version: "0.0.0" },
+  });
+  assert.equal(response.status, 200);
+  const session = response.headers.get("Mcp-Session-Id");
+  assert(session);
+  await response.text();
+  return session;
+}
+
+async function checkGeneratedServer() {
+  const portReservation = Bun.serve({ hostname: host, port: 0, fetch: () => new Response() });
+  const port = String(portReservation.port);
+  portReservation.stop(true);
+  const url = `http://${host}:${port}/mcp`;
+  const env = { ...process.env, MCP_HOST: host, MCP_PORT: port, MCP_MAX_SESSIONS: "1" };
+  const server = Bun.spawn(["bun", "src/index.ts"], { cwd: appDirectory, env, stdout: "ignore", stderr: "inherit" });
+
+  try {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (server.exitCode !== null) throw new Error(`MCP server exited: ${server.exitCode}`);
+      try {
+        const response = await fetch(url);
+        await response.body?.cancel();
+        if (response.status === 405) break;
+      } catch {
+        // Wait for the listener.
+      }
+      await Bun.sleep(50);
+    }
+
+    const first = await initialize(url, 1);
+    const second = await initialize(url, 2);
+    assert.notEqual(first, second);
+    const evicted = await legacyRequest(url, 3, "ping", undefined, first);
+    assert.equal(evicted.status, 404);
+    await evicted.text();
+
+    await Effect.runPromise(Effect.gen(function* () {
+      const client = yield* McpClient.McpClient;
+      const tools = yield* client.listTools();
+      const math = tools.find(({ name }) => name === "calculate");
+      const clock = tools.find(({ name }) => name === "get_current_datetime");
+      assert(math && clock);
+      const calculation = yield* client.callTool({ tool: math, arguments: { expression: "6 * 7" } });
+      assert.deepEqual(calculation.content, [{ type: "text", text: "42" }]);
+      assert.equal(calculation.structuredContent, undefined);
+      const invalidArguments = yield* client.callTool({ tool: math, arguments: { expression: 7 } });
+      assert.deepEqual(errorInfo(invalidArguments), { kind: "invalidInput" });
+      const declaredFailure = yield* client.callTool({ tool: math, arguments: { expression: "6 +" } });
+      assert.deepEqual(errorInfo(declaredFailure), { kind: "failure" });
+      const time = yield* client.callTool({ tool: clock, arguments: { timezone: "UTC" }, schema: Schema.Struct({ timezone: Schema.String }) });
+      assert.equal(time.timezone, "UTC");
+    }).pipe(Effect.provide(makeClient(url))));
+  } finally {
+    server.kill();
+    await server.exited;
+  }
+
+  const invalid = Bun.spawn(["bun", "src/index.ts"], {
+    cwd: appDirectory,
+    env: { ...env, MCP_MAX_SESSIONS: "0" },
+    stderr: "pipe",
+    stdout: "pipe",
+    timeout: 5000,
+  });
+  const [status, stdout, stderr] = await Promise.all([
+    invalid.exited,
+    new Response(invalid.stdout).text(),
+    new Response(invalid.stderr).text(),
+  ]);
+  assert.notEqual(status, 0);
+  assert.match(stdout + stderr, /MCP_MAX_SESSIONS/);
+}
+
+await checkGeneratedServer();
+await checkExamples();
+console.log("MCP Tool Publishing passed");

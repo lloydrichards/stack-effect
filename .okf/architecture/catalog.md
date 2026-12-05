@@ -8,6 +8,10 @@ sources:
     resource: ../../packages/catalog/src/Catalog.ts
   - id: source-2
     resource: ../../catalogs/official/src/targetRegistry.ts
+  - id: mcp-tool-publishing
+    resource: ../../catalogs/official/src/modules/mcp.ts
+  - id: mcp-server
+    resource: ../../catalogs/official/templates/server-mcp/src/index.ts
   - id: source-3
     resource: ../../catalogs/official/src/moduleRegistry.ts
   - id: labs-library
@@ -118,6 +122,10 @@ Recipe Builder uses inline radio groups for public modules that provide the same
 When recipe resolution reports an ambiguous capability provider, Builder shows the resolver's candidates on the required target. A concrete module dependency locks that module. A capability dependency allows replacing its provider. Builder uses the same runtime compatibility defaults as Blueprint.
 
 Recipe Builder discovers database choices from catalog metadata. Selecting a feature with an unmet advertised database requirement opens a provider choice on that target. Builder adds the feature to the recipe after the user chooses a provider. Each choice is stored as an ordinary module selection on its owning target. Share links record that selection with the ordinary `target` parameter. [^database-picker]
+
+## MCP tool publishing
+
+Official Tool Publishing keeps static tools on Effect toolkit registrations in `McpCapabilities`. Text results use MCP content. Structured results retain their schema for typed consumers. Effect owns MCP error classification and input continuation. The module contributes an optional direct-client elicitation example and a documented server example for live tool discovery and dispatch. Application code chooses when to register that source. The base MCP server owns the optional `MCP_MAX_SESSIONS` setting for stateful protocols. See sources `mcp-tool-publishing` and `mcp-server`.
 
 ## MCP UI targets
 

@@ -12,6 +12,80 @@ const readFixture = (name: string) =>
     );
   }).pipe(Effect.provide(NodeServices.layer));
 
+describe("MCP Tool Publishing", () => {
+  layer(CLI.layer)("generated MCP server", (it) => {
+    it.effect(
+      "publishes native results and errors, resumes elicitation, and limits legacy sessions",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+
+          const created = yield* cli.run(
+            "create",
+            "mcp-tool-publishing",
+            "--root",
+            cli.workdir,
+            "--target",
+            "server-mcp/remote:mcp-tools,mcp-toolkit-math,mcp-toolkit-datetime",
+            "--yes",
+            "--no-git",
+          );
+
+          assert.strictEqual(
+            created.exitCode,
+            0,
+            created.stdout + created.stderr,
+          );
+          const probe = yield* readFixture("mcp-tool-publishing.ts.txt");
+
+          yield* cli.withinProject("mcp-tool-publishing", function* (project) {
+            yield* project.expectTypeCheckPasses();
+            yield* project.expectFileContaining(
+              "apps/remote/README.md",
+              "MCP.tools.md",
+            );
+            yield* project.expectFileContaining(
+              "apps/remote/MCP.tools.md",
+              "workshopReportSource",
+            );
+
+            const added = yield* cli.run(
+              "add",
+              "--root",
+              project.dir,
+              "--target",
+              "server-mcp/remote:mcp-tools",
+              "--yes",
+            );
+
+            assert.strictEqual(added.exitCode, 0, added.stdout + added.stderr);
+            yield* project.expectFileContaining(
+              "apps/remote/src/index.ts",
+              "McpServer.toolkit(MathToolkit)",
+            );
+            yield* project.writeFile(
+              "apps/remote/mcp-tool-publishing.ts",
+              probe,
+            );
+
+            const checked = yield* project.exec(
+              "bun",
+              "apps/remote/mcp-tool-publishing.ts",
+            );
+
+            assert.strictEqual(
+              checked.exitCode,
+              0,
+              checked.stdout + checked.stderr,
+            );
+            assert.include(checked.stdout, "MCP Tool Publishing passed");
+          });
+        }),
+      { timeout: 120_000 },
+    );
+  });
+});
+
 describe("MCP chat extensions", () => {
   layer(CLI.layer)("generated server and CLI", (it) => {
     it.effect(

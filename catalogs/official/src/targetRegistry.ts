@@ -674,6 +674,7 @@ export const targetGroup = defineTargets(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/src/index.ts",
         contents: template("./server-mcp/src/index.ts"),
+        conflictOnModify: true,
       },
       {
         _tag: "file",
