@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, beforeAll, describe, it } from "@effect/vitest";
 import { CatalogDocument } from "@repo/domain/Catalog";
 import { STACK_CONFIG_SCHEMA_URL } from "@repo/domain/StackConfig";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -22,6 +22,14 @@ const labsExperimentIds: ReadonlyArray<string> = [
 ];
 
 describe("catalog registry assets", () => {
+  const registryAssets = Effect.runSync(
+    Effect.cached(generateCatalogRegistryAssets()),
+  );
+
+  // Generating all three catalogs reads their templates from disk and can
+  // exceed the default test timeout on a busy CI runner.
+  beforeAll(() => Effect.asVoid(registryAssets), 30_000);
+
   it.effect.each([
     {
       asset: CATALOG_ASSET_PATH,
@@ -37,7 +45,7 @@ describe("catalog registry assets", () => {
     "should still publish every previously published identifier when $asset is generated",
     ({ asset, ids }) =>
       Effect.gen(function* () {
-        const assets = yield* generateCatalogRegistryAssets();
+        const assets = yield* registryAssets;
 
         const catalog = yield* Schema.decodeEffect(
           Schema.fromJsonString(CatalogDocument),
@@ -59,7 +67,7 @@ describe("catalog registry assets", () => {
     "moves the published experiments to Labs without duplicating their IDs",
     () =>
       Effect.gen(function* () {
-        const assets = yield* generateCatalogRegistryAssets();
+        const assets = yield* registryAssets;
 
         const decode = Schema.decodeEffect(
           Schema.fromJsonString(CatalogDocument),
@@ -84,7 +92,7 @@ describe("catalog registry assets", () => {
     "should accept old and annotated configurations when validated with the hosted Draft 2020-12 schema",
     () =>
       Effect.gen(function* () {
-        const assets = yield* generateCatalogRegistryAssets();
+        const assets = yield* registryAssets;
 
         const schema = yield* Schema.decodeEffect(
           Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
@@ -108,7 +116,9 @@ describe("catalog registry assets", () => {
         );
       }),
   );
+});
 
+describe("publishing catalog builds", () => {
   const example: PublishedCatalog = {
     asset: CATALOG_ASSET_PATH,
     workspace: "catalogs/example",
