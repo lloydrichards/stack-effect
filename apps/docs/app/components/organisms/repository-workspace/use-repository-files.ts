@@ -1,9 +1,13 @@
 import { useMemo, useState } from "react";
-import { fileTree, type FileChange, type Files } from "./repository-files";
+import {
+  fileTree,
+  type FileChange,
+  type RepositoryFiles,
+} from "./repository-files";
 import { useHighlightedSource } from "./use-highlighted-source";
 
 export const useRepositoryFiles = (
-  files: Files,
+  files: RepositoryFiles,
   changes: ReadonlyArray<FileChange>,
 ) => {
   const [selectedFile, selectFile] = useState("");

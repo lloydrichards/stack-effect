@@ -16,7 +16,17 @@ import {
   TreeLabel,
   TreeRow,
 } from "~/components/atoms/tree";
-import type { FileTreeNodeData } from "./repository-files";
+import { cn } from "~/lib/utils";
+
+export type FileTreeNodeData = {
+  readonly name: string;
+  readonly change?: "Added" | "Changed" | undefined;
+  readonly folderChanges?:
+    | Readonly<Record<"Added" | "Changed" | "Removed", number>>
+    | undefined;
+  readonly path?: string;
+  readonly children?: ReadonlyArray<FileTreeNodeData>;
+};
 
 export const RepositoryFileTreeHeader = () => (
   <div className="shrink-0 border-b px-3 py-2 text-xs font-medium text-muted-foreground">
@@ -32,9 +42,8 @@ type RepositoryFileTreeProps = {
 };
 
 /**
- * The generated repository's files, marked with what the Selection adds or
- * changes. Opens the folders that hold the selected file and the active
- * target, and scrolls the active target's folder into view.
+ * Marks added and changed files. Opens folders for the selected file and
+ * scrolls the highlighted folder into view.
  */
 export const RepositoryFileTree = ({
   activeFolder,
@@ -85,12 +94,19 @@ export const RepositoryFileTree = ({
   return (
     <div
       ref={containerRef}
-      className="repository-file-guides flex h-full min-h-0 flex-col"
+      className={cn(
+        "flex h-full min-h-0 flex-col",
+        "[&_[data-slot=tree-row][data-kind]]:border [&_[data-slot=tree-row][data-kind]]:ps-(--tree-row-start-padding) [&_[data-slot=tree-row][data-kind]]:pe-1 [&_[data-slot=tree-row][data-active]]:font-semibold",
+        "[&_[data-slot=tree-label]]:truncate [&_[data-slot=tree-label]]:underline-offset-2 [&_[data-slot=tree-row]:hover_[data-slot=tree-label]]:underline",
+        "[&_[data-status=Added]]:text-success-text [&_[data-status=Changed]]:text-warning-text",
+      )}
     >
       <ScrollArea className="min-h-0 flex-1" viewportClassName="p-2">
         <Tree
           mode="tree"
           indentation={12}
+          // Align each child rail with the parent chevron, inside its 1px row border.
+          className="[--tree-guide-inset:calc(--spacing(1)_+_1px_-_var(--tree-root-indent))] [--tree-stem-end:-1px]"
           highlightPath
           aria-label="Generated files"
           value={activeFile}
@@ -125,6 +141,11 @@ const RepositoryFileRow = ({
 }) => (
   <TreeRow
     render={<Button variant="ghost" />}
+    className={cn(
+      "[--tree-row-depth-inset:calc(var(--tree-depth)_*_var(--tree-indent))] [--tree-row-padding:--spacing(1)] data-[kind=file]:[--tree-row-padding:--spacing(5)]",
+      "[--tree-row-start-padding:calc(var(--tree-row-padding)_+_var(--tree-row-depth-inset))]",
+      "[--tree-row-anchor:calc(var(--tree-row-depth-inset)_+_var(--tree-row-padding)_+_var(--tree-leading-size)_/_2)] [--tree-row-offset:calc(-1_*_(var(--tree-row-depth-inset)_+_var(--tree-root-indent)))]",
+    )}
     data-kind={kind}
     data-active={active ? "" : undefined}
     aria-description={description}
@@ -145,7 +166,7 @@ const RepositoryFileRow = ({
       return (
         <>
           <Chevron aria-hidden="true" />
-          <Icon aria-hidden="true" data-folder-icon="" />
+          <Icon aria-hidden="true" className="text-muted-foreground" />
           {children}
         </>
       );
@@ -170,7 +191,7 @@ const RepositoryNodes = ({
     if (!node.children)
       return (
         <TreeItem key={path} value={path}>
-          <TreeBranch />
+          <TreeBranch className="[--tree-elbow-gap:calc(-1_*_--spacing(4))]" />
           <RepositoryFileRow kind="file" description={node.change}>
             <TreeLabel data-status={node.change}>{node.name}</TreeLabel>
             {node.change && (
@@ -206,7 +227,7 @@ const RepositoryNodes = ({
     const active = path === activeFolder;
 
     const description = [
-      active && "Active target folder",
+      active && "Highlighted folder",
       summary && "Files inside: " + summary,
     ]
       .filter(Boolean)
@@ -226,8 +247,7 @@ const RepositoryNodes = ({
             <span
               aria-hidden="true"
               data-status={change}
-              data-folder-status=""
-              className="ms-auto me-1.5 size-1.5 shrink-0 rounded-full"
+              className="ms-auto me-1.5 size-1.5 shrink-0 rounded-full bg-current"
             />
           )}
         </RepositoryFileRow>

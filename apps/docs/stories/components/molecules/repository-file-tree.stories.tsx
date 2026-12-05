@@ -4,8 +4,8 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import {
   RepositoryFileTree,
   RepositoryFileTreeHeader,
-} from "~/components/recipe-builder/repository-file-tree";
-import { fileTree } from "~/components/recipe-builder/repository-files";
+} from "~/components/molecules/repository-file-tree";
+import { fileTree } from "~/components/organisms/repository-workspace/repository-files";
 import renderSources from "./repository-file-tree.stories.tsx?story-renders";
 
 const nodes = fileTree(
@@ -28,12 +28,13 @@ const nodes = fileTree(
 );
 
 /**
- * Recipe Builder's repository files, composed with `Tree`. Files show
- * whether the Selection adds (A) or changes (M) them, and closed folders
+ * Repository files, composed with `Tree`. Files show
+ * whether the preview adds (A) or changes (M) them, and closed folders
  * summarise the changes inside.
  */
 const meta = {
-  title: "recipe-builder/RepositoryFileTree",
+  id: "recipe-builder-repositoryfiletree",
+  title: "molecules/RepositoryFileTree",
   component: RepositoryFileTree,
   tags: ["!autodocs"],
   parameters: {

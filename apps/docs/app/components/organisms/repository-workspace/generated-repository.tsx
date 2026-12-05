@@ -1,7 +1,7 @@
 "use client";
 
 import { FileCode2 } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import { Button } from "~/components/atoms/button";
 import {
   CodeSurface,
@@ -14,8 +14,8 @@ import {
   DisclosurePanelTrigger,
 } from "~/components/atoms/disclosure-panel";
 import { InlineMetadata } from "~/components/atoms/inline-metadata";
+import type { HighlightedSource } from "~/lib/syntax-highlighter";
 import { cn } from "~/lib/utils";
-import type { HighlightedSource } from "../../lib/syntax-highlighter";
 import type { FileChange } from "./repository-files";
 
 export const GeneratedRepository = ({
@@ -111,11 +111,13 @@ export const LatestFileChanges = ({
 type RepositoryFilePreviewProps = {
   readonly activeFile: string;
   readonly highlightedSource: HighlightedSource;
+  codeRef?: Ref<HTMLPreElement>;
 };
 
 export const RepositoryFilePreview = ({
   activeFile,
   highlightedSource,
+  codeRef,
 }: RepositoryFilePreviewProps) => {
   const labelId = useId();
 
@@ -128,6 +130,7 @@ export const RepositoryFilePreview = ({
         </span>
       </CodeSurfaceHeader>
       <CodeSurface
+        ref={codeRef}
         variant="pane"
         className="min-h-0 flex-1"
         role="region"

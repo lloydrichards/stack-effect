@@ -16,7 +16,7 @@ export const useHighlightedSource = (path: string, source: string) => {
 
   useEffect(() => {
     let current = true;
-    void import("../../lib/syntax-highlighter")
+    void import("~/lib/syntax-highlighter")
       .then(({ highlightSource }) => highlightSource(path, source))
       .then((highlighted) => {
         if (current) setResult({ path, source, highlighted });

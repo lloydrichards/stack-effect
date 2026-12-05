@@ -1,23 +1,19 @@
-import type { RecipePreview } from "@repo/domain/Recipe";
+import type { FileTreeNodeData } from "~/components/molecules/repository-file-tree";
 
-export type Files = NonNullable<RecipePreview["files"]>;
-
-export type FileTreeNodeData = {
-  readonly name: string;
-  readonly change?: "Added" | "Changed" | undefined;
-  readonly folderChanges?:
-    | Readonly<Record<"Added" | "Changed" | "Removed", number>>
-    | undefined;
-  readonly path?: string;
-  readonly children?: ReadonlyArray<FileTreeNodeData>;
-};
+export type RepositoryFiles = ReadonlyArray<{
+  readonly path: string;
+  readonly contents: string;
+}>;
 
 export type FileChange = {
-  path: string;
-  status: "Added" | "Changed" | "Removed";
+  readonly path: string;
+  readonly status: "Added" | "Changed" | "Removed";
 };
 
-export const compareFiles = (before: Files, after: Files): FileChange[] => {
+export const compareFiles = (
+  before: RepositoryFiles,
+  after: RepositoryFiles,
+): FileChange[] => {
   const previous = new Map(before.map((file) => [file.path, file.contents]));
   const changes: FileChange[] = [];
 

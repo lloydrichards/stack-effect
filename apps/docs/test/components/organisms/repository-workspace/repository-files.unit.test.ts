@@ -2,13 +2,12 @@ import { assert, expect, test } from "@effect/vitest";
 import {
   compareFiles,
   fileTree,
-} from "../../../app/components/recipe-builder/repository-files";
+} from "~/components/organisms/repository-workspace/repository-files";
 
 test("summarizes nested changes on surviving folders, including removals", () => {
   const file = (path: string, contents = "") => ({
     path,
     contents,
-    status: "created" as const,
   });
 
   const before = [
