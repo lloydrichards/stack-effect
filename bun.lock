@@ -13,7 +13,7 @@
         "@stryker-mutator/core": "10.1.1",
         "@stryker-mutator/vitest-runner": "10.1.1",
         "@types/bun": "^1.4.4",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
         "fallow": "3.46.0",
         "okf-graph": "0.3.1",
         "oxfmt": "0.78.0",
@@ -26,14 +26,14 @@
     },
     "apps/cli": {
       "name": "stack-effect",
-      "version": "0.23.0",
+      "version": "0.24.0",
       "bin": {
         "stack-effect": "dist/index.js",
       },
       "devDependencies": {
-        "@effect/platform-bun": "4.1.7",
-        "@effect/platform-node": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-bun": "4.2.0",
+        "@effect/platform-node": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@repo/catalog": "workspace:*",
         "@repo/catalog-author": "workspace:*",
         "@repo/catalog-labs": "workspace:*",
@@ -43,19 +43,19 @@
         "@repo/scaffold": "workspace:*",
         "@repo/tui": "workspace:*",
         "@types/bun": "1.4.4",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
         "effect-boxes": "^0.18.1",
         "vitest": "^5.1.0",
       },
     },
     "apps/docs": {
       "name": "@stack-effect/docs",
-      "version": "0.7.2",
+      "version": "0.7.4",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
         "@effect-vfs/memory": "^0.11.0",
-        "@effect/atom-react": "4.1.7",
-        "@effect/platform-browser": "4.1.7",
+        "@effect/atom-react": "4.2.0",
+        "@effect/platform-browser": "4.2.0",
         "@fontsource-variable/jetbrains-mono": "^5.3.0",
         "@mdx-js/react": "^3.1.1",
         "@react-router/node": "8.5.1",
@@ -69,7 +69,7 @@
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "d3-force": "3.0.0",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
         "fancy-ansi": "^0.2.3",
         "isbot": "^5.2.3",
         "lucide-react": "^1.72.0",
@@ -90,7 +90,7 @@
         "unist-util-visit": "^5.2.0",
       },
       "devDependencies": {
-        "@effect/vitest": "4.1.7",
+        "@effect/vitest": "4.2.0",
         "@mdx-js/rollup": "^3.1.1",
         "@react-router/dev": "8.5.1",
         "@repo/catalog-author": "workspace:*",
@@ -134,13 +134,13 @@
       "name": "@repo/catalog-author",
       "version": "0.0.0",
       "dependencies": {
-        "@effect/platform-node": "4.1.7",
+        "@effect/platform-node": "4.2.0",
         "@repo/authoring": "workspace:*",
         "@repo/catalog-official": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/vitest": "4.1.7",
+        "@effect/vitest": "4.2.0",
         "@repo/config-typescript": "workspace:*",
         "@repo/domain": "workspace:*",
         "@types/node": "^26.6.6",
@@ -151,10 +151,10 @@
       "name": "@repo/catalog-labs",
       "version": "0.0.0",
       "dependencies": {
-        "@effect/platform-node": "4.1.7",
+        "@effect/platform-node": "4.2.0",
         "@repo/authoring": "workspace:*",
         "@repo/catalog-official": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
         "@repo/config-typescript": "workspace:*",
@@ -165,13 +165,13 @@
       "name": "@repo/catalog-official",
       "version": "0.0.0",
       "dependencies": {
-        "@effect/platform-node": "4.1.7",
+        "@effect/platform-node": "4.2.0",
         "@repo/authoring": "workspace:*",
         "@repo/catalog": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/vitest": "4.1.7",
+        "@effect/vitest": "4.2.0",
         "@repo/config-typescript": "workspace:*",
         "@repo/domain": "workspace:*",
         "@types/node": "^26.6.6",
@@ -183,30 +183,30 @@
       "version": "0.0.0",
       "devDependencies": {
         "@effect-vfs/memory": "^0.11.0",
-        "@effect/platform-browser": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-browser": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@repo/catalog-official": "workspace:*",
         "@repo/config-typescript": "workspace:*",
         "@repo/domain": "workspace:*",
         "@repo/scaffold": "workspace:*",
         "@types/node": "^26.6.6",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
         "vitest": "^5.1.0",
       },
     },
     "packages/author": {
       "name": "@stack-effect/author",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "devDependencies": {
-        "@effect/platform-node": "4.1.7",
+        "@effect/platform-node": "4.2.0",
         "@repo/authoring": "workspace:*",
         "@repo/config-typescript": "workspace:*",
         "@types/node": "^26.6.6",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
         "tsdown": "^0.23.7",
       },
       "peerDependencies": {
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
     },
     "packages/authoring": {
@@ -215,11 +215,11 @@
       "dependencies": {
         "@repo/catalog": "workspace:*",
         "@repo/domain": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/platform-node": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-node": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@repo/config-typescript": "workspace:*",
         "@types/node": "^26.6.6",
         "vitest": "^5.1.0",
@@ -230,10 +230,10 @@
       "version": "0.0.0",
       "dependencies": {
         "@repo/domain": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/vitest": "4.1.7",
+        "@effect/vitest": "4.2.0",
         "@repo/config-typescript": "workspace:*",
         "@types/node": "^26.6.6",
         "vitest": "^5.1.0",
@@ -247,10 +247,10 @@
       "name": "@repo/domain",
       "version": "0.0.0",
       "dependencies": {
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/vitest": "4.1.7",
+        "@effect/vitest": "4.2.0",
         "@repo/config-typescript": "workspace:*",
         "vitest": "^5.1.0",
       },
@@ -263,14 +263,14 @@
         "@effect-vfs/memory": "^0.11.0",
         "@repo/catalog": "workspace:*",
         "@repo/domain": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
         "minimatch": "10.2.5",
         "ts-morph": "^28.0.0",
         "yaml": "^2.9.1",
       },
       "devDependencies": {
-        "@effect/platform-browser": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-browser": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@repo/catalog-official": "workspace:*",
         "@repo/config-typescript": "workspace:*",
         "@types/node": "^26.6.6",
@@ -281,11 +281,11 @@
       "name": "@repo/tui",
       "version": "0.0.0",
       "dependencies": {
-        "effect": "4.1.7",
+        "effect": "4.2.0",
         "effect-boxes": "^0.18.1",
       },
       "devDependencies": {
-        "@effect/vitest": "4.1.7",
+        "@effect/vitest": "4.2.0",
         "@repo/config-typescript": "workspace:*",
         "@types/node": "^26.6.6",
         "vitest": "^5.1.0",
@@ -293,7 +293,7 @@
     },
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.1.7",
+    "@effect/platform-node-shared": "4.2.0",
   },
   "packages": {
     "@adobe/css-tools": ["@adobe/css-tools@4.5.0", "", {}, "sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q=="],
@@ -438,17 +438,17 @@
 
     "@effect-vfs/memory": ["@effect-vfs/memory@0.11.0", "", { "dependencies": { "@effect-vfs/core": "^0.11.0" }, "peerDependencies": { "effect": "~4.1.4" } }, "sha512-U1YEnF0rzrdsq8kbN+lN5+irI8q3miHKOQfGmy4yJqYwEBhkUQfZ60qKiA3UXJGsMVXMNpCebgJXiSaONRDmxA=="],
 
-    "@effect/atom-react": ["@effect/atom-react@4.1.7", "", { "peerDependencies": { "effect": "^4.1.7", "react": ">=19.0.0 <20.0.0", "scheduler": ">=0.25.0 <0.29.0" } }, "sha512-DDyKohcd4NsdHygwNW2BPzqoR4axSocMOhwQN2rEHfMYKo6EqpRcAsoFRs+rkyHp7YasFcYI8KyasW2sQhvQDQ=="],
+    "@effect/atom-react": ["@effect/atom-react@4.2.0", "", { "peerDependencies": { "effect": "^4.2.0", "react": ">=19.0.0 <20.0.0", "scheduler": ">=0.25.0 <0.29.0" } }, "sha512-nOax5yBTt7wPDx5D5+IfmIphpLJE6zchpBZy2EMgKG46M9b8o3apcbegSOfL5SNb8xrzHA+fzIfSNiuQTi5nsA=="],
 
     "@effect/language-service": ["@effect/language-service@0.87.5", "", { "bin": { "effect-language-service": "cli.js" } }, "sha512-np/zJgk71/PyHxtoqyUKLYcpQhoRBI+L6+1Z0ILk35JSQ/lvXzwlwOwddYZLDkeC4bdF2ukKekqKlla/F88R5w=="],
 
-    "@effect/platform-browser": ["@effect/platform-browser@4.1.7", "", { "peerDependencies": { "effect": "^4.1.7" } }, "sha512-fvEGHHgsr4mJsLYkF+vCv+Uv5s1YtBzlUqcg5TNzxVA8WXEAkbOh4v/h1551VhtVai/3h0Pq9fkpJ1duBTxTnw=="],
+    "@effect/platform-browser": ["@effect/platform-browser@4.2.0", "", { "peerDependencies": { "effect": "^4.2.0" } }, "sha512-9rU28t5eEv7tJR+NMIZc6NlrCTtflaKtK2Jnfffkz7LU10Z0ZSI204q3O4R8lyLjRl3OmIyz7g+xXSoM1TcglQ=="],
 
-    "@effect/platform-bun": ["@effect/platform-bun@4.1.7", "", { "dependencies": { "@effect/platform-node-shared": "4.1.7" }, "peerDependencies": { "effect": "^4.1.7" } }, "sha512-UWWFcWhpjtV/A1EUBaIGqCghCIAZmKaJndjV2pHdv4M7Rz/mP+jGwaX5zApX6QYc1dz0CXLO0bkhovQGJI5Zhg=="],
+    "@effect/platform-bun": ["@effect/platform-bun@4.2.0", "", { "dependencies": { "@effect/platform-node-shared": "4.2.0" }, "peerDependencies": { "effect": "^4.2.0" } }, "sha512-cfkZD1TAMFbLqujyMjTrMKiawBS3I6Yaf8piaGXdZvGSyMXYjnGoQaqxi0RB8BG53MWnGnEgprWgQUm/8Rzd9w=="],
 
-    "@effect/platform-node": ["@effect/platform-node@4.1.7", "", { "dependencies": { "@effect/platform-node-shared": "4.1.7", "undici": "^8.13.1" }, "peerDependencies": { "effect": "^4.1.7", "redis": ">=5.1.0 <7.0.0" } }, "sha512-+hWmfkd5QtfeDKdCnyf+Vs/XK6lnNCfwXWMXWb6YOAyhAQC6qBvHNR5Tx6Lkk8l33eL8xAalHexXF64jL8ABiQ=="],
+    "@effect/platform-node": ["@effect/platform-node@4.2.0", "", { "dependencies": { "@effect/platform-node-shared": "4.2.0", "undici": "^8.14.0" }, "peerDependencies": { "effect": "^4.2.0", "redis": ">=5.1.0 <7.0.0" } }, "sha512-WkG7WrPHMqwt4qEZJ7areQD3jrCqErPsfcwpi/qqgC2aw5ylkIf5iabNxKxzVyyqkkrM6Dmp5BKwZZ+9SXQKHw=="],
 
-    "@effect/platform-node-shared": ["@effect/platform-node-shared@4.1.7", "", { "dependencies": { "@types/ws": "^8.18.2", "ws": "^8.23.0" }, "peerDependencies": { "effect": "^4.1.7" } }, "sha512-EDnlB5zL6EW0ahVAeQAUtpuMHc/0yruMLKBsX3nC4Zn3PuG4McWv2A6Rvdk2OUSFM/OFTCclt3sKWNCvk3pEUw=="],
+    "@effect/platform-node-shared": ["@effect/platform-node-shared@4.2.0", "", { "dependencies": { "@types/ws": "^8.18.2", "ws": "^8.23.1" }, "peerDependencies": { "effect": "^4.2.0" } }, "sha512-jDUwIMXXv+K0cGVg/3P/rFeDNbmPZw1gMwLBXIl8YWo4tExNtE2BI6fSpiFG2ivF8vQ80ee9IZZ0D2YMoTXIEg=="],
 
     "@effect/tsgo": ["@effect/tsgo@0.68.1", "", { "optionalDependencies": { "@effect/tsgo-darwin-arm64": "0.68.1", "@effect/tsgo-darwin-x64": "0.68.1", "@effect/tsgo-linux-arm": "0.68.1", "@effect/tsgo-linux-arm64": "0.68.1", "@effect/tsgo-linux-x64": "0.68.1", "@effect/tsgo-win32-arm64": "0.68.1", "@effect/tsgo-win32-x64": "0.68.1" }, "bin": { "effect-tsgo": "dist/effect-tsgo.cjs" } }, "sha512-/5zgc4EzB3ca9w8M09C8hNZcKChWVw29lIiBGfeLAz+TYFUETp2XqOSdT+GZIJlQlr0roFpQsdvJCq0RUPvNog=="],
 
@@ -466,7 +466,7 @@
 
     "@effect/tsgo-win32-x64": ["@effect/tsgo-win32-x64@0.68.1", "", { "os": "win32", "cpu": "x64" }, "sha512-HjvFHWpyyAIJ1yozzi8PCPo2KOZ4tCjyFCxgWhNOH4hmvbKtLFBl/Iw6t6LtIbeOkdDDkGLD2Q3lxmLRKE7hgw=="],
 
-    "@effect/vitest": ["@effect/vitest@4.1.7", "", { "peerDependencies": { "effect": "^4.1.7", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-4Rj7db3Zol7HtCkuQ2KZ26KrbIWIKAS2rpvH5s3drB1sMZh93nSaK6zXZ6EOtMtWl2CM/flz7tJ8ADaMCRHUWw=="],
+    "@effect/vitest": ["@effect/vitest@4.2.0", "", { "peerDependencies": { "effect": "^4.2.0", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-Aifs7PrGY+6tSYrUjHsnWsdA/DY3RmPiwom0kIbF4U7pf3KwVPe5OllrBhUTQabdFiS4+trc76rPbPEwQBWIfA=="],
 
     "@emnapi/core": ["@emnapi/core@2.0.0-beta.2", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A=="],
 
@@ -1582,7 +1582,7 @@
 
     "ee-first": ["ee-first@1.1.1", "", {}, "sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow=="],
 
-    "effect": ["effect@4.1.7", "", {}, "sha512-8QUe2XO3auHF5r7+bfIDWxyXlLA0sso4Sia1QYP+vrYA7qb3sq1u2eJmhyXGmKc8yZ+TY2SNxPozeMdyKmWing=="],
+    "effect": ["effect@4.2.0", "", {}, "sha512-F5lnrhVrAME4UWzeguo4Wi7PEKzWB9hLWa23FU1ZN5j3mY0EgJkLw0Oi+7Xu06IS+ek6Lyhop1lT3mN0+f6yvQ=="],
 
     "effect-boxes": ["effect-boxes@0.18.1", "", { "peerDependencies": { "effect": ">=4.0.0" } }, "sha512-DedSxKnFm9JTLr9UAIkNDs7lr2sp8bxNvwnMkLr+A/DvdZEQnD1kdw/VjImhY4RjGEyoJk+dPJR3DZbXOa/6Yw=="],
 
@@ -2524,7 +2524,7 @@
 
     "underscore": ["underscore@1.13.8", "", {}, "sha512-DXtD3ZtEQzc7M8m4cXotyHR+FAS18C64asBYY5vqZexfYryNNnDc02W4hKg3rdQuqOYas1jkseX0+nZXjTXnvQ=="],
 
-    "undici": ["undici@8.13.1", "", {}, "sha512-Kt7EaPjh0s93lJH/PmW3d5rhkcpUa6fS3jqZ7+YGxNd9L7Xy/i827xe4C2uhhq+pJebM4tQOl5AgHmW11G5Skg=="],
+    "undici": ["undici@8.14.1", "", {}, "sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ=="],
 
     "undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
 
@@ -2695,6 +2695,8 @@
     "@dotenvx/dotenvx/picomatch": ["picomatch@4.0.5", "", {}, "sha512-RvwwcruNjI1ncT5xRakeyS9Lf8lcItv34KD+aif+VH9kduAyfYBipGh12274xtenIPZ119/R9BdTBa8gAwSh0A=="],
 
     "@dotenvx/dotenvx/undici": ["undici@7.29.0", "", {}, "sha512-IDxfleLmmbSskfWSUATiN1nfn2rDuvnMOqb5CWR92iIfojA0Ud+ulOAAEQ57LPr9rWmsreUyf5lwyao+7GNNVw=="],
+
+    "@effect/platform-node-shared/ws": ["ws@8.23.1", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA=="],
 
     "@jridgewell/gen-mapping/@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.5.5", "", {}, "sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og=="],
 

@@ -45,9 +45,9 @@
     "verify:library": "bun scripts/verify-library.ts"
   },
   "devDependencies": {
-    "@effect/platform-bun": "4.1.7",
-    "@effect/platform-node": "4.1.7",
-    "@effect/vitest": "4.1.7",
+    "@effect/platform-bun": "4.2.0",
+    "@effect/platform-node": "4.2.0",
+    "@effect/vitest": "4.2.0",
     "@repo/catalog": "workspace:*",
     "@repo/catalog-author": "workspace:*",
     "@repo/catalog-labs": "workspace:*",
@@ -57,7 +57,7 @@
     "@repo/scaffold": "workspace:*",
     "@repo/tui": "workspace:*",
     "@types/bun": "1.4.4",
-    "effect": "4.1.7",
+    "effect": "4.2.0",
     "effect-boxes": "^0.18.1",
     "vitest": "^5.1.0"
   }

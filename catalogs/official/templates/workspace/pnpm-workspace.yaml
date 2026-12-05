@@ -8,4 +8,4 @@ allowBuilds:
   nx: true{{stack:/if}}
 
 overrides:
-  "@effect/platform-node-shared": "4.1.7"
+  "@effect/platform-node-shared": "4.2.0"

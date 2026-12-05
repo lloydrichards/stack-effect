@@ -1,7 +1,9 @@
 import { strict as assert } from "node:assert";
-import { Effect, Layer, Stream } from "effect";
+import { Effect, Layer, Stream, Tracer } from "effect";
 import { McpClient, McpProtocol } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
+import { HttpApiClient } from "effect/http-api";
+import { Api } from "@repo/domain/Api";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { ChatRpc } from "@repo/domain/ChatRpc";
 import { McpPromptRpc } from "@repo/domain/McpPromptRpc";
@@ -32,6 +34,12 @@ try {
   const capabilities = await Effect.runPromise(Effect.gen(function* () {
     const client = yield* McpClient.McpClient;
     const tools = yield* client.listTools();
+    const calculate = tools.find((tool) => tool.name === "calculate");
+    assert(calculate, "calculate is discoverable");
+    assert.equal(calculate.outputSchema, undefined);
+    const calculated = yield* client.callTool({ tool: calculate, arguments: { expression: "6 * 7" } });
+    assert.equal(calculated.structuredContent, undefined);
+    assert.deepEqual(calculated.content, [{ type: "text", text: "42" }]);
     const prompts = yield* client.listPrompts();
     const resources = yield* client.listResources();
     const skills = yield* client.listSkills();
@@ -51,9 +59,28 @@ try {
   assert(capabilities.prompts.includes("briefing"));
   assert(capabilities.resources.includes("stack-effect://primer"));
   const api = Bun.spawn(["bun", "apps/server-api/src/index.ts"], {
-    cwd: root, env: { ...process.env, PORT: String(apiPort), HOST: "127.0.0.1", MCP_SERVER_URL: mcpUrl, MCP_RESOURCE_URIS: '["stack-effect://primer"]' },
+    cwd: root, env: { ...process.env, ALLOWED_ORIGINS: "https://client.example.test", PORT: String(apiPort), HOST: "127.0.0.1", MCP_SERVER_URL: mcpUrl, MCP_RESOURCE_URIS: '["stack-effect://primer"]' },
     stdout: Bun.file(`${root}/api.log`), stderr: Bun.file(`${root}/api-errors.log`),
-  }); children.push(api); await ready(`${apiUrl}/health`, api);
+  }); children.push(api); await ready(apiUrl, api);
+  const health = await fetch(apiUrl, { headers: { Origin: "https://client.example.test" } });
+  assert.equal(health.status, 200);
+  assert.equal(health.headers.get("Access-Control-Allow-Origin"), "https://client.example.test");
+  await health.text();
+
+  const spans: Tracer.NativeSpan[] = [];
+  const tracer = Tracer.make({
+    span(options) {
+      const span = new Tracer.NativeSpan(options);
+      spans.push(span);
+      return span;
+    },
+  });
+  const hello = await Effect.runPromise(Effect.gen(function* () {
+    const client = yield* HttpApiClient.make(Api, { baseUrl: apiUrl });
+    return yield* client.hello.get();
+  }).pipe(Effect.provide(FetchHttpClient.layer), Effect.withTracer(tracer)));
+  assert.equal(typeof hello.message, "string");
+  assert.equal(spans.find((span) => span.name === "GET /hello")?.attributes.get("url.template"), "/hello");
   const available = await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
     const rpc = yield* RpcClient.make(McpPromptRpc);
     return yield* rpc.prompts_list();

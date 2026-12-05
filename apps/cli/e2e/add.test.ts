@@ -371,7 +371,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
     );
 
     it.effect(
-      "requires an Effect upgrade before adding Cluster Counter to an older npm project",
+      "requires an Effect upgrade before adding Cluster Counter to an Effect 4.1.7 npm project",
       () =>
         Effect.gen(function* () {
           const cli = yield* CLI;
@@ -406,7 +406,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
                 Effect.map((current) => ({
                   path,
                   current,
-                  older: current.replaceAll(`"${EFFECT_VERSION}"`, '"4.1.4"'),
+                  older: current.replaceAll(`"${EFFECT_VERSION}"`, '"4.1.7"'),
                 })),
               ),
           );
