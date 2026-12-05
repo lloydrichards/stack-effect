@@ -5,7 +5,7 @@ import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useLocation } from "react-router";
 import { Badge } from "~/components/atoms/badge";
-import { CommandDock } from "~/components/molecules/command-dock";
+import { CommandDock } from "~/components/organisms/command-dock";
 import { trackEvent } from "~/lib/analytics";
 import { mcpUiPending } from "./mcp-ui-selection";
 import { needsDatabaseProvider, needsModuleChoice } from "./module-choices";

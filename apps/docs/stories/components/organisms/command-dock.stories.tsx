@@ -1,13 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { CommandDock } from "~/components/molecules/command-dock";
+import { CommandDock } from "~/components/organisms/command-dock";
 
 /**
  * The CLI command bar from Recipe Builder: shows the command to run and copies
  * it, or a share link, to the clipboard.
  */
 const meta = {
-  title: "molecules/CommandDock",
+  // Preserve Storybook links after moving the dock to Organisms.
+  id: "molecules-commanddock",
+  title: "organisms/CommandDock",
   component: CommandDock,
   tags: ["autodocs"],
   parameters: { layout: "padded" },
