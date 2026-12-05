@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Calendar, Home, Inbox, Search, Settings } from "lucide-react";
-import { userEvent } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 import {
   Sidebar,
   SidebarContent,
@@ -101,19 +101,45 @@ export const Simple: Story = {
 
 export const ShouldCloseOpen: Story = {
   ...Simple,
-  name: "when clicking the trigger, should close and open the sidebar",
+  name: "Collapse and expand the sidebar",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas, step }) => {
-    const sidebarBtn = await canvas.findByRole("button", {
-      name: /toggle/i,
+  parameters: {
+    viewport: {
+      options: {
+        desktop: {
+          name: "Desktop",
+          styles: { width: "1024px", height: "720px" },
+        },
+      },
+    },
+  },
+  globals: { viewport: { value: "desktop", isRotated: false } },
+  beforeEach: () => {
+    const key = "sidebar_state";
+    const previous = localStorage.getItem(key);
+
+    localStorage.removeItem(key);
+
+    return () => {
+      if (previous === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, previous);
+    };
+  },
+  play: async ({ canvas, step, userEvent }) => {
+    const trigger = canvas.getByRole("button", { name: "Toggle Sidebar" });
+    const label = canvas.getByText("Application", { exact: true });
+
+    await expect(label).toBeVisible();
+
+    await step("Collapse the sidebar", async () => {
+      await userEvent.click(trigger);
+      await waitFor(() => expect(label).not.toBeVisible());
+      await expect(canvas.getByRole("link", { name: "Home" })).toBeVisible();
     });
 
-    await step("close the sidebar", async () => {
-      await userEvent.click(sidebarBtn);
-    });
-
-    await step("reopen the sidebar", async () => {
-      await userEvent.click(sidebarBtn);
+    await step("Expand the sidebar", async () => {
+      await userEvent.click(trigger);
+      await waitFor(() => expect(label).toBeVisible());
     });
   },
 };

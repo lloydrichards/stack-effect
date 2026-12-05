@@ -30,7 +30,9 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const WithShare: Story = {
-  args: { shareUrl: "/recipe-builder" },
+  args: {
+    shareUrl: "https://stack-effect.lloydrichards.dev/builder?name=my-app",
+  },
 };
 
 export const Disabled: Story = {

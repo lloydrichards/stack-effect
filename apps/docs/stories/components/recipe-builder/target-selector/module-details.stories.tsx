@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { ModuleRow } from "~/components/molecules/module-row";
 import { ModuleDetails } from "~/components/recipe-builder/target-selector/module-details";
 import renderSources from "./module-details.stories.tsx?story-renders";
@@ -64,7 +64,7 @@ export const ShouldOpenWithHoverAndKeyboard: Story = {
     },
   },
   globals: { viewport: { value: "narrowDesktop", isRotated: false } },
-  play: async ({ args, canvas, canvasElement }) => {
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
     const trigger = canvas.getByRole("button", {
       name: `Details for ${args.title}`,
     });
@@ -86,7 +86,12 @@ export const ShouldOpenWithHoverAndKeyboard: Story = {
       expect(body.queryByRole("dialog", dialog)).not.toBeInTheDocument(),
     );
 
-    trigger.focus();
+    await userEvent.tab();
+    await expect(
+      canvas.getByRole("checkbox", { name: args.title }),
+    ).toHaveFocus();
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     const keyboardDetails = await body.findByRole("dialog", dialog);
     await waitFor(() => expect(keyboardDetails).toBeVisible());
