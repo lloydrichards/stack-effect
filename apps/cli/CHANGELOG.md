@@ -1,5 +1,17 @@
 # stack-effect
 
+## 0.25.0
+
+### Minor Changes
+
+- 460d9ee: Add Workshop Tools to a generated MCP server to share a schedule in the attendee's time zone and serve a Markdown handout while the file is present. From the server directory, run the generated client with a time zone such as `bun run workshop:schedule Europe/Zurich`.
+  
+  Set `MCP_MAX_SESSIONS` on a generated MCP server to cap the number of stateful HTTP sessions. [#551](https://github.com/lloydrichards/stack-effect/issues/551)
+
+### Patch Changes
+
+- 2058c42: New projects use Effect `4.2.0`. If `stack-effect add` reports an incompatible Effect pin, update your Effect packages and the `@effect/platform-node-shared` override together before retrying. When adding Foldkit with npm, apply any scoped overrides listed in the error. [#547](https://github.com/lloydrichards/stack-effect/issues/547)
+
 ## 0.24.0
 
 ### Minor Changes

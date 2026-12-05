@@ -1,5 +1,19 @@
 # @stack-effect/docs
 
+## 0.8.0
+
+### Minor Changes
+
+- a33bd74: Wrap long lines in the Recipe Builder file preview with line numbers aligned. Copy the selected file with its original line breaks.
+- 970fba2: Search for a target by name in Recipe Builder. Review the target's name and generated folder before adding it to the recipe.
+- 78ecdc8: Choose SQLite or PostgreSQL on a named database package in Recipe Builder. In a Todo recipe, rename the database target to `team/tasks` and the recipe keeps using it.
+
+### Patch Changes
+
+- 479868c: Recipe Builder target cards show the generated folder below the target name. Expand a card to find its module and provider options.
+- ac62d61: On narrow screens, Recipe Builder gives nested modules more space and makes provider options easier to tap. Unavailable providers show the reason beside the option. An open select menu announces its field name. Module info icons sit beside their names, including in nested dependencies.
+- 6e41d5d: Recipe Builder shows the selected file's full path next to the guided file tree.
+
 ## 0.7.4
 
 ### Patch Changes
