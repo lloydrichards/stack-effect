@@ -23,7 +23,12 @@ export default defineConfig({
           {
             behavior: "append",
             properties: {
-              className: ["subheading-anchor"],
+              className: [
+                "inline-flex size-8 items-center justify-center ml-2 align-middle no-underline text-muted-foreground/0",
+                "after:font-mono after:text-[0.75em] after:font-bold after:content-['#']",
+                "[&:is(:where(h2,h3,h4,h5,h6):hover>*)]:text-primary hover:text-primary focus-visible:text-primary",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              ],
               ariaLabel: "Link to section",
             },
           },

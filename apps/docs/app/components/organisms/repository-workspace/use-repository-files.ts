@@ -19,6 +19,7 @@ export const useRepositoryFiles = (
     files[0];
 
   const activeFile = file?.path ?? "";
+  const source = file?.contents ?? "";
 
   const tree = useMemo(
     () =>
@@ -29,10 +30,7 @@ export const useRepositoryFiles = (
     [files, changes],
   );
 
-  const highlightedSource = useHighlightedSource(
-    activeFile,
-    file?.contents ?? "// Select a file to inspect its generated contents",
-  );
+  const highlightedSource = useHighlightedSource(activeFile, source);
 
-  return { activeFile, tree, selectFile, highlightedSource };
+  return { activeFile, tree, selectFile, source, highlightedSource };
 };

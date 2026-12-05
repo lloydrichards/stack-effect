@@ -1,9 +1,16 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
+import type { HighlightedSource } from "~/lib/syntax-highlighter";
 import { cn } from "~/lib/utils";
 
 const codeSurfaceVariants = cva(
-  "bg-code-block p-4 text-code-block-foreground",
+  [
+    "bg-code-block p-4 text-code-block-foreground data-[wrap]:whitespace-pre-wrap data-[wrap]:wrap-anywhere",
+    "[&>:is([data-line-numbers]>code,code[data-line-numbers])]:[counter-reset:line]",
+    "[&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:relative [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:ms-[5ch] [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:[counter-increment:line]",
+    "[&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:absolute [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:inset-bs-0 [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:end-[calc(100%+1ch)]",
+    "[&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:[padding-block-start:inherit] [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:text-muted-foreground [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:select-none [&>:is([data-line-numbers]>code,code[data-line-numbers])>[data-line]]:after:content-[counter(line)_/_'']",
+  ],
   {
     variants: {
       variant: {
@@ -16,16 +23,66 @@ const codeSurfaceVariants = cva(
   },
 );
 
+// Shiki font style bit flags: 1 italic, 2 bold, 4 underline.
+const fontStyleClass = (fontStyle = 0) =>
+  cn(
+    fontStyle & 1 && "italic",
+    fontStyle & 2 && "font-bold",
+    fontStyle & 4 && "underline",
+  );
+
+const HighlightedCode = ({ source }: { source: HighlightedSource }) => (
+  <code>
+    {source.map((line, lineIndex) => (
+      // oxlint-disable-next-line react/no-array-index-key -- Read-only code lines are identified by position.
+      <span key={lineIndex} data-line="" className="block min-h-lh">
+        {line.map((token, tokenIndex) => (
+          <span
+            // oxlint-disable-next-line react/no-array-index-key -- Tokens can contain identical text on the same line.
+            key={tokenIndex}
+            className={cn(
+              "text-(--shiki-light) dark:text-(--shiki-dark)",
+              fontStyleClass(token.fontStyle),
+            )}
+            style={{ "--shiki-light": token.light, "--shiki-dark": token.dark }}
+          >
+            {token.content}
+          </span>
+        ))}
+      </span>
+    ))}
+  </code>
+);
+
+type CodeSurfaceProps = ComponentProps<"pre"> &
+  VariantProps<typeof codeSurfaceVariants> & {
+    highlightedSource?: HighlightedSource;
+    lineNumbers?: boolean;
+    wrap?: boolean;
+  };
+
 export const CodeSurface = ({
+  children,
   className,
+  highlightedSource,
+  lineNumbers,
   variant,
+  wrap,
   ...props
-}: ComponentProps<"pre"> & VariantProps<typeof codeSurfaceVariants>) => (
+}: CodeSurfaceProps) => (
   <pre
     data-slot="code-surface"
+    data-line-numbers={lineNumbers ? "" : undefined}
+    data-wrap={wrap ? "" : undefined}
     className={cn(codeSurfaceVariants({ variant }), className)}
     {...props}
-  />
+  >
+    {highlightedSource ? (
+      <HighlightedCode source={highlightedSource} />
+    ) : (
+      children
+    )}
+  </pre>
 );
 
 export const CodeSurfaceHeader = ({

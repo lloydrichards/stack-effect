@@ -8,6 +8,8 @@ import { cn } from "~/lib/utils";
 
 type CopyButtonProps = {
   getValue: () => string;
+  /** Use an inline text button when the copy action has a place in a toolbar. */
+  label?: string;
   /** `hover` hides the button on sm+ until its `group` parent is hovered or focused. */
   reveal?: "always" | "hover";
   className?: string;
@@ -15,6 +17,7 @@ type CopyButtonProps = {
 
 export const CopyButton = ({
   getValue,
+  label,
   reveal = "hover",
   className,
 }: CopyButtonProps) => {
@@ -27,20 +30,25 @@ export const CopyButton = ({
   return (
     <Button
       variant="ghost"
-      size="icon"
+      size={label ? "sm" : "icon"}
       onClick={handleCopy}
       className={cn(
-        "absolute top-1.5 right-1.5 bg-code-block text-code-block-foreground/50 hover:text-code-block-foreground sm:top-3 sm:right-3 sm:size-8 sm:bg-transparent",
-        reveal === "hover" &&
+        label
+          ? "relative"
+          : "absolute top-1.5 right-1.5 bg-code-block text-code-block-foreground/50 hover:text-code-block-foreground sm:top-3 sm:right-3 sm:size-8 sm:bg-transparent",
+        !label &&
+          reveal === "hover" &&
           "sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100",
         className,
       )}
       aria-label={
         status === "copied"
-          ? "Code copied"
+          ? label
+            ? `${label} (copied)`
+            : "Code copied"
           : status === "error"
             ? "Copy failed; select the code manually"
-            : "Copy code"
+            : (label ?? "Copy code")
       }
     >
       {status === "copied" ? (
@@ -48,6 +56,7 @@ export const CopyButton = ({
       ) : (
         <Copy className="size-3.5" />
       )}
+      {label}
       {status === "error" ? (
         <span
           role="status"
