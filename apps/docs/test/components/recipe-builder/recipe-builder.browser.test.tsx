@@ -707,26 +707,24 @@ test("should expose Deno configuration choices", async () => {
 test("keeps compatible and cleared tooling when switching to Deno", async () => {
   await renderRecipeBuilder();
 
-  await page.getByLabelText("Monorepo").click();
-  await page.getByRole("option", { name: "Turborepo" }).click();
-  await expect
-    .element(page.getByLabelText("Monorepo"))
-    .toHaveTextContent("Turborepo");
+  const monorepo = page.getByRole("combobox", { name: "Monorepo" });
+  const lint = page.getByRole("combobox", { name: "Lint" });
+  const testTool = page.getByRole("combobox", { name: "Test", exact: true });
 
-  await page.getByLabelText("Lint").click();
+  await monorepo.click();
+  await page.getByRole("option", { name: "Turborepo" }).click();
+  await expect.element(monorepo).toHaveTextContent("Turborepo");
+
+  await lint.click();
   await page.getByRole("option", { name: "Biome" }).click();
-  await page.getByLabelText("Test", { exact: true }).click();
+  await testTool.click();
   await page.getByRole("option", { name: "None" }).click();
 
   await page.getByRole("button", { name: "Deno" }).click();
 
-  await expect
-    .element(page.getByLabelText("Monorepo"))
-    .toHaveTextContent("None");
-  await expect.element(page.getByLabelText("Lint")).toHaveTextContent("Biome");
-  await expect
-    .element(page.getByLabelText("Test", { exact: true }))
-    .toHaveTextContent("None");
+  await expect.element(monorepo).toHaveTextContent("None");
+  await expect.element(lint).toHaveTextContent("Biome");
+  await expect.element(testTool).toHaveTextContent("None");
 
   const shared = () =>
     new URLSearchParams(

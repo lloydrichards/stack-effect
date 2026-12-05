@@ -105,7 +105,7 @@ export const WithSelect: Story = {
                   : "Oxlint"}
             </SelectValue>
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent listLabel="Lint">
             <SelectGroup>
               <SelectItem value="none">None</SelectItem>
               <SelectItem value="oxlint">Oxlint</SelectItem>
