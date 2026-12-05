@@ -51,14 +51,17 @@ const meta = {
         contents: '{ "name": "my-effect-app", "workspaces": ["apps/*"] }\n',
       },
       {
-        path: longPath,
+        path: "apps/web/src/components/generated/preview/configuration/generated-configuration-with-a-long-name.ts",
         contents: "export const config = 1;\n",
       },
     ],
     changes: [
       { path: "apps/web/src/app.tsx", status: "Added" },
       { path: "README.md", status: "Changed" },
-      { path: longPath, status: "Added" },
+      {
+        path: "apps/web/src/components/generated/preview/configuration/generated-configuration-with-a-long-name.ts",
+        status: "Added",
+      },
     ],
   },
 } satisfies Meta<typeof RepositoryWorkspace>;
