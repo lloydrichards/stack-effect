@@ -1,7 +1,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, layer } from "@effect/vitest";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
-import { Effect, FileSystem } from "effect";
+import { Effect, FileSystem, Schema } from "effect";
 import { labsCatalogArgs } from "./fixtures/labs-source";
 import { CLI } from "./harness";
 
@@ -371,7 +371,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
     );
 
     it.effect(
-      "requires an Effect upgrade before adding Cluster Counter to an Effect 4.1.7 npm project",
+      "requires an Effect upgrade before adding targets or Cluster Counter to an Effect 4.1.7 npm project",
       () =>
         Effect.gen(function* () {
           const cli = yield* CLI;
@@ -414,6 +414,32 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
           yield* Effect.forEach(manifests, ({ path, older }) =>
             fs.writeFileString(path, older),
           );
+
+          const addCli = [
+            "add",
+            "--root",
+            root,
+            "--target",
+            "cli/tools",
+            "--yes",
+            "--trust",
+          ];
+
+          const blockedCli = yield* cli.run(...addCli);
+          assert.equal(
+            blockedCli.exitCode,
+            1,
+            blockedCli.stdout + blockedCli.stderr,
+          );
+          assert.include(
+            blockedCli.stderr,
+            `effect from 4.1.7 to ${EFFECT_VERSION}`,
+          );
+          assert.include(
+            blockedCli.stderr,
+            `override for @effect/platform-node-shared to ${EFFECT_VERSION}`,
+          );
+          assert.isFalse(yield* fs.exists(`${root}/apps/tools/package.json`));
 
           const add = [
             "add",
@@ -463,7 +489,13 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
           );
           yield* cli.run(...add);
           yield* cli.expectExitCode(0);
+          yield* cli.run(...addCli);
+          yield* cli.expectExitCode(0);
           yield* cli.withinProject(name, function* (project) {
+            yield* project.expectFileContaining(
+              "apps/tools/package.json",
+              `"effect": "${EFFECT_VERSION}"`,
+            );
             yield* project.expectFileContaining(
               "apps/server-api/package.json",
               `"@effect/sql-sqlite-node": "${EFFECT_VERSION}"`,
@@ -476,6 +508,79 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
               "apps/server-api/CLUSTER.md",
               "stack-effect add --target server/api:server-cluster-counter --dry-run",
             );
+            yield* project.expectTypeCheckPasses("npm");
+          });
+        }).pipe(Effect.provide(NodeServices.layer)),
+      { timeout: 120_000 },
+    );
+
+    it.effect(
+      "requires root npm peer overrides before adding the first Foldkit app",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const fs = yield* FileSystem.FileSystem;
+          const name = "foldkit-npm-add";
+          const root = `${cli.workdir}/${name}`;
+          const manifestPath = `${root}/package.json`;
+          yield* cli.run(
+            "create",
+            name,
+            "--root",
+            cli.workdir,
+            "--target",
+            "server/api:server-http-api",
+            "--runtime",
+            "node",
+            "--package-manager",
+            "npm",
+            "--yes",
+            "--no-git",
+          );
+          yield* cli.expectExitCode(0);
+
+          const contents = yield* fs.readFileString(manifestPath);
+
+          const JsonObject = Schema.fromJsonString(
+            Schema.Record(Schema.String, Schema.Json),
+            { space: 2 },
+          );
+
+          const original = yield* Schema.decodeEffect(JsonObject)(contents);
+
+          const legacy = yield* Schema.encodeEffect(JsonObject)({
+            ...original,
+            overrides: { "@effect/platform-node-shared": EFFECT_VERSION },
+          });
+
+          yield* fs.writeFileString(manifestPath, legacy);
+
+          const addFoldkit = [
+            "add",
+            "--root",
+            root,
+            "--target",
+            "client-foldkit/web:client-foldkit-http-api",
+            "--yes",
+          ];
+
+          const rejected = yield* cli.run(...addFoldkit);
+          assert.equal(rejected.exitCode, 1, rejected.stdout + rejected.stderr);
+          assert.include(
+            rejected.stderr,
+            'overrides["foldkit"]["@effect/platform-browser"]',
+          );
+          assert.include(
+            rejected.stderr,
+            'overrides["@foldkit/vite-plugin"]["effect"]',
+          );
+          assert.equal(yield* fs.readFileString(manifestPath), legacy);
+          assert.isFalse(yield* fs.exists(`${root}/apps/web/package.json`));
+
+          yield* fs.writeFileString(manifestPath, contents);
+          yield* cli.run(...addFoldkit);
+          yield* cli.expectExitCode(0);
+          yield* cli.withinProject(name, function* (project) {
             yield* project.expectTypeCheckPasses("npm");
           });
         }).pipe(Effect.provide(NodeServices.layer)),
