@@ -95,6 +95,7 @@ check_promotion_order() {
 
 case "$1" in
   stage)
+    bun run --cwd apps/docs check:starter
     # The production dashboard can auto-assign domains to ordinary production deploys.
     # This explicit deployment always skips that assignment.
     origin=$(vercel deploy --prod --skip-domain --yes --meta "stackEffectReleaseSha=$GITHUB_SHA")

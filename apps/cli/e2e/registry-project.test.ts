@@ -33,6 +33,18 @@ const expectExit =
           ),
         );
 
+const Dependencies = Schema.Record(Schema.String, Schema.String);
+
+const PackageManifest = Schema.fromJsonString(
+  Schema.StructWithRest(
+    Schema.Struct({
+      dependencies: Dependencies,
+      devDependencies: Dependencies,
+    }),
+    [Schema.Record(Schema.String, Schema.Unknown)],
+  ),
+);
+
 const PackResult = Schema.fromJsonString(
   Schema.Array(Schema.Struct({ filename: Schema.String })),
 );
@@ -144,13 +156,26 @@ describe("registry project", () => {
                 read(catalogFile),
               );
 
-              const manifest = yield* read(`${registry}/package.json`);
+              const manifest = yield* read(`${registry}/package.json`).pipe(
+                Effect.flatMap(Schema.decodeEffect(PackageManifest)),
+                Effect.orDie,
+              );
 
-              const local = manifest
-                .replace('"~0.9.1"', `"file:${author}"`)
-                .replace('"~0.24.0"', `"file:${stackEffect}"`);
+              assert.isString(manifest.dependencies["@stack-effect/author"]);
+              assert.isString(manifest.devDependencies["stack-effect"]);
 
-              assert.notInclude(local, '"~0.', "every pinned range replaced");
+              const local = yield* Schema.encodeEffect(PackageManifest)({
+                ...manifest,
+                dependencies: {
+                  ...manifest.dependencies,
+                  "@stack-effect/author": `file:${author}`,
+                },
+                devDependencies: {
+                  ...manifest.devDependencies,
+                  "stack-effect": `file:${stackEffect}`,
+                },
+              }).pipe(Effect.orDie);
+
               yield* project.writeFile(
                 "apps/catalog-registry/package.json",
                 local,
