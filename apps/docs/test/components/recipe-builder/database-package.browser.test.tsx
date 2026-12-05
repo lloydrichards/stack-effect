@@ -113,6 +113,23 @@ test("restores an existing Todo recipe and uses ordinary provider choices", asyn
   await expect.poll(command).toContain("package-db/db:package-db-postgres");
   await expect.poll(command).toContain("client-react-http-api-todos");
   await expect.poll(command).not.toContain("package-db-sqlite");
+
+  await page.getByText("Target settings", { exact: true }).click();
+  await page
+    .getByRole("textbox", { name: "Target name", exact: true })
+    .fill("team/tasks");
+  await userEvent.keyboard("{Tab}");
+
+  await expect.element(copyCommand).toBeEnabled();
+  await expect.element(databaseModules).not.toBeInTheDocument();
+  await expect
+    .poll(command)
+    .toContain("package-db/team/tasks:package-db-postgres");
+  await expect
+    .poll(command)
+    .toContain(
+      '"role":"database","target":{"kind":"package-db","name":"team/tasks"}',
+    );
 });
 
 test("asks for a provider when Todo List needs a database", async () => {
@@ -186,6 +203,42 @@ test("offers a provider on the database bound by a shared Todo recipe", async ()
     .toContain(
       '"role":"database","target":{"kind":"package-db","name":"team/work-items"}',
     );
+});
+
+test("keeps the named database binding until the last Todo endpoint is removed", async () => {
+  const params = new URLSearchParams({ name: "named-todos" });
+  params.append(
+    "target",
+    "server/api:server-http-api-todos,server-http-rpc-todos",
+  );
+  params.append("target", "package-db/team/tasks:package-db-sqlite");
+  params.append(
+    "bind-target",
+    JSON.stringify({
+      owner: { kind: "server", name: "api" },
+      moduleId: "server-todo-persistence",
+      role: "database",
+      target: { kind: "package-db", name: "team/tasks" },
+    }),
+  );
+  await openBuilder(`?${params}`);
+
+  await page
+    .getByRole("button", { name: "Configure modules for api, server" })
+    .click();
+  await expect.element(copyCommand).toBeEnabled();
+  await page.getByText("Todo Endpoints (HTTP API)", { exact: true }).click();
+  await expect.poll(command).not.toContain("server-http-api-todos");
+  await expect.poll(command).toContain('"role":"database"');
+  await expect.element(copyCommand).toBeEnabled();
+
+  await page.getByText("Todo Operations (HTTP RPC)", { exact: true }).click();
+  await expect.poll(command).not.toContain("server-http-rpc-todos");
+  await expect.poll(command).not.toContain("server-todo-persistence");
+  await expect
+    .poll(command)
+    .toContain("package-db/team/tasks:package-db-sqlite");
+  await expect.element(copyCommand).toBeEnabled();
 });
 
 test("checks the Database Package destination before adding it", async () => {
