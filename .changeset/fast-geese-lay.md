@@ -2,4 +2,4 @@
 "@stack-effect/docs": minor
 ---
 
-Recipe Builder lets you search targets by name and review the name and generated folder before adding a target.
+Search for a target by name in Recipe Builder. Review the target's name and generated folder before adding it to the recipe.

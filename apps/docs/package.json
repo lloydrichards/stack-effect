@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "type-check": "react-router typegen && tsc",
     "check:registry": "bun run scripts/check-registry.ts",
+    "check:starter": "bun run scripts/check-starter.ts",
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build -o storybook-static",
     "test:storybook": "vitest run --project=storybook"
