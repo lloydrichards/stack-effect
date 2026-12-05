@@ -86,7 +86,7 @@ export const SelectField = ({
               : (selectedOption?.label ?? `${value} (unavailable)`)}
           </SelectValue>
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent listLabel={label}>
           <SelectGroup>
             {allowClear && <SelectItem value={none}>None</SelectItem>}
             {options.map((option) => (

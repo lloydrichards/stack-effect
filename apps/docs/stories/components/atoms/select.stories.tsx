@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Fragment } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 import {
   Select,
   SelectContent,
@@ -62,7 +62,7 @@ const meta: Meta<typeof Select> = {
         <SelectTrigger aria-label="Food" className="w-full">
           <SelectValue placeholder="Choose a food" />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent listLabel="Food">
           {foodGroups.map(({ label, items }, index) => (
             <Fragment key={label}>
               {index > 0 && <SelectSeparator />}
@@ -104,23 +104,43 @@ export const Default: Story = {};
 export const ShouldSelectOption: Story = {
   name: "when an option is selected, should be checked",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvasElement, step }) => {
-    const canvasBody = within(canvasElement.ownerDocument.body);
-    const select = await canvasBody.findByRole("combobox", { name: "Food" });
+  play: async ({ args, canvas, canvasElement, step, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const select = canvas.getByRole("combobox", { name: "Food" });
 
     await step("open and select item", async () => {
       await userEvent.click(select);
-      await userEvent.click(
-        await canvasBody.findByRole("option", { name: "Banana" }),
+
+      const options = within(
+        await body.findByRole("listbox", { name: "Food" }),
+      );
+
+      await userEvent.click(options.getByRole("option", { name: "Banana" }));
+      await expect(args.onValueChange).toHaveBeenCalledWith(
+        "banana",
+        expect.anything(),
       );
       await waitFor(() => expect(select).toHaveTextContent(/^Banana$/u));
+      await waitFor(() =>
+        expect(body.queryByRole("listbox")).not.toBeInTheDocument(),
+      );
     });
 
     await step("verify the selected option", async () => {
       await userEvent.click(select);
+
+      const options = within(
+        await body.findByRole("listbox", { name: "Food" }),
+      );
+
       await expect(
-        await canvasBody.findByRole("option", { name: "Banana" }),
+        options.getByRole("option", { name: "Banana" }),
       ).toHaveAttribute("aria-selected", "true");
+      await userEvent.keyboard("{Escape}");
+      await expect(select).toHaveFocus();
+      await waitFor(() =>
+        expect(body.queryByRole("listbox")).not.toBeInTheDocument(),
+      );
     });
   },
 };
