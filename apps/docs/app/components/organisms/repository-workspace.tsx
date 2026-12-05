@@ -66,10 +66,11 @@ const RepositoryContents = ({
   changes: ReadonlyArray<FileChange>;
 }) => {
   const [mobilePane, setMobilePane] = useState("files");
+  const [wrap, setWrap] = useState(false);
   const mobilePreview = useRef<HTMLPreElement>(null);
   const focusPreviewOnOpen = useRef(false);
 
-  const { activeFile, tree, selectFile, highlightedSource } =
+  const { activeFile, tree, selectFile, source, highlightedSource } =
     useRepositoryFiles(files, changes);
 
   const openPreview = (path: string) => {
@@ -111,7 +112,10 @@ const RepositoryContents = ({
           <ResizablePanel defaultSize="75%" minSize="35%">
             <RepositoryFilePreview
               activeFile={activeFile}
+              source={source}
               highlightedSource={highlightedSource}
+              wrap={wrap}
+              onWrapChange={setWrap}
             />
           </ResizablePanel>
         </ResizablePanelGroup>
@@ -144,7 +148,10 @@ const RepositoryContents = ({
         >
           <RepositoryFilePreview
             activeFile={activeFile}
+            source={source}
             highlightedSource={highlightedSource}
+            wrap={wrap}
+            onWrapChange={setWrap}
             codeRef={mobilePreview}
           />
         </TabsContent>

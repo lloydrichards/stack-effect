@@ -2,8 +2,11 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/jetbrains-mono";
-@import "./styles/mdx.css";
 @import "./styles/catalog-graph.css";
+
+/* MDX adds these classes at compile time. */
+@source "../scripts/rehype-code.ts";
+@source "../vite.config.ts";
 
 @custom-variant dark (&:is(.dark *));
 

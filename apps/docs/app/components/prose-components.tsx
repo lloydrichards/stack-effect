@@ -172,9 +172,19 @@ export const proseComponents = {
     </CodeBlock>
   ),
   code: ({ className, ...props }: React.HTMLAttributes<HTMLElement>) => {
-    // Code inside pre has data-language from rehype-pretty-code; skip styling
-    if ("data-language" in props && props["data-language"]) {
-      return <code className={className} {...props} />;
+    if ("data-theme" in props) {
+      return (
+        <code
+          className={cn(
+            // oxlint-disable-next-line shadcn/no-arbitrary-values -- Shiki supplies the token's font and decoration values at compile time.
+            "[&_span[style]]:text-(color:--shiki-light) [&_span[style]]:bg-(--shiki-light-bg) [&_span[style]]:[font-style:var(--shiki-light-font-style)] [&_span[style]]:[font-weight:var(--shiki-light-font-weight)] [&_span[style]]:[text-decoration:var(--shiki-light-text-decoration)]",
+            // oxlint-disable-next-line shadcn/no-arbitrary-values -- Shiki supplies the dark theme's token values at compile time.
+            "dark:[&_span[style]]:text-(color:--shiki-dark) dark:[&_span[style]]:bg-(--shiki-dark-bg) dark:[&_span[style]]:[font-style:var(--shiki-dark-font-style)] dark:[&_span[style]]:[font-weight:var(--shiki-dark-font-weight)] dark:[&_span[style]]:[text-decoration:var(--shiki-dark-text-decoration)]",
+            className,
+          )}
+          {...props}
+        />
+      );
     }
 
     return (
@@ -189,7 +199,13 @@ export const proseComponents = {
     );
   },
   figure: ({ className, ...props }: React.HTMLAttributes<HTMLElement>) => (
-    <figure className={cn("my-6", className)} {...props} />
+    <figure
+      className={cn(
+        "my-6 has-[>[data-rehype-pretty-code-title]]:[&_pre]:border-t-0",
+        className,
+      )}
+      {...props}
+    />
   ),
   img: (props: React.ImgHTMLAttributes<HTMLImageElement>) => (
     <img className="h-auto w-full" {...props} alt={props.alt ?? ""} />

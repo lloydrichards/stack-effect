@@ -6,6 +6,18 @@ import { RepositoryWorkspace } from "~/components/organisms/repository-workspace
 const longPath = /generated-configuration-with-a-long-name\.ts$/u;
 const removedPath = /removed-legacy-preview-configuration\.ts$/u;
 
+const narrowFile = {
+  path: "src/config.ts",
+  contents: [
+    "export const config = {",
+    '  packageName: "configuration-generated-for-a-project-with-a-long-name",',
+    "",
+    '  runtime: "bun",',
+    "};",
+    "",
+  ].join("\n"),
+};
+
 const meta = {
   id: "recipe-builder-generatedrepository",
   title: "organisms/RepositoryWorkspace",
@@ -15,6 +27,7 @@ const meta = {
     layout: "padded",
     viewport: {
       options: {
+        narrow: MINIMAL_VIEWPORTS.mobile1,
         mobile: MINIMAL_VIEWPORTS.mobile2,
         desktop: {
           name: "Desktop",
@@ -148,5 +161,48 @@ export const MobilePreview: Story = {
     await expect(
       canvas.getByRole("region", { name: longPath }),
     ).toHaveTextContent("export const config = 1;");
+  },
+};
+
+/** Wrap a long line in a 320 px viewport and copy the original file. */
+export const NarrowFile: Story = {
+  globals: { viewport: { value: "narrow", isRotated: false } },
+  args: { files: [narrowFile], changes: [], highlightedFolder: undefined },
+  play: async ({ canvas }) => {
+    const user = userEvent.setup({
+      document: canvas.getByRole("tree").ownerDocument,
+    });
+
+    await user.click(canvas.getByRole("treeitem", { name: "config.ts" }));
+
+    const preview = canvas.getByRole("region", { name: narrowFile.path });
+
+    const longLine = within(preview)
+      .getByText(/configuration-generated-for-a-project/)
+      .closest("[data-line]");
+
+    if (!longLine) throw new Error("Expected the file's long line");
+
+    const wrap = canvas.getByRole("button", { name: "Wrap" });
+    await expect(wrap).toHaveAttribute("aria-pressed", "false");
+    await expect(preview.scrollWidth).toBeGreaterThan(preview.clientWidth);
+    await expect(getComputedStyle(longLine, "::after").content).toContain(
+      "counter(line)",
+    );
+
+    const initialHeight = longLine.getBoundingClientRect().height;
+
+    await user.click(wrap);
+    await expect(wrap).toHaveAttribute("aria-pressed", "true");
+    await expect(preview.scrollWidth).toBe(preview.clientWidth);
+    await expect(longLine.getBoundingClientRect().height).toBeGreaterThan(
+      initialHeight,
+    );
+
+    await user.click(canvas.getByRole("button", { name: "Copy file" }));
+    await canvas.findByRole("button", { name: "Copy file (copied)" });
+    await expect(
+      preview.ownerDocument.defaultView?.navigator.clipboard.readText(),
+    ).resolves.toBe(narrowFile.contents);
   },
 };
