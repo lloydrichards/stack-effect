@@ -3,12 +3,6 @@ import "./preview.css";
 
 const preview: Preview = {
   parameters: {
-    options: {
-      storySort: {
-        method: "alphabetical",
-        order: ["design", "atoms", "molecules", "organisms", "layouts", "*"],
-      },
-    },
     controls: {
       disableSaveFromUI: true,
       matchers: {
