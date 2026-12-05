@@ -14,6 +14,7 @@ export type RecipeBuilderCatalogModel = Pick<
   | "catalogOwnersByTargetId"
   | "catalogResult"
   | "compatibilityNotice"
+  | "undoCatalogRemoval"
   | "retryCatalog"
 >;
 

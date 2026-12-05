@@ -9,7 +9,12 @@ export const RecipeBuilderProvider = ({
   readonly children: ReactNode;
 }) => {
   const urlState = useRecipeBuilderUrlState();
-  const worker = useRecipeBuilderWorker(urlState.form, urlState.workerEnabled);
+
+  const worker = useRecipeBuilderWorker(
+    urlState.form,
+    urlState.workerEnabled,
+    urlState.catalogsBeforeRemoval,
+  );
 
   const catalog = useMemo(
     () => ({
@@ -18,6 +23,7 @@ export const RecipeBuilderProvider = ({
       catalogOwnersByTargetId: worker.catalogOwnersByTargetId,
       catalogResult: worker.catalogResult,
       compatibilityNotice: worker.compatibilityNotice,
+      undoCatalogRemoval: worker.undoCatalogRemoval,
       retryCatalog: worker.retryCatalog,
     }),
     [
@@ -26,6 +32,7 @@ export const RecipeBuilderProvider = ({
       worker.catalogOwnersByTargetId,
       worker.catalogResult,
       worker.compatibilityNotice,
+      worker.undoCatalogRemoval,
       worker.retryCatalog,
     ],
   );

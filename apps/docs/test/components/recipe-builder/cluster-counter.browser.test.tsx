@@ -90,3 +90,90 @@ test("shows the API target and dependencies required by Cluster Counter Form", a
   await expect.element(api).not.toBeInTheDocument();
   await expect.element(renamedApi).toBeVisible();
 });
+
+test("undoes removing Labs and restores its selected modules", async () => {
+  const labs = new URL("/registry/v1/labs.json", window.location.origin);
+
+  const params = new URLSearchParams([
+    ["name", "labs-app"],
+    ["catalog", "official"],
+    ["catalog", `labs=${labs.href}`],
+    ["target", "client-react/web:config-typescript-vite"],
+  ]);
+
+  await render(
+    <MemoryRouter initialEntries={[`/builder?${params}`]}>
+      <RecipeBuilder />
+    </MemoryRouter>,
+  );
+
+  const targetsStep = page.getByRole("button", { name: /Targets & files/u });
+
+  const react = page.getByRole("button", {
+    name: "Configure modules for web, client-react",
+  });
+
+  const counter = page.getByRole("checkbox", {
+    name: /^Cluster Counter Form/u,
+  });
+
+  const receipt = page.getByRole("checkbox", {
+    name: /^Receipt Workflow Form/u,
+  });
+
+  await targetsStep.click();
+  await react.click();
+  await page.getByText("Cluster Counter Form", { exact: true }).click();
+  await page.getByText("Receipt Workflow Form", { exact: true }).click();
+  await page
+    .getByRole("radio", { name: "SQLite Database", exact: true })
+    .click();
+
+  if (react.element().getAttribute("aria-expanded") === "false")
+    await react.click();
+  await expect.element(counter).toBeChecked();
+  await expect.element(receipt).toBeChecked();
+
+  await page.getByRole("button", { name: "Edit setup" }).click();
+  await page.getByRole("button", { name: /^Catalogs/u }).click();
+
+  const removeLabs = page.getByRole("button", { name: "Remove catalog labs" });
+
+  await removeLabs.click();
+  await expect.element(removeLabs).not.toBeInTheDocument();
+  await expect
+    .element(
+      page.getByText(
+        /were removed:.*client-react-cluster-counter.*client-react-workflow-receipt/u,
+      ),
+    )
+    .toBeVisible();
+
+  await page
+    .getByRole("textbox", { name: "Project name" })
+    .fill("recovered-app");
+  await page.getByRole("button", { name: "Undo removal" }).click();
+  await expect.element(removeLabs).toBeVisible();
+  await expect
+    .element(page.getByRole("textbox", { name: "Project name" }))
+    .toHaveValue("recovered-app");
+  await expect
+    .element(page.getByText(/could not be resolved in the current catalog/u))
+    .not.toBeInTheDocument();
+
+  await targetsStep.click();
+
+  if (react.element().getAttribute("aria-expanded") === "false")
+    await react.click();
+  await expect.element(counter).toBeChecked();
+  await expect.element(receipt).toBeChecked();
+
+  const command = page.getByLabelText("Command to run locally");
+
+  await expect
+    .poll(() => command.element().textContent)
+    .toContain("--target package-db/db:package-db-sqlite");
+  await expect
+    .poll(() => command.element().textContent)
+    .toContain(`--catalog 'labs=${labs.href}'`);
+});
