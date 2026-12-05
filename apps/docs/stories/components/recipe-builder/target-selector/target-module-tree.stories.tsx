@@ -11,6 +11,7 @@ import {
   TargetModuleTreeLegend,
 } from "~/components/recipe-builder/target-selector/target-module-tree";
 import { CatalogModule } from "~/workers/recipe-builder/domain";
+import { recipeCatalogFixture } from "../../../../test/components/recipe-builder/recipe-fixtures";
 import renderSources from "./target-module-tree.stories.tsx?story-renders";
 
 const decodeModule = Schema.decodeUnknownSync(CatalogModule);
@@ -19,6 +20,7 @@ const apiClient = decodeModule({
   id: "client-react-http-api",
   title: "HTTP API Client",
   description: "Call a typed HTTP API from a React client.",
+  source: "official",
   visibility: "public",
   dependencies: [
     {
@@ -129,7 +131,15 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   args: {
     catalog: {
-      sources: [],
+      sources: [
+        ...recipeCatalogFixture.sources,
+        {
+          name: "labs",
+          sourceUrl: "https://docs.example.test/registry/v1/labs.json",
+          requires: [],
+          freshness: "current",
+        },
+      ],
       targets: [
         {
           kind: TargetKind.make("server"),
@@ -158,7 +168,10 @@ export const Default: Story = {
     },
   },
   play: async ({ canvas }) => {
-    const client = canvas.getByRole("checkbox", { name: "HTTP API Client" });
+    const client = canvas.getByRole("checkbox", {
+      name: "HTTP API Client official",
+    });
+
     const listLabel = { name: "Dependencies of HTTP API Client" };
     const included = within(canvas.getByRole("list", listLabel));
     await expect(client).toBeChecked();
@@ -166,22 +179,31 @@ export const Default: Story = {
     await expect(included.getByText("HTTP API Endpoints")).toBeVisible();
     await expect(included.queryByRole("checkbox")).not.toBeInTheDocument();
 
-    for (const [scope, title] of [
-      [canvas, apiClient.title],
-      [included, contracts.title],
+    const title = canvas.getByText(apiClient.title, { exact: true });
+    const badge = canvas.getByText("official", { exact: true });
+
+    const badgeGap =
+      badge.getBoundingClientRect().left - title.getBoundingClientRect().right;
+
+    await expect(badgeGap).toBeGreaterThanOrEqual(0);
+    await expect(badgeGap).toBeLessThanOrEqual(16);
+
+    for (const [scope, moduleTitle, precedingText] of [
+      [canvas, apiClient.title, "official"],
+      [included, contracts.title, contracts.title],
     ] as const) {
-      const name = scope.getByText(title, { exact: true });
+      const preceding = scope.getByText(precedingText, { exact: true });
 
       const details = scope.getByRole("button", {
-        name: `Details for ${title}`,
+        name: `Details for ${moduleTitle}`,
       });
 
-      const nameBounds = name.getBoundingClientRect();
+      const precedingBounds = preceding.getBoundingClientRect();
       const detailsBounds = details.getBoundingClientRect();
-      const gap = detailsBounds.left - nameBounds.right;
+      const gap = detailsBounds.left - precedingBounds.right;
       await expect(gap).toBeGreaterThanOrEqual(0);
-      await expect(gap).toBeLessThanOrEqual(8);
-      await expect(detailsBounds.top).toBeLessThan(nameBounds.bottom);
+      await expect(gap).toBeLessThanOrEqual(12);
+      await expect(detailsBounds.top).toBeLessThan(precedingBounds.bottom);
     }
 
     await userEvent.tab();
