@@ -166,6 +166,24 @@ export const Default: Story = {
     await expect(included.getByText("HTTP API Endpoints")).toBeVisible();
     await expect(included.queryByRole("checkbox")).not.toBeInTheDocument();
 
+    for (const [scope, title] of [
+      [canvas, apiClient.title],
+      [included, contracts.title],
+    ] as const) {
+      const name = scope.getByText(title, { exact: true });
+
+      const details = scope.getByRole("button", {
+        name: `Details for ${title}`,
+      });
+
+      const nameBounds = name.getBoundingClientRect();
+      const detailsBounds = details.getBoundingClientRect();
+      const gap = detailsBounds.left - nameBounds.right;
+      await expect(gap).toBeGreaterThanOrEqual(0);
+      await expect(gap).toBeLessThanOrEqual(8);
+      await expect(detailsBounds.top).toBeLessThan(nameBounds.bottom);
+    }
+
     await userEvent.tab();
     await expect(client).toHaveFocus();
     await userEvent.keyboard(" ");

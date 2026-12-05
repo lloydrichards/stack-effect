@@ -63,14 +63,11 @@ const TargetModuleTreeItem = ({
           {...node.relationship}
         />
       }
+      badge={
+        node.source !== undefined && <CatalogSourceBadge source={node.source} />
+      }
     >
-      <span>{node.title}</span>
-      {node.source !== undefined && (
-        <>
-          {" "}
-          <CatalogSourceBadge source={node.source} />
-        </>
-      )}
+      {node.title}
     </ModuleRow>
     {node.children.length > 0 && (
       <TreeGroup aria-label={`Dependencies of ${node.title}`}>

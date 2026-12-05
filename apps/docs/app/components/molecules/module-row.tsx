@@ -33,6 +33,7 @@ export const ModuleRow = ({
   onToggle,
   children,
   details,
+  badge,
   reason,
   conflict = false,
 }: {
@@ -42,52 +43,62 @@ export const ModuleRow = ({
   onToggle: () => void;
   children: ReactNode;
   details?: ReactNode;
+  badge?: ReactNode;
   reason?: string | undefined;
   conflict?: boolean;
 }) => {
   const id = useId();
+  const titleId = id + "-title";
+  const badgeId = id + "-badge";
+  const labelClassName = required || disabled ? undefined : "cursor-pointer";
 
   return (
     <>
       <TreeRow size="sm" data-module-row>
         {required ? (
-          <>
-            <LockKeyhole
-              aria-hidden="true"
-              className="me-1 size-4 shrink-0 p-px text-muted-foreground"
-            />
-            <TreeLabel variant="muted" className="flex-1">
-              {children}
-              <span className="sr-only"> (automatically included)</span>
-            </TreeLabel>
-          </>
+          <LockKeyhole
+            aria-hidden="true"
+            className="me-1 size-4 shrink-0 p-px text-muted-foreground"
+          />
         ) : (
-          <>
-            <span className="relative me-1 inline-flex shrink-0">
-              <Checkbox
-                id={id}
-                checked={checked}
-                disabled={disabled}
-                aria-describedby={reason ? id + "-reason" : undefined}
-                onCheckedChange={onToggle}
+          <span className="relative me-1 inline-flex shrink-0">
+            <Checkbox
+              id={id}
+              checked={checked}
+              disabled={disabled}
+              aria-labelledby={badge ? titleId + " " + badgeId : undefined}
+              aria-describedby={reason ? id + "-reason" : undefined}
+              onCheckedChange={onToggle}
+            />
+            {disabled && !checked && conflict && (
+              <X
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0.5 size-3 text-muted-foreground"
               />
-              {disabled && !checked && conflict && (
-                <X
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0.5 size-3 text-muted-foreground"
-                />
-              )}
-            </span>
-            <TreeLabel
-              render={<label htmlFor={id} />}
-              variant={disabled ? "muted" : undefined}
-              className={disabled ? "flex-1" : "flex-1 cursor-pointer"}
-            >
-              {children}
-            </TreeLabel>
-          </>
+            )}
+          </span>
         )}
-        {details}
+        <span className="min-w-0">
+          <TreeLabel
+            render={required ? undefined : <label htmlFor={id} />}
+            variant={required || disabled ? "muted" : undefined}
+            className={labelClassName}
+          >
+            <span id={titleId}>{children}</span>
+            {required && (
+              <span className="sr-only"> (automatically included)</span>
+            )}
+          </TreeLabel>
+          {details}{" "}
+          {badge &&
+            (required ? (
+              badge
+            ) : (
+              <label id={badgeId} htmlFor={id} className={labelClassName}>
+                {badge}
+              </label>
+            ))}
+        </span>
       </TreeRow>
       {reason && (
         <div className="pb-1 pl-6">

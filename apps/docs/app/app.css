@@ -284,9 +284,13 @@
   }
 }
 
+[data-module-row] :is([data-slot="popover-trigger"], [data-slot="badge"]) {
+  vertical-align: middle;
+}
+
 @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
   [data-module-row]:not(:hover, :focus-within)
-    > [data-slot="popover-trigger"]:not([data-popup-open]) {
+    [data-slot="popover-trigger"]:not([data-popup-open]) {
     opacity: 0;
   }
 }
