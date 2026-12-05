@@ -159,7 +159,7 @@ export const MobilePreview: Story = {
   },
 };
 
-/** Wrap a long line in a 320 px viewport and copy the original file. */
+/** Wrap a long line in a 320 px viewport, read its number, and copy the original file. */
 export const NarrowFile: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
   args: {
@@ -168,9 +168,15 @@ export const NarrowFile: Story = {
         path: "src/config.ts",
         contents: [
           "export const config = {",
-          '  packageName: "configuration-generated-for-a-project-with-a-long-name",',
-          "",
           '  runtime: "bun",',
+          "  directories: {",
+          '    source: "src",',
+          '    output: "dist",',
+          "  },",
+          "  strict: true,",
+          "  sourcemap: true,",
+          "",
+          '  packageName: "configuration-generated-for-a-project-with-a-long-name",',
           "};",
           "",
         ].join("\n"),
@@ -220,6 +226,10 @@ export const NarrowFile: Story = {
     await expect(longLine.getBoundingClientRect().height).toBeGreaterThan(
       initialHeight,
     );
+
+    const lineNumber = getComputedStyle(longLine, "::after");
+
+    await expect(lineNumber.height).toBe(lineNumber.lineHeight);
 
     await user.click(copy);
     await canvas.findByRole("button", { name: "Copy file (copied)" });
