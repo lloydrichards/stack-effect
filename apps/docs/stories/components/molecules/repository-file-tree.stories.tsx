@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import {
   RepositoryFileTree,
   RepositoryFileTreeHeader,
@@ -161,5 +161,38 @@ export const ShouldSelectFile: Story = {
     await expect(
       changed.closest('[role="treeitem"]'),
     ).toHaveAccessibleDescription("Changed");
+  },
+};
+
+export const ShouldUpdateScrollbarOnFolderToggle: Story = {
+  tags: ["!dev", "!autodocs"],
+  args: {
+    activeFile: "README.md",
+    nodes: fileTree(
+      [
+        "README.md",
+        ...Array.from(
+          { length: 24 },
+          (_, index) => `apps/route-${index + 1}.tsx`,
+        ),
+      ],
+      [],
+    ),
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const folder = canvas.getByRole("treeitem", { name: "apps" });
+
+    const scrollbar = () =>
+      canvasElement.querySelector('[data-slot="scroll-area-scrollbar"]');
+
+    await waitFor(() => expect(scrollbar()).toBeVisible());
+
+    await userEvent.click(folder);
+    await expect(folder).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(scrollbar()).not.toBeInTheDocument());
+
+    await userEvent.click(folder);
+    await expect(folder).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(scrollbar()).toBeVisible());
   },
 };
