@@ -41,6 +41,8 @@ const config: StorybookConfig & {
         .filter(
           ({ path }) =>
             path.startsWith("./stories/components/atoms/") ||
+            path ===
+              "./stories/components/molecules/select-field.stories.tsx" ||
             path === "./stories/components/molecules/text-field.stories.tsx" ||
             path ===
               "./stories/components/recipe-builder/target-selector/target-options.stories.tsx",

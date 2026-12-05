@@ -12,23 +12,14 @@ import { String as Str } from "effect";
 import { Check } from "lucide-react";
 import {
   Field,
-  FieldDescription,
-  FieldError,
   FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSet,
 } from "~/components/atoms/field";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "~/components/atoms/select";
 import { Toggle } from "~/components/atoms/toggle";
 import { ToggleGroup, ToggleGroupItem } from "~/components/atoms/toggle-group";
+import { SelectField } from "~/components/molecules/select-field";
 import { TextField } from "~/components/molecules/text-field";
 import type { RecipeBuilderCatalog } from "../../workers/recipe-builder/domain";
 import { catalogToolDefaults } from "./form";
@@ -154,7 +145,7 @@ export const ProjectFields = () => {
       </Field>
 
       {runtime === "node" && (
-        <ConfigurationSelect
+        <SelectField
           id="stack-package-manager"
           label="Package manager"
           value={packageManager}
@@ -219,7 +210,7 @@ export const ToolingFields = () => {
   return (
     <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {inherited && !!choices?.typescript.length && (
-        <ConfigurationSelect
+        <SelectField
           id="stack-typescript"
           label="TypeScript"
           description="Selects the TypeScript version used for type checking."
@@ -242,7 +233,7 @@ export const ToolingFields = () => {
           {(["monorepo", "lint", "format", "test"] as const).map(
             (field) =>
               (choices[field].length > 0 || Boolean(config[field])) && (
-                <ConfigurationSelect
+                <SelectField
                   key={field}
                   id={`stack-${field}`}
                   description={toolDescriptions[field]}
@@ -321,93 +312,6 @@ export const ToolingFields = () => {
         </>
       )}
     </FieldGroup>
-  );
-};
-
-type ConfigurationSelectProps = {
-  readonly id: string;
-  readonly label: string;
-  readonly value: string;
-  readonly description?: string;
-  readonly options: ReadonlyArray<{
-    readonly value: string;
-    readonly label: string;
-    readonly disabled?: boolean;
-  }>;
-  readonly allowClear?: boolean;
-  readonly onChange: (value: string) => void;
-};
-
-const ConfigurationSelect = ({
-  id,
-  label,
-  description,
-  value,
-  options,
-  allowClear = false,
-  onChange,
-}: ConfigurationSelectProps) => {
-  const selectedOption = options.find((option) => option.value === value);
-
-  const unavailable =
-    value.length > 0 &&
-    (selectedOption === undefined || selectedOption.disabled === true);
-
-  return (
-    <Field
-      data-invalid={unavailable}
-      className={
-        description
-          ? "sm:col-span-2 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(8rem,38%)] sm:items-center sm:gap-x-4"
-          : undefined
-      }
-    >
-      <div className="space-y-1">
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        {description && (
-          <FieldDescription id={id + "-description"}>
-            {description}
-          </FieldDescription>
-        )}
-      </div>
-      <Select
-        value={value || "__none__"}
-        onValueChange={(nextValue) =>
-          onChange(nextValue === "__none__" ? "" : (nextValue ?? ""))
-        }
-      >
-        <SelectTrigger
-          id={id}
-          className="w-full"
-          aria-invalid={unavailable}
-          aria-describedby={description ? id + "-description" : undefined}
-        >
-          <SelectValue>
-            {value.length === 0
-              ? "None"
-              : (options.find((option) => option.value === value)?.label ??
-                `${value} (unavailable)`)}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {allowClear && <SelectItem value="__none__">None</SelectItem>}
-            {options.map((option) => (
-              <SelectItem
-                key={option.value}
-                value={option.value}
-                disabled={option.disabled}
-              >
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-      {unavailable && (
-        <FieldError>{value} is unavailable. Choose another option.</FieldError>
-      )}
-    </Field>
   );
 };
 

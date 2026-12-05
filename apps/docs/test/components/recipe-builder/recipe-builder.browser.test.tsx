@@ -1464,6 +1464,11 @@ test("keeps an unavailable lint choice clearable after removing its catalog", as
   await page.getByRole("button", { name: "Remove catalog official" }).click();
   const lint = page.getByRole("combobox", { name: "Lint" });
   await expect.element(lint).toHaveAttribute("aria-invalid", "true");
+  await expect
+    .element(lint)
+    .toHaveAccessibleDescription(
+      "Checks code for common mistakes. biome is unavailable. Choose another option.",
+    );
   await lint.click();
   await page.getByRole("option", { name: "None" }).click();
   await expect.element(lint).not.toBeInTheDocument();
