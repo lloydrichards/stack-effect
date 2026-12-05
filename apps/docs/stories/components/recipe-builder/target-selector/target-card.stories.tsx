@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { expect, userEvent } from "storybook/test";
+import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import { FieldDescription } from "~/components/atoms/field";
 import {
   TargetPanel,
@@ -18,6 +19,7 @@ const meta = {
     layout: "padded",
     controls: { disableSaveFromUI: false },
     docs: { source: { code: renderSources["RenderTargetCard"] } },
+    viewport: { options: { narrow: MINIMAL_VIEWPORTS.mobile1 } },
   },
   args: {
     kind: "package",
@@ -88,5 +90,78 @@ export const InvalidName: Story = {
     await userEvent.keyboard(" ");
     await expect(modules).toHaveAttribute("aria-expanded", "false");
     await expect(modules).toHaveFocus();
+  },
+};
+
+const mobileTargets: ReadonlyArray<ComponentProps<typeof TargetCard>> = [
+  {
+    displayName: "team/customer-operations/jobs",
+    kind: "cli",
+    title: "CLI",
+    path: "apps/team/customer-operations/jobs",
+    origin:
+      "Required by Scheduled Export and HTTP API Client in client-react/team/customer-operations/dashboard",
+  },
+  {
+    displayName: "domain//shared",
+    kind: "package",
+    title: "Shared package",
+    path: undefined,
+    nameError: "Target names must contain safe, non-empty directory segments",
+  },
+  {
+    displayName: "web",
+    kind: "client-react",
+    title: "React Client",
+    path: "apps/web",
+    nameError: "Directory conflicts with web at apps/web.",
+  },
+];
+
+/** Long identity, dependency reason, and both name errors in a narrow list. */
+export const MobileTargetNames: Story = {
+  globals: { viewport: { value: "narrow", isRotated: false } },
+  render: function RenderMobileTargetNames() {
+    const [selectedTargetId, setSelectedTargetId] = useState<string>();
+
+    return (
+      <TargetOverviewList
+        selectedTargetId={selectedTargetId}
+        onSelectTarget={setSelectedTargetId}
+      >
+        {mobileTargets.map((target) => (
+          <TargetPanel key={target.displayName} id={target.displayName}>
+            <TargetCard {...target} />
+            <TargetPanelContent>
+              <FieldDescription>
+                No optional modules for this target.
+              </FieldDescription>
+            </TargetPanelContent>
+          </TargetPanel>
+        ))}
+      </TargetOverviewList>
+    );
+  },
+  play: async ({ canvas }) => {
+    for (const target of mobileTargets) {
+      const button = canvas.getByRole("button", {
+        name: `Configure modules for ${target.displayName}, ${target.kind}`,
+      });
+
+      await expect(button).toHaveAccessibleDescription(
+        [target.path, target.origin, target.nameError]
+          .filter(Boolean)
+          .join(" "),
+      );
+
+      for (const message of [target.path, target.origin, target.nameError]) {
+        if (!message) continue;
+
+        const text = canvas.getByText(message, { exact: true });
+
+        await expect(text).toBeVisible();
+        await expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+      }
+    }
   },
 };

@@ -1,4 +1,5 @@
 import type { RuntimeName } from "@repo/domain/StackConfig";
+import { Result, Schema, SchemaIssue } from "effect";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "~/components/atoms/button";
@@ -6,7 +7,7 @@ import {
   TargetPanel,
   TargetPanelContent,
 } from "~/components/molecules/target-panel";
-import { ownerKey, type TargetInstance } from "../form";
+import { KebabTargetName, ownerKey, type TargetInstance } from "../form";
 import { mcpUiRelationship } from "../mcp-ui-selection";
 import { moduleChoiceGroups } from "../module-choices";
 import { TargetCard } from "./target-card";
@@ -14,6 +15,9 @@ import { ActiveTargetConfiguration } from "./target-configuration";
 import { AddTargetPicker } from "./target-options";
 import { TargetOverview, TargetOverviewList } from "./target-overview";
 import type { useTargetEditor } from "./use-target-editor";
+
+const decodeTargetName = Schema.decodeUnknownResult(KebabTargetName);
+const formatTargetNameIssues = SchemaIssue.makeFormatterStandardSchemaV1();
 
 const targetOrigin = (
   target: TargetInstance,
@@ -88,19 +92,20 @@ const PresetTargetMoveAction = ({
   return (
     (path !== undefined ||
       (editor.isPresetTarget(target) && editor.nameErrorFor(target))) && (
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="mb-3"
-        onClick={() =>
-          path
-            ? editor.movePresetTarget(target)
-            : editor.openTargetSettings(target.id)
-        }
-      >
-        {path ? `Move to ${path}` : "Change target"}
-      </Button>
+      <div className="px-4 pb-3">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            path
+              ? editor.movePresetTarget(target)
+              : editor.openTargetSettings(target.id)
+          }
+        >
+          {path ? `Move to ${path}` : "Change target"}
+        </Button>
+      </div>
     )
   );
 };
@@ -190,7 +195,13 @@ export const TargetWorkspace = ({
           const expanded = activeTarget?.id === target.id;
           const presetName = editor.presetNameFor(target);
           const origin = getTargetOrigin(target, editor, presetName);
-          const nameError = editor.nameErrorFor(target);
+
+          const nameResult = decodeTargetName(target.name);
+
+          const nameError = Result.isFailure(nameResult)
+            ? formatTargetNameIssues(nameResult.failure.issue).issues[0]
+                ?.message
+            : editor.nameErrorFor(target);
 
           return (
             <TargetPanel key={target.id} id={target.id}>
@@ -204,7 +215,7 @@ export const TargetWorkspace = ({
                   !target.addedByDependency &&
                   targets.some((item) => item.addedByDependency)
                 }
-                path={path}
+                path={Result.isSuccess(nameResult) ? path : undefined}
                 origin={origin}
                 nameError={nameError}
                 triggerRef={(element) =>

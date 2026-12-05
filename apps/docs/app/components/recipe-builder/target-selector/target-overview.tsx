@@ -41,7 +41,7 @@ export const TargetOverviewList = ({
 }) => (
   <Accordion.Root<string>
     render={<ul aria-label="Selected targets" />}
-    className="divide-y border-y"
+    className="grid gap-3"
     value={selectedTargetId === undefined ? [] : [selectedTargetId]}
     onValueChange={([id]) => onSelectTarget(id)}
   >
