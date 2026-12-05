@@ -15,7 +15,11 @@ import {
   useRecipeBuilderPreview,
 } from "./recipe-builder-context";
 
-export const RecipeCommand = () => {
+export const RecipeCommand = ({
+  reviewingTarget,
+}: {
+  reviewingTarget: boolean;
+}) => {
   const form = useRecipeBuilderFormContext();
   const { catalog } = useRecipeBuilderCatalog();
   const { canPreview, previewResult } = useRecipeBuilderPreview();
@@ -98,6 +102,11 @@ export const RecipeCommand = () => {
         </>
       }
       command={command}
+      notice={
+        reviewingTarget && commandReady
+          ? "Current recipe. Add the target to update the command and files."
+          : undefined
+      }
       disabled={!commandReady}
       shareUrl={`${location.pathname}${location.search}`}
       onCopySuccess={trackCommandCopy}

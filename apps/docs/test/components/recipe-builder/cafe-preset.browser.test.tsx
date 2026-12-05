@@ -35,10 +35,18 @@ test("opens CAFE targets without editing the recipe and follows a rename", async
     .toHaveAccessibleDescription("packages/domain Included by CAFE Starter");
   await page.getByRole("button", { name: "Add another target" }).click();
   await expect
-    .element(page.getByRole("radio", { name: /Foldkit Client/u }))
+    .element(
+      page
+        .getByRole("list", { name: "Target types" })
+        .getByRole("button", { name: /Foldkit Client/u }),
+    )
     .toBeVisible();
   await expect
-    .element(page.getByRole("radio", { name: /Shared Package/u }))
+    .element(
+      page
+        .getByRole("list", { name: "Target types" })
+        .getByRole("button", { name: /Shared Package/u }),
+    )
     .not.toBeInTheDocument();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
@@ -323,8 +331,11 @@ test("uses project choices and placement from a standalone catalog", async () =>
   await page
     .getByRole("button", { name: "Remove target data", exact: true })
     .click();
-  await page.getByRole("radio", { name: "Database", exact: true }).click();
-  await page.getByRole("button", { name: "Add target", exact: true }).click();
+  await page
+    .getByRole("list", { name: "Target types" })
+    .getByRole("button", { name: /^Database Choose a database provider/ })
+    .click();
+  await page.getByRole("button", { name: "Add Database", exact: true }).click();
   await page.getByRole("radio", { name: "Local records" }).click();
   await expect
     .element(

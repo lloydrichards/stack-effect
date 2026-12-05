@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import type { SupportSelection } from "../../../../app/components/recipe-builder/form";
 import {
   buildModuleRelationshipNodes,
-  makeTargetInstance,
+  nextTargetName,
   moduleRequiresCapability,
   removeModuleSupportSelections,
   removeTargetAndDependencies,
@@ -506,17 +506,16 @@ describe("recipe builder state", () => {
 
       assert.isDefined(definition);
 
-      const next = makeTargetInstance(
-        "server-next",
+      const next = nextTargetName(
         definition,
         [
-          { id: "server-default", kind: "server", name: "", modules: [] },
-          { id: "worker", kind: "cloudflare-worker", name, modules: [] },
+          { kind: "server", name: "" },
+          { kind: "cloudflare-worker", name },
         ],
         recipeCatalogFixture.targets,
       );
 
-      assert.strictEqual(next.name, "server-api-3");
+      assert.strictEqual(next, "server-api-3");
     },
   );
 
@@ -529,12 +528,11 @@ describe("recipe builder state", () => {
     const defaultClient = { ...definition, defaultName: "" };
 
     assert.strictEqual(
-      makeTargetInstance(
-        "client-new",
+      nextTargetName(
         defaultClient,
         [{ ...clientTargetFixture, name: "" }],
         [defaultClient],
-      ).name,
+      ),
       "client-2",
     );
   });
@@ -547,16 +545,15 @@ describe("recipe builder state", () => {
     assert.isDefined(definition);
 
     assert.strictEqual(
-      makeTargetInstance(
-        "client-new",
+      nextTargetName(
         definition,
         [
           clientTargetFixture,
-          { ...clientTargetFixture, id: "client-2", name: "client-web-2" },
-          { ...clientTargetFixture, id: "client-4", name: "client-web-4" },
+          { ...clientTargetFixture, name: "client-web-2" },
+          { ...clientTargetFixture, name: "client-web-4" },
         ],
         recipeCatalogFixture.targets,
-      ).name,
+      ),
       "client-web-3",
     );
   });

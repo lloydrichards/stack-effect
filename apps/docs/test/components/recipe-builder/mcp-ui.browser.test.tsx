@@ -28,8 +28,11 @@ const renderBuilder = async (targets: string[], bindings: string[] = []) => {
 test("waits for React and removes the server included by the UI", async () => {
   await renderBuilder(["client-react/web"]);
   await page.getByRole("button", { name: "Add another target" }).click();
-  await page.getByRole("radio", { name: /^MCP UI/u }).click();
-  await page.getByRole("button", { name: "Add target", exact: true }).click();
+  await page
+    .getByRole("list", { name: "Target types" })
+    .getByRole("button", { name: /^MCP UI/u })
+    .click();
+  await page.getByRole("button", { name: "Add MCP UI", exact: true }).click();
 
   const copy = page.getByRole("button", { name: "Copy command" });
   const react = page.getByRole("radio", { name: "React", exact: true });
@@ -183,8 +186,11 @@ test("gives the second Counter UI its own server after adding both UIs", async (
 
   for (let added = 0; added < 2; added++) {
     await page.getByRole("button", { name: "Add another target" }).click();
-    await page.getByRole("radio", { name: /^MCP UI/u }).click();
-    await page.getByRole("button", { name: "Add target", exact: true }).click();
+    await page
+      .getByRole("list", { name: "Target types" })
+      .getByRole("button", { name: /^MCP UI/u })
+      .click();
+    await page.getByRole("button", { name: "Add MCP UI", exact: true }).click();
     await page.getByRole("radio", { name: "React", exact: true }).click();
     await expect.element(copy).toBeEnabled();
   }

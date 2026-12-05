@@ -40,7 +40,6 @@ import {
 } from "../recipe-builder-context";
 import { foreignRequirements } from "./dependency-requirements";
 import {
-  makeTargetInstance,
   removeModuleSupportSelections,
   removeTargetAndDependencies,
   removeTargetSupportSelections,
@@ -463,9 +462,8 @@ export const useTargetEditor = () => {
       toggleSupportSelection(current, configuration, moduleId),
     );
 
-  const addTarget = (kind: string) => {
-    const definitions = catalog?.targets ?? [];
-    const definition = definitions.find((target) => target.kind === kind);
+  const addTarget = (kind: string, name: string) => {
+    const definition = definitionFor(kind);
 
     if (definition === undefined || definition.visibility === "internal")
       return false;
@@ -473,7 +471,7 @@ export const useTargetEditor = () => {
     const id = `${kind}-${nextId()}`;
     form.setFieldValue("targets", (current) => [
       ...current,
-      makeTargetInstance(id, definition, targets, definitions),
+      { id, kind, name, modules: definition.requiredModules },
     ]);
 
     if (opensConfiguration) setActiveId(id);
