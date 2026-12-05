@@ -89,15 +89,19 @@ export const ModuleRow = ({
               <span className="sr-only"> (automatically included)</span>
             )}
           </TreeLabel>
-          {details}{" "}
-          {badge &&
-            (required ? (
-              badge
-            ) : (
-              <label id={badgeId} htmlFor={id} className={labelClassName}>
-                {badge}
-              </label>
-            ))}
+          {badge && (
+            <>
+              {" "}
+              {required ? (
+                badge
+              ) : (
+                <label id={badgeId} htmlFor={id} className={labelClassName}>
+                  {badge}
+                </label>
+              )}
+            </>
+          )}
+          {details}
         </span>
       </TreeRow>
       {reason && (
