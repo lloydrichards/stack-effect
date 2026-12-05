@@ -97,6 +97,28 @@ export const Default: Story = {
   },
 };
 
+export const CopyFeedbackFollowsSelection: Story = {
+  globals: { viewport: { value: "desktop", isRotated: false } },
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvas, canvasElement }) => {
+    const user = userEvent.setup({ document: canvasElement.ownerDocument });
+
+    await user.click(canvas.getByRole("button", { name: "Copy file" }));
+    await canvas.findByRole("button", { name: "Copy file (copied)" });
+
+    await user.click(canvas.getByRole("treeitem", { name: "app.tsx" }));
+    await expect(
+      canvas.getByRole("region", { name: "apps/web/src/app.tsx" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Copy file" }),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Copy file (copied)" }),
+    ).not.toBeInTheDocument();
+  },
+};
+
 /** Opening a file with the keyboard moves focus to its preview. */
 export const MobilePreview: Story = {
   name: "Open a file in the mobile preview",
