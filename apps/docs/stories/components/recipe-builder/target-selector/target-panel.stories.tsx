@@ -2,13 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 import { expect, userEvent } from "storybook/test";
 import { Button } from "~/components/atoms/button";
-import { TargetCard } from "~/components/recipe-builder/target-selector/target-card";
-import { ActiveTargetConfiguration } from "~/components/recipe-builder/target-selector/target-configuration";
-import { TargetOverviewList } from "~/components/recipe-builder/target-selector/target-overview";
 import {
   TargetPanel,
   TargetPanelContent,
-} from "~/components/recipe-builder/target-selector/target-panel";
+} from "~/components/molecules/target-panel";
+import { TargetCard } from "~/components/recipe-builder/target-selector/target-card";
+import { ActiveTargetConfiguration } from "~/components/recipe-builder/target-selector/target-configuration";
+import { TargetOverviewList } from "~/components/recipe-builder/target-selector/target-overview";
 import { useTargetEditor } from "~/components/recipe-builder/target-selector/use-target-editor";
 import { BuilderStoryState } from "../../../../test/components/recipe-builder/builder-story-fixture";
 import { clientTargetFixture } from "../../../../test/components/recipe-builder/recipe-fixtures";
@@ -19,11 +19,13 @@ type StoryArgs = ComponentProps<typeof TargetPanel> & {
 };
 
 const meta = {
-  title: "recipe-builder/TargetPanel",
+  id: "recipe-builder-targetpanel",
+  title: "recipe-builder/Target configuration",
   component: TargetPanel,
   tags: ["!autodocs"],
   parameters: {
     layout: "padded",
+    controls: { disableSaveFromUI: false },
     docs: { source: { code: renderSources["RenderTargetPanel"] } },
   },
   args: {

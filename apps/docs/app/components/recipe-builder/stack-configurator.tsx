@@ -342,7 +342,7 @@ const ConfigurationToggle = ({
       className="h-auto min-h-11 min-w-0 justify-center text-center"
     >
       {checked ? <Check data-icon="inline-start" aria-hidden="true" /> : null}
-      <span className="text-sm font-medium text-foreground">{title}</span>
+      <span className="text-sm font-medium">{title}</span>
       <span className="sr-only">{description}</span>
     </Toggle>
   );

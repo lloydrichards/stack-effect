@@ -8,7 +8,7 @@ const meta = {
   title: "recipe-builder/AddTargetPicker",
   component: AddTargetPicker,
   tags: ["!autodocs"],
-  parameters: { layout: "padded" },
+  parameters: { layout: "padded", controls: { disableSaveFromUI: false } },
   decorators: (Story) => (
     <div className="max-w-lg">
       <Story />

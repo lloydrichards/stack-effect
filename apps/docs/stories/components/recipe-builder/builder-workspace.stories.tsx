@@ -7,7 +7,7 @@ const meta = {
   title: "recipe-builder/BuilderWorkspace",
   component: BuilderWorkspace,
   tags: ["!autodocs"],
-  parameters: { layout: "padded" },
+  parameters: { layout: "padded", controls: { disableSaveFromUI: false } },
 } satisfies Meta<typeof BuilderWorkspace>;
 
 export default meta;

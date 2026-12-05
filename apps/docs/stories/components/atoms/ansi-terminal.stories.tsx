@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AnsiTerminal } from "~/components/atoms/ansi-terminal";
 
-const esc = "\u001b[";
-
 /**
  * Renders captured CLI output, including ANSI colours, in a terminal frame.
  */
@@ -14,10 +12,10 @@ const meta = {
   parameters: { layout: "padded" },
   args: {
     input: [
-      `${esc}1mStack Effect${esc}0m`,
-      `${esc}32m✔${esc}0m Resolved blueprint ${esc}2m(3 modules)${esc}0m`,
-      `${esc}33m!${esc}0m package.json already exists ${esc}2m(conflict)${esc}0m`,
-      `${esc}31m✖${esc}0m Finalize failed: bun install exited with 1`,
+      "\u001b[1mStack Effect\u001b[0m",
+      "\u001b[32m✔\u001b[0m Resolved blueprint \u001b[2m(3 modules)\u001b[0m",
+      "\u001b[33m!\u001b[0m package.json already exists \u001b[2m(conflict)\u001b[0m",
+      "\u001b[31m✖\u001b[0m Finalize failed: bun install exited with 1",
     ].join("\n"),
   },
 } satisfies Meta<typeof AnsiTerminal>;

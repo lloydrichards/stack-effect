@@ -46,81 +46,57 @@ const meta = {
   parameters: {
     layout: "fullscreen",
   },
-  decorators: [
-    (Story) => (
-      <SidebarProvider>
-        <Story />
-        <section className="m-4">
-          <SidebarTrigger />
-          <div className="size-full" />
-        </section>
-      </SidebarProvider>
-    ),
-  ],
 } satisfies Meta<typeof Sidebar>;
 
 export default meta;
 
 type Story = StoryObj<typeof Sidebar>;
 
-// Menu items.
-const items = [
-  {
-    title: "Home",
-    url: "#",
-    icon: Home,
-  },
-  {
-    title: "Inbox",
-    url: "#",
-    icon: Inbox,
-  },
-  {
-    title: "Calendar",
-    url: "#",
-    icon: Calendar,
-  },
-  {
-    title: "Search",
-    url: "#",
-    icon: Search,
-  },
-  {
-    title: "Settings",
-    url: "#",
-    icon: Settings,
-  },
-];
-
 /**
  * A simple sidebar with a group of menu items.
  */
 export const Simple: Story = {
-  render: (args) => (
-    <Sidebar {...args}>
-      <SidebarHeader />
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Application</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {items.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    render={(props) => <a href={item.url} {...props} />}
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
-      <SidebarFooter />
-    </Sidebar>
-  ),
+  render: (args) => {
+    const items = [
+      { title: "Home", url: "#", icon: Home },
+      { title: "Inbox", url: "#", icon: Inbox },
+      { title: "Calendar", url: "#", icon: Calendar },
+      { title: "Search", url: "#", icon: Search },
+      { title: "Settings", url: "#", icon: Settings },
+    ];
+
+    return (
+      <SidebarProvider>
+        <Sidebar {...args}>
+          <SidebarHeader />
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupLabel>Application</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {items.map((item) => (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        render={(props) => <a href={item.url} {...props} />}
+                      >
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+          <SidebarFooter />
+        </Sidebar>
+        <section className="m-4">
+          <SidebarTrigger />
+          <div className="size-full" />
+        </section>
+      </SidebarProvider>
+    );
+  },
 };
 
 export const ShouldCloseOpen: Story = {

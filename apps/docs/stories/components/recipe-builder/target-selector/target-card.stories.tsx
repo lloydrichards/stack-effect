@@ -2,12 +2,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent } from "storybook/test";
 import { FieldDescription } from "~/components/atoms/field";
-import { TargetCard } from "~/components/recipe-builder/target-selector/target-card";
-import { TargetOverviewList } from "~/components/recipe-builder/target-selector/target-overview";
 import {
   TargetPanel,
   TargetPanelContent,
-} from "~/components/recipe-builder/target-selector/target-panel";
+} from "~/components/molecules/target-panel";
+import { TargetCard } from "~/components/recipe-builder/target-selector/target-card";
+import { TargetOverviewList } from "~/components/recipe-builder/target-selector/target-overview";
 import renderSources from "./target-card.stories.tsx?story-renders";
 
 const meta = {
@@ -16,6 +16,7 @@ const meta = {
   tags: ["!autodocs"],
   parameters: {
     layout: "padded",
+    controls: { disableSaveFromUI: false },
     docs: { source: { code: renderSources["RenderTargetCard"] } },
   },
   args: {

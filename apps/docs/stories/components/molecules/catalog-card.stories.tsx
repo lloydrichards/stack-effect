@@ -21,20 +21,20 @@ export const SelectedCatalog: Story = {
   args: {
     name: "labs",
     url: "https://stack-effect.example.dev/registry/v1/labs.json",
-    children: (
-      <>
-        <Badge variant="secondary">Current</Badge>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label="Remove catalog labs"
-          onClick={fn()}
-        >
-          Remove
-        </Button>
-      </>
-    ),
   },
+  render: (args) => (
+    <CatalogCard {...args}>
+      <Badge variant="secondary">Current</Badge>
+      <Button
+        variant="outline"
+        size="sm"
+        aria-label="Remove catalog labs"
+        onClick={fn()}
+      >
+        Remove
+      </Button>
+    </CatalogCard>
+  ),
 };
 
 /** A dependency can keep the catalog selected and its removal action disabled. */
@@ -43,20 +43,20 @@ export const RequiredCatalog: Story = {
   args: {
     name: "official",
     url: "https://stack-effect.example.dev/registry/v1/catalog.json",
-    children: (
-      <>
-        <Badge variant="secondary">Current</Badge>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label="Remove catalog official"
-          disabled
-        >
-          Remove
-        </Button>
-      </>
-    ),
   },
+  render: (args) => (
+    <CatalogCard {...args}>
+      <Badge variant="secondary">Current</Badge>
+      <Button
+        variant="outline"
+        size="sm"
+        aria-label="Remove catalog official"
+        disabled
+      >
+        Remove
+      </Button>
+    </CatalogCard>
+  ),
 };
 
 /** Show a catalog that can be added to the selection. */
@@ -66,18 +66,18 @@ export const AvailableCatalog: Story = {
     name: "official",
     url: "https://stack-effect.example.dev/registry/v1/catalog.json",
     selected: false,
-    children: (
-      <>
-        <Badge variant="outline">Not selected</Badge>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label="Add catalog official"
-          onClick={fn()}
-        >
-          Add
-        </Button>
-      </>
-    ),
   },
+  render: (args) => (
+    <CatalogCard {...args}>
+      <Badge variant="outline">Not selected</Badge>
+      <Button
+        variant="outline"
+        size="sm"
+        aria-label="Add catalog official"
+        onClick={fn()}
+      >
+        Add
+      </Button>
+    </CatalogCard>
+  ),
 };

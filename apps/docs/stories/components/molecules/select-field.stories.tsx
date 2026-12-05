@@ -31,8 +31,6 @@ type Story = Omit<StoryObj<typeof meta>, "args">;
 
 export const Default: Story = {
   name: "None",
-  tags: ["manifest"],
-  parameters: { controls: { disableSaveFromUI: true } },
   render: function Render(args) {
     const [value, setValue] = useState("");
 
@@ -54,8 +52,6 @@ export const Default: Story = {
 };
 
 export const Unavailable: Story = {
-  tags: ["manifest"],
-  parameters: { controls: { disableSaveFromUI: true } },
   render: function Render(args) {
     const [value, setValue] = useState("biome");
 

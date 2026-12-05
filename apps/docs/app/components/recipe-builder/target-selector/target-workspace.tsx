@@ -2,6 +2,10 @@ import type { RuntimeName } from "@repo/domain/StackConfig";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "~/components/atoms/button";
+import {
+  TargetPanel,
+  TargetPanelContent,
+} from "~/components/molecules/target-panel";
 import { ownerKey, type TargetInstance } from "../form";
 import { mcpUiRelationship } from "../mcp-ui-selection";
 import { moduleChoiceGroups } from "../module-choices";
@@ -9,7 +13,6 @@ import { TargetCard } from "./target-card";
 import { ActiveTargetConfiguration } from "./target-configuration";
 import { AddTargetPicker } from "./target-options";
 import { TargetOverview, TargetOverviewList } from "./target-overview";
-import { TargetPanel, TargetPanelContent } from "./target-panel";
 import type { useTargetEditor } from "./use-target-editor";
 
 const targetOrigin = (

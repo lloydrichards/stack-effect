@@ -68,11 +68,11 @@ const PresetTargets = ({
       {workspaceTargets.map((target) => (
         <li key={target.id}>
           <span className="font-mono font-medium">Workspace</span>
-          <ul className="text-muted-foreground">
+          <FieldDescription size="sm" render={<ul />}>
             {target.modules.map((module) => (
               <li key={module.id}>{module.title}</li>
             ))}
-          </ul>
+          </FieldDescription>
         </li>
       ))}
     </ul>

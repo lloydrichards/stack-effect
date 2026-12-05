@@ -12,7 +12,7 @@ const toggleVariants = cva(
         default: "bg-transparent",
         outline: "border border-input bg-transparent hover:bg-muted",
         // A borderless square tile for option grids drawn by a divided FieldGroup.
-        tile: "rounded-none border-0 bg-background whitespace-normal hover:bg-muted",
+        tile: "rounded-none border-0 bg-background whitespace-normal text-foreground hover:bg-muted",
       },
       size: {
         default:

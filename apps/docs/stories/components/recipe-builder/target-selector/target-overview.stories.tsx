@@ -3,16 +3,16 @@ import { Plus } from "lucide-react";
 import type { ComponentProps } from "react";
 import { expect, fn, userEvent } from "storybook/test";
 import { Button } from "~/components/atoms/button";
+import {
+  TargetPanel,
+  TargetPanelContent,
+} from "~/components/molecules/target-panel";
 import { TargetCard } from "~/components/recipe-builder/target-selector/target-card";
 import { ActiveTargetConfiguration } from "~/components/recipe-builder/target-selector/target-configuration";
 import {
   TargetOverview,
   TargetOverviewList,
 } from "~/components/recipe-builder/target-selector/target-overview";
-import {
-  TargetPanel,
-  TargetPanelContent,
-} from "~/components/recipe-builder/target-selector/target-panel";
 import { useTargetEditor } from "~/components/recipe-builder/target-selector/use-target-editor";
 import { BuilderStoryState } from "../../../../test/components/recipe-builder/builder-story-fixture";
 import {
@@ -37,6 +37,7 @@ const meta = {
   tags: ["!autodocs"],
   parameters: {
     layout: "padded",
+    controls: { disableSaveFromUI: false },
     docs: { source: { code: renderSources["RenderTargetOverview"] } },
   },
   args: { onAddTarget: fn() },

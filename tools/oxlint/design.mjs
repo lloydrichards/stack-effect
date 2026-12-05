@@ -92,7 +92,7 @@ export default {
       meta: {
         type: "suggestion",
         docs: {
-          description: "Flag direct color classes for design system review.",
+          description: "Keep Recipe Builder color in shared UI components.",
         },
       },
       create: (context) => {
@@ -121,7 +121,7 @@ export default {
               if (!colors.length) continue;
               context.report({
                 node: location,
-                message: `Check for an atom or variant that owns the color treatment for ${colors.join(", ")}.`,
+                message: `Use a shared component or variant to own the color treatment for ${colors.join(", ")}.`,
               });
             }
           },

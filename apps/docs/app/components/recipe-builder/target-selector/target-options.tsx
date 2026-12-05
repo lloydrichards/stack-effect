@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { Button } from "~/components/atoms/button";
+import { Card } from "~/components/atoms/card";
 import { FieldDescription } from "~/components/atoms/field";
 import { InlineMetadata } from "~/components/atoms/inline-metadata";
 import { TextField } from "~/components/molecules/text-field";
@@ -92,10 +93,7 @@ const TargetResults = ({
       const description = option.unavailable ?? option.description;
 
       return (
-        <li
-          key={option.value}
-          className="rounded-md bg-card text-card-foreground shadow-xs dark:shadow-none"
-        >
+        <Card key={option.value} render={<li />}>
           <Button
             id={`${idPrefix}-${option.value}`}
             type="button"
@@ -123,7 +121,7 @@ const TargetResults = ({
               {!option.unavailable && <ChevronRight aria-hidden="true" />}
             </span>
           </Button>
-        </li>
+        </Card>
       );
     })}
   </ul>
@@ -188,14 +186,19 @@ const TargetReview = ({
   const path = identity?.toPath(definition?.defaultName, definition?.placement);
 
   return (
-    <form
-      className="space-y-4 rounded-md bg-card p-5 text-card-foreground shadow-xs dark:shadow-none"
-      aria-labelledby={`${id}-heading`}
-      onSubmit={(event) => {
-        event.preventDefault();
+    <Card
+      variant="padded"
+      render={
+        <form
+          aria-labelledby={`${id}-heading`}
+          onSubmit={(event) => {
+            event.preventDefault();
 
-        if (!definition || (identity && !errors.length)) onConfirm(identity);
-      }}
+            if (!definition || (identity && !errors.length))
+              onConfirm(identity);
+          }}
+        />
+      }
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2
@@ -247,7 +250,7 @@ const TargetReview = ({
           <span className="truncate">Add {selected.title}</span>
         </Button>
       </div>
-    </form>
+    </Card>
   );
 };
 

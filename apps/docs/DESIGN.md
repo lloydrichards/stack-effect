@@ -217,6 +217,10 @@ circular terminal indicators remain an intentional exception.
 
 ## Components
 
+### Ownership
+
+Atoms, molecules, and organisms own the color and internal layout of the UI they render. Define those styles with theme tokens and expose named variants for callers. In a feature or story, use those variants and set the surrounding layout where you place the component.
+
 ### Buttons
 
 - **Shape:** Compact with a 6px radius, generally 32px high.

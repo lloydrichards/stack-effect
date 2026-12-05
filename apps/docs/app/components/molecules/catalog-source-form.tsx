@@ -21,7 +21,6 @@ export const CatalogSourceForm = ({
   const id = useId();
   const [error, setError] = useState<string>();
   const compact = density === "compact";
-  const fieldClassName = compact ? "gap-1 sm:gap-2" : undefined;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -49,7 +48,7 @@ export const CatalogSourceForm = ({
       onSubmit={submit}
     >
       <TextField
-        className={fieldClassName}
+        density={density}
         id={`${id}-name`}
         label="Catalog name"
         name="name"
@@ -57,7 +56,7 @@ export const CatalogSourceForm = ({
         required={!noValidate}
       />
       <TextField
-        className={fieldClassName}
+        density={density}
         id={`${id}-url`}
         label={urlLabel}
         name="url"
