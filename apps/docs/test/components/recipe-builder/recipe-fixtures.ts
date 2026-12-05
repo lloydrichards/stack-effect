@@ -241,22 +241,6 @@ export const recipeCatalogFixture = Schema.decodeUnknownSync(
     },
   ],
   configuration: {
-    databases: [
-      {
-        title: "SQLite",
-        capability: "db-sql",
-        moduleId: "package-db-sqlite",
-        target: { kind: "package-db", name: "db" },
-        supportedRuntimes: ["bun", "node", "deno"],
-      },
-      {
-        title: "Postgres",
-        capability: "db-sql",
-        moduleId: "package-db-postgres",
-        target: { kind: "package-db", name: "db" },
-        supportedRuntimes: ["bun", "node", "deno"],
-      },
-    ],
     git: [
       {
         id: "workspace-devenv-git",

@@ -8,6 +8,7 @@ import { makeDatabaseConfig } from "./RuntimePaths";
 
 export const DatabaseConfig = makeDatabaseConfig(
   new URL(import.meta.url),
+  {{stack:targetPathJson}},
   Layer.mergeAll({{stack:#if runtime=bun}}BunFileSystem.layer, BunPath.layer{{stack:/if}}{{stack:#if runtime=node}}NodeFileSystem.layer, NodePath.layer{{stack:/if}}{{stack:#if runtime=deno}}DenoFileSystem.layer, DenoPath.layer{{stack:/if}}),
 );
 

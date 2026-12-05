@@ -36,20 +36,33 @@ test.each(["client-react", "client-foldkit"])(
     const form = page.getByRole("checkbox", { name: /Receipt Workflow Form/u });
     await expect.element(form).toBeEnabled();
     await page.getByText("Receipt Workflow Form", { exact: true }).click();
-    await page.getByRole("radio", { name: "SQLite", exact: true }).click();
+
+    const sqlite = page.getByRole("radio", {
+      name: "SQLite Database",
+      exact: true,
+    });
+
+    const postgres = page.getByRole("radio", {
+      name: "Postgres Database",
+      exact: true,
+    });
+
+    const copyCommand = page.getByRole("button", { name: "Copy command" });
+    await sqlite.click();
+    await expect.element(copyCommand).toBeEnabled();
+
     await page.getByText("Target settings", { exact: true }).click();
-    await expect
-      .element(
-        page.getByRole("button", { name: "Remove target db", exact: true }),
-      )
-      .toBeDisabled();
-    await page.getByRole("radio", { name: "Postgres", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Remove target db", exact: true })
+      .click();
+    await expect.element(postgres).toBeVisible();
+    await expect.element(copyCommand).toBeDisabled();
+
+    await postgres.click();
     await client.click();
 
     await expect.element(form).toBeChecked();
-    await expect
-      .element(page.getByRole("button", { name: "Copy command" }))
-      .toBeEnabled();
+    await expect.element(copyCommand).toBeEnabled();
     const command = page.getByLabelText("Command to run locally");
     await expect
       .poll(() => command.element().textContent)

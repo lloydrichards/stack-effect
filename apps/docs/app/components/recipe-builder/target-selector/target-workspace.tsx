@@ -143,15 +143,6 @@ export const TargetWorkspace = ({
         headingRef={chooserHeading}
         onReviewChange={onReviewChange}
         onCancel={targets.length > 0 ? showOverview : undefined}
-        onAddDatabase={
-          editor.canAddDatabase
-            ? () => {
-                editor.addDatabase();
-                setAdding(false);
-                focusHeading();
-              }
-            : undefined
-        }
         onAddTarget={(kind, name) => {
           if (editor.addTarget(kind, name)) {
             setAdding(false);

@@ -7,7 +7,12 @@ import {
   officialCatalogLayerWith,
 } from "@repo/catalog-official/service";
 import { Apply } from "@repo/domain/Apply";
-import { ModuleId, TargetIdentity, TargetKind } from "@repo/domain/Catalog";
+import {
+  DependencyRole,
+  ModuleId,
+  TargetIdentity,
+  TargetKind,
+} from "@repo/domain/Catalog";
 import { StackConfig } from "@repo/domain/StackConfig";
 import { Applier, RecipePreviewer } from "@repo/scaffold/Apply";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
@@ -401,6 +406,70 @@ describe("Official catalog scaffolding", () => {
     );
 
     it.effect(
+      "uses one named database for the Todo HTTP API and RPC handlers",
+      () =>
+        Effect.gen(function* () {
+          const previews = yield* RecipePreviewer;
+
+          const server = target(
+            "server",
+            "api",
+            "server-http-api-todos",
+            "server-http-rpc-todos",
+          );
+
+          for (const provider of ["package-db-sqlite", "package-db-postgres"]) {
+            const database = target("package-db", "team/tasks", provider);
+
+            const preview = yield* previews.preview({
+              config,
+              recipe: {
+                targets: [server, database],
+                bindings: [
+                  {
+                    owner: server.target,
+                    moduleId: ModuleId.make("server-todo-persistence"),
+                    role: DependencyRole.make("database"),
+                    target: database.target,
+                  },
+                ],
+              },
+            });
+
+            const contents = (path: string) =>
+              preview.files.find((file) => file.path === path)?.contents ?? "";
+
+            assert.include(
+              contents("apps/api/src/services/TodoRepository.ts"),
+              '"@repo/team-tasks/Migrations"',
+            );
+            assert.include(
+              contents("apps/api/src/services/TodoRepository.ts"),
+              '"@repo/team-tasks/TodoRepository"',
+            );
+            assert.include(
+              contents("apps/api/package.json"),
+              '"@repo/team-tasks": "workspace:*"',
+            );
+            assert.include(
+              readme(preview, "apps/api/README.md"),
+              "@repo/team-tasks",
+            );
+            assert.isTrue(
+              preview.files.some(
+                ({ path }) =>
+                  path ===
+                  "packages/team/tasks/src/migrations/0002_create_todos.ts",
+              ),
+            );
+            assert.isFalse(
+              preview.files.some(({ path }) => path.startsWith("packages/db/")),
+            );
+          }
+        }).pipe(Effect.provide(TestLayer)),
+    );
+
+    it.effect(
       "keeps publishing guidance and root links for a nested library",
       () =>
         Effect.gen(function* () {
@@ -424,7 +493,7 @@ describe("Official catalog scaffolding", () => {
     );
 
     it.effect(
-      "uses Deno tasks and only documents the selected Postgres database",
+      "generates Deno tasks and Compose setup for a named Postgres package",
       () =>
         Effect.gen(function* () {
           const previews = yield* RecipePreviewer;
@@ -435,13 +504,23 @@ describe("Official catalog scaffolding", () => {
               runtime: { _tag: "deno" },
             }),
             recipe: {
-              targets: [target("package-db", "db", "package-db-postgres")],
+              targets: [
+                target("package-db", "team/reporting", "package-db-postgres"),
+              ],
             },
           });
 
-          const database = readme(preview, "packages/db/README.md");
+          const database = readme(preview, "packages/team/reporting/README.md");
           assert.include(database, "deno task db:migrate");
-          assert.include(database, "docker compose");
+          assert.include(
+            database,
+            "docker compose --env-file packages/team/reporting/.env -f packages/team/reporting/docker-compose.yml",
+          );
+          assert.isTrue(
+            preview.files.some(
+              ({ path }) => path === "packages/team/reporting/src/Database.ts",
+            ),
+          );
           assert.notInclude(database, "## SQLite storage");
           assert.include(readme(preview), "deno task type-check:all");
           assert.notInclude(readme(preview), "deno run lint");

@@ -72,7 +72,7 @@ const reportPolicy = ModuleCapability.make("report-policy");
 const documentRendering = ModuleCapability.make("document-rendering");
 const documentCompression = ModuleCapability.make("document-compression");
 
-const reportDatabase = (
+const reportProvider = (
   kind: string,
   provider: string,
   providerTitle: string,
@@ -86,7 +86,6 @@ const reportDatabase = (
     module(provider, kind, [], {
       title: providerTitle,
       provides: [capability],
-      projectDatabase: { title: providerTitle, capability, target: owner },
     }),
     module(feature, "report", [], {
       title: featureTitle,
@@ -171,6 +170,7 @@ export const customCatalogDocuments = {
         "data",
         [file("{{stack:targetPath}}/records.txt", "records")],
         {
+          title: "Local records",
           provides: [ModuleCapability.make("records")],
           projectDatabase: {
             title: "Local records",
@@ -341,14 +341,6 @@ export const customCatalogDocuments = {
         title: "Node records",
         supportedRuntimes: ["node"],
         provides: [ModuleCapability.make("records")],
-        projectDatabase: {
-          title: "Node records",
-          capability: ModuleCapability.make("records"),
-          target: new TargetIdentity({
-            kind: TargetKind.make("records"),
-            name: "records",
-          }),
-        },
       }),
       module("document-export", "document", [], {
         title: "Export Document",
@@ -372,14 +364,14 @@ export const customCatalogDocuments = {
         title: "Combined processor",
         provides: [documentRendering, documentCompression],
       }),
-      ...reportDatabase(
+      ...reportProvider(
         "records",
         "records-local",
         "Local records",
         "report-collect",
         "Collect Records",
       ),
-      ...reportDatabase(
+      ...reportProvider(
         "archive",
         "archive-storage",
         "Archive storage",

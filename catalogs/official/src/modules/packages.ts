@@ -570,15 +570,7 @@ export const packageModules = defineModules(import.meta.url, [
     title: "SQLite Database",
     description: "Reusable Effect SQL SQLite package with migrations",
     provides: ["db-sql"],
-    supportedOn: [
-      {
-        _tag: "identity",
-        identity: {
-          kind: "package-db",
-          name: "db",
-        },
-      },
-    ],
+    supportedOn: [{ _tag: "kind", kind: "package-db" }],
     dependencies: [],
     contributions: [
       {
@@ -695,7 +687,7 @@ export const packageModules = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "SQLite Database: Defaults for `{{stack:targetPath}}` use the nearest `stack.effect.json` above the deployed module: `data/app.sqlite` at that root and migrations at `{{stack:targetPath}}/src/migrations`, independent of the working directory. Explicit `DATABASE_FILE` values, including relative paths and `:memory:`, are unchanged.",
+      "SQLite Database: Defaults use the nearest `stack.effect.json` above the deployed module. The default `packages/db` target uses `data/app.sqlite`. Named packages store the database at `data/<package-path>/app.sqlite`. Migrations live at `{{stack:targetPath}}/src/migrations`. Explicit `DATABASE_FILE` values, including relative paths and `:memory:`, are unchanged.",
       "SQLite deployment: Keep that project marker above the deployed module, or set absolute `DATABASE_FILE` and `MIGRATIONS_DIRECTORY` paths. Deploy runtime-loadable migration assets and their dependencies; relative `MIGRATIONS_DIRECTORY` values are rejected.",
     ],
   },
@@ -710,15 +702,7 @@ export const packageModules = defineModules(import.meta.url, [
     title: "Postgres Database",
     description: "Reusable Effect SQL Postgres package with migrations",
     provides: ["db-sql"],
-    supportedOn: [
-      {
-        _tag: "identity",
-        identity: {
-          kind: "package-db",
-          name: "db",
-        },
-      },
-    ],
+    supportedOn: [{ _tag: "kind", kind: "package-db" }],
     dependencies: [],
     contributions: [
       {
@@ -835,7 +819,7 @@ export const packageModules = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "Postgres Database: Copy `{{stack:targetPath}}/.env.example` to `{{stack:targetPath}}/.env`, update the connection settings if needed, then start Postgres with `docker compose -f {{stack:targetPath}}/docker-compose.yml up -d` before running database scripts.",
+      "Postgres Database: Copy `{{stack:targetPath}}/.env.example` to `{{stack:targetPath}}/.env`, update the connection settings if needed, then start Postgres with `docker compose --env-file {{stack:targetPath}}/.env -f {{stack:targetPath}}/docker-compose.yml up -d` before running database scripts.",
     ],
   },
   {
@@ -844,22 +828,11 @@ export const packageModules = defineModules(import.meta.url, [
     title: "Todo Repository",
     description:
       "Persistent Todo CRUD repository over the selected SQL database",
-    supportedOn: [
-      {
-        _tag: "identity",
-        identity: {
-          kind: "package-db",
-          name: "db",
-        },
-      },
-    ],
+    supportedOn: [{ _tag: "kind", kind: "package-db" }],
     dependencies: [
       {
         _tag: "required-capability",
-        target: {
-          kind: "package-db",
-          name: "db",
-        },
+        target: "self",
         capability: "db-sql",
       },
       {

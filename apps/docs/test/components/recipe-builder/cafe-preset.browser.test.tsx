@@ -325,7 +325,7 @@ test("uses project choices and placement from a standalone catalog", async () =>
 
   await data.click();
   await expect
-    .element(page.getByRole("radio", { name: "Local records" }))
+    .element(page.getByRole("checkbox", { name: /^Local records/u }))
     .toBeChecked();
   await page.getByText("Target settings", { exact: true }).click();
   await page
@@ -333,10 +333,16 @@ test("uses project choices and placement from a standalone catalog", async () =>
     .click();
   await page
     .getByRole("list", { name: "Target types" })
-    .getByRole("button", { name: /^Database Choose a database provider/ })
+    .getByText("data target", { exact: true })
     .click();
-  await page.getByRole("button", { name: "Add Database", exact: true }).click();
-  await page.getByRole("radio", { name: "Local records" }).click();
+  await expect
+    .element(page.getByText("packages/data-store", { exact: true }))
+    .toBeVisible();
+  await page
+    .getByRole("button", { name: "Add data target", exact: true })
+    .click();
+  await data.click();
+  await page.getByRole("checkbox", { name: /^Local records/u }).click();
   await expect
     .element(
       page.getByRole("button", { name: "Configure modules for data, data" }),

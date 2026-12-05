@@ -324,13 +324,7 @@ export const encodeRecipeBuilderUrl = (
 ): URLSearchParams => {
   const params = new URLSearchParams();
 
-  const previewInput = toRecipePreviewInput({
-    ...values,
-    targets: values.targets.filter(
-      ({ requestedDatabaseCapability, modules }) =>
-        !requestedDatabaseCapability || modules.length > 0,
-    ),
-  });
+  const previewInput = toRecipePreviewInput(values);
 
   const targets = previewInput.recipe.targets.flatMap((target) =>
     target.target.kind === "workspace"

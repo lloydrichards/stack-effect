@@ -108,7 +108,7 @@ test("keeps a concrete provider locked while another target requires it", async 
     .toBeEnabled();
 });
 
-test("selects database providers on two independent targets", async () => {
+test("resolves capabilities on two independent targets", async () => {
   await openBuilder("report/");
   const report = await openTarget("report", "report");
   await report.getByText("Collect Records", { exact: true }).click();
@@ -121,10 +121,6 @@ test("selects database providers on two independent targets", async () => {
 
   await openTarget("report", "report");
   await report.getByText("Generate Archive", { exact: true }).click();
-  const archive = await openTarget("archive", "archive");
-  await archive
-    .getByRole("radio", { name: "Archive storage", exact: true })
-    .click();
   await expect.element(copyCommand).toBeEnabled();
   await expect.poll(command).toContain("archive-storage");
   await expect.poll(command).toContain("records-local");
@@ -155,7 +151,7 @@ test("recovers from a provider ambiguity on the workspace", async () => {
   await expect.poll(command).not.toContain("workspace-policy-local");
 });
 
-test("reuses a selected database provider without an advertised label", async () => {
+test("reuses an already selected capability provider", async () => {
   await openBuilder("report/", "records/records:records-cached");
   const report = await openTarget("report", "report");
   await report.getByText("Collect Records", { exact: true }).click();
@@ -165,7 +161,7 @@ test("reuses a selected database provider without an advertised label", async ()
   await expect.poll(command).not.toContain("records-local");
 });
 
-test("replaces an existing provider with an advertised database provider", async () => {
+test("switches providers for a required capability", async () => {
   await openBuilder("report/:report-collect", "records/records:records-cached");
   await expect.element(copyCommand).toBeEnabled();
   const records = await openTarget("records", "records");
@@ -217,14 +213,14 @@ test("switches from two providers to one that supplies both capabilities", async
     .toBeChecked();
 });
 
-test("refreshes staged database options after a runtime change", async () => {
+test("refreshes compatible provider choices after a runtime change", async () => {
   await openBuilder("report/");
   const report = await openTarget("report", "report");
   await report.getByText("Collect Records", { exact: true }).click();
   const records = await openTarget("records", "records");
   await expect
     .element(records.getByRole("radio", { name: "Node records" }))
-    .toBeDisabled();
+    .not.toBeInTheDocument();
   await page.getByRole("button", { name: /Project setup/u }).click();
   await page.getByRole("button", { name: "Node", exact: true }).click();
   await page.getByRole("button", { name: /Targets & files/u }).click();
@@ -235,11 +231,13 @@ test("refreshes staged database options after a runtime change", async () => {
   await expect.poll(command).toContain("report-collect");
 });
 
-test("drops a pending database choice when the requesting target is removed", async () => {
+test("drops a pending provider choice when the requesting target is removed", async () => {
   await openBuilder("report/");
   const report = await openTarget("report", "report");
   await report.getByText("Collect Records", { exact: true }).click();
-  await openTarget("records", "records");
+  await expect
+    .element(page.getByRole("radio", { name: "Cached records" }))
+    .toBeVisible();
   await expect.element(copyCommand).toBeDisabled();
 
   await openTarget("report", "report");

@@ -20,8 +20,9 @@ The server listens at `http://localhost:9000`.
 
 If you change the API address, update the web client's `VITE_SERVER_URL` too.
 
-{{stack:#if module=server-http-api-todos}}Todo endpoints live under `/todos/`. The API uses `@repo/db` and applies pending migrations at startup. See the [database guide]({{stack:projectRoot}}/packages/db/README.md) for storage setup.
-{{stack:/if}}{{stack:#if module=server-http-rpc-todos}}Todo RPC handlers use `@repo/db` and apply pending migrations at startup. See the [database guide]({{stack:projectRoot}}/packages/db/README.md) for storage setup.
+{{stack:#if module=server-http-api-todos}}Todo endpoints live under `/todos/`.
+{{stack:/if}}{{stack:#if module=server-http-rpc-todos}}Todo RPC handlers run on the shared HTTP RPC route.
+{{stack:/if}}{{stack:#if module=server-todo-persistence}}The server stores Todos in `{{stack:dependencyPackage=server-todo-persistence/database}}` and applies pending migrations at startup. See the README in that package for storage setup.
 {{stack:/if}}
 ## Edit the server
 

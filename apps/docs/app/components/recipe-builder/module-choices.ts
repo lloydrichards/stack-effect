@@ -1,5 +1,4 @@
-import { ModuleDependency, TargetIdentity } from "@repo/domain/Catalog";
-import { Option, Schema } from "effect";
+import { ModuleDependency } from "@repo/domain/Catalog";
 import type {
   CatalogModule,
   RecipeBuilderCatalog,
@@ -43,7 +42,6 @@ export const moduleChoiceGroups = (
   catalog: RecipeBuilderCatalog | undefined,
   target: TargetInstance,
   owner: Pick<TargetInstance, "kind" | "name"> = target,
-  excludedIds: ReadonlySet<string> = new Set(),
 ) => {
   const definition = catalog?.targets.find(({ kind }) => kind === target.kind);
   const modules = modulesForTarget(catalog, owner);
@@ -90,9 +88,7 @@ export const moduleChoiceGroups = (
   return [...providers].flatMap(([capability, options]) => {
     const required = requiredCapabilities.has(capability);
 
-    const choices = options.filter(
-      ({ id, visibility }) => visibility === "public" && !excludedIds.has(id),
-    );
+    const choices = options.filter(({ visibility }) => visibility === "public");
 
     if (choices.length === 0 || (!required && choices.length < 2)) return [];
     const selected = options.find(({ id }) => attached.has(id));
@@ -145,37 +141,4 @@ export const modulesDependingOn = (
   } while (unavailable.size !== previousSize);
 
   return unavailable;
-};
-
-type Owner = Pick<TargetInstance, "kind" | "name">;
-
-export const projectDatabaseOptions = (
-  catalog: RecipeBuilderCatalog | undefined,
-  owner: Owner,
-) => {
-  const defaultName = catalog?.targets.find(
-    ({ kind }) => kind === owner.kind,
-  )?.defaultName;
-
-  const identity = Schema.decodeOption(TargetIdentity)(owner);
-
-  return Option.isSome(identity)
-    ? (catalog?.configuration.databases ?? []).filter(({ target }) =>
-        target.matchesReference(identity.value, defaultName),
-      )
-    : [];
-};
-
-export const needsDatabaseProvider = (
-  catalog: RecipeBuilderCatalog | undefined,
-  target: TargetInstance,
-) => {
-  return (
-    target.requestedDatabaseCapability !== undefined &&
-    !projectDatabaseOptions(catalog, target).some(
-      ({ capability, moduleId }) =>
-        capability === target.requestedDatabaseCapability &&
-        target.modules.includes(moduleId),
-    )
-  );
 };

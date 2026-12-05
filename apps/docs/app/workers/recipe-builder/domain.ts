@@ -86,13 +86,6 @@ export const RecipeBuilderCatalog = Schema.Struct({
     }),
   ),
   configuration: Schema.Struct({
-    databases: Schema.Array(
-      Schema.Struct({
-        ...ModuleDefinition.fields.projectDatabase.schema.fields,
-        moduleId: ModuleDefinition.fields.id,
-        supportedRuntimes: Schema.Array(SupportedRuntime),
-      }),
-    ),
     git: Schema.Array(CatalogChoice),
     typescript: Schema.Array(CatalogChoice),
     monorepo: Schema.Array(CatalogChoice),

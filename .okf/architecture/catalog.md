@@ -51,11 +51,11 @@ sources:
     resource: ../../catalogs/labs/src/counter-mcp-app.ts
   - id: mcp-ui-selection
     resource: ../../apps/docs/app/components/recipe-builder/mcp-ui-selection.ts
+  - id: todo-database-role
+    resource: ../../catalogs/official/src/modules/server.ts
   - id: module-choices
     resource: ../../apps/docs/app/components/recipe-builder/module-choices.ts
-  - id: database-picker
-    resource: ../../apps/docs/app/components/recipe-builder/database-selector.tsx
-generated: { by: codex, at: "2026-12-02T00:15:07+01:00" }
+generated: { by: codex, at: "2026-12-05T15:35:21+01:00" }
 ---
 
 # Catalog architecture
@@ -80,7 +80,7 @@ The official target and module definitions live in `catalogs/official` and are b
 
 Targets include workspace, package, server, CLI, React, and Foldkit destinations. Treat `targetRegistry.ts` as the complete list, rather than copying an exhaustive inventory into documentation. The `Registry` in these file names is naming only; it is not the hosted registry.
 
-The official `package-ai` and `package-db` kinds use the shared package base and default to `packages/ai` and `packages/db`. Their base files set up a private TypeScript package. Model providers, toolkits, database providers, and repositories remain module contributions. SQLite and Postgres are alternatives for `db-sql`. Modules that require SQLite explicitly, such as the Labs Persisted Queue, keep that dependency. (Sources `source-2`, `source-4`.)
+The official `package-ai` and `package-db` kinds use the shared package base and default to `packages/ai` and `packages/db`. Their base files set up a private TypeScript package. Model providers, toolkits, database providers, and repositories remain module contributions. SQLite and Postgres are alternatives for `db-sql` on every `package-db` target. Named SQLite packages use `data/<package-path>/app.sqlite` under the project root. The default `packages/db` target uses `data/app.sqlite`. Modules that require SQLite explicitly, such as the Labs Persisted Queue, keep that dependency. (Sources `source-2`, `source-4`.)
 
 Labs defines the `package-library` target, which defaults to `packages/sdk`. Publishable Library adds a compiled npm entry point on Bun and Node. Graph Task Planner exports source for a private library and compiled output when Publishable Library is selected. The Official publishing module is internal so existing named Shared Package recipes can still resolve it. New publishing selections use the Labs Library target. (Source `labs-library`.)
 
@@ -94,7 +94,7 @@ Its materialized-workspace tests apply representative module combinations to a m
 
 Recipe Builder discovers stack presets as public, workspace-compatible modules in the `preset` category. A preset uses ordinary catalog dependencies. The builder shows resolved non-workspace targets from the preview Blueprint alongside explicitly selected targets. Required module edges identify modules that the builder includes automatically. Selecting an optional module on a resolved target can add that target to the explicit Selection.
 
-Recipe Builder searches target titles, descriptions, and source names in the composed catalog. Opening a target shows the destination and accepts an optional name before the target joins the Selection. The picker uses the catalog's placement and checks an explicit name against existing target paths and package names. Database targets offered through the provider chooser get their identity from the provider flow. (Source `target-picker`.)
+Recipe Builder searches target titles, descriptions, and source names in the composed catalog. Opening a target shows the destination and accepts an optional name before the target joins the Selection. The picker uses the catalog's placement and checks an explicit name against existing target paths and package names. (Source `target-picker`.)
 
 `getTarget` and `getModule` fail with `CatalogNotFound` for unknown identifiers. `isSupportedOn` checks a concrete target identity. `getSupportedModules` filters by target kind and optional visibility, so callers that need exact-identity compatibility must still check the identity.
 
@@ -117,7 +117,9 @@ Recipe Builder uses inline radio groups for public modules that provide the same
 
 When recipe resolution reports an ambiguous capability provider, Builder shows the resolver's candidates on the required target. A concrete module dependency locks that module. A capability dependency allows replacing its provider. Builder uses the same runtime compatibility defaults as Blueprint.
 
-Recipe Builder discovers database choices from catalog metadata. Selecting a feature with an unmet advertised database requirement opens a provider choice on that target. Builder adds the feature to the recipe after the user chooses a provider. Each choice is stored as an ordinary module selection on its owning target. Share links record that selection with the ordinary `target` parameter. [^database-picker]
+Database Package uses the standard target picker. SQLite and Postgres appear on the target through their shared `db-sql` capability. The recipe resolver selects a sole compatible provider or reports a choice when several match. Builder stores an explicit choice as a module on the target and shares it through the ordinary `target` parameter. (Sources `target-picker`, `module-choices`, `provider-resolution`.)
+
+Todo HTTP and RPC require the same `server-todo-persistence` module on their server. Its `database` role defaults to `package-db/db`. A recipe can bind it to another Database Package. Todo Repository then requires `db-sql` on its own target, and generated server imports and manifest dependencies use the package resolved for that role. The CLI and Builder share links carry the binding as `bind-target`. (Sources `todo-database-role`, `provider-resolution`.)
 
 ## MCP UI targets
 
