@@ -69,22 +69,6 @@ const storyRenderSources: Plugin = {
 
 export default defineConfig({
   plugins: [storyRenderSources, tailwindcss()],
-  optimizeDeps: {
-    include: [
-      "@base-ui/react/accordion",
-      "@base-ui/react/field",
-      "@base-ui/react/popover",
-      "@base-ui/react/radio",
-      "@base-ui/react/radio-group",
-      "@effect/atom-react",
-      "@effect/platform-browser/BrowserWorker",
-      "@tanstack/store",
-      "effect/reactivity",
-      "react-dom",
-      "shiki/themes/github-light-high-contrast.mjs",
-      "storybook/viewport",
-    ],
-  },
   resolve: {
     tsconfigPaths: true,
   },

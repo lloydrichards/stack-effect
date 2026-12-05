@@ -1,8 +1,6 @@
 // The Storybook manifest hook reads story source in its Node process.
 // @effect-diagnostics nodeBuiltinImport:off
 import { readFile } from "node:fs/promises";
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import { generate } from "@babel/generator";
 import { parse } from "@babel/parser";
 import * as types from "@babel/types";
@@ -11,9 +9,6 @@ import type { Manifests } from "storybook/internal/types";
 import { rehypeCode } from "../scripts/rehype-code.ts";
 import { indexSharedStories } from "./story-policy.ts";
 
-const packageDirectory = (name: string) =>
-  dirname(fileURLToPath(import.meta.resolve(`${name}/package.json`)));
-
 const config: StorybookConfig & {
   experimental_manifests: (
     manifests: Manifests | undefined,
@@ -21,25 +16,21 @@ const config: StorybookConfig & {
 } = {
   stories: ["../stories/**/*.stories.@(ts|tsx)"],
   experimental_indexers: indexSharedStories,
+  features: { componentsManifest: true },
   addons: [
     {
-      name: packageDirectory("@storybook/addon-docs"),
+      name: "@storybook/addon-docs",
       options: {
         mdxPluginOptions: {
           mdxCompileOptions: { rehypePlugins: [rehypeCode] },
         },
       },
     },
-    packageDirectory("@storybook/addon-a11y"),
-    {
-      name: packageDirectory("@storybook/addon-mcp"),
-      // Dev search and test results include stories outside the reviewed manifest.
-      options: { toolsets: { dev: false, test: false } },
-    },
-    packageDirectory("@storybook/addon-vitest"),
+    "@storybook/addon-a11y",
+    "@storybook/addon-vitest",
   ],
   framework: {
-    name: packageDirectory("@storybook/react-vite"),
+    name: "@storybook/react-vite",
     // The app's vite.config.ts runs React Router and MDX plugins that cannot render isolated stories.
     options: { builder: { viteConfigPath: ".storybook/vite.config.ts" } },
   },
