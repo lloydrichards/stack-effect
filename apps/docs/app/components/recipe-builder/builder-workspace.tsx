@@ -1,6 +1,6 @@
 import { useSelector } from "@tanstack/react-form";
 import { Schema } from "effect";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button, buttonVariants } from "~/components/atoms/button";
 import {
@@ -41,6 +41,7 @@ export const BuilderWorkspace = () => {
   const config = useSelector(form.store, (state) => state.values.config);
   const { catalog } = useRecipeBuilderCatalog();
   const [chosenStep, setStep] = useState<Step>();
+  const [reviewingTarget, setReviewingTarget] = useState(false);
   const [initial] = useState(() => form.store.state.values);
 
   const step =
@@ -139,12 +140,13 @@ export const BuilderWorkspace = () => {
               </InlineMetadata>
               <div className="flex shrink-0 items-center gap-2">
                 <a
+                  id="view-repository-files"
                   href="#repository-files"
                   target="_self"
                   className={buttonVariants({
                     variant: "link",
                     size: "sm",
-                    className: "lg:hidden",
+                    className: "scroll-mt-20 lg:hidden",
                   })}
                 >
                   View files
@@ -155,7 +157,11 @@ export const BuilderWorkspace = () => {
               </div>
             </SetupSummary>
             <StackPresetPicker />
-            <TargetWorkspace editor={editor} runtime={config.runtime._tag} />
+            <TargetWorkspace
+              editor={editor}
+              runtime={config.runtime._tag}
+              onReviewChange={setReviewingTarget}
+            />
           </div>
         </section>
 
@@ -164,10 +170,24 @@ export const BuilderWorkspace = () => {
           tabIndex={-1}
           className="min-w-0 scroll-mt-20 lg:sticky lg:top-20"
         >
+          {working && (
+            <a
+              href="#view-repository-files"
+              target="_self"
+              className={buttonVariants({
+                variant: "link",
+                size: "sm",
+                className: "mb-1 lg:hidden",
+              })}
+            >
+              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+              Back to targets
+            </a>
+          )}
           <RepositoryExplorer activeFolder={folder} />
         </div>
       </div>
-      {working && <RecipeCommand />}
+      {working && <RecipeCommand reviewingTarget={reviewingTarget} />}
     </div>
   );
 };

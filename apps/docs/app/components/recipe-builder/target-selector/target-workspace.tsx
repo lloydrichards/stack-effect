@@ -2,17 +2,12 @@ import type { RuntimeName } from "@repo/domain/StackConfig";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "~/components/atoms/button";
-import { RadioGroup } from "~/components/atoms/radio-group";
 import { ownerKey, type TargetInstance } from "../form";
 import { mcpUiRelationship } from "../mcp-ui-selection";
 import { moduleChoiceGroups } from "../module-choices";
 import { TargetCard } from "./target-card";
 import { ActiveTargetConfiguration } from "./target-configuration";
-import {
-  AddTargetPathPreview,
-  AddTargetPicker,
-  AddTargetPickerOption,
-} from "./target-options";
+import { AddTargetPicker } from "./target-options";
 import { TargetOverview, TargetOverviewList } from "./target-overview";
 import { TargetPanel, TargetPanelContent } from "./target-panel";
 import type { useTargetEditor } from "./use-target-editor";
@@ -110,9 +105,11 @@ const PresetTargetMoveAction = ({
 export const TargetWorkspace = ({
   editor,
   runtime,
+  onReviewChange,
 }: {
   editor: ReturnType<typeof useTargetEditor>;
   runtime: RuntimeName;
+  onReviewChange: (reviewing: boolean) => void;
 }) => {
   const { targets, catalog, activeTarget, selectTarget } = editor;
   const [adding, setAdding] = useState(false);
@@ -135,77 +132,30 @@ export const TargetWorkspace = ({
 
   if (showChooser) {
     return (
-      <section className="space-y-4" aria-labelledby="add-target-heading">
-        <div className="flex items-center justify-between">
-          <h2
-            ref={chooserHeading}
-            id="add-target-heading"
-            tabIndex={-1}
-            className="scroll-mt-20 font-heading text-xl font-semibold focus:outline-none"
-          >
-            Add a target
-          </h2>
-          {targets.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={showOverview}>
-              Cancel
-            </Button>
-          )}
-        </div>
-        <AddTargetPicker
-          targets={catalog?.targets.filter(
-            ({ kind, visibility, defaultName }) =>
-              kind !== "workspace" &&
-              visibility !== "internal" &&
-              !catalog.configuration.databases.some(
-                ({ target }) =>
-                  target.kind === kind &&
-                  (target.name === "" || target.name === defaultName),
-              ),
-          )}
-          instances={targets}
-          catalogFailed={editor.catalogFailed}
-          runtime={runtime}
-          showCatalogSources={(catalog?.sources.length ?? 0) > 1}
-          onAddDatabase={
-            editor.canAddDatabase
-              ? () => {
-                  editor.addDatabase();
-                  setAdding(false);
-                  focusHeading();
-                }
-              : undefined
-          }
-          onAddTarget={(kind) => {
-            if (editor.addTarget(kind)) {
-              setAdding(false);
-              focusHeading();
-            } else showOverview();
-          }}
-        >
-          {({ options, value, onValueChange, path, canAdd }) => (
-            <>
-              <RadioGroup
-                aria-label="Target type"
-                name="target-kind"
-                layout="list"
-                value={value}
-                onValueChange={onValueChange}
-              >
-                {options.map((option) => (
-                  <AddTargetPickerOption key={option.value} option={option} />
-                ))}
-              </RadioGroup>
-              <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" disabled={!canAdd}>
-                  <Plus />
-                  Add target
-                </Button>
-                <AddTargetPathPreview path={path} />
-              </div>
-            </>
-          )}
-        </AddTargetPicker>
-      </section>
+      <AddTargetPicker
+        catalog={catalog}
+        instances={targets}
+        catalogFailed={editor.catalogFailed}
+        runtime={runtime}
+        headingRef={chooserHeading}
+        onReviewChange={onReviewChange}
+        onCancel={targets.length > 0 ? showOverview : undefined}
+        onAddDatabase={
+          editor.canAddDatabase
+            ? () => {
+                editor.addDatabase();
+                setAdding(false);
+                focusHeading();
+              }
+            : undefined
+        }
+        onAddTarget={(kind, name) => {
+          if (editor.addTarget(kind, name)) {
+            setAdding(false);
+            focusHeading();
+          } else showOverview();
+        }}
+      />
     );
   }
 

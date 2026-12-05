@@ -305,13 +305,13 @@ const setupStep = () =>
 
 const selectTargetOption = (name: string) =>
   page
-    .getByRole("radiogroup", { name: "Target type" })
+    .getByRole("list", { name: "Target types" })
     .getByText(name, { exact: true })
     .click();
 
 const chooseTarget = async (name: string) => {
   await selectTargetOption(name);
-  await page.getByRole("button", { name: "Add target", exact: true }).click();
+  await page.getByRole("button", { name: `Add ${name}`, exact: true }).click();
 };
 
 const openReactTarget = async () => {
@@ -321,6 +321,76 @@ const openReactTarget = async () => {
     .getByRole("button", { name: "Configure modules for web, client-react" })
     .click();
 };
+
+test("previews a name before adding a target and keeps the recipe unchanged on cancel", async () => {
+  await renderRecipeBuilder();
+  await targetsStep();
+  await chooseTarget("Server");
+  await page.getByRole("button", { name: "Add another target" }).click();
+
+  const search = page.getByRole("searchbox", { name: "Search targets" });
+
+  const name = page.getByRole("textbox", { name: "Target name (optional)" });
+
+  const card = page
+    .getByRole("list", { name: "Target types" })
+    .getByRole("button", { name: /React Client/u });
+
+  const add = page.getByRole("button", {
+    name: "Add React Client",
+    exact: true,
+  });
+
+  const commandDock = page.getByRole("complementary", { name: "CLI command" });
+  const copy = commandDock.getByRole("button", { name: "Copy command" });
+
+  const currentRecipe = commandDock.getByText(
+    "Current recipe. Add the target to update the command and files.",
+  );
+
+  const selection = () =>
+    new URLSearchParams(
+      page.getByLabelText("Recipe URL search").element().textContent ?? "",
+    ).getAll("target");
+
+  await search.fill("frontend");
+  await card.click();
+  await expect.element(copy).toBeEnabled();
+  await expect.element(currentRecipe).toBeVisible();
+  await name.fill("server-api");
+  await expect
+    .element(
+      page.getByText("This name conflicts with the target at apps/server-api."),
+    )
+    .toBeVisible();
+  await expect.element(add).toBeDisabled();
+
+  await name.fill("team/web");
+  await expect
+    .element(page.getByText("apps/team/web", { exact: true }))
+    .toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect.element(currentRecipe).not.toBeInTheDocument();
+  await expect.element(search).toHaveValue("frontend");
+  await expect.element(card).toHaveFocus();
+  assert.equal(
+    selection().some((target) => target.startsWith("client-react/")),
+    false,
+  );
+
+  await card.click();
+  await expect.element(name).toHaveValue("");
+  await name.fill("team/web");
+  await add.click();
+  await expect.element(copy).toBeEnabled();
+  await expect.element(currentRecipe).not.toBeInTheDocument();
+  await expect
+    .poll(selection)
+    .toContain("client-react/team/web:config-typescript-vite");
+  await expect
+    .element(page.getByText("apps/team/web", { exact: true }))
+    .toBeVisible();
+});
 
 test("opens a new recipe with the official and same-site Labs catalogs", async () => {
   await renderRecipeBuilder();
@@ -423,16 +493,19 @@ test("selects and clears CAFE as a shareable stack preset", async () => {
 test("adds a target before editing its modules in the inline overview", async () => {
   await renderRecipeBuilder("/builder", appStyles);
   await page.getByRole("button", { name: "Next: Explore targets" }).click();
-  const add = page.getByRole("button", { name: "Add target", exact: true });
-  const picker = page.getByRole("radiogroup", { name: "Target type" });
-  const react = picker.getByRole("radio", { name: "React Client" });
+
+  const add = page.getByRole("button", {
+    name: "Add React Client",
+    exact: true,
+  });
+
+  const picker = page.getByRole("list", { name: "Target types" });
+
   const targetDescription = "A frontend application built with React";
-  await expect.element(add).toBeDisabled();
-  await expect.element(picker.getByText(targetDescription)).not.toBeVisible();
-  await selectTargetOption("React Client");
-  await expect.element(react).toBeChecked();
-  await expect.element(picker.getByText(targetDescription)).toBeVisible();
-  await expect.element(react).toHaveAccessibleDescription(targetDescription);
+
+  await expect.element(add).not.toBeInTheDocument();
+  await picker.getByText(targetDescription, { exact: true }).click();
+  await expect.element(add).toBeEnabled();
   await expect
     .element(page.getByText("apps/client-web", { exact: true }))
     .toBeVisible();

@@ -258,6 +258,58 @@ type TargetNameDefinition = Pick<
 
 const decodeTargetIdentity = Schema.decodeUnknownOption(TargetIdentity);
 
+const targetLocation = (
+  identity: TargetIdentity,
+  definition: TargetNameDefinition | undefined,
+) => ({
+  packageName: identity
+    .withDefaultName(definition?.defaultName)
+    .toPackageName(),
+  path: identity.toPath(definition?.defaultName, definition?.placement),
+});
+
+const targetLocations = (
+  targets: ReadonlyArray<Pick<TargetInstance, "kind" | "name">>,
+  definitions: ReadonlyArray<TargetNameDefinition>,
+) =>
+  targets.flatMap((target) => {
+    if (target.kind === "workspace") return [];
+
+    const decoded = decodeTargetIdentity(target);
+
+    if (Option.isNone(decoded)) return [];
+
+    const identity = decoded.value;
+
+    return [
+      targetLocation(
+        identity,
+        definitions.find(({ kind }) => kind === identity.kind),
+      ),
+    ];
+  });
+
+const conflictingLocation = (
+  candidate: ReturnType<typeof targetLocation>,
+  owners: ReturnType<typeof targetLocations>,
+) =>
+  owners.find(
+    ({ packageName, path }) =>
+      packageName === candidate.packageName ||
+      targetPathsOverlap(path, candidate.path),
+  );
+
+export const conflictingTargetLocation = (
+  identity: TargetIdentity,
+  definition: TargetNameDefinition,
+  targets: ReadonlyArray<Pick<TargetInstance, "kind" | "name">>,
+  definitions: ReadonlyArray<TargetNameDefinition>,
+) =>
+  conflictingLocation(
+    targetLocation(identity, definition),
+    targetLocations(targets, definitions),
+  );
+
 export const nextTargetName = (
   definition: TargetNameDefinition,
   targets: ReadonlyArray<Pick<TargetInstance, "kind" | "name">>,
@@ -265,41 +317,11 @@ export const nextTargetName = (
 ): string => {
   const { kind, defaultName, placement } = definition;
   const baseName = defaultName ?? kind;
-
-  const owners = targets.flatMap((target) => {
-    if (target.kind === "workspace") return [];
-    const decoded = decodeTargetIdentity(target);
-
-    if (Option.isNone(decoded)) return [];
-    const identity = decoded.value;
-
-    const targetDefault = definitions.find(
-      ({ kind }) => kind === identity.kind,
-    );
-
-    return [
-      {
-        packageName: identity
-          .withDefaultName(targetDefault?.defaultName)
-          .toPackageName(),
-        path: identity.toPath(
-          targetDefault?.defaultName,
-          targetDefault?.placement,
-        ),
-      },
-    ];
-  });
+  const owners = targetLocations(targets, definitions);
 
   const available = (identity: TargetIdentity) =>
-    owners.every(
-      (owner) =>
-        owner.packageName !==
-          identity.withDefaultName(defaultName).toPackageName() &&
-        !targetPathsOverlap(
-          owner.path,
-          identity.toPath(defaultName, placement),
-        ),
-    );
+    conflictingLocation(targetLocation(identity, definition), owners) ===
+    undefined;
 
   if (
     kind !== "package" &&
@@ -567,20 +589,6 @@ export const publicRootModules = <
   return modules.filter(
     (module) => module.visibility === "public" && !childIds.has(module.id),
   );
-};
-
-export const makeTargetInstance = (
-  id: string,
-  definition: RecipeBuilderCatalog["targets"][number],
-  targets: ReadonlyArray<TargetInstance>,
-  definitions: ReadonlyArray<TargetNameDefinition>,
-): TargetInstance => {
-  return {
-    id,
-    kind: definition.kind,
-    name: nextTargetName(definition, targets, definitions),
-    modules: definition.requiredModules,
-  };
 };
 
 export const toggleTargetModule = (

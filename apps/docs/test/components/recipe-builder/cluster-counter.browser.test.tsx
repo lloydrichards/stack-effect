@@ -99,8 +99,11 @@ test("adds and configures Database from the target picker", async () => {
   );
 
   await page.getByRole("button", { name: /Targets & files/u }).click();
-  await page.getByRole("radio", { name: "Database", exact: true }).click();
-  await page.getByRole("button", { name: "Add target", exact: true }).click();
+  await page
+    .getByRole("list", { name: "Target types" })
+    .getByRole("button", { name: /^Database Choose a database provider/ })
+    .click();
+  await page.getByRole("button", { name: "Add Database", exact: true }).click();
   const sqlite = page.getByRole("radio", { name: "SQLite" });
   await expect.element(sqlite).not.toBeChecked();
   await expect

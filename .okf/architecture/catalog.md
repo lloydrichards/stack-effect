@@ -32,6 +32,8 @@ sources:
     resource: ../../apps/docs/app/components/recipe-builder/preset-targets.ts
   - id: preset-editor
     resource: ../../apps/docs/app/components/recipe-builder/target-selector/use-target-editor.ts
+  - id: target-picker
+    resource: ../../apps/docs/app/components/recipe-builder/target-selector/target-options.tsx
   - id: provider-resolution
     resource: ../../packages/scaffold/src/internal/recipeResolver.ts
     title: Recipe capability provider resolution
@@ -91,6 +93,8 @@ Its materialized-workspace tests apply representative module combinations to a m
 ## Lookup and projections
 
 Recipe Builder discovers stack presets as public, workspace-compatible modules in the `preset` category. A preset uses ordinary catalog dependencies. The builder shows resolved non-workspace targets from the preview Blueprint alongside explicitly selected targets. Required module edges identify modules that the builder includes automatically. Selecting an optional module on a resolved target can add that target to the explicit Selection.
+
+Recipe Builder searches target titles, descriptions, and source names in the composed catalog. Opening a target shows the destination and accepts an optional name before the target joins the Selection. The picker uses the catalog's placement and checks an explicit name against existing target paths and package names. Database targets offered through the provider chooser get their identity from the provider flow. (Source `target-picker`.)
 
 `getTarget` and `getModule` fail with `CatalogNotFound` for unknown identifiers. `isSupportedOn` checks a concrete target identity. `getSupportedModules` filters by target kind and optional visibility, so callers that need exact-identity compatibility must still check the identity.
 

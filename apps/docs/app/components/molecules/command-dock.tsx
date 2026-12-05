@@ -9,6 +9,7 @@ import { cn } from "~/lib/utils";
 type CommandDockProps = {
   readonly command: string;
   readonly summary: ReactNode;
+  readonly notice?: string | undefined;
   readonly disabled?: boolean;
   readonly shareUrl?: string;
   readonly sticky?: boolean;
@@ -19,6 +20,7 @@ type CommandDockProps = {
 export const CommandDock = ({
   command,
   summary,
+  notice,
   disabled = false,
   shareUrl,
   sticky = true,
@@ -98,6 +100,15 @@ export const CommandDock = ({
         <div className="text-xs text-muted-foreground">{summary}</div>
       </div>
       <div className="sr-only sm:hidden">{summary}</div>
+      <p
+        className={cn(
+          "text-xs text-muted-foreground",
+          notice ? "mb-1 sm:mb-0" : "sr-only",
+        )}
+        role="status"
+      >
+        {notice}
+      </p>
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:gap-3">
         <div className="min-w-0">

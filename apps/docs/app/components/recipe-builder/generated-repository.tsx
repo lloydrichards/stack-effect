@@ -27,6 +27,7 @@ export const GeneratedRepository = ({
 }) => (
   <DisclosurePanel defaultOpen>
     <DisclosurePanelTrigger
+      metaLayout="stack-when-narrow"
       meta={
         fileCount !== undefined && (
           <DisclosurePanelMeta>

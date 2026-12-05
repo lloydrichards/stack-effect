@@ -38,7 +38,12 @@ const config: StorybookConfig & {
     const components = Object.values(manifests?.components?.components ?? {});
     await Promise.all(
       components
-        .filter(({ path }) => path.startsWith("./stories/components/atoms/"))
+        .filter(
+          ({ path }) =>
+            path.startsWith("./stories/components/atoms/") ||
+            path ===
+              "./stories/components/recipe-builder/target-selector/target-options.stories.tsx",
+        )
         .map(async (component) => {
           const source = await readFile(component.path, "utf8");
 
