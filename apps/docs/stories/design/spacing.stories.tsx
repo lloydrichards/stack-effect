@@ -24,7 +24,7 @@ const SpacingRow = ({ value, name }: Spacing) => {
       <TableCell>{name}</TableCell>
       <TableCell>{rem}rem</TableCell>
       <TableCell>{pixels}px</TableCell>
-      <TableCell className="w-full">
+      <TableCell className="hidden w-full sm:table-cell">
         <div className="border bg-muted">
           <div className="h-4 bg-primary" style={{ width: pixels }} />
         </div>
