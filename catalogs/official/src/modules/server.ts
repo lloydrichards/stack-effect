@@ -72,6 +72,11 @@ export const serverModules = defineModules(import.meta.url, [
       },
       {
         _tag: "file",
+        path: "{{stack:targetPath}}/src/api/HelloRateLimit.ts",
+        contents: template("./server-http-api/src/Api/HelloRateLimit.ts"),
+      },
+      {
+        _tag: "file",
         path: "{{stack:targetPath}}/src/api/DocumentedApi.ts",
         contents: template("./server-http-api/src/Api/DocumentedApi.ts"),
       },
@@ -93,6 +98,9 @@ export const serverModules = defineModules(import.meta.url, [
         name: "@repo/domain",
         value: "{{stack:workspaceDependency}}",
       },
+    ],
+    nextSteps: [
+      "To limit GET /hello, set HELLO_RATE_LIMIT to the requests per minute allowed per server process. The default is 0, which disables the limit.",
     ],
   },
   {
