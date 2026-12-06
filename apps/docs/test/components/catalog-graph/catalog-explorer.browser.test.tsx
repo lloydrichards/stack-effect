@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import CatalogExplorerRoute from "../../../app/routes/catalog-explorer";
+import appStyles from "../../../app/app.css?inline";
 
 test("restores a shared recipe after clearing the worker-laid-out graph", async () => {
   await render(
@@ -89,6 +90,22 @@ const toggleCatalog = (name: string) => {
   label.click();
 };
 
+const approveCatalog = async (name: string, url: URL) => {
+  const checkbox = page.getByRole("checkbox", { name, exact: true });
+
+  await expect.element(checkbox).toHaveAttribute("aria-disabled", "true");
+  await page.getByRole("button", { name: `Review source for ${name}` }).click();
+
+  const review = page.getByRole("dialog", { name: `${name} registry` });
+
+  await expect
+    .element(review.getByText(url.href, { exact: true }))
+    .toBeVisible();
+  await review.getByRole("button", { name: "Enable catalog" }).click();
+  await expect.element(checkbox).toBeChecked();
+  await expect.element(checkbox).toHaveFocus();
+};
+
 test("keeps departing route styling while removing all catalogs", async () => {
   await render(
     <MemoryRouter
@@ -120,13 +137,15 @@ test("keeps departing route styling while removing all catalogs", async () => {
 test("uses a custom catalog's declared dependency when toggling sources", async () => {
   const url = new URL("/registry-test/custom/ext.json", window.location.origin);
 
+  const acme = new URL(
+    "/registry-test/custom/acme.json",
+    window.location.origin,
+  );
+
   const search = new URLSearchParams([
     ["catalog", "official"],
     ["catalog", `ext=${url}`],
-    [
-      "catalog",
-      `acme=${new URL("/registry-test/custom/acme.json", window.location.origin)}`,
-    ],
+    ["catalog", `acme=${acme}`],
   ]);
 
   await render(
@@ -144,14 +163,13 @@ test("uses a custom catalog's declared dependency when toggling sources", async 
     .toBeInTheDocument();
   toggleCatalog("Official");
   await expect.element(official).not.toBeChecked();
-  toggleCatalog("ext");
-  await expect.element(extension).toBeChecked();
+  await approveCatalog("ext", url);
   await expect.element(official).toBeChecked();
   await expect
     .element(page.getByRole("button", { name: "ext-auth module" }))
     .toBeVisible();
 
-  toggleCatalog("acme");
+  await approveCatalog("acme", acme);
   await expect
     .element(page.getByRole("alert").getByText(/Duplicate target kind/u))
     .toBeVisible();
@@ -181,11 +199,68 @@ test("does not restore disabled catalogs after a new source fails", async () => 
   toggleCatalog("Official");
   await expect.element(server).not.toBeInTheDocument();
 
-  toggleCatalog("constructor");
+  await approveCatalog("constructor", customUrl);
   await expect
     .element(page.getByRole("button", { name: "Retry" }))
     .toBeInTheDocument();
   await expect.element(server).not.toBeInTheDocument();
+});
+
+test("keeps a rejected catalog draft and restores focus after resizing Explorer", async () => {
+  const { innerWidth, innerHeight } = window;
+  const url = new URL("/registry-test/custom/ext.json", window.location.origin);
+
+  await page.viewport(320, 844);
+
+  try {
+    await render(
+      <MemoryRouter initialEntries={["/explorer"]}>
+        <style>{appStyles}</style>
+        <div style={{ height: 720 }}>
+          <CatalogExplorerRoute />
+        </div>
+      </MemoryRouter>,
+    );
+    await page.getByRole("button", { name: "Explorer", exact: true }).click();
+
+    const controls = page.getByRole("group", { name: /^Catalogs/u }).element();
+    expect(controls.scrollWidth).toBeLessThanOrEqual(controls.clientWidth);
+
+    const trigger = page.getByRole("button", { name: "Add catalog by URL" });
+    await trigger.click();
+
+    const panel = page.getByRole("dialog", { name: "Add catalog by URL" });
+    const name = panel.getByRole("textbox", { name: "Catalog name" });
+    const registry = panel.getByRole("textbox", { name: "Registry JSON URL" });
+
+    const submit = panel.getByRole("button", {
+      name: "Add catalog",
+      exact: true,
+    });
+
+    await name.fill("labs");
+    await registry.fill(url.href);
+    await submit.click();
+    await expect
+      .element(panel.getByRole("alert"))
+      .toHaveTextContent("A catalog with this name or URL is already listed.");
+    await expect.element(name).toHaveValue("labs");
+    await expect.element(registry).toHaveValue(url.href);
+
+    await page.viewport(1024, 844);
+    await expect.element(name).toHaveValue("labs");
+    await name.fill("ext");
+    await submit.click();
+    await expect.element(panel).not.toBeInTheDocument();
+    await expect
+      .element(page.getByText("Add catalog by URL", { exact: true }))
+      .toHaveFocus();
+    await expect
+      .element(page.getByRole("checkbox", { name: "ext" }))
+      .toBeChecked();
+  } finally {
+    await page.viewport(innerWidth, innerHeight);
+  }
 });
 
 test("hides the Builder return link when exploring catalogs without a recipe", async () => {

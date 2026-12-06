@@ -271,7 +271,7 @@ const sharedCatalogParams = () =>
 const currentCatalogCount = () =>
   page
     .getByRole("list", { name: "Selected catalogs" })
-    .getByText("Current", { exact: true })
+    .getByText(/^(?:Current|Required)$/u)
     .elements().length;
 
 const lastRequestedSources = () =>
@@ -1590,15 +1590,21 @@ test("should name the catalog that failed to load when a custom catalog is unava
 
   await expect.element(page.getByText("Catalog ext unavailable")).toBeVisible();
   await page.getByRole("button", { name: /^Catalogs/u }).click();
+
+  const details = page.getByRole("button", { name: "Details for ext" });
+
+  const card = page
+    .getByRole("list", { name: "Selected catalogs" })
+    .getByRole("listitem")
+    .filter({ has: details });
+
+  await expect.element(card.getByText("Failed")).toBeVisible();
+  details.element().focus();
+  await userEvent.keyboard("{Enter}");
   await expect
-    .element(
-      page
-        .getByRole("list", { name: "Selected catalogs" })
-        .getByRole("listitem")
-        .filter({ hasText: extUrl })
-        .getByText("Failed"),
-    )
+    .element(page.getByRole("dialog", { name: "ext" }).getByText(extUrl))
     .toBeVisible();
+  await userEvent.keyboard("{Escape}");
   await targetsStep();
   await expect
     .element(page.getByRole("button", { name: "Copy command" }))
