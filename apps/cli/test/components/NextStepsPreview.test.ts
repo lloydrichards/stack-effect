@@ -78,6 +78,45 @@ describe("NextStepsPreview", () => {
     expect(squeeze(output)).toContain(token);
   });
 
+  it("preserves significant whitespace and explicit newlines", () => {
+    const output = renderAt(76, {
+      skippedScripts: [{ label: "Print", command: 'printf "a  b"' }],
+      steps: ["cd my-workspace\nbun run dev"],
+    });
+
+    expect(output).toContain('printf "a  b"');
+    expect(output).toMatch(/1\.\s+cd my-workspace/);
+    expect(output).toMatch(/│\s+bun run dev\s+│/);
+  });
+
+  it("wraps double-width tokens by display width without clipping", () => {
+    const token = "界".repeat(31);
+    const output = renderAt(40, { skippedScripts: [], steps: [token] });
+    const lines = output.split("\n");
+
+    expect(
+      Math.max(...lines.map((line) => Box.cols(Box.line(line)))),
+    ).toBeLessThanOrEqual(40);
+    expect(squeeze(output)).toContain(token);
+  });
+
+  it("wraps section headings to stay aligned at narrow terminal widths", () => {
+    const output = renderAt(20, {
+      skippedScripts: [{ label: "Init", command: "bun init" }],
+      steps: ["bun dev"],
+    });
+
+    const lines = output.split("\n");
+
+    expect(
+      Math.max(...lines.map((line) => Box.cols(Box.line(line)))),
+    ).toBeLessThanOrEqual(20);
+    expect(lines.some((line) => line.includes("╮"))).toBe(true);
+    expect(lines.some((line) => line.includes("╯"))).toBe(true);
+    expect(squeeze(output)).toContain("SkippedScripts");
+    expect(squeeze(output)).toContain("NextSteps");
+  });
+
   it("renders nothing when there are no steps or skipped scripts", () => {
     expect(renderAt(60, { skippedScripts: [], steps: [] }).trim()).toBe("");
   });
