@@ -1,24 +1,90 @@
 import { Panel } from "@repo/tui";
 import { Ansi, Box, Container } from "effect-boxes";
 
-const sectionTitle = (title: string) =>
-  Box.text(title).pipe(Box.annotate(Ansi.combine(Ansi.bold, Ansi.cyan)));
-
 const panelChrome = 4;
 
-const breakLongWords = (text: string, width: number) =>
-  text
-    .split(" ")
-    .flatMap((word) => {
-      const chars = Array.from(word);
+const displayWidth = (text: string) => Box.cols(Box.line(text));
 
-      return chars.length <= width
-        ? [word]
-        : Array.from({ length: Math.ceil(chars.length / width) }, (_, i) =>
-            chars.slice(i * width, (i + 1) * width).join(""),
-          );
-    })
-    .join(" ");
+const splitByWidth = (word: string, width: number): string[] => {
+  const chunks: string[] = [];
+  let current = "";
+
+  for (const ch of Array.from(word)) {
+    const next = current + ch;
+
+    if (current.length > 0 && displayWidth(next) > width) {
+      chunks.push(current);
+      current = ch;
+    } else {
+      current = next;
+    }
+  }
+
+  if (current.length > 0) {
+    chunks.push(current);
+  }
+
+  return chunks;
+};
+
+const wrapLine = (line: string, width: number): string[] => {
+  if (line.length === 0 || displayWidth(line) <= width) {
+    return [line];
+  }
+
+  const tokens = line.match(/\s+|\S+/g) ?? [""];
+  const lines: string[] = [];
+  let current = "";
+  let pendingSpace = "";
+
+  for (const token of tokens) {
+    if (/^\s+$/.test(token)) {
+      pendingSpace =
+        current.length === 0 && lines.length > 0 ? "" : pendingSpace + token;
+      continue;
+    }
+
+    const candidate = current + pendingSpace + token;
+
+    if (displayWidth(candidate) <= width) {
+      current = candidate;
+      pendingSpace = "";
+      continue;
+    }
+
+    if (current.length > 0) {
+      lines.push(current);
+      current = "";
+    }
+
+    pendingSpace = "";
+
+    if (displayWidth(token) <= width) {
+      current = token;
+    } else {
+      const chunks = splitByWidth(token, width);
+      lines.push(...chunks.slice(0, -1));
+      current = chunks.at(-1) ?? "";
+    }
+  }
+
+  if (current.length > 0 || lines.length === 0) {
+    lines.push(current);
+  }
+
+  return lines;
+};
+
+const wrapText = (text: string, width: number) =>
+  text
+    .split(/\r?\n/)
+    .flatMap((line) => wrapLine(line, width))
+    .join("\n");
+
+const sectionTitle = (title: string, width: number) =>
+  Box.text(wrapText(title, width)).pipe(
+    Box.annotate(Ansi.combine(Ansi.bold, Ansi.cyan)),
+  );
 
 const listItem = (
   marker: Box.Box<Ansi.AnsiStyle>,
@@ -27,7 +93,7 @@ const listItem = (
   annotation?: typeof Ansi.dim,
 ) => {
   const bodyWidth = Math.max(width - Box.cols(marker) - 1, 1);
-  const body = Box.para(breakLongWords(text, bodyWidth), Box.left, bodyWidth);
+  const body = Box.text(wrapText(text, bodyWidth));
 
   return Box.hsep(
     [
@@ -67,7 +133,11 @@ export const NextStepsPreview = ({
       );
 
       sections.push(
-        Box.vsep([sectionTitle("Skipped Scripts"), ...items], 0, Box.left),
+        Box.vsep(
+          [sectionTitle("Skipped Scripts", contentWidth), ...items],
+          0,
+          Box.left,
+        ),
       );
     }
 
@@ -81,7 +151,11 @@ export const NextStepsPreview = ({
       );
 
       sections.push(
-        Box.vsep([sectionTitle("Next Steps"), ...items], 0, Box.left),
+        Box.vsep(
+          [sectionTitle("Next Steps", contentWidth), ...items],
+          0,
+          Box.left,
+        ),
       );
     }
 
@@ -101,10 +175,11 @@ export const NextStepsPreview = ({
       );
     });
 
-    const footer = Box.para(
-      "Add modules with 'stack-effect add' or explore available options with 'stack-effect graph'",
-      Box.left,
-      ctx.innerWidth,
+    const footer = Box.text(
+      wrapText(
+        "Add modules with 'stack-effect add' or explore available options with 'stack-effect graph'",
+        ctx.innerWidth,
+      ),
     ).pipe(Box.annotate(Ansi.dim));
 
     return Box.vsep([Box.vcat(panels, Box.left), footer], 1, Box.left).pipe(
