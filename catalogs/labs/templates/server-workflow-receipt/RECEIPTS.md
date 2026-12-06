@@ -23,6 +23,8 @@ Submit two fresh receipt IDs while the first is still **Pending**. Each row poll
 
 The React and Foldkit forms use the same typed HTTP client helper. React polls from an effect, while Foldkit models submission and polling as commands. Browser code stays independent of the SQL provider and Cluster.
 
+For a retryable database write failure, the workflow waits two seconds before retrying and four seconds before the final attempt. Restarting the server during either wait resumes the same workflow from SQL storage.
+
 {{stack:#if runtime=deno}}## Configure a compiled server
 
 For SQLite, a compiled Deno server requires `WORKFLOW_DATABASE_FILE` to point to an absolute writable path outside the executable. Set it before running the binary.

@@ -1,6 +1,6 @@
 // @effect-diagnostics unstableApiUsage:off This Labs example demonstrates Effect Workflow.
 import { ReceiptId, ReceiptWriteError } from "@repo/domain/Receipt";
-import { Console, Context, Effect, Layer } from "effect";
+import { Console, Context, Duration, Effect, Layer, Schedule } from "effect";
 import { Activity, DurableClock, Workflow } from "effect/workflow";
 
 export class Receipts extends Context.Service<
@@ -27,7 +27,14 @@ export const ReceiptLayer = Layer.unwrap(
           execute: receipts
             .record(id)
             .pipe(Effect.tap(() => Console.log(`Recorded ${id}`))),
-        });
+        }).pipe(
+          Activity.retry({
+            schedule: Schedule.exponential("2 seconds"),
+            times: 2,
+            while: (error) => error.retryable,
+          }),
+          Effect.provideService(DurableClock.InMemoryThreshold, Duration.zero),
+        );
 
         yield* DurableClock.sleep({
           name: "ConfirmReceipt",

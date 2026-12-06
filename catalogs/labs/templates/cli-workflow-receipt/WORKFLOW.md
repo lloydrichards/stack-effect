@@ -42,5 +42,6 @@ If Stack Effect reports a manifest conflict, skip the override. Override replace
 - The workflow package defines a typed payload and result. The receipt ID is the idempotency key. The workflow records a receipt through the injected `Receipts` service, then waits before returning the ID. `inMemoryThreshold: 0` makes the five-second wait use the durable clock path with the Cluster engine.
 - `src/workflows/ReceiptRuntime.ts` supplies the fake store for the memory engine. For restart, it uses `ClusterWorkflowEngine` with a local `SingleRunner`, SQLite message storage, and the Web Crypto Digest layer. Each CLI process starts its own runner, so run the commands in sequence.
 - SQLite also holds the example's receipt table. The insert uses a primary key and `ON CONFLICT DO NOTHING` so a second attempt for the same ID leaves the receipt unchanged. The workflow engine separately persists completed activity results for replay.
+- For a retryable write failure, `RecordReceipt` retries after two seconds, then after four seconds if needed. With the Cluster engine, both waits survive a process restart.
 
 See [Effect's Cluster Workflow walkthrough](https://effect.website/blog/module-of-the-week/cluster-workflow) for more on durable activities and clocks.

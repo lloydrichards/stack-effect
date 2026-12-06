@@ -98,7 +98,7 @@ jobs:
         run: |
           nix develop --command bash -lc '
             cd apps/cli
-            bun run test:e2e --maxWorkers=1 e2e/chat-stream.test.ts e2e/mcp-client.test.ts e2e/slack-bot.test.ts --reporter=verbose
+            bun run test:e2e --maxWorkers=1 e2e/chat-stream.test.ts e2e/mcp-client.test.ts e2e/slack-bot.test.ts e2e/receipt-workflow.test.ts --reporter=verbose
           '
 
   e2e:
