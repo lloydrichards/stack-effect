@@ -1,0 +1,94 @@
+:root {
+  color-scheme: light dark;
+  --background: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
+  --foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --card: light-dark(white, oklch(0.205 0 0));
+  --muted: light-dark(oklch(0.42 0 0), oklch(0.78 0 0));
+  --border: light-dark(oklch(0.88 0 0), oklch(0.38 0 0));
+  --ring: light-dark(oklch(0.42 0.17 260), oklch(0.78 0.12 260));
+  background: var(--background);
+  color: var(--foreground);
+  font:
+    1rem / 1.5 system-ui,
+    sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 42rem;
+  margin: clamp(3rem, 12vh, 8rem) auto;
+  padding-inline: 1.25rem;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2rem, 7vw, 3.5rem);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+section {
+  margin-top: 2rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+
+.panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+h2 {
+  font-size: 1.125rem;
+}
+
+code {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: var(--foreground);
+  color: var(--background);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+button:not(:disabled):hover {
+  opacity: 0.85;
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+p[role="status"] {
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}

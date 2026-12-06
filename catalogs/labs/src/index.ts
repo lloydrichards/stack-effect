@@ -1,5 +1,6 @@
 import { defineModules, type CatalogInput } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { effectUiModules, effectUiTarget } from "./client-effect-ui";
 import { clusterCounter } from "./cluster-counter";
 import { counterClients } from "./cluster-counter-clients";
 import { counterMcpApp } from "./counter-mcp-app";
@@ -97,10 +98,11 @@ const persistedQueue = defineModules(import.meta.url, [
 ]);
 
 export const labsCatalog: CatalogInput = {
-  targets: [libraryTarget, mcpUiTarget],
+  targets: [libraryTarget, mcpUiTarget, effectUiTarget],
   modules: [
     persistedQueue,
     experiments,
+    effectUiModules,
     libraryPublish,
     graphqlQuery,
     graphqlClient,
