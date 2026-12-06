@@ -54,7 +54,7 @@ export const ModuleRow = ({
 
   return (
     <>
-      <TreeRow size="sm" data-module-row>
+      <TreeRow size="sm" data-module-row data-reveal-info>
         {required ? (
           <LockKeyhole
             aria-hidden="true"
