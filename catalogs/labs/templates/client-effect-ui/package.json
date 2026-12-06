@@ -1,0 +1,16 @@
+{
+  "name": "{{stack:packageName}}",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite --port 5175 --strictPort",
+    "preview": "vite preview --port 5175 --strictPort",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@repo/config-typescript": "{{stack:workspaceDependency}}",
+    "vite": "^8.3.8"
+  }
+}
