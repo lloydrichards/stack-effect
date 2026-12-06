@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { Effect, Stream } from "effect";
+import { FetchHttpClient } from "effect/http";
+import {
+  WebFetchToolkit,
+  WebFetchToolkitHandlers,
+} from "./packages/ai/src/toolkits/WebFetchToolkit";
+
+const checkFetch = async (
+  replies: ReadonlyArray<Response | Error>,
+  expectedAttempts: number,
+  expectedFailure: boolean,
+) => {
+  const attempts: Array<number> = [];
+  const send = Object.assign(
+    async () => {
+      const reply = replies[attempts.length];
+      attempts.push(performance.now());
+      assert.ok(reply, "Unexpected retry");
+      if (reply instanceof Error) throw reply;
+
+      return reply;
+    },
+    { preconnect: fetch.preconnect },
+  );
+  const results = await Effect.runPromise(
+    Effect.gen(function* () {
+      const toolkit = yield* WebFetchToolkit;
+      const result = yield* toolkit.handle("fetch_url", {
+        url: "https://fixture.example.test/page",
+      });
+      return yield* Stream.runCollect(result);
+    }).pipe(
+      Effect.provide(WebFetchToolkitHandlers),
+      Effect.provideService(FetchHttpClient.Fetch, send),
+    ),
+  );
+
+  assert.equal(attempts.length, expectedAttempts);
+  assert.equal(results.length, 1);
+  assert.equal(results[0]?.isFailure, expectedFailure);
+  return attempts;
+};
+
+const unavailable = () => new Response(null, { status: 503 });
+const rateLimited = (delay: string) =>
+  new Response(null, { status: 429, headers: { "Retry-After": delay } });
+
+await checkFetch(
+  [
+    unavailable(),
+    new TypeError("Connection closed"),
+    unavailable(),
+    new Response("ok"),
+  ],
+  3,
+  true,
+);
+await checkFetch([rateLimited("6"), new Response("ok")], 1, true);
+await checkFetch(
+  [new Response(null, { status: 404 }), new Response("ok")],
+  1,
+  true,
+);
+const [first, second] = await checkFetch(
+  [rateLimited("1"), new Response("ok")],
+  2,
+  false,
+);
+assert.ok(
+  first !== undefined && second !== undefined && second - first >= 1000,
+);

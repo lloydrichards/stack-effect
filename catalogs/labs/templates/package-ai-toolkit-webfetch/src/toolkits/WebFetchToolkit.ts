@@ -1,12 +1,9 @@
-import { Effect, Layer, Match, pipe, Schema, String } from "effect";
+import { Effect, Layer, Match, pipe, Schedule, Schema, String } from "effect";
 import { Tool, Toolkit } from "effect/ai";
-import {
-  FetchHttpClient,
-  HttpClient,
-  HttpClientResponse,
-} from "effect/http";
+import { FetchHttpClient, HttpClient } from "effect/http";
 
 const MAX_CONTENT_LENGTH = 8000;
+const MAX_RETRY_AFTER = "5 seconds";
 
 const HTML_ENTITIES: ReadonlyArray<readonly [string, string]> = [
   ["&nbsp;", " "],
@@ -63,7 +60,13 @@ export const WebFetchToolkitHandlers = WebFetchToolkit.toLayer(
 
     const http = client.pipe(
       HttpClient.followRedirects(10),
-      HttpClient.retryTransient({ times: 2 }),
+      HttpClient.filterStatusOk,
+      HttpClient.retryTransient({
+        retryOn: "errors-only",
+        schedule: Schedule.recurs(2).pipe(
+          Schedule.while(HttpClient.retryAfterAtMost(MAX_RETRY_AFTER)),
+        ),
+      }),
     );
 
     return {
@@ -73,7 +76,6 @@ export const WebFetchToolkitHandlers = WebFetchToolkit.toLayer(
 
           const response = yield* pipe(
             http.get(params.url),
-            Effect.flatMap(HttpClientResponse.filterStatusOk),
             Effect.mapError((error) =>
               Match.value(error.reason).pipe(
                 Match.tag(

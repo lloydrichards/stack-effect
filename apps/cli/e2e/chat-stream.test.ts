@@ -48,6 +48,7 @@ layer(CLI.layer)("generated AI chat", (it) => {
           sessions,
           watchReplay,
           ownerScope,
+          webFetchRetries,
         ] = yield* Effect.all([
           fixture("chat-stream"),
           fixture("step-limit-model"),
@@ -55,10 +56,17 @@ layer(CLI.layer)("generated AI chat", (it) => {
           fixture("chat-sessions"),
           fixture("chat-watch-replay"),
           fixture("chat-owner-scope"),
+          fixture("webfetch-retries"),
         ]);
 
         yield* cli.withinProject("chat-stream", function* (project) {
           yield* project.expectTypeCheckPasses();
+          yield* project.writeFile("webfetch-retries.ts", webFetchRetries);
+          yield* project.expectCommandSucceeds(
+            "Web Fetch Retry-After and retry budget",
+            "bun",
+            "webfetch-retries.ts",
+          );
           const modelPath = "packages/ai/src/LanguageModel.ts";
           yield* project.writeFile(modelPath, limitModel);
           const path = "chat-stream.scenarios.ts";
