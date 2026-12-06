@@ -1,9 +1,7 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 
-const template = templates(
-  new URL("../../templates/cloudflare-worker/", import.meta.url),
-);
+const template = templates(new URL("../../templates/", import.meta.url));
 
 export const cloudflareWorkerModules = defineModules(import.meta.url, [
   {
@@ -25,8 +23,16 @@ export const cloudflareWorkerModules = defineModules(import.meta.url, [
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/Api.ts",
-        contents: template("./src/Api.ts"),
+        contents: template("./cloudflare-worker/src/Api.ts"),
       },
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/src/HelloRateLimit.ts",
+        contents: template("./server-http-api/src/Api/HelloRateLimit.ts"),
+      },
+    ],
+    nextSteps: [
+      "To limit GET /hello, set the Worker environment binding HELLO_RATE_LIMIT to the requests per minute allowed per isolate. The default is 0, which disables the limit.",
     ],
   },
 ]);

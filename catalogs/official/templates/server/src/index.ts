@@ -8,9 +8,11 @@ import { HttpRouter, HttpServer } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { HealthHandlers } from "./api/Health";
 import { HelloHandlers } from "./api/Hello";
+import { HelloRateLimit } from "./api/HelloRateLimit";
 
 const ApiRouter = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([HealthHandlers, HelloHandlers]),
+  Layer.provide(HelloRateLimit),
 );
 
 // NOTE: Modules append additional routers through Layer.mergeAll.
@@ -34,6 +36,7 @@ const main = Effect.gen(function* () {
         allowedOrigins,
         allowedMethods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
         allowedHeaders: ["Content-Type", "Authorization", "B3", "traceparent"],
+        exposedHeaders: ["Retry-After"],
         credentials: true,
       }),
     ),
