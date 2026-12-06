@@ -1,14 +1,26 @@
+// @effect-diagnostics unstableApiUsage:off This example uses the pinned AtomHttpApi and Reactivity APIs.
 import type { TodoId } from "@repo/domain/Todo";
 import { TodoApi } from "@repo/domain/TodoApi";
 import { Effect, Match } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { HttpApiClient } from "effect/http-api";
-import { runtime } from "../atom";
+import { AtomHttpApi, Reactivity } from "effect/reactivity";
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || "http://localhost:9000";
+const TODO_LIST_KEYS = ["todos"];
 
-export type TodoCommand =
-  | { readonly _tag: "list" }
+class TodoClient extends AtomHttpApi.Service<TodoClient>()("TodoClient", {
+  api: TodoApi,
+  httpClient: FetchHttpClient.layer,
+  baseUrl: SERVER_URL,
+}) {}
+
+export const todoListAtom = TodoClient.query("todos", "list", {
+  reactivityKeys: TODO_LIST_KEYS,
+  staleTime: "15 seconds",
+  timeToLive: "1 minute",
+});
+
+type TodoMutation =
   | { readonly _tag: "create"; readonly title: string }
   | {
       readonly _tag: "update";
@@ -18,14 +30,11 @@ export type TodoCommand =
     }
   | { readonly _tag: "delete"; readonly id: TodoId };
 
-export const todoAtom = runtime.fn((command: TodoCommand) =>
+export const todoMutationAtom = TodoClient.runtime.fn((command: TodoMutation) =>
   Effect.gen(function* () {
-    const client = yield* HttpApiClient.make(TodoApi, {
-      baseUrl: SERVER_URL,
-    });
+    const client = yield* TodoClient;
 
     yield* Match.valueTags(command, {
-      list: () => Effect.void,
       create: ({ title }) =>
         Effect.asVoid(client.todos.create({ payload: { title } })),
       update: ({ id, title, completed }) =>
@@ -39,9 +48,6 @@ export const todoAtom = runtime.fn((command: TodoCommand) =>
         Effect.asVoid(client.todos.delete({ params: { id } })),
     });
 
-    return {
-      command: command._tag,
-      todos: yield* client.todos.list(),
-    };
-  }).pipe(Effect.provide(FetchHttpClient.layer)),
+    return command._tag;
+  }).pipe(Reactivity.mutation(TODO_LIST_KEYS)),
 );

@@ -1,9 +1,9 @@
-import { useAtom } from "@effect/atom-react";
+import { useAtom, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { Option } from "effect";
 import { Check, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { AsyncResult } from "effect/reactivity";
-import { todoAtom } from "@/lib/atoms/todo-atom";
+import { todoListAtom, todoMutationAtom } from "@/lib/atoms/todo-atom";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -29,32 +29,33 @@ const toListState = (state: {
 };
 
 export const TodoCard = () => {
-  const [result, execute] = useAtom(todoAtom);
+  const list = useAtomValue(todoListAtom);
+  const [mutation, execute] = useAtom(todoMutationAtom);
+  const refresh = useAtomRefresh(todoListAtom);
   const [title, setTitle] = useState("");
-  const value = AsyncResult.value(result);
+  const value = AsyncResult.value(list);
   const hasLoaded = Option.isSome(value);
-  const todos = Option.match(value, {
-    onNone: () => [],
-    onSome: (response) => response.todos,
-  });
-  const isWaiting = AsyncResult.isWaiting(result);
-  const isFailure = AsyncResult.isFailure(result);
+  const todos = Option.getOrElse(value, () => []);
+  const isLoadingList =
+    AsyncResult.isInitial(list) || AsyncResult.isWaiting(list);
+  const isWaiting = isLoadingList || AsyncResult.isWaiting(mutation);
+  const isListFailure = AsyncResult.isFailure(list);
   const listState = toListState({
     hasLoaded,
-    isWaiting,
-    isFailure,
+    isWaiting: isLoadingList,
+    isFailure: isListFailure,
     count: todos.length,
   });
 
   useEffect(() => {
-    execute({ _tag: "list" });
-  }, [execute]);
-
-  useEffect(() => {
-    if (AsyncResult.isSuccess(result) && result.value.command === "create") {
+    if (
+      AsyncResult.isSuccess(mutation) &&
+      !mutation.waiting &&
+      mutation.value === "create"
+    ) {
       setTitle("");
     }
-  }, [result]);
+  }, [mutation]);
 
   const handleCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -62,8 +63,6 @@ export const TodoCard = () => {
     if (nextTitle.length === 0 || isWaiting) return;
     execute({ _tag: "create", title: nextTitle });
   };
-
-  const retry = () => execute({ _tag: "list" });
 
   return (
     <Card className="flex h-full flex-col overflow-hidden">
@@ -116,7 +115,12 @@ export const TodoCard = () => {
                   Check that the server is running, then try again.
                 </p>
               </div>
-              <Button onClick={retry} size="sm" type="button" variant="outline">
+              <Button
+                onClick={refresh}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
                 <RefreshCw />
                 Try again
               </Button>
@@ -183,12 +187,22 @@ export const TodoCard = () => {
           )}
         </div>
 
-        {hasLoaded && isFailure ? (
+        {AsyncResult.isFailure(mutation) && !mutation.waiting ? (
+          <p className="text-destructive text-xs" role="alert">
+            The latest change could not be saved.
+          </p>
+        ) : null}
+
+        {hasLoaded && isListFailure ? (
           <div className="flex items-center justify-between gap-3" role="alert">
-            <p className="text-destructive text-xs">
-              The latest change could not be saved.
-            </p>
-            <Button onClick={retry} size="sm" type="button" variant="ghost">
+            <p className="text-destructive text-xs">Could not refresh todos.</p>
+            <Button
+              disabled={isLoadingList}
+              onClick={refresh}
+              size="sm"
+              type="button"
+              variant="ghost"
+            >
               <RefreshCw />
               Refresh
             </Button>
