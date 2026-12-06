@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { Effect, Layer, Option, Schema } from "effect";
+import { ClusterWorkflowEngine, SingleRunner } from "effect/cluster";
+import { Digest } from "effect/crypto";
+import { Activity } from "effect/workflow";
+import { SqliteLayer } from "./packages/db/src/Database";
+import { ReceiptId, ReceiptWriteError } from "./packages/domain/src/Receipt";
+import {
+  Receipt,
+  ReceiptLayer,
+  Receipts,
+} from "./packages/workflow/src/Receipt";
+
+assert.equal(
+  Schema.decodeUnknownSync(ReceiptWriteError)({
+    _tag: "ReceiptWriteError",
+    id: "old-receipt",
+  }).retryable,
+  false,
+);
+
+const suspend = process.argv[2] === "suspend";
+const id = ReceiptId.make("scheduled-retry");
+const attempts: Array<number> = [];
+const Store = Layer.succeed(Receipts, {
+  record: () =>
+    Effect.gen(function* () {
+      const attempt = yield* Activity.CurrentAttempt;
+      attempts.push(attempt);
+      if (attempt === 1) {
+        return yield* new ReceiptWriteError({ id, retryable: true });
+      }
+    }),
+});
+const Engine = ClusterWorkflowEngine.layer.pipe(
+  Layer.provide(
+    SingleRunner.layer({
+      runnerStorage: "memory",
+      shardingConfig: { entityMessagePollInterval: "1 second" },
+    }),
+  ),
+  Layer.provide([SqliteLayer, Digest.layerWebCrypto]),
+);
+
+await Effect.runPromise(
+  Effect.gen(function* () {
+    if (suspend) {
+      const executionId = yield* Receipt.execute({ id }, { discard: true });
+      for (;;) {
+        const result = yield* Receipt.poll(executionId);
+        if (Option.isSome(result)) {
+          assert.equal(result.value._tag, "Suspended");
+          break;
+        }
+        yield* Effect.sleep("50 millis");
+      }
+      assert.deepEqual(attempts, [1]);
+    } else {
+      assert.equal(yield* Receipt.execute({ id }), id);
+      assert.deepEqual(attempts, [2]);
+    }
+  }).pipe(
+    Effect.provide(
+      ReceiptLayer.pipe(Layer.provideMerge(Engine), Layer.provide(Store)),
+    ),
+    Effect.timeout("20 seconds"),
+  ),
+);

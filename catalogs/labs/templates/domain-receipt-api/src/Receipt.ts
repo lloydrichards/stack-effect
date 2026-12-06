@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 export const ReceiptId = Schema.NonEmptyString.pipe(Schema.brand("ReceiptId"));
 export type ReceiptId = typeof ReceiptId.Type;
@@ -13,6 +13,10 @@ export class ReceiptWriteError extends Schema.TaggedError<
 >()("ReceiptWriteError", {
   id: ReceiptId,
   cause: Schema.optional(Schema.Defect()),
+  retryable: Schema.Boolean.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(false)),
+    Schema.withConstructorDefault(Effect.succeed(false)),
+  ),
 }) {}
 
 export const ReceiptStatus = Schema.TaggedUnion({
