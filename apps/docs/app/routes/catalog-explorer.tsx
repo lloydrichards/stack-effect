@@ -8,20 +8,26 @@ import {
 } from "@repo/domain/Catalog";
 import { Cause, type Effect, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link, useLocation } from "react-router";
 import {
   catalogExplorerAtom,
   explorerSourcesAtom,
 } from "~/atom/catalog-explorer-atom";
 import { Button, buttonVariants } from "~/components/atoms/button";
-import { Checkbox } from "~/components/atoms/checkbox";
 import {
   DisclosurePanel,
   DisclosurePanelContent,
   DisclosurePanelTrigger,
 } from "~/components/atoms/disclosure-panel";
-import { Label } from "~/components/atoms/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "~/components/atoms/popover";
 import { Toggle } from "~/components/atoms/toggle";
 import { CatalogCanvas } from "~/components/catalog-graph/catalog-canvas";
 import { catalogColorName } from "~/components/catalog-graph/catalog-colors";
@@ -32,8 +38,9 @@ import {
   type loadExplorerGraph,
 } from "~/components/catalog-graph/data";
 import { debugDefaults } from "~/components/catalog-graph/debug-forces";
+import { ExplorerCatalogForm } from "~/components/catalog-graph/explorer-catalog-form";
 import { GraphDebugPanel } from "~/components/catalog-graph/graph-debug";
-import { CatalogSourceForm } from "~/components/molecules/catalog-source-form";
+import { CatalogCard } from "~/components/molecules/catalog-card";
 import { toRecipePreviewInput } from "~/components/recipe-builder/form";
 import { decodeRecipeBuilderUrl } from "~/components/recipe-builder/recipe-builder-url";
 import { useIsMobile } from "~/hooks/use-mobile";
@@ -49,7 +56,6 @@ type RegistryUrls = ReturnType<typeof catalogUrls>;
 type CatalogRow = {
   source: CatalogSource;
   enabled: boolean;
-  builtIn?: boolean;
   awaitingApproval?: boolean;
 };
 
@@ -93,7 +99,6 @@ const catalogRows = (
       enabled: useRequestedSources
         ? requestedKeys.has(formatCatalogSource(source))
         : source.name !== "author",
-      builtIn: true,
     }));
 
   return [
@@ -176,68 +181,106 @@ const catalogTitles = new Map([
 
 const catalogTitle = (name: string) => catalogTitles.get(name) ?? name;
 
+const ReviewCatalogSource = ({
+  name,
+  url,
+  enable,
+  checkbox,
+}: {
+  name: string;
+  url: string;
+  enable: () => void;
+  checkbox: RefObject<HTMLElement | null>;
+}) => (
+  <Popover>
+    <PopoverTrigger
+      aria-label={`Review source for ${name}`}
+      render={<Button variant="outline" size="sm" className="max-w-full" />}
+    >
+      <span className="whitespace-normal">Review source</span>
+    </PopoverTrigger>
+    <PopoverContent
+      align="start"
+      finalFocus={() =>
+        checkbox.current?.getAttribute("aria-disabled") === "true"
+          ? true
+          : checkbox.current
+      }
+    >
+      <PopoverHeader>
+        <PopoverTitle className="wrap-anywhere">{name} registry</PopoverTitle>
+        <PopoverDescription>
+          Enabling this catalog sends a request to the registry URL.
+        </PopoverDescription>
+      </PopoverHeader>
+      <p className="wrap-anywhere font-mono text-xs">{url}</p>
+      <Button size="sm" onClick={enable}>
+        Enable catalog
+      </Button>
+    </PopoverContent>
+  </Popover>
+);
+
 const CatalogChoice = ({
   row,
   index,
-  checked,
+  officialUrl,
   highlighted,
   toggle,
   highlight,
 }: {
   row: CatalogRow;
   index: number;
-  checked: boolean;
+  officialUrl: string;
   highlighted: boolean;
   toggle: (enabled: boolean) => void;
   highlight: () => void;
 }) => {
-  const title = catalogTitle(row.source.name);
-  const id = useId();
-  const custom = "url" in row.source && !row.builtIn;
+  const name = catalogTitle(row.source.name);
+  const url = "url" in row.source ? row.source.url : officialUrl;
+  const checkbox = useRef<HTMLElement>(null);
 
   return (
-    <div className="flex items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-2">
-        <Checkbox
-          id={id}
-          checked={checked}
-          onCheckedChange={toggle}
-          aria-describedby={custom ? `${id}-registry` : undefined}
+    <CatalogCard
+      name={name}
+      url={row.awaitingApproval ? undefined : url}
+      selection={{
+        checked: row.enabled,
+        disabled: row.awaitingApproval,
+        onCheckedChange: toggle,
+        ref: checkbox,
+      }}
+    >
+      {row.awaitingApproval ? (
+        <ReviewCatalogSource
+          name={name}
+          url={url}
+          checkbox={checkbox}
+          enable={() => toggle(true)}
         />
-        <div className="min-w-0">
-          <Label htmlFor={id} className="wrap-anywhere">
-            {title}
-          </Label>
-          {custom && (
-            <p
-              id={`${id}-registry`}
-              className="wrap-anywhere text-xs text-muted-foreground"
-            >
-              Custom registry · {row.source.url}
-            </p>
-          )}
-        </div>
-      </div>
-      <Toggle
-        variant="outline"
-        size="icon-sm"
-        className="shrink-0"
-        aria-label={`Highlight ${title}`}
-        aria-description={catalogColorName(index)}
-        title={`${title} · ${catalogColorName(index)}`}
-        pressed={highlighted}
-        disabled={!checked}
-        onPressedChange={highlight}
-      >
-        <CatalogSwatch index={index} outlined={highlighted} />
-      </Toggle>
-    </div>
+      ) : (
+        <Toggle
+          variant="outline"
+          size="icon-sm"
+          className="shrink-0"
+          aria-label={`Highlight ${name}`}
+          aria-description={catalogColorName(index)}
+          title={`${name} · ${catalogColorName(index)}`}
+          pressed={highlighted}
+          disabled={!row.enabled}
+          onPressedChange={highlight}
+        >
+          <CatalogSwatch index={index} outlined={highlighted} />
+        </Toggle>
+      )}
+    </CatalogCard>
   );
 };
 
 const CatalogControls = ({
   rows,
   setRows,
+  officialUrl,
   graph,
   loadedSources,
   highlighted,
@@ -245,6 +288,7 @@ const CatalogControls = ({
 }: {
   rows: CatalogRow[];
   setRows: (rows: CatalogRow[]) => void;
+  officialUrl: string;
   graph: ExplorerGraph | undefined;
   loadedSources: ExplorerGraph["sources"];
   highlighted: string | undefined;
@@ -269,7 +313,7 @@ const CatalogControls = ({
   };
 
   return (
-    <fieldset className="grid min-w-0 gap-1 sm:gap-2">
+    <fieldset className="grid min-w-0 grid-cols-1 gap-2">
       <legend className="mb-1 w-full">
         <span className="flex flex-wrap items-baseline justify-between gap-x-2">
           <span className="text-sm font-semibold">Catalogs</span>
@@ -293,7 +337,7 @@ const CatalogControls = ({
       </legend>
       {rows.some(({ awaitingApproval }) => awaitingApproval) && (
         <p role="status" className="text-xs text-muted-foreground">
-          Enable the custom catalogs from this link to see their nodes.
+          Review the custom sources from this link before enabling them.
         </p>
       )}
       {rows.map((row, index) => (
@@ -301,7 +345,7 @@ const CatalogControls = ({
           key={row.source.name}
           row={row}
           index={index}
-          checked={row.enabled}
+          officialUrl={officialUrl}
           highlighted={highlighted === row.source.name}
           toggle={(enabled) =>
             setRows(toggleSource(rows, row, enabled, loadedSources))
@@ -309,18 +353,7 @@ const CatalogControls = ({
           highlight={() => highlight(row.source.name)}
         />
       ))}
-      <details className="text-sm">
-        <summary className="cursor-pointer rounded-sm py-1 font-medium focus-visible:outline-ring">
-          Add catalog by URL
-        </summary>
-        <div className="mt-1 sm:mt-2">
-          <CatalogSourceForm
-            onAdd={add}
-            density="compact"
-            urlLabel="Registry JSON URL"
-          />
-        </div>
-      </details>
+      <ExplorerCatalogForm onAdd={add} />
     </fieldset>
   );
 };
@@ -610,10 +643,11 @@ const Explorer = ({
               Explorer
             </DisclosurePanelTrigger>
             <DisclosurePanelContent keepMounted>
-              <div className="p-3 text-sm sm:p-4">
+              <div className="p-3 text-sm sm:p-4 dark:bg-background">
                 <CatalogControls
                   rows={rows}
                   setRows={setRows}
+                  officialUrl={urls.official}
                   graph={graph}
                   loadedSources={catalog.loadedSources}
                   highlighted={highlight.active}

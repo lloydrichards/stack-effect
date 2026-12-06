@@ -9,6 +9,7 @@ import {
 import { useSelector } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { Clock, Lock } from "lucide-react";
 import { Badge } from "~/components/atoms/badge";
 import { Button } from "~/components/atoms/button";
 import {
@@ -21,6 +22,7 @@ import { FieldDescription } from "~/components/atoms/field";
 import { CatalogCard } from "~/components/molecules/catalog-card";
 import { CatalogSourceForm } from "~/components/molecules/catalog-source-form";
 import { recipeBuilderRpcError } from "../../atom/recipe-builder-atom";
+import type { RecipeBuilderCatalogSource } from "../../workers/recipe-builder/domain";
 import { officialRegistryUrl } from "../../workers/recipe-builder/registry-url";
 import { usesOfficialCatalog } from "./form";
 import {
@@ -65,11 +67,11 @@ export const CatalogSourcesPanel = () => {
   const officialUrl =
     typeof window === "undefined" ? undefined : officialRegistryUrl();
 
-  const statusFor = (sourceName: string) => {
-    const loaded =
-      catalog?.sources.find((source) => source.name === sourceName) ??
-      failure?.sources?.find((source) => source.name === sourceName);
-
+  const statusFor = (
+    sourceName: string,
+    loaded: RecipeBuilderCatalogSource | undefined,
+    required: boolean,
+  ) => {
     if (failure?.failedSource?.name === sourceName)
       return <Badge variant="destructive">Failed</Badge>;
 
@@ -83,19 +85,24 @@ export const CatalogSourcesPanel = () => {
         <Badge variant="outline">Not loaded</Badge>
       );
 
-    return loaded.freshness === "cached" ? (
-      <Badge variant="destructive">
-        Cached
-        {loaded.warning
-          ? ` · validated ${lastValidated.format(loaded.warning.lastValidatedAt)}`
-          : ""}
+    if (loaded.freshness === "cached")
+      return (
+        <Badge variant="secondary">
+          <Clock aria-hidden="true" />
+          Cached
+        </Badge>
+      );
+
+    if (loaded.warning?.kind === "persistence")
+      return <Badge variant="secondary">Current · not saved</Badge>;
+
+    return required ? (
+      <Badge variant="secondary">
+        <Lock aria-hidden="true" />
+        Required
       </Badge>
     ) : (
-      <Badge variant="secondary">
-        {loaded.warning?.kind === "persistence"
-          ? "Current · not saved"
-          : "Current"}
-      </Badge>
+      <Badge variant="secondary">Current</Badge>
     );
   };
 
@@ -125,35 +132,6 @@ export const CatalogSourcesPanel = () => {
   const addOfficial = () =>
     setCatalogs([{ name: OFFICIAL_CATALOG_SOURCE }, ...selected]);
 
-  const officialAction = () => {
-    if (!officialSelected)
-      return (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={addOfficial}
-          aria-label="Add catalog official"
-        >
-          Add
-        </Button>
-      );
-    const locked = requiringOfficial.length > 0 || selected.length === 1;
-
-    return (
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={locked}
-        onClick={() => removeSource(OFFICIAL_CATALOG_SOURCE)}
-        aria-label="Remove catalog official"
-      >
-        Remove
-      </Button>
-    );
-  };
-
   return (
     <DisclosurePanel variant="flush">
       <DisclosurePanelTrigger
@@ -171,7 +149,18 @@ export const CatalogSourcesPanel = () => {
         <div className="flex flex-col gap-4 p-4 md:p-5">
           <ul aria-label="Selected catalogs" className="flex flex-col gap-2">
             {rows.map((source) => {
-              const isSelected = "url" in source || officialSelected;
+              const official = source.name === OFFICIAL_CATALOG_SOURCE;
+              const isSelected = !official || officialSelected;
+              const required = official && requiringOfficial.length > 0;
+
+              const loaded =
+                catalog?.sources.find(({ name }) => name === source.name) ??
+                failure?.sources?.find(({ name }) => name === source.name);
+
+              const registryNote =
+                loaded?.warning?.kind === "stale"
+                  ? `Last validated ${lastValidated.format(loaded.warning.lastValidatedAt)}`
+                  : undefined;
 
               return (
                 <li key={formatCatalogSource(source)}>
@@ -179,25 +168,34 @@ export const CatalogSourcesPanel = () => {
                     name={source.name}
                     url={"url" in source ? source.url : officialUrl}
                     selected={isSelected}
+                    registryNote={registryNote}
                   >
                     {isSelected ? (
-                      statusFor(source.name)
+                      statusFor(source.name, loaded, required)
                     ) : (
                       <Badge variant="outline">Not selected</Badge>
                     )}
-                    {"url" in source ? (
+                    {isSelected ? (
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="ghost-destructive"
                         size="sm"
-                        disabled={selected.length === 1}
+                        disabled={required || selected.length === 1}
                         onClick={() => removeSource(source.name)}
                         aria-label={`Remove catalog ${source.name}`}
                       >
                         Remove
                       </Button>
                     ) : (
-                      officialAction()
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={addOfficial}
+                        aria-label="Add catalog official"
+                      >
+                        Add
+                      </Button>
                     )}
                   </CatalogCard>
                 </li>

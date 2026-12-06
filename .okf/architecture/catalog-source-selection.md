@@ -32,7 +32,7 @@ sources:
     resource: ../../apps/docs/app/components/recipe-builder/use-recipe-builder-worker.ts
   - id: copied-command
     resource: ../../packages/scaffold/src/internal/recipeResolver.ts
-generated: { by: codex, at: "2026-12-05T15:07:46+01:00" }
+generated: { by: codex, at: "2026-12-06T13:23:07+01:00" }
 ---
 
 # Catalog source selection
@@ -153,6 +153,7 @@ Every project still has a `workspace` target at `.`.
 - A shared link repeats a `catalog` parameter: `catalog=official`, or `catalog=acme=<url>`. A saved recipe link without `catalog` parameters uses the official source. A fresh Builder URL with no recipe parameters starts with official and same-site Labs.
 - An older Builder rejects the unknown parameter, and that explicit failure is intended.
 - Before loading a link that names a custom URL other than the same-site Labs document, the Builder asks the visitor to confirm. Fetching exposes the visitor to that host, and links come from untrusted places.
+- Explorer shows the full registry URL when the visitor reviews a custom source from a shared link. The visitor must enable that source from the review before Explorer fetches it.
 - Reopening a link loads current content for the same source set. A link never silently changes its source set.
 
 ## Worked examples
