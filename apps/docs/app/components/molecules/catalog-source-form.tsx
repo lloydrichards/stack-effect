@@ -6,7 +6,7 @@ import { TextField } from "./text-field";
 
 type CatalogSourceFormProps = {
   readonly onAdd: (source: { name: string; url: string }) => string | undefined;
-  readonly density?: "default" | "compact";
+  readonly layout?: "responsive" | "stacked";
   readonly noValidate?: boolean;
   readonly urlLabel?: string;
 };
@@ -14,13 +14,14 @@ type CatalogSourceFormProps = {
 /** Submit a catalog source. Return an error message to keep the entered values. */
 export const CatalogSourceForm = ({
   onAdd,
-  density = "default",
+  layout = "responsive",
   noValidate = false,
   urlLabel = "Catalog URL",
 }: CatalogSourceFormProps) => {
   const id = useId();
   const [error, setError] = useState<string>();
-  const compact = density === "compact";
+  const stacked = layout === "stacked";
+  const fieldDensity = stacked ? "default" : "compact";
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -40,34 +41,52 @@ export const CatalogSourceForm = ({
   };
 
   return (
-    <form
-      aria-label="Add a catalog"
-      aria-describedby={error ? `${id}-error` : undefined}
-      className={cn("grid", compact ? "gap-1 sm:gap-2" : "gap-3")}
-      noValidate={noValidate}
-      onSubmit={submit}
-    >
-      <TextField
-        density={density}
-        id={`${id}-name`}
-        label="Catalog name"
-        name="name"
-        placeholder="my-catalog"
-        required={!noValidate}
-      />
-      <TextField
-        density={density}
-        id={`${id}-url`}
-        label={urlLabel}
-        name="url"
-        type={noValidate ? "text" : "url"}
-        placeholder="https://catalog.example.dev/registry/v1/catalog.json"
-        required={!noValidate}
-      />
-      <Button variant="outline" size={compact ? "sm" : "default"} type="submit">
-        Add catalog
-      </Button>
-      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
-    </form>
+    <div className="@container/catalog-form">
+      <form
+        aria-label="Add a catalog"
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={cn(
+          "grid grid-cols-1",
+          stacked
+            ? "gap-3"
+            : "gap-2 @min-[26rem]/catalog-form:grid-cols-[7rem_minmax(0,1fr)_auto]",
+        )}
+        noValidate={noValidate}
+        onSubmit={submit}
+      >
+        <TextField
+          className="min-w-0"
+          density={fieldDensity}
+          id={`${id}-name`}
+          label="Catalog name"
+          name="name"
+          placeholder="my-catalog"
+          required={!noValidate}
+        />
+        <TextField
+          className="min-w-0"
+          density={fieldDensity}
+          id={`${id}-url`}
+          label={urlLabel}
+          name="url"
+          type={noValidate ? "text" : "url"}
+          inputMode="url"
+          placeholder="https://example.dev/catalog.json"
+          required={!noValidate}
+        />
+        <Button
+          className={stacked ? undefined : "self-end justify-self-end"}
+          variant="outline"
+          type="submit"
+        >
+          Add catalog
+        </Button>
+        {error && (
+          <FieldError className="col-span-full" id={`${id}-error`}>
+            {error}
+          </FieldError>
+        )}
+      </form>
+    </div>
   );
 };

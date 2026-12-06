@@ -42,23 +42,35 @@ export const Default: Story = {
     await userEvent.click(
       canvas.getByText("Add catalog by URL", { selector: "summary" }),
     );
-    await expect(
-      canvas.getByRole("textbox", { name: "Registry JSON URL" }),
-    ).toBeVisible();
+
+    const name = canvas.getByRole("textbox", { name: "Catalog name" });
+    const url = canvas.getByRole("textbox", { name: "Registry JSON URL" });
+
+    await expect(url).toBeVisible();
+    await expect(url.getBoundingClientRect().top).toBeGreaterThan(
+      name.getBoundingClientRect().bottom,
+    );
   },
 };
 
 export const Mobile: Story = {
-  name: "Open the add panel from a narrow rail",
+  name: "Add a catalog in the mobile bottom sheet",
   globals: { viewport: { value: "phone", isRotated: false } },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
       await canvas.findByRole("button", { name: "Add catalog by URL" }),
     );
-    await waitFor(() =>
-      expect(
-        screen.getByRole("textbox", { name: "Registry JSON URL" }),
-      ).toBeVisible(),
-    );
+
+    const sheet = await screen.findByRole("dialog", {
+      name: "Add catalog by URL",
+    });
+
+    const url = await screen.findByRole("textbox", {
+      name: "Registry JSON URL",
+    });
+
+    await expect(sheet).toContainElement(url);
+    await waitFor(() => expect(url).toBeVisible());
+    await expect(url.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   },
 };
