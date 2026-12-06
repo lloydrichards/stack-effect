@@ -1,5 +1,11 @@
 # @stack-effect/docs
 
+## 0.8.1
+
+### Patch Changes
+
+- 10c7a79: Recipe Builder and Catalog Explorer show registry details on demand. The add form fits in one row when space allows, and Explorer opens it in a bottom sheet on phones.
+
 ## 0.8.0
 
 ### Minor Changes
