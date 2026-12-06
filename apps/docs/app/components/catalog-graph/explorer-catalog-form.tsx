@@ -49,11 +49,12 @@ export const ExplorerCatalogForm = ({
           <SheetHeader className="mr-12">
             <SheetTitle>Add catalog by URL</SheetTitle>
             <SheetDescription>
-              Enter the catalog name and the URL of its registry JSON.
+              Paste the URL of the registry JSON file.
             </SheetDescription>
           </SheetHeader>
           <div className="px-4 pb-5">
             <CatalogSourceForm
+              layout="stacked"
               urlLabel="Registry JSON URL"
               onAdd={(source) => {
                 const issue = onAdd(source);
@@ -82,11 +83,7 @@ export const ExplorerCatalogForm = ({
         Add catalog by URL
       </summary>
       <div className="mt-1 sm:mt-2">
-        <CatalogSourceForm
-          onAdd={onAdd}
-          density="compact"
-          urlLabel="Registry JSON URL"
-        />
+        <CatalogSourceForm onAdd={onAdd} urlLabel="Registry JSON URL" />
       </div>
     </details>
   );
