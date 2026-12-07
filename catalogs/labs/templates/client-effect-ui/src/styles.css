@@ -3,7 +3,12 @@
   --background: light-dark(oklch(0.985 0 0), oklch(0.145 0 0));
   --foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
   --card: light-dark(white, oklch(0.205 0 0));
-  --muted: light-dark(oklch(0.42 0 0), oklch(0.78 0 0));
+  --primary: light-dark(oklch(0.52 0.105 223.128), oklch(0.45 0.085 224.283));
+  --primary-foreground: oklch(0.984 0.019 200.873);
+  --muted-foreground: light-dark(
+    oklch(0.56 0.021 213.5),
+    oklch(0.723 0.014 214.4)
+  );
   --border: light-dark(oklch(0.88 0 0), oklch(0.38 0 0));
   --ring: light-dark(oklch(0.42 0.17 260), oklch(0.78 0.12 260));
   background: var(--background);
@@ -57,7 +62,7 @@ h2 {
 }
 
 code {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 0.875rem;
 }
 
@@ -66,8 +71,8 @@ button {
   padding: 0.5rem 1rem;
   border: 1px solid transparent;
   border-radius: 0.5rem;
-  background: var(--foreground);
-  color: var(--background);
+  background: var(--primary);
+  color: var(--primary-foreground);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -79,7 +84,7 @@ button:focus-visible {
 }
 
 button:not(:disabled):hover {
-  opacity: 0.85;
+  background: color-mix(in oklab, var(--primary) 90%, black);
 }
 
 button:disabled {

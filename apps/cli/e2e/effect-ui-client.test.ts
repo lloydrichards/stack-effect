@@ -9,7 +9,11 @@ import { CLI } from "./harness";
 const apiUrl = "http://hello-api.test";
 const clientOrigin = "http://effect-ui.test";
 
-const expectHelloPanelHydrates = async (dist: string, base: string) => {
+const expectHelloPanelHydrates = async (
+  dist: string,
+  base: string,
+  entry: string,
+) => {
   const { promise: loadScript, resolve: releaseScript } =
     Promise.withResolvers<void>();
 
@@ -31,7 +35,7 @@ const expectHelloPanelHydrates = async (dist: string, base: string) => {
       }),
     );
 
-    await page.goto(`${clientOrigin}${base}`, { waitUntil: "commit" });
+    await page.goto(`${clientOrigin}${base}${entry}`, { waitUntil: "commit" });
     const send = page.getByRole("button", { name: "Send request" });
     const prerenderedButton = await send.elementHandle({ timeout: 5_000 });
     assert.isTrue(
@@ -40,6 +44,7 @@ const expectHelloPanelHydrates = async (dist: string, base: string) => {
     );
 
     releaseScript();
+    await page.waitForURL(`${clientOrigin}${base}`, { timeout: 5_000 });
     await send.click({ timeout: 5_000 });
     await page
       .getByRole("status")
@@ -67,11 +72,13 @@ layer(CLI.layer)("generated Effect UI client", (it) => {
             project: "effect-ui-fresh",
             target: "client-effect-ui/web:client-effect-ui-http-api",
             base: "/",
+            entry: "",
           },
           {
             project: "effect-ui-add",
             target: "client-effect-ui/web",
             base: "/demo/",
+            entry: "index.html",
           },
         ]) {
           const created = yield* cli.run(
@@ -142,6 +149,7 @@ layer(CLI.layer)("generated Effect UI client", (it) => {
               expectHelloPanelHydrates(
                 join(project.dir, "apps/web/dist"),
                 scenario.base,
+                scenario.entry,
               ),
             );
           });
