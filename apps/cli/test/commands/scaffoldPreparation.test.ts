@@ -1,7 +1,7 @@
 import { stripVTControlCharacters } from "node:util";
 import { assert, describe, it } from "@effect/vitest";
-import * as MockTerminal from "@repo/tui/test/MockTerminal";
 import { Effect, Schema } from "effect";
+import { TestTerminal } from "effect/testing";
 import {
   catalogSourcesFixture,
   withNodeServices,
@@ -203,9 +203,9 @@ describe("scaffold preparation", () => {
 
           const error = yield* run(create, {
             input: Effect.gen(function* () {
-              yield* MockTerminal.inputKey("enter"); // Confirm Blueprint.
-              yield* MockTerminal.inputKey("tab"); // Decline Apply.
-              yield* MockTerminal.inputKey("enter");
+              yield* TestTerminal.inputKey("enter"); // Confirm Blueprint.
+              yield* TestTerminal.inputKey("tab"); // Decline Apply.
+              yield* TestTerminal.inputKey("enter");
             }),
           }).pipe(Effect.flip);
 

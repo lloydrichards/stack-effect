@@ -2,9 +2,9 @@ import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { exportOfficialCatalog } from "@repo/catalog-official/service";
 import { OFFICIAL_CATALOG_URL } from "@repo/domain/Catalog";
-import * as MockTerminal from "@repo/tui/test/MockTerminal";
 import { Effect, FileSystem, Layer } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
+import { TestTerminal } from "effect/testing";
 import {
   captureConsole,
   catalogSourcesFixture,
@@ -388,15 +388,15 @@ describe("add", () => {
           const interactive = yield* run(add, {
             input: Effect.forEach(
               [
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("down"),
-                MockTerminal.inputKey("space"),
-                MockTerminal.inputKey("down"),
-                MockTerminal.inputKey("space"),
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("enter"),
+                TestTerminal.inputKey("enter"),
+                TestTerminal.inputKey("enter"),
+                TestTerminal.inputKey("down"),
+                TestTerminal.inputKey("space"),
+                TestTerminal.inputKey("down"),
+                TestTerminal.inputKey("space"),
+                TestTerminal.inputKey("enter"),
+                TestTerminal.inputKey("enter"),
+                TestTerminal.inputKey("enter"),
               ],
               (input) => input,
               { discard: true },
@@ -406,18 +406,18 @@ describe("add", () => {
           const named = yield* run(add, {
             input: Effect.forEach(
               [
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputText("svc"),
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("down"),
-                MockTerminal.inputKey("space"),
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("right"),
-                MockTerminal.inputKey("enter"), // Edit modules
-                MockTerminal.inputKey("enter"), // Select the named target
-                MockTerminal.inputKey("enter"), // Keep api-web
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("enter"),
+                TestTerminal.inputKey("enter"),
+                TestTerminal.inputText("svc"),
+                TestTerminal.inputKey("enter"),
+                TestTerminal.inputKey("down"),
+                TestTerminal.inputKey("space"),
+                TestTerminal.inputKey("enter"),
+                TestTerminal.inputKey("right"),
+                TestTerminal.inputKey("enter"), // Edit modules
+                TestTerminal.inputKey("enter"), // Select the named target
+                TestTerminal.inputKey("enter"), // Keep api-web
+                TestTerminal.inputKey("enter"),
+                TestTerminal.inputKey("enter"),
               ],
               (input) => input,
               { discard: true },
@@ -463,31 +463,33 @@ describe("add", () => {
             }),
           );
 
-          const { stdout } = yield* run(["add", "--root", root, "--dry-run"], {
-            input: Effect.forEach(
-              [
-                MockTerminal.inputKey("enter"), // target kind: api
-                MockTerminal.inputText("svc"),
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("space"), // module: api-todos
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("enter"), // Confirm all
-                MockTerminal.inputKey("enter"), // provider: sql-sqlite
-                MockTerminal.inputKey("enter"), // Confirm all
-              ],
-              (input) => input,
-              { discard: true },
-            ),
-          });
+          const { stdout, terminalOutput } = yield* run(
+            ["add", "--root", root, "--dry-run"],
+            {
+              input: Effect.forEach(
+                [
+                  TestTerminal.inputKey("enter"), // target kind: api
+                  TestTerminal.inputText("svc"),
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputKey("space"), // module: api-todos
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputKey("enter"), // Confirm all
+                  TestTerminal.inputKey("enter"), // provider: sql-sqlite
+                  TestTerminal.inputKey("enter"), // Confirm all
+                ],
+                (input) => input,
+                { discard: true },
+              ),
+            },
+          );
 
-          const output = stdout.join("\n");
-
+          const prompts = terminalOutput.join("\n");
           assert.include(
-            output,
+            prompts,
             'Module "todo-repository" requires db-sql. Which provider should be added to package/db?',
           );
-          assert.include(output, "sql-postgres");
-          assert.include(output, "package/db#sql-sqlite");
+          assert.include(prompts, "sql-postgres");
+          assert.include(stdout.join("\n"), "package/db#sql-sqlite");
         }),
       ),
     30_000,
@@ -513,27 +515,30 @@ describe("add", () => {
             }),
           );
 
-          const { stdout } = yield* run(["add", "--root", root, "--dry-run"], {
-            input: Effect.forEach(
-              [
-                MockTerminal.inputKey("left"), // target kind: package-db
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputText("db"),
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("down"),
-                MockTerminal.inputKey("down"),
-                MockTerminal.inputKey("space"), // module: Todo Repository
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("enter"), // Confirm all
-                MockTerminal.inputKey("enter"), // provider: SQLite
-                MockTerminal.inputKey("enter"), // Confirm all
-              ],
-              (input) => input,
-              { discard: true },
-            ),
-          });
+          const { terminalOutput } = yield* run(
+            ["add", "--root", root, "--dry-run"],
+            {
+              input: Effect.forEach(
+                [
+                  TestTerminal.inputKey("left"), // target kind: package-db
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputText("db"),
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputKey("down"),
+                  TestTerminal.inputKey("down"),
+                  TestTerminal.inputKey("space"), // module: Todo Repository
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputKey("enter"), // Confirm all
+                  TestTerminal.inputKey("enter"), // provider: SQLite
+                  TestTerminal.inputKey("enter"), // Confirm all
+                ],
+                (input) => input,
+                { discard: true },
+              ),
+            },
+          );
 
-          const providerPrompt = stdout.filter((frame) =>
+          const providerPrompt = terminalOutput.filter((frame) =>
             frame.includes("Which provider should be added to package-db/db?"),
           );
 
@@ -568,30 +573,33 @@ describe("add", () => {
             }),
           );
 
-          const { stdout } = yield* run(["add", "--root", root, "--dry-run"], {
-            input: Effect.forEach(
-              [
-                MockTerminal.inputKey("left"), // target kind: package-db
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputText("db"),
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("down"),
-                MockTerminal.inputKey("space"), // module: sql-consumer
-                MockTerminal.inputKey("down"),
-                MockTerminal.inputKey("down"),
-                MockTerminal.inputKey("down"),
-                MockTerminal.inputKey("space"), // module: Todo Repository
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("enter"), // Confirm all
-                MockTerminal.inputKey("enter"), // provider: SQLite
-                MockTerminal.inputKey("enter"), // Confirm all
-              ],
-              (input) => input,
-              { discard: true },
-            ),
-          });
+          const { stdout, terminalOutput } = yield* run(
+            ["add", "--root", root, "--dry-run"],
+            {
+              input: Effect.forEach(
+                [
+                  TestTerminal.inputKey("left"), // target kind: package-db
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputText("db"),
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputKey("down"),
+                  TestTerminal.inputKey("space"), // module: sql-consumer
+                  TestTerminal.inputKey("down"),
+                  TestTerminal.inputKey("down"),
+                  TestTerminal.inputKey("down"),
+                  TestTerminal.inputKey("space"), // module: Todo Repository
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputKey("enter"), // Confirm all
+                  TestTerminal.inputKey("enter"), // provider: SQLite
+                  TestTerminal.inputKey("enter"), // Confirm all
+                ],
+                (input) => input,
+                { discard: true },
+              ),
+            },
+          );
 
-          const providerPrompt = stdout.filter((frame) =>
+          const providerPrompt = terminalOutput.filter((frame) =>
             frame.includes("Which provider should be added to package-db/db?"),
           );
 
@@ -626,30 +634,33 @@ describe("add", () => {
             }),
           );
 
-          const { stdout } = yield* run(["add", "--root", root, "--dry-run"], {
-            input: Effect.forEach(
-              [
-                MockTerminal.inputKey("enter"), // target kind: app
-                MockTerminal.inputText("shell"),
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("space"), // module: origin
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputText("api"), // server for relay
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputText("web"), // client for client-base
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputText("lib"), // package for library
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputText("jobs"), // worker for job
-                MockTerminal.inputKey("enter"),
-                MockTerminal.inputKey("enter"), // Confirm all
-              ],
-              (input) => input,
-              { discard: true },
-            ),
-          });
+          const { terminalOutput } = yield* run(
+            ["add", "--root", root, "--dry-run"],
+            {
+              input: Effect.forEach(
+                [
+                  TestTerminal.inputKey("enter"), // target kind: app
+                  TestTerminal.inputText("shell"),
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputKey("space"), // module: origin
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputText("api"), // server for relay
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputText("web"), // client for client-base
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputText("lib"), // package for library
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputText("jobs"), // worker for job
+                  TestTerminal.inputKey("enter"),
+                  TestTerminal.inputKey("enter"), // Confirm all
+                ],
+                (input) => input,
+                { discard: true },
+              ),
+            },
+          );
 
-          const output = stdout.join("\n");
+          const output = terminalOutput.join("\n");
 
           assert.include(
             output,

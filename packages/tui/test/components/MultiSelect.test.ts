@@ -2,9 +2,8 @@ import { stripVTControlCharacters } from "node:util";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Prompt } from "effect/cli";
-import { TestConsole } from "effect/testing";
+import { TestTerminal } from "effect/testing";
 import { MultiSelect } from "../../src/components/MultiSelect.js";
-import * as MockTerminal from "../services/MockTerminal.js";
 import { TestLayer } from "../services/TestLayer.js";
 
 describe("MultiSelect", () => {
@@ -18,9 +17,7 @@ describe("MultiSelect", () => {
     Effect.gen(function* () {
       const prompt = MultiSelect({ message: "Pick", choices });
 
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.deepStrictEqual(result, []);
@@ -36,27 +33,25 @@ describe("MultiSelect", () => {
           choices: [choices[0], { ...choices[1], disabled: true }, choices[2]],
         });
 
-        yield* MockTerminal.inputKey("space"); // Select Alpha.
-        yield* MockTerminal.inputKey("space"); // Deselect Alpha.
-        yield* MockTerminal.inputKey("up"); // Wrap to Gamma.
-        yield* MockTerminal.inputKey("down"); // Wrap to Alpha.
-        yield* MockTerminal.inputKey("down");
-        yield* MockTerminal.inputKey("space"); // Beta cannot be selected.
-        yield* MockTerminal.inputKey("down");
-        yield* MockTerminal.inputKey("space"); // Select Gamma.
-        yield* MockTerminal.inputKey("down"); // Wrap to Alpha.
-        yield* MockTerminal.inputKey("down"); // Move to Beta.
-        yield* MockTerminal.inputKey("up");
-        yield* MockTerminal.inputKey("space"); // Select Alpha again.
-        yield* MockTerminal.inputKey("enter");
-
-        yield* MockTerminal.endInput;
+        yield* TestTerminal.inputKey("space"); // Select Alpha.
+        yield* TestTerminal.inputKey("space"); // Deselect Alpha.
+        yield* TestTerminal.inputKey("up"); // Wrap to Gamma.
+        yield* TestTerminal.inputKey("down"); // Wrap to Alpha.
+        yield* TestTerminal.inputKey("down");
+        yield* TestTerminal.inputKey("space"); // Beta cannot be selected.
+        yield* TestTerminal.inputKey("down");
+        yield* TestTerminal.inputKey("space"); // Select Gamma.
+        yield* TestTerminal.inputKey("down"); // Wrap to Alpha.
+        yield* TestTerminal.inputKey("down"); // Move to Beta.
+        yield* TestTerminal.inputKey("up");
+        yield* TestTerminal.inputKey("space"); // Select Alpha again.
+        yield* TestTerminal.inputKey("enter");
 
         const result = yield* Prompt.run(prompt);
         assert.deepStrictEqual(result, ["alpha", "gamma"]);
 
-        const frames = (yield* TestConsole.logLines).map((line) =>
-          stripVTControlCharacters(String(line)),
+        const frames = (yield* TestTerminal.output).map(
+          stripVTControlCharacters,
         );
 
         const firstSelection = frames.findIndex((frame) =>
@@ -76,10 +71,8 @@ describe("MultiSelect", () => {
     Effect.gen(function* () {
       const prompt = MultiSelect({ message: "Pick", choices });
 
-      yield* MockTerminal.inputKey("a"); // select all
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("a"); // select all
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.deepStrictEqual(result, ["alpha", "beta", "gamma"]);
@@ -90,11 +83,9 @@ describe("MultiSelect", () => {
     Effect.gen(function* () {
       const prompt = MultiSelect({ message: "Pick", choices });
 
-      yield* MockTerminal.inputKey("a"); // select all
-      yield* MockTerminal.inputKey("a"); // deselect all
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("a"); // select all
+      yield* TestTerminal.inputKey("a"); // deselect all
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.deepStrictEqual(result, []);
@@ -113,13 +104,11 @@ describe("MultiSelect", () => {
         });
 
         // Try submit with 0 selected — should beep, not submit
-        yield* MockTerminal.inputKey("enter");
-        yield* MockTerminal.inputKey("space");
-        yield* MockTerminal.inputKey("down");
-        yield* MockTerminal.inputKey("space"); // A second choice exceeds the maximum.
-        yield* MockTerminal.inputKey("enter");
-
-        yield* MockTerminal.endInput;
+        yield* TestTerminal.inputKey("enter");
+        yield* TestTerminal.inputKey("space");
+        yield* TestTerminal.inputKey("down");
+        yield* TestTerminal.inputKey("space"); // A second choice exceeds the maximum.
+        yield* TestTerminal.inputKey("enter");
 
         const result = yield* Prompt.run(prompt);
         assert.deepStrictEqual(result, ["alpha"]);
@@ -137,9 +126,7 @@ describe("MultiSelect", () => {
         ],
       });
 
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.deepStrictEqual(result, ["alpha", "gamma"]);

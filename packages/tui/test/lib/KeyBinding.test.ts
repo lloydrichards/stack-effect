@@ -1,19 +1,20 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Match, Option, Schema, type Terminal } from "effect";
+import { Effect, Match, Queue, Schema, Terminal } from "effect";
+import { TestTerminal } from "effect/testing";
 import { KeyBinding, whenBinding } from "../../src/lib/KeyBinding.js";
 
-const toInput = (
+const terminalLayer = TestTerminal.layer();
+
+const press = Effect.fnUntraced(function* (
   name: string,
-  modifiers: { ctrl?: boolean; meta?: boolean; shift?: boolean } = {},
-): Terminal.UserInput => ({
-  input: Option.some(name),
-  key: {
-    name,
-    ctrl: modifiers.ctrl ?? false,
-    meta: modifiers.meta ?? false,
-    shift: modifiers.shift ?? false,
-  },
-});
+  modifiers?: TestTerminal.TestTerminal.Modifiers,
+) {
+  yield* TestTerminal.inputKey(name, modifiers);
+  const terminal = yield* Terminal.Terminal;
+  const input = yield* terminal.readInput;
+
+  return yield* Queue.take(input);
+}, Effect.scoped);
 
 describe("KeyBinding", () => {
   describe("matches", () => {
@@ -23,47 +24,55 @@ describe("KeyBinding", () => {
       action: "submit",
     });
 
-    it("matches when key name is in the keys list", () => {
-      assert.isTrue(binding.matches(toInput("enter")));
-      assert.isTrue(binding.matches(toInput("return")));
-    });
+    it.effect("matches when key name is in the keys list", () =>
+      Effect.gen(function* () {
+        assert.isTrue(binding.matches(yield* press("enter")));
+        assert.isTrue(binding.matches(yield* press("return")));
+      }).pipe(Effect.provide(terminalLayer)),
+    );
 
-    it("does not match when key name is not in the list", () => {
-      assert.isFalse(binding.matches(toInput("space")));
-      assert.isFalse(binding.matches(toInput("a")));
-    });
+    it.effect("does not match when key name is not in the list", () =>
+      Effect.gen(function* () {
+        assert.isFalse(binding.matches(yield* press("space")));
+        assert.isFalse(binding.matches(yield* press("a")));
+      }).pipe(Effect.provide(terminalLayer)),
+    );
 
-    it("does not match when modifier is required but not pressed", () => {
-      const ctrlBinding = new KeyBinding({
-        keys: ["d"],
-        label: "ctrl+d",
-        action: "submit",
-        ctrl: true,
-      });
+    it.effect("does not match when modifier is required but not pressed", () =>
+      Effect.gen(function* () {
+        const ctrlBinding = new KeyBinding({
+          keys: ["d"],
+          label: "ctrl+d",
+          action: "submit",
+          ctrl: true,
+        });
 
-      assert.isFalse(ctrlBinding.matches(toInput("d")));
-      assert.isTrue(ctrlBinding.matches(toInput("d", { ctrl: true })));
+        assert.isFalse(ctrlBinding.matches(yield* press("d")));
+        assert.isTrue(ctrlBinding.matches(yield* press("d", { ctrl: true })));
 
-      const modified = new KeyBinding({
-        keys: ["d"],
-        label: "meta+shift+d",
-        action: "submit",
-        meta: true,
-        shift: true,
-      });
+        const modified = new KeyBinding({
+          keys: ["d"],
+          label: "meta+shift+d",
+          action: "submit",
+          meta: true,
+          shift: true,
+        });
 
-      assert.isTrue(
-        modified.matches(toInput("d", { meta: true, shift: true })),
-      );
-      assert.isFalse(modified.matches(toInput("d", { meta: true })));
-      assert.isFalse(modified.matches(toInput("d", { shift: true })));
-    });
+        assert.isTrue(
+          modified.matches(yield* press("d", { meta: true, shift: true })),
+        );
+        assert.isFalse(modified.matches(yield* press("d", { meta: true })));
+        assert.isFalse(modified.matches(yield* press("d", { shift: true })));
+      }).pipe(Effect.provide(terminalLayer)),
+    );
 
-    it("does not match when modifier is pressed but not required", () => {
-      assert.isFalse(binding.matches(toInput("enter", { ctrl: true })));
-      assert.isFalse(binding.matches(toInput("enter", { meta: true })));
-      assert.isFalse(binding.matches(toInput("enter", { shift: true })));
-    });
+    it.effect("does not match when modifier is pressed but not required", () =>
+      Effect.gen(function* () {
+        assert.isFalse(binding.matches(yield* press("enter", { ctrl: true })));
+        assert.isFalse(binding.matches(yield* press("enter", { meta: true })));
+        assert.isFalse(binding.matches(yield* press("enter", { shift: true })));
+      }).pipe(Effect.provide(terminalLayer)),
+    );
   });
 
   describe("decoding", () => {
@@ -86,9 +95,9 @@ describe("KeyBinding", () => {
           },
           { enabled: true, ctrl: false, meta: false, shift: false },
         );
-        assert.isTrue(binding.matches(toInput("enter")));
-        assert.isFalse(binding.matches(toInput("enter", { ctrl: true })));
-      }),
+        assert.isTrue(binding.matches(yield* press("enter")));
+        assert.isFalse(binding.matches(yield* press("enter", { ctrl: true })));
+      }).pipe(Effect.provide(terminalLayer)),
     );
 
     it.effect("preserves explicit flags", () =>
@@ -114,11 +123,11 @@ describe("KeyBinding", () => {
         );
         assert.isTrue(
           binding.matches(
-            toInput("enter", { ctrl: true, meta: true, shift: true }),
+            yield* press("enter", { ctrl: true, meta: true, shift: true }),
           ),
         );
-        assert.isFalse(binding.matches(toInput("enter")));
-      }),
+        assert.isFalse(binding.matches(yield* press("enter")));
+      }).pipe(Effect.provide(terminalLayer)),
     );
   });
 
@@ -131,24 +140,28 @@ describe("KeyBinding", () => {
 
     const up = new KeyBinding({ keys: ["up", "k"], label: "↑", action: "up" });
 
-    it("dispatches to the correct branch", () => {
-      const result = Match.value(toInput("j")).pipe(
-        whenBinding(down, () => "went-down"),
-        whenBinding(up, () => "went-up"),
-        Match.orElse(() => "noop"),
-      );
+    it.effect("dispatches to the correct branch", () =>
+      Effect.gen(function* () {
+        const result = Match.value(yield* press("j")).pipe(
+          whenBinding(down, () => "went-down"),
+          whenBinding(up, () => "went-up"),
+          Match.orElse(() => "noop"),
+        );
 
-      assert.strictEqual(result, "went-down");
-    });
+        assert.strictEqual(result, "went-down");
+      }).pipe(Effect.provide(terminalLayer)),
+    );
 
-    it("falls through to orElse when no binding matches", () => {
-      const result = Match.value(toInput("x")).pipe(
-        whenBinding(down, () => "went-down"),
-        whenBinding(up, () => "went-up"),
-        Match.orElse(() => "noop"),
-      );
+    it.effect("falls through to orElse when no binding matches", () =>
+      Effect.gen(function* () {
+        const result = Match.value(yield* press("x")).pipe(
+          whenBinding(down, () => "went-down"),
+          whenBinding(up, () => "went-up"),
+          Match.orElse(() => "noop"),
+        );
 
-      assert.strictEqual(result, "noop");
-    });
+        assert.strictEqual(result, "noop");
+      }).pipe(Effect.provide(terminalLayer)),
+    );
   });
 });
