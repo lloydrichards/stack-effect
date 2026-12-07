@@ -7,6 +7,8 @@ import { App, Routes } from "./app";
 
 export const prerender = ["/"];
 
-export default layerHttp(App, { routes: Routes, document }).pipe(
-  Layer.provide(FetchHttpClient.layer),
-);
+export default layerHttp(App, {
+  routes: Routes,
+  document,
+  base: import.meta.env.BASE_URL,
+}).pipe(Layer.provide(FetchHttpClient.layer));

@@ -5,6 +5,7 @@
 - For changes to flags, arguments, or help text, run `bun run docs:generate` from the repo root and review the generated CLI reference diff.
 - Use `bun dev --filter=stack-effect` from the repo root to run the CLI in watch mode. Root `catalog:*` scripts use the authoring entrypoint and bundled definitions.
 - Run `bun run test --filter=stack-effect` from the repo root. For a CLI end-to-end change, also use `bun run --cwd apps/cli test:e2e`. The E2E entrypoint at `e2e/entrypoint.ts` provides a controlled catalog response.
+- Install Chromium with `bun run --cwd apps/cli playwright install chromium` before running the generated Effect UI browser test.
 
 ## Smoke-test non-interactive commands
 
