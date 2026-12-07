@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+
+const hostname = "127.0.0.1";
+const origin = "http://localhost:5175";
+const probe = Bun.serve({ hostname, port: 0, fetch: () => new Response() });
+const port = probe.port;
+probe.stop(true);
+
+const server = Bun.spawn(["bun", "apps/api/src/index.ts"], {
+  env: {
+    ...process.env,
+    PORT: String(port),
+    HOST: hostname,
+    HELLO_RATE_LIMIT: "1",
+    ALLOWED_ORIGINS: origin,
+  },
+  stdout: "inherit",
+  stderr: "inherit",
+});
+const request = (path: string) =>
+  fetch(`http://${hostname}:${port}${path}`, {
+    headers: { Origin: origin },
+    signal: AbortSignal.timeout(1_000),
+  });
+
+try {
+  for (let attempt = 0; ; attempt++) {
+    assert.equal(server.exitCode, null, "API server exited before startup");
+    const health = await request("/").catch(() => undefined);
+    if (health?.ok) break;
+
+    assert.ok(attempt < 100, "API server did not become ready");
+    await Bun.sleep(50);
+  }
+
+  assert.equal((await request("/hello")).status, 200);
+
+  const limited = await request("/hello");
+  assert.equal(limited.status, 429);
+  assert.match(limited.headers.get("retry-after") ?? "", /^[1-9]\d*$/u);
+  assert.equal(limited.headers.get("access-control-allow-origin"), origin);
+  assert.match(
+    limited.headers.get("access-control-expose-headers") ?? "",
+    /\bretry-after\b/iu,
+  );
+  assert.equal((await request("/")).status, 200);
+} finally {
+  server.kill();
+  await server.exited;
+}

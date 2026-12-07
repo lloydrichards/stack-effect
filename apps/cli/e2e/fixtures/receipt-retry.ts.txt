@@ -19,7 +19,7 @@ assert.equal(
   false,
 );
 
-const suspend = process.argv[2] === "suspend";
+const expectedAttempt = Number(process.argv[2]);
 const id = ReceiptId.make("scheduled-retry");
 const attempts: Array<number> = [];
 const Store = Layer.succeed(Receipts, {
@@ -27,7 +27,7 @@ const Store = Layer.succeed(Receipts, {
     Effect.gen(function* () {
       const attempt = yield* Activity.CurrentAttempt;
       attempts.push(attempt);
-      if (attempt === 1) {
+      if (attempt < 3) {
         return yield* new ReceiptWriteError({ id, retryable: true });
       }
     }),
@@ -44,21 +44,21 @@ const Engine = ClusterWorkflowEngine.layer.pipe(
 
 await Effect.runPromise(
   Effect.gen(function* () {
-    if (suspend) {
+    if (expectedAttempt < 3) {
       const executionId = yield* Receipt.execute({ id }, { discard: true });
       for (;;) {
         const result = yield* Receipt.poll(executionId);
-        if (Option.isSome(result)) {
+        if (attempts.length > 0 && Option.isSome(result)) {
           assert.equal(result.value._tag, "Suspended");
           break;
         }
         yield* Effect.sleep("50 millis");
       }
-      assert.deepEqual(attempts, [1]);
     } else {
       assert.equal(yield* Receipt.execute({ id }), id);
-      assert.deepEqual(attempts, [2]);
     }
+
+    assert.deepEqual(attempts, [expectedAttempt]);
   }).pipe(
     Effect.provide(
       ReceiptLayer.pipe(Layer.provideMerge(Engine), Layer.provide(Store)),

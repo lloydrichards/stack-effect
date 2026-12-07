@@ -6,7 +6,7 @@ import { CLI } from "./harness";
 
 layer(CLI.layer)("generated receipt workflow", (it) => {
   it.effect(
-    "resumes a scheduled write retry in a new SQLite process",
+    "resumes both scheduled write retries across SQLite restarts",
     () =>
       Effect.gen(function* () {
         const cli = yield* CLI;
@@ -33,17 +33,16 @@ layer(CLI.layer)("generated receipt workflow", (it) => {
 
         yield* cli.withinProject("receipt-retry", function* (project) {
           yield* project.writeFile("receipt-retry.ts", fixture);
-          yield* project.expectCommandSucceeds(
-            "persist the pending retry",
-            "bun",
-            "receipt-retry.ts",
-            "suspend",
-          );
-          yield* project.expectCommandSucceeds(
-            "complete the retry after restart",
-            "bun",
-            "receipt-retry.ts",
-            "resume",
+          yield* Effect.forEach(
+            ["1", "2", "3"],
+            (attempt) =>
+              project.expectCommandSucceeds(
+                `run receipt write attempt ${attempt} in a fresh process`,
+                "bun",
+                "receipt-retry.ts",
+                attempt,
+              ),
+            { discard: true },
           );
         });
       }).pipe(Effect.provide(NodeServices.layer)),
