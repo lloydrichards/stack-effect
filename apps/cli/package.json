@@ -59,6 +59,7 @@
     "@types/bun": "1.4.4",
     "effect": "4.2.0",
     "effect-boxes": "^0.18.1",
+    "playwright": "^1.65.0",
     "vitest": "^5.1.0"
   }
 }

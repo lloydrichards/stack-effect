@@ -97,7 +97,9 @@ jobs:
         if: ${{ matrix.group == 'generated projects' }}
         run: |
           nix develop --command bash -lc '
+            set -e
             cd apps/cli
+            bun run playwright install --with-deps chromium
             bun run test:e2e --maxWorkers=1 e2e/chat-stream.test.ts e2e/mcp-client.test.ts e2e/slack-bot.test.ts e2e/receipt-workflow.test.ts e2e/effect-ui-client.test.ts --reporter=verbose
           '
 

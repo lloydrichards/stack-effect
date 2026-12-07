@@ -3,10 +3,11 @@ import { HelloGroup } from "@repo/domain/Api";
 import { Effect, Match, Schema } from "effect";
 import { HttpClient, HttpClientError } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
-import { Command, Component, UiSchema } from "effect/ui";
+import { Command, Component, Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 const Response = Schema.TaggedUnion({
+  Hydrating: {},
   Ready: {},
   Received: { message: Schema.String },
   Limited: { retryAfter: Schema.optionalKey(Schema.String) },
@@ -14,9 +15,14 @@ const Response = Schema.TaggedUnion({
 });
 
 const Message = UiSchema.TaggedEnum({
+  Mounted: {},
   ClickedSend: {},
   ReceivedResponse: { response: Response },
 });
+
+const EnableSend = Mount.make("hello/EnableSend", {}, () =>
+  Effect.succeed(Message.Mounted()),
+);
 
 class SendHello extends Command.Service<SendHello>()("hello/SendHello", {
   args: {},
@@ -65,8 +71,9 @@ export const HelloPanel = Html.component({
   message: Message,
 })
   .make({
-    init: () => Response.cases.Ready.make({}),
+    init: () => Response.cases.Hydrating.make({}),
     update: {
+      Mounted: () => Response.cases.Ready.make({}),
       ClickedSend: ($) => $.run(SendHello.make({})),
       ReceivedResponse: (_, { response }) => response,
     },
@@ -81,14 +88,16 @@ export const HelloPanel = Html.component({
           ),
           h.button
             .attr("type", "button")
+            .onMount(EnableSend())
             .on("click", Message.ClickedSend())
-            .disabled(sending)
+            .disabled(sending || response._tag === "Hydrating")
             .children(sending ? "Sending…" : "Send request"),
         ),
         h.p.attr("role", "status").children(
           sending
             ? "Waiting for the server…"
             : Match.valueTags(response, {
+                Hydrating: () => "Preparing the client…",
                 Ready: () => "Send a request to see the server reply.",
                 Received: ({ message }) => message,
                 Limited: ({ retryAfter }) =>

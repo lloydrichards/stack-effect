@@ -29,6 +29,7 @@ export const effectUiTarget = defineTargets(import.meta.url, [
         _tag: "file" as const,
         path: `{{stack:targetPath}}/${file}`,
         contents: template(`./client-effect-ui/${file}`),
+        conflictOnModify: file === "README.md" || file === "tsconfig.json",
       })),
       {
         _tag: "pkg-json-entry",
@@ -48,6 +49,7 @@ export const effectUiModules = defineModules(import.meta.url, [
   {
     id: "client-effect-ui-http-api",
     title: "HTTP API Client",
+    provides: ["client-http-api"],
     description: "Call the Hello endpoint from an Effect UI command",
     supportedOn: [{ _tag: "kind", kind }],
     supportedRuntimes: runtimes,
@@ -82,7 +84,7 @@ export const effectUiModules = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "Effect UI HTTP API Client: start the API server with `ALLOWED_ORIGINS=http://localhost:5175`, then select Send request in the client.",
+      "See `{{stack:targetPath}}/README.md` to connect the Effect UI client to a local or existing Hello API.",
     ],
   },
 ]);

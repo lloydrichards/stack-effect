@@ -16,7 +16,10 @@ if (root && state?.textContent) {
     Effect.flatMap((hydration) =>
       HtmlHydrate.hydrate(App, Router.props(Routes), root, hydration).pipe(
         Layer.provide([
-          BrowserRouter.layer({ routes: Routes }),
+          BrowserRouter.layer({
+            routes: Routes,
+            base: import.meta.env.BASE_URL,
+          }),
           FetchHttpClient.layer,
         ]),
         Layer.launch,
