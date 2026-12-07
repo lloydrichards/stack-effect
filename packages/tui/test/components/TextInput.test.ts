@@ -2,9 +2,8 @@ import { stripVTControlCharacters } from "node:util";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Prompt } from "effect/cli";
-import { TestConsole } from "effect/testing";
+import { TestTerminal } from "effect/testing";
 import { TextInput } from "../../src/components/TextInput.js";
-import * as MockTerminal from "../services/MockTerminal.js";
 import { TestLayer } from "../services/TestLayer.js";
 
 describe("TextInput", () => {
@@ -12,13 +11,11 @@ describe("TextInput", () => {
     Effect.gen(function* () {
       const prompt = TextInput({ message: "Name" });
 
-      yield* MockTerminal.inputText("he");
-      yield* MockTerminal.inputKey("x", { ctrl: true });
-      yield* MockTerminal.inputKey("y", { meta: true });
-      yield* MockTerminal.inputText("llo");
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputText("he");
+      yield* TestTerminal.inputKey("x", { ctrl: true });
+      yield* TestTerminal.inputKey("y", { meta: true });
+      yield* TestTerminal.inputText("llo");
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "hello");
@@ -29,9 +26,7 @@ describe("TextInput", () => {
     Effect.gen(function* () {
       const prompt = TextInput({ message: "Name", default: "world" });
 
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "world");
@@ -46,50 +41,54 @@ describe("TextInput", () => {
         validate: (v) => Effect.succeed(v.toUpperCase()),
       });
 
-      yield* MockTerminal.inputText("ignored");
-      yield* MockTerminal.inputKey("escape");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputText("ignored");
+      yield* TestTerminal.inputKey("escape");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "FALLBACK");
 
-      const frames = (yield* TestConsole.logLines).map((line) =>
-        stripVTControlCharacters(String(line)),
-      );
+      const frames = (yield* TestTerminal.output).map(stripVTControlCharacters);
 
       assert.isTrue(frames.some((frame) => frame.includes("✔ Name FALLBACK")));
     }).pipe(Effect.provide(TestLayer)),
   );
 
-  it.effect("escape at a required prompt shows the validation error", () =>
+  it.effect(
+    "escape at a required prompt shows the validation error before quitting",
+    () =>
+      Effect.gen(function* () {
+        const prompt = TextInput({
+          message: "Name",
+          validate: (v) =>
+            v.length > 0 ? Effect.succeed(v) : Effect.fail("Name is required"),
+        });
+
+        yield* TestTerminal.inputText("xyz");
+        yield* TestTerminal.inputKey("escape");
+
+        const error = yield* Effect.flip(Prompt.run(prompt));
+        assert.strictEqual(error._tag, "QuitError");
+
+        const frames = (yield* TestTerminal.output).map(
+          stripVTControlCharacters,
+        );
+
+        const rejected = frames.find((frame) =>
+          frame.includes("Name is required"),
+        );
+
+        assert.isDefined(rejected);
+        assert.notInclude(rejected, "xyz");
+      }).pipe(Effect.provide(TestLayer)),
+  );
+
+  it.effect("quits when scripted input runs out before submission", () =>
     Effect.gen(function* () {
-      const prompt = TextInput({
-        message: "Name",
-        validate: (v) =>
-          v.length > 0 ? Effect.succeed(v) : Effect.fail("Name is required"),
-      });
+      const prompt = TextInput({ message: "Name" });
+      yield* TestTerminal.inputText("unfinished");
 
-      yield* MockTerminal.inputText("xyz");
-      yield* MockTerminal.inputKey("escape"); // rejected, clears the field
-      yield* MockTerminal.inputText("abc");
-      yield* MockTerminal.inputKey("enter"); // accepted
-
-      yield* MockTerminal.endInput;
-
-      const result = yield* Prompt.run(prompt);
-      assert.strictEqual(result, "abc");
-
-      const frames = (yield* TestConsole.logLines).map((line) =>
-        stripVTControlCharacters(String(line)),
-      );
-
-      const rejected = frames.find((frame) =>
-        frame.includes("Name is required"),
-      );
-
-      assert.isDefined(rejected);
-      assert.notInclude(rejected, "xyz");
+      const error = yield* Effect.flip(Prompt.run(prompt));
+      assert.strictEqual(error._tag, "QuitError");
     }).pipe(Effect.provide(TestLayer)),
   );
 
@@ -97,15 +96,13 @@ describe("TextInput", () => {
     Effect.gen(function* () {
       const prompt = TextInput({ message: "Name" });
 
-      yield* MockTerminal.inputText("hexlox");
-      yield* MockTerminal.inputKey("backspace");
-      yield* MockTerminal.inputKey("left");
-      yield* MockTerminal.inputKey("left");
-      yield* MockTerminal.inputKey("backspace");
-      yield* MockTerminal.inputText("l");
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputText("hexlox");
+      yield* TestTerminal.inputKey("backspace");
+      yield* TestTerminal.inputKey("left");
+      yield* TestTerminal.inputKey("left");
+      yield* TestTerminal.inputKey("backspace");
+      yield* TestTerminal.inputText("l");
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "hello");
@@ -116,15 +113,13 @@ describe("TextInput", () => {
     Effect.gen(function* () {
       const prompt = TextInput({ message: "Name" });
 
-      yield* MockTerminal.inputText("abde");
-      yield* MockTerminal.inputKey("left");
-      yield* MockTerminal.inputKey("left");
-      yield* MockTerminal.inputKey("left");
-      yield* MockTerminal.inputKey("right");
-      yield* MockTerminal.inputText("c");
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputText("abde");
+      yield* TestTerminal.inputKey("left");
+      yield* TestTerminal.inputKey("left");
+      yield* TestTerminal.inputKey("left");
+      yield* TestTerminal.inputKey("right");
+      yield* TestTerminal.inputText("c");
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "abcde");
@@ -135,14 +130,12 @@ describe("TextInput", () => {
     Effect.gen(function* () {
       const prompt = TextInput({ message: "Name" });
 
-      yield* MockTerminal.inputText("bc");
-      yield* MockTerminal.inputKey("home");
-      yield* MockTerminal.inputText("a");
-      yield* MockTerminal.inputKey("end");
-      yield* MockTerminal.inputText("d");
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputText("bc");
+      yield* TestTerminal.inputKey("home");
+      yield* TestTerminal.inputText("a");
+      yield* TestTerminal.inputKey("end");
+      yield* TestTerminal.inputText("d");
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "abcd");
@@ -157,19 +150,15 @@ describe("TextInput", () => {
           v.length >= 3 ? Effect.succeed(v) : Effect.fail("Too short"),
       });
 
-      yield* MockTerminal.inputText("ab");
-      yield* MockTerminal.inputKey("enter"); // rejected
-      yield* MockTerminal.inputText("c");
-      yield* MockTerminal.inputKey("enter"); // accepted
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputText("ab");
+      yield* TestTerminal.inputKey("enter"); // rejected
+      yield* TestTerminal.inputText("c");
+      yield* TestTerminal.inputKey("enter"); // accepted
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "abc");
 
-      const frames = (yield* TestConsole.logLines).map((line) =>
-        stripVTControlCharacters(String(line)),
-      );
+      const frames = (yield* TestTerminal.output).map(stripVTControlCharacters);
 
       const rejected = frames.findIndex((frame) => frame.includes("Too short"));
       assert.isAtLeast(rejected, 0);

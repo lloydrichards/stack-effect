@@ -2,9 +2,8 @@ import { stripVTControlCharacters } from "node:util";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Prompt } from "effect/cli";
-import { TestConsole } from "effect/testing";
+import { TestTerminal } from "effect/testing";
 import { Select } from "../../src/components/Select.js";
-import * as MockTerminal from "../services/MockTerminal.js";
 import { TestLayer } from "../services/TestLayer.js";
 
 describe("Select", () => {
@@ -18,9 +17,7 @@ describe("Select", () => {
     Effect.gen(function* () {
       const prompt = Select({ message: "Pick one", choices });
 
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "alpha");
@@ -37,17 +34,13 @@ describe("Select", () => {
         })),
       });
 
-      yield* MockTerminal.inputKey("down");
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("down");
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "beta");
 
-      const frames = (yield* TestConsole.logLines).map((line) =>
-        stripVTControlCharacters(String(line)),
-      );
+      const frames = (yield* TestTerminal.output).map(stripVTControlCharacters);
 
       assert.isTrue(
         frames.some(
@@ -69,12 +62,10 @@ describe("Select", () => {
     Effect.gen(function* () {
       const prompt = Select({ message: "Pick one", choices });
 
-      yield* MockTerminal.inputKey("j");
-      yield* MockTerminal.inputKey("j");
-      yield* MockTerminal.inputKey("k");
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("j");
+      yield* TestTerminal.inputKey("j");
+      yield* TestTerminal.inputKey("k");
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "beta");
@@ -85,12 +76,10 @@ describe("Select", () => {
     Effect.gen(function* () {
       const prompt = Select({ message: "Pick one", choices });
 
-      yield* MockTerminal.inputKey("down");
-      yield* MockTerminal.inputKey("down");
-      yield* MockTerminal.inputKey("down"); // wraps to 0
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("down");
+      yield* TestTerminal.inputKey("down");
+      yield* TestTerminal.inputKey("down"); // wraps to 0
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "alpha");
@@ -101,10 +90,8 @@ describe("Select", () => {
     Effect.gen(function* () {
       const prompt = Select({ message: "Pick one", choices });
 
-      yield* MockTerminal.inputKey("up"); // wraps to last
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("up"); // wraps to last
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "gamma");

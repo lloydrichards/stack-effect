@@ -3,9 +3,8 @@ import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Box } from "effect-boxes";
 import { Prompt } from "effect/cli";
-import { TestConsole } from "effect/testing";
+import { TestTerminal } from "effect/testing";
 import { Confirm } from "../../src/components/Confirm.js";
-import * as MockTerminal from "../services/MockTerminal.js";
 import { TestLayer } from "../services/TestLayer.js";
 
 describe("Confirm", () => {
@@ -16,10 +15,8 @@ describe("Confirm", () => {
         const prompt = Confirm({ message: "Continue?" });
 
         // initial=false means cursor starts on "No" (index 1)
-        yield* MockTerminal.inputKey("left"); // move to "Yes" (index 0)
-        yield* MockTerminal.inputKey("enter");
-
-        yield* MockTerminal.endInput;
+        yield* TestTerminal.inputKey("left"); // move to "Yes" (index 0)
+        yield* TestTerminal.inputKey("enter");
 
         const result = yield* Prompt.run(prompt);
         assert.strictEqual(result, true);
@@ -31,9 +28,7 @@ describe("Confirm", () => {
       const prompt = Confirm({ message: "Continue?" });
 
       // initial defaults to false, cursor at index 1 (No)
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, false);
@@ -76,17 +71,13 @@ describe("Confirm", () => {
         ),
       });
 
-      yield* MockTerminal.inputKey("down");
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("down");
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, true);
 
-      const frames = (yield* TestConsole.logLines).map((line) =>
-        stripVTControlCharacters(String(line)),
-      );
+      const frames = (yield* TestTerminal.output).map(stripVTControlCharacters);
 
       const activeFrames = frames.filter(
         (frame) => frame.includes("Proceed") && frame.includes("Go back"),
@@ -111,9 +102,7 @@ describe("Confirm", () => {
     Effect.gen(function* () {
       const prompt = Confirm({ message: "Continue?", initial: true });
 
-      yield* MockTerminal.inputKey("escape");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("escape");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, false);
@@ -125,10 +114,8 @@ describe("Confirm", () => {
       const prompt = Confirm({ message: "Continue?", initial: true });
 
       // initial=true -> cursor at 0 (Yes), tab moves to 1 (No)
-      yield* MockTerminal.inputKey("tab");
-      yield* MockTerminal.inputKey("enter");
-
-      yield* MockTerminal.endInput;
+      yield* TestTerminal.inputKey("tab");
+      yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, false);

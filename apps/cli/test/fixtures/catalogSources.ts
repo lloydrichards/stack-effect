@@ -11,7 +11,6 @@ import {
   OFFICIAL_CATALOG_URL,
 } from "@repo/domain/Catalog";
 import { CatalogCache, CatalogLoader } from "@repo/scaffold/Catalog";
-import * as MockTerminal from "@repo/tui/test/MockTerminal";
 import {
   Console,
   Effect,
@@ -34,6 +33,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Stdio from "effect/Stdio";
 import type * as Terminal from "effect/Terminal";
+import { TestTerminal } from "effect/testing";
 import { stackEffectCommand } from "../../src/command";
 import { CatalogProvider } from "../../src/service/CatalogProvider";
 import { ConfigureService } from "../../src/service/ConfigureService";
@@ -479,7 +479,7 @@ export type RunCapture = {
 export type RunOptions = {
   /** JSON value piped to stdin, for `plan`. */
   readonly stdin?: unknown;
-  /** Keys queued on a mock terminal before the command starts its prompts. */
+  /** Keys queued on TestTerminal before the command starts its prompts. */
   readonly input?: Effect.Effect<void, never, Terminal.Terminal>;
 };
 
@@ -522,10 +522,7 @@ export const catalogSourcesFixture = Effect.gen(function* () {
       Layer.merge(
         options.stdin === undefined ? Layer.empty : stdinLayer(options.stdin),
       ),
-      // NOTE: Merged last so prompts read the mock terminal, not the Node one.
-      Layer.merge(
-        options.input === undefined ? Layer.empty : MockTerminal.layer,
-      ),
+      Layer.merge(TestTerminal.layer()),
     );
 
     const capture: RunCapture = {
@@ -543,10 +540,13 @@ export const catalogSourcesFixture = Effect.gen(function* () {
     Effect.suspend(() => {
       const { layer, capture } = prepare(options);
 
-      return Effect.andThen(
-        options.input ?? Effect.void,
-        runCommand([...args]),
-      ).pipe(Effect.provide(layer), Effect.as(capture));
+      return Effect.gen(function* () {
+        yield* options.input ?? Effect.void;
+        yield* runCommand([...args]);
+        const terminalOutput = yield* TestTerminal.output;
+
+        return { ...capture, terminalOutput };
+      }).pipe(Effect.provide(layer));
     });
 
   /** Runs the CLI expecting failure; fails if the command succeeds. */

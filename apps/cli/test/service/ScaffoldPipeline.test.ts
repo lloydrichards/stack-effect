@@ -15,7 +15,6 @@ import { StackConfig } from "@repo/domain/StackConfig";
 import { Applier } from "@repo/scaffold/Apply";
 import { Finalizer } from "@repo/scaffold/Finalize";
 import { Planner } from "@repo/scaffold/Plan";
-import * as MockTerminal from "@repo/tui/test/MockTerminal";
 import {
   Cause,
   Effect,
@@ -26,10 +25,12 @@ import {
   Result,
   Stream,
 } from "effect";
-import { TestConsole } from "effect/testing";
+import { TestConsole, TestTerminal } from "effect/testing";
 import { RunMode } from "../../src/lib/runMode";
 import { ConfigureService } from "../../src/service/ConfigureService";
 import { runScaffold } from "../../src/service/ScaffoldPipeline";
+
+const terminalLayer = TestTerminal.layer();
 
 const blueprint = new Blueprint({ nodes: [], edges: [] });
 const baseline = { root: "/tmp/pipeline-app", paths: [] };
@@ -303,10 +304,10 @@ describe("ScaffoldPipeline", () => {
 
         const executed: Array<FinalizeScript> = [];
 
-        yield* MockTerminal.inputKey("enter"); // Confirm Blueprint.
-        yield* MockTerminal.inputKey("enter"); // Confirm Apply.
-        yield* MockTerminal.inputKey("space"); // Deselect the first script.
-        yield* MockTerminal.inputKey("enter"); // Run the other script.
+        yield* TestTerminal.inputKey("enter"); // Confirm Blueprint.
+        yield* TestTerminal.inputKey("enter"); // Confirm Apply.
+        yield* TestTerminal.inputKey("space"); // Deselect the first script.
+        yield* TestTerminal.inputKey("enter"); // Run the other script.
         yield* runScaffold(
           request,
           RunMode.cases.write.make({ confirm: "ask", scripts: "prompt" }),
@@ -329,18 +330,15 @@ describe("ScaffoldPipeline", () => {
                     }),
                 }),
               }),
-              MockTerminal.layer,
+              terminalLayer,
             ),
           ),
         );
 
         assert.deepStrictEqual(executed, [selected]);
         // The cursor never reaches the second row, so its folder must be in the title.
-        assert.include(
-          (yield* TestConsole.logLines).join("\n"),
-          "c, in pkg::b",
-        );
-      }).pipe(Effect.provide([MockTerminal.layer, TestConsole.layer])),
+        assert.include((yield* TestTerminal.output).join("\n"), "c, in pkg::b");
+      }).pipe(Effect.provide([terminalLayer, TestConsole.layer])),
   );
 
   it.effect(
@@ -567,9 +565,9 @@ describe("ScaffoldPipeline", () => {
       Effect.gen(function* () {
         const decisions: Array<Apply["decisions"]> = [];
         yield* Effect.gen(function* () {
-          yield* MockTerminal.inputKey("enter"); // Continue with these changes
-          yield* MockTerminal.inputKey("enter"); // Conflict at package.json: keep default skip
-          yield* MockTerminal.inputKey("enter"); // Apply changes
+          yield* TestTerminal.inputKey("enter"); // Continue with these changes
+          yield* TestTerminal.inputKey("enter"); // Conflict at package.json: keep default skip
+          yield* TestTerminal.inputKey("enter"); // Apply changes
 
           return yield* Effect.exit(runScaffold(request, ask));
         }).pipe(
@@ -591,25 +589,23 @@ describe("ScaffoldPipeline", () => {
                   executeScoped: failingExecution,
                 }),
               }),
-              MockTerminal.layer,
+              terminalLayer,
             ),
           ),
         );
 
-        const conflictPrompt = (yield* TestConsole.logLines)
-          .map(String)
-          .find((frame) =>
-            frame.includes(
-              "Conflict at package.json: completeFile (from workspace/root), scripts (from package/app:deno-dev). Override?",
-            ),
-          );
+        const conflictPrompt = (yield* TestTerminal.output).find((frame) =>
+          frame.includes(
+            "Conflict at package.json: completeFile (from workspace/root), scripts (from package/app:deno-dev). Override?",
+          ),
+        );
 
         assert.deepStrictEqual(decisions, [
           [{ path: RepositoryPath.make("package.json"), value: "skip" }],
         ]);
         // The prompt shows the formatted Plan it asks about.
         assert.include(conflictPrompt, "Plan");
-      }).pipe(Effect.provide(TestConsole.layer)),
+      }).pipe(Effect.provide([terminalLayer, TestConsole.layer])),
   );
 
   it.effect(
@@ -622,9 +618,9 @@ describe("ScaffoldPipeline", () => {
         const resolved: Array<Apply["decisions"]> = [];
 
         yield* Effect.gen(function* () {
-          yield* MockTerminal.inputKey("enter"); // Continue with these changes
-          yield* MockTerminal.inputKey("enter"); // Conflict at package.json: keep default skip
-          yield* MockTerminal.inputKey("enter"); // Apply changes
+          yield* TestTerminal.inputKey("enter"); // Continue with these changes
+          yield* TestTerminal.inputKey("enter"); // Conflict at package.json: keep default skip
+          yield* TestTerminal.inputKey("enter"); // Apply changes
 
           return yield* runScaffold({ ...request, repositoryRoot: root }, ask);
         }).pipe(
@@ -661,14 +657,14 @@ describe("ScaffoldPipeline", () => {
                   scripts: () => Effect.succeed([]),
                 }),
               }),
-              MockTerminal.layer,
+              terminalLayer,
             ),
           ),
         );
 
-        const conflictPrompt = (yield* TestConsole.logLines)
-          .map(String)
-          .find((frame) => frame.includes("Conflict at package.json"));
+        const conflictPrompt = (yield* TestTerminal.output).find((frame) =>
+          frame.includes("Conflict at package.json"),
+        );
 
         // The diff previews this path's override alone, before the user decides.
         assert.deepStrictEqual(resolved, [
@@ -679,7 +675,7 @@ describe("ScaffoldPipeline", () => {
         assert.include(conflictPrompt, '+{"name":"app","private":true}');
       }).pipe(
         Effect.scoped,
-        Effect.provide(Layer.merge(TestConsole.layer, NodeServices.layer)),
+        Effect.provide([TestConsole.layer, NodeServices.layer, terminalLayer]),
       ),
   );
 
@@ -690,9 +686,9 @@ describe("ScaffoldPipeline", () => {
         const decisions: Array<Apply["decisions"]> = [];
 
         const exit = yield* Effect.gen(function* () {
-          yield* MockTerminal.inputKey("enter"); // Continue with these changes
-          yield* MockTerminal.inputKey("enter"); // Conflict at package.json: keep default skip
-          yield* MockTerminal.inputKey("enter"); // Apply changes
+          yield* TestTerminal.inputKey("enter"); // Continue with these changes
+          yield* TestTerminal.inputKey("enter"); // Conflict at package.json: keep default skip
+          yield* TestTerminal.inputKey("enter"); // Apply changes
 
           return yield* Effect.exit(runScaffold(request, ask));
         }).pipe(
@@ -727,14 +723,14 @@ describe("ScaffoldPipeline", () => {
                   scripts: () => Effect.succeed([]),
                 }),
               }),
-              MockTerminal.layer,
+              terminalLayer,
             ),
           ),
         );
 
-        const conflictPrompt = (yield* TestConsole.logLines)
-          .map(String)
-          .find((frame) => frame.includes("Conflict at package.json"));
+        const conflictPrompt = (yield* TestTerminal.output).find((frame) =>
+          frame.includes("Conflict at package.json"),
+        );
 
         assert.isTrue(Exit.isSuccess(exit));
         assert.include(conflictPrompt, "Missing JSX slot");
@@ -742,7 +738,7 @@ describe("ScaffoldPipeline", () => {
         assert.deepStrictEqual(decisions, [
           [{ path: RepositoryPath.make("package.json"), value: "skip" }],
         ]);
-      }).pipe(Effect.provide(TestConsole.layer)),
+      }).pipe(Effect.provide([terminalLayer, TestConsole.layer])),
   );
 
   it.effect(
@@ -777,7 +773,7 @@ describe("ScaffoldPipeline", () => {
     () =>
       Effect.gen(function* () {
         // Interactive mode confirms the Plan, then fails without asking to override.
-        yield* MockTerminal.inputKey("enter");
+        yield* TestTerminal.inputKey("enter");
         const exit = yield* Effect.exit(runScaffold(request, ask));
 
         const failure = squashFailure(exit);
@@ -835,7 +831,7 @@ describe("ScaffoldPipeline", () => {
                 executeScoped: failingExecution,
               }),
             }),
-            MockTerminal.layer,
+            terminalLayer,
           ),
         ),
       ),

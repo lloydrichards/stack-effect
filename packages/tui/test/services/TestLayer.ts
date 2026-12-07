@@ -1,10 +1,8 @@
 import { FileSystem, Layer, Path } from "effect";
-import { TestConsole } from "effect/testing";
-import * as MockTerminal from "./MockTerminal.js";
+import { TestTerminal } from "effect/testing";
 
 export const TestLayer = Layer.mergeAll(
-  TestConsole.layer,
   FileSystem.layerNoop({}),
   Path.layer,
-  MockTerminal.layer,
+  TestTerminal.layer(),
 );
