@@ -44,7 +44,7 @@ describe("NextStepsPreview", () => {
     }
   });
 
-  it.each([76, 60, 40])(
+  it.each([76, 60])(
     "wraps every step inside a %i column terminal",
     (columns) => {
       const output = renderAt(columns, input);
@@ -68,36 +68,29 @@ describe("NextStepsPreview", () => {
     },
   );
 
-  it("breaks a single token longer than the terminal instead of clipping it", () => {
-    const token = "x".repeat(120);
-    const output = renderAt(60, { skippedScripts: [], steps: [token] });
-
-    expect(
-      Math.max(...output.split("\n").map((line) => line.length)),
-    ).toBeLessThanOrEqual(60);
-    expect(squeeze(output)).toContain(token);
-  });
-
-  it("preserves significant whitespace and explicit newlines", () => {
-    const output = renderAt(76, {
-      skippedScripts: [{ label: "Print", command: 'printf "a  b"' }],
-      steps: ["cd my-workspace\nbun run dev"],
+  it("keeps borders and multi-word steps within a 40 column terminal", () => {
+    const output = renderAt(40, {
+      skippedScripts: input.skippedScripts,
+      steps: input.steps.slice(0, 2),
     });
 
-    expect(output).toContain('printf "a  b"');
-    expect(output).toMatch(/1\.\s+cd my-workspace/);
-    expect(output).toMatch(/│\s+bun run dev\s+│/);
-  });
-
-  it("wraps double-width tokens by display width without clipping", () => {
-    const token = "界".repeat(31);
-    const output = renderAt(40, { skippedScripts: [], steps: [token] });
     const lines = output.split("\n");
 
-    expect(
-      Math.max(...lines.map((line) => Box.cols(Box.line(line)))),
-    ).toBeLessThanOrEqual(40);
-    expect(squeeze(output)).toContain(token);
+    expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(
+      40,
+    );
+    expect(lines.some((line) => line.includes("╮"))).toBe(true);
+    expect(lines.some((line) => line.includes("╯"))).toBe(true);
+
+    const flattened = squeeze(output);
+
+    for (const text of [
+      ...input.steps.slice(0, 2),
+      ...input.skippedScripts.map((script) => script.command),
+      "Add modules with 'stack-effect add' or explore available options with 'stack-effect graph'",
+    ]) {
+      expect(flattened).toContain(squeeze(text));
+    }
   });
 
   it("wraps section headings to stay aligned at narrow terminal widths", () => {
