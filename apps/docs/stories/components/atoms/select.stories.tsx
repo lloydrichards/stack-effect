@@ -137,10 +137,10 @@ export const ShouldSelectOption: Story = {
         options.getByRole("option", { name: "Banana" }),
       ).toHaveAttribute("aria-selected", "true");
       await userEvent.keyboard("{Escape}");
-      await expect(select).toHaveFocus();
       await waitFor(() =>
         expect(body.queryByRole("listbox")).not.toBeInTheDocument(),
       );
+      await waitFor(() => expect(select).toHaveFocus());
     });
   },
 };
