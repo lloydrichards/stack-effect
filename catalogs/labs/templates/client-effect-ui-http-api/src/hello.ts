@@ -6,18 +6,21 @@ import { HttpApiClient } from "effect/http-api";
 import { Command, Component, Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-const Response = Schema.TaggedUnion({
+const SERVER_URL =
+  import.meta.env["VITE_SERVER_URL"] || "http://localhost:9000";
+
+const Model = Schema.TaggedUnion({
   Hydrating: {},
   Ready: {},
   Received: { message: Schema.String },
-  Limited: { retryAfter: Schema.optionalKey(Schema.String) },
+  Limited: { retryAfter: Schema.optional(Schema.String) },
   Failed: {},
 });
 
 const Message = UiSchema.TaggedEnum({
   Mounted: {},
   ClickedSend: {},
-  ReceivedResponse: { response: Response },
+  ReceivedResponse: { response: Model },
 });
 
 const EnableSend = Mount.make("hello/EnableSend", {}, () =>
@@ -31,35 +34,28 @@ class SendHello extends Command.Service<SendHello>()("hello/SendHello", {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const hello = yield* HttpApiClient.fromGroup(HelloGroup, {
-        baseUrl: import.meta.env["VITE_SERVER_URL"] || "http://localhost:9000",
+        baseUrl: SERVER_URL,
         transformClient: HttpClient.filterStatusOk,
       });
 
       return () =>
         hello.get().pipe(
           Effect.match({
-            onSuccess: ({ message }) =>
-              Message.ReceivedResponse({
-                response: Response.cases.Received.make({ message }),
-              }),
+            onSuccess: ({ message }) => Model.cases.Received.make({ message }),
             onFailure: (error) => {
               if (
                 !HttpClientError.isHttpClientError(error) ||
                 error.response?.status !== 429
               ) {
-                return Message.ReceivedResponse({
-                  response: Response.cases.Failed.make({}),
-                });
+                return Model.cases.Failed.make({});
               }
 
-              const retryAfter = error.response.headers["retry-after"];
-              return Message.ReceivedResponse({
-                response: Response.cases.Limited.make(
-                  retryAfter === undefined ? {} : { retryAfter },
-                ),
+              return Model.cases.Limited.make({
+                retryAfter: error.response.headers["retry-after"],
               });
             },
           }),
+          Effect.map((response) => Message.ReceivedResponse({ response })),
         );
     }),
   );
@@ -67,17 +63,17 @@ class SendHello extends Command.Service<SendHello>()("hello/SendHello", {
 
 export const HelloPanel = Html.component({
   name: "HelloPanel",
-  model: Response,
+  model: Model,
   message: Message,
 })
   .make({
-    init: () => Response.cases.Hydrating.make({}),
+    init: () => Model.cases.Hydrating.make({}),
     update: {
-      Mounted: () => Response.cases.Ready.make({}),
+      Mounted: () => Model.cases.Ready.make({}),
       ClickedSend: ($) => $.run(SendHello.make({})),
       ReceivedResponse: (_, { response }) => response,
     },
-    view: (h, response) => {
+    view: (h, model) => {
       const sending = h.isRunning(SendHello);
 
       return h.section.attr("aria-labelledby", "hello-heading").children(
@@ -90,13 +86,13 @@ export const HelloPanel = Html.component({
             .attr("type", "button")
             .onMount(EnableSend())
             .on("click", Message.ClickedSend())
-            .disabled(sending || response._tag === "Hydrating")
+            .disabled(sending || model._tag === "Hydrating")
             .children(sending ? "Sending…" : "Send request"),
         ),
         h.p.attr("role", "status").children(
           sending
             ? "Waiting for the server…"
-            : Match.valueTags(response, {
+            : Match.valueTags(model, {
                 Hydrating: () => "Preparing the client…",
                 Ready: () => "Send a request to see the server reply.",
                 Received: ({ message }) => message,
