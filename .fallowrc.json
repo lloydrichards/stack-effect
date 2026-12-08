@@ -11,6 +11,7 @@
     "ignore": [
       "**/test/**",
       "**/e2e/**",
+      "apps/cli/stories/fixtures/**",
       "apps/docs/app/components/atoms/table.tsx"
     ]
   },
