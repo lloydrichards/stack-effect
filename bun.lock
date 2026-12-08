@@ -31,6 +31,7 @@
         "stack-effect": "dist/index.js",
       },
       "devDependencies": {
+        "@effect-boxes/storybook": "0.2.0",
         "@effect/platform-bun": "4.2.0",
         "@effect/platform-node": "4.2.0",
         "@effect/vitest": "4.2.0",
@@ -42,10 +43,18 @@
         "@repo/domain": "workspace:*",
         "@repo/scaffold": "workspace:*",
         "@repo/tui": "workspace:*",
+        "@storybook/addon-a11y": "11.0.2",
+        "@storybook/addon-vitest": "11.0.2",
         "@types/bun": "1.4.4",
+        "@types/react": "^19.3.0",
+        "@vitest/browser-playwright": "^5.1.0",
         "effect": "4.2.0",
         "effect-boxes": "^0.18.1",
         "playwright": "^1.65.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "storybook": "11.0.2",
+        "vite": "8.3.8",
         "vitest": "^5.1.0",
       },
     },
@@ -436,6 +445,8 @@
     "@dotenvx/dotenvx": ["@dotenvx/dotenvx@1.75.1", "", { "dependencies": { "@dotenvx/primitives": "^0.8.0", "commander": "^11.1.0", "conf": "^10.2.0", "dotenv": "^17.2.1", "enquirer": "^2.4.1", "env-paths": "^2.2.1", "execa": "^5.1.1", "fdir": "^6.2.0", "ignore": "^5.3.0", "object-treeify": "1.1.33", "open": "^8.4.2", "picomatch": "^4.0.4", "systeminformation": "^5.22.11", "undici": "^7.11.0", "which": "^4.0.0", "yocto-spinner": "^1.1.0" }, "bin": { "dotenvx": "src/cli/dotenvx.js" } }, "sha512-/BITOC9dmS/edY2zQwZNicQ059O6RKabtQfyEafV0nGtfYRNHYy1DIPiYVcov40+tob9hfmBnbR963dS+EQ1DQ=="],
 
     "@dotenvx/primitives": ["@dotenvx/primitives@0.8.0", "", {}, "sha512-VYJy0uhFm9zTJ1TxBaW/pA8bjbOM/OttaNMwZ1RHG4JKyRG7DhSdiqD1ipQoAyoD22olUtxbP78W9xY3Wd11bg=="],
+
+    "@effect-boxes/storybook": ["@effect-boxes/storybook@0.2.0", "", { "dependencies": { "@fontsource-variable/jetbrains-mono": "^5.3.0", "@storybook/react-vite": "11.0.2", "@xterm/addon-fit": "0.11.0", "@xterm/xterm": "6.0.0", "fancy-ansi": "^0.2.3" }, "peerDependencies": { "effect": "^4.0.0", "effect-boxes": "^0.18.1", "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0", "storybook": "~11.0.2", "vite": "^8.3.0" } }, "sha512-LCwTUee7ITtZQC8y2BDFDHOBJ+vjuPWf+iPx67U+b0shRbizGp7rOgriT3jUgdkwvGVtfWx489zbf1BTxh4sIw=="],
 
     "@effect-vfs/core": ["@effect-vfs/core@0.11.0", "", { "peerDependencies": { "effect": "~4.1.4" } }, "sha512-0xOkjk5mjdGnlq1rbecW4Km/JpMZQTIHPNTS+jxT5HX1DGxSnKeM2X1UDgckrajfQ0tCn9M4tt/E68cxgZUYzg=="],
 
@@ -1236,6 +1247,10 @@
     "@vitest/ui": ["@vitest/ui@5.1.0", "", { "dependencies": { "@vitest/utils": "5.1.0", "fflate": "^0.8.3", "flatted": "^3.4.4", "pathe": "^2.0.3", "sirv": "^3.0.2", "tinyrainbow": "^3.2.0" }, "peerDependencies": { "vitest": "5.1.0" } }, "sha512-00S3x4NRmqIBUiTVWF9/xLaA9EP9KeKv0+1sBO7e2Y4luBISlW+2ttnhlk/zjbTqEvVhJWCCo7MXzu6zNbefqQ=="],
 
     "@vitest/utils": ["@vitest/utils@5.1.0", "", { "dependencies": { "@vitest/pretty-format": "5.1.0", "convert-source-map": "^2.0.0", "tinyrainbow": "^3.2.0" } }, "sha512-V+qgCwkvVw+s1t1S5TaoBHsLi5Sz/YmohCMoOu0mZ8ZQst2bKhRYARAQucWpVg8D0mv0x5MHcWXY5QdOsoiGBQ=="],
+
+    "@xterm/addon-fit": ["@xterm/addon-fit@0.11.0", "", {}, "sha512-jYcgT6xtVYhnhgxh3QgYDnnNMYTcf8ElbxxFzX0IZo+vabQqSPAjC3c1wJrKB5E19VwQei89QCiZZP86DCPF7g=="],
+
+    "@xterm/xterm": ["@xterm/xterm@6.0.0", "", {}, "sha512-TQwDdQGtwwDt+2cgKDLn0IRaSxYu1tSUjgKarSDkUM0ZNiSRXFpjxEsvc/Zgc5kq5omJ+V0a8/kIM2WD3sMOYg=="],
 
     "@yuku-toolchain/darwin-arm64": ["@yuku-toolchain/darwin-arm64@0.28.0", "", { "os": "darwin", "cpu": "arm64" }, "sha512-ub1u+JMRrLcuDMN2VofXS1GMau5Irl/HKj8raDUN6hYihe/Ed7IVpT9ycqs7vWxQx1j4BPyXr+UOV3gVXVFooA=="],
 

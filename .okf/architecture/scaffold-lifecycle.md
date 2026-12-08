@@ -22,6 +22,12 @@ sources:
   - id: pipeline
     resource: ../../apps/cli/src/service/ScaffoldPipeline.ts
     title: CLI lifecycle
+  - id: cli-storybook
+    resource: ../../apps/cli/.storybook/main.ts
+    title: CLI Storybook configuration
+  - id: cli-workflow
+    resource: ../../apps/cli/AGENTS.md
+    title: CLI development instructions
   - id: exports
     resource: ../../packages/scaffold/package.json
   - id: finalize
@@ -36,7 +42,7 @@ sources:
     resource: ../../packages/scaffold/src/Plan.ts
   - id: readme-contract
     resource: ../../packages/scaffold/test/Apply.test.ts
-generated: { by: codex, at: "2026-12-02T00:15:07+01:00" }
+generated: { by: codex, at: "2026-12-08T12:11:46+01:00" }
 ---
 
 # Scaffold lifecycle
@@ -68,6 +74,8 @@ The CLI rejects required dependency conflicts before Apply in interactive and au
 `Applier` prepares skip, authoritative-write, or composed-write actions. The pure `Composition` module routes JSON and TypeScript operations to `JsonComposition` and `TypeScriptComposition`. `AtomicWriter` enforces create, modify, or override expectations at each path. These internals should not become caller-owned policy.
 
 The CLI renders the Blueprint, Plan, and a diff of the proposed content when it asks how to resolve a file conflict. `@repo/scaffold` returns the underlying data. RecipeResolver resolves recipe inputs; RecipePreviewer produces the builder preview. Consult the package exports for the current public service boundary.
+
+For terminal UI review, the CLI workspace runs its own Storybook with the Effect Boxes framework. Stories feed fixture data into CLI renderers and prompts so reviewers can inspect output and exercise keyboard input without running the scaffold operation.
 
 ## Generated READMEs
 
