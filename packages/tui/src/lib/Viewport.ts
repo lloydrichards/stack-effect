@@ -121,14 +121,32 @@ export const render = (
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/**
- * Pre-render a Box into an array of single-line Box items suitable for
- * viewport slicing. Use this when your content is a rich Box (e.g., Confirm's
- * children) rather than an already-structured list of items.
- */
+const graphemes = new Intl.Segmenter();
+
+/** Wrap rich content into viewport rows while retaining its annotations. */
 export const linesFromBox = (
   box: Box.Box<AnsiStyle>,
+  width: number,
 ): ReadonlyArray<Box.Box<AnsiStyle>> =>
-  Box.renderPrettySync(box)
+  Box.renderPlainSync(box)
     .split("\n")
-    .map((l) => Box.line(l));
+    .flatMap((text, index) => {
+      const row = Box.cropHeight(box, index, 1);
+      const lines: Array<Box.Box<AnsiStyle>> = [];
+      let offset = 0;
+      let columns = 0;
+
+      for (const { segment } of graphemes.segment(text.trimEnd())) {
+        const span = Box.cols(Box.char(segment));
+
+        if (columns + span > width) {
+          lines.push(Box.cropWidth(row, offset, columns));
+          offset += columns;
+          columns = 0;
+        }
+
+        columns += span;
+      }
+
+      return [...lines, Box.cropWidth(row, offset, columns)];
+    });

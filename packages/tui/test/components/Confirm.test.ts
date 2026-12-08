@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from "node:util";
 import { assert, describe, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import { Box } from "effect-boxes";
 import { Prompt } from "effect/cli";
 import { TestTerminal } from "effect/testing";
@@ -37,28 +37,6 @@ describe("Confirm", () => {
 
   it.effect("scrolls overflowing content and submits the selected choice", () =>
     Effect.gen(function* () {
-      const originalRows = Object.getOwnPropertyDescriptor(
-        process.stdout,
-        "rows",
-      );
-
-      yield* Effect.acquireRelease(
-        Effect.sync(() => {
-          Object.defineProperty(process.stdout, "rows", {
-            configurable: true,
-            value: 14,
-          });
-        }),
-        () =>
-          Effect.sync(() => {
-            if (originalRows) {
-              Object.defineProperty(process.stdout, "rows", originalRows);
-            } else {
-              Reflect.deleteProperty(process.stdout, "rows");
-            }
-          }),
-      );
-
       const rows = ["Alpha", "Bravo", "Charlie", "Delta", "Echo"];
 
       const prompt = Confirm({
@@ -95,7 +73,34 @@ describe("Confirm", () => {
             !frame.includes("Go back"),
         ),
       );
-    }).pipe(Effect.scoped, Effect.provide(TestLayer)),
+    }).pipe(
+      Effect.provide(Layer.merge(TestLayer, TestTerminal.layer({ rows: 14 }))),
+    ),
+  );
+
+  it.effect("shows the preview when stdout has no terminal dimensions", () =>
+    Effect.gen(function* () {
+      const prompt = Confirm({
+        message: "Apply changes?",
+        children: Box.text(
+          "Create package.json\nCreate tsconfig.json\nCreate src/index.ts\nModify stack.effect.json",
+        ),
+      });
+
+      yield* TestTerminal.inputKey("enter");
+      yield* Prompt.run(prompt);
+
+      const [initialFrame] = yield* TestTerminal.output;
+      assert.isDefined(initialFrame);
+      assert.include(
+        stripVTControlCharacters(initialFrame),
+        "Modify stack.effect.json",
+      );
+    }).pipe(
+      Effect.provide(
+        Layer.merge(TestLayer, TestTerminal.layer({ columns: 0, rows: 0 })),
+      ),
+    ),
   );
 
   it.effect("submits false on escape regardless of cursor position", () =>
@@ -106,7 +111,47 @@ describe("Confirm", () => {
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, false);
+
+      const frame = (yield* TestTerminal.output).find((line) =>
+        line.includes("✔"),
+      );
+
+      assert.isDefined(frame);
+      assert.include(stripVTControlCharacters(frame), "✔ Continue? No");
     }).pipe(Effect.provide(TestLayer)),
+  );
+
+  it.effect(
+    "shows the ends of long paths when scrolling a narrow preview",
+    () =>
+      Effect.gen(function* () {
+        const prompt = Confirm({
+          message: "Apply changes?",
+          children: Box.text(
+            "Create apps/server/src/routes/health.ts\nModify stack.effect.json",
+          ),
+        });
+
+        yield* TestTerminal.inputKey("down");
+        yield* TestTerminal.inputKey("enter");
+        yield* Prompt.run(prompt);
+
+        const frames = (yield* TestTerminal.output).map(
+          stripVTControlCharacters,
+        );
+
+        assert.isTrue(
+          frames.some(
+            (frame) =>
+              frame.includes("Create apps/server/src") &&
+              frame.includes("/routes/health.ts"),
+          ),
+        );
+      }).pipe(
+        Effect.provide(
+          Layer.merge(TestLayer, TestTerminal.layer({ columns: 32, rows: 14 })),
+        ),
+      ),
   );
 
   it.effect("tab toggles between choices", () =>

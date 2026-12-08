@@ -122,7 +122,7 @@ export const MultiSelect = <A>(
           );
 
           const title = Box.text(c.title).pipe(
-            Box.annotate(isChecked ? Ansi.green : Ansi.white),
+            Box.annotate(isChecked ? Ansi.green : Ansi.fgDefault),
           );
 
           const description =

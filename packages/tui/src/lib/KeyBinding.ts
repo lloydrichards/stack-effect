@@ -27,11 +27,15 @@ export class KeyBinding extends Schema.Class<
    * not matching.
    */
   matches(input: Terminal.UserInput): boolean {
+    const { name, ctrl, meta, shift } = input.key;
+
     return (
-      this.keys.includes(input.key.name) &&
-      this.ctrl === input.key.ctrl &&
-      this.meta === input.key.meta &&
-      this.shift === input.key.shift
+      // Browser terminals can submit Space as committed text.
+      (this.keys.includes(name) ||
+        (name === " " && this.keys.includes("space"))) &&
+      this.ctrl === ctrl &&
+      this.meta === meta &&
+      this.shift === shift
     );
   }
 }
