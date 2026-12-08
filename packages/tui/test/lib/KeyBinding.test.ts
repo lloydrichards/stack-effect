@@ -31,6 +31,27 @@ describe("KeyBinding", () => {
       }).pipe(Effect.provide(terminalLayer)),
     );
 
+    it.effect("matches named and literal spaces for the Space binding", () =>
+      Effect.gen(function* () {
+        const space = new KeyBinding({
+          keys: ["space"],
+          label: "space",
+          action: "toggle",
+        });
+
+        const literal = new KeyBinding({
+          keys: [" "],
+          label: "space",
+          action: "toggle",
+        });
+
+        assert.isTrue(space.matches(yield* press("space")));
+        const input = yield* press(" ");
+        assert.isTrue(space.matches(input));
+        assert.isTrue(literal.matches(input));
+      }).pipe(Effect.provide(terminalLayer)),
+    );
+
     it.effect("does not match when key name is not in the list", () =>
       Effect.gen(function* () {
         assert.isFalse(binding.matches(yield* press("space")));

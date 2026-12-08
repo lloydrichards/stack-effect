@@ -1,4 +1,4 @@
-import { Data, Effect, Match, Option } from "effect";
+import { Data, Effect, Match, Option, Terminal } from "effect";
 import { Ansi, Box, Cmd } from "effect-boxes";
 import type { AnsiStyle } from "effect-boxes/Ansi";
 import { Prompt } from "effect/cli";
@@ -61,24 +61,22 @@ export const Confirm = (options: ConfirmOptions): Prompt.Prompt<boolean> => {
     { title: denyLabel, value: false },
   ] as const;
 
-  // Pre-render children to lines for viewport scrolling
-  const childrenRenderedLines: readonly Box.Box<AnsiStyle>[] = childrenBox
-    ? Viewport.linesFromBox(childrenBox)
-    : [];
+  const hasChildren = childrenBox !== undefined && childrenBox.rows > 0;
 
-  const hasChildren = childrenRenderedLines.length > 0;
+  let cachedPreview:
+    | { width: number; lines: ReadonlyArray<Box.Box<AnsiStyle>> }
+    | undefined;
 
+  // The platform terminal reports zero when stdout has no dimensions.
   const viewportHeight = (terminalRows: number) =>
-    Math.max(MIN_VIEWPORT_ROWS, terminalRows - CHROME_ROWS);
+    Math.max(MIN_VIEWPORT_ROWS, (terminalRows || 24) - CHROME_ROWS);
 
-  const renderSubmitted = (cursor: number) =>
+  const renderSubmitted = (value: boolean) =>
     Box.hsep(
       [
         Box.text("✔").pipe(Box.annotate(Ansi.green)),
         Box.text(message).pipe(Box.annotate(Ansi.bold)),
-        Box.text(choices[cursor]?.value ? confirmLabel : denyLabel).pipe(
-          Box.annotate(Ansi.cyan),
-        ),
+        Box.text(value ? confirmLabel : denyLabel),
       ],
       1,
       Box.top,
@@ -87,31 +85,37 @@ export const Confirm = (options: ConfirmOptions): Prompt.Prompt<boolean> => {
   const renderButtons = (cursor: number) =>
     Box.hsep(
       choices.map((c, i) =>
-        Box.text(c.title).pipe(
-          Box.pad(0, 2),
-          Box.annotate(
-            i === cursor ? Ansi.combine(Ansi.bgCyan, Ansi.bold) : Ansi.bgBlack,
-          ),
+        Box.text(`${i === cursor ? "⏵" : " "} ${c.title}`).pipe(
+          Box.pad(0, 1),
+          Box.annotate(i === cursor ? Ansi.bold : Ansi.fgDefault),
         ),
       ),
       1,
       Box.center1,
     );
 
+  const childrenViewport = Effect.gen(function* () {
+    const terminal = yield* Terminal.Terminal;
+    const visibleHeight = viewportHeight(yield* terminal.rows);
+    const width = Math.max(((yield* terminal.columns) || 80) - 10, 2);
+
+    if (cachedPreview?.width !== width) {
+      cachedPreview = {
+        width,
+        lines: childrenBox ? Viewport.linesFromBox(childrenBox, width) : [],
+      };
+    }
+
+    return { ...cachedPreview, visibleHeight };
+  });
+
   const renderChildrenViewport = Effect.fnUntraced(function* (
     viewport: Viewport.State,
   ) {
-    const terminalRows = process.stdout.rows ?? 24;
-
-    const { items } = Viewport.render(
-      childrenRenderedLines,
-      viewport,
-      viewportHeight(terminalRows),
-    );
+    const { lines, visibleHeight } = yield* childrenViewport;
+    const { items } = Viewport.render(lines, viewport, visibleHeight);
 
     return Box.vcat(items, Box.left).pipe(
-      Box.minWidth(childrenBox?.cols ?? 0),
-      Box.maxWidth((process.stdout.columns ?? 80) - 10),
       Panel.make({ border: Box.border("rounded", { annotation: Ansi.dim }) }),
     );
   });
@@ -133,15 +137,6 @@ export const Confirm = (options: ConfirmOptions): Prompt.Prompt<boolean> => {
     );
   });
 
-  const renderLayout = Effect.fnUntraced(function* (
-    state: ConfirmState,
-    submitted: boolean,
-  ) {
-    return submitted
-      ? renderSubmitted(state.cursor)
-      : yield* renderActive(state);
-  });
-
   const initialState: ConfirmState = {
     cursor: initialValue ? 0 : 1,
     viewport: Viewport.initial,
@@ -152,10 +147,9 @@ export const Confirm = (options: ConfirmOptions): Prompt.Prompt<boolean> => {
   return Prompt.Custom<ConfirmState, boolean>(initialState, {
     render: Effect.fnUntraced(function* (state, action) {
       const layout = yield* Action.$match(action, {
-        Beep: () => renderLayout(state, false),
-        Submit: () => renderLayout(state, true),
-        NextFrame: ({ state: s }) => renderLayout(s, false),
-        default: () => renderLayout(state, false),
+        Beep: () => renderActive(state),
+        Submit: ({ value }) => Effect.succeed(renderSubmitted(value)),
+        NextFrame: ({ state: s }) => renderActive(s),
       });
 
       // Compute previous frame height from old state; skip on initial render
@@ -174,11 +168,11 @@ export const Confirm = (options: ConfirmOptions): Prompt.Prompt<boolean> => {
       );
     }),
     process: Effect.fnUntraced(function* (input, state) {
-      const maxVisible = viewportHeight(process.stdout.rows ?? 24);
+      const { lines, visibleHeight } = yield* childrenViewport;
 
       const bounds: Viewport.Bounds = {
-        contentHeight: childrenRenderedLines.length,
-        visibleHeight: maxVisible,
+        contentHeight: lines.length,
+        visibleHeight,
       };
 
       const next = (patch: Partial<ConfirmState>) =>

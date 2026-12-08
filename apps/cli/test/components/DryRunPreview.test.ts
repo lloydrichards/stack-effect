@@ -115,12 +115,13 @@ describe("DryRunPreview", () => {
     );
   });
 
-  it("wraps long source lines without dropping their contents", () => {
+  it("wraps long source lines to the supplied terminal width", () => {
     const longLine = "x".repeat(100);
 
     const output = Box.renderPlainSync(
       DryRunPreview({
         ...input,
+        width: 60,
         changes: {
           ...input.changes,
           generatedFiles: [
@@ -130,10 +131,9 @@ describe("DryRunPreview", () => {
       }),
     );
 
-    expect(output).toContain("x".repeat(70));
-    expect(output).toContain("x".repeat(30));
+    expect(output.match(/x{2,}/g)).toEqual(["x".repeat(50), "x".repeat(50)]);
     expect(
       Math.max(...output.split("\n").map((line) => line.length)),
-    ).toBeLessThanOrEqual(80);
+    ).toBeLessThanOrEqual(60);
   });
 });

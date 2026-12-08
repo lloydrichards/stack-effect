@@ -206,6 +206,7 @@ const previewScaffold = Effect.fnUntraced(function* (
   yield* Console.log(
     Box.renderPrettySync(
       DryRunPreview({
+        width: process.stdout.columns,
         blueprint: ScaffoldTree.formatBlueprint(request.blueprint).content,
         plan: ScaffoldTree.formatPlan(plan),
         changes: {
@@ -404,6 +405,7 @@ const finalizeScaffold = Effect.fnUntraced(function* (
   yield* Console.log(
     Box.renderPrettySync(
       NextStepsPreview({
+        width: process.stdout.columns,
         skippedScripts: scripts
           .filter((script) => !selectedScripts.has(script))
           .map(({ label, command }) => ({ label, command })),

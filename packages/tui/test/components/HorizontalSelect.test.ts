@@ -121,6 +121,13 @@ describe("HorizontalSelect", () => {
 
       const result = yield* Prompt.run(prompt);
       assert.strictEqual(result, "client");
+
+      const frame = (yield* TestTerminal.output).find((line) =>
+        line.includes("✔"),
+      );
+
+      assert.isDefined(frame);
+      assert.include(stripVTControlCharacters(frame), "✔ Target Client");
     }).pipe(Effect.provide(TestLayer)),
   );
 });

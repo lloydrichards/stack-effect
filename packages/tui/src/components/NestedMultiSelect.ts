@@ -335,15 +335,11 @@ export const NestedMultiSelect = <A>(
 
         const title = Box.text(item.node.title).pipe(
           Box.annotate(
-            isRequired
-              ? isCursor
-                ? Ansi.combine(Ansi.dim, Ansi.bold)
-                : Ansi.dim
-              : isCursor
-                ? Ansi.combine(isSelected ? Ansi.green : Ansi.white, Ansi.bold)
-                : isSelected
-                  ? Ansi.green
-                  : Ansi.white,
+            isCursor
+              ? Ansi.bold
+              : isSelected && !isRequired
+                ? Ansi.green
+                : Ansi.fgDefault,
           ),
         );
 

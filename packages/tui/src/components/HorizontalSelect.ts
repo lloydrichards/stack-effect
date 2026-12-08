@@ -72,44 +72,35 @@ export const HorizontalSelect = <A extends string>(
 ): Prompt.Prompt<A> => {
   const { message, choices } = options;
 
-  const renderLayout = Effect.fnUntraced(function* (
-    cursor: number,
-    submitted: boolean,
-  ) {
+  const label = Box.text(message ?? "").pipe(Box.annotate(Ansi.bold));
+
+  const renderSubmitted = (value: A) =>
+    Box.hsep(
+      [
+        Box.text("✔").pipe(Box.annotate(Ansi.green)),
+        label,
+        Box.text(
+          choices.find((choice) => choice.value === value)?.title ?? value,
+        ),
+      ],
+      1,
+      Box.top,
+    );
+
+  const renderActive = Effect.fnUntraced(function* (cursor: number) {
     const terminal = yield* Terminal.Terminal;
-
-    const prefix = submitted
-      ? Box.text("✔").pipe(Box.annotate(Ansi.green))
-      : Box.text("?").pipe(Box.annotate(Ansi.cyan));
-
-    const label = Box.text(message ?? "").pipe(Box.annotate(Ansi.bold));
+    const prefix = Box.text("?").pipe(Box.annotate(Ansi.cyan));
 
     const items = choices.map((c, i) => {
       const isSelected = i === cursor;
 
-      return Box.text(c.title).pipe(
-        Panel.make({ padding: Box.pad(0, 2) }),
-        Box.annotate(
-          isSelected ? Ansi.combine(Ansi.cyan, Ansi.bold) : Ansi.dim,
-        ),
+      return Box.text(`${isSelected ? "⏵" : " "} ${c.title}`).pipe(
+        Panel.make({ padding: Box.pad(0, 1) }),
+        Box.annotate(isSelected ? Ansi.bold : Ansi.fgDefault),
       );
     });
 
-    if (submitted) {
-      const selected = choices[cursor];
-
-      return Box.hsep(
-        [
-          prefix,
-          label,
-          Box.text(selected?.title ?? "").pipe(Box.annotate(Ansi.cyan)),
-        ],
-        1,
-        Box.top,
-      );
-    }
-
-    const terminalWidth = yield* terminal.columns ?? 80;
+    const terminalWidth = (yield* terminal.columns) || 80;
     const gap = 2;
     const wrappedRows = wrapItems(items, terminalWidth - 4, gap); // -4 for chrome padding
 
@@ -134,15 +125,14 @@ export const HorizontalSelect = <A extends string>(
   return Prompt.Custom<number, A>(0, {
     render: Effect.fnUntraced(function* (cursor, action) {
       const layout = yield* Action.$match(action, {
-        Beep: () => renderLayout(cursor, false),
-        Submit: () => renderLayout(cursor, true),
-        NextFrame: ({ state }) => renderLayout(state, false),
-        default: () => renderLayout(cursor, false),
+        Beep: () => renderActive(cursor),
+        Submit: ({ value }) => Effect.succeed(renderSubmitted(value)),
+        NextFrame: ({ state }) => renderActive(state),
       });
 
       // Compute previous frame height from old state; skip on initial render
       const clear = hasRendered
-        ? Cmd.clearLines((yield* renderLayout(cursor, false)).rows)
+        ? Cmd.clearLines((yield* renderActive(cursor)).rows)
         : Cmd.cursorHide;
 
       hasRendered = true;

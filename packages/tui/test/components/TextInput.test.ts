@@ -14,11 +14,11 @@ describe("TextInput", () => {
       yield* TestTerminal.inputText("he");
       yield* TestTerminal.inputKey("x", { ctrl: true });
       yield* TestTerminal.inputKey("y", { meta: true });
-      yield* TestTerminal.inputText("llo");
+      yield* TestTerminal.inputText("llo world");
       yield* TestTerminal.inputKey("enter");
 
       const result = yield* Prompt.run(prompt);
-      assert.strictEqual(result, "hello");
+      assert.strictEqual(result, "hello world");
     }).pipe(Effect.provide(TestLayer)),
   );
 

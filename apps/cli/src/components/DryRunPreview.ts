@@ -22,12 +22,7 @@ const wrapFileContents = (contents: string, width: number) =>
         ),
   );
 
-export const DryRunPreview = ({
-  blueprint,
-  plan,
-  changes: { apply, generatedFiles },
-  finalize: { scripts, createCommand },
-}: {
+type DryRunPreviewInput = {
   blueprint: Box.Box<Ansi.AnsiStyle>;
   plan: {
     summary: string;
@@ -42,8 +37,18 @@ export const DryRunPreview = ({
     scripts: ReadonlyArray<{ command: string; phase: string }>;
     createCommand?: string | undefined;
   };
-}) => {
-  const terminalWidth = process.stdout.columns ?? 80;
+  width?: number | undefined;
+};
+
+export const DryRunPreview = (input: DryRunPreviewInput) => {
+  const {
+    blueprint,
+    plan,
+    changes: { apply, generatedFiles },
+    finalize: { scripts, createCommand },
+    width: terminalWidth = 80,
+  } = input;
+
   const commandWidth = Math.max(32, terminalWidth - 8);
   const fileContentWidth = Math.max(16, terminalWidth - 10);
 

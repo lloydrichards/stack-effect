@@ -11,15 +11,15 @@ const sectionTitle = (title: string, width: number) =>
 export const NextStepsPreview = ({
   skippedScripts,
   steps,
+  width: terminalWidth = 80,
 }: {
   skippedScripts: ReadonlyArray<{ label: string; command: string }>;
   steps: ReadonlyArray<string>;
+  width?: number | undefined;
 }) => {
   if (skippedScripts.length === 0 && steps.length === 0) {
     return Box.text("");
   }
-
-  const terminalWidth = process.stdout.columns ?? 80;
 
   return Container.make({ width: terminalWidth, padding: [0, 2] }, (ctx) => {
     const contentWidth = Math.max(ctx.innerWidth - panelChrome, 1);
