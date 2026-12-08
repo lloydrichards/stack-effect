@@ -37,14 +37,18 @@
     "docs:generate": "bun run scripts/generate-cli-reference.ts",
     "dev": "bun --watch run src/index.ts",
     "start": "bun run src/index.ts",
-    "test": "vitest run --dir test",
+    "test": "vitest run --project unit",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "storybook": "storybook dev -p 6007",
+    "build-storybook": "storybook build -o storybook-static",
+    "test:storybook": "vitest run --project storybook",
     "type-check": "tsc --noEmit",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "verify:create-path": "bun scripts/verify-create-path.ts",
     "verify:library": "bun scripts/verify-library.ts"
   },
   "devDependencies": {
+    "@effect-boxes/storybook": "0.2.0",
     "@effect/platform-bun": "4.2.0",
     "@effect/platform-node": "4.2.0",
     "@effect/vitest": "4.2.0",
@@ -56,10 +60,18 @@
     "@repo/domain": "workspace:*",
     "@repo/scaffold": "workspace:*",
     "@repo/tui": "workspace:*",
+    "@storybook/addon-a11y": "11.0.2",
+    "@storybook/addon-vitest": "11.0.2",
     "@types/bun": "1.4.4",
+    "@types/react": "^19.3.0",
+    "@vitest/browser-playwright": "^5.1.0",
     "effect": "4.2.0",
     "effect-boxes": "^0.18.1",
     "playwright": "^1.65.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "storybook": "11.0.2",
+    "vite": "8.3.8",
     "vitest": "^5.1.0"
   }
 }

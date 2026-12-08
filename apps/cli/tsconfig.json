@@ -7,6 +7,14 @@
     "declarationMap": false,
     "types": ["@types/bun"]
   },
-  "include": ["src/**/*", "scripts/**/*", "e2e/**/*", "test/**/*"],
+  "include": [
+    "src/**/*",
+    "scripts/**/*",
+    "e2e/**/*",
+    "test/**/*",
+    ".storybook/**/*",
+    "stories/**/*",
+    "vitest.config.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

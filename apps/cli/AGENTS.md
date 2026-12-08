@@ -7,6 +7,14 @@
 - Run `bun run test --filter=stack-effect` from the repo root. For a CLI end-to-end change, also use `bun run --cwd apps/cli test:e2e`. The E2E entrypoint at `e2e/entrypoint.ts` provides a controlled catalog response.
 - Install Chromium with `bun run --cwd apps/cli playwright install chromium` before running the generated Effect UI browser test.
 
+## Preview the terminal UI
+
+- Run `bun run --cwd apps/cli storybook` and open `http://localhost:6007`.
+- Put CLI stories under `stories/` and mirror the source path they cover. Return an Effect Boxes `Box` from `render` for static output or an Effect prompt for keyboard interaction.
+- Use a public story for each distinct prompt state or CLI path. Put automated keyboard sequences in a story tagged `!dev` and `!manifest` so the public canvas opens ready for input. Use `terminalFor` from `@effect-boxes/storybook/test` to send keys and check terminal output.
+- Run `bun run --cwd apps/cli test:storybook` to check the stories in Chromium. If Chromium is missing, run `bun run --cwd apps/cli playwright install chromium`.
+- Run `bun run --cwd apps/cli build-storybook` to generate a static preview.
+
 ## Smoke-test non-interactive commands
 
 Run manual smoke tests from the repo root against a temporary project. Use an EXIT trap to remove the project even if a command fails.
