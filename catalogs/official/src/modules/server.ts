@@ -1,5 +1,6 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { workspaceEffectApis } from "../workspaceEffectApis";
 import { chatMcpChildren } from "./chat-mcp";
 
 const template = templates(new URL("../../templates/", import.meta.url));
@@ -35,7 +36,26 @@ const documentedApiSeam = {
   functionName: "ServerApi.add",
 } as const;
 
+const httpApiEffectApis = workspaceEffectApis("server-http-api", [
+  "effect/http/HttpMiddleware",
+  "effect/http/HttpServerRequest",
+  "effect/http/HttpServerResponse",
+  "effect/persistence/RateLimiter",
+]);
+
+const openApiEffectApis = workspaceEffectApis("server-http-api-openapi", [
+  "effect/http-api/OpenApi",
+  "effect/http/HttpServerResponse",
+]);
+
+const httpDocsEffectApis = workspaceEffectApis("server-http-api-docs", [
+  "effect/http-api/HttpApiScalar",
+]);
+
 export const serverModules = defineModules(import.meta.url, [
+  httpApiEffectApis.module,
+  openApiEffectApis.module,
+  httpDocsEffectApis.module,
   {
     id: "server-sqlite-dev-permission",
     title: "SQLite FFI Permission (Deno)",
@@ -53,6 +73,7 @@ export const serverModules = defineModules(import.meta.url, [
     description: "REST API endpoints with Effect HTTP",
     supportedOn: [{ _tag: "kind", kind: serverKind }],
     dependencies: [
+      httpApiEffectApis.dependency,
       {
         _tag: "required-module",
         target: domainTarget,
@@ -111,6 +132,7 @@ export const serverModules = defineModules(import.meta.url, [
       "Serve the OpenAPI document for the server's typed HTTP APIs at /openapi.json",
     supportedOn: [{ _tag: "kind", kind: serverKind }],
     dependencies: [
+      openApiEffectApis.dependency,
       {
         _tag: "required-module",
         target: "self",
@@ -147,6 +169,7 @@ export const serverModules = defineModules(import.meta.url, [
       "Interactive Scalar API reference for the server's typed HTTP APIs at /docs",
     supportedOn: [{ _tag: "kind", kind: serverKind }],
     dependencies: [
+      httpDocsEffectApis.dependency,
       {
         _tag: "required-module",
         target: "self",

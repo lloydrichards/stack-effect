@@ -1,19 +1,36 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
+import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 
 const template = templates(new URL("../templates/", import.meta.url));
 
 const chatBot = { kind: "package", name: "chat-bot" };
 
+const chatBotEffectApis = workspaceEffectApis("package-chat-bot", [
+  "effect/chat/Chat",
+  "effect/chat/ChatMessage",
+  "effect/chat/ChatThread",
+]);
+
+const slackEffectApis = workspaceEffectApis("server-slack-bot", [
+  "@effect/chat-slack/SlackChat",
+  "effect/chat/Chat",
+  "effect/chat/ChatHandler",
+  "effect/chat/ChatMessage",
+  "effect/crypto/Mac",
+]);
+
 export const slackBot = defineModules(import.meta.url, [
+  chatBotEffectApis.module,
+  slackEffectApis.module,
   {
     id: "package-chat-bot",
     title: "Chat Bot",
     description: "Bot replies shared by messaging integrations",
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "identity", identity: chatBot }],
-    dependencies: [],
+    dependencies: [chatBotEffectApis.dependency],
     contributions: [
       {
         _tag: "file",
@@ -44,6 +61,7 @@ export const slackBot = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: "server" }],
     dependencies: [
+      slackEffectApis.dependency,
       {
         _tag: "required-module",
         target: chatBot,

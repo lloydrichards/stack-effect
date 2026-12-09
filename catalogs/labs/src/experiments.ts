@@ -1,10 +1,16 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
+import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 
 const template = templates(new URL("../templates/", import.meta.url));
 
+const taskPlanEffectApis = workspaceEffectApis("package-task-plan", [
+  "effect/Graph",
+]);
+
 export const experiments = defineModules(import.meta.url, [
+  taskPlanEffectApis.module,
   {
     id: "server-chat-runtime-managed",
     supportedRuntimes: ["bun", "node", "deno"],
@@ -175,7 +181,7 @@ export const experiments = defineModules(import.meta.url, [
       "Order tasks by prerequisite and report missing prerequisites or cycles",
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: "package-library" }],
-    dependencies: [],
+    dependencies: [taskPlanEffectApis.dependency],
     contributions: [
       {
         _tag: "file",

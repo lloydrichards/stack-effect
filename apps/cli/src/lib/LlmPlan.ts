@@ -67,6 +67,11 @@ const renderOperation = (path: string, op: CompositionOperation): string =>
       "json-workspace-members",
       (o) => `${o.field}: ${o.members.join(", ")}`,
     ),
+    Match.tag(
+      "json-effect-unstable-apis",
+      (o) =>
+        `In \`${path}\`, merge these modules into the Effect plugin's allowedUnstableApis: ${o.modules.join(", ")}`,
+    ),
     Match.tag("json-pkg-scripts", (o) => {
       const entries = o.entries
         .map((e) => `  "${e.name}": "${e.value}"`)

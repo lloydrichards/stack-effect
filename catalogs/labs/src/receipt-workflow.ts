@@ -1,5 +1,6 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 
 const template = templates(new URL("../templates/", import.meta.url));
 const workflow = { kind: "package", name: "workflow" };
@@ -10,7 +11,23 @@ const domainDependency = {
   moduleId: "domain-receipt-api",
 } as const;
 
+const workflowEffectApis = workspaceEffectApis("package-receipt-workflow", [
+  "effect/cluster/ClusterWorkflowEngine",
+  "effect/cluster/SingleRunner",
+  "effect/sql/SqlError",
+  "effect/workflow/Activity",
+  "effect/workflow/DurableClock",
+  "effect/workflow/Workflow",
+]);
+
+const receiptCliEffectApis = workspaceEffectApis("cli-workflow-receipt", [
+  "effect/crypto/Digest",
+  "effect/workflow/WorkflowEngine",
+]);
+
 export const receiptWorkflow = defineModules(import.meta.url, [
+  workflowEffectApis.module,
+  receiptCliEffectApis.module,
   {
     id: "package-receipt-workflow",
     title: "Receipt Workflow",
@@ -19,7 +36,7 @@ export const receiptWorkflow = defineModules(import.meta.url, [
     visibility: "internal",
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "identity", identity: workflow }],
-    dependencies: [domainDependency],
+    dependencies: [workflowEffectApis.dependency, domainDependency],
     contributions: [
       {
         _tag: "pkg-json-entry",
@@ -57,6 +74,7 @@ export const receiptWorkflow = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: "cli" }],
     dependencies: [
+      receiptCliEffectApis.dependency,
       {
         _tag: "required-module",
         target: workflow,

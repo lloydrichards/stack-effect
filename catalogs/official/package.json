@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./dependencies": "./src/dependencies.ts",
+    "./workspace-effect-apis": "./src/workspaceEffectApis.ts",
     "./service": "./src/service.ts"
   },
   "main": "./src/index.ts",

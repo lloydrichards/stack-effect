@@ -42,6 +42,15 @@ const PlanningIntentPackageJsonEntry = Schema.TaggedStruct("packageJsonEntry", {
 type PlanningIntentPackageJsonEntry =
   typeof PlanningIntentPackageJsonEntry.Type;
 
+const PlanningIntentEffectUnstableApisEntry = Schema.TaggedStruct(
+  "effectUnstableApis",
+  {
+    path: RepositoryPath,
+    contributor: Contributor,
+    modules: Schema.Array(Schema.NonEmptyString),
+  },
+);
+
 const PlanningIntentTsCallArgEntry = Schema.TaggedStruct("tsCallArg", {
   path: RepositoryPath,
   contributor: Contributor,
@@ -79,6 +88,7 @@ type PlanningIntentJsxSlotEntry = typeof PlanningIntentJsxSlotEntry.Type;
 const PlanningIntentEntry = Schema.Union([
   PlanningIntentAuthoritativeEntry,
   PlanningIntentPackageJsonEntry,
+  PlanningIntentEffectUnstableApisEntry,
   PlanningIntentTsCallArgEntry,
   PlanningIntentTsObjectFieldEntry,
   PlanningIntentJsxSlotEntry,
@@ -106,6 +116,12 @@ const toPlanningIntentEntry = (
         field: c.field,
         name: c.name,
         value: c.value,
+      }),
+    "tsconfig-effect-unstable-apis": (c) =>
+      PlanningIntentEntry.cases.effectUnstableApis.make({
+        path,
+        contributor,
+        modules: c.modules,
       }),
     "ts-call-arg": (c) =>
       PlanningIntentEntry.cases.tsCallArg.make({
@@ -158,6 +174,9 @@ const toPlanningIntentEntry = (
 type PlanningIntentEntryGroups = {
   authoritative: ReadonlyArray<PlanningIntentAuthoritativeEntry>;
   packageJson: ReadonlyArray<PlanningIntentPackageJsonEntry>;
+  effectUnstableApis: ReadonlyArray<
+    typeof PlanningIntentEffectUnstableApisEntry.Type
+  >;
   tsCallArg: ReadonlyArray<PlanningIntentTsCallArgEntry>;
   tsObjectField: ReadonlyArray<PlanningIntentTsObjectFieldEntry>;
   jsxSlot: ReadonlyArray<PlanningIntentJsxSlotEntry>;
@@ -173,6 +192,9 @@ const groupPlanningIntentEntries = (
 ): PlanningIntentEntryGroups => ({
   authoritative: entries.filter(PlanningIntentEntry.guards.authoritative),
   packageJson: entries.filter(PlanningIntentEntry.guards.packageJsonEntry),
+  effectUnstableApis: entries.filter(
+    PlanningIntentEntry.guards.effectUnstableApis,
+  ),
   tsCallArg: entries.filter(PlanningIntentEntry.guards.tsCallArg),
   tsObjectField: entries.filter(PlanningIntentEntry.guards.tsObjectField),
   jsxSlot: entries.filter(PlanningIntentEntry.guards.jsxSlot),
@@ -181,11 +203,13 @@ const groupPlanningIntentEntries = (
 type PlanningIntentFamily =
   | "authoritative"
   | "packageJson"
+  | "effectUnstableApis"
   | "tsCallArg"
   | "jsxSlot";
 
 type CompositePlanningIntentFamily =
   | "authoritativePackageJson"
+  | "authoritativeEffectUnstableApis"
   | "authoritativeTsCallArg"
   | "authoritativeJsxSlot";
 
@@ -199,11 +223,16 @@ const COMPOSITE_FAMILIES: ReadonlyArray<{
   },
   { pair: ["authoritative", "tsCallArg"], result: "authoritativeTsCallArg" },
   { pair: ["authoritative", "jsxSlot"], result: "authoritativeJsxSlot" },
+  {
+    pair: ["authoritative", "effectUnstableApis"],
+    result: "authoritativeEffectUnstableApis",
+  },
 ];
 
 const FAMILY_OF_ENTRY = {
   authoritative: "authoritative",
   packageJsonEntry: "packageJson",
+  effectUnstableApis: "effectUnstableApis",
   tsCallArg: "tsCallArg",
   tsObjectField: "tsCallArg",
   jsxSlot: "jsxSlot",
@@ -410,6 +439,20 @@ const derivePlanningIntentPath = Effect.fnUntraced(function* (
 
     case "packageJson":
       return yield* packageJsonPath(pathEntries, undefined);
+    case "effectUnstableApis":
+    case "authoritativeEffectUnstableApis":
+      return PlanningIntentPath.cases.effectUnstableApis.make({
+        path,
+        seed:
+          family === "authoritativeEffectUnstableApis"
+            ? yield* resolveContents(pathEntries)
+            : undefined,
+        modules: Arr.dedupe(
+          pathEntries.groups.effectUnstableApis.flatMap(
+            (entry) => entry.modules,
+          ),
+        ).sort(Order.String),
+      });
     case "tsCallArg":
       return tsCompositionPath(pathEntries, undefined);
     case "jsxSlot":

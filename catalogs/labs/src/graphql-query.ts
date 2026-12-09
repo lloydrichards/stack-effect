@@ -1,10 +1,17 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
 
+const graphqlEffectApis = workspaceEffectApis("server-graphql-query", [
+  "effect/http/HttpServerRequest",
+  "effect/http/HttpServerResponse",
+]);
+
 export const graphqlQuery = defineModules(import.meta.url, [
+  graphqlEffectApis.module,
   {
     id: "domain-graphql-item",
     title: "GraphQL Item Contracts",
@@ -37,6 +44,7 @@ export const graphqlQuery = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: "server" }],
     dependencies: [
+      graphqlEffectApis.dependency,
       {
         _tag: "required-module",
         target: "self",

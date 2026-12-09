@@ -50,7 +50,11 @@ describe("author catalog", () => {
         );
         assert.deepStrictEqual(
           document.modules.map((module) => module.id),
-          ["catalog-starter"],
+          ["workspace-catalog-starter-effect-apis", "catalog-starter"],
+        );
+        assert.include(
+          document.requiredCapabilities,
+          "contribution:tsconfig-effect-unstable-apis",
         );
       }),
   );

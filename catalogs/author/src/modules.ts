@@ -1,5 +1,6 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 
 const template = templates(new URL("../templates/", import.meta.url));
 
@@ -18,7 +19,14 @@ const catalogEntry = (targetVariable: string, argument: string) => ({
   import: { moduleSpecifier: "./starter.ts", namedImports: [argument] },
 });
 
+const previewEffectApis = workspaceEffectApis("catalog-starter", [
+  "effect/http/HttpServerResponse",
+  "effect/process/ChildProcess",
+  "effect/process/ChildProcessSpawner",
+]);
+
 export const moduleGroup = defineModules(import.meta.url, [
+  previewEffectApis.module,
   {
     id: "catalog-starter",
     title: "Starter Catalog",
@@ -26,7 +34,7 @@ export const moduleGroup = defineModules(import.meta.url, [
       "A small standalone catalog to edit: a workspace target, an app target, and a greeting module backed by one template file",
     visibility: "internal",
     supportedOn: [{ _tag: "kind", kind: "catalog" }],
-    dependencies: [],
+    dependencies: [previewEffectApis.dependency],
     contributions: [
       starterFile("catalog/tokens.ts"),
       starterFile("catalog/starter.ts"),

@@ -25,6 +25,7 @@ import {
 const contributionTags = [
   "file",
   "pkg-json-entry",
+  "tsconfig-effect-unstable-apis",
   "ts-call-arg",
   "ts-object-field",
   "jsx-slot",
@@ -93,6 +94,7 @@ const contributionStrings = (
   Contribution.match(contribution, {
     file: ({ path, contents }) => [path, contents],
     "pkg-json-entry": ({ path, name, value }) => [path, name, value],
+    "tsconfig-effect-unstable-apis": ({ path }) => [path],
     "ts-call-arg": (c) =>
       code ? [c.path, c.argument, ...importStrings(c.import)] : [c.path],
     "ts-object-field": (c) =>

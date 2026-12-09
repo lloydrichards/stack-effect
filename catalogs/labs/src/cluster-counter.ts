@@ -1,6 +1,7 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
+import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
@@ -12,7 +13,14 @@ const counterContracts = {
   moduleId: "domain-counter-contracts",
 } as const;
 
+const counterEffectApis = workspaceEffectApis("server-cluster-counter", [
+  "effect/cluster/Entity",
+  "effect/cluster/SingleRunner",
+  "effect/crypto/Digest",
+]);
+
 export const clusterCounter = defineModules(import.meta.url, [
+  counterEffectApis.module,
   {
     id: "domain-counter-contracts",
     title: "Cluster Counter Contracts",
@@ -68,6 +76,7 @@ export const clusterCounter = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: "server" }],
     dependencies: [
+      counterEffectApis.dependency,
       {
         _tag: "required-module",
         target: "self",

@@ -1,5 +1,6 @@
 import { defineModules, type CatalogInput } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 import { effectUiModules, effectUiTarget } from "./client-effect-ui";
 import { clusterCounter } from "./cluster-counter";
 import { counterClients } from "./cluster-counter-clients";
@@ -18,7 +19,12 @@ import { slackBot } from "./slack-bot";
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
 
+const queueEffectApis = workspaceEffectApis("cli-persisted-queue", [
+  "effect/persistence/PersistedQueue",
+]);
+
 const persistedQueue = defineModules(import.meta.url, [
+  queueEffectApis.module,
   {
     id: "domain-summary-job",
     title: "Text Summary Job",
@@ -50,6 +56,7 @@ const persistedQueue = defineModules(import.meta.url, [
     supportedRuntimes: ["bun"],
     supportedOn: [{ _tag: "kind", kind: "cli" }],
     dependencies: [
+      queueEffectApis.dependency,
       {
         _tag: "required-module",
         target: domain,

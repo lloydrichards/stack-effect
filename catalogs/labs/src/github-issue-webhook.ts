@@ -1,5 +1,6 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 
 const template = templates(new URL("../templates/", import.meta.url));
 
@@ -32,7 +33,15 @@ const serverLayer = (
   import: { moduleSpecifier, namedImports: [importName] },
 });
 
+const githubEffectApis = workspaceEffectApis("server-github-issue-label", [
+  "effect/ByteSize",
+  "effect/crypto/Mac",
+  "effect/http/HttpServerRequest",
+  "effect/http/HttpServerResponse",
+]);
+
 export const githubIssueWebhook = defineModules(import.meta.url, [
+  githubEffectApis.module,
   {
     id: "domain-github-issue-webhook",
     title: "GitHub Issue Webhook Contracts",
@@ -60,6 +69,7 @@ export const githubIssueWebhook = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: "server" }],
     dependencies: [
+      githubEffectApis.dependency,
       httpApi,
       {
         _tag: "required-module",
