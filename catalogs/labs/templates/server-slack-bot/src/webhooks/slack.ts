@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off This Labs module demonstrates the pinned Effect Chat API.
 import * as SlackChat from "@effect/chat-slack/SlackChat";
 import * as Bot from "@repo/chat-bot/Bot";
 import { Config, Effect, Layer, Schema } from "effect";

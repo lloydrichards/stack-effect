@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off This adapter uses Effect Mac and HTTP responses.
 import { GitHubIssueEvent } from "@repo/domain/GitHubIssueEvent";
 import {
   ByteSize,

@@ -126,6 +126,21 @@ layer(CLI.layer)("generated Effect UI client", (it) => {
             }
 
             yield* project.expectTypeCheckPasses();
+
+            const diagnostics = yield* project.exec(
+              "./node_modules/.bin/effect-tsgo",
+              "diagnostics",
+              "--project",
+              "apps/web/tsconfig.json",
+              "--format",
+              "text",
+            );
+
+            const output = `${diagnostics.stdout}\n${diagnostics.stderr}`;
+
+            assert.equal(diagnostics.exitCode, 0, output);
+            assert.notMatch(output, /unstableApiUsage/);
+
             yield* project.expectCommandSucceeds(
               "prerender the client without an API server",
               `VITE_SERVER_URL=${apiUrl}`,

@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off This Labs example demonstrates Effect Workflow.
 import { ReceiptWriteError } from "@repo/domain/Receipt";
 import { Config, Duration, Effect, Layer } from "effect";
 import { ClusterWorkflowEngine, SingleRunner } from "effect/cluster";

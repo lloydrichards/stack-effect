@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off This Labs module uses the pinned Effect Chat API.
 import { Effect } from "effect";
 import { Chat, type ChatMessage, type ChatThread } from "effect/chat";
 

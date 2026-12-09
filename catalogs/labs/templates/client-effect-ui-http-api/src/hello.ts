@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off The Labs scaffold uses the pinned Effect UI command API.
 import { HelloGroup } from "@repo/domain/Api";
 import { Effect, Match, Schema } from "effect";
 import { HttpClient, HttpClientError } from "effect/http";

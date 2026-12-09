@@ -1,5 +1,4 @@
 // Vite reads the authored story before compiling its render to JavaScript.
-// @effect-diagnostics nodeBuiltinImport:off
 import { readFile } from "node:fs/promises";
 import { parse } from "@babel/parser";
 import * as types from "@babel/types";

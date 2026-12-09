@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off This adapter uses Effect's HTTP JSON response constructor.
 import { Effect, Schema } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { graphql } from "graphql";

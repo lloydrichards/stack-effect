@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off The Labs scaffold uses the pinned Effect UI server renderer.
 import { FetchHttpClient } from "effect/http";
 import { Layer } from "effect";
 import { layerHttp } from "effect/ui/html/HtmlServerHttp";

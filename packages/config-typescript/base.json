@@ -238,6 +238,18 @@
             }
           },
           {
+            "include": [
+              "../../apps/docs/.storybook/main.ts",
+              "../../apps/docs/.storybook/vite.config.ts",
+              "../../apps/docs/scripts/docs-markdown.ts"
+            ],
+            "options": {
+              "diagnosticSeverity": {
+                "nodeBuiltinImport": "off"
+              }
+            }
+          },
+          {
             "include": ["../../apps/cli/src/components/ConflictDiff.ts"],
             "options": {
               "allowedExperimentalApis": [

@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off the Labs example pins Effect while Graph is unstable.
 
 /**
  * Orders tasks by their prerequisites.

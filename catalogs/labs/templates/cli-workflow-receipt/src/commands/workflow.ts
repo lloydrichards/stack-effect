@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off This Labs example demonstrates Effect Workflow.
 import { ReceiptId } from "@repo/domain/Receipt";
 import { Receipt } from "@repo/workflow/Receipt";
 import { Console, Effect, Option } from "effect";

@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off Use independent signing primitives to generate fixture deliveries.
 import { createHmac, randomBytes } from "node:crypto";
 import { ConfigProvider, Console, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";

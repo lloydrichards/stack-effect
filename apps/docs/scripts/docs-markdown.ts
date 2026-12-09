@@ -1,5 +1,4 @@
 // Build-time adapter reads the documentation sources through Node filesystem APIs.
-// @effect-diagnostics nodeBuiltinImport:off
 import { readFile } from "node:fs/promises";
 import { Array as Arr, Data, Effect, Match, pipe } from "effect";
 import type { Nodes } from "mdast";

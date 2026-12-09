@@ -45,6 +45,23 @@
         "effecttsgo/global-json": "off",
         "effecttsgo/global-json-in-effect": "off"
       }
+    },
+    {
+      "files": [
+        "apps/*/src/fixtures/discord-ping.ts",
+        "apps/*/src/fixtures/github-issue.ts",
+        "packages/*/scripts/clean.mjs",
+        "scripts/hash-env.mjs"
+      ],
+      "rules": {
+        "effecttsgo/node-builtin-import": "off"
+      }
+    },
+    {
+      "files": ["scripts/hash-env.mjs"],
+      "rules": {
+        "effecttsgo/async-function": "off"
+      }
     }
   ]
 }{{stack:/if}}

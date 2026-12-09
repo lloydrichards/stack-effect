@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off This Labs example demonstrates Effect Cluster.
 import { IncrementCounterRpc } from "@repo/domain/CounterRpc";
 import { Effect, Ref } from "effect";
 import { Entity } from "effect/cluster";

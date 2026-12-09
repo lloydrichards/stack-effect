@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off The client uses Effect's MCP protocol APIs.
 {{stack:#if runtime=bun}}import { BunRuntime, BunStdio } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeRuntime, NodeStdio } from "@effect/platform-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoRuntime, DenoStdio } from "@effect/platform-deno";{{stack:/if}}
 import { Config, Console, Effect, Layer, Schema, Stdio } from "effect";
 import { McpClient, McpClientError, McpProtocol, McpSchema } from "effect/ai";
