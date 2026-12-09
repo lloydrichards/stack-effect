@@ -167,6 +167,21 @@ export const NarrowRail: Story = {
     await expect(clear.getBoundingClientRect().right).toBeLessThanOrEqual(
       panel.getBoundingClientRect().right,
     );
+
+    const fork = canvas.getByText("Cluster Counter Command").closest("li");
+    const branch = fork?.querySelector(':scope > [data-slot="tree-branch"]');
+
+    if (!fork || !branch) throw new Error("Missing the Selection fork");
+
+    const incoming = getComputedStyle(branch, "::before");
+    const sibling = getComputedStyle(branch, "::after");
+
+    await expect(incoming.borderInlineStart).toMatch(/^2px solid /u);
+    await expect(sibling.borderInlineStart).toMatch(/^1px dashed /u);
+    await expect(Number.parseFloat(sibling.insetBlockStart)).toBeCloseTo(
+      branch.getBoundingClientRect().height / 2,
+    );
+    await expect(getComputedStyle(fork, "::before").gridRowStart).toBe("2");
   },
 };
 
