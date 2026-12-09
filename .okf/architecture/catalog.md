@@ -30,6 +30,12 @@ sources:
     resource: ../../apps/docs/app/atom/catalog-explorer-atom.ts
   - id: explorer-projection
     resource: ../../apps/docs/app/routes/catalog-explorer.tsx
+  - id: explorer-canvas
+    resource: ../../apps/docs/app/components/catalog-graph/catalog-canvas.tsx
+  - id: catalog-canvas-panel
+    resource: ../../apps/docs/app/components/organisms/catalog-canvas-panel.tsx
+  - id: selection-canvas-panel
+    resource: ../../apps/docs/app/components/organisms/selection-canvas-panel.tsx
   - id: preset-discovery
     resource: ../../apps/docs/app/workers/recipe-builder/recipe-builder.worker.ts
   - id: preset-projection
@@ -110,6 +116,8 @@ Graph nodes are target and module definitions. Edge kinds are `supportedOn`, `re
 Explorer accepts Recipe Builder's shareable recipe query. It selects catalog nodes by target kind and module ID, so named instances of the same target kind share a node and a hidden module maps to its bundle. The return link carries the original recipe query, including target names and settings. Explorer interactions are local to the graph and leave the recipe query intact. Reset to recipe restores the URL-derived selection, including an empty one. External catalogs from the query require an explicit choice before the Explorer fetches them. If a requested source shares a name or URL with a built-in suggestion, Explorer preserves the requested source. See [catalog source selection](catalog-source-selection.md#report-sources-in-every-client) for dependency toggles. (Source `explorer-projection`.)
 
 Explorer loads catalog data through an Effect atom using the same browser catalog loader Layer as the Builder worker. A failed load can be retried with the current sources. The last successful graph remains visible while a replacement loads. The layout worker owns graph bundling and positioning. React owns rendering, focus, and gestures. Superseding a request releases its layout worker. (Source `explorer-loading`.)
+
+The Explorer route owns catalog source state and supplies it to the `CatalogCanvasPanel` organism. `CatalogCanvas` owns graph interaction and supplies selection state to the `SelectionCanvasPanel` organism. The organisms render the panels and handle focus within them. (Sources `explorer-projection`, `explorer-canvas`, `catalog-canvas-panel`, `selection-canvas-panel`.)
 
 ## Ownership and dependencies
 

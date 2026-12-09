@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
-import { ExplorerCatalogForm } from "~/components/catalog-graph/explorer-catalog-form";
+import { ExplorerCatalogForm } from "~/components/organisms/catalog-canvas-panel/explorer-catalog-form";
 
 const meta = {
-  title: "catalog-graph/ExplorerCatalogForm",
+  title: "organisms/ExplorerCatalogForm",
+  id: "catalog-graph-explorercatalogform",
   component: ExplorerCatalogForm,
   tags: ["!autodocs"],
   parameters: {
