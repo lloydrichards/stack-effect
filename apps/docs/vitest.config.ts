@@ -4,6 +4,7 @@ import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
+import { Config, Effect } from "effect";
 import { defineConfig } from "vitest/config";
 import { docsMarkdown } from "./scripts/docs-markdown-plugin.ts";
 import { registryFixtureServer } from "./test/fixtures/registry-fixture-server.ts";
@@ -71,7 +72,13 @@ export default defineConfig({
         extends: "./.storybook/vite.config.ts",
         plugins: [
           storybookTest({
-            configDir: fileURLToPath(new URL(".storybook", import.meta.url)),
+            configDir: Effect.runSync(
+              Config.String("STORYBOOK_CONFIG_DIR").pipe(
+                Config.withDefault(
+                  fileURLToPath(new URL(".storybook", import.meta.url)),
+                ),
+              ),
+            ),
             disableAddonDocs: false,
           }),
         ],

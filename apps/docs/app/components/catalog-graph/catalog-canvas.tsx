@@ -10,9 +10,10 @@ import {
   type RefObject,
 } from "react";
 import { Button } from "~/components/atoms/button";
+import { SelectionCanvasPanel } from "~/components/organisms/selection-canvas-panel";
 import type { CatalogLayout } from "~/workers/catalog-layout.worker";
-import { CanvasInspectors } from "./canvas-inspectors";
 import { edgeKey, useCanvasMotion } from "./canvas-motion";
+import { CanvasNodePreview } from "./canvas-node-preview";
 import { CatalogBands } from "./catalog-bands";
 import { catalogColor } from "./catalog-colors";
 import type { GraphData, GraphLink } from "./data";
@@ -802,7 +803,7 @@ export const CatalogCanvas = ({
   sources,
   highlightedCatalog,
   clearCatalog,
-  controls,
+  catalogPanel,
   catalogTrigger,
   initialSelection,
 }: {
@@ -811,7 +812,7 @@ export const CatalogCanvas = ({
   sources: readonly string[];
   highlightedCatalog: string | undefined;
   clearCatalog: () => void;
-  controls: ReactNode;
+  catalogPanel: ReactNode;
   catalogTrigger: RefObject<HTMLButtonElement | null>;
   initialSelection: ReadonlySet<string> | undefined;
 }) => {
@@ -1070,30 +1071,38 @@ export const CatalogCanvas = ({
 
   return (
     <>
-      <CanvasInspectors
-        controls={controls}
-        catalogTrigger={catalogTrigger}
-        ids={ids}
-        graph={graph}
-        pathLinks={pathLinks}
-        remove={remove}
-        clear={clear}
-        reset={
-          initialSelection !== undefined
-            ? () => replaceSelection(initialSelection)
-            : undefined
-        }
-        preview={debug ? undefined : preview}
-        pinnedPreview={preview !== undefined && preview.id === selectedPreview}
-        hovered={hovered}
-        inspect={(id) => {
-          if (id) setCanvasHover(undefined);
-          setRowHover(id);
-        }}
-        focusNode={setFocusedNode}
-        reveal={canvasHover ?? focusedNode}
-        bundles={bundles}
-      />
+      <div className="canvas-inspectors">
+        {catalogPanel}
+        {(ids.size > 0 || initialSelection !== undefined) && (
+          <SelectionCanvasPanel
+            catalogTrigger={catalogTrigger}
+            ids={ids}
+            graph={graph}
+            pathLinks={pathLinks}
+            remove={remove}
+            clear={clear}
+            reset={
+              initialSelection !== undefined
+                ? () => replaceSelection(initialSelection)
+                : undefined
+            }
+            hovered={hovered}
+            inspect={(id) => {
+              if (id) setCanvasHover(undefined);
+              setRowHover(id);
+            }}
+            focusNode={setFocusedNode}
+            reveal={canvasHover ?? focusedNode}
+          />
+        )}
+      </div>
+      {!debug && preview && (
+        <CanvasNodePreview
+          node={preview}
+          pinned={preview.id === selectedPreview}
+          bundled={bundles.get(preview.id)}
+        />
+      )}
       <div className="absolute right-4.5 bottom-4.5 flex flex-col items-end gap-2 @max-[50rem]:right-2.25 @max-[50rem]:bottom-2.25">
         {layout.domain && graphScale > 0 && (
           <NodeSizeLegend

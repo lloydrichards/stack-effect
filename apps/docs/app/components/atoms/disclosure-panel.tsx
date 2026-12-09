@@ -61,7 +61,7 @@ const disclosurePanelTriggerVariants = cva(
     variants: {
       density: {
         default:
-          "min-h-12 px-4 md:px-5 data-[variant=flush]:max-sm:gap-0.5 data-[variant=flush]:max-sm:px-2",
+          "min-h-12 px-4 md:px-5 @max-[11rem]/disclosure-header:gap-1 @max-[11rem]/disclosure-header:px-2 data-[variant=flush]:max-sm:gap-0.5 data-[variant=flush]:max-sm:px-2",
         compact: "min-h-10 px-3",
       },
     },

@@ -8,39 +8,22 @@ import {
 } from "@repo/domain/Catalog";
 import { Cause, type Effect, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import {
   catalogExplorerAtom,
   explorerSourcesAtom,
 } from "~/atom/catalog-explorer-atom";
 import { Button, buttonVariants } from "~/components/atoms/button";
-import {
-  DisclosurePanel,
-  DisclosurePanelContent,
-  DisclosurePanelTrigger,
-} from "~/components/atoms/disclosure-panel";
-import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "~/components/atoms/popover";
-import { Toggle } from "~/components/atoms/toggle";
 import { CatalogCanvas } from "~/components/catalog-graph/catalog-canvas";
-import { catalogColorName } from "~/components/catalog-graph/catalog-colors";
-import { CatalogSwatch } from "~/components/catalog-graph/catalog-marks";
 import {
   catalogNodeId,
   catalogUrls,
   type loadExplorerGraph,
 } from "~/components/catalog-graph/data";
 import { debugDefaults } from "~/components/catalog-graph/debug-forces";
-import { ExplorerCatalogForm } from "~/components/catalog-graph/explorer-catalog-form";
 import { GraphDebugPanel } from "~/components/catalog-graph/graph-debug";
-import { CatalogCard } from "~/components/molecules/catalog-card";
+import { CatalogCanvasPanel } from "~/components/organisms/catalog-canvas-panel";
 import { toRecipePreviewInput } from "~/components/recipe-builder/form";
 import { decodeRecipeBuilderUrl } from "~/components/recipe-builder/recipe-builder-url";
 import { useIsMobile } from "~/hooks/use-mobile";
@@ -149,12 +132,10 @@ const initialExplorer = (urls: RegistryUrls, search: string) => {
 
 const toggleSource = (
   rows: CatalogRow[],
-  source: CatalogRow,
+  name: string,
   enabled: boolean,
   loaded: ExplorerGraph["sources"],
 ): CatalogRow[] => {
-  const name = source.source.name;
-
   const dependents = new Set(
     loaded
       .filter(({ requires }) =>
@@ -164,198 +145,14 @@ const toggleSource = (
   );
 
   return rows.map((row) => {
-    if (row === source) return { ...row, enabled, awaitingApproval: false };
+    if (row.source.name === name)
+      return { ...row, enabled, awaitingApproval: false };
 
     if (!enabled && dependents.has(row.source.name))
       return { ...row, enabled: false };
 
     return row;
   });
-};
-
-const catalogTitles = new Map([
-  ["official", "Official"],
-  ["labs", "Labs"],
-  ["author", "Author"],
-]);
-
-const catalogTitle = (name: string) => catalogTitles.get(name) ?? name;
-
-const ReviewCatalogSource = ({
-  name,
-  url,
-  enable,
-  checkbox,
-}: {
-  name: string;
-  url: string;
-  enable: () => void;
-  checkbox: RefObject<HTMLElement | null>;
-}) => (
-  <Popover>
-    <PopoverTrigger
-      aria-label={`Review source for ${name}`}
-      render={<Button variant="outline" size="sm" className="max-w-full" />}
-    >
-      <span className="whitespace-normal">Review source</span>
-    </PopoverTrigger>
-    <PopoverContent
-      align="start"
-      finalFocus={() =>
-        checkbox.current?.getAttribute("aria-disabled") === "true"
-          ? true
-          : checkbox.current
-      }
-    >
-      <PopoverHeader>
-        <PopoverTitle className="wrap-anywhere">{name} registry</PopoverTitle>
-        <PopoverDescription>
-          Enabling this catalog sends a request to the registry URL.
-        </PopoverDescription>
-      </PopoverHeader>
-      <p className="wrap-anywhere font-mono text-xs">{url}</p>
-      <Button size="sm" onClick={enable}>
-        Enable catalog
-      </Button>
-    </PopoverContent>
-  </Popover>
-);
-
-const CatalogChoice = ({
-  row,
-  index,
-  officialUrl,
-  highlighted,
-  toggle,
-  highlight,
-}: {
-  row: CatalogRow;
-  index: number;
-  officialUrl: string;
-  highlighted: boolean;
-  toggle: (enabled: boolean) => void;
-  highlight: () => void;
-}) => {
-  const name = catalogTitle(row.source.name);
-  const url = "url" in row.source ? row.source.url : officialUrl;
-  const checkbox = useRef<HTMLElement>(null);
-
-  return (
-    <CatalogCard
-      name={name}
-      url={row.awaitingApproval ? undefined : url}
-      selection={{
-        checked: row.enabled,
-        disabled: row.awaitingApproval,
-        onCheckedChange: toggle,
-        ref: checkbox,
-      }}
-    >
-      {row.awaitingApproval ? (
-        <ReviewCatalogSource
-          name={name}
-          url={url}
-          checkbox={checkbox}
-          enable={() => toggle(true)}
-        />
-      ) : (
-        <Toggle
-          variant="outline"
-          size="icon-sm"
-          className="shrink-0"
-          aria-label={`Highlight ${name}`}
-          aria-description={catalogColorName(index)}
-          title={`${name} · ${catalogColorName(index)}`}
-          pressed={highlighted}
-          disabled={!row.enabled}
-          onPressedChange={highlight}
-        >
-          <CatalogSwatch index={index} outlined={highlighted} />
-        </Toggle>
-      )}
-    </CatalogCard>
-  );
-};
-
-const CatalogControls = ({
-  rows,
-  setRows,
-  officialUrl,
-  graph,
-  loadedSources,
-  highlighted,
-  highlight,
-}: {
-  rows: CatalogRow[];
-  setRows: (rows: CatalogRow[]) => void;
-  officialUrl: string;
-  graph: ExplorerGraph | undefined;
-  loadedSources: ExplorerGraph["sources"];
-  highlighted: string | undefined;
-  highlight: (name: string) => void;
-}) => {
-  const add = (source: { name: string; url: string }) => {
-    const custom = decodeCustom(source);
-
-    if (Option.isNone(custom))
-      return "Enter a lowercase catalog name and a valid registry URL.";
-
-    const sources = decodeSources([
-      ...rows.map(({ source }) => source),
-      custom.value,
-    ]);
-
-    if (Option.isNone(sources))
-      return "A catalog with this name or URL is already listed.";
-    setRows([...rows, { source: custom.value, enabled: true }]);
-
-    return undefined;
-  };
-
-  return (
-    <fieldset className="grid min-w-0 grid-cols-1 gap-2">
-      <legend className="mb-1 w-full">
-        <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-          <span className="text-sm font-semibold">Catalogs</span>
-          <span className="font-mono text-xs text-muted-foreground">
-            {graph && (
-              <>
-                {
-                  graph.catalog.nodes.filter(({ kind }) => kind === "target")
-                    .length
-                }{" "}
-                targets ·{" "}
-                {
-                  graph.catalog.nodes.filter(({ kind }) => kind === "module")
-                    .length
-                }{" "}
-                modules
-              </>
-            )}
-          </span>
-        </span>
-      </legend>
-      {rows.some(({ awaitingApproval }) => awaitingApproval) && (
-        <p role="status" className="text-xs text-muted-foreground">
-          Review the custom sources from this link before enabling them.
-        </p>
-      )}
-      {rows.map((row, index) => (
-        <CatalogChoice
-          key={row.source.name}
-          row={row}
-          index={index}
-          officialUrl={officialUrl}
-          highlighted={highlighted === row.source.name}
-          toggle={(enabled) =>
-            setRows(toggleSource(rows, row, enabled, loadedSources))
-          }
-          highlight={() => highlight(row.source.name)}
-        />
-      ))}
-      <ExplorerCatalogForm onAdd={add} />
-    </fieldset>
-  );
 };
 
 const useCatalogHighlight = (rows: CatalogRow[]) => {
@@ -603,6 +400,24 @@ const Explorer = ({
     });
   }, [blockedSources]);
 
+  const addCatalog = (source: { name: string; url: string }) => {
+    const custom = decodeCustom(source);
+
+    if (Option.isNone(custom))
+      return "Enter a lowercase catalog name and a valid registry URL.";
+
+    const sources = decodeSources([
+      ...rows.map(({ source }) => source),
+      custom.value,
+    ]);
+
+    if (Option.isNone(sources))
+      return "A catalog with this name or URL is already listed.";
+    setRows([...rows, { source: custom.value, enabled: true }]);
+
+    return undefined;
+  };
+
   return (
     <article
       className={boardClassName}
@@ -630,32 +445,38 @@ const Explorer = ({
         sources={names}
         highlightedCatalog={highlight.active}
         clearCatalog={highlight.clear}
-        controls={
-          <DisclosurePanel
+        catalogPanel={
+          <CatalogCanvasPanel
             open={
               catalogOpen ??
               (!isMobile ||
                 initial.rows.some(({ awaitingApproval }) => awaitingApproval))
             }
             onOpenChange={setCatalogOpen}
-          >
-            <DisclosurePanelTrigger ref={catalogTrigger} headingLevel="h1">
-              Explorer
-            </DisclosurePanelTrigger>
-            <DisclosurePanelContent keepMounted>
-              <div className="p-3 text-sm sm:p-4 dark:bg-background">
-                <CatalogControls
-                  rows={rows}
-                  setRows={setRows}
-                  officialUrl={urls.official}
-                  graph={graph}
-                  loadedSources={catalog.loadedSources}
-                  highlighted={highlight.active}
-                  highlight={highlight.toggle}
-                />
-              </div>
-            </DisclosurePanelContent>
-          </DisclosurePanel>
+            triggerRef={catalogTrigger}
+            rows={rows.map(({ source, enabled, awaitingApproval }) => ({
+              name: source.name,
+              url: "url" in source ? source.url : urls.official,
+              enabled,
+              awaitingApproval,
+            }))}
+            counts={
+              graph && {
+                targets: graph.catalog.nodes.filter(
+                  ({ kind }) => kind === "target",
+                ).length,
+                modules: graph.catalog.nodes.filter(
+                  ({ kind }) => kind === "module",
+                ).length,
+              }
+            }
+            highlighted={highlight.active}
+            onHighlight={highlight.toggle}
+            onToggle={(name, enabled) =>
+              setRows(toggleSource(rows, name, enabled, catalog.loadedSources))
+            }
+            onAdd={addCatalog}
+          />
         }
       />
       <ExplorerNotices issue={initial.issue} catalog={catalog} />
