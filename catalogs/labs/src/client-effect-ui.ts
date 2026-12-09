@@ -58,6 +58,13 @@ export const effectUiTarget = defineTargets(import.meta.url, [
         name: "effect",
         value: EFFECT_VERSION,
       },
+      ...["@tailwindcss/vite", "tailwindcss"].map((name) => ({
+        _tag: "pkg-json-entry" as const,
+        path: "{{stack:targetPath}}/package.json",
+        field: "devDependencies" as const,
+        name,
+        value: "^4.3.5",
+      })),
     ],
     nextSteps: [
       "Effect UI Client: run `{{stack:runCommand}} dev` from `{{stack:targetPath}}` and open http://localhost:5175.",
