@@ -406,6 +406,8 @@ const treeItemVariants = cva(
     "before:[border-inline-start:var(--tree-guide-stroke)]",
     // Keep the rail continuous through rows that omit a branch.
     "has-[~[data-slot=tree-item]:not([hidden],[data-root])>[data-slot=tree-branch]]:before:content-(--tree-guide-content)",
+    // A fork paints the lower half of its row, so the rail resumes after that row.
+    "has-[>[data-slot=tree-branch][data-variant=fork]]:before:[grid-row-start:2]",
     "group-data-highlight-path/tree:has-[~[data-slot=tree-item]_[data-slot=tree-row]:is([aria-selected=true],[data-path-end]):not([hidden],[hidden]_*)]:before:[border-inline-start:var(--tree-path-stroke)]",
     // Highlight the incoming branch and its node without styling their children.
     "group-data-highlight-path/tree:has-[[data-slot=tree-row]:is([aria-selected=true],[data-path-end]):not([hidden],[hidden]_*)]:[&>:is([data-slot=tree-branch],[data-slot=tree-row])]:[--tree-incoming-stroke:var(--tree-path-stroke)]",
@@ -498,6 +500,11 @@ const treeBranchVariants = cva(
     variants: {
       variant: {
         elbow: "[--tree-elbow:var(--tree-branch-stroke)]",
+        fork: [
+          "[--tree-elbow:var(--tree-branch-stroke)]",
+          "after:absolute after:[inset-block:50%_0] after:start-0 after:content-[var(--tree-guide-content,none)]",
+          "after:[border-inline-start:var(--tree-guide-stroke)]",
+        ],
         line: null,
         circle: [
           "after:absolute after:[inset-block-start:50%] after:start-[-3px] after:z-11 after:size-[7px]",

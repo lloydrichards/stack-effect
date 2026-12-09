@@ -41,6 +41,7 @@ const SelectionItems = ({
     const { node, children, incoming } = branch;
     const selected = rows.selected.has(node.id);
     const outgoing = children[0];
+    const sibling = branches[index + 1];
     // The elbow and node icon paint separate borders, each with its own dash pattern.
     const horizontalStroke = guideStroke(incoming ? branch : outgoing, "solid");
 
@@ -52,11 +53,14 @@ const SelectionItems = ({
           "--tree-incoming-stroke": guideStroke(incoming ? branch : outgoing),
           "--tree-outgoing-stroke": guideStroke(outgoing),
           // The rail alongside this branch leads to its next sibling.
-          "--tree-guide-stroke": guideStroke(branches[index + 1]),
+          "--tree-guide-stroke": guideStroke(sibling),
         }}
       >
         {incoming && (
-          <TreeBranch style={{ "--tree-elbow": horizontalStroke }} />
+          <TreeBranch
+            variant={sibling ? "fork" : "elbow"}
+            style={{ "--tree-elbow": horizontalStroke }}
+          />
         )}
         <TreeRow
           size="sm"

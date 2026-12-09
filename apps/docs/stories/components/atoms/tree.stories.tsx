@@ -72,6 +72,8 @@ type GuidesStoryArgs = Pick<
  * Use `TreeRow size="sm"` for a tighter gap and zero horizontal padding.
  * Use `TreeItem root` for a top-level node that starts the guides. Set the
  * `TreeBranch` variant to `elbow`, `line`, or `circle`.
+ * Use `fork` when an elbow's sibling rail needs a different stroke. The sibling
+ * stroke starts at the elbow's midpoint, including when the label wraps.
  * Place `TreeNodeIcon` first in `TreeRow` to connect the row to the guides.
  * Its junction connects to the child rail when the folder opens.
  *
