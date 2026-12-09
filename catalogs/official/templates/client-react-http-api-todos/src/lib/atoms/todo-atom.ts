@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off This example uses the pinned AtomHttpApi and Reactivity APIs.
 import type { TodoId } from "@repo/domain/Todo";
 import { TodoApi } from "@repo/domain/TodoApi";
 import { Effect, Match } from "effect";

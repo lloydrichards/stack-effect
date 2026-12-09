@@ -1,5 +1,4 @@
 // The Storybook manifest hook reads story source in its Node process.
-// @effect-diagnostics nodeBuiltinImport:off
 import { readFile } from "node:fs/promises";
 import { generate } from "@babel/generator";
 import { parse } from "@babel/parser";

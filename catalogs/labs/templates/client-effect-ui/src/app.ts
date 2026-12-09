@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off The Labs scaffold uses the pinned Effect UI HTML host.
 import { Schema } from "effect";
 import { Route } from "effect/ui";
 import { Html } from "effect/ui/html";

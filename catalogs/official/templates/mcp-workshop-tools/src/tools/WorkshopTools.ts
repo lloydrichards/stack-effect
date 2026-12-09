@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off These tools use Effect's MCP protocol APIs.
 {{stack:#if runtime=bun}}import { BunFileSystem } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeFileSystem } from "@effect/platform-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoFileSystem } from "@effect/platform-deno";{{stack:/if}}
 import {
   Cause,

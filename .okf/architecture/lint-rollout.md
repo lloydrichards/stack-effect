@@ -3,6 +3,9 @@ type: decision
 sources:
   - resource: ../../.oxlintrc.json
   - resource: ../../packages/config-typescript/base.json
+  - resource: ../../catalogs/official/templates/workspace/packages/config-typescript/base.json
+  - resource: ../../catalogs/official/templates/workspace-quality-oxlint/_oxlintrc.json
+  - resource: ../../catalogs/official/templates/workspace-monorepo-vite-plus/vite.config.ts
   - resource: ../../package.json
   - resource: ../../.github/workflows/check-cli.yml
   - resource: ../../.github/workflows/check-docs.yml
@@ -23,7 +26,7 @@ sources:
 
 Fix a rule's existing violations when enabling it as an error. Explain a necessary exception at the reported line. The config owns rule severity and file scope, and the coding taste guide explains how to apply the conventions.
 
-The shared TypeScript config lists accepted unstable Effect APIs in `allowedUnstableApis`. Use exact `package/module#export` entries so the warning still reports other unstable APIs.
+The repository's shared TypeScript config lists accepted unstable Effect APIs in `allowedUnstableApis`. Use exact `package/module#export` entries for repository code.
 
 ## Repository-wide checks
 
@@ -55,5 +58,7 @@ The docs workspace checks visual overrides at call sites for atoms, molecules, a
 ## Generated projects
 
 The repository pass excludes catalog templates, authoring template fixtures, and vendored lint plugin source. Validate generated code with its own workspace configuration after materializing a representative recipe. Apply repository rules to generated files when reviewing a candidate rule scope.
+
+Generated TypeScript 7 projects allow the unstable modules used by catalog examples. Add each module to the workspace base config by its `package/module` path, such as `effect/crypto/Digest`. Use file-scoped config overrides for Node-only scripts and fixtures that need built-in imports. A Node server factory supplied directly to the Effect platform adapter can use an import-level exception.
 
 Use `h.keyed` with a stable model ID for Foldkit rows representing records. Foldkit's `keyed-required-for-mapped-rows` checks mapped callbacks that use an item's `id`. For views and updates, use `no-impure-call-at-decision-time` to audit calls to time and randomness globals outside deferred callbacks. Use Effect's `Clock`, `Random`, or `SecureRandom` inside the command or lifecycle callback that needs it.

@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off HttpApiScalar is an unstable Effect 4 API.
 import { HttpApiScalar } from "effect/http-api";
 import { DocumentedApi } from "./DocumentedApi";
 

@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off This example demonstrates the pinned Effect Skill API.
 import { McpServer } from "effect/ai";
 import * as Skill from "effect/ai/Skill";
 

@@ -28,6 +28,16 @@ export default defineConfig({
           "effecttsgo/global-json-in-effect": "off",
         },
       },
+      {
+        files: [
+          "apps/*/src/fixtures/discord-ping.ts",
+          "apps/*/src/fixtures/github-issue.ts",
+          "packages/*/scripts/clean.mjs",
+        ],
+        rules: {
+          "effecttsgo/node-builtin-import": "off",
+        },
+      },
     ],
   },
   {{stack:/if}}run: {

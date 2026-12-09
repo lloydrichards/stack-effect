@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off The catalog pins Effect for its rate limiter API.
 import { HelloGroup } from "@repo/domain/Api";
 import { Config, Effect, Layer, Schema } from "effect";
 import {

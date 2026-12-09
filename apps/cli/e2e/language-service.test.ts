@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { CLI } from "./harness";
 
 const fixtureContents = `import { Effect, Schema } from "effect";
+import * as Cipher from "effect/crypto/Cipher";
 import * as Digest from "effect/crypto/Digest";
 
 export const now = Effect.gen(function* () {
@@ -13,6 +14,7 @@ export const now = Effect.gen(function* () {
 export const random = Math.random();
 export const numberSchema = Schema.Number;
 export const digestAlgorithm = Digest.sha256;
+export const cipherAlgorithm = Cipher.aes256Ctr;
 export const mapped = [1].map((value) => value + 1);
 export class Unbranded extends Schema.Class<Unbranded>("Unbranded")({ value: Schema.String }) {}
 `;
@@ -219,6 +221,14 @@ describe("generated language services", () => {
             );
 
             assert.strictEqual(diagnostics.exitCode, 0);
+            assert.include(
+              diagnostics.stdout,
+              "effect/crypto/Cipher#aes256Ctr",
+            );
+            assert.notInclude(
+              diagnostics.stdout,
+              "effect/crypto/Digest#sha256",
+            );
 
             const output = JSON.parse(diagnostics.stdout);
             assert.isTrue(

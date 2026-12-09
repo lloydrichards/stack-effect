@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off This adapter uses Effect Signature and HTTP responses.
 import { DiscordPing, DiscordPong } from "@repo/domain/DiscordInteraction";
 import { ByteSize, Config, Effect, Layer, Option, Schema } from "effect";
 import { SecureRandom, Signature } from "effect/crypto";

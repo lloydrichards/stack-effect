@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off Lit has no Atom bindings, so it uses the registry directly.
 import type { CounterHistory, CounterState } from "@repo/domain/Counter";
 import { Cause, Effect, Exit, Option } from "effect";
 import { AsyncResult, AtomRegistry } from "effect/reactivity";

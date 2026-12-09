@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off Use independent signing primitives to generate fixture deliveries.
 import { generateKeyPairSync, sign } from "node:crypto";
 import { Clock, ConfigProvider, Console, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";

@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off Lit has no Atom bindings, so it uses the registry directly.
 import { type Atom, AtomRegistry } from "effect/reactivity";
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 

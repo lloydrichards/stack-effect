@@ -818,7 +818,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
     );
 
     it.effect(
-      "generates React Vite alias and diagnostics configuration",
+      "generates the React Vite alias without diagnostic suppressions",
       () =>
         Effect.gen(function* () {
           const cli = yield* CLI;
@@ -842,9 +842,13 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
               "apps/client/vite.config.ts",
               'fileURLToPath(new URL("./src", import.meta.url))',
             );
-            yield* project.expectFileContaining(
+            yield* project.expectFileNotContaining(
               "apps/client/vite.config.ts",
-              "@effect-diagnostics nodeBuiltinImport:off",
+              "@effect-diagnostics",
+            );
+            yield* project.expectFileNotContaining(
+              "apps/client/vite.config.ts",
+              "effecttsgo/node-builtin-import",
             );
           });
         }).pipe(Effect.provide(CLI.layer)),

@@ -1,4 +1,3 @@
-// @effect-diagnostics unstableApiUsage:off The Labs scaffold uses the pinned Effect UI HTML host.
 import { Effect, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { Router } from "effect/ui";

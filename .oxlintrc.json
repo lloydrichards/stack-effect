@@ -161,7 +161,12 @@
       }
     },
     {
-      "files": ["tools/**", "apps/docs/scripts/**"],
+      "files": [
+        "tools/**",
+        "apps/docs/.storybook/main.ts",
+        "apps/docs/.storybook/vite.config.ts",
+        "apps/docs/scripts/**"
+      ],
       "rules": {
         "effecttsgo/node-builtin-import": "off"
       }
