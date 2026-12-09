@@ -1,15 +1,25 @@
 import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
-import { assert, layer } from "@effect/vitest";
-import { Effect, FileSystem } from "effect";
+import { assert, expect, layer } from "@effect/vitest";
+import { Effect, FileSystem, Schema } from "effect";
 import { chromium } from "playwright";
 import { labsCatalogArgs } from "./fixtures/labs-source";
 import { CLI } from "./harness";
 
 const apiUrl = "http://hello-api.test";
 const clientOrigin = "http://effect-ui.test";
+const tailwindPackages = new Set(["@tailwindcss/vite", "tailwindcss"]);
 
-const expectHelloPanelHydrates = async (
+const PackageJson = Schema.fromJsonString(
+  Schema.StructWithRest(
+    Schema.Struct({
+      devDependencies: Schema.Record(Schema.String, Schema.String),
+    }),
+    [Schema.Record(Schema.String, Schema.Json)],
+  ),
+);
+
+const expectHelloPanelRenders = async (
   dist: string,
   base: string,
   entry: string,
@@ -43,6 +53,25 @@ const expectHelloPanelHydrates = async (
       "Send stays disabled before hydration",
     );
 
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            'getComputedStyle(document.querySelector("main h1")).textDecorationLine',
+          ),
+        { timeout: 5_000 },
+      )
+      .toBe("underline");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            'getComputedStyle(document.querySelector(".panel-heading")).display',
+          ),
+        { timeout: 5_000 },
+      )
+      .toBe("flex");
+
     releaseScript();
     await page.waitForURL(`${clientOrigin}${base}`, { timeout: 5_000 });
     await send.click({ timeout: 5_000 });
@@ -61,7 +90,7 @@ const expectHelloPanelHydrates = async (
 
 layer(CLI.layer)("generated Effect UI client", (it) => {
   it.effect(
-    "prerenders and hydrates the Hello panel for new and existing clients",
+    "styles the Hello panel before hydration for new and existing clients",
     () =>
       Effect.gen(function* () {
         const cli = yield* CLI;
@@ -98,19 +127,47 @@ layer(CLI.layer)("generated Effect UI client", (it) => {
           assert.equal(created.exitCode, 0, created.stdout + created.stderr);
 
           yield* cli.withinProject(scenario.project, function* (project) {
-            let heading = "Effect UI";
+            const isExisting = scenario.project === "effect-ui-add";
+            const heading = isExisting ? "My Effect UI" : "Effect UI";
+            const appPath = "apps/web/src/app.ts";
+            const manifestPath = "apps/web/package.json";
 
-            if (scenario.project === "effect-ui-add") {
+            const app = yield* fs
+              .readFileString(project.dir + "/" + appPath)
+              .pipe(Effect.orDie);
+
+            yield* project.writeFile(
+              appPath,
+              app.replace(
+                'h.h1("Effect UI")',
+                `h.h1.class("underline").children("${heading}")`,
+              ),
+            );
+
+            const readManifest = fs
+              .readFileString(project.dir + "/" + manifestPath)
+              .pipe(
+                Effect.flatMap(Schema.decodeEffect(PackageJson)),
+                Effect.orDie,
+              );
+
+            if (isExisting) {
               yield* project.expectFileNotExists("apps/web/src/hello.ts");
 
-              const app = project.dir + "/apps/web/src/app.ts";
-              const original = yield* fs.readFileString(app).pipe(Effect.orDie);
+              const manifest = yield* readManifest;
 
-              heading = "My Effect UI";
-              yield* project.writeFile(
-                "apps/web/src/app.ts",
-                original.replace('h.h1("Effect UI")', 'h.h1("My Effect UI")'),
+              const devDependencies = Object.fromEntries(
+                Object.entries(manifest.devDependencies).filter(
+                  ([name]) => !tailwindPackages.has(name),
+                ),
               );
+
+              const olderManifest = yield* Schema.encodeEffect(PackageJson)({
+                ...manifest,
+                devDependencies,
+              }).pipe(Effect.orDie);
+
+              yield* project.writeFile(manifestPath, olderManifest);
 
               const added = yield* cli.run(
                 "add",
@@ -124,6 +181,11 @@ layer(CLI.layer)("generated Effect UI client", (it) => {
 
               assert.equal(added.exitCode, 0, added.stdout + added.stderr);
             }
+
+            const manifest = yield* readManifest;
+            assert.includeMembers(Object.keys(manifest.devDependencies), [
+              ...tailwindPackages,
+            ]);
 
             yield* project.expectTypeCheckPasses();
 
@@ -161,7 +223,7 @@ layer(CLI.layer)("generated Effect UI client", (it) => {
               'id="state"',
             );
             yield* Effect.promise(() =>
-              expectHelloPanelHydrates(
+              expectHelloPanelRenders(
                 join(project.dir, "apps/web/dist"),
                 scenario.base,
                 scenario.entry,

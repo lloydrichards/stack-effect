@@ -2,6 +2,8 @@
 
 A Labs client built with the Effect UI HTML host and Vite. Vite renders the page on the server in development and prerenders it to `dist/` for static hosting. The browser hydrates that markup so the Hello API module can send requests.
 
+Edit theme tokens and the Hello panel’s base styles in `src/styles.css`. Tailwind utilities use the same theme tokens.
+
 ## Call the Hello API
 
 The HTTP API Client module calls a compatible Hello API. To generate a local server, include `--target server/api:server-http-api` in your recipe. Start that server from `apps/api` with `ALLOWED_ORIGINS=http://localhost:5175` in its environment.
