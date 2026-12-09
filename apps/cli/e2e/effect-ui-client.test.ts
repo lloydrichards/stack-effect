@@ -30,7 +30,10 @@ const expectHelloPanelRenders = async (
   const browser = await chromium.launch();
 
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 720 },
+    });
+
     await page.route(`${clientOrigin}${base}**`, async (route) => {
       const path = new URL(route.request().url()).pathname.slice(base.length);
 
@@ -56,21 +59,22 @@ const expectHelloPanelRenders = async (
     await expect
       .poll(
         () =>
-          page.evaluate(
-            'getComputedStyle(document.querySelector("main h1")).textDecorationLine',
-          ),
+          page.evaluate(`({
+            colorScheme: getComputedStyle(document.documentElement).colorScheme,
+            headingSize: getComputedStyle(document.querySelector("main h1")).fontSize,
+            panelBorder: getComputedStyle(document.querySelector("main section")).borderTopWidth,
+            panelLayout: getComputedStyle(document.querySelector("main section > div")).display,
+            buttonOpacity: getComputedStyle(document.querySelector("main button")).opacity,
+          })`),
         { timeout: 5_000 },
       )
-      .toBe("underline");
-    await expect
-      .poll(
-        () =>
-          page.evaluate(
-            'getComputedStyle(document.querySelector(".panel-heading")).display',
-          ),
-        { timeout: 5_000 },
-      )
-      .toBe("flex");
+      .toEqual({
+        colorScheme: "light dark",
+        headingSize: "56px",
+        panelBorder: "1px",
+        panelLayout: "flex",
+        buttonOpacity: "0.65",
+      });
 
     releaseScript();
     await page.waitForURL(`${clientOrigin}${base}`, { timeout: 5_000 });
@@ -129,20 +133,7 @@ layer(CLI.layer)("generated Effect UI client", (it) => {
           yield* cli.withinProject(scenario.project, function* (project) {
             const isExisting = scenario.project === "effect-ui-add";
             const heading = isExisting ? "My Effect UI" : "Effect UI";
-            const appPath = "apps/web/src/app.ts";
             const manifestPath = "apps/web/package.json";
-
-            const app = yield* fs
-              .readFileString(project.dir + "/" + appPath)
-              .pipe(Effect.orDie);
-
-            yield* project.writeFile(
-              appPath,
-              app.replace(
-                'h.h1("Effect UI")',
-                `h.h1.class("underline").children("${heading}")`,
-              ),
-            );
 
             const readManifest = fs
               .readFileString(project.dir + "/" + manifestPath)
@@ -153,6 +144,20 @@ layer(CLI.layer)("generated Effect UI client", (it) => {
 
             if (isExisting) {
               yield* project.expectFileNotExists("apps/web/src/hello.ts");
+
+              const appPath = "apps/web/src/app.ts";
+
+              const app = yield* fs
+                .readFileString(join(project.dir, appPath))
+                .pipe(Effect.orDie);
+
+              yield* project.writeFile(
+                appPath,
+                app.replace(
+                  '.children("Effect UI")',
+                  '.children("My Effect UI")',
+                ),
+              );
 
               const manifest = yield* readManifest;
 

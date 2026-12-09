@@ -19,5 +19,12 @@ export const App = Html.component({
 }).make({
   init: () => ({}),
   update: ($) => $.model,
-  view: (h) => h.main(h.h1("Effect UI")),
+  view: (h) =>
+    h.main(
+      h.h1
+        .class(
+          "m-0 text-[length:clamp(2rem,7vw,3.5rem)] leading-[1.1] tracking-[-0.035em]",
+        )
+        .children("Effect UI"),
+    ),
 });
