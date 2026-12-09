@@ -75,35 +75,51 @@ export const HelloPanel = Html.component({
     view: (h, model) => {
       const sending = h.isRunning(SendHello);
 
-      return h.section.attr("aria-labelledby", "hello-heading").children(
-        h.div.class("panel-heading").children(
-          h.div(
-            h.h2.attr("id", "hello-heading").children("Hello API"),
-            h.code("GET /hello"),
-          ),
-          h.button
-            .attr("type", "button")
-            .onMount(EnableSend())
-            .on("click", Message.ClickedSend())
-            .disabled(sending || model._tag === "Hydrating")
-            .children(sending ? "Sending…" : "Send request"),
-        ),
-        h.p.attr("role", "status").children(
-          sending
-            ? "Waiting for the server…"
-            : Match.valueTags(model, {
-                Hydrating: () => "Preparing the client…",
-                Ready: () => "Send a request to see the server reply.",
-                Received: ({ message }) => message,
-                Limited: ({ retryAfter }) =>
-                  retryAfter
-                    ? `Too many requests. Retry-After: ${retryAfter}.`
-                    : "Too many requests. Wait before trying again.",
-                Failed: () =>
-                  "The request failed. Check that the API server is running and try again.",
-              }),
-        ),
-      );
+      return h.section
+        .attr("aria-labelledby", "hello-heading")
+        .class("mt-8 overflow-hidden rounded-xl border border-border bg-card")
+        .children(
+          h.div
+            .class("flex flex-wrap items-center justify-between gap-4 p-5")
+            .children(
+              h.div(
+                h.h2
+                  .attr("id", "hello-heading")
+                  .class("m-0 text-lg/[1.5]")
+                  .children("Hello API"),
+                h.code
+                  .class("text-sm/[1.5] text-muted-foreground")
+                  .children("GET /hello"),
+              ),
+              h.button
+                .attr("type", "button")
+                .class(
+                  "min-h-11 cursor-pointer rounded-lg border border-transparent bg-primary px-4 py-2 font-sans text-base font-semibold text-primary-foreground enabled:hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring disabled:cursor-progress disabled:opacity-65",
+                )
+                .onMount(EnableSend())
+                .on("click", Message.ClickedSend())
+                .disabled(sending || model._tag === "Hydrating")
+                .children(sending ? "Sending…" : "Send request"),
+            ),
+          h.p
+            .attr("role", "status")
+            .class("m-0 wrap-anywhere border-t border-border px-5 py-4")
+            .children(
+              sending
+                ? "Waiting for the server…"
+                : Match.valueTags(model, {
+                    Hydrating: () => "Preparing the client…",
+                    Ready: () => "Send a request to see the server reply.",
+                    Received: ({ message }) => message,
+                    Limited: ({ retryAfter }) =>
+                      retryAfter
+                        ? `Too many requests. Retry-After: ${retryAfter}.`
+                        : "Too many requests. Wait before trying again.",
+                    Failed: () =>
+                      "The request failed. Check that the API server is running and try again.",
+                  }),
+            ),
+        );
     },
   })
   .pipe(Component.provide(SendHello.layer));
