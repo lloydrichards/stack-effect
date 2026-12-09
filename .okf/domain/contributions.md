@@ -16,7 +16,7 @@ sources:
     resource: ../../packages/scaffold/test/Catalog.test.ts
   - id: contribution-resolver
     resource: ../../packages/scaffold/src/internal/contributionResolver.ts
-generated: { by: codex, at: "2026-12-02T00:15:07+01:00" }
+generated: { by: codex, at: "2026-12-09T22:04:27+01:00" }
 ---
 
 # Contributions and configuration
@@ -28,7 +28,7 @@ Declarative desired repository state from targets/modules.
 
 Invariants:
 
-- `Contribution` is a tagged union of `file`, `pkg-json-entry`, `ts-call-arg`, `ts-object-field`, and `jsx-slot`. `NormalizedContributions` groups resolved target and module contributions.
+- `Contribution` is a tagged union of `file`, `pkg-json-entry`, `tsconfig-effect-unstable-apis`, `ts-call-arg`, `ts-object-field`, and `jsx-slot`. `NormalizedContributions` groups resolved target and module contributions.
 - `NormalizedContributions`, `TargetContribution`, and `ModuleContribution` are internal to scaffold planning (source `contribution-resolver`). Clients do not import them. Planning keeps each contribution's target and module so a Plan conflict can name its contributors.
 - Values are declarative intent, not direct apply results.
 - A module contribution can [repeat for each connected target](#repeat-a-contribution-for-connected-targets).
@@ -43,6 +43,10 @@ Connected terms:
 In code:
 
 - `Contribution`
+
+## Contribute unstable Effect APIs
+
+On TypeScript 7, `tsconfig-effect-unstable-apis` merges module names into `allowedUnstableApis` on the `@effect/language-service` plugin. The JSON edit keeps existing entries, removes exact duplicates, and sorts the result. An empty contribution keeps an existing file as-is and uses the workspace template to seed a new file. Plan reports invalid JSON or an invalid plugin shape before Apply when entries need to be added. Catalog documents using this contribution declare `contribution:tsconfig-effect-unstable-apis`.
 
 ## Repeat a contribution for connected targets
 

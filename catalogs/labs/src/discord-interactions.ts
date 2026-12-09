@@ -1,5 +1,6 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 
 const template = templates(new URL("../templates/", import.meta.url));
 
@@ -31,7 +32,15 @@ const serverLayer = (
   import: { moduleSpecifier, namedImports: [argument] },
 });
 
+const discordEffectApis = workspaceEffectApis("server-discord-interactions", [
+  "effect/ByteSize",
+  "effect/crypto/Signature",
+  "effect/http/HttpServerRequest",
+  "effect/http/HttpServerResponse",
+]);
+
 export const discordInteractions = defineModules(import.meta.url, [
+  discordEffectApis.module,
   {
     id: "domain-discord-interactions",
     title: "Discord Interaction Contracts",
@@ -59,6 +68,7 @@ export const discordInteractions = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: "server" }],
     dependencies: [
+      discordEffectApis.dependency,
       httpApi,
       {
         _tag: "required-module",

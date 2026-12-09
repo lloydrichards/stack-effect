@@ -117,6 +117,11 @@ export const targetGroup = defineTargets(import.meta.url, [
         contents: template("./workspace/packages/config-typescript/base.json"),
       },
       {
+        _tag: "tsconfig-effect-unstable-apis",
+        path: "{{stack:targetPath}}/packages/config-typescript/base.json",
+        modules: [],
+      },
+      {
         _tag: "file",
         path: "{{stack:targetPath}}/packages/config-typescript/package.json",
         contents: template(

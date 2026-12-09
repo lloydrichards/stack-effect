@@ -5,12 +5,21 @@ import { OfficialCatalogLayer } from "@repo/catalog-official/service";
 import { Apply } from "@repo/domain/Apply";
 import { ModuleId, TargetIdentity, TargetKind } from "@repo/domain/Catalog";
 import type { Plan } from "@repo/domain/Plan";
+import type { RecipeSpec } from "@repo/domain/Recipe";
 import { StackConfig } from "@repo/domain/StackConfig";
 import { Applier } from "@repo/scaffold/Apply";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { Planner } from "@repo/scaffold/Plan";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
-import { Effect, FileSystem, Layer, Path, TextDiff } from "effect";
+import {
+  Effect,
+  FileSystem,
+  Layer,
+  Order,
+  Path,
+  Schema,
+  TextDiff,
+} from "effect";
 
 /**
  * Materializes official catalog combinations in memory and checks the final
@@ -51,20 +60,30 @@ const web = (...modules: ReadonlyArray<string>) => ({
   modules: modules.map((id) => ModuleId.make(id)),
 });
 
-const plan = Effect.fn("plan")(function* (...modules: ReadonlyArray<string>) {
+const planTargets = Effect.fn("planTargets")(function* (
+  targets: RecipeSpec["targets"],
+  projectConfig = config,
+) {
   const recipes = yield* RecipeResolver;
   const blueprints = yield* BlueprintResolver;
   const planner = yield* Planner;
 
   const selection = yield* recipes.resolve(
-    { targets: [web(...modules)] },
-    { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
+    { targets },
+    { config: projectConfig, providerStrategy: { _tag: "fail-on-ambiguous" } },
   );
 
-  const blueprint = yield* blueprints.resolve(selection, config);
+  const blueprint = yield* blueprints.resolve(selection, projectConfig);
 
-  return yield* planner.build({ blueprint, config, repositoryRoot: root });
+  return yield* planner.build({
+    blueprint,
+    config: projectConfig,
+    repositoryRoot: root,
+  });
 });
+
+const plan = (...modules: ReadonlyArray<string>) =>
+  planTargets([web(...modules)]);
 
 const apply = (planned: Plan, decisions: Apply["decisions"] = []) =>
   Effect.flatMap(Applier, (applier) =>
@@ -191,6 +210,113 @@ const slotted = (app: string | undefined) =>
   /\{\/\* @slot:components \*\/\}([\s\S]*?)<\//.exec(app ?? "")?.[1] ?? "";
 
 describe("Materialized workspaces with the official catalog", () => {
+  it.effect("merges the selected modules' Effect API entries across adds", () =>
+    Effect.gen(function* () {
+      const path = "packages/config-typescript/base.json";
+      const fs = yield* FileSystem.FileSystem;
+
+      const ts7 = new StackConfig({
+        name: config.name,
+        runtime: config.runtime,
+        monorepo: "turbo",
+        typescript: "7",
+      });
+
+      const decodeConfig = Schema.decodeEffect(
+        Schema.fromJsonString(
+          Schema.Struct({
+            compilerOptions: Schema.Struct({
+              plugins: Schema.Array(
+                Schema.Struct({
+                  name: Schema.String,
+                  allowedUnstableApis: Schema.optional(
+                    Schema.Array(Schema.String),
+                  ),
+                }),
+              ),
+            }),
+          }),
+        ),
+      );
+
+      const allowedApis = (contents: string) =>
+        decodeConfig(contents).pipe(
+          Effect.map(
+            (decoded) =>
+              decoded.compilerOptions.plugins.find(
+                ({ name }) => name === "@effect/language-service",
+              )?.allowedUnstableApis ?? [],
+          ),
+        );
+
+      const readConfig = fs.readFileString(`${root}/${path}`);
+      const first = yield* apply(yield* planTargets([], ts7));
+      assert.isEmpty(first.failed);
+
+      const initial = yield* readConfig;
+      assert.notInclude(
+        yield* allowedApis(initial),
+        "effect/http/HttpServerResponse",
+      );
+      yield* writeFiles({
+        [path]: initial.replace(
+          '"allowedUnstableApis": [',
+          '"allowedUnstableApis": ["example/Client", "example/Client",',
+        ),
+      });
+
+      const server = [
+        {
+          target: new TargetIdentity({
+            kind: TargetKind.make("server"),
+            name: "api",
+          }),
+          modules: [ModuleId.make("server-http-api-openapi")],
+        },
+      ];
+
+      const addedPlan = yield* planTargets(server, ts7);
+      assert.deepEqual(
+        addedPlan.conflicts.map(({ path }) => path),
+        ["README.md"],
+      );
+
+      const added = yield* apply(
+        addedPlan,
+        addedPlan.conflicts.map(({ path }) => ({ path, value: "skip" })),
+      );
+
+      assert.isEmpty(added.failed);
+
+      const merged = yield* readConfig;
+      const allowed = yield* allowedApis(merged);
+
+      assert.includeMembers(
+        [...allowed],
+        [
+          "example/Client",
+          "effect/http/HttpServerResponse",
+          "effect/http-api/OpenApi",
+        ],
+      );
+      assert.deepEqual(allowed, [...new Set(allowed)].sort(Order.String));
+
+      const repeated = yield* planTargets(server, ts7);
+      assert.equal(
+        repeated.outcomes.find((outcome) => outcome.path === path)
+          ?.classification,
+        "unchanged",
+      );
+
+      const unrelated = yield* planTargets([], ts7);
+      assert.equal(
+        unrelated.outcomes.find((outcome) => outcome.path === path)
+          ?.classification,
+        "unchanged",
+      );
+    }).pipe(Effect.provide(pipeline)),
+  );
+
   it.effect(
     "creates exactly the planned files with both cards in the shared slot",
     () =>

@@ -118,6 +118,15 @@ const resolveContributionTokens = (
           }),
         ];
       },
+      "tsconfig-effect-unstable-apis": (c): ReadonlyArray<Contribution> =>
+        context.config.typescriptVersion === "7"
+          ? [
+              Contribution.cases["tsconfig-effect-unstable-apis"].make({
+                path: resolveString(c.path),
+                modules: c.modules,
+              }),
+            ]
+          : [],
       "ts-call-arg": (c): ReadonlyArray<Contribution> => [
         Contribution.cases["ts-call-arg"].make({
           path: resolveString(c.path),

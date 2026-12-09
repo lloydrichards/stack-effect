@@ -26,7 +26,7 @@ sources:
     resource: ../../catalogs/labs/src/service.ts
   - id: qualification
     resource: https://github.com/lloydrichards/stack-effect/issues/275
-generated: { by: codex, at: "2026-12-02T00:15:07+01:00" }
+generated: { by: codex, at: "2026-12-09T22:04:27+01:00" }
 ---
 
 # Catalog distribution and freshness
@@ -46,6 +46,8 @@ During beta, v1 adopts explicit `target: "self"` for module and capability depen
 The v1 registry now requires `syntax:stack-template`. It marks the shared grammar described in the [contribution contract](../domain/contributions.md). New clients require the capability even for catalogs without directives, and previous clients reject it. Rebuild third-party catalogs with the matching authoring release before using them with the new CLI.
 
 Many-target dependencies and repeated contributions add the `dependency:connected-target:many` and `contribution:for-each` capabilities. The Labs MCP UI uses both. Upgrade the CLI and authoring package before consuming or publishing definitions that use them. See the [connected target contract](../domain/catalog-definitions.md#connected-target-dependencies).
+
+The `contribution:tsconfig-effect-unstable-apis` capability lets workspace modules merge the Effect allow-list in generated TypeScript 7 projects. Release the matching CLI and authoring package before promoting registry documents that declare the capability. Earlier clients reject those documents.
 
 The docs production deployment is staged by the release workflow. After validating the staged assets and publishing the matching npm packages, CI promotes that deployment to the existing public URLs. See the registry deployment runbook (source `registry-release`) for setup and recovery.
 

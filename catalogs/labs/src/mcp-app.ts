@@ -1,5 +1,6 @@
 import { defineModules, defineTargets } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 
 const template = templates(new URL("../templates/", import.meta.url));
 
@@ -26,7 +27,12 @@ export const mcpUiTarget = defineTargets(import.meta.url, [
   },
 ]);
 
+const litEffectApis = workspaceEffectApis("mcp-ui-lit", [
+  "effect/reactivity/AtomRegistry",
+]);
+
 export const mcpApp = defineModules(import.meta.url, [
+  litEffectApis.module,
   {
     id: "server-mcp-apps",
     title: "MCP Apps Extension",
@@ -157,7 +163,7 @@ export const mcpApp = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node"],
     supportedOn: [{ _tag: "kind", kind: mcpUi.kind }],
     provides: [renderer],
-    dependencies: [],
+    dependencies: [litEffectApis.dependency],
     contributions: [
       ...[
         "package.json",

@@ -328,6 +328,12 @@ export const Contribution = Schema.TaggedUnion({
     value: Schema.String,
   },
 
+  "tsconfig-effect-unstable-apis": {
+    path: Schema.String,
+    forEach,
+    modules: Schema.Array(Schema.NonEmptyString),
+  },
+
   /**
    * TypeScript call argument - appends an argument to a function call
    * and adds the necessary import statement.

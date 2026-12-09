@@ -112,6 +112,18 @@ const PlanningIntentPackageJsonPath = Schema.TaggedStruct("packageJson", {
 
 type PlanningIntentPackageJsonPath = typeof PlanningIntentPackageJsonPath.Type;
 
+const PlanningIntentEffectUnstableApisPath = Schema.TaggedStruct(
+  "effectUnstableApis",
+  {
+    path: RepositoryPath,
+    seed: PlanningIntentSeed,
+    modules: Schema.Array(Schema.NonEmptyString),
+  },
+);
+
+type PlanningIntentEffectUnstableApisPath =
+  typeof PlanningIntentEffectUnstableApisPath.Type;
+
 const PackageManifest = Schema.Struct({
   files: Schema.optional(Schema.Unknown),
   exports: Schema.optional(Schema.Unknown),
@@ -154,6 +166,7 @@ export const PlanningIntentPath = Schema.Union([
   PlanningIntentAuthoritativePath,
   PlanningIntentConflictOnModifyPath,
   PlanningIntentPackageJsonPath,
+  PlanningIntentEffectUnstableApisPath,
   PlanningIntentTsCompositionPath,
   PlanningIntentJsxSlotPath,
 ]).pipe(Schema.toTaggedUnion("_tag"));
@@ -506,6 +519,17 @@ const importOperation = (
 ): CompositionOperation =>
   CompositionOperation.cases["ts-add-import"].make(planningImport);
 
+const effectUnstableApisOperations = (
+  intent: PlanningIntentEffectUnstableApisPath,
+) =>
+  intent.modules.length === 0
+    ? []
+    : [
+        CompositionOperation.cases["json-effect-unstable-apis"].make({
+          modules: intent.modules,
+        }),
+      ];
+
 const optionalImportOperation = (
   planningImport: PlanningIntentImport | undefined,
 ) => (planningImport === undefined ? [] : [importOperation(planningImport)]);
@@ -595,6 +619,8 @@ export const toPlannedFileOutcome = ({
     authoritative: complete,
     conflictOnModify: complete,
     packageJson: (intent) => composed(intent, packageJsonOperations(intent)),
+    effectUnstableApis: (intent) =>
+      composed(intent, effectUnstableApisOperations(intent)),
     tsComposition: (intent) =>
       composed(intent, [
         ...intent.compositions.flatMap((composition) => [
@@ -629,6 +655,38 @@ export const assess = Effect.fnUntraced(function* ({
     planningPath.path,
     snapshotPath,
   );
+
+  if (Predicate.isTagged(planningPath, "effectUnstableApis")) {
+    const { path, seed } = planningPath;
+    const contents = existingContents ?? seed;
+
+    if (!path.endsWith(".json") || contents === undefined) {
+      return yield* new PlanError({
+        message: `Cannot merge Effect allowedUnstableApis in ${path}. Expected an existing or seeded JSON file.`,
+      });
+    }
+
+    const composed = yield* Composition.compose(
+      path,
+      contents,
+      effectUnstableApisOperations(planningPath),
+    ).pipe(
+      Effect.mapError(
+        (cause) =>
+          new PlanError({
+            message: `Cannot merge Effect allowedUnstableApis in ${path}.`,
+            cause,
+          }),
+      ),
+    );
+
+    if (existingContents === undefined)
+      return createPathAssessment({ classification: "create" });
+
+    return createPathAssessment({
+      classification: composed === existingContents ? "unchanged" : "modify",
+    });
+  }
 
   return Match.valueTags(planningPath, {
     authoritative: (intent) => assessContents(intent, existingContents),

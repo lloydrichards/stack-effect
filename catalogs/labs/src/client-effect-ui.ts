@@ -1,10 +1,29 @@
 import { defineModules, defineTargets } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
+import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 
 const template = templates(new URL("../templates/", import.meta.url));
 const kind = "client-effect-ui";
 const runtimes = ["bun", "node"] as const;
+
+const effectUiApis = workspaceEffectApis("client-effect-ui-default", [
+  "effect/ui/Route",
+  "effect/ui/Router",
+  "effect/ui/html/BrowserRouter",
+  "effect/ui/html/Html",
+  "effect/ui/html/HtmlHydrate",
+  "effect/ui/html/HtmlServerHttp",
+  "effect/ui/html/HtmlServerVite",
+]);
+
+const helloEffectApis = workspaceEffectApis("client-effect-ui-http-api", [
+  "effect/http/HttpClientError",
+  "effect/ui/Command",
+  "effect/ui/Component",
+  "effect/ui/Mount",
+  "effect/ui/UiSchema",
+]);
 
 export const effectUiTarget = defineTargets(import.meta.url, [
   {
@@ -13,6 +32,7 @@ export const effectUiTarget = defineTargets(import.meta.url, [
     description: "A server-rendered Effect UI application with Vite",
     placement: { root: "apps", defaultDirectory: "effect-ui" },
     defaultName: "",
+    requiredModules: ["client-effect-ui-default"],
     supportedRuntimes: runtimes,
     contributions: [
       ...[
@@ -46,6 +66,19 @@ export const effectUiTarget = defineTargets(import.meta.url, [
 ]);
 
 export const effectUiModules = defineModules(import.meta.url, [
+  effectUiApis.module,
+  helloEffectApis.module,
+
+  {
+    id: "client-effect-ui-default",
+    title: "Effect UI defaults",
+    description: "Enable the Effect UI APIs used by the base client",
+    visibility: "internal",
+    supportedOn: [{ _tag: "kind", kind }],
+    supportedRuntimes: runtimes,
+    dependencies: [effectUiApis.dependency],
+    contributions: [],
+  },
   {
     id: "client-effect-ui-http-api",
     title: "HTTP API Client",
@@ -54,6 +87,7 @@ export const effectUiModules = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind }],
     supportedRuntimes: runtimes,
     dependencies: [
+      helloEffectApis.dependency,
       {
         _tag: "required-module",
         target: { kind: "package", name: "domain" },

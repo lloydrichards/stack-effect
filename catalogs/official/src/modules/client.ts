@@ -1,6 +1,7 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "../dependencies";
+import { workspaceEffectApis } from "../workspaceEffectApis";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 
@@ -12,7 +13,13 @@ const domainTarget = {
   name: "domain",
 };
 
+const todoEffectApis = workspaceEffectApis("client-react-http-api-todos", [
+  "effect/reactivity/AtomHttpApi",
+  "effect/reactivity/Reactivity",
+]);
+
 export const clientModules = defineModules(import.meta.url, [
+  todoEffectApis.module,
   {
     id: "client-react-http-api",
     provides: ["client-http-api"],
@@ -76,6 +83,7 @@ export const clientModules = defineModules(import.meta.url, [
     description: "Persistent Todo CRUD card backed by the typed HTTP API",
     supportedOn: [{ _tag: "kind", kind: clientReactKind }],
     dependencies: [
+      todoEffectApis.dependency,
       {
         _tag: "required-module",
         target: domainTarget,

@@ -666,7 +666,7 @@ describe("BlueprintResolver", () => {
               blueprint.nodes
                 .filter((node) => node._tag === "target")
                 .map((node) => node.id),
-              ["client-react/api", "package/domain", "server/api"],
+              [".", "client-react/api", "package/domain", "server/api"],
             );
           }),
       );

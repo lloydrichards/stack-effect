@@ -536,6 +536,13 @@ export const buildCatalog = Effect.fnUntraced(function* (
     ...configurationCapabilities(authored),
   ]);
 
+  const hasEffectUnstableApis = [...authored.targets, ...authored.modules].some(
+    (definition) =>
+      definition.contributions.some(
+        Predicate.isTagged("tsconfig-effect-unstable-apis"),
+      ),
+  );
+
   const document: CatalogDocument = {
     formatVersion: 1,
     catalogId,
@@ -563,7 +570,8 @@ export const buildCatalog = Effect.fnUntraced(function* (
               "token:connectionIdentifier",
             ].includes(capability)
           ? usedTemplateCapabilities.has(capability)
-          : true,
+          : capability !== "contribution:tsconfig-effect-unstable-apis" ||
+            hasEffectUnstableApis,
     ),
     // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Only catalogs composed with Official declare the requires key.
     ...(official === undefined ? {} : { requires: ["official"] }),

@@ -1,6 +1,7 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "../dependencies";
+import { workspaceEffectApis } from "../workspaceEffectApis";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 
@@ -11,7 +12,19 @@ const aiTarget = {
   name: "ai",
 };
 
+const workshopEffectApis = workspaceEffectApis("mcp-workshop-tools", [
+  "@effect/platform-bun/BunStdio",
+  "effect/ai/McpSchema",
+]);
+
+const checklistEffectApis = workspaceEffectApis(
+  "mcp-skill-workshop-checklist",
+  ["effect/ai/Skill"],
+);
+
 export const mcpModules = defineModules(import.meta.url, [
+  workshopEffectApis.module,
+  checklistEffectApis.module,
   {
     id: "mcp-tools",
     supportedRuntimes: ["bun", "node", "deno"],
@@ -112,7 +125,7 @@ export const mcpModules = defineModules(import.meta.url, [
     description:
       "Publish a time-zone-aware schedule and serve the workshop handout while it is available",
     supportedOn: [{ _tag: "kind", kind: mcpServerKind }],
-    dependencies: [],
+    dependencies: [workshopEffectApis.dependency],
     contributions: [
       {
         _tag: "pkg-json-entry",
@@ -325,7 +338,7 @@ export const mcpModules = defineModules(import.meta.url, [
     description:
       "Teach an agent to prepare a materials checklist for a group workshop",
     supportedOn: [{ _tag: "kind", kind: mcpServerKind }],
-    dependencies: [],
+    dependencies: [checklistEffectApis.dependency],
     contributions: [
       {
         _tag: "pkg-json-entry",

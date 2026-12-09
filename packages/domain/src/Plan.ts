@@ -187,6 +187,10 @@ const JsonCompositionOperation = Schema.Union([
   JsonPkgExportsOp,
   JsonPkgDepsOp,
   JsonPkgScriptsOp,
+  Schema.TaggedStruct("json-effect-unstable-apis", {
+    fileType: Schema.tag("json"),
+    modules: Schema.Array(Schema.NonEmptyString),
+  }),
 ]);
 
 const TypeScriptCompositionOperation = Schema.Union([
