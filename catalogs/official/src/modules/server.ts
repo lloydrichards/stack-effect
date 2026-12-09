@@ -36,7 +36,7 @@ const documentedApiSeam = {
   functionName: "ServerApi.add",
 } as const;
 
-const httpApiEffectApis = workspaceEffectApis("server-http-api", [
+export const httpApiEffectApis = workspaceEffectApis("server-http-api", [
   "effect/http/HttpMiddleware",
   "effect/http/HttpServerRequest",
   "effect/http/HttpServerResponse",

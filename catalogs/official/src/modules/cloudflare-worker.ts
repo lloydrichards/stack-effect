@@ -1,5 +1,6 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { httpApiEffectApis } from "./server";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 
@@ -13,6 +14,7 @@ export const cloudflareWorkerModules = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node"],
     supportedOn: [{ _tag: "kind", kind: "cloudflare-worker" }],
     dependencies: [
+      httpApiEffectApis.dependency,
       {
         _tag: "required-module",
         target: { kind: "package", name: "domain" },
