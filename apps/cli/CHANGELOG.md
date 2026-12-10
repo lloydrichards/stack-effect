@@ -1,5 +1,11 @@
 # stack-effect
 
+## 0.26.1
+
+### Patch Changes
+
+- 1ef807f: Shorten catalog module titles in Explorer, Recipe Builder, and the CLI. MCP Cluster Counter Forms now show their renderer in the title.
+
 ## 0.26.0
 
 ### Minor Changes
