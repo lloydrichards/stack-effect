@@ -41,21 +41,36 @@ test("projects the canvas paths and edge styles through shared branches and disc
   const selected = new Set(["cli", "foldkit", "react", "island"]);
   const paths = selectionPaths(indexSelectionEdges(graph.links), selected);
   expect(paths).toEqual(new Set(graph.links.slice(0, 4)));
-  const { branches, required } = projectSelection(graph, selected, paths);
+  const { routes, required } = projectSelection(graph, selected, paths);
+
   expect(required.has("tools")).toBe(true);
-  expect(branches.map(({ node }) => node.id)).toEqual(["cli", "island"]);
-  const driver = branches[0]?.children.find(({ node }) => node.id === "driver");
-  expect(driver?.dependency).toBe(false);
-  const contracts = driver?.children[0];
-  expect(contracts?.dependency).toBe(true);
+  expect(routes.map(({ branch }) => branch.node.id)).toEqual(["cli", "island"]);
+
+  const cli = routes[0];
+  const driver = cli?.next;
+  const contracts = driver?.next;
+
+  expect(cli?.forks.map(({ branch }) => branch.node.id)).toEqual(["tools"]);
+  expect(driver?.branch).toMatchObject({
+    node: { id: "driver" },
+    onPath: true,
+    dependency: false,
+  });
+  expect(contracts?.branch).toMatchObject({
+    node: { id: "contracts" },
+    onPath: true,
+    dependency: true,
+  });
+  expect(contracts?.next?.branch).toMatchObject({
+    node: { id: "foldkit" },
+    onPath: true,
+    dependency: false,
+  });
   expect(
-    contracts?.children.map(({ node, onPath, dependency }) => [
-      node.id,
-      onPath,
-      dependency,
+    contracts?.forks.map(({ branch }) => [
+      branch.node.id,
+      branch.onPath,
+      branch.dependency,
     ]),
-  ).toEqual([
-    ["foldkit", true, false],
-    ["react", true, false],
-  ]);
+  ).toEqual([["react", true, false]]);
 });

@@ -36,6 +36,10 @@ sources:
     resource: ../../apps/docs/app/components/organisms/catalog-canvas-panel.tsx
   - id: selection-canvas-panel
     resource: ../../apps/docs/app/components/organisms/selection-canvas-panel.tsx
+  - id: selection-routes
+    resource: ../../apps/docs/app/components/catalog-graph/selection-projection.ts
+  - id: selection-branches
+    resource: ../../apps/docs/app/components/organisms/selection-canvas-panel/selection-branches.tsx
   - id: preset-discovery
     resource: ../../apps/docs/app/workers/recipe-builder/recipe-builder.worker.ts
   - id: preset-projection
@@ -65,7 +69,7 @@ sources:
     resource: ../../catalogs/official/src/modules/server.ts
   - id: module-choices
     resource: ../../apps/docs/app/components/recipe-builder/module-choices.ts
-generated: { by: codex, at: "2026-12-05T15:35:21+01:00" }
+generated: { by: codex, at: "2026-12-10T23:59:05+01:00" }
 ---
 
 # Catalog architecture
@@ -118,6 +122,8 @@ Explorer accepts Recipe Builder's shareable recipe query. It selects catalog nod
 Explorer loads catalog data through an Effect atom using the same browser catalog loader Layer as the Builder worker. A failed load can be retried with the current sources. The last successful graph remains visible while a replacement loads. The layout worker owns graph bundling and positioning. React owns rendering, focus, and gestures. Superseding a request releases its layout worker. (Source `explorer-loading`.)
 
 The Explorer route owns catalog source state and supplies it to the `CatalogCanvasPanel` organism. `CatalogCanvas` owns graph interaction and supplies selection state to the `SelectionCanvasPanel` organism. The organisms render the panels and handle focus within them. (Sources `explorer-projection`, `explorer-canvas`, `catalog-canvas-panel`, `selection-canvas-panel`.)
+
+The Selection sidebar projects the canvas routes and automatically included modules into a tree. A continuation stays at the current indentation level. A fork starts a nested branch below its origin, and the continuation guide runs beside that group. When several branches continue from one node, the sidebar favors the route whose selected endpoint is farthest from that node. (Sources `selection-routes`, `selection-branches`.)
 
 ## Ownership and dependencies
 
