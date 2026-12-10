@@ -184,6 +184,13 @@ export const NarrowRail: Story = {
     );
     await expect(getComputedStyle(guide).borderInlineStartWidth).toBe("2px");
     await expect(getComputedStyle(guide).borderInlineStartStyle).toBe("solid");
+
+    const forkStrokes = Array.from(
+      hello.querySelectorAll(':scope > [aria-hidden="true"] > span'),
+      (connector) => getComputedStyle(connector).borderBlockStartStyle,
+    );
+
+    await expect(forkStrokes).toEqual(["dashed"]);
   },
 };
 
