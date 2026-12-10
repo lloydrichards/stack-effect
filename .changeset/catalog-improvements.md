@@ -1,5 +1,5 @@
 ---
-"stack-effect": minor
+"stack-effect": patch
 ---
 
-Generated Todo clients cache the list and refresh it after successful writes. The Hello endpoint supports opt-in rate limits. Labs Web Fetch bounds retries, and the receipt workflow can resume retries after a restart ([#418](https://github.com/lloydrichards/stack-effect/issues/418)).
+Generated React Todo clients cache the list and refresh it after you add, update, or delete an item. [#418](https://github.com/lloydrichards/stack-effect/issues/418)

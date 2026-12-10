@@ -2,4 +2,4 @@
 "@stack-effect/docs": patch
 ---
 
-Explorer Selection shows connected dependency branches and wraps long labels and actions on narrow screens.
+The Explorer Selection panel shows how dependencies branch and wraps long labels and actions on narrow screens.

@@ -2,4 +2,4 @@
 "stack-effect": patch
 ---
 
-Keep file paths readable in narrow confirmation prompts, make selection labels legible in light and dark terminals, and report the choice the prompt returns.
+CLI prompts keep file paths readable in narrow terminals, show selection labels in light and dark themes, and report the option you chose.
