@@ -19,9 +19,11 @@ import { slackBot } from "./slack-bot";
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
 
-const queueEffectApis = workspaceEffectApis("cli-persisted-queue", [
-  "effect/persistence/PersistedQueue",
-]);
+const queueEffectApis = workspaceEffectApis(
+  "cli-persisted-queue",
+  "Persisted Queue Effect APIs",
+  ["effect/persistence/PersistedQueue"],
+);
 
 const persistedQueue = defineModules(import.meta.url, [
   queueEffectApis.module,

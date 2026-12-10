@@ -80,7 +80,7 @@ export const docsModules = defineModules(import.meta.url, [
   },
   {
     id: "docs-api-reference",
-    title: "API Reference",
+    title: "TypeScript API Reference",
     description:
       "Generate a browsable list of TypeScript exports from your library entry points",
     supportedRuntimes: ["bun"],
@@ -149,7 +149,7 @@ export const docsModules = defineModules(import.meta.url, [
   },
   {
     id: "docs-header-pages",
-    title: "Header Pages",
+    title: "Home and About Pages",
     description:
       "Add a product homepage and an About page alongside the handbook",
     supportedRuntimes: ["bun"],

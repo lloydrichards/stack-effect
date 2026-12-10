@@ -13,10 +13,11 @@ const domainTarget = {
   name: "domain",
 };
 
-const todoEffectApis = workspaceEffectApis("client-react-http-api-todos", [
-  "effect/reactivity/AtomHttpApi",
-  "effect/reactivity/Reactivity",
-]);
+const todoEffectApis = workspaceEffectApis(
+  "client-react-http-api-todos",
+  "Todo List Effect APIs",
+  ["effect/reactivity/AtomHttpApi", "effect/reactivity/Reactivity"],
+);
 
 export const clientModules = defineModules(import.meta.url, [
   todoEffectApis.module,

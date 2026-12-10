@@ -11,19 +11,24 @@ const domainDependency = {
   moduleId: "domain-receipt-api",
 } as const;
 
-const workflowEffectApis = workspaceEffectApis("package-receipt-workflow", [
-  "effect/cluster/ClusterWorkflowEngine",
-  "effect/cluster/SingleRunner",
-  "effect/sql/SqlError",
-  "effect/workflow/Activity",
-  "effect/workflow/DurableClock",
-  "effect/workflow/Workflow",
-]);
+const workflowEffectApis = workspaceEffectApis(
+  "package-receipt-workflow",
+  "Receipt Workflow Effect APIs",
+  [
+    "effect/cluster/ClusterWorkflowEngine",
+    "effect/cluster/SingleRunner",
+    "effect/sql/SqlError",
+    "effect/workflow/Activity",
+    "effect/workflow/DurableClock",
+    "effect/workflow/Workflow",
+  ],
+);
 
-const receiptCliEffectApis = workspaceEffectApis("cli-workflow-receipt", [
-  "effect/crypto/Digest",
-  "effect/workflow/WorkflowEngine",
-]);
+const receiptCliEffectApis = workspaceEffectApis(
+  "cli-workflow-receipt",
+  "Receipt Command Effect APIs",
+  ["effect/crypto/Digest", "effect/workflow/WorkflowEngine"],
+);
 
 export const receiptWorkflow = defineModules(import.meta.url, [
   workflowEffectApis.module,

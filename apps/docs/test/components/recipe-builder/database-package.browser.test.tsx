@@ -110,7 +110,7 @@ test("restores an existing Todo recipe and uses ordinary provider choices", asyn
   await react.click();
 
   const worker = page.getByRole("radio", {
-    name: "HTTP API Client (Cloudflare Worker)",
+    name: "Worker API Client",
   });
 
   await expect.element(worker).toBeDisabled();

@@ -33,12 +33,16 @@ const serverLayer = (
   import: { moduleSpecifier, namedImports: [importName] },
 });
 
-const githubEffectApis = workspaceEffectApis("server-github-issue-label", [
-  "effect/ByteSize",
-  "effect/crypto/Mac",
-  "effect/http/HttpServerRequest",
-  "effect/http/HttpServerResponse",
-]);
+const githubEffectApis = workspaceEffectApis(
+  "server-github-issue-label",
+  "GitHub Label Effect APIs",
+  [
+    "effect/ByteSize",
+    "effect/crypto/Mac",
+    "effect/http/HttpServerRequest",
+    "effect/http/HttpServerResponse",
+  ],
+);
 
 export const githubIssueWebhook = defineModules(import.meta.url, [
   githubEffectApis.module,

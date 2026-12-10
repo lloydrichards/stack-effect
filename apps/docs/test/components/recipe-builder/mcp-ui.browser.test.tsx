@@ -55,7 +55,7 @@ test("waits for React and removes the server included by the UI", async () => {
   });
 
   await expect.element(counter).not.toBeChecked();
-  await page.getByText("Cluster Counter Form", { exact: true }).click();
+  await page.getByText("Cluster Counter Form (React)", { exact: true }).click();
   await expect.element(counter).toBeChecked();
   await server.click();
   await expect
@@ -96,7 +96,7 @@ test("connects to the selected existing MCP server", async () => {
   const copy = page.getByRole("button", { name: "Copy command" });
   await expect.element(copy).toBeDisabled();
   await page.getByRole("radio", { name: "tools", exact: true }).click();
-  await page.getByText("Cluster Counter Form", { exact: true }).click();
+  await page.getByText("Cluster Counter Form (React)", { exact: true }).click();
   await expect.element(copy).toBeEnabled();
   assert.include(
     page.getByLabelText("Command to run locally").element().textContent,
@@ -165,7 +165,7 @@ test("adds a second server when two UIs each choose Counter", async () => {
       name: "Configure modules for reports (React), mcp-ui",
     })
     .click();
-  await page.getByText("Cluster Counter Form", { exact: true }).click();
+  await page.getByText("Cluster Counter Form (React)", { exact: true }).click();
   await expect.element(copy).toBeEnabled();
   await expect
     .element(
@@ -201,7 +201,9 @@ test("gives the second Counter UI its own server after adding both UIs", async (
 
   for (const ui of uis.elements()) {
     if (ui.getAttribute("aria-expanded") === "false") await userEvent.click(ui);
-    await page.getByText("Cluster Counter Form", { exact: true }).click();
+    await page
+      .getByText("Cluster Counter Form (React)", { exact: true })
+      .click();
     await expect.element(copy).toBeEnabled();
   }
 
@@ -291,7 +293,7 @@ test("preserves the server connection when Counter is removed", async () => {
       name: "Configure modules for dashboard (React), mcp-ui",
     })
     .click();
-  await page.getByText("Cluster Counter Form", { exact: true }).click();
+  await page.getByText("Cluster Counter Form (React)", { exact: true }).click();
   await expect.element(copy).toBeEnabled();
 
   const command = () =>

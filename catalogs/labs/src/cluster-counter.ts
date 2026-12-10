@@ -13,11 +13,15 @@ const counterContracts = {
   moduleId: "domain-counter-contracts",
 } as const;
 
-const counterEffectApis = workspaceEffectApis("server-cluster-counter", [
-  "effect/cluster/Entity",
-  "effect/cluster/SingleRunner",
-  "effect/crypto/Digest",
-]);
+const counterEffectApis = workspaceEffectApis(
+  "server-cluster-counter",
+  "Cluster Counter Effect APIs",
+  [
+    "effect/cluster/Entity",
+    "effect/cluster/SingleRunner",
+    "effect/crypto/Digest",
+  ],
+);
 
 export const clusterCounter = defineModules(import.meta.url, [
   counterEffectApis.module,

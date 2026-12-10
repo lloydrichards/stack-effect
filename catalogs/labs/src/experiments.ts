@@ -5,9 +5,11 @@ import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-api
 
 const template = templates(new URL("../templates/", import.meta.url));
 
-const taskPlanEffectApis = workspaceEffectApis("package-task-plan", [
-  "effect/Graph",
-]);
+const taskPlanEffectApis = workspaceEffectApis(
+  "package-task-plan",
+  "Task Planner Effect APIs",
+  ["effect/Graph"],
+);
 
 export const experiments = defineModules(import.meta.url, [
   taskPlanEffectApis.module,

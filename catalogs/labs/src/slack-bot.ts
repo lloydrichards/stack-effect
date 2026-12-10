@@ -7,19 +7,23 @@ const template = templates(new URL("../templates/", import.meta.url));
 
 const chatBot = { kind: "package", name: "chat-bot" };
 
-const chatBotEffectApis = workspaceEffectApis("package-chat-bot", [
-  "effect/chat/Chat",
-  "effect/chat/ChatMessage",
-  "effect/chat/ChatThread",
-]);
+const chatBotEffectApis = workspaceEffectApis(
+  "package-chat-bot",
+  "Chat Bot Effect APIs",
+  ["effect/chat/Chat", "effect/chat/ChatMessage", "effect/chat/ChatThread"],
+);
 
-const slackEffectApis = workspaceEffectApis("server-slack-bot", [
-  "@effect/chat-slack/SlackChat",
-  "effect/chat/Chat",
-  "effect/chat/ChatHandler",
-  "effect/chat/ChatMessage",
-  "effect/crypto/Mac",
-]);
+const slackEffectApis = workspaceEffectApis(
+  "server-slack-bot",
+  "Slack Effect APIs",
+  [
+    "@effect/chat-slack/SlackChat",
+    "effect/chat/Chat",
+    "effect/chat/ChatHandler",
+    "effect/chat/ChatMessage",
+    "effect/crypto/Mac",
+  ],
+);
 
 export const slackBot = defineModules(import.meta.url, [
   chatBotEffectApis.module,

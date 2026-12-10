@@ -17,7 +17,7 @@ export const workerHttpClientModules = defineModules(
         {
           ...module,
           id: `${module.id}-worker`,
-          title: "HTTP API Client (Cloudflare Worker)",
+          title: "Worker API Client",
           description: "Effect HTTP API client for a Cloudflare Worker",
           implies: [
             {

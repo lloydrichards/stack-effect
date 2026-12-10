@@ -7,23 +7,31 @@ const template = templates(new URL("../templates/", import.meta.url));
 const kind = "client-effect-ui";
 const runtimes = ["bun", "node"] as const;
 
-const effectUiApis = workspaceEffectApis("client-effect-ui-default", [
-  "effect/ui/Route",
-  "effect/ui/Router",
-  "effect/ui/html/BrowserRouter",
-  "effect/ui/html/Html",
-  "effect/ui/html/HtmlHydrate",
-  "effect/ui/html/HtmlServerHttp",
-  "effect/ui/html/HtmlServerVite",
-]);
+const effectUiApis = workspaceEffectApis(
+  "client-effect-ui-default",
+  "Effect UI Base APIs",
+  [
+    "effect/ui/Route",
+    "effect/ui/Router",
+    "effect/ui/html/BrowserRouter",
+    "effect/ui/html/Html",
+    "effect/ui/html/HtmlHydrate",
+    "effect/ui/html/HtmlServerHttp",
+    "effect/ui/html/HtmlServerVite",
+  ],
+);
 
-const helloEffectApis = workspaceEffectApis("client-effect-ui-http-api", [
-  "effect/http/HttpClientError",
-  "effect/ui/Command",
-  "effect/ui/Component",
-  "effect/ui/Mount",
-  "effect/ui/UiSchema",
-]);
+const helloEffectApis = workspaceEffectApis(
+  "client-effect-ui-http-api",
+  "Effect UI Hello APIs",
+  [
+    "effect/http/HttpClientError",
+    "effect/ui/Command",
+    "effect/ui/Component",
+    "effect/ui/Mount",
+    "effect/ui/UiSchema",
+  ],
+);
 
 export const effectUiTarget = defineTargets(import.meta.url, [
   {
@@ -78,7 +86,7 @@ export const effectUiModules = defineModules(import.meta.url, [
 
   {
     id: "client-effect-ui-default",
-    title: "Effect UI defaults",
+    title: "Effect UI Setup",
     description: "Enable the Effect UI APIs used by the base client",
     visibility: "internal",
     supportedOn: [{ _tag: "kind", kind }],

@@ -36,21 +36,28 @@ const documentedApiSeam = {
   functionName: "ServerApi.add",
 } as const;
 
-export const httpApiEffectApis = workspaceEffectApis("server-http-api", [
-  "effect/http/HttpMiddleware",
-  "effect/http/HttpServerRequest",
-  "effect/http/HttpServerResponse",
-  "effect/persistence/RateLimiter",
-]);
+export const httpApiEffectApis = workspaceEffectApis(
+  "server-http-api",
+  "HTTP Endpoints Effect APIs",
+  [
+    "effect/http/HttpMiddleware",
+    "effect/http/HttpServerRequest",
+    "effect/http/HttpServerResponse",
+    "effect/persistence/RateLimiter",
+  ],
+);
 
-const openApiEffectApis = workspaceEffectApis("server-http-api-openapi", [
-  "effect/http-api/OpenApi",
-  "effect/http/HttpServerResponse",
-]);
+const openApiEffectApis = workspaceEffectApis(
+  "server-http-api-openapi",
+  "OpenAPI Effect APIs",
+  ["effect/http-api/OpenApi", "effect/http/HttpServerResponse"],
+);
 
-const httpDocsEffectApis = workspaceEffectApis("server-http-api-docs", [
-  "effect/http-api/HttpApiScalar",
-]);
+const httpDocsEffectApis = workspaceEffectApis(
+  "server-http-api-docs",
+  "Scalar Effect APIs",
+  ["effect/http-api/HttpApiScalar"],
+);
 
 export const serverModules = defineModules(import.meta.url, [
   httpApiEffectApis.module,
@@ -127,7 +134,7 @@ export const serverModules = defineModules(import.meta.url, [
   {
     id: "server-http-api-openapi",
     supportedRuntimes: ["bun", "node", "deno"],
-    title: "HTTP API OpenAPI Document",
+    title: "OpenAPI Document",
     description:
       "Serve the OpenAPI document for the server's typed HTTP APIs at /openapi.json",
     supportedOn: [{ _tag: "kind", kind: serverKind }],
@@ -158,13 +165,13 @@ export const serverModules = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "HTTP API OpenAPI Document: GET /openapi.json on the server returns the generated document for the groups in src/api/DocumentedApi.ts. Modules such as the Todo HTTP API add their groups there; add any group you serve yourself.",
+      "Request /openapi.json for the OpenAPI document. Add any groups you serve to src/api/DocumentedApi.ts. Modules such as the Todo HTTP API register their own groups there.",
     ],
   },
   {
     id: "server-http-api-docs",
     supportedRuntimes: ["bun", "node", "deno"],
-    title: "HTTP API Documentation",
+    title: "Scalar API Reference",
     description:
       "Interactive Scalar API reference for the server's typed HTTP APIs at /docs",
     supportedOn: [{ _tag: "kind", kind: serverKind }],
@@ -195,7 +202,7 @@ export const serverModules = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "HTTP API Documentation: open /docs on the server for the Scalar API reference of the groups in src/api/DocumentedApi.ts. It uses Effect's bundled Scalar build without Scalar's hosted fonts, so it loads without network access.",
+      "Open /docs on the server for the Scalar API reference of the groups in src/api/DocumentedApi.ts. It uses Effect's bundled Scalar build without Scalar's hosted fonts, so it loads without network access.",
     ],
   },
   {

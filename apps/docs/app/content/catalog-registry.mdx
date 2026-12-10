@@ -94,7 +94,7 @@ The HTTP server hosts Effect's SQL-backed `SingleRunner` with a dedicated SQLite
 
 ### Scaffold an MCP UI
 
-The MCP UI target builds a single HTML page that an MCP Apps host can show when a tool runs. In Recipe Builder, add **MCP UI**, choose React, Lit, or Foldkit, and enable **Cluster Counter Form** for an interactive example. This command creates a Lit counter page and a Foldkit page on the same MCP server.
+The MCP UI target builds a single HTML page that an MCP Apps host can show when a tool runs. In Recipe Builder, add **MCP UI**, choose a renderer, and enable its counter form for an interactive example, such as **Cluster Counter Form (Lit)**. This command creates a Lit counter page and a Foldkit page on the same MCP server.
 
 ```bash
 bunx stack-effect@latest create counter-app --runtime bun --yes \
@@ -114,7 +114,7 @@ bun run --cwd apps/reports build
 
 Start the Cluster counter HTTP server with `bun apps/api/src/index.ts`. In another terminal, start the MCP server with `bun apps/server-mcp/src/index.ts`. Connect an MCP Apps host to `http://localhost:9009/mcp` and call `increment_counter` to open the dashboard. The reports page is available as `ui://stack-effect/mcp-ui-reports`. To open it from a tool call, annotate that tool with `renderedBy("mcp-ui-reports")`.
 
-If you choose React with Cluster Counter Form, run the **Install shadcn MCP UI components** Finalize command for that UI before building. The interactive prompt lets you select it, or you can run the printed command from its listed directory.
+If you choose **Cluster Counter Form (React)**, run the **Install shadcn MCP UI components** Finalize command for that UI before building. The interactive prompt lets you select it, or you can run the printed command from its listed directory.
 
 Each server can host one Counter view. Recipe Builder assigns a separate server to a second Counter UI. In a CLI recipe, use `--bind-target` to bind the second UI's `mcp-ui-connect` module and its `server` role to a named `server-mcp` target. If you run both MCP servers at once, set a different `MCP_PORT` on the second server.
 

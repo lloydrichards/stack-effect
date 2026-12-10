@@ -27,7 +27,7 @@ export const mcpUiTarget = defineTargets(import.meta.url, [
   },
 ]);
 
-const litEffectApis = workspaceEffectApis("mcp-ui-lit", [
+const litEffectApis = workspaceEffectApis("mcp-ui-lit", "MCP Lit Effect APIs", [
   "effect/reactivity/AtomRegistry",
 ]);
 
