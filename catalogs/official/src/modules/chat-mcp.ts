@@ -52,7 +52,7 @@ export const chatMcpModules = defineModules(
     return [
       {
         id: connection,
-        title: "MCP Connection for Chat",
+        title: "Chat MCP Connection",
         description:
           "An app-owned HTTP MCP connection shared by the selected chat capabilities",
         visibility: "public",

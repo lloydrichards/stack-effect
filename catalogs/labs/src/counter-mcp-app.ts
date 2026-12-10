@@ -139,7 +139,7 @@ export const counterMcpApp = defineModules(import.meta.url, [
   },
   {
     id: "mcp-ui-react-counter",
-    title: "Cluster Counter Form",
+    title: "Cluster Counter Form (React)",
     description:
       "Show the cluster counter form when an MCP host renders the increment tool",
     supportedRuntimes: ["bun", "node"],
@@ -178,7 +178,7 @@ export const counterMcpApp = defineModules(import.meta.url, [
   },
   {
     id: "mcp-ui-lit-counter",
-    title: "Cluster Counter Form",
+    title: "Cluster Counter Form (Lit)",
     description:
       "Show the cluster counter form when an MCP host renders the increment tool",
     supportedRuntimes: ["bun", "node"],
@@ -225,7 +225,7 @@ export const counterMcpApp = defineModules(import.meta.url, [
   },
   {
     id: "mcp-ui-foldkit-counter",
-    title: "Cluster Counter Form",
+    title: "Cluster Counter Form (Foldkit)",
     description:
       "Show the cluster counter form when an MCP host renders the increment tool",
     supportedRuntimes: ["bun", "node"],

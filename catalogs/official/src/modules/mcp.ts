@@ -12,13 +12,15 @@ const aiTarget = {
   name: "ai",
 };
 
-const workshopEffectApis = workspaceEffectApis("mcp-workshop-tools", [
-  "@effect/platform-bun/BunStdio",
-  "effect/ai/McpSchema",
-]);
+const workshopEffectApis = workspaceEffectApis(
+  "mcp-workshop-tools",
+  "Workshop Tools Effect APIs",
+  ["@effect/platform-bun/BunStdio", "effect/ai/McpSchema"],
+);
 
 const checklistEffectApis = workspaceEffectApis(
   "mcp-skill-workshop-checklist",
+  "Workshop Checklist Effect APIs",
   ["effect/ai/Skill"],
 );
 

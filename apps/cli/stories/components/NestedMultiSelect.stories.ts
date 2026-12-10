@@ -28,7 +28,7 @@ const choices: ReadonlyArray<NestedModuleNode<string>> = [
         requirement: "optional",
         node: {
           id: "server-chat-mcp",
-          title: "MCP Connection for Chat",
+          title: "Chat MCP Connection",
           value: "server-chat-mcp",
         },
       },
@@ -73,10 +73,10 @@ export const ToggleModuleDependencies = meta.story({
     await terminal.expectText(/◼ AI Chat Contracts/);
     await terminal.press("{ArrowDown} ");
     await terminal.press("{ArrowDown}{ArrowDown} ");
-    await terminal.expectText(/◼ MCP Connection for Chat/);
+    await terminal.expectText(/◼ Chat MCP Connection/);
     await terminal.press("{Enter}");
     await terminal.expectText(
-      /✔[^?]*\?\s*AI Chat Handler,\s*AI Chat Contracts,[\s\S]*MCP Connection for Chat/,
+      /✔[^?]*\?\s*AI Chat Handler,\s*AI Chat Contracts,[\s\S]*Chat MCP Connection/,
     );
   },
 });

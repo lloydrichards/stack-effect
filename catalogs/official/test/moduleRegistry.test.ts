@@ -28,7 +28,7 @@ describe("moduleRegistry", () => {
       );
 
       assert.strictEqual(connection?.visibility ?? "public", "public");
-      assert.strictEqual(connection?.title, "MCP Connection for Chat");
+      assert.strictEqual(connection?.title, "Chat MCP Connection");
       assert.deepStrictEqual(
         connection?.dependencies,
         decodeDependencies([

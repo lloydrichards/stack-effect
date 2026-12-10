@@ -36,7 +36,7 @@ const apiClient = decodeModule({
 
 const workerClient = decodeModule({
   id: "client-react-http-api-worker",
-  title: "HTTP API Client (Cloudflare Worker)",
+  title: "Worker API Client",
   description: "Call a typed HTTP API hosted in a Cloudflare Worker.",
   visibility: "public",
   dependencies: [],

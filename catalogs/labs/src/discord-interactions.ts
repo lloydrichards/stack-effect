@@ -32,12 +32,16 @@ const serverLayer = (
   import: { moduleSpecifier, namedImports: [argument] },
 });
 
-const discordEffectApis = workspaceEffectApis("server-discord-interactions", [
-  "effect/ByteSize",
-  "effect/crypto/Signature",
-  "effect/http/HttpServerRequest",
-  "effect/http/HttpServerResponse",
-]);
+const discordEffectApis = workspaceEffectApis(
+  "server-discord-interactions",
+  "Discord Effect APIs",
+  [
+    "effect/ByteSize",
+    "effect/crypto/Signature",
+    "effect/http/HttpServerRequest",
+    "effect/http/HttpServerResponse",
+  ],
+);
 
 export const discordInteractions = defineModules(import.meta.url, [
   discordEffectApis.module,

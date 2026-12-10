@@ -19,11 +19,15 @@ const catalogEntry = (targetVariable: string, argument: string) => ({
   import: { moduleSpecifier: "./starter.ts", namedImports: [argument] },
 });
 
-const previewEffectApis = workspaceEffectApis("catalog-starter", [
-  "effect/http/HttpServerResponse",
-  "effect/process/ChildProcess",
-  "effect/process/ChildProcessSpawner",
-]);
+const previewEffectApis = workspaceEffectApis(
+  "catalog-starter",
+  "Catalog Starter Effect APIs",
+  [
+    "effect/http/HttpServerResponse",
+    "effect/process/ChildProcess",
+    "effect/process/ChildProcessSpawner",
+  ],
+);
 
 export const moduleGroup = defineModules(import.meta.url, [
   previewEffectApis.module,

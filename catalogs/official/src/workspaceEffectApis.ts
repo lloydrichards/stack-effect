@@ -2,15 +2,17 @@ import type { ModuleInput } from "@repo/authoring/Define";
 
 /** Define the workspace module that owns a feature's Effect allow-list entries. */
 export const workspaceEffectApis = (
-  feature: string,
+  featureId: string,
+  title: string,
   modules: readonly [string, ...Array<string>],
 ) => {
-  const id = `workspace-${feature}-effect-apis`;
+  const id = `workspace-${featureId}-effect-apis`;
 
   const module: ModuleInput = {
     id,
-    title: `Effect API allow-list for ${feature}`,
-    description: `Allow unstable Effect modules used by ${feature} in the workspace TypeScript config`,
+    title,
+    description:
+      "Allow the unstable Effect APIs this feature uses in the workspace TypeScript config",
     visibility: "internal",
     supportedOn: [{ _tag: "kind", kind: "workspace" }],
     supportedRuntimes: ["bun", "node", "deno"],

@@ -7,7 +7,7 @@ const template = templates(new URL("../../templates/", import.meta.url));
 export const cloudflareWorkerModules = defineModules(import.meta.url, [
   {
     id: "cloudflare-worker-http",
-    title: "Worker HTTP API Endpoints",
+    title: "Worker API Endpoints",
     description:
       "Public health and hello endpoints using the shared domain API",
     provides: ["effect-http-api"],

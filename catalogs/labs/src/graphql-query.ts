@@ -5,10 +5,11 @@ import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-api
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
 
-const graphqlEffectApis = workspaceEffectApis("server-graphql-query", [
-  "effect/http/HttpServerRequest",
-  "effect/http/HttpServerResponse",
-]);
+const graphqlEffectApis = workspaceEffectApis(
+  "server-graphql-query",
+  "GraphQL Query Effect APIs",
+  ["effect/http/HttpServerRequest", "effect/http/HttpServerResponse"],
+);
 
 export const graphqlQuery = defineModules(import.meta.url, [
   graphqlEffectApis.module,

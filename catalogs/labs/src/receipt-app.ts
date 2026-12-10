@@ -46,10 +46,11 @@ const foldkitImport = {
 
 const foldkitMain = "{{stack:targetPath}}/src/main.ts";
 
-const receiptEffectApis = workspaceEffectApis("server-workflow-receipt", [
-  "effect/crypto/Digest",
-  "effect/workflow/WorkflowEngine",
-]);
+const receiptEffectApis = workspaceEffectApis(
+  "server-workflow-receipt",
+  "Receipt Endpoint Effect APIs",
+  ["effect/crypto/Digest", "effect/workflow/WorkflowEngine"],
+);
 
 export const receiptApp = defineModules(import.meta.url, [
   receiptEffectApis.module,
