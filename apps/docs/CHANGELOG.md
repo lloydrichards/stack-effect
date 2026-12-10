@@ -1,5 +1,11 @@
 # @stack-effect/docs
 
+## 0.8.2
+
+### Patch Changes
+
+- 4038ed7: The Explorer Selection panel shows how dependencies branch and wraps long labels and actions on narrow screens.
+
 ## 0.8.1
 
 ### Patch Changes

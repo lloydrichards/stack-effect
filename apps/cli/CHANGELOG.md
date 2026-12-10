@@ -1,5 +1,32 @@
 # stack-effect
 
+## 0.26.0
+
+### Minor Changes
+
+- 45ce524: Catalog modules can use `tsconfig-effect-unstable-apis` to add the Effect APIs they use to `allowedUnstableApis` in generated TypeScript 7 projects. Stack Effect keeps existing entries and removes duplicates.
+  
+  The updated hosted catalogs require Stack Effect 0.26.0. To publish a catalog that uses this contribution, build it with `@stack-effect/author` 0.11.0 and use it with Stack Effect 0.26.0 or later.
+  
+  New catalog registry starters use these package versions by default.
+- e345ba4: Labs can scaffold an Effect UI client with Tailwind CSS v4. Vite prerenders the page for static hosting and the browser hydrates it. Add HTTP API Client to call a compatible Hello endpoint. [#548](https://github.com/lloydrichards/stack-effect/issues/548)
+  
+  ```sh
+  stack-effect create effect-ui-demo --catalog official --catalog labs \
+    --target client-effect-ui/web:client-effect-ui-http-api \
+    --target server/api:server-http-api
+  ```
+- cb51de5: Set `HELLO_RATE_LIMIT=60` to cap `GET /hello` at 60 requests per minute per server process or Cloudflare Worker isolate. The limit is off by default. [#418](https://github.com/lloydrichards/stack-effect/issues/418)
+- cb51de5: The Labs receipt workflow retries temporary database write failures. If the server restarts during a retry delay, the workflow resumes from the same database. [#418](https://github.com/lloydrichards/stack-effect/issues/418)
+
+### Patch Changes
+
+- 4ab587b: Next Steps and Skipped Scripts wrap to fit narrow terminals and keep the panel border visible.
+- 26265c6: Generated React Todo clients cache the list and refresh it after you add, update, or delete an item. [#418](https://github.com/lloydrichards/stack-effect/issues/418)
+- cb51de5: Labs Web Fetch retries transient failures at most twice and returns the failure when `Retry-After` exceeds five seconds. [#418](https://github.com/lloydrichards/stack-effect/issues/418)
+- 29878c3: Generated projects scope Node-only Oxlint exceptions to tooling files.
+- 5d5094c: CLI prompts keep file paths readable in narrow terminals, show selection labels in light and dark themes, and report the option you chose.
+
 ## 0.25.0
 
 ### Minor Changes
