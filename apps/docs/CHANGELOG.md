@@ -1,5 +1,11 @@
 # @stack-effect/docs
 
+## 0.8.4
+
+### Patch Changes
+
+- f2940a8: Keep Explorer’s main selection route at one indentation level and indent side branches where they split.
+
 ## 0.8.3
 
 ### Patch Changes
