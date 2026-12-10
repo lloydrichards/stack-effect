@@ -123,14 +123,12 @@ const SelectionItems = ({
             />
             <HorizontalGuide
               branch={incoming ? branch : outgoing}
-              className="top-1/2 start-1.5 w-2"
+              className={cn(
+                "top-1/2",
+                startsFork ? "-start-2 w-5.5" : "start-1.5 w-2",
+                startsFork && branch.dependency && "border-dashed",
+              )}
             />
-            {startsFork && (
-              <HorizontalGuide
-                branch={branch}
-                className="top-1/2 -start-2 w-3.5"
-              />
-            )}
           </span>
           <span className="flex min-w-11 flex-1 flex-wrap items-center gap-x-1 rounded-sm in-data-[hovered=true]:bg-accent in-data-[hovered=true]:text-accent-foreground">
             <TreeLabel variant={selected ? undefined : "muted"}>
