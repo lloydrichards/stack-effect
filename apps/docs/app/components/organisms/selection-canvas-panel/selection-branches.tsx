@@ -3,18 +3,18 @@ import { useMemo, type Ref } from "react";
 import { Button } from "~/components/atoms/button";
 import {
   Tree,
-  TreeBranch,
   TreeGroup,
   TreeItem,
   TreeLabel,
-  TreeNodeIcon,
   TreeRow,
 } from "~/components/atoms/tree";
 import type { GraphData, GraphLink } from "~/components/catalog-graph/data";
 import {
   projectSelection,
   type Branch,
+  type SelectionRoute,
 } from "~/components/catalog-graph/selection-projection";
+import { cn } from "~/lib/utils";
 
 type SelectionRows = {
   selected: ReadonlySet<string>;
@@ -25,43 +25,66 @@ type SelectionRows = {
   hovered: string | undefined;
 };
 
-const guideStroke = (
-  branch: Branch | undefined,
-  style = branch?.dependency ? "dashed" : "solid",
-) =>
-  branch?.onPath
-    ? `2px ${style} var(--color-graph-route)`
-    : `1px ${style} var(--muted-foreground)`;
+type GuideProps = {
+  branch: Branch | undefined;
+  className: string;
+};
+
+const VerticalGuide = ({ branch, className }: GuideProps) =>
+  branch && (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute",
+        branch.onPath
+          ? "border-s-2 border-graph-route"
+          : "border-s border-muted-foreground",
+        branch.dependency ? "border-dashed" : "border-solid",
+        className,
+      )}
+    />
+  );
+
+const HorizontalGuide = ({ branch, className }: GuideProps) =>
+  branch && (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute border-solid",
+        branch.onPath
+          ? "border-t-2 border-graph-route"
+          : "border-t border-muted-foreground",
+        className,
+      )}
+    />
+  );
+
+const routeSteps = (route: SelectionRoute) => {
+  const steps = [route];
+
+  for (let next = route.next; next; next = next.next) steps.push(next);
+
+  return steps;
+};
 
 const SelectionItems = ({
-  branches,
+  route,
+  parentGuide,
   ...rows
-}: SelectionRows & { branches: Branch[] }) =>
-  branches.map((branch, index) => {
-    const { node, children, incoming } = branch;
+}: SelectionRows & {
+  route: SelectionRoute;
+  parentGuide?: Branch | undefined;
+}) =>
+  routeSteps(route).map(({ branch, next, forks }, index) => {
+    const { node, incoming } = branch;
     const selected = rows.selected.has(node.id);
-    const outgoing = children[0];
-    const sibling = branches[index + 1];
-    // The elbow and node icon paint separate borders, each with its own dash pattern.
-    const horizontalStroke = guideStroke(incoming ? branch : outgoing, "solid");
+
+    const outgoing = next?.branch;
+    const startsFork = parentGuide !== undefined && index === 0;
 
     return (
-      <TreeItem
-        key={node.id}
-        root={!incoming}
-        style={{
-          "--tree-incoming-stroke": guideStroke(incoming ? branch : outgoing),
-          "--tree-outgoing-stroke": guideStroke(outgoing),
-          // The rail alongside this branch leads to its next sibling.
-          "--tree-guide-stroke": guideStroke(sibling),
-        }}
-      >
-        {incoming && (
-          <TreeBranch
-            variant={sibling ? "fork" : "elbow"}
-            style={{ "--tree-elbow": horizontalStroke }}
-          />
-        )}
+      <TreeItem key={node.id} className="relative">
+        <VerticalGuide branch={parentGuide} className="inset-y-0 -start-2" />
         <TreeRow
           size="sm"
           data-node-id={node.id}
@@ -89,9 +112,26 @@ const SelectionItems = ({
             }
           }}
         >
-          <TreeNodeIcon
-            style={{ "--tree-incoming-stroke": horizontalStroke }}
-          />
+          <span aria-hidden="true" className="pointer-events-none w-4 shrink-0">
+            <VerticalGuide
+              branch={incoming && !startsFork ? branch : undefined}
+              className="top-0 bottom-1/2 start-1.5"
+            />
+            <VerticalGuide
+              branch={outgoing}
+              className="top-1/2 bottom-0 start-1.5"
+            />
+            <HorizontalGuide
+              branch={incoming ? branch : outgoing}
+              className="top-1/2 start-1.5 w-2"
+            />
+            {startsFork && (
+              <HorizontalGuide
+                branch={branch}
+                className="top-1/2 -start-2 w-3.5"
+              />
+            )}
+          </span>
           <span className="flex min-w-11 flex-1 flex-wrap items-center gap-x-1 rounded-sm in-data-[hovered=true]:bg-accent in-data-[hovered=true]:text-accent-foreground">
             <TreeLabel variant={selected ? undefined : "muted"}>
               {selected ? (
@@ -123,9 +163,16 @@ const SelectionItems = ({
             )}
           </span>
         </TreeRow>
-        {children.length > 0 && (
-          <TreeGroup>
-            <SelectionItems branches={children} {...rows} />
+        {forks.length > 0 && (
+          <TreeGroup className="ms-3.5">
+            {forks.map((fork) => (
+              <SelectionItems
+                key={fork.branch.node.id}
+                route={fork}
+                parentGuide={outgoing}
+                {...rows}
+              />
+            ))}
           </TreeGroup>
         )}
       </TreeItem>
@@ -142,7 +189,7 @@ export const SelectionBranches = ({
   diagramRef: Ref<HTMLDivElement>;
   pathLinks: ReadonlySet<GraphLink>;
 }) => {
-  const { branches, required } = useMemo(
+  const { routes, required } = useMemo(
     () => projectSelection(graph, rows.selected, pathLinks),
     [graph, rows.selected, pathLinks],
   );
@@ -154,8 +201,15 @@ export const SelectionBranches = ({
           No targets or modules selected.
         </p>
       ) : (
-        <Tree mode="list" indentation={10} aria-label="Selection branches">
-          <SelectionItems branches={branches} required={required} {...rows} />
+        <Tree mode="list" indentation={0} aria-label="Selection branches">
+          {routes.map((route) => (
+            <SelectionItems
+              key={route.branch.node.id}
+              route={route}
+              required={required}
+              {...rows}
+            />
+          ))}
         </Tree>
       )}
     </div>

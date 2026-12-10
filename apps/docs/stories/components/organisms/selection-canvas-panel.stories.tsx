@@ -168,20 +168,22 @@ export const NarrowRail: Story = {
       panel.getBoundingClientRect().right,
     );
 
-    const fork = canvas.getByText("Cluster Counter Command").closest("li");
-    const branch = fork?.querySelector(':scope > [data-slot="tree-branch"]');
+    const cli = list.querySelector('[data-node-id="cli"]');
+    const command = list.querySelector('[data-node-id="command"]');
+    const hello = list.querySelector('[data-node-id="hello"]');
+    const guide = hello?.parentElement?.querySelector(":scope > span");
 
-    if (!fork || !branch) throw new Error("Missing the Selection fork");
+    if (!cli || !command || !hello || !guide)
+      throw new Error("Missing the Selection fork");
 
-    const incoming = getComputedStyle(branch, "::before");
-    const sibling = getComputedStyle(branch, "::after");
-
-    await expect(incoming.borderInlineStart).toMatch(/^2px solid /u);
-    await expect(sibling.borderInlineStart).toMatch(/^1px dashed /u);
-    await expect(Number.parseFloat(sibling.insetBlockStart)).toBeCloseTo(
-      branch.getBoundingClientRect().height / 2,
+    await expect(command.getBoundingClientRect().left).toBe(
+      cli.getBoundingClientRect().left,
     );
-    await expect(getComputedStyle(fork, "::before").gridRowStart).toBe("2");
+    await expect(hello.getBoundingClientRect().left).toBeGreaterThan(
+      cli.getBoundingClientRect().left,
+    );
+    await expect(getComputedStyle(guide).borderInlineStartWidth).toBe("2px");
+    await expect(getComputedStyle(guide).borderInlineStartStyle).toBe("solid");
   },
 };
 

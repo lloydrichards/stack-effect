@@ -228,6 +228,47 @@ const projectTree = (
   return roots;
 };
 
+export type SelectionRoute = {
+  branch: Branch;
+  next: SelectionRoute | undefined;
+  forks: SelectionRoute[];
+};
+
+type RankedRoute = SelectionRoute & {
+  distanceToSelection: number;
+  size: number;
+};
+
+const rankRoute = (
+  branch: Branch,
+  selected: ReadonlySet<string>,
+): RankedRoute => {
+  const children = branch.children.map((child) => rankRoute(child, selected));
+
+  // Continue toward a selected endpoint before following an automatic requirement.
+  children.sort(
+    (a, b) =>
+      b.distanceToSelection - a.distanceToSelection ||
+      b.size - a.size ||
+      a.branch.node.id.localeCompare(b.branch.node.id),
+  );
+
+  const [next, ...forks] = children;
+
+  return {
+    branch,
+    next,
+    forks: forks.sort((a, b) => a.size - b.size),
+    distanceToSelection: Math.max(
+      selected.has(branch.node.id) ? 0 : -1,
+      ...children.flatMap((child) =>
+        child.distanceToSelection < 0 ? [] : [child.distanceToSelection + 1],
+      ),
+    ),
+    size: 1 + children.reduce((total, child) => total + child.size, 0),
+  };
+};
+
 export const projectSelection = (
   graph: GraphData,
   selected: ReadonlySet<string>,
@@ -241,8 +282,11 @@ export const projectSelection = (
     included.add(target);
   }
 
-  return {
-    branches: projectTree(isolate(graph, included), pathLinks, selected),
-    required,
-  };
+  const routes: SelectionRoute[] = projectTree(
+    isolate(graph, included),
+    pathLinks,
+    selected,
+  ).map((branch) => rankRoute(branch, selected));
+
+  return { routes, required };
 };
