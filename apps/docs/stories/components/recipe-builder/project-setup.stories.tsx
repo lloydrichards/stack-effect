@@ -98,6 +98,22 @@ export const Default: Story = {
   },
 };
 
+/** Signals can be selected independently and are off by default. */
+export const ChooseTelemetrySignals: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const metrics = canvas.getByRole("checkbox", { name: "Metrics" });
+    await expect(metrics).not.toBeChecked();
+    await userEvent.click(metrics);
+    await expect(metrics).toBeChecked();
+    await expect(
+      canvas.getByRole("checkbox", { name: "Traces" }),
+    ).not.toBeChecked();
+    await expect(
+      canvas.getByRole("checkbox", { name: "Logs" }),
+    ).not.toBeChecked();
+  },
+};
+
 /** Selecting Node reveals the package manager next to the other setup fields. */
 export const NodePackageManager: Story = {
   name: "Choose a Node package manager",

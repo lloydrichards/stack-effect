@@ -49,6 +49,8 @@ Many-target dependencies and repeated contributions add the `dependency:connecte
 
 The `contribution:tsconfig-effect-unstable-apis` capability lets workspace modules merge the Effect allow-list in generated TypeScript 7 projects. Release the matching CLI and authoring package before promoting registry documents that declare the capability. Earlier clients reject those documents.
 
+Before promoting a registry with guarded contributions, release the compatible CLI and Recipe Builder and rehearse the previous CLI against the candidate. In the issue #587 rehearsal, CLI 0.26.1 rejected the candidate at a module contribution’s `when` field during an unrelated `add`. Users of that release must upgrade the CLI. The server exporter also requires a successful hosted 200/429 walkthrough before its first release.
+
 The docs production deployment is staged by the release workflow. After validating the staged assets and publishing the matching npm packages, CI promotes that deployment to the existing public URLs. See the registry deployment runbook (source `registry-release`) for setup and recovery.
 
 Do not require catalog semver, a historical-content archive, a catalog lockfile, or a downloaded catalog committed to each project. Older `stack.effect.json` files use the official source as an internal default. A content digest identifies loaded bytes and detects cache corruption; it does not authenticate the publisher or promise that those bytes remain downloadable.

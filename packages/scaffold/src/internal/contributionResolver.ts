@@ -100,7 +100,11 @@ const resolveContributionTokens = (
           Contribution.cases.file.make({
             path,
             contents: resolveString(c.contents),
+            ...("previousContents" in c && {
+              previousContents: resolveString(c.previousContents),
+            }),
             conflictOnModify: c.conflictOnModify,
+            ...("existingOnly" in c && { existingOnly: c.existingOnly }),
           }),
         ];
       },
@@ -133,6 +137,12 @@ const resolveContributionTokens = (
           targetVariable: c.targetVariable,
           functionName: c.functionName,
           argument: resolveCode(c.argument),
+          ...("allowFollowingArguments" in c && {
+            allowFollowingArguments: c.allowFollowingArguments,
+          }),
+          ...(c.afterArgument !== undefined && {
+            afterArgument: resolveCode(c.afterArgument),
+          }),
           import: resolveImport(c.import),
         }),
       ],
@@ -237,6 +247,12 @@ const resolveModuleContributions = (
   roleTargets: ReadonlyMap<string, ReadonlyArray<TargetIdentity>> = new Map(),
 ): ReadonlyArray<Contribution> =>
   definition.contributions.flatMap((contribution) => {
+    if (
+      contribution.when !== undefined &&
+      !context.matchesCondition(contribution.when)
+    )
+      return [];
+
     const role = contribution.forEach;
 
     if (role === undefined)
@@ -411,7 +427,10 @@ const makeContributionResolver = Effect.gen(function* () {
         TargetContribution.make({
           targetKey: node.id,
           contributions: resolveContributionTokens(
-            definition.contributions,
+            definition.contributions.filter(
+              ({ when }) =>
+                when === undefined || context.matchesCondition(when),
+            ),
             context,
           ),
         }),

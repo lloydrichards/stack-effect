@@ -41,6 +41,111 @@ const tokenContext = new ContributionTokenContext({
 });
 
 describe("CatalogProtocol", () => {
+  it.effect("rejects undeclared whole-edit capabilities before selection", () =>
+    Effect.gen(function* () {
+      const original = yield* decodedTestCatalog;
+
+      const guarded = withModuleContribution(original, [
+        {
+          ...extraFile("fixture"),
+          when: "telemetryMetrics",
+          existingOnly: true,
+        },
+      ]);
+
+      const required = [
+        "contribution:when",
+        "condition:telemetryMetrics",
+        "contribution:existing-only",
+      ];
+
+      const error = yield* Effect.flip(
+        validateCapabilities({
+          ...guarded,
+          requiredCapabilities: guarded.requiredCapabilities.filter(
+            (id) => !required.includes(id),
+          ),
+        }),
+      );
+
+      assert.includeMembers(
+        error.details.map(({ capability }) => capability),
+        required,
+      );
+    }),
+  );
+
+  it.effect(
+    "requires an anchor and a declared capability to preserve following arguments",
+    () =>
+      Effect.gen(function* () {
+        const original = yield* decodedTestCatalog;
+
+        const call = {
+          _tag: "ts-call-arg",
+          path: "main.ts",
+          targetVariable: "main",
+          functionName: "pipe",
+          argument: "Effect.provide(telemetry)",
+          import: {
+            moduleSpecifier: "./telemetry",
+            namedImports: ["telemetry"],
+          },
+          allowFollowingArguments: true,
+        } as const;
+
+        const invalid = yield* Effect.flip(
+          decodeDocument(withModuleContribution(original, [call])),
+        );
+
+        assert.include(
+          invalid.message,
+          "allowFollowingArguments requires afterArgument",
+        );
+
+        const valid = withModuleContribution(original, [
+          { ...call, afterArgument: "Layer.launch" },
+        ]);
+
+        const failed = yield* Effect.flip(
+          validateCapabilities({
+            ...valid,
+            requiredCapabilities: valid.requiredCapabilities.filter(
+              (capability) => capability !== "contribution:following-arguments",
+            ),
+          }),
+        );
+
+        assert.include(
+          failed.details.map(({ capability }) => capability),
+          "contribution:following-arguments",
+        );
+      }),
+  );
+
+  it.effect("rejects an unknown guard in external catalog JSON", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(
+        decodeDocument({
+          formatVersion: 1,
+          catalogId: "external",
+          requiredCapabilities: V1_INTERPRETER_CAPABILITIES,
+          targets: [
+            {
+              ...testCatalog.targets[0],
+              contributions: [
+                { ...extraFile("fixture"), when: "telemetryMetric" },
+              ],
+            },
+          ],
+          modules: [],
+        }),
+      );
+
+      assert.include(error.message, '["when"]');
+    }),
+  );
+
   it.effect("requires the shared binding capability on the wire", () =>
     Effect.gen(function* () {
       const original = yield* decodedTestCatalog;

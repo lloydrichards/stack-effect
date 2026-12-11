@@ -172,6 +172,9 @@ const toOuterCurriedCall = (call: CallExpression): CallExpression => {
 type CompositionTarget = {
   readonly targetVariable: string;
   readonly functionName: string;
+  readonly afterArgument?: string | undefined;
+  readonly allowFollowingArguments?: true | undefined;
+  readonly argument?: string | undefined;
 };
 
 const describeCompositionTarget = ({
@@ -179,12 +182,73 @@ const describeCompositionTarget = ({
   functionName,
 }: CompositionTarget) => `const ${targetVariable} = ${functionName}(...)`;
 
+// An anchored edit targets the outer initializer only. Descendant calls belong
+// to the application's implementation and may coincidentally use the same method.
+const anchoredCall = (
+  initializer: Node,
+  op: CompositionTarget,
+  afterArgument: string,
+) => {
+  const call = initializer.asKind(SyntaxKind.CallExpression);
+
+  if (call === undefined) return undefined;
+  const callee = call.getExpression();
+
+  const functionName =
+    callee.asKind(SyntaxKind.PropertyAccessExpression)?.getName() ??
+    callee.getText();
+
+  if (functionName !== op.functionName && callee.getText() !== op.functionName)
+    return undefined;
+
+  const args = call
+    .getArguments()
+    .map((arg) => expressionStructure(arg.getText()));
+
+  const positions = (expression: string) => {
+    const expected = expressionStructure(expression);
+
+    return args.flatMap((arg, index) =>
+      Equal.equals(arg, expected) ? [index] : [],
+    );
+  };
+
+  const anchors = positions(afterArgument);
+  const anchor = anchors[0];
+
+  if (anchor === undefined || anchors.length !== 1 || op.argument === undefined)
+    return undefined;
+
+  const index = anchor + 1;
+  const existing = positions(op.argument);
+
+  if (existing.some((position) => position !== index)) return undefined;
+  const present = existing.length > 0;
+
+  if (!op.allowFollowingArguments && args.length !== index + Number(present))
+    return undefined;
+
+  return { call, insertion: { index, present } };
+};
+
+type TargetCall = {
+  readonly call: CallExpression;
+  readonly insertion?: { readonly index: number; readonly present: boolean };
+};
+
 const findTargetCall = (sourceFile: SourceFile, op: CompositionTarget) =>
   pipe(
     getTargetInitializer(sourceFile, op.targetVariable),
-    Option.flatMap((initializer) =>
-      Option.fromUndefinedOr(findCallExpression(initializer, op.functionName)),
-    ),
+    Option.flatMap((initializer): Option.Option<TargetCall> => {
+      if (op.afterArgument !== undefined)
+        return Option.fromUndefinedOr(
+          anchoredCall(initializer, op, op.afterArgument),
+        );
+
+      return Option.fromUndefinedOr(
+        findCallExpression(initializer, op.functionName),
+      ).pipe(Option.map((call) => ({ call })));
+    }),
   );
 
 const applyTsAppendCallArg = Effect.fnUntraced(function* (
@@ -198,7 +262,16 @@ const applyTsAppendCallArg = Effect.fnUntraced(function* (
       message: `Could not find \`${describeCompositionTarget(op)}\` during TypeScript composition.`,
     });
 
-  const target = toOuterCurriedCall(call.value);
+  const { call: matched, insertion } = call.value;
+
+  if (insertion !== undefined) {
+    if (!insertion.present)
+      matched.insertArgument(insertion.index, op.argument);
+
+    return;
+  }
+
+  const target = toOuterCurriedCall(matched);
   appendToCallOrArray(target, op.argument);
 
   if (target.getExpression().getText() !== "Layer.mergeAll") return;
@@ -311,7 +384,7 @@ const applyTsObjectField = Effect.fnUntraced(function* (
 ) {
   const objectLiteral = pipe(
     findTargetCall(sourceFile, op),
-    Option.flatMap((call) =>
+    Option.flatMap(({ call }) =>
       Option.fromUndefinedOr(
         call
           .getArguments()

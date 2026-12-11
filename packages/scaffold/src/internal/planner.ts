@@ -194,7 +194,7 @@ export const makePlanner = Effect.gen(function* () {
       locations,
     );
 
-    const planningPaths = yield* PlanningIntent.compile(
+    const entries = yield* PlanningIntent.collectEntries(
       normalizedContributions,
     );
 
@@ -208,10 +208,13 @@ export const makePlanner = Effect.gen(function* () {
 
           return [...PlanAssessment.collectAncestorPaths(manifest), manifest];
         }),
-        ...planningPaths.flatMap((planningPath) => [
-          planningPath.path,
-          ...PlanAssessment.collectAncestorPaths(planningPath.path),
-          PlanAssessment.compiledExportConfigPath(planningPath),
+        ...entries.flatMap((entry) => [
+          entry.path,
+          ...PlanAssessment.collectAncestorPaths(entry.path),
+          Predicate.isTagged(entry, "packageJsonEntry") &&
+          entry.field === "exports"
+            ? PlanAssessment.compiledExportConfigPath(entry.path, [entry.value])
+            : undefined,
         ]),
       ].filter((path) => path !== undefined),
     );
@@ -238,6 +241,14 @@ export const makePlanner = Effect.gen(function* () {
     const initialPaths = new Map(
       initial.entries.map((entry) => [entry.path, entry] as const),
     );
+
+    const missingPaths = new Set(
+      initial.entries
+        .filter(Predicate.isTagged("missing"))
+        .map(({ path }) => path),
+    );
+
+    const planningPaths = yield* PlanningIntent.compile(entries, missingPaths);
 
     const ignorePaths = Arr.dedupe(
       planningPaths.flatMap((intent) =>

@@ -3,6 +3,7 @@ import { OfficialCatalogLayer } from "@repo/catalog-official/service";
 import { CatalogReader } from "@repo/catalog/Catalog";
 import { ModuleId, TargetKey, type Contribution } from "@repo/domain/Catalog";
 import { type Plan, type PlanOutcome, RepositoryPath } from "@repo/domain/Plan";
+import { StackConfig } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { ContributionResolver } from "@repo/scaffold/Plan";
 import { Effect, FileSystem, Layer, Schema } from "effect";
@@ -11,6 +12,7 @@ import {
   apply,
   capture,
   config,
+  exists,
   module,
   pipelineLayer,
   plan,
@@ -188,6 +190,101 @@ describe("ContributionResolver", () => {
           },
         );
       }).pipe(Effect.provide(layer)),
+  );
+});
+
+describe("guarded contributions", () => {
+  const catalog = CatalogReader.fromFragments([
+    {
+      targets: [
+        target("workspace", {
+          contributions: [
+            {
+              _tag: "file",
+              path: "trace.txt",
+              when: "telemetryTraces",
+              contents: "trace",
+            },
+            {
+              _tag: "file",
+              path: "signals.txt",
+              contents:
+                "{{stack:#if telemetryLogs}}logs{{stack:/if}}{{stack:#if telemetryEnabled}} enabled{{stack:/if}}{{stack:#if noTelemetry}}off{{stack:/if}}",
+            },
+            {
+              _tag: "file",
+              path: "main.ts",
+              contents: "const layers = Layer.mergeAll();\n",
+            },
+          ],
+        }),
+      ],
+      modules: [
+        module("instrument", "workspace", {
+          contributions: [
+            {
+              _tag: "file",
+              when: "telemetryMetrics",
+              path: "metrics.ts",
+              contents: "export const Metrics = {};",
+            },
+            {
+              _tag: "ts-call-arg",
+              when: "telemetryMetrics",
+              path: "main.ts",
+              targetVariable: "layers",
+              functionName: "Layer.mergeAll",
+              argument: "Metrics",
+              import: {
+                moduleSpecifier: "./metrics",
+                namedImports: ["Metrics"],
+              },
+            },
+          ],
+        }),
+      ],
+    },
+  ]);
+
+  const cases = [false, true].flatMap((traces) =>
+    [false, true].flatMap((metrics) =>
+      [false, true].map((logs) => ({ traces, metrics, logs })),
+    ),
+  );
+
+  it.effect.each(cases)(
+    "renders target and module edits for traces=$traces metrics=$metrics logs=$logs",
+    (telemetry) =>
+      Effect.gen(function* () {
+        const planned = yield* plan(
+          selection(selected("workspace", "demo", "instrument")),
+          {
+            config: new StackConfig({
+              name: "demo",
+              runtime: { _tag: "bun" },
+              telemetry,
+            }),
+          },
+        );
+
+        yield* apply(planned);
+        const main = yield* readFile("main.ts");
+        assert.strictEqual(yield* exists("trace.txt"), telemetry.traces);
+        assert.strictEqual(yield* exists("metrics.ts"), telemetry.metrics);
+        assert.strictEqual(
+          main.includes('from "./metrics"'),
+          telemetry.metrics,
+        );
+        assert.strictEqual(
+          main.includes("Layer.mergeAll(Metrics)"),
+          telemetry.metrics,
+        );
+        const enabled = telemetry.traces || telemetry.metrics || telemetry.logs;
+        assert.strictEqual(
+          yield* readFile("signals.txt"),
+          (telemetry.logs ? "logs" : "") + (enabled ? " enabled" : "off"),
+        );
+      }).pipe(Effect.provide(pipelineLayer(catalog))),
   );
 });
 
@@ -790,6 +887,107 @@ describe("Planner", () => {
         }).pipe(Effect.provide(layerFor(base, extra))),
       );
     }
+
+    it.effect(
+      "groups both missing anchors on a replaced call into one review",
+      () =>
+        Effect.gen(function* () {
+          yield* writeFiles({ [artifact]: "const program = replacement();\n" });
+          assert.deepStrictEqual(
+            conflictsAt(yield* plan(app("base")), artifact),
+            [
+              {
+                _tag: "compositionTargetNotFound",
+                path: artifact,
+                targetVariable: "program",
+                functionName: "pipe",
+                contributors: [{ targetKey: "package/app", moduleId: "base" }],
+              },
+            ],
+          );
+        }).pipe(
+          Effect.provide(
+            layerFor(
+              ["start", "end"].map((afterArgument) => ({
+                _tag: "ts-call-arg",
+                path: artifact,
+                targetVariable: "program",
+                functionName: "pipe",
+                argument: "instrument",
+                afterArgument,
+                allowFollowingArguments: true,
+                import: {
+                  moduleSpecifier: "./instrument",
+                  namedImports: ["instrument"],
+                },
+              })),
+              [],
+            ),
+          ),
+        ),
+    );
+
+    const stockContents = "export const program = 1;\n";
+
+    const ifPresent: Contribution = {
+      _tag: "file",
+      path: artifact,
+      contents: stockContents,
+      previousContents: "// {{stack:projectName}} previously shipped\n",
+      existingOnly: true,
+      conflictOnModify: true,
+    };
+
+    it.effect(
+      "only checks an existing protected file and keeps skipped custom bytes",
+      () =>
+        Effect.gen(function* () {
+          yield* writeFiles({});
+          const absent = yield* plan(app("extra"));
+          assert.isFalse(absent.outcomes.some(({ path }) => path === artifact));
+          assert.isTrue(
+            absent.baseline.paths.some(
+              (entry) => entry.path === artifact && entry._tag === "missing",
+            ),
+          );
+          yield* apply(absent);
+          assert.isFalse(yield* exists(artifact));
+
+          yield* apply(yield* plan(app("base", "extra")));
+          assert.strictEqual(yield* readFile(artifact), stockContents);
+          assert.strictEqual(
+            outcomeAt(yield* plan(app("extra")), artifact).classification,
+            "unchanged",
+          );
+
+          yield* writeFiles({
+            [artifact]: "// test-project previously shipped\n",
+          });
+          const migration = yield* plan(app("extra"));
+          assert.strictEqual(
+            outcomeAt(migration, artifact).classification,
+            "modify",
+          );
+          yield* apply(migration);
+          assert.strictEqual(yield* readFile(artifact), stockContents);
+
+          const custom = "export const program = 2;\n";
+          yield* writeFiles({ [artifact]: custom });
+          const guarded = yield* plan(app("extra"));
+          assert.deepStrictEqual(conflictsAt(guarded, artifact), [
+            {
+              _tag: "completeFile",
+              path: artifact,
+              contributors: [{ targetKey: "package/app", moduleId: "extra" }],
+            },
+          ]);
+          const path = RepositoryPath.make(artifact);
+          yield* apply(guarded, [{ path, value: "skip" }]);
+          assert.strictEqual(yield* readFile(artifact), custom);
+          yield* apply(guarded, [{ path, value: "override" }]);
+          assert.strictEqual(yield* readFile(artifact), stockContents);
+        }).pipe(Effect.provide(layerFor([file(stockContents)], [ifPresent]))),
+    );
 
     for (const { name, first, second } of [
       { name: "is a parent of another", first: "docs", second: "docs/a.md" },

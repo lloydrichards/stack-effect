@@ -41,6 +41,8 @@ export type PlanningIntentImport = typeof PlanningIntentImport.Type;
 const PlanningIntentComposition = Schema.Struct({
   targetVariable: Schema.String,
   functionName: Schema.String,
+  afterArgument: Schema.optional(Schema.String),
+  allowFollowingArguments: Schema.optional(Schema.Literal(true)),
   argument: Schema.String,
   import: PlanningIntentImport,
   contributors: Schema.Array(Contributor),
@@ -98,6 +100,7 @@ const PlanningIntentConflictOnModifyPath = Schema.TaggedStruct(
   {
     path: RepositoryPath,
     contents: Schema.String,
+    previousContents: Schema.optional(Schema.String),
     contributors: Schema.Array(Contributor),
   },
 );
@@ -373,12 +376,14 @@ const compiledSourceDirectory = (config: BuildConfig | undefined) => {
 const sourceExport = /^\.\/src\/((?:[\w-][\w.-]*\/)*[\w-][\w.-]*)\.ts$/u;
 
 /** @internal */
-export const compiledExportConfigPath = (intent: PlanningIntentPath) =>
-  Predicate.isTagged(intent, "packageJson") &&
-  (intent.path === "package.json" || intent.path.endsWith("/package.json")) &&
-  intent.exports.some(({ value }) => sourceExport.test(value))
+export const compiledExportConfigPath = (
+  path: RepositoryPath,
+  values: ReadonlyArray<string>,
+) =>
+  (path === "package.json" || path.endsWith("/package.json")) &&
+  values.some((value) => sourceExport.test(value))
     ? RepositoryPath.make(
-        intent.path.replace(/package\.json$/u, "tsconfig.build.json"),
+        path.replace(/package\.json$/u, "tsconfig.build.json"),
       )
     : undefined;
 
@@ -387,13 +392,15 @@ const packageExportCandidates = (
   snapshotPaths: ReadonlyMap<string, RepositoryEntry>,
 ) => {
   const manifestFile = snapshotPaths.get(intent.path);
-  const configPath = compiledExportConfigPath(intent);
 
-  if (
-    !Predicate.isTagged(intent, "packageJson") ||
-    manifestFile?._tag !== "file" ||
-    configPath === undefined
-  )
+  if (!Predicate.isTagged(intent, "packageJson")) return undefined;
+
+  const configPath = compiledExportConfigPath(
+    intent.path,
+    intent.exports.map(({ value }) => value),
+  );
+
+  if (manifestFile?._tag !== "file" || configPath === undefined)
     return undefined;
 
   const manifest = readPackageManifest(manifestFile.contents);
@@ -541,6 +548,12 @@ const appendCallArgOperation = (
     targetVariable: composition.targetVariable,
     functionName: composition.functionName,
     argument: composition.argument,
+    ...(composition.allowFollowingArguments && {
+      allowFollowingArguments: composition.allowFollowingArguments,
+    }),
+    ...(composition.afterArgument !== undefined && {
+      afterArgument: composition.afterArgument,
+    }),
   });
 
 const objectFieldOperation = (
@@ -693,7 +706,11 @@ export const assess = Effect.fnUntraced(function* ({
     conflictOnModify: (intent) => {
       const assessment = assessContents(intent, existingContents);
 
-      return assessment.classification === "modify"
+      const matchesPrevious =
+        intent.previousContents !== undefined &&
+        existingContents === withoutByteOrderMark(intent.previousContents);
+
+      return assessment.classification === "modify" && !matchesPrevious
         ? createPathAssessment({
             classification: "conflict",
             conflicts: [
@@ -861,7 +878,7 @@ const assessTypeScriptTarget = ({
     : createPathAssessment({ classification: "modify" });
 };
 
-const sameCompositionTarget = (
+const sameCompositionCall = (
   a: { targetVariable: string; functionName: string },
   b: { targetVariable: string; functionName: string },
 ) => a.targetVariable === b.targetVariable && a.functionName === b.functionName;
@@ -871,21 +888,21 @@ const collectMissingCompositionConflicts = (
   contents: string | undefined,
 ) => {
   const entries = [...intent.compositions, ...intent.objectFields];
-  const targets = Arr.dedupeWith(entries, sameCompositionTarget);
 
   const missing =
     contents === undefined
-      ? targets
-      : findMissingCompositionTargets(contents, targets);
+      ? entries
+      : findMissingCompositionTargets(contents, entries);
 
-  return missing.map((target) =>
+  // Several anchors can be missing from the same call; Plan reports one conflict per call.
+  return Arr.dedupeWith(missing, sameCompositionCall).map((target) =>
     planConflict.compositionTargetNotFound(
       intent.path,
       target.targetVariable,
       target.functionName,
       sortedContributors(
-        entries
-          .filter((entry) => sameCompositionTarget(entry, target))
+        missing
+          .filter((entry) => sameCompositionCall(entry, target))
           .flatMap(({ contributors }) => contributors),
       ),
     ),

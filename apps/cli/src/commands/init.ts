@@ -12,6 +12,8 @@ import {
   Runtime,
   STACK_CONFIG_SCHEMA_URL,
   StackConfigDefaults,
+  TelemetrySignal,
+  telemetryFromSignals,
   toWorkspaceToolValue,
 } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
@@ -32,6 +34,7 @@ import {
   showFilesFlag,
   trustFlag,
   typescriptFlag,
+  telemetryFlag,
   yesFlag,
 } from "../flags";
 import { resolveNameAndRoot } from "../lib/project";
@@ -121,6 +124,7 @@ const configurationSummary = Effect.fnUntraced(function* (
               Box.text("Test:"),
               Box.text("Git:"),
               Box.text("DX Extras:"),
+              Box.text("Telemetry:"),
               Box.text("Config:"),
             ],
             Box.left,
@@ -138,6 +142,11 @@ const configurationSummary = Effect.fnUntraced(function* (
               Box.text(config.test ?? "none"),
               Box.text(git ? "yes" : "no"),
               Box.text(dxExtras.length === 0 ? "none" : dxExtras.join(", ")),
+              Box.text(
+                TelemetrySignal.literals
+                  .filter((s) => config.telemetrySignals[s])
+                  .join(", ") || "off",
+              ),
               Box.text(configure.configPath(repositoryRoot)),
             ],
             Box.left,
@@ -163,6 +172,7 @@ export const init = Command.make(
     showFiles: showFilesFlag,
     runtime: runtimeFlag,
     typescript: typescriptFlag,
+    telemetry: telemetryFlag,
     noGit: noGitFlag,
     trust: trustFlag,
   },
@@ -338,10 +348,27 @@ export const init = Command.make(
               [],
             );
 
+      const signals = Option.isSome(flags.telemetry)
+        ? flags.telemetry.value
+        : yield* askOr(
+            confirm,
+            MultiSelect({
+              message: "Telemetry signals (optional)",
+              choices: TelemetrySignal.literals.map((value) => ({
+                value,
+                title: value,
+                selected: false,
+              })),
+            }),
+            [],
+          );
+
       const config = new StackConfig({
         $schema: STACK_CONFIG_SCHEMA_URL,
         name: projectName,
         runtime,
+        telemetry:
+          signals.length > 0 ? telemetryFromSignals(signals) : undefined,
         typescript,
         lint,
         format,

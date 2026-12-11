@@ -3,6 +3,8 @@
 import { ModuleDependency } from "@repo/domain/Catalog";
 import {
   makeRuntime,
+  TelemetrySignal,
+  telemetryFromSignals,
   Runtime,
   type RuntimeDefaults,
   type RuntimeName,
@@ -10,6 +12,7 @@ import {
 import { useSelector } from "@tanstack/react-form";
 import { String as Str } from "effect";
 import { Check } from "lucide-react";
+import { Checkbox } from "~/components/atoms/checkbox";
 import {
   Field,
   FieldGroup,
@@ -209,6 +212,33 @@ export const ToolingFields = () => {
 
   return (
     <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <FieldSet className="sm:col-span-2">
+        <FieldLegend variant="label">Telemetry signals</FieldLegend>
+        <div className="flex flex-wrap gap-4">
+          {TelemetrySignal.literals.map((signal) => (
+            <div key={signal} className="flex items-center gap-2">
+              <Checkbox
+                id={`stack-telemetry-${signal}`}
+                checked={config.telemetry?.[signal] ?? false}
+                onCheckedChange={(checked) =>
+                  form.setFieldValue("config.telemetry", (current) => {
+                    const selected = TelemetrySignal.literals.filter((s) =>
+                      s === signal ? checked : current?.[s],
+                    );
+
+                    return selected.length
+                      ? telemetryFromSignals(selected)
+                      : undefined;
+                  })
+                }
+              />
+              <FieldLabel htmlFor={`stack-telemetry-${signal}`}>
+                {Str.capitalize(signal)}
+              </FieldLabel>
+            </div>
+          ))}
+        </div>
+      </FieldSet>
       {inherited && !!choices?.typescript.length && (
         <SelectField
           id="stack-typescript"

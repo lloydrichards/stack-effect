@@ -1,5 +1,5 @@
 import { BlueprintNode } from "@repo/domain/Blueprint";
-import { Runtime } from "@repo/domain/StackConfig";
+import { Runtime, TelemetrySignal } from "@repo/domain/StackConfig";
 import { useSelector } from "@tanstack/react-form";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -50,6 +50,27 @@ export const RecipeCommand = ({
     BlueprintNode.guards.target,
   ).length;
 
+  const signals = useSelector(
+    form.store,
+    ({ values }) => values.config.telemetry,
+  );
+
+  const exporters =
+    preview?.blueprint.nodes
+      .filter(BlueprintNode.guards["attached-module"])
+      .filter((node) => node.moduleId === "server-telemetry-otlp")
+      .map((node) => node.targetId) ?? [];
+
+  const hasLocalGrafana = preview?.blueprint.nodes.some(
+    (node) =>
+      BlueprintNode.guards["attached-module"](node) &&
+      node.moduleId === "workspace-telemetry-lgtm",
+  );
+
+  const signalSelected = TelemetrySignal.literals.some(
+    (signal) => signals?.[signal],
+  );
+
   const command =
     pendingChoice ??
     (!canPreview
@@ -84,6 +105,24 @@ export const RecipeCommand = ({
 
   const trackRecipeShare = () => trackEvent("recipe-shared", recipeEventData());
 
+  const notices: string[] = [];
+
+  if (exporters.length) {
+    const state = signalSelected
+      ? "."
+      : " (inactive). Enable signals and re-add the exporter.";
+
+    notices.push(`OTLP: ${exporters.join(", ")}${state}`);
+  } else if (hasLocalGrafana) {
+    notices.push("Local Grafana selected. No target has an OTLP exporter.");
+  }
+
+  if (reviewingTarget) {
+    notices.push(
+      "Current recipe. Add the target to update the command and files.",
+    );
+  }
+
   return (
     <CommandDock
       summary={
@@ -99,11 +138,7 @@ export const RecipeCommand = ({
         </>
       }
       command={command}
-      notice={
-        reviewingTarget && commandReady
-          ? "Current recipe. Add the target to update the command and files."
-          : undefined
-      }
+      notice={commandReady ? notices.join(" ") : undefined}
       disabled={!commandReady}
       shareUrl={`${location.pathname}${location.search}`}
       onCopySuccess={trackCommandCopy}

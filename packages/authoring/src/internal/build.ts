@@ -3,6 +3,7 @@ import {
   hierarchicalNameCapabilities,
   dependencyRoleCapabilities,
   configurationCapabilities,
+  contributionOptionCapabilities,
   templateCapabilities,
   definitionTemplateStrings,
   V1_INTERPRETER_CAPABILITIES,
@@ -525,9 +526,10 @@ export const buildCatalog = Effect.fnUntraced(function* (
   ) => origins === undefined || origins.get(key) === catalogId;
 
   const usedTemplateCapabilities = new Set(
-    [...authored.targets, ...authored.modules]
-      .flatMap(definitionTemplateStrings)
-      .flatMap(templateCapabilities),
+    [...authored.targets, ...authored.modules].flatMap((definition) => [
+      ...definitionTemplateStrings(definition).flatMap(templateCapabilities),
+      ...contributionOptionCapabilities(definition),
+    ]),
   );
 
   const usedTargetCapabilities = new Set([
@@ -558,6 +560,18 @@ export const buildCatalog = Effect.fnUntraced(function* (
       capability === "module:configuration"
         ? usedTargetCapabilities.has(capability)
         : [
+              "contribution:when",
+              "contribution:existing-only",
+              "contribution:previous-contents",
+              "contribution:after-argument",
+              "contribution:following-arguments",
+              "condition:telemetryEnabled",
+              "condition:noTelemetry",
+              "condition:telemetryTraces",
+              "condition:noTelemetryTraces",
+              "condition:telemetryLogsOrMetrics",
+              "condition:telemetryMetrics",
+              "condition:telemetryLogs",
               "condition:module",
               "condition:noModule",
               "condition:hasApps",

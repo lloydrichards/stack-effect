@@ -1,5 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { CatalogSources } from "@repo/domain/Catalog";
+import { PlanRequest } from "@repo/domain/Plan";
 import {
   defaultsForRuntime,
   makeRuntime,
@@ -81,6 +82,58 @@ describe("StackConfig Deno runtime", () => {
     assert.strictEqual(config.packageManagerName, "deno");
     assert.strictEqual(config.workspaceDependency, "workspace:*");
   });
+});
+
+describe("StackConfig telemetry", () => {
+  const decode = Schema.decodeUnknownSync(StackConfig);
+  const base = { name: "orders", runtime: { _tag: "bun" } };
+  const off = { traces: false, metrics: false, logs: false };
+
+  it("resolves omitted signals to false and preserves sparse input on round-trip", () => {
+    assert.deepStrictEqual(decode(base).telemetrySignals, off);
+    const config = decode({ ...base, telemetry: { metrics: true } });
+    assert.deepStrictEqual(config.telemetrySignals, { ...off, metrics: true });
+    assert.deepStrictEqual(Schema.encodeSync(StackConfig)(config).telemetry, {
+      metrics: true,
+    });
+  });
+
+  it("publishes the same sparse boolean object for stack configs and Plan input", () => {
+    for (const schema of [StackConfig, PlanRequest] as const) {
+      const document = Schema.toStandardJSONSchemaV1(schema)[
+        "~standard"
+      ].jsonSchema.input({ target: "draft-2020-12" });
+
+      assert.deepNestedPropertyVal(
+        document,
+        "$defs.StackConfigEncoded.properties.telemetry",
+        {
+          type: "object",
+          additionalProperties: { type: "boolean" },
+          propertyNames: {
+            type: "string",
+            enum: ["traces", "metrics", "logs"],
+          },
+        },
+      );
+    }
+
+    assert.throws(() => decode({ ...base, telemetry: null }), '["telemetry"]');
+  });
+
+  it.each([
+    { telemetry: { metric: true }, key: "metric" },
+    { telemetry: { traces: "true" }, key: "traces" },
+    { telemetry: { logs: 1 }, key: "logs" },
+  ])(
+    "rejects invalid telemetry at its property path ($key)",
+    ({ telemetry, key }) => {
+      assert.throws(
+        () => decode({ ...base, telemetry }),
+        `["telemetry"]["${key}"]`,
+      );
+    },
+  );
 });
 
 describe("StackConfigDefaults", () => {
@@ -173,6 +226,7 @@ describe("StackConfig catalog sources", () => {
     $schema: STACK_CONFIG_SCHEMA_URL,
     name: "project",
     runtime: { _tag: "node", packageManager: "npm" },
+    telemetry: { traces: true },
     typescript: "7",
     lint: "biome",
     format: "biome",

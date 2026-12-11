@@ -5,7 +5,7 @@ import {
   type MaterializedApply,
   type PublicationError,
 } from "@repo/domain/Apply";
-import type { Blueprint } from "@repo/domain/Blueprint";
+import { type Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
 import { isCustomCatalogSource } from "@repo/domain/Catalog";
 import { FinalizeReport, type FinalizeScript } from "@repo/domain/Finalize";
 import { type Plan, PlanConflict } from "@repo/domain/Plan";
@@ -590,7 +590,35 @@ const writeScaffold = Effect.fnUntraced(function* (
     yield* Console.log(
       [
         "\nManual Resolution Needed",
-        ...skippedConflicts.map(({ path }) => `  ${path}`),
+        ...skippedConflicts.map(({ path }) => {
+          const conflicts = plan.conflicts.filter(
+            (conflict) => conflict.path === path,
+          );
+
+          const contributors = ScaffoldTree.contributorNames(conflicts);
+
+          const tracerIntegration =
+            request.config.telemetrySignals.traces &&
+            conflicts.some(
+              (conflict) =>
+                conflict.contributors.some(
+                  ({ moduleId }) => moduleId === "server-telemetry-otlp",
+                ) &&
+                ((PlanConflict.guards.completeFile(conflict) &&
+                  path.endsWith("/src/observability/DevTools.ts")) ||
+                  (PlanConflict.guards.compositionTargetNotFound(conflict) &&
+                    path.endsWith("/src/index.ts") &&
+                    conflict.targetVariable === "main" &&
+                    conflict.functionName === "pipe")),
+            );
+
+          const source =
+            contributors.length === 0
+              ? ""
+              : ` (from ${contributors.join(", ")})`;
+
+          return `  ${path}${source}${tracerIntegration ? " — review the DevTools and OTLP tracer integration" : ""}`;
+        }),
       ].join("\n"),
     );
   }
@@ -630,6 +658,33 @@ export const runScaffold = Effect.fn("ScaffoldPipeline.run")(function* (
   request: ScaffoldRequest,
   mode: RunMode,
 ) {
+  const modules = request.blueprint.nodes.filter(
+    BlueprintNode.guards["attached-module"],
+  );
+
+  const exporters = modules.filter(
+    (node) => node.moduleId === "server-telemetry-otlp",
+  );
+
+  if (exporters.length > 0) {
+    const enabled = Object.values(request.config.telemetrySignals).some(
+      Boolean,
+    );
+
+    yield* Console.log(
+      `OTLP exporter targets: ${exporters.map((node) => node.targetId).join(", ")}` +
+        (enabled
+          ? ""
+          : " (inactive). Enable signals in stack.effect.json and re-add the exporter."),
+    );
+  } else if (
+    modules.some((node) => node.moduleId === "workspace-telemetry-lgtm")
+  ) {
+    yield* Console.log(
+      "Local Grafana selected. No OTLP exporter target in this selection.",
+    );
+  }
+
   if (Predicate.isTagged(mode, "write") && request.guarded !== true) {
     const proceed = yield* askOr(
       mode.confirm,

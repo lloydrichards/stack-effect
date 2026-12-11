@@ -1,5 +1,13 @@
 import { StackConfig } from "@repo/domain/StackConfig";
-import { Context, Effect, FileSystem, Layer, Predicate, Schema } from "effect";
+import {
+  Context,
+  Effect,
+  FileSystem,
+  Layer,
+  Predicate,
+  Schema,
+  SchemaIssue,
+} from "effect";
 
 export { StackConfig };
 
@@ -17,11 +25,13 @@ class MissingConfigError extends Schema.TaggedError<
 class MalformedConfigError extends Schema.TaggedError<
   MalformedConfigError,
   { readonly brand: unique symbol }
->()("MalformedConfigError", { path: Schema.String, cause: Schema.Defect() }) {
+>()("MalformedConfigError", { path: Schema.String, field: Schema.String }) {
   override get message(): string {
-    return `Invalid ${CONFIG_FILENAME} at ${this.path}`;
+    return `Invalid ${CONFIG_FILENAME} at ${this.path}${this.field ? ` (field ${this.field})` : ""}`;
   }
 }
+
+const formatIssues = SchemaIssue.makeFormatterStandardSchemaV1();
 
 class ConfigFileError extends Schema.TaggedError<
   ConfigFileError,
@@ -62,10 +72,18 @@ export class ConfigureService extends Context.Service<ConfigureService>()(
           const config = yield* Schema.decodeEffect(
             Schema.fromJsonString(StackConfig),
           )(contents.replace(/^\uFEFF/u, "")).pipe(
-            Effect.mapError(
-              (error) =>
-                new MalformedConfigError({ path: location, cause: error }),
-            ),
+            Effect.mapError((error) => {
+              const field = formatIssues(error.issue)
+                .issues[0]?.path?.map((part) =>
+                  String(Predicate.isObject(part) ? part.key : part),
+                )
+                .join(".");
+
+              return new MalformedConfigError({
+                path: location,
+                field: field ?? "",
+              });
+            }),
           );
 
           return { config, contents };

@@ -109,3 +109,25 @@ export const KeyboardStepNavigation: Story = {
     );
   },
 };
+
+export const InactiveServerExporter: Story = {
+  decorators: (Story) => (
+    <BuilderStoryState
+      targets={[
+        {
+          id: "api",
+          kind: "server",
+          name: "api",
+          modules: ["server-telemetry-otlp"],
+        },
+      ]}
+    >
+      <Story />
+    </BuilderStoryState>
+  ),
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(/OTLP: server\/api.*inactive.*re-add the exporter/),
+    ).toBeVisible();
+  },
+};

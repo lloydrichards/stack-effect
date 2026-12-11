@@ -51,3 +51,37 @@ it.effect(
       );
     }).pipe(Effect.scoped, Effect.provide(testLayer)),
 );
+
+it.effect(
+  "reads sparse telemetry and reports invalid field paths without their values",
+  () =>
+    Effect.gen(function* () {
+      const configure = yield* ConfigureService;
+      const fs = yield* FileSystem.FileSystem;
+      const directory = yield* fs.makeTempDirectoryScoped();
+      const location = configure.configPath(directory);
+      const config = { name: "demo", runtime: { _tag: "bun" } };
+
+      yield* fs.writeFileString(
+        location,
+        JSON.stringify({ ...config, telemetry: { logs: true } }),
+      );
+      assert.deepStrictEqual(
+        (yield* configure.readConfig(directory)).telemetrySignals,
+        { traces: false, metrics: false, logs: true },
+      );
+
+      for (const [key, value] of [
+        ["trace", true],
+        ["traces", "private-value"],
+      ] as const) {
+        yield* fs.writeFileString(
+          location,
+          JSON.stringify({ ...config, telemetry: { [key]: value } }),
+        );
+        const failure = yield* Effect.flip(configure.readConfig(directory));
+        assert.include(failure.message, `telemetry.${key}`);
+        assert.notInclude(failure.message, "private-value");
+      }
+    }).pipe(Effect.scoped, Effect.provide(testLayer)),
+);
