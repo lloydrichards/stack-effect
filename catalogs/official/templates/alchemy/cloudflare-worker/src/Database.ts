@@ -9,6 +9,8 @@ import {
 } from "effect/http-api";
 import { SqlClient } from "effect/sql/SqlClient";
 
+const targetPath = {{stack:targetPathJson}};
+
 const DatabaseHealth = Schema.Struct({
   ok: Schema.Boolean,
   checkedAt: Schema.NullOr(Schema.String),
@@ -36,7 +38,7 @@ export const DatabaseRoutes = Layer.unwrap(
     const database = yield* Cloudflare.D1.Database(
       "{{stack:packageName}}-database",
       {
-        migrations: {{stack:targetPathJson}} + "/migrations",
+        migrations: `${targetPath}/migrations`,
       },
     );
     const sql = yield* SQL.D1(yield* Cloudflare.D1.QueryDatabase(database));

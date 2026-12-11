@@ -1,4 +1,7 @@
+import { Formatter, Array as Arr, Option, String as Str } from "effect";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- The docs generator writes its index through the Node filesystem.
 import { rename, rm, writeFile } from "node:fs/promises";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- The docs generator writes its index through the Node filesystem.
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -9,9 +12,9 @@ import {
   type Symbol,
 } from "ts-morph";
 
-const entryPoints = process.argv
-  .slice(2)
-  .map((entryPoint) => resolve(entryPoint));
+const entryPoints = Arr.map(process.argv.slice(2), (entryPoint) =>
+  resolve(entryPoint),
+);
 
 if (entryPoints.length === 0) {
   throw new Error(
@@ -82,9 +85,10 @@ const recordStarExports = (
   for (const source of sources) {
     if (source.compilerSymbol.exports?.has(ts.escapeLeadingUnderscores(name)))
       continue;
-    for (const statement of source
-      .getDeclarations()
-      .flatMap(moduleStatements)) {
+    for (const statement of Arr.flatMap(
+      source.getDeclarations(),
+      moduleStatements,
+    )) {
       if (
         !Node.isExportDeclaration(statement) ||
         statement.compilerNode.exportClause
@@ -116,9 +120,10 @@ const validateExports = (
 
   // Visit modules exposed by re-export declarations or public namespace aliases.
   for (const module of modules) {
-    for (const statement of module
-      .getDeclarations()
-      .flatMap(moduleStatements)) {
+    for (const statement of Arr.flatMap(
+      module.getDeclarations(),
+      moduleStatements,
+    )) {
       if (!Node.isExportDeclaration(statement)) continue;
       const specifier = statement.getModuleSpecifier();
       if (!specifier) continue;
@@ -152,36 +157,40 @@ const validateExports = (
 
   // TypeScript's export symbol table resolves a star collision to one member.
   // Consult the compiler diagnostic so an ambiguous barrel cannot publish it.
-  const ambiguity = project.getPreEmitDiagnostics().find((diagnostic) => {
-    if (diagnostic.getCode() !== 2308) return false;
-    const file = diagnostic.getSourceFile();
-    const start = diagnostic.getStart();
-    const message = ts.flattenDiagnosticMessageText(
-      diagnostic.compilerObject.messageText,
-      "\n",
-    );
-    const declarations = new Set(reExports);
-    for (const [declaration, names] of namedImports) {
-      if (
-        [...names].some((name) =>
-          message.endsWith(
-            `named '${name}'. Consider explicitly re-exporting to resolve the ambiguity.`,
-          ),
-        )
-      ) {
-        declarations.add(declaration);
+  const ambiguity = Option.getOrUndefined(
+    Arr.findFirst(project.getPreEmitDiagnostics(), (diagnostic) => {
+      if (diagnostic.getCode() !== 2308) return false;
+      const file = diagnostic.getSourceFile();
+      const start = diagnostic.getStart();
+      const message = ts.flattenDiagnosticMessageText(
+        diagnostic.compilerObject.messageText,
+        "\n",
+      );
+      const declarations = new Set(reExports);
+      for (const [declaration, names] of namedImports) {
+        if (
+          Arr.some([...names], (name) =>
+            Str.endsWith(
+              message,
+              `named '${name}'. Consider explicitly re-exporting to resolve the ambiguity.`,
+            ),
+          )
+        ) {
+          declarations.add(declaration);
+        }
       }
-    }
-    return (
-      start !== undefined &&
-      [...declarations].some(
-        (declaration) =>
-          declaration.getSourceFile() === file &&
-          start >= declaration.getStart() &&
-          start < declaration.getEnd(),
-      )
-    );
-  });
+      return (
+        start !== undefined &&
+        Arr.some(
+          [...declarations],
+          (declaration) =>
+            declaration.getSourceFile() === file &&
+            start >= declaration.getStart() &&
+            start < declaration.getEnd(),
+        )
+      );
+    }),
+  );
   if (ambiguity) {
     throw new Error(
       `Cannot generate exports for ${entryPoint}.
@@ -190,10 +199,9 @@ ${project.formatDiagnosticsWithColorAndContext([ambiguity])}`,
   }
 };
 
-const entries = [...new Set(entryPoints)].map((entryPoint) => {
-  const tsConfigFilePath = ts.findConfigFile(
-    dirname(entryPoint),
-    ts.sys.fileExists,
+const entries = Arr.map([...new Set(entryPoints)], (entryPoint) => {
+  const tsConfigFilePath = ts.findConfigFile(dirname(entryPoint), (file) =>
+    ts.sys.fileExists(file),
   );
   const project = new Project({
     ...(tsConfigFilePath === undefined ? {} : { tsConfigFilePath }),
@@ -210,14 +218,17 @@ const entries = [...new Set(entryPoints)].map((entryPoint) => {
   const checker = project.getTypeChecker().compilerObject;
   return {
     entryPoint: relative(process.cwd(), source.getFilePath()),
-    members: exportedSymbols.map((exported) => {
+    members: Arr.map(exportedSymbols, (exported) => {
       const declaration = exported.getAliasedSymbol() ?? exported;
       return {
         name: exported.getName(),
-        summary: declaration.compilerSymbol
-          .getDocumentationComment(checker)
-          .map((part) => part.text)
-          .join(""),
+        summary: Arr.join(
+          Arr.map(
+            declaration.compilerSymbol.getDocumentationComment(checker),
+            (part) => part.text,
+          ),
+          "",
+        ),
       };
     }),
   };
@@ -229,7 +240,10 @@ const output = fileURLToPath(
 const temporary = `${output}.${process.pid}.tmp`;
 
 try {
-  await writeFile(temporary, `${JSON.stringify(entries, null, 2)}\n`);
+  await writeFile(
+    temporary,
+    `${Formatter.formatJson(entries, { space: 2 })}\n`,
+  );
   await rename(temporary, output);
 } finally {
   await rm(temporary, { force: true });

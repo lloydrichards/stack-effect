@@ -1,9 +1,10 @@
 import {
   AiChatService,
   chatPrompt,
-  chatErrorPart } from "@repo/ai/AiChatService";
+  chatErrorPart,
+} from "@repo/ai/AiChatService";
 import { FastModelLayer } from "@repo/ai/LanguageModel";
-import { type ChatMessage, type ChatStreamPart } from "@repo/domain/Chat";
+import type { ChatMessage, ChatStreamPart } from "@repo/domain/Chat";
 import {
   type ChatTurnOptions,
   validateChatTurnOptions,

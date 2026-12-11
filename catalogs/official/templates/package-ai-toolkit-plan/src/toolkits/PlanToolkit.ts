@@ -84,15 +84,14 @@ export const PlanToolkitHandlers = PlanToolkit.toLayer(
     const planRef = yield* SynchronizedRef.make<Array<PlanStep>>([]);
 
     return {
-      plan_create: (params) =>
-        Effect.gen(function* () {
-          const steps = Arr.map(params.steps, (content) =>
-            PlanStep.make({ content, status: "pending" }),
-          );
+      plan_create: Effect.fnUntraced(function* (params) {
+        const steps = Arr.map(params.steps, (content) =>
+          PlanStep.make({ content, status: "pending" }),
+        );
 
-          yield* SynchronizedRef.set(planRef, steps);
-          return formatPlan(steps);
-        }),
+        yield* SynchronizedRef.set(planRef, steps);
+        return formatPlan(steps);
+      }),
 
       plan_update: ({ stepIndex, status }) =>
         SynchronizedRef.modifyEffect(planRef, (steps) => {

@@ -1,5 +1,14 @@
 {{stack:#if runtime=bun}}import { BunRuntime, BunStdio } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeRuntime, NodeStdio } from "@effect/platform-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoRuntime, DenoStdio } from "@effect/platform-deno";{{stack:/if}}
-import { Config, Console, Effect, Layer, Schema, Stdio } from "effect";
+import {
+  Array as Arr,
+  Config,
+  Console,
+  Effect,
+  Layer,
+  Option,
+  Schema,
+  Stdio,
+} from "effect";
 import { McpClient, McpClientError, McpProtocol, McpSchema } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
 
@@ -24,7 +33,9 @@ const main = Effect.gen(function* () {
   const [timeZone] = yield* stdio.args;
   const server = yield* McpClient.McpClient;
   const tools = yield* server.listTools();
-  const tool = tools.find(({ name }) => name === "get_workshop_schedule");
+  const tool = Option.getOrUndefined(
+    Arr.findFirst(tools, ({ name }) => name === "get_workshop_schedule"),
+  );
 
   if (tool === undefined) {
     return yield* new McpClientError.McpClientError({

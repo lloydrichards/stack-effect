@@ -1,3 +1,4 @@
+import { Array as Arr, String as Str } from "effect";
 import { useAtom, useAtomSet } from "@effect/atom-react";
 import type {
   ClientId,
@@ -177,7 +178,7 @@ export const PresencePanel = ({ className }: { className?: string }) => {
             </p>
           ) : (
             <ul className="space-y-1">
-              {clients.map((client: ClientInfo) => (
+              {Arr.map(clients, (client: ClientInfo) => (
                 <li
                   key={client.clientId}
                   className="flex items-center gap-2 text-xs"
@@ -189,7 +190,7 @@ export const PresencePanel = ({ className }: { className?: string }) => {
                     )}
                   />
                   <span className="font-mono text-muted-foreground">
-                    {client.clientId.slice(0, 8)}...
+                    {Str.slice(client.clientId, 0, 8)}...
                   </span>
                   <span className="text-muted-foreground">
                     ({client.status})

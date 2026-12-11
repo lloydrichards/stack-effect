@@ -5,7 +5,7 @@ import {
   ChatStreamPart,
   type ToolCall,
 } from "@repo/domain/Chat";
-import { Effect, Stream } from "effect";
+import { Array as Arr, Effect, Stream } from "effect";
 import type { Atom as AtomType } from "effect/reactivity";
 import { runtime } from "../atom";
 import { ChatRpcClient } from "../chat-rpc-client";
@@ -18,7 +18,10 @@ export const chatStartAtom: AtomType.AtomResultFn<
   Effect.gen(function* () {
     const rpc = yield* ChatRpcClient;
     return yield* rpc.client.chat_start();
-  }).pipe(Effect.provide(ChatRpcClient.layer)),
+  }).pipe(
+    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The atom owns the layer for this request.
+    Effect.provide(ChatRpcClient.layer),
+  ),
 );
 
 export const accumulateChatResponse = (
@@ -139,7 +142,7 @@ const updateToolResult = (
   if (state._tag !== "streaming") return state;
   return {
     ...state,
-    segments: state.segments.map((seg) =>
+    segments: Arr.map(state.segments, (seg) =>
       seg._tag === "tool-call" && seg.tool.id === update.id
         ? {
             ...seg,

@@ -48,7 +48,7 @@ const discoverProjectRoots = async (directory) => {
 
 const projectRoots = (
   await Promise.all(
-    workspaceDirectories.map((directory) =>
+    Array.from(workspaceDirectories, (directory) =>
       discoverProjectRoots(join(workspaceRoot, directory)),
     ),
   )
@@ -56,7 +56,7 @@ const projectRoots = (
 
 const environmentFiles = (
   await Promise.all(
-    [workspaceRoot, ...projectRoots].map(async (projectRoot) =>
+    Array.from([workspaceRoot, ...projectRoots], async (projectRoot) =>
       (await readDirectoryIfPresent(projectRoot))
         .filter((entry) => entry.isFile() && isEnvironmentFile(entry.name))
         .map((entry) => join(projectRoot, entry.name)),

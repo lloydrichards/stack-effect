@@ -3,7 +3,7 @@ import {
   McpPromptOptionError,
   McpPromptSelection,
 } from "@repo/domain/McpPrompt";
-import { Effect, Option, Schema } from "effect";
+import { Record as Rec, Effect, Option, Schema } from "effect";
 import { Flag } from "effect/cli";
 
 export const mcpPromptOptions = {
@@ -21,7 +21,7 @@ export const promptSelection = Effect.fn("McpPromptOptions.selection")(
     listPrompts: boolean;
   }) {
     const name = Option.getOrUndefined(options.prompt);
-    const hasArgs = Object.keys(options.promptArgs).length > 0;
+    const hasArgs = Rec.keys(options.promptArgs).length > 0;
     if (name === undefined && hasArgs)
       return yield* new McpPromptOptionError({
         message: "--prompt-arg requires --prompt",

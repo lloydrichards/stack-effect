@@ -1,8 +1,10 @@
 {
   "nodeModulesDir": "auto",
   "unstable": ["sloppy-imports"],
+  "lint": { "rules": { "exclude": ["no-sloppy-imports"] } },
   "workspace": [],
   "tasks": {
+    "check": "deno {{stack:#if lint}}task {{stack:/if}}lint && deno task type-check:all",
     "dev:all": "{{stack:#if monorepo}}deno task dev{{stack:/if}}{{stack:#if noMonorepo}}deno task --recursive --if-present dev{{stack:/if}}",
     "build:all": "{{stack:#if monorepo}}deno task build{{stack:/if}}{{stack:#if noMonorepo}}deno task --recursive --if-present build{{stack:/if}}",
     "test:all": "deno task --recursive --if-present test",

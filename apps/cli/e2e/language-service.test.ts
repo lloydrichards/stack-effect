@@ -290,14 +290,26 @@ describe("generated language services", () => {
               "package.json",
               '"oxlint-tsgolint": "7.0.2006"',
             );
-            yield* project.expectFileContaining(
-              ".oxlintrc.json",
-              "oxlint-presets/recommended.json",
+            const probe = "apps/cli-app/src/check-probe.ts";
+            yield* project.writeFile(
+              probe,
+              "export const count: number = 'two';",
             );
-            yield* project.expectFileContaining(
-              ".oxlintrc.json",
-              "oxlint-presets/effect-native.json",
+            const typeCheck = yield* project.exec("bun", "run", "check");
+            assert.notStrictEqual(typeCheck.exitCode, 0);
+            assert.include(typeCheck.stdout + typeCheck.stderr, "TS2322");
+
+            yield* project.writeFile(
+              probe,
+              "export const values = [1].map((value) => value + 1);",
             );
+            const warning = yield* project.exec("bun", "run", "check");
+            assert.notStrictEqual(warning.exitCode, 0);
+            assert.include(
+              warning.stdout + warning.stderr,
+              "prefer-effect-array",
+            );
+
             yield* project.writeFile(
               "apps/cli-app/src/effect-lsp-smoke.ts",
               fixtureContents,
@@ -369,14 +381,6 @@ describe("generated language services", () => {
             yield* project.expectFileContaining(
               "package.json",
               '"oxlint-tsgolint": "7.0.2006"',
-            );
-            yield* project.expectFileContaining(
-              "vite.config.ts",
-              'from "@effect/tsgo/oxlint-presets"',
-            );
-            yield* project.expectFileContaining(
-              "vite.config.ts",
-              "extends: [recommended, effectNative, strict]",
             );
             yield* project.writeFile(
               "apps/cli-app/src/effect-lsp-smoke.ts",

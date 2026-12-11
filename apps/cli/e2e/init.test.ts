@@ -34,7 +34,12 @@ describe("init", () => {
           );
           yield* cli.expectExitCode(0);
           yield* cli.withinProject(name, function* (project) {
-            yield* project.expectTypeCheckPasses("npm");
+            yield* project.expectCommandSucceeds(
+              "Lint and type-check",
+              "npm",
+              "run",
+              "check",
+            );
           });
         }),
       { timeout: 120_000 },
@@ -284,7 +289,7 @@ describe("init", () => {
           yield* cli.expectJsonFile(
             "my-app/package.json",
             "devDependencies.@effect/tsgo",
-            "0.68.1",
+            "0.74.1",
           );
           yield* cli.expectJsonFile(
             "my-app/tsconfig.json",
@@ -611,7 +616,7 @@ describe("init", () => {
           yield* cli.expectJsonFile(
             "nx-bun-app/package.json",
             "devDependencies.@effect/tsgo",
-            "0.68.1",
+            "0.74.1",
           );
           yield* cli.expectJsonFile(
             "nx-bun-app/package.json",
@@ -863,7 +868,12 @@ describe("init", () => {
 
             assert.include(projects, "client-react");
             assert.notInclude(projects, "nx-npm-app");
-            yield* project.expectTypeCheckPasses("npm");
+            yield* project.expectCommandSucceeds(
+              "Lint and type-check",
+              "npm",
+              "run",
+              "check",
+            );
             yield* project.expectBuildSucceeds("npm");
           });
         }),

@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { useRef, useState, type ComponentProps } from "react";
 import { cn } from "../lib/utils";
 import { Button } from "./ui/button";
@@ -12,14 +13,17 @@ export const CodeBlock = ({
     "Copy",
   );
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code.current?.textContent ?? "");
-      setStatus("Copied");
-    } catch {
-      setStatus("Copy failed");
-    }
-  };
+  const copy = () =>
+    Effect.tryPromise({
+      try: () => navigator.clipboard.writeText(code.current?.textContent ?? ""),
+      catch: () => "Copy failed" as const,
+    }).pipe(
+      Effect.match({
+        onFailure: (failure) => setStatus(failure),
+        onSuccess: () => setStatus("Copied"),
+      }),
+      Effect.runPromise,
+    );
 
   return (
     <div className="not-typeset mb-4 rounded-md border border-border bg-muted">

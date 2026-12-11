@@ -100,10 +100,9 @@ export class ChatSessions extends Context.Service<
             return yield* new ChatNotFound({ chatId });
           }
         }),
-        reserveScoped: (chatId) =>
-          Effect.acquireRelease(reserve(chatId), () => release(chatId)).pipe(
-            Effect.withSpan("ChatSessions.reserveScoped"),
-          ),
+        reserveScoped: Effect.fn("ChatSessions.reserveScoped")((chatId) =>
+          Effect.acquireRelease(reserve(chatId), () => release(chatId)),
+        ),
       });
     }),
   ).pipe(Layer.provide(PlatformCryptoLayer));
