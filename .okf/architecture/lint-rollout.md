@@ -23,7 +23,7 @@ sources:
 
 `bun run check` checks formatting, runs Oxlint and Fallow, then type-checks every workspace with a type-check task. Pull requests and release validation run the same command. Oxlint warnings and errors both fail the check. Use `bunx oxlint packages/scaffold/src` to check a smaller scope with the same config.
 
-Fix a rule's existing violations when enabling it as an error. Explain a necessary exception at the reported line. The config owns rule severity and file scope, and the coding taste guide explains how to apply the conventions.
+Fix a rule's existing violations when enabling it as an error. Explain a necessary exception at the reported line. Remove its directive when the underlying finding is fixed. Oxlint fails on unused disable directives. The config owns rule severity and file scope, and the coding taste guide explains how to apply the conventions.
 
 The repository's shared TypeScript config lists accepted unstable Effect APIs in `allowedUnstableApis`. Use exact `package/module#export` entries for repository code.
 

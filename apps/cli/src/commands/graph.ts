@@ -290,7 +290,7 @@ const renderTable = (
     }),
   ];
 
-  const sortedRows = Arr.sortBy(
+  const sortedRows = Arr.sortBy<ReadonlyArray<RowData>>(
     Order.mapInput(Order.String, (r: RowData) =>
       Predicate.isTagged(r.node, "target") ? "0" : "1",
     ),
@@ -302,38 +302,29 @@ const renderTable = (
   )(collectRowData(g));
 
   const rows = sortedRows.map((r) => [
-    // oxlint-disable-next-line typescript/no-unsafe-argument, typescript/no-unsafe-member-access -- The current sortBy call loses the row type.
     Box.text(nodeLabel(r.node)).pipe(
       Box.annotate(
-        // oxlint-disable-next-line typescript/no-unsafe-member-access -- The current sortBy call loses the row type.
         Predicate.isTagged(r.node, "target") ? Ansi.cyan : Ansi.white,
       ),
     ),
-    // oxlint-disable-next-line typescript/no-unsafe-argument, typescript/no-unsafe-member-access -- The current sortBy call loses the row type.
     Box.text(r.node._tag).pipe(
-      // oxlint-disable-next-line typescript/no-unsafe-member-access -- The current sortBy call loses the row type.
       Box.annotate(Predicate.isTagged(r.node, "target") ? Ansi.cyan : Ansi.dim),
     ),
-    // oxlint-disable-next-line typescript/no-unsafe-argument, typescript/no-unsafe-member-access -- The current sortBy call loses the row type.
     Box.para(Arr.join(r.supportedOn, "\n") || "—", Box.left, 16).pipe(
       Box.annotate(Ansi.dim),
     ),
-    // oxlint-disable-next-line typescript/no-unsafe-argument, typescript/no-unsafe-member-access -- The current sortBy call loses the row type.
     Box.para(Arr.join(r.requires, "\n") || "—", Box.left, 16).pipe(
       Box.annotate(Ansi.dim),
     ),
-    // oxlint-disable-next-line typescript/no-unsafe-argument, typescript/no-unsafe-member-access -- The current sortBy call loses the row type.
     Box.para(Arr.join(r.implies, "\n") || "—", Box.left, 16).pipe(
       Box.annotate(Ansi.dim),
     ),
-    // oxlint-disable-next-line typescript/no-unsafe-argument, typescript/no-unsafe-member-access -- The current sortBy call loses the row type.
     Box.para(Arr.join(r.childOf, "\n") || "—", Box.left, 16).pipe(
       Box.annotate(Ansi.dim),
     ),
     ...Option.match(sourceOf, {
       onNone: () => [],
       onSome: (source) => [
-        // oxlint-disable-next-line typescript/no-unsafe-argument, typescript/no-unsafe-member-access -- The current sortBy call loses the row type.
         Box.text(source(r.node)).pipe(Box.annotate(Ansi.dim)),
       ],
     }),

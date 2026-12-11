@@ -30,8 +30,9 @@ vi.doMock("../../src/services", async (importOriginal) => {
                   failNextApply = false;
 
                   return new ApplyResult({
-                    // oxlint-disable-next-line typescript/no-misused-spread -- The fixture copies the data into a new ApplyResult.
-                    ...result,
+                    created: result.created,
+                    modified: result.modified,
+                    skipped: result.skipped,
                     failed: [
                       {
                         path: RepositoryPath.make("broken.txt"),
