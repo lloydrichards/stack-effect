@@ -61,7 +61,7 @@ const meta = {
         {...(selectedFile === undefined ? {} : { activeFile: selectedFile })}
         onSelect={(path) => {
           setSelectedFile(path);
-          args.onSelect?.(path);
+          args.onSelect(path);
         }}
       />
     );

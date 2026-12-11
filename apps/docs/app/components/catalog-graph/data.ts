@@ -68,7 +68,7 @@ const readCatalogGraph = Effect.fnUntraced(function* (
         {
           id,
           kind: node._tag,
-          title: title ?? key,
+          title,
           description,
           templateLines,
           internal: node.definition.visibility === "internal",

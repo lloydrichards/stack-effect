@@ -44,18 +44,15 @@ const meta = {
       },
     },
   },
+  args: {
+    toc: [
+      { id: "install", value: "Install", depth: 2 },
+      { id: "choose-targets", value: "Choose targets", depth: 3 },
+      { id: "next-steps", value: "Next steps", depth: 2 },
+    ],
+  },
   argTypes: { activeId: { control: false }, children: { control: false } },
-  render: function RenderTableOfContents(args) {
-    const toc = useMemo(
-      () =>
-        args.toc ?? [
-          { id: "install", value: "Install", depth: 2 },
-          { id: "choose-targets", value: "Choose targets", depth: 3 },
-          { id: "next-steps", value: "Next steps", depth: 2 },
-        ],
-      [args.toc],
-    );
-
+  render: function RenderTableOfContents({ toc }) {
     const headingIds = useMemo(() => toc.map(({ id }) => id), [toc]);
     const activeId = useActiveHeading(headingIds);
 

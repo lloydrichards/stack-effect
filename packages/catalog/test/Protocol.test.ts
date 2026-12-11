@@ -186,8 +186,6 @@ describe("CatalogProtocol", () => {
         const [first, ...rest] = original.modules;
         assert.isDefined(first);
 
-        if (first === undefined) return;
-
         const capabilities = [
           "dependency:connected-target:many",
           "contribution:for-each",
@@ -263,7 +261,6 @@ describe("CatalogProtocol", () => {
       const [first, ...rest] = original.modules;
       assert.isDefined(first);
 
-      if (first === undefined) return;
       const view = `{{stack:dependencyPackage=${first.id}/view}}`;
 
       const document = (
@@ -334,8 +331,6 @@ describe("CatalogProtocol", () => {
 
       const [owner, ...targets] = original.targets;
       assert.isDefined(owner);
-
-      if (owner === undefined) return;
 
       const fromTarget = yield* Effect.flip(
         validateCapabilities({
