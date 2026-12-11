@@ -20,22 +20,18 @@ type Story = StoryObj<typeof meta>;
 
 /** Compose the target panel with an accordion trigger and configuration content. */
 export const Default: Story = {
-  render: (args) => {
-    const id = args.id ?? "web";
-
-    return (
-      <Accordion.Root defaultValue={[id]} render={<ul />}>
-        <TargetPanel {...args} id={id}>
-          <Accordion.Header>
-            <Accordion.Trigger render={<Button variant="ghost" />}>
-              Configure web
-            </Accordion.Trigger>
-          </Accordion.Header>
-          <TargetPanelContent>
-            <p className="text-sm">Generate the client in apps/web.</p>
-          </TargetPanelContent>
-        </TargetPanel>
-      </Accordion.Root>
-    );
-  },
+  render: (args) => (
+    <Accordion.Root defaultValue={[args.id]} render={<ul />}>
+      <TargetPanel {...args}>
+        <Accordion.Header>
+          <Accordion.Trigger render={<Button variant="ghost" />}>
+            Configure web
+          </Accordion.Trigger>
+        </Accordion.Header>
+        <TargetPanelContent>
+          <p className="text-sm">Generate the client in apps/web.</p>
+        </TargetPanelContent>
+      </TargetPanel>
+    </Accordion.Root>
+  ),
 };

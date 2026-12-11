@@ -83,7 +83,7 @@ test("shows automatic module requirements for a selected target", async () => {
 
 const toggleCatalog = (name: string) => {
   const label = [...document.querySelectorAll("label")].find(
-    (candidate) => candidate.textContent?.trim() === name,
+    (candidate) => candidate.textContent.trim() === name,
   );
 
   if (!label) throw new Error(`Missing catalog label: ${name}`);

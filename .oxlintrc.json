@@ -207,6 +207,12 @@
         "default": "generic",
         "readonly": "generic"
       }
+    ],
+    "typescript/no-unnecessary-condition": [
+      "error",
+      {
+        "allowConstantLoopConditions": "only-allowed-literals"
+      }
     ]
   },
   "overrides": [
@@ -309,12 +315,6 @@
       "files": ["packages/scaffold/src/**"],
       "rules": {
         "effecttsgo/nested-effect-gen-yield": "error",
-        "typescript/no-unnecessary-condition": [
-          "error",
-          {
-            "allowConstantLoopConditions": "only-allowed-literals"
-          }
-        ],
         "anti-slop-effect/require-named-effect-fn": "error",
         "anti-slop-effect/throw-in-effect-gen": "error"
       }

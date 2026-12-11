@@ -7,7 +7,7 @@ import { docsMarkdown } from "../scripts/docs-markdown-plugin";
 import vercel from "../vercel.json";
 
 describe("documentation text HTTP responses", () => {
-  let server: ViteDevServer;
+  let server: ViteDevServer | undefined;
   let origin: string;
   beforeAll(async () => {
     server = await createServer({

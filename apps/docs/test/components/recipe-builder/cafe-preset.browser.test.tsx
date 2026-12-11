@@ -21,7 +21,7 @@ test("opens CAFE targets without editing the recipe and follows a rename", async
 
   const command = () =>
     page.getByRole("complementary", { name: "CLI command" }).element()
-      .textContent ?? "";
+      .textContent;
 
   await presetLabel.click();
   await expect.element(preset).toBeChecked();
@@ -104,7 +104,7 @@ test("can rename the CAFE Worker when another app occupies apps/api", async () =
 
   const command = () =>
     page.getByRole("complementary", { name: "CLI command" }).element()
-      .textContent ?? "";
+      .textContent;
 
   await expect
     .poll(command, { timeout: 10_000 })
@@ -218,7 +218,7 @@ test("keeps the CAFE Worker path when Cluster Counter reuses the Presence server
     .poll(
       () =>
         page.getByRole("complementary", { name: "CLI command" }).element()
-          .textContent ?? "",
+          .textContent,
     )
     .toMatch(
       /client-foldkit-cluster-counter.*--target server\/:server-ws-presence/u,
@@ -257,7 +257,7 @@ test("renames a preset target and follows its independent role bindings", async 
 
   const command = () =>
     page.getByRole("complementary", { name: "CLI command" }).element()
-      .textContent ?? "";
+      .textContent;
 
   await expect
     .poll(command)

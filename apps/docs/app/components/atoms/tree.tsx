@@ -611,9 +611,9 @@ export const TreeRow = ({
         type: "button",
         tabIndex: item && tree.focused === item.focusKey ? 0 : -1,
         "data-focus-key": item?.focusKey,
-        "aria-labelledby": disclose ? item?.labelId : undefined,
+        "aria-labelledby": disclose ? item.labelId : undefined,
         "aria-expanded": disclose ? open : undefined,
-        "aria-owns": disclose && open ? item?.groupId : undefined,
+        "aria-owns": disclose && open ? item.groupId : undefined,
         "aria-selected": selected,
         "aria-current": selected ? true : undefined,
         onClick: (event: MouseEvent) => {

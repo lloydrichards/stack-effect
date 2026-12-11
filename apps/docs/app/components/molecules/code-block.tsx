@@ -11,11 +11,7 @@ type CodeBlockProps = {
 export const CodeBlock = ({ children, ...props }: CodeBlockProps) => {
   const preRef = useRef<HTMLPreElement>(null);
 
-  const getValue = useCallback(() => {
-    if (!preRef.current) return "";
-
-    return preRef.current.textContent ?? "";
-  }, []);
+  const getValue = useCallback(() => preRef.current?.textContent ?? "", []);
 
   return (
     <div className="group relative mb-4">

@@ -235,7 +235,7 @@ describe("moduleRegistry", () => {
 
     assert.isDefined(oxfmt);
     assert.include(oxfmt.categories ?? [], ModuleCategory.make("format"));
-    assert.deepStrictEqual(oxfmt?.conflictsWith, [
+    assert.deepStrictEqual(oxfmt.conflictsWith, [
       ModuleId.make("workspace-quality-biome-format"),
       ModuleId.make("workspace-quality-dprint"),
     ]);

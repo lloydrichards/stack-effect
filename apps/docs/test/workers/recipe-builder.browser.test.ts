@@ -876,11 +876,11 @@ it.live(
 
       assert.isDefined(failure);
       assert.include(
-        failure?.issues?.map((issue) => issue.code) ?? [],
+        failure.issues?.map((issue) => issue.code) ?? [],
         "duplicate-id",
       );
-      assert.match(failure?.message ?? "", /acme/u);
-      assert.match(failure?.message ?? "", /clash/u);
+      assert.match(failure.message, /acme/u);
+      assert.match(failure.message, /clash/u);
     }).pipe(Effect.scoped),
 );
 

@@ -271,15 +271,13 @@ export const ToolingFields = () => {
                     field === "monorepo" ? "Monorepo" : Str.capitalize(field)
                   }
                   value={config[field] ?? inherited?.[field] ?? ""}
-                  options={
-                    choices?.[field].map((choice) => ({
-                      value: choice.value,
-                      label: choice.supportedRuntimes.includes(runtime)
-                        ? choice.title
-                        : `${choice.title} (unavailable with ${runtime})`,
-                      disabled: !choice.supportedRuntimes.includes(runtime),
-                    })) ?? []
-                  }
+                  options={choices[field].map((choice) => ({
+                    value: choice.value,
+                    label: choice.supportedRuntimes.includes(runtime)
+                      ? choice.title
+                      : `${choice.title} (unavailable with ${runtime})`,
+                    disabled: !choice.supportedRuntimes.includes(runtime),
+                  }))}
                   allowClear
                   onChange={(value) => configure({ [field]: value })}
                 />

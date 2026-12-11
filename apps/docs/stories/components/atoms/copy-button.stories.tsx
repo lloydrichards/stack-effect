@@ -12,7 +12,7 @@ const meta = {
   tags: ["autodocs"],
   args: { getValue: () => "bun install", reveal: "hover" },
   render: (args) => {
-    const command = args.getValue?.() ?? "bun install";
+    const command = args.getValue();
 
     return (
       <div className="group relative w-full max-w-80 rounded-sm border border-code-block-border bg-code-block p-4 pr-14">
