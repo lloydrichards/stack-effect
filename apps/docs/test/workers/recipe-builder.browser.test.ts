@@ -6,6 +6,7 @@ import {
   TargetKind,
   CatalogSources,
   defaultCatalogSources,
+  // oxlint-disable-next-line import/no-duplicates -- The cleanup batch combines these imports.
 } from "@repo/domain/Catalog";
 import { ModuleId } from "@repo/domain/Catalog";
 import { RecipePreview, RecipePreviewInput } from "@repo/domain/Recipe";

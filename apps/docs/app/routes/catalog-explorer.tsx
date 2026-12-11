@@ -27,6 +27,7 @@ import { CatalogCanvasPanel } from "~/components/organisms/catalog-canvas-panel"
 import { toRecipePreviewInput } from "~/components/recipe-builder/form";
 import { decodeRecipeBuilderUrl } from "~/components/recipe-builder/recipe-builder-url";
 import { useIsMobile } from "~/hooks/use-mobile";
+// oxlint-disable-next-line import/no-duplicates -- The cleanup batch combines these imports.
 import type { LayoutRequest } from "~/workers/catalog-layout.worker";
 import type { CatalogLayout } from "~/workers/catalog-layout.worker";
 

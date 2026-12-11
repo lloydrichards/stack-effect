@@ -1,8 +1,22 @@
 {
   "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
-  "extends": ["./node_modules/@effect/tsgo/oxlint-presets/recommended.json"],
+  "extends": ["./node_modules/@effect/tsgo/oxlint-presets/strict.json"],
   "options": {
     "denyWarnings": true
+  },
+  "plugins": [
+    "typescript",
+    "import",
+    "oxc",
+    "eslint",
+    "unicorn",
+    "node",
+    "effecttsgo"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
   },
   "jsPlugins": [
     "./tools/oxlint/layout.mjs",
@@ -19,7 +33,58 @@
     }
   ],
   "rules": {
+    "typescript/consistent-return": "off",
+    "typescript/consistent-type-imports": [
+      "error",
+      {
+        "disallowTypeAnnotations": false,
+        "fixStyle": "inline-type-imports"
+      }
+    ],
+    "typescript/no-import-type-side-effects": "error",
+    "import/no-duplicates": "error",
+    "import/no-self-import": "error",
+    "import/no-empty-named-blocks": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-useless-empty-export": "error",
+    "eslint/no-console": "error",
+    "eslint/no-var": "error",
+    "eslint/no-useless-constructor": "error",
+    "unicorn/no-abusive-eslint-disable": "error",
+    "eslint/no-unneeded-ternary": "error",
+    "eslint/no-useless-concat": "error",
+    "oxc/misrefactored-assign-op": "error",
+    "unicorn/prefer-array-flat-map": "error",
+    "unicorn/no-accessor-recursion": "error",
+    "oxc/no-map-spread": "off",
+    "eslint/object-shorthand": "off",
+    "eslint/no-shadow": "off",
     "eslint/require-yield": "off",
+    "eslint/no-fallthrough": "off",
+    "eslint/no-await-in-loop": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    "unicorn/require-post-message-target-origin": "off",
+    "unicorn/prefer-add-event-listener": "off",
+    "no-underscore-dangle": "off",
+    "typescript/no-empty-interface": "off",
+    "typescript/ban-ts-comment": "off",
+    "typescript/no-namespace": "off",
+    "typescript/no-dynamic-delete": "off",
+    "typescript/no-invalid-void-type": "off",
+    "typescript/no-unsafe-function-type": "off",
+    "typescript/unified-signatures": "off",
+    "typescript/no-empty-object-type": "off",
+    "typescript/no-confusing-non-null-assertion": "off",
+    "typescript/no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ],
     "effecttsgo/unnecessary-typeof-type": "off",
     "typescript/consistent-type-definitions": ["error", "type"],
     "oxc/no-barrel-file": [
@@ -39,7 +104,6 @@
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
     "typescript/no-non-null-assertion": "error",
-    "typescript/no-unnecessary-type-assertion": "error",
     "typescript/no-unsafe-type-assertion": "error",
     "typescript/only-throw-error": [
       "error",
@@ -89,18 +153,9 @@
     "effecttsgo/schema-sync-in-effect": "error",
     "effecttsgo/unnecessary-effect-gen": "error",
     "effecttsgo/unsafe-effect-type-assertion": "error",
-    "unicorn/prefer-array-flat-map": "error",
     "unicorn/prefer-set-has": "error",
     "oxc/no-accumulating-spread": "error",
-    "typescript/consistent-type-imports": [
-      "error",
-      {
-        "disallowTypeAnnotations": false,
-        "fixStyle": "inline-type-imports"
-      }
-    ],
     "typescript/no-explicit-any": "error",
-    "typescript/no-import-type-side-effects": "error",
     "anti-slop/no-array-filter-map": "error",
     "anti-slop/no-chained-type-assertions": "error",
     "anti-slop/no-conditional-empty-object-spread": "error",
@@ -137,9 +192,22 @@
           }
         ]
       }
+    ],
+    "eslint/no-unused-vars": "off",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css"]
+      }
     ]
   },
   "overrides": [
+    {
+      "files": ["**/test/**", "**/e2e/**", "**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "effecttsgo/strict-effect-provide": "off"
+      }
+    },
     {
       "files": ["packages/author/src/index.ts", "packages/tui/src/index.ts"],
       "rules": {
@@ -177,7 +245,8 @@
     {
       "files": ["apps/docs/app/entry.server.tsx"],
       "rules": {
-        "effecttsgo/global-console": "off"
+        "effecttsgo/global-console": "off",
+        "eslint/no-console": "off"
       }
     },
     {
@@ -391,7 +460,9 @@
         "react/rules-of-hooks": "error",
         "react/no-children-prop": "off",
         "react/refs": "off",
-        "react/set-state-in-effect": "off"
+        "react/set-state-in-effect": "off",
+        "react/react-in-jsx-scope": "off",
+        "react/exhaustive-effect-dependencies": "off"
       },
       "plugins": ["react"]
     },
@@ -458,6 +529,42 @@
       "files": ["packages/domain/src/**", "packages/scaffold/src/**"],
       "rules": {
         "anti-slop-effect/no-manual-tagged-construction": "error"
+      }
+    },
+    {
+      "files": ["apps/docs/stories/**"],
+      "rules": {
+        "import/no-self-import": "off"
+      }
+    },
+    {
+      "files": ["apps/docs/app/lib/remark-toc-export.ts"],
+      "rules": {
+        "import/no-empty-named-blocks": "off",
+        "unicorn/require-module-specifiers": "off"
+      }
+    },
+    {
+      "files": ["apps/docs/app/css-properties.d.ts"],
+      "rules": {
+        "import/no-unassigned-import": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/cli/src/components/ScaffoldTree.ts",
+        "apps/cli/src/service/ScaffoldPipeline.ts",
+        "apps/docs/app/components/recipe-builder/preset-targets.ts",
+        "apps/docs/app/components/recipe-builder/recipe-command.tsx",
+        "apps/docs/app/components/recipe-builder/target-selector/dependency-requirements.ts",
+        "apps/docs/app/components/recipe-builder/target-selector/use-target-editor.ts",
+        "packages/domain/src/Blueprint.ts",
+        "packages/scaffold/src/internal/contributionResolver.ts",
+        "packages/scaffold/src/internal/finalizer.ts",
+        "packages/scaffold/src/internal/workspaceDependencyVersions.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-enum-assignment": "off"
       }
     }
   ],

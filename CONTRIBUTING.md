@@ -43,6 +43,8 @@ bun install
 | `bun format`                      | Format with Oxfmt                       |
 | `bun run type-check`              | TypeScript checks across all workspaces |
 
+In a trusted Codex checkout, open `/hooks` to review and trust the project’s post-edit lint command. It runs the installed Oxlint on JavaScript and TypeScript files added, updated, or renamed by `apply_patch`. A failing edit returns the diagnostic to the agent.
+
 Run `bun run check` before submitting a PR. Run the tests for each affected workspace separately.
 
 ## Architecture Overview

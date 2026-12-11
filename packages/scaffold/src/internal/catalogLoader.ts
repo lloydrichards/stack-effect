@@ -490,6 +490,7 @@ export const make = (cache: CatalogCache["Service"]) =>
         .map((result) => result.success);
 
       const catalog = yield* CatalogReader.pipe(
+        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The loaded documents determine the reader Layer for this catalog operation.
         Effect.provide(
           CatalogReader.fromFragments(
             loaded.map(({ document }) => document),

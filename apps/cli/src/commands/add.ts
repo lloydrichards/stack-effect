@@ -884,6 +884,7 @@ export const add = Command.make(
             bindings,
           );
         }).pipe(
+          // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The command selects its catalog services after reading project configuration.
           Effect.provide(
             commandServicesLayer(
               selectionFromProject(flags.catalog, Effect.succeedSome(config)),
