@@ -863,10 +863,12 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
 
       const denying = FileSystem.FileSystem.of({
         ...fs,
-        stat: (file) =>
+        stat: Effect.fn("FileSystem.FileSystem.stat")((file) =>
           file === statDenied ? deny("stat", file) : fs.stat(file),
-        readFile: (file) =>
+        ),
+        readFile: Effect.fn("FileSystem.FileSystem.readFile")((file) =>
           file === readDenied ? deny("readFile", file) : fs.readFile(file),
+        ),
       });
 
       for (const templatePath of ["./stat-denied.txt", "./read-denied.txt"]) {

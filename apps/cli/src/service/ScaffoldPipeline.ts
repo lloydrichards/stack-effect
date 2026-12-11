@@ -709,14 +709,13 @@ export const runScaffold = Effect.fn("ScaffoldPipeline.run")(function* (
 
   return yield* RunMode.match(mode, {
     preview: (preview) => previewScaffold(request, preview),
-    write: (write) =>
-      Effect.gen(function* () {
-        const prepared =
-          request.guarded !== true
-            ? yield* prepareCapturedScaffold(request)
-            : yield* prepareAddPublication(request);
+    write: Effect.fnUntraced(function* (write) {
+      const prepared =
+        request.guarded !== true
+          ? yield* prepareCapturedScaffold(request)
+          : yield* prepareAddPublication(request);
 
-        return yield* writeScaffold(request, prepared, write);
-      }),
+      return yield* writeScaffold(request, prepared, write);
+    }),
   });
 });

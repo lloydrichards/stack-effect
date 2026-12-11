@@ -38,7 +38,6 @@
     "typescript/consistent-type-imports": [
       "error",
       {
-        "disallowTypeAnnotations": false,
         "fixStyle": "inline-type-imports"
       }
     ],
@@ -86,7 +85,6 @@
         "varsIgnorePattern": "^_"
       }
     ],
-    "effecttsgo/unnecessary-typeof-type": "off",
     "typescript/consistent-type-definitions": ["error", "type"],
     "oxc/no-barrel-file": [
       "error",
@@ -95,12 +93,7 @@
       }
     ],
     "func-style": ["error", "expression"],
-    "typescript/await-thenable": [
-      "error",
-      {
-        "allowMixedPromiseArrays": true
-      }
-    ],
+    "typescript/await-thenable": "error",
     "typescript/no-base-to-string": "error",
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
@@ -116,12 +109,7 @@
     "typescript/prefer-optional-chain": "error",
     "typescript/prefer-promise-reject-errors": "error",
     "typescript/require-array-sort-compare": "error",
-    "typescript/restrict-template-expressions": [
-      "error",
-      {
-        "allowNever": true
-      }
-    ],
+    "typescript/restrict-template-expressions": "error",
     "typescript/switch-exhaustiveness-check": "error",
     "typescript/use-unknown-in-catch-callback-variable": "error",
     "layout/no-src-tests": "error",

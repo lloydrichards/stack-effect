@@ -452,9 +452,12 @@ describe("CatalogLoader", () => {
     "should warn about persistence when validated content cannot be cached",
     () => {
       const cache = Layer.succeed(CatalogCache, {
-        read: () => Effect.as(Effect.void, undefined),
-        write: (_entry: CatalogCacheEntry) =>
+        read: Effect.fn("CatalogCache.read")(() =>
+          Effect.as(Effect.void, undefined),
+        ),
+        write: Effect.fn("CatalogCache.write")((_entry: CatalogCacheEntry) =>
           Effect.fail(new CatalogCacheError({ message: "storage full" })),
+        ),
       });
 
       return Effect.gen(function* () {
@@ -476,11 +479,14 @@ describe("CatalogLoader", () => {
         const writing = yield* Deferred.make<void>();
 
         const cache = Layer.succeed(CatalogCache, {
-          read: () => Effect.as(Effect.void, undefined),
-          write: (_entry: CatalogCacheEntry) =>
+          read: Effect.fn("CatalogCache.read")(() =>
+            Effect.as(Effect.void, undefined),
+          ),
+          write: Effect.fn("CatalogCache.write")((_entry: CatalogCacheEntry) =>
             Deferred.succeed(writing, undefined).pipe(
               Effect.andThen(Effect.never),
             ),
+          ),
         });
 
         const fiber = yield* Effect.forkChild(
@@ -503,9 +509,12 @@ describe("CatalogLoader", () => {
 
   it.effect("should fetch current data when the cache cannot be read", () => {
     const cache = Layer.succeed(CatalogCache, {
-      read: () =>
+      read: Effect.fn("CatalogCache.read")(() =>
         Effect.fail(new CatalogCacheError({ message: "unavailable" })),
-      write: (_entry: CatalogCacheEntry) => Effect.void,
+      ),
+      write: Effect.fn("CatalogCache.write")(
+        (_entry: CatalogCacheEntry) => Effect.void,
+      ),
     });
 
     return Effect.gen(function* () {
@@ -524,7 +533,7 @@ describe("CatalogLoader", () => {
       const requests: Array<HttpClientRequest.HttpClientRequest> = [];
 
       const cache = Layer.succeed(CatalogCache, {
-        read: () =>
+        read: Effect.fn("CatalogCache.read")(() =>
           Effect.succeed({
             sourceUrl,
             bytes: new TextEncoder().encode(document),
@@ -532,7 +541,10 @@ describe("CatalogLoader", () => {
             etag: '"old"',
             validatedAt: 1,
           }),
-        write: (_entry: CatalogCacheEntry) => Effect.void,
+        ),
+        write: Effect.fn("CatalogCache.write")(
+          (_entry: CatalogCacheEntry) => Effect.void,
+        ),
       });
 
       return Effect.gen(function* () {
@@ -560,7 +572,7 @@ describe("CatalogLoader", () => {
         const digest = yield* crypto.digestHex(Digest.sha256, bytes);
 
         return CatalogCache.of({
-          read: () =>
+          read: Effect.fn("CatalogCache.read")(() =>
             Effect.succeed({
               sourceUrl: "https://other.example.test/catalog.json",
               bytes,
@@ -568,7 +580,8 @@ describe("CatalogLoader", () => {
               etag: '"other"',
               validatedAt: 1,
             }),
-          write: () => Effect.void,
+          ),
+          write: Effect.fn("CatalogCache.write")(() => Effect.void),
         });
       }),
     ).pipe(Layer.provide(BrowserCrypto.layer));
@@ -836,11 +849,12 @@ describe("CatalogLoader", () => {
         let requested = false;
 
         const cache = Layer.succeed(CatalogCache, {
-          read: () =>
+          read: Effect.fn("CatalogCache.read")(() =>
             cacheReadMillis === undefined
               ? Effect.never
               : Effect.sleep(cacheReadMillis).pipe(Effect.as(undefined)),
-          write: () => Effect.void,
+          ),
+          write: Effect.fn("CatalogCache.write")(() => Effect.void),
         });
 
         const client = HttpClient.make(() =>

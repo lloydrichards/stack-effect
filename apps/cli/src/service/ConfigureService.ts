@@ -51,56 +51,59 @@ export class ConfigureService extends Context.Service<ConfigureService>()(
       const configPath = (repositoryRoot: string) =>
         `${repositoryRoot}/${CONFIG_FILENAME}`;
 
-      const readConfigDocument = (repositoryRoot: string) =>
-        Effect.gen(function* () {
-          const location = configPath(repositoryRoot);
+      const readConfigDocument = Effect.fnUntraced(function* (
+        repositoryRoot: string,
+      ) {
+        const location = configPath(repositoryRoot);
 
-          const raw = yield* fs
-            .readFile(location)
-            .pipe(
-              Effect.mapError((error) =>
-                Predicate.isTagged(error.reason, "NotFound")
-                  ? new MissingConfigError({ path: location })
-                  : new ConfigFileError({ path: location, cause: error }),
-              ),
-            );
-
-          const contents = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
-            raw,
+        const raw = yield* fs
+          .readFile(location)
+          .pipe(
+            Effect.mapError((error) =>
+              Predicate.isTagged(error.reason, "NotFound")
+                ? new MissingConfigError({ path: location })
+                : new ConfigFileError({ path: location, cause: error }),
+            ),
           );
 
-          const config = yield* Schema.decodeEffect(
-            Schema.fromJsonString(StackConfig),
-          )(contents.replace(/^\uFEFF/u, "")).pipe(
-            Effect.mapError((error) => {
-              const field = formatIssues(error.issue)
-                .issues[0]?.path?.map((part) =>
-                  String(Predicate.isObject(part) ? part.key : part),
-                )
-                .join(".");
+        const contents = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
+          raw,
+        );
 
-              return new MalformedConfigError({
-                path: location,
-                field: field ?? "",
-              });
-            }),
-          );
+        const config = yield* Schema.decodeEffect(
+          Schema.fromJsonString(StackConfig),
+        )(contents.replace(/^\uFEFF/u, "")).pipe(
+          Effect.mapError((error) => {
+            const field = formatIssues(error.issue)
+              .issues[0]?.path?.map((part) =>
+                String(Predicate.isObject(part) ? part.key : part),
+              )
+              .join(".");
 
-          return { config, contents };
-        });
+            return new MalformedConfigError({
+              path: location,
+              field: field ?? "",
+            });
+          }),
+        );
+
+        return { config, contents };
+      });
 
       const readConfig = (root: string) =>
         readConfigDocument(root).pipe(Effect.map(({ config }) => config));
 
-      const writeConfig = (repositoryRoot: string, config: StackConfig) =>
-        Effect.gen(function* () {
-          const json = yield* Schema.encodeEffect(
-            Schema.fromJsonString(StackConfig, { space: 2 }),
-          )(config);
+      const writeConfig = Effect.fnUntraced(function* (
+        repositoryRoot: string,
+        config: StackConfig,
+      ) {
+        const json = yield* Schema.encodeEffect(
+          Schema.fromJsonString(StackConfig, { space: 2 }),
+        )(config);
 
-          yield* fs.makeDirectory(repositoryRoot, { recursive: true });
-          yield* fs.writeFileString(configPath(repositoryRoot), `${json}\n`);
-        });
+        yield* fs.makeDirectory(repositoryRoot, { recursive: true });
+        yield* fs.writeFileString(configPath(repositoryRoot), `${json}\n`);
+      });
 
       return {
         configPath,

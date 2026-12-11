@@ -42,12 +42,13 @@ export class CatalogProvider extends Context.Service<
       const loader = yield* CatalogLoader;
 
       return {
-        load: (sources) =>
+        load: Effect.fn("CatalogProvider.load")((sources) =>
           loader
             .loadSources({ sources, officialUrl: OFFICIAL_CATALOG_URL })
             .pipe(
               Effect.tap(({ sources }) => Effect.forEach(sources, warnAbout)),
             ),
+        ),
       };
     }),
   );
@@ -59,28 +60,32 @@ export class CatalogProvider extends Context.Service<
       const catalog = yield* CatalogReader;
 
       return {
-        load: (sources) =>
-          sources.every((source) => !isCustomCatalogSource(source.name))
-            ? Effect.succeed({
-                catalog,
-                sources: [
-                  {
-                    name: OFFICIAL_CATALOG_SOURCE,
+        load: Effect.fn("CatalogProvider.load")(
+          (
+            sources: CatalogSources,
+          ): Effect.Effect<LoadedCatalogSet, CatalogLoadError> =>
+            sources.every((source) => !isCustomCatalogSource(source.name))
+              ? Effect.succeed({
+                  catalog,
+                  sources: [
+                    {
+                      name: OFFICIAL_CATALOG_SOURCE,
+                      sourceUrl: "local:authoring",
+                      requires: [],
+                      digest: "",
+                      freshness: "current" as const,
+                    },
+                  ],
+                })
+              : Effect.fail(
+                  new CatalogLoadError({
+                    reason: new CatalogSourceInvalid(),
                     sourceUrl: "local:authoring",
-                    requires: [],
-                    digest: "",
-                    freshness: "current" as const,
-                  },
-                ],
-              })
-            : Effect.fail(
-                new CatalogLoadError({
-                  reason: new CatalogSourceInvalid(),
-                  sourceUrl: "local:authoring",
-                  message:
-                    "The authoring entrypoint only provides its bundled local catalog definitions.",
-                }),
-              ),
+                    message:
+                      "The authoring entrypoint only provides its bundled local catalog definitions.",
+                  }),
+                ),
+        ),
       };
     }),
   );

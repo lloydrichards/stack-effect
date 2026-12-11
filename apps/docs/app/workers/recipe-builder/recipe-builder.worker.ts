@@ -146,14 +146,13 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
       );
     };
 
-    const currentSession = (id: number) =>
-      Effect.gen(function* () {
-        const session = yield* SynchronizedRef.get(sessions);
+    const currentSession = Effect.fnUntraced(function* (id: number) {
+      const session = yield* SynchronizedRef.get(sessions);
 
-        if (session?.id !== id) return yield* replaced();
+      if (session?.id !== id) return yield* replaced();
 
-        return yield* session.load;
-      });
+      return yield* session.load;
+    });
 
     const workspace = new TargetIdentity({
       kind: TargetKind.make("workspace"),

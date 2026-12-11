@@ -15,7 +15,7 @@
     "dev": "turbo run dev",
     "docs:check": "bun run docs:generate && git diff --exit-code -- apps/docs/app/content/reference/cli",
     "docs:generate": "bun run --cwd apps/cli docs:generate",
-    "lint": "oxlint . && bun run lint:dead && bun run lint:complexity",
+    "lint": "oxlint --type-aware --disable-nested-config . && bun run lint:dead && bun run lint:complexity",
     "lint:complexity": "fallow health --production --min-severity critical",
     "lint:dead": "fallow dead-code --production --include-entry-exports",
     "format": "oxfmt .",
@@ -30,7 +30,7 @@
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
     "@effect/language-service": "^0.87.5",
-    "@effect/tsgo": "0.68.1",
+    "@effect/tsgo": "0.74.1",
     "@oxlint/plugins": "1.93.0",
     "@shadcn/lint": "^0.2.5",
     "@stryker-mutator/core": "10.1.1",

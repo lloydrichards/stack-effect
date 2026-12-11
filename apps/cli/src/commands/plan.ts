@@ -64,46 +64,47 @@ export class ParsedPlanInput extends Context.Service<
   }
 >()("ParsedPlanInput") {}
 
-export const parsePlanInput = (root: Option.Option<string>) =>
-  Effect.gen(function* () {
-    const repositoryRoot = Option.getOrElse(root, () => process.cwd());
-    const stdio = yield* Stdio;
-    const stdin = yield* stdio.stdin.pipe(Stream.decodeText(), Stream.mkString);
+export const parsePlanInput = Effect.fnUntraced(function* (
+  root: Option.Option<string>,
+) {
+  const repositoryRoot = Option.getOrElse(root, () => process.cwd());
+  const stdio = yield* Stdio;
+  const stdin = yield* stdio.stdin.pipe(Stream.decodeText(), Stream.mkString);
 
-    const input = yield* Schema.decodeEffect(
-      Schema.fromJsonString(PlanRequest),
-    )(stdin);
+  const input = yield* Schema.decodeEffect(Schema.fromJsonString(PlanRequest))(
+    stdin,
+  );
 
-    const configure = yield* ConfigureService;
+  const configure = yield* ConfigureService;
 
-    const saved = yield* configure.readConfig(repositoryRoot).pipe(
-      Effect.asSome,
-      Effect.catchTag("MissingConfigError", () => Effect.succeedNone),
-    );
+  const saved = yield* configure.readConfig(repositoryRoot).pipe(
+    Effect.asSome,
+    Effect.catchTag("MissingConfigError", () => Effect.succeedNone),
+  );
 
-    const savedCatalogs = Option.flatMap(saved, (config) =>
-      Option.fromUndefinedOr(config.catalogs),
-    );
+  const savedCatalogs = Option.flatMap(saved, (config) =>
+    Option.fromUndefinedOr(config.catalogs),
+  );
 
-    // A stdin config without catalogs keeps the project's saved sources.
-    const config = yield* Option.match(Option.fromUndefinedOr(input.config), {
-      onNone: () =>
-        Effect.fromOption(saved).pipe(
-          Effect.mapError(
-            () =>
-              "No config found. Provide 'config' in stdin or ensure stack.effect.json exists at --root.",
-          ),
+  // A stdin config without catalogs keeps the project's saved sources.
+  const config = yield* Option.match(Option.fromUndefinedOr(input.config), {
+    onNone: () =>
+      Effect.fromOption(saved).pipe(
+        Effect.mapError(
+          () =>
+            "No config found. Provide 'config' in stdin or ensure stack.effect.json exists at --root.",
         ),
-      onSome: (stdinConfig) =>
-        Effect.succeed(
-          stdinConfig.catalogs === undefined && Option.isSome(savedCatalogs)
-            ? stdinConfig.withCatalogs(savedCatalogs.value)
-            : stdinConfig,
-        ),
-    });
-
-    return { input, config };
+      ),
+    onSome: (stdinConfig) =>
+      Effect.succeed(
+        stdinConfig.catalogs === undefined && Option.isSome(savedCatalogs)
+          ? stdinConfig.withCatalogs(savedCatalogs.value)
+          : stdinConfig,
+      ),
   });
+
+  return { input, config };
+});
 
 export const plan = Command.make(
   "plan",

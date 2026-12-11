@@ -434,62 +434,61 @@ const pickTargetModules = Effect.fnUntraced(function* (
  * Blueprint remains responsible for materializing the dependency closure; the
  * interactive command only needs this view to discover provider choices.
  */
-const collectRequiredModuleClosure = (
+const collectRequiredModuleClosure = Effect.fnUntraced(function* (
   targets: ReadonlyArray<CollectedTarget>,
-) =>
-  Effect.gen(function* () {
-    const catalog = yield* CatalogReader;
-    const visitedRef = yield* Ref.make<ReadonlySet<string>>(new Set());
+) {
+  const catalog = yield* CatalogReader;
+  const visitedRef = yield* Ref.make<ReadonlySet<string>>(new Set());
 
-    const reachableRef = yield* Ref.make<
-      ReadonlyArray<{ target: TargetIdentity; moduleId: ModuleId }>
-    >([]);
+  const reachableRef = yield* Ref.make<
+    ReadonlyArray<{ target: TargetIdentity; moduleId: ModuleId }>
+  >([]);
 
-    const visit = (
-      target: TargetIdentity,
-      moduleId: ModuleId,
-    ): Effect.Effect<void, CatalogNotFound> =>
-      Effect.gen(function* () {
-        const { defaultName } = yield* catalog.getTarget(target.kind);
-        const owner = target.withDefaultName(defaultName);
-        const key = `${owner.toKey()}#${moduleId}`;
-        const visited = yield* Ref.get(visitedRef);
+  const visit = (
+    target: TargetIdentity,
+    moduleId: ModuleId,
+  ): Effect.Effect<void, CatalogNotFound> =>
+    Effect.gen(function* () {
+      const { defaultName } = yield* catalog.getTarget(target.kind);
+      const owner = target.withDefaultName(defaultName);
+      const key = `${owner.toKey()}#${moduleId}`;
+      const visited = yield* Ref.get(visitedRef);
 
-        if (visited.has(key)) return;
+      if (visited.has(key)) return;
 
-        yield* Ref.update(visitedRef, (current) => new Set([...current, key]));
-        yield* Ref.update(reachableRef, (current) => [
-          ...current,
-          { target: owner, moduleId },
-        ]);
+      yield* Ref.update(visitedRef, (current) => new Set([...current, key]));
+      yield* Ref.update(reachableRef, (current) => [
+        ...current,
+        { target: owner, moduleId },
+      ]);
 
-        const definition = yield* catalog.getModule(moduleId);
-        yield* Effect.forEach(
-          definition.dependencies.filter(
-            ModuleDependency.guards["required-module"],
+      const definition = yield* catalog.getModule(moduleId);
+      yield* Effect.forEach(
+        definition.dependencies.filter(
+          ModuleDependency.guards["required-module"],
+        ),
+        (dependency) =>
+          visit(
+            bindModuleDependencyTarget(owner, dependency.target),
+            dependency.moduleId,
           ),
-          (dependency) =>
-            visit(
-              bindModuleDependencyTarget(owner, dependency.target),
-              dependency.moduleId,
-            ),
-        );
+      );
+    });
+
+  yield* Effect.forEach(
+    targets.flatMap((target) => {
+      const identity = new TargetIdentity({
+        kind: target.kind,
+        name: target.name,
       });
 
-    yield* Effect.forEach(
-      targets.flatMap((target) => {
-        const identity = new TargetIdentity({
-          kind: target.kind,
-          name: target.name,
-        });
+      return target.modules.map((moduleId) => ({ identity, moduleId }));
+    }),
+    ({ identity, moduleId }) => visit(identity, moduleId),
+  );
 
-        return target.modules.map((moduleId) => ({ identity, moduleId }));
-      }),
-      ({ identity, moduleId }) => visit(identity, moduleId),
-    );
-
-    return yield* Ref.get(reachableRef);
-  });
+  return yield* Ref.get(reachableRef);
+});
 
 type CapabilityNeed = {
   definition: ModuleDefinition;
