@@ -59,7 +59,7 @@ export const supportedTargets = (links: GraphData["links"]) => {
   return supports;
 };
 
-const catalogTargetOrder = (sources: readonly string[]) => {
+const catalogTargetOrder = (sources: ReadonlyArray<string>) => {
   const ranks = new Map(sources.map((name, index) => [name, index]));
   const rank = (node: GraphNode) => ranks.get(node.source ?? "") ?? ranks.size;
 

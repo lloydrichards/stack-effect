@@ -40,7 +40,7 @@ const SwatchList = ({ colors }: { colors: Record<string, string> }) => {
  * Color tokens for the design system
  */
 const meta: Meta<{
-  swatch: Swatch[];
+  swatch: Array<Swatch>;
 }> = {
   id: "design-base-color",
   title: "design/Color",

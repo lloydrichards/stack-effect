@@ -4,7 +4,7 @@ import { Field as FieldPrimitive } from "@base-ui/react/field";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
 import { cva, type VariantProps } from "class-variance-authority";
-import { useId, type ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { FieldDescription } from "~/components/atoms/field";
 import { Label } from "~/components/atoms/label";
 import { cn } from "~/lib/utils";
@@ -34,13 +34,12 @@ const RadioGroup = <Value,>({
   />
 );
 
-// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The cleanup batch derives this prop from the radio primitive.
-const RadioGroupChoice = <Value,>({
+const RadioGroupChoice = ({
   value,
   children,
   disabled,
 }: {
-  value: Value;
+  value: ComponentProps<typeof RadioPrimitive.Root>["value"];
   children: ReactNode;
   disabled?: boolean | undefined;
 }) => {

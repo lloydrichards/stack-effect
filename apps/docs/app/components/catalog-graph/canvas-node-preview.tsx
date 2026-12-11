@@ -1,6 +1,6 @@
 import type { GraphNode } from "./data";
 
-const BundleContents = ({ nodes }: { nodes: GraphNode[] }) => (
+const BundleContents = ({ nodes }: { nodes: Array<GraphNode> }) => (
   <div className="my-2">
     <p className="font-mono text-xs text-muted-foreground">
       Internal modules in this bundle
@@ -19,7 +19,7 @@ export const CanvasNodePreview = ({
   pinned,
 }: {
   node: GraphNode;
-  bundled: GraphNode[] | undefined;
+  bundled: Array<GraphNode> | undefined;
   pinned: boolean;
 }) => (
   <aside

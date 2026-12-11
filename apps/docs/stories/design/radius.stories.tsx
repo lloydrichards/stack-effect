@@ -33,7 +33,7 @@ const RadiusTile = ({ value }: Pick<Radius, "value">) => {
  * Radius tokens for the design system
  */
 const meta: Meta<{
-  radius: Radius[];
+  radius: Array<Radius>;
 }> = {
   id: "design-base-radius",
   title: "design/Radius",

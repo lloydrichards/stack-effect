@@ -200,6 +200,13 @@
       {
         "allow": ["**/*.css"]
       }
+    ],
+    "typescript/array-type": [
+      "error",
+      {
+        "default": "generic",
+        "readonly": "generic"
+      }
     ]
   },
   "overrides": [
