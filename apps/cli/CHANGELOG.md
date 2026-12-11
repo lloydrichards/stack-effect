@@ -1,5 +1,11 @@
 # stack-effect
 
+## 0.27.1
+
+### Patch Changes
+
+- ceb4545: Catalog authors can require a known sibling call before editing a TypeScript entry point. The CLI and Recipe Builder report a conflict when the project has customized that call.
+
 ## 0.27.0
 
 ### Minor Changes
