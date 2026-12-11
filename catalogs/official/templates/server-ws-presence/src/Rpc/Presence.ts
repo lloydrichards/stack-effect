@@ -6,7 +6,7 @@ import {
 } from "@repo/domain/WebSocket";
 import { ClientGenerator } from "@repo/presence/ClientGenerator";
 import { PresenceService } from "@repo/presence/PresenceService";
-import { DateTime, Effect, Layer, Predicate, Queue, Stream } from "effect";
+import { Array as Arr, DateTime, Effect, Layer, Predicate, Queue, Stream } from "effect";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 
 const PresenceRpcHandlers = WebSocketRpc.toLayer(
@@ -47,7 +47,7 @@ const PresenceRpcHandlers = WebSocketRpc.toLayer(
 
         yield* Queue.offerAll(queue, [
           WebSocketEvent.cases.connected.make({ clientId, connectedAt }),
-          ...existingClients.map((client) =>
+          ...Arr.map(existingClients, (client) =>
             WebSocketEvent.cases.user_joined.make({ client }),
           ),
         ]);

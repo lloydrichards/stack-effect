@@ -1,5 +1,6 @@
 import { ClientId, ClientStatus, WebSocketEvent } from "@repo/domain/WebSocket";
 import {
+  String as Str,
   Array as Arr,
   DateTime,
   Effect,
@@ -86,7 +87,7 @@ const applyPresenceEvent = (model: Model, event: WebSocketEvent): Model =>
     user_joined: ({ client }) =>
       evo(model, {
         presenceClients: (clients) => [
-          ...clients.filter((c) => c.clientId !== client.clientId),
+          ...Arr.filter(clients, (c) => c.clientId !== client.clientId),
           {
             clientId: client.clientId,
             status: client.status,
@@ -97,7 +98,9 @@ const applyPresenceEvent = (model: Model, event: WebSocketEvent): Model =>
     status_changed: ({ clientId, status }) =>
       evo(model, {
         presenceClients: (clients) =>
-          clients.map((c) => (c.clientId === clientId ? { ...c, status } : c)),
+          Arr.map(clients, (c) =>
+            c.clientId === clientId ? { ...c, status } : c,
+          ),
         myStatus: () =>
           Option.match(model.myClientId, {
             onNone: () => model.myStatus,
@@ -107,7 +110,7 @@ const applyPresenceEvent = (model: Model, event: WebSocketEvent): Model =>
     user_left: ({ clientId }) =>
       evo(model, {
         presenceClients: (clients) =>
-          clients.filter((c) => c.clientId !== clientId),
+          Arr.filter(clients, (c) => c.clientId !== clientId),
       }),
   });
 
@@ -152,17 +155,18 @@ export const update = (model: Model, message: Message) => {
 export const SetStatus = Command.define("SetStatus", {
   args: { clientId: ClientId, status: ClientStatus },
   messages: [SucceededSetStatus, FailedSetStatus],
-  execute: ({ clientId, status }) =>
-    Effect.gen(function* () {
+  execute: Effect.fnUntraced(
+    function* ({ clientId, status }) {
       const client = yield* WsClient;
       yield* client.setStatus({ clientId, status });
       return SucceededSetStatus();
-    }).pipe(
-      Effect.orElseSucceed(() =>
-        FailedSetStatus({ error: "Failed to set status" }),
-      ),
-      Effect.provide(WsClient.layer),
+    },
+    Effect.orElseSucceed(() =>
+      FailedSetStatus({ error: "Failed to set status" }),
     ),
+    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its runtime dependencies.
+    Effect.provide(WsClient.layer),
+  ),
 });
 
 export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
@@ -311,7 +315,7 @@ const clientListView = <ParentMessage>(
         onNonEmpty: (clients) =>
           h.ul(
             [h.Class("space-y-1")],
-            clients.map((client) => {
+            Arr.map(clients, (client) => {
               const isMe = Option.match(model.myClientId, {
                 onNone: () => false,
                 onSome: (myId) => myId === client.clientId,
@@ -330,7 +334,7 @@ const clientListView = <ParentMessage>(
                   ),
                   h.span(
                     [h.Class("font-mono text-muted-foreground")],
-                    [`${client.clientId.slice(0, 8)}...`],
+                    [`${Str.slice(client.clientId, 0, 8)}...`],
                   ),
                   h.span(
                     [h.Class("text-muted-foreground")],

@@ -184,9 +184,9 @@ const AssistantDraft = (state: TerminalChatState, width: number) =>
 
 const TextInput = (state: TerminalChatState, width: number) => {
   const cursor = clampCursor(state.cursor, state.input);
-  const before = state.input.slice(0, cursor);
+  const before = String.slice(state.input, 0, cursor);
   const cursorChar = state.input[cursor] ?? " ";
-  const after = state.input.slice(cursor + 1);
+  const after = String.slice(state.input, cursor + 1);
   const prompt = Box.text("> ").pipe(
     Box.annotate(state.error === null ? Ansi.cyan : Ansi.red),
   );
@@ -434,8 +434,8 @@ const applyInputAction = (
         : next(
             withInput(
               state,
-              state.input.slice(0, state.cursor - 1) +
-                state.input.slice(state.cursor),
+              String.slice(state.input, 0, state.cursor - 1) +
+                String.slice(state.input, state.cursor),
               state.cursor - 1,
             ),
           ),
@@ -445,8 +445,8 @@ const applyInputAction = (
         : next(
             withInput(
               state,
-              state.input.slice(0, state.cursor) +
-                state.input.slice(state.cursor + 1),
+              String.slice(state.input, 0, state.cursor) +
+                String.slice(state.input, state.cursor + 1),
               state.cursor,
             ),
           ),
@@ -454,9 +454,9 @@ const applyInputAction = (
       next(
         withInput(
           state,
-          state.input.slice(0, state.cursor) +
+          String.slice(state.input, 0, state.cursor) +
             text +
-            state.input.slice(state.cursor),
+            String.slice(state.input, state.cursor),
           state.cursor + text.length,
         ),
       ),
@@ -492,12 +492,12 @@ const processEvent = (
       }),
   });
 
-export const TerminalChat = (
-  streamTurn: TerminalChatStreamTurn,
-  systemPrompt: string,
-  initialInputMessages: ReadonlyArray<ChatMessage> = [],
-) =>
-  Effect.gen(function* () {
+export const TerminalChat = Effect.fnUntraced(
+  function* (
+    streamTurn: TerminalChatStreamTurn,
+    systemPrompt: string,
+    initialInputMessages: ReadonlyArray<ChatMessage> = [],
+  ) {
     const sessionScope = yield* Effect.scope;
     const events = yield* Queue.make<TerminalChatEvent>();
     let hasRendered = false;
@@ -581,4 +581,6 @@ export const TerminalChat = (
         clear: () => Effect.succeed(""),
       },
     );
-  }).pipe(Effect.scoped);
+  },
+  (_) => Effect.scoped(_),
+);

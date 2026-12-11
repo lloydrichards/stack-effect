@@ -6,7 +6,8 @@ import { runtime } from "../atom";
 
 const SERVER_URL =
   import.meta.env.VITE_HTTP_API_URL ||
-  import.meta.env.VITE_SERVER_URL || "http://localhost:9000";
+  import.meta.env.VITE_SERVER_URL ||
+  "http://localhost:9000";
 
 export const helloAtom = runtime.fn(() =>
   Effect.gen(function* () {
@@ -14,5 +15,8 @@ export const helloAtom = runtime.fn(() =>
       baseUrl: SERVER_URL,
     });
     return yield* client.hello.get();
-  }).pipe(Effect.provide(FetchHttpClient.layer)),
+  }).pipe(
+    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The atom owns the layer for this request.
+    Effect.provide(FetchHttpClient.layer),
+  ),
 );

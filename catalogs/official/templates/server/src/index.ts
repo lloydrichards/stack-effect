@@ -2,7 +2,7 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layerConfig requires the Node server factory.
 import { createServer } from "node:http";{{stack:/if}}
 import { Api } from "@repo/domain/Api";
-import { Effect, Layer } from "effect";
+import { Array as Arr, Effect, Layer, String as Str } from "effect";
 import { ServerConfig } from "./ServerConfig";
 import { HttpRouter, HttpServer } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
@@ -24,7 +24,7 @@ const ServerLayers = Layer.mergeAll({{stack:#if runtime=bun}}BunHttpServer.layer
 
 const main = Effect.gen(function* () {
   const config = yield* ServerConfig;
-  const allowedOrigins = config.allowedOrigins.split(",").map((o) => o.trim());
+  const allowedOrigins = Arr.map(Str.split(config.allowedOrigins, ","), Str.trim);
 
   yield* Effect.logInfo("CORS allowed origins").pipe(
     Effect.annotateLogs({ allowedOrigins }),

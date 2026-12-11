@@ -105,10 +105,10 @@ describe("Deno generated project", () => {
               'from "@effect/platform-deno"',
             );
             yield* project.expectCommandSucceeds(
-              "Type-check",
+              "Lint and type-check",
               "deno",
               "task",
-              "type-check:all",
+              "check",
             );
             yield* project.expectCommandSucceeds(
               "Tests",

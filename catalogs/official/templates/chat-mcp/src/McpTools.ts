@@ -1,6 +1,6 @@
 import { ChatPreparationError } from "@repo/domain/Chat";
 
-import { Effect } from "effect";
+import { Array as Arr, Option, Record as Rec, Effect } from "effect";
 import { McpClient, type Tool, type Toolkit } from "effect/ai";
 
 export function mergeMcpToolkit<
@@ -17,8 +17,8 @@ export function mergeMcpToolkit<Tools extends Record<string, Tool.Any>>(
   local: Toolkit.WithHandler<Tools>,
   remote: Toolkit.WithHandler<Tools>,
 ): Effect.Effect<Toolkit.WithHandler<Tools>, ChatPreparationError> {
-  const duplicate = Object.keys(remote.tools).find((name) =>
-    Object.hasOwn(local.tools, name),
+  const duplicate = Option.getOrUndefined(
+    Arr.findFirst(Rec.keys(remote.tools), (name) => Rec.has(local.tools, name)),
   );
   if (duplicate !== undefined)
     return Effect.fail(
@@ -33,6 +33,7 @@ export function mergeMcpToolkit<Tools extends Record<string, Tool.Any>>(
   return Effect.succeed({
     tools: { ...local.tools, ...remote.tools },
     handle: (name, params, id, options) =>
+      // oxlint-disable-next-line effecttsgo/prefer-effect-record -- Record.has accepts only string keys for this toolkit.
       (Object.hasOwn(remote.tools, name) ? remote : local).handle(
         name,
         params,

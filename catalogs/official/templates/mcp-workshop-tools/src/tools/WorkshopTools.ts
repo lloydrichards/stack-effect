@@ -1,5 +1,6 @@
 {{stack:#if runtime=bun}}import { BunFileSystem } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeFileSystem } from "@effect/platform-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoFileSystem } from "@effect/platform-deno";{{stack:/if}}
 import {
+  Array as Arr,
   Cause,
   DateTime,
   Effect,
@@ -87,7 +88,7 @@ const ScheduleHandlers = ScheduleToolkit.toLayer(
         ),
       );
 
-      const entries = agenda.map(({ title, startsAt }) => {
+      const entries = Arr.map(agenda, ({ title, startsAt }) => {
         const start = DateTime.format(startsAt, {
           locale: "en-US",
           timeZone,
@@ -98,7 +99,7 @@ const ScheduleHandlers = ScheduleToolkit.toLayer(
         return `${start} - ${title}`;
       });
 
-      return [`Workshop schedule (${timeZone})`, ...entries].join("\n");
+      return Arr.join([`Workshop schedule (${timeZone})`, ...entries], "\n");
     }),
   }),
 );

@@ -1,5 +1,5 @@
 import { EventRpc, RpcApi, TickEvent } from "@repo/domain/Rpc";
-import { Cause, Effect, Layer, Queue } from "effect";
+import { type Cause, Effect, Layer, Queue } from "effect";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 
 const EventRpcHandlers = EventRpc.toLayer({

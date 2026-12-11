@@ -3,7 +3,7 @@ import { WebSocketRpc } from "@repo/domain/WebSocket";
 import { Context, Layer } from "effect";
 import {
   RpcClient as EffectRpcClient,
-  RpcClientError,
+  type RpcClientError,
   RpcSerialization,
 } from "effect/rpc";
 

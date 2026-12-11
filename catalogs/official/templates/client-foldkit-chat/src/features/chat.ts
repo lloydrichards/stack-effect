@@ -6,7 +6,15 @@ import {
   MessageSegment,
   type ToolCall,
 } from "@repo/domain/Chat";
-import { Effect, Match, Option, Schema, Stream } from "effect";
+import {
+  Array as Arr,
+  String as Str,
+  Effect,
+  Match,
+  Option,
+  Schema,
+  Stream,
+} from "effect";
 import { Command, Subscription } from "foldkit";
 import type { Html, HtmlBuilder } from "foldkit/html";
 import { taggedStruct as m } from "foldkit/schema";
@@ -18,8 +26,6 @@ const ChatHistoryEntry = Schema.Struct({
   content: Schema.String,
   segments: Schema.Option(Schema.Array(MessageSegment)),
 });
-
-const ChatMessagesJson = Schema.fromJsonString(Schema.Array(ChatMessage));
 
 const ChatState = Schema.TaggedUnion({
   Idle: {},
@@ -136,7 +142,7 @@ const applyChatPart = (model: Model, part: ChatStreamPart): Model => {
     "tool-success": ({ id, output }): Model =>
       evo(model, {
         chatSegments: () =>
-          segments.map((seg) =>
+          Arr.map(segments, (seg) =>
             seg._tag === "tool-call" && seg.tool.id === id
               ? {
                   ...seg,
@@ -152,7 +158,7 @@ const applyChatPart = (model: Model, part: ChatStreamPart): Model => {
     "tool-failure": ({ id, error }): Model =>
       evo(model, {
         chatSegments: () =>
-          segments.map((seg) =>
+          Arr.map(segments, (seg) =>
             seg._tag === "tool-call" && seg.tool.id === id
               ? {
                   ...seg,
@@ -191,12 +197,16 @@ const applyChatPart = (model: Model, part: ChatStreamPart): Model => {
 const extractTextFromSegments = (
   segments: ReadonlyArray<MessageSegment>,
 ): string =>
-  segments
-    .filter(
-      (seg): seg is MessageSegment & { _tag: "text" } => seg._tag === "text",
-    )
-    .map((seg) => seg.content)
-    .join("");
+  Arr.join(
+    Arr.map(
+      Arr.filter(
+        segments,
+        (seg): seg is MessageSegment & { _tag: "text" } => seg._tag === "text",
+      ),
+      (seg) => seg.content,
+    ),
+    "",
+  );
 
 export const update = (
   model: Model,
@@ -206,7 +216,7 @@ export const update = (
     UpdatedChatInput: ({ value }) =>
       [evo(model, { chatInput: () => value }), []] as const,
     SubmittedChatMessage: () => {
-      const trimmed = model.chatInput.trim();
+      const trimmed = Str.trim(model.chatInput);
       if (
         trimmed === "" ||
         model.chatState._tag === "Starting" ||
@@ -282,18 +292,19 @@ export const update = (
 export const StartChat = Command.define("StartChat", {
   args: {},
   messages: [StartedChat, FailedStartChat],
-  execute: () =>
-    Effect.gen(function* () {
+  execute: Effect.fnUntraced(
+    function* () {
       const client = yield* ChatClient;
       const { chatId } = yield* client.chat_start();
 
       return StartedChat({ chatId });
-    }).pipe(
-      Effect.orElseSucceed(() =>
-        FailedStartChat({ error: "Failed to start chat" }),
-      ),
-      Effect.provide(ChatClient.layer),
+    },
+    Effect.orElseSucceed(() =>
+      FailedStartChat({ error: "Failed to start chat" }),
     ),
+    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its runtime dependencies.
+    Effect.provide(ChatClient.layer),
+  ),
 });
 
 export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
@@ -302,7 +313,7 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
       turn: Schema.Option(
         Schema.Struct({
           chatId: ChatId,
-          messagesJson: Schema.String,
+          messages: Schema.Array(ChatMessage),
         }),
       ),
     },
@@ -312,23 +323,19 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
           model.chatState._tag === "Streaming"
             ? Option.some({
                 chatId: model.chatState.chatId,
-                messagesJson: Schema.encodeUnknownSync(ChatMessagesJson)(
-                  model.chatHistory.map(({ role, content }) => ({
-                    role,
-                    content,
-                  })),
-                ),
+                messages: Arr.map(model.chatHistory, ({ role, content }) => ({
+                  role,
+                  content,
+                })),
               })
             : Option.none(),
       }),
       dependenciesToStream: ({ turn }) =>
         Option.match(turn, {
           onNone: () => Stream.empty,
-          onSome: ({ chatId, messagesJson }) =>
+          onSome: ({ chatId, messages }) =>
             Effect.gen(function* () {
               const client = yield* ChatClient;
-              const messages =
-                yield* Schema.decodeEffect(ChatMessagesJson)(messagesJson);
 
               return client.chat_ask({ chatId, messages }).pipe(
                 Stream.concat(
@@ -485,7 +492,7 @@ export const view = <ParentMessage>(
                     "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2",
                   ),
                   h.OnClick(toParentMessage(SubmittedChatMessage())),
-                  ...(isDisabled || model.chatInput.trim() === ""
+                  ...(isDisabled || Str.trim(model.chatInput) === ""
                     ? [h.Disabled(true)]
                     : []),
                 ],
@@ -529,7 +536,7 @@ const historyView = <ParentMessage>(
   h: HtmlBuilder<ParentMessage>,
   model: Model,
 ): Array<Html> =>
-  model.chatHistory.map((msg) =>
+  Arr.map(model.chatHistory, (msg) =>
     msg.role === "user"
       ? h.div(
           [h.Class("flex w-full flex-col gap-2 items-end mb-8")],
@@ -573,7 +580,7 @@ const segmentsView = <ParentMessage>(
   h: HtmlBuilder<ParentMessage>,
   segments: ReadonlyArray<MessageSegment>,
 ): Array<Html> =>
-  segments.map((segment) =>
+  Arr.map(segments, (segment) =>
     segment._tag === "text"
       ? h.div(
           [h.Class("w-full py-2 text-xs whitespace-pre-wrap")],
@@ -627,7 +634,7 @@ const toolCallView = <ParentMessage>(
         ? [
             h.div(
               [h.Class("mt-1 text-muted-foreground truncate max-w-full")],
-              [tool.result.slice(0, 200)],
+              [Str.slice(tool.result, 0, 200)],
             ),
           ]
         : []),

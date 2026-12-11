@@ -248,9 +248,9 @@ describe("Official catalog scaffolding", () => {
           assert.strictEqual(packageJson.scripts["lint:fix"], "oxlint --fix");
           assert.isNotEmpty(packageJson.devDependencies["oxlint"]);
           assert.isNotEmpty(packageJson.devDependencies["oxlint-tsgolint"]);
-          assert.include(
-            fileContents(".oxlintrc.json"),
-            "oxlint-presets/effect-native.json",
+          assert.strictEqual(
+            packageJson.scripts["check"],
+            'bun run lint && bun run --filter "*" --if-present type-check',
           );
         }),
     );
@@ -1054,7 +1054,7 @@ describe("Official catalog scaffolding", () => {
               ?.contents ?? "";
 
           assert.include(worker, `const WorkerBindings = ${bindings};`);
-          assert.include(worker, "}).pipe(Effect.provide(WorkerBindings)),");
+          assert.include(worker, "Effect.provide(WorkerBindings)");
         }),
       );
     }
@@ -1090,10 +1090,9 @@ describe("Official catalog scaffolding", () => {
           assert.include(worker, "Cloudflare.D1.QueryDatabaseBinding");
           assert.include(worker, "Cloudflare.Telemetry()");
           assert.include(worker, "Layer.mergeAll(ApiRoutes, DatabaseRoutes)");
-          assert.include(
-            fileOf(result.files, "apps/app/src/Database.ts"),
-            'migrations: "apps/app" + "/migrations",',
-          );
+          const database = fileOf(result.files, "apps/app/src/Database.ts");
+          assert.include(database, 'const targetPath = "apps/app"');
+          assert.include(database, "migrations: `${targetPath}/migrations`");
           assert.include(
             fileOf(
               result.files,
@@ -1522,8 +1521,9 @@ describe("Official catalog scaffolding", () => {
 
         assert.include(
           contents,
-          `${JSON.stringify(directory)} + "/src/migrations"`,
+          `const targetPath = ${JSON.stringify(directory)}`,
         );
+        assert.include(contents, "`${targetPath}/src/migrations`");
       }).pipe(Effect.provide(applyLayer)),
     );
 

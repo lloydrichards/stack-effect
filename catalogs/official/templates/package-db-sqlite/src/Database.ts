@@ -12,8 +12,7 @@ export const DatabaseConfig = makeDatabaseConfig(
   Layer.mergeAll({{stack:#if runtime=bun}}BunFileSystem.layer, BunPath.layer{{stack:/if}}{{stack:#if runtime=node}}NodeFileSystem.layer, NodePath.layer{{stack:/if}}{{stack:#if runtime=deno}}DenoFileSystem.layer, DenoPath.layer{{stack:/if}}),
 );
 
-const ensureDatabaseDirectory = (filename: string) =>
-  Effect.gen(function* () {
+const ensureDatabaseDirectory = Effect.fnUntraced(function*(filename: string) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const directory = path.dirname(filename);

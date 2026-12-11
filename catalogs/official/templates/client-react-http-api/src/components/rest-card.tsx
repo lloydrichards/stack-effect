@@ -1,3 +1,4 @@
+import { Formatter } from "effect";
 import { useAtom } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { helloAtom } from "@/lib/atoms/hello-atom";
@@ -23,7 +24,7 @@ export const RestCard = () => {
             ))
             .onFailure((error) => (
               <pre className="text-destructive text-sm">
-                <code>Error: {JSON.stringify(error, null, 2)}</code>
+                <code>Error: {Formatter.formatJson(error, { space: 2 })}</code>
               </pre>
             ))
             .onInitial(() => (

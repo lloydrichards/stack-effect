@@ -22,23 +22,20 @@ export const Init = {
     return { key, model, commands };
   },
 
-  compose: <
-    ParentModel extends Record<string, unknown>,
-    ParentMessage,
-    Children extends ReadonlyArray<{
+  compose: <ParentModel, ParentMessage>(
+    isModel: (input: unknown) => input is ParentModel,
+    ...children: ReadonlyArray<{
       key: string;
       model: unknown;
       commands: ReadonlyArray<Command.Command<ParentMessage>>;
-    }>,
-  >(
-    ...children: Children
+    }>
   ) => {
-    // SAFETY: The Foldkit target and each feature contribution pair every
-    // root Model field with an Init.child call for the same key and child model.
     const model = Record.fromIterableWith(children, (child) => [
       child.key,
       child.model,
-    ]) as ParentModel;
+    ]);
+    if (!isModel(model))
+      throw new Error("Child models do not match the root Model schema");
     const commands = Arr.flatMap(children, (child) => child.commands);
     return { model, commands };
   },
