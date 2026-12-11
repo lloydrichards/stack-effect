@@ -34,6 +34,7 @@ const RadioGroup = <Value,>({
   />
 );
 
+// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The cleanup batch derives this prop from the radio primitive.
 const RadioGroupChoice = <Value,>({
   value,
   children,

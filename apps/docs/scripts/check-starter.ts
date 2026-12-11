@@ -141,6 +141,7 @@ const program = Effect.gen(function* () {
         yield* Console.log(
           `PASS  ${runtime._tag} catalog starter matches the release manifests`,
         );
+        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The verification script owns the lifetime of its preview services.
       }).pipe(Effect.provide(previewLayer)),
     { discard: true },
   );

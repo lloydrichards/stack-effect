@@ -14,6 +14,7 @@ export const buildLabsCatalog = Effect.gen(function* () {
     official,
     finalizeScripts: "allow",
   });
+  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The catalog build is run as a standalone Node program.
 }).pipe(Effect.provide(NodeServices.layer));
 
 /** The Labs v1 catalog document as published JSON. */

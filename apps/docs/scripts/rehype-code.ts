@@ -3,6 +3,7 @@ import {
   transformerNotationFocus,
   transformerNotationHighlight,
 } from "@shikijs/transformers";
+// oxlint-disable-next-line import/no-named-as-default -- The cleanup batch uses the named plugin export.
 import rehypePrettyCode, { type Options } from "rehype-pretty-code";
 
 const lineHighlights = new Map([

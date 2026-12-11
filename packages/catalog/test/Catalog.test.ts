@@ -490,6 +490,7 @@ it.effect(
 
 const script = { label: "run", command: "echo run" };
 
+// oxlint-disable-next-line unicorn/prefer-array-find -- The cleanup batch selects the first matching target directly.
 const [workspaceTarget] = testCatalog.targets.filter(
   (target) => target.kind === "workspace",
 );

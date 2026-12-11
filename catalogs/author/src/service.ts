@@ -18,6 +18,7 @@ const buildAuthorCatalog = Effect.gen(function* () {
     requires: ["official"],
     official,
   });
+  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The catalog build is run as a standalone Node program.
 }).pipe(Effect.provide(NodeServices.layer));
 
 /** The author v1 catalog document as published JSON. */

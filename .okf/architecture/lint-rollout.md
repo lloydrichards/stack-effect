@@ -1,6 +1,8 @@
 ---
 type: decision
 sources:
+  - resource: ../../.codex/config.toml
+  - resource: ../../.codex/lint-edit.mjs
   - resource: ../../.oxlintrc.json
   - resource: ../../packages/config-typescript/base.json
   - resource: ../../catalogs/official/templates/workspace/packages/config-typescript/base.json
@@ -23,9 +25,17 @@ sources:
 
 `bun run check` checks formatting, runs Oxlint and Fallow, then type-checks every workspace with a type-check task. Pull requests and release validation run the same command. Oxlint warnings and errors both fail the check. Use `bunx oxlint packages/scaffold/src` to check a smaller scope with the same config.
 
+The Codex post-edit hook runs the same Oxlint configuration on the JavaScript and TypeScript files touched by a patch. The full check covers cross-file changes, formatting, Fallow, and types before review.
+
 Fix a rule's existing violations when enabling it as an error. Explain a necessary exception at the reported line. Remove its directive when the underlying finding is fixed. Oxlint fails on unused disable directives. The config owns rule severity and file scope, and the coding taste guide explains how to apply the conventions.
 
 The repository's shared TypeScript config lists accepted unstable Effect APIs in `allowedUnstableApis`. Use exact `package/module#export` entries for repository code.
+
+## Rule selection
+
+The repository uses the Effect strict preset and enables Oxlint’s correctness, suspicious, and performance categories as errors. It keeps explicit type-aware checks for misused promises and non-exhaustive switches. The category defaults also apply to plugins enabled in a file override.
+
+The docs app uses the automatic JSX runtime. Storybook stories can import their own virtual source through a Vite query. CSS imports load styles for their side effects. The React scope uses `react/exhaustive-deps`; the additional dependency rule diagnoses deliberate reruns when the selected path changes. With the pinned Oxlint type checker, `typescript/no-unsafe-enum-assignment` also reports ordinary string keys on Effect’s tagged-union guards. Recheck that rule when updating the checker.
 
 ## Repository-wide checks
 

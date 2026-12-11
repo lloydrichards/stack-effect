@@ -1,0 +1,7 @@
+[[hooks.PostToolUse]]
+matcher = "^apply_patch$"
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = 'bun "$(git rev-parse --show-toplevel)/.codex/lint-edit.mjs"'
+statusMessage = "Linting edited files"
