@@ -294,7 +294,7 @@ describe("ScaffoldPipeline", () => {
         );
         assert.include(
           (yield* TestConsole.logLines).join("\n"),
-          `${path} (from server/api:server-telemetry-otlp) — review the DevTools and OTLP tracer integration`,
+          `${path} (from server/api:server-telemetry-otlp) — compose the existing tracer with the OTLP tracer`,
         );
       }).pipe(
         Effect.provide([

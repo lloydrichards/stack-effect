@@ -5,9 +5,9 @@ import { FetchHttpClient, HttpClient } from "effect/http";
 const AnthropicClientLayer = AnthropicClient.layerConfig({
   apiKey: Config.Redacted("ANTHROPIC_API_KEY"),
 }).pipe(
-  Layer.updateService(HttpClient.HttpClient, (client) =>
+  Layer.updateService(
+    HttpClient.HttpClient,
     HttpClient.transformResponse(
-      client,
       Effect.provideService(HttpClient.TracerPropagationEnabled, false),
     ),
   ),

@@ -72,8 +72,6 @@ export const WebFetchToolkitHandlers = WebFetchToolkit.toLayer(
     return {
       fetch_url: (params) =>
         Effect.gen(function* () {
-          yield* Effect.logDebug("Fetching URL");
-
           const response = yield* pipe(
             http.get(params.url),
             Effect.mapError((error) =>
@@ -118,20 +116,14 @@ export const WebFetchToolkitHandlers = WebFetchToolkit.toLayer(
             Match.orElse(() => raw),
           );
 
-          const result = truncate(text);
-
-          yield* Effect.logDebug(
-            `Fetched ${String.String(String.length(text))} chars (returned ${String.String(String.length(result))})`,
-          );
-
-          return result;
+          return truncate(text);
         }),
     };
   }),
 ).pipe(
-  Layer.updateService(HttpClient.HttpClient, (client) =>
+  Layer.updateService(
+    HttpClient.HttpClient,
     HttpClient.transformResponse(
-      client,
       Effect.provideService(HttpClient.TracerPropagationEnabled, false),
     ),
   ),

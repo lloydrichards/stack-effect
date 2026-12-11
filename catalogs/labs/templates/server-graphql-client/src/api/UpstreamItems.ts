@@ -24,9 +24,9 @@ const UpstreamGraphQLLayer = Layer.unwrap(
     return GraphQLProtocol.layerHttp({
       url: Option.getOrElse(url, () => `http://127.0.0.1:${port}/graphql`),
     }).pipe(
-      Layer.updateService(HttpClient.HttpClient, (client) =>
+      Layer.updateService(
+        HttpClient.HttpClient,
         HttpClient.transformResponse(
-          client,
           Effect.provideService(
             HttpClient.TracerPropagationEnabled,
             Option.isNone(url),

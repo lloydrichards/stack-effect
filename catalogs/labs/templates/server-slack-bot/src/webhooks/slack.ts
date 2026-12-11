@@ -49,9 +49,9 @@ export const SlackBotRoutes = Layer.unwrap(
       Layer.provide(
         Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
       ),
-      Layer.updateService(HttpClient.HttpClient, (client) =>
+      Layer.updateService(
+        HttpClient.HttpClient,
         HttpClient.transformResponse(
-          client,
           Effect.provideService(HttpClient.TracerPropagationEnabled, false),
         ),
       ),

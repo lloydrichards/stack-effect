@@ -608,8 +608,10 @@ const writeScaffold = Effect.fnUntraced(function* (
                   path.endsWith("/src/observability/DevTools.ts")) ||
                   (PlanConflict.guards.compositionTargetNotFound(conflict) &&
                     path.endsWith("/src/index.ts") &&
-                    conflict.targetVariable === "main" &&
-                    conflict.functionName === "pipe")),
+                    ((conflict.targetVariable === "main" &&
+                      conflict.functionName === "pipe") ||
+                      (conflict.targetVariable === "ServerLayers" &&
+                        conflict.functionName === "Layer.mergeAll")))),
             );
 
           const source =
@@ -617,7 +619,7 @@ const writeScaffold = Effect.fnUntraced(function* (
               ? ""
               : ` (from ${contributors.join(", ")})`;
 
-          return `  ${path}${source}${tracerIntegration ? " — review the DevTools and OTLP tracer integration" : ""}`;
+          return `  ${path}${source}${tracerIntegration ? " — compose the existing tracer with the OTLP tracer" : ""}`;
         }),
       ].join("\n"),
     );

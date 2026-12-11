@@ -1,5 +1,7 @@
 import { Config, Effect, Option, Redacted, Schema } from "effect";
+import { SecureRandom } from "effect/crypto";
 
+const defaultInstanceId = SecureRandom.uuidV4Unsafe();
 const Endpoint = "OTEL_EXPORTER_OTLP_ENDPOINT";
 const HeadersSetting = "OTEL_EXPORTER_OTLP_HEADERS";
 
@@ -65,5 +67,19 @@ export const OtlpConfig = Effect.gen(function* () {
   const serviceName = yield* Config.NonEmptyString("OTEL_SERVICE_NAME").pipe(
     Config.withDefault("{{stack:packageName}}"),
   );
-  return { base, headers, resource: { serviceName } };
+  const attributes = yield* Config.Record(
+    Schema.StringFromUriComponent,
+    Schema.StringFromUriComponent,
+    "OTEL_RESOURCE_ATTRIBUTES",
+    { trim: true, keepEmptyValues: true },
+  ).pipe(Config.withDefault(undefined));
+  const instanceId = attributes?.["service.instance.id"] || defaultInstanceId;
+  return {
+    base,
+    headers,
+    resource: {
+      serviceName,
+      attributes: { "service.instance.id": instanceId },
+    },
+  };
 });

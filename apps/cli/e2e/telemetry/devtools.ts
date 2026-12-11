@@ -148,6 +148,15 @@ const track = async (
       base + "/private-devtools-unmatched?key=private-devtools-param",
     );
 
+    if (hop === "owned") {
+      const response = await fetch(base + "/private-devtools-query-method", {
+        method: "QUERY",
+      });
+
+      assert.equal(response.status, 404);
+      await response.text();
+    }
+
     if (hop) {
       const item = await fetch(base + "/upstream-items/demo", {
         headers: { traceparent: `00-${traceId}-2600000000000587-01` },
@@ -185,6 +194,10 @@ const track = async (
     );
 
     if (span) assert.equal(span.name, "GET /hello");
+
+    if (hop === "owned") {
+      assert.ok(finished.some((s) => s.name === "QUERY"));
+    }
 
     if (hop) {
       assert.ok(

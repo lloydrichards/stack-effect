@@ -28,9 +28,9 @@ export const McpClientLayer = Layer.unwrap(
     });
   }),
 ).pipe(
-  Layer.updateService(HttpClient.HttpClient, (client) =>
+  Layer.updateService(
+    HttpClient.HttpClient,
     HttpClient.transformResponse(
-      client,
       Effect.provideService(HttpClient.TracerPropagationEnabled, false),
     ),
   ),

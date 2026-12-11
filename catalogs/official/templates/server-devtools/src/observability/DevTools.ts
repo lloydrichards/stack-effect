@@ -1,5 +1,6 @@
 import { Config, Effect, Exit, Layer, Option, Tracer } from "effect";
 import { DevToolsClient, type DevToolsSchema } from "effect/devtools";
+import { HttpMethod } from "effect/http";
 import { Socket } from "effect/socket";
 
 const DevToolsConfig = Config.all({
@@ -13,9 +14,8 @@ const httpMethod = (span: DevToolsSchema.Span): string | undefined => {
   const method = span.attributes.get("http.request.method");
   if (typeof method === "string") return method;
   // The start snapshot precedes Effect HTTP's method and route attributes.
-  return /^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|CONNECT|TRACE)(?: |$)/.exec(
-    span.name,
-  )?.[1];
+  const [name] = span.name.split(" ", 1);
+  return HttpMethod.isHttpMethod(name) || name === "CONNECT" ? name : undefined;
 };
 
 const safeSnapshot = (span: DevToolsSchema.Span): DevToolsSchema.Span => {
