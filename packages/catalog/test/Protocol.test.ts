@@ -104,21 +104,39 @@ describe("CatalogProtocol", () => {
         );
 
         const valid = withModuleContribution(original, [
-          { ...call, afterArgument: "Layer.launch" },
+          {
+            ...call,
+            afterArgument: "Layer.launch",
+            forEach: "connected",
+            requiredCall: {
+              targetVariable: "layers",
+              functionName: "merge",
+              argumentLists: [["{{stack:connectionIdentifier}}"]],
+            },
+          },
         ]);
 
         const failed = yield* Effect.flip(
           validateCapabilities({
             ...valid,
             requiredCapabilities: valid.requiredCapabilities.filter(
-              (capability) => capability !== "contribution:following-arguments",
+              (capability) =>
+                ![
+                  "contribution:following-arguments",
+                  "contribution:required-call",
+                  "token:connectionIdentifier",
+                ].includes(capability),
             ),
           }),
         );
 
-        assert.include(
+        assert.includeMembers(
           failed.details.map(({ capability }) => capability),
-          "contribution:following-arguments",
+          [
+            "contribution:following-arguments",
+            "contribution:required-call",
+            "token:connectionIdentifier",
+          ],
         );
       }),
   );

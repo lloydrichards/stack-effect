@@ -371,6 +371,8 @@ const formatConflictLine = (conflict: PlanConflict) =>
         tsconfig: () => "merge: tsconfig",
         compositionTargetNotFound: (c) =>
           `missing anchor: const ${c.targetVariable} = ${c.functionName}(...)`,
+        requiredCallMismatch: (c) =>
+          `review ${c.targetVariable} before composing the entry point`,
         jsxSlotTargetNotFound: (c) =>
           `missing anchor: {/* @slot:${c.slotId} */}`,
       }),

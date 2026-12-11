@@ -2,6 +2,7 @@ import { Order, Schema } from "effect";
 import { Blueprint } from "./Blueprint";
 import {
   ContributionCondition,
+  RequiredCall,
   duplicates,
   ModuleId,
   isPackageTargetKind,
@@ -155,6 +156,7 @@ const TsAppendCallArgOp = Schema.TaggedStruct("ts-append-call-arg", {
   targetVariable: Schema.String,
   functionName: Schema.String,
   argument: Schema.String,
+  requiredCall: Schema.optionalKey(RequiredCall),
   afterArgument: Schema.optional(Schema.String),
   allowFollowingArguments: Schema.optionalKey(Schema.Literal(true)),
 }).check(
@@ -322,6 +324,12 @@ export const PlanConflict = Schema.TaggedUnion({
     functionName: Schema.String,
     contributors: Contributors,
   },
+  requiredCallMismatch: {
+    path: RepositoryPath,
+    targetVariable: Schema.String,
+    functionName: Schema.String,
+    contributors: Contributors,
+  },
   jsxSlotTargetNotFound: {
     path: RepositoryPath,
     slotId: Schema.String,
@@ -346,6 +354,10 @@ const planConflictOrder = Order.combineAll<PlanConflict>([
       tsconfig: () => [],
       completeFile: () => [],
       compositionTargetNotFound: ({ targetVariable, functionName }) => [
+        targetVariable,
+        functionName,
+      ],
+      requiredCallMismatch: ({ targetVariable, functionName }) => [
         targetVariable,
         functionName,
       ],
