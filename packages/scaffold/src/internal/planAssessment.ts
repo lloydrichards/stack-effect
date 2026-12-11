@@ -9,13 +9,25 @@ import {
   RepositoryPath,
   sortedContributors,
 } from "@repo/domain/Plan";
-import { Array as Arr, Effect, Match, Option, Predicate, Schema } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Equal,
+  Match,
+  Option,
+  Predicate,
+  Result,
+  Schema,
+} from "effect";
 import { minimatch } from "minimatch";
 import { ts } from "ts-morph";
 import * as Composition from "./composition";
 import { findJsxSlotMarker, makeJsxSourceFile } from "./jsxSlot";
 import type { RepositoryEntry } from "./repositoryState";
-import { findMissingCompositionTargets } from "./typeScriptComposition";
+import {
+  findMissingCompositionTargets,
+  RequiredCallMismatch,
+} from "./typeScriptComposition";
 
 const BYTE_ORDER_MARK = "\uFEFF";
 
@@ -604,6 +616,17 @@ const packageJsonOperations = (intent: PlanningIntentPackageJsonPath) => [
   ),
 ];
 
+const typeScriptOperations = (intent: PlanningIntentTsCompositionPath) => [
+  ...intent.compositions.flatMap((composition) => [
+    importOperation(composition.import),
+    appendCallArgOperation(composition),
+  ]),
+  ...intent.objectFields.flatMap((objectField) => [
+    ...optionalImportOperation(objectField.import),
+    objectFieldOperation(objectField),
+  ]),
+];
+
 /** @internal */
 export const toPlannedFileOutcome = ({
   planningPath,
@@ -637,17 +660,7 @@ export const toPlannedFileOutcome = ({
     packageJson: (intent) => composed(intent, packageJsonOperations(intent)),
     effectUnstableApis: (intent) =>
       composed(intent, effectUnstableApisOperations(intent)),
-    tsComposition: (intent) =>
-      composed(intent, [
-        ...intent.compositions.flatMap((composition) => [
-          importOperation(composition.import),
-          appendCallArgOperation(composition),
-        ]),
-        ...intent.objectFields.flatMap((objectField) => [
-          ...optionalImportOperation(objectField.import),
-          objectFieldOperation(objectField),
-        ]),
-      ]),
+    tsComposition: (intent) => composed(intent, typeScriptOperations(intent)),
     jsxSlot: (intent) =>
       composed(
         intent,
@@ -658,6 +671,48 @@ export const toPlannedFileOutcome = ({
       ),
   });
 };
+
+// Earlier operations can change the sibling before a guarded argument is added.
+const assessGuardedComposition = Effect.fnUntraced(function* (
+  intent: PlanningIntentTsCompositionPath,
+  existing: string | undefined,
+) {
+  const contents = existing ?? intent.seed;
+
+  if (contents === undefined) return;
+
+  const replay = yield* Effect.result(
+    Composition.compose(intent.path, contents, typeScriptOperations(intent)),
+  );
+
+  if (Result.isSuccess(replay))
+    return assessContents({ contents: replay.success }, existing);
+
+  const failure = replay.failure.cause;
+
+  if (!Schema.is(RequiredCallMismatch)(failure)) return;
+  const { guard } = failure;
+
+  const contributors = intent.compositions
+    .filter(
+      (edit) =>
+        edit.targetVariable === failure.targetVariable &&
+        Equal.equals(edit.requiredCall, guard),
+    )
+    .flatMap((edit) => edit.contributors);
+
+  return createPathAssessment({
+    classification: "conflict",
+    conflicts: [
+      PlanConflict.cases.requiredCallMismatch.make({
+        path: intent.path,
+        targetVariable: guard.targetVariable,
+        functionName: guard.functionName,
+        contributors: sortedContributors(contributors),
+      }),
+    ],
+  });
+});
 
 /** @internal */
 export const assess = Effect.fnUntraced(function* ({
@@ -702,6 +757,18 @@ export const assess = Effect.fnUntraced(function* ({
     return createPathAssessment({
       classification: composed === existingContents ? "unchanged" : "modify",
     });
+  }
+
+  if (
+    Predicate.isTagged(planningPath, "tsComposition") &&
+    planningPath.compositions.some((edit) => edit.requiredCall)
+  ) {
+    const assessment = yield* assessGuardedComposition(
+      planningPath,
+      existingContents,
+    );
+
+    if (assessment) return assessment;
   }
 
   return Match.valueTags(planningPath, {

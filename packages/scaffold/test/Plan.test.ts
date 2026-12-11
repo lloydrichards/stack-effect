@@ -1109,6 +1109,72 @@ describe("Planner", () => {
         ),
     );
 
+    for (const [initial, allowed, expected] of [
+      ["http", ["http"], "conflict"],
+      ["http", ["http", "custom"], "modify"],
+    ] as const) {
+      it.effect(
+        "checks the sibling after the earlier module edit: " + expected,
+        () =>
+          Effect.gen(function* () {
+            const source =
+              "const services = merge(" +
+              initial +
+              ");\nconst program = Command.withSubcommands([]);\n";
+
+            yield* writeFiles({ [artifact]: source });
+            const planned = yield* plan(app("base", "extra"));
+            assert.strictEqual(
+              outcomeAt(planned, artifact).classification,
+              expected,
+            );
+
+            if (expected === "conflict") {
+              assert.deepInclude(conflictsAt(planned, artifact)[0], {
+                _tag: "requiredCallMismatch",
+                targetVariable: "services",
+                functionName: "merge",
+                contributors: [{ targetKey: "package/app", moduleId: "extra" }],
+              });
+              yield* apply(planned, decideAll(planned, "skip"));
+              assert.strictEqual(yield* readFile(artifact), source);
+            } else {
+              yield* apply(planned);
+              const written = yield* readFile(artifact);
+              assert.include(written, "merge(http, custom)");
+              assert.include(written, "withSubcommands([apiCommand])");
+            }
+          }).pipe(
+            Effect.provide(
+              layerFor(
+                [
+                  {
+                    ...call,
+                    targetVariable: "services",
+                    functionName: "merge",
+                    argument: "custom",
+                    import: {
+                      moduleSpecifier: "./custom",
+                      namedImports: ["custom"],
+                    },
+                  },
+                ],
+                [
+                  {
+                    ...call,
+                    requiredCall: {
+                      targetVariable: "services",
+                      functionName: "merge",
+                      argumentLists: [allowed],
+                    },
+                  },
+                ],
+              ),
+            ),
+          ),
+      );
+    }
+
     const stockContents = "export const program = 1;\n";
 
     const ifPresent: Contribution = {

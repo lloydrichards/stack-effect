@@ -606,11 +606,12 @@ const writeScaffold = Effect.fnUntraced(function* (
                 ) &&
                 ((PlanConflict.guards.completeFile(conflict) &&
                   path.endsWith("/src/observability/DevTools.ts")) ||
-                  (PlanConflict.guards.compositionTargetNotFound(conflict) &&
-                    path.endsWith("/src/index.ts") &&
-                    ((conflict.targetVariable === "main" &&
+                  (path.endsWith("/src/index.ts") &&
+                    ((PlanConflict.guards.compositionTargetNotFound(conflict) &&
+                      conflict.targetVariable === "main" &&
                       conflict.functionName === "pipe") ||
-                      (conflict.targetVariable === "ServerLayers" &&
+                      (PlanConflict.guards.requiredCallMismatch(conflict) &&
+                        conflict.targetVariable === "ServerLayers" &&
                         conflict.functionName === "Layer.mergeAll")))),
             );
 

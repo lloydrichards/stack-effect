@@ -324,6 +324,12 @@ export const PlanConflict = Schema.TaggedUnion({
     functionName: Schema.String,
     contributors: Contributors,
   },
+  requiredCallMismatch: {
+    path: RepositoryPath,
+    targetVariable: Schema.String,
+    functionName: Schema.String,
+    contributors: Contributors,
+  },
   jsxSlotTargetNotFound: {
     path: RepositoryPath,
     slotId: Schema.String,
@@ -348,6 +354,10 @@ const planConflictOrder = Order.combineAll<PlanConflict>([
       tsconfig: () => [],
       completeFile: () => [],
       compositionTargetNotFound: ({ targetVariable, functionName }) => [
+        targetVariable,
+        functionName,
+      ],
+      requiredCallMismatch: ({ targetVariable, functionName }) => [
         targetVariable,
         functionName,
       ],

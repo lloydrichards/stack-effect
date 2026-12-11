@@ -110,6 +110,8 @@ const contributionStrings = (
             c.path,
             c.argument,
             ...(c.afterArgument === undefined ? [] : [c.afterArgument]),
+            ...(c.requiredCall?.argumentLists.flat() ?? []),
+            ...Object.entries(c.requiredCall?.namedImports ?? {}).flat(),
             ...importStrings(c.import),
           ]
         : [c.path],
