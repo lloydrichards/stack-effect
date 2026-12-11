@@ -565,6 +565,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
               "contribution:previous-contents",
               "contribution:after-argument",
               "contribution:following-arguments",
+              "contribution:required-call",
               "condition:telemetryEnabled",
               "condition:noTelemetry",
               "condition:telemetryTraces",

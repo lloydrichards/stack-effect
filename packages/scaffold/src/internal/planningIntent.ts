@@ -1,4 +1,4 @@
-import { Contribution } from "@repo/domain/Catalog";
+import { Contribution, RequiredCall } from "@repo/domain/Catalog";
 import {
   Contributor,
   PlanError,
@@ -58,6 +58,7 @@ const PlanningIntentTsCallArgEntry = Schema.TaggedStruct("tsCallArg", {
   contributor: Contributor,
   targetVariable: Schema.String,
   functionName: Schema.String,
+  requiredCall: Schema.optional(RequiredCall),
   afterArgument: Schema.optional(Schema.String),
   allowFollowingArguments: Schema.optional(Schema.Literal(true)),
   argument: Schema.String,
@@ -137,6 +138,7 @@ const toPlanningIntentEntry = (
         targetVariable: c.targetVariable,
         functionName: c.functionName,
         argument: c.argument,
+        requiredCall: c.requiredCall,
         afterArgument: c.afterArgument,
         allowFollowingArguments: c.allowFollowingArguments,
         import: {
@@ -395,6 +397,7 @@ const tsCompositionPath = (
       targetVariable: entry.targetVariable,
       functionName: entry.functionName,
       argument: entry.argument,
+      requiredCall: entry.requiredCall,
       afterArgument: entry.afterArgument,
       allowFollowingArguments: entry.allowFollowingArguments,
       import: entry.import,

@@ -54,6 +54,7 @@ export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
   "contribution:previous-contents",
   "contribution:after-argument",
   "contribution:following-arguments",
+  "contribution:required-call",
 ];
 
 /** Interpreter capabilities one template string needs, including syntax faults. */
@@ -332,6 +333,10 @@ export const contributionOptionCapabilities = (
     ...(contribution.when === undefined
       ? []
       : ["contribution:when", `condition:${contribution.when}`]),
+    ...(Predicate.isTagged(contribution, "ts-call-arg") &&
+    contribution.requiredCall
+      ? ["contribution:required-call"]
+      : []),
     ...(Predicate.isTagged(contribution, "ts-call-arg") &&
     contribution.afterArgument !== undefined
       ? [

@@ -1,3 +1,4 @@
+import { RequiredCall } from "@repo/domain/Catalog";
 import {
   CompositionOperation,
   Contributor,
@@ -41,6 +42,7 @@ export type PlanningIntentImport = typeof PlanningIntentImport.Type;
 const PlanningIntentComposition = Schema.Struct({
   targetVariable: Schema.String,
   functionName: Schema.String,
+  requiredCall: Schema.optional(RequiredCall),
   afterArgument: Schema.optional(Schema.String),
   allowFollowingArguments: Schema.optional(Schema.Literal(true)),
   argument: Schema.String,
@@ -548,6 +550,7 @@ const appendCallArgOperation = (
     targetVariable: composition.targetVariable,
     functionName: composition.functionName,
     argument: composition.argument,
+    ...(composition.requiredCall && { requiredCall: composition.requiredCall }),
     ...(composition.allowFollowingArguments && {
       allowFollowingArguments: composition.allowFollowingArguments,
     }),

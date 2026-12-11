@@ -319,6 +319,17 @@ export type ContributionCondition = typeof ContributionCondition.Type;
 
 const when = Schema.optionalKey(ContributionCondition);
 
+/** Recognized arguments to a sibling initializer on which a composition depends. */
+export const RequiredCall = Schema.Struct({
+  targetVariable: Schema.NonEmptyString,
+  functionName: Schema.NonEmptyString,
+  argumentLists: Schema.NonEmptyArray(Schema.Array(Schema.NonEmptyString)),
+  /** If the call uses one of these names, it must bind the named export at that path. */
+  namedImports: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+});
+
+export type RequiredCall = typeof RequiredCall.Type;
+
 /**
  * A Contribution declares a single unit of desired repository state.
  *
@@ -382,6 +393,7 @@ export const Contribution = Schema.TaggedUnion({
     when,
     targetVariable: Schema.String,
     functionName: Schema.String,
+    requiredCall: Schema.optionalKey(RequiredCall),
     /** Append to the outer call only when its last argument is the expected expression. */
     afterArgument: Schema.optional(Schema.NonEmptyString),
     /** Insert next to the anchor while preserving arguments that follow it. */

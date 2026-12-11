@@ -137,6 +137,21 @@ const resolveContributionTokens = (
           targetVariable: c.targetVariable,
           functionName: c.functionName,
           argument: resolveCode(c.argument),
+          ...(c.requiredCall && {
+            requiredCall: {
+              ...c.requiredCall,
+              ...(c.requiredCall.namedImports && {
+                namedImports: Object.fromEntries(
+                  Object.entries(c.requiredCall.namedImports).map(
+                    ([name, from]) => [resolveCode(name), resolveCode(from)],
+                  ),
+                ),
+              }),
+              argumentLists: Arr.map(c.requiredCall.argumentLists, (args) =>
+                args.map(resolveCode),
+              ),
+            },
+          }),
           ...("allowFollowingArguments" in c && {
             allowFollowingArguments: c.allowFollowingArguments,
           }),
