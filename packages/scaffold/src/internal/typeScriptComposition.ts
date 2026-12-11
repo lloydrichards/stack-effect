@@ -1,4 +1,5 @@
 import { ApplyError } from "@repo/domain/Apply";
+import type { RequiredCall } from "@repo/domain/Catalog";
 import type {
   TsAddImportOp,
   TsAppendCallArgOp,
@@ -172,6 +173,7 @@ const toOuterCurriedCall = (call: CallExpression): CallExpression => {
 type CompositionTarget = {
   readonly targetVariable: string;
   readonly functionName: string;
+  readonly requiredCall?: RequiredCall | undefined;
   readonly afterArgument?: string | undefined;
   readonly allowFollowingArguments?: true | undefined;
   readonly argument?: string | undefined;
@@ -255,6 +257,11 @@ const applyTsAppendCallArg = Effect.fnUntraced(function* (
   sourceFile: SourceFile,
   op: TsAppendCallArgOp,
 ) {
+  if (op.requiredCall && !matchesRequiredCall(sourceFile, op.requiredCall))
+    return yield* new ApplyError({
+      message: `Review the customized ${describeCompositionTarget(op.requiredCall)} before composing ${op.targetVariable}.`,
+    });
+
   const call = findTargetCall(sourceFile, op);
 
   if (Option.isNone(call))
@@ -511,6 +518,48 @@ const applyOperation = (
       ),
   });
 
+const matchesRequiredCall = (sourceFile: SourceFile, guard: RequiredCall) => {
+  const initializer = sourceFile
+    .getVariableDeclaration(guard.targetVariable)
+    ?.getInitializer();
+
+  if (!initializer) return false;
+
+  const identifiers = initializer.getDescendantsOfKind(SyntaxKind.Identifier);
+
+  for (const [name, from] of Object.entries(guard.namedImports ?? {})) {
+    if (!identifiers.some((identifier) => identifier.getText() === name))
+      continue;
+
+    const imported = sourceFile
+      .getImportDeclarations()
+      .some(
+        (decl) =>
+          !decl.isTypeOnly() &&
+          decl.getModuleSpecifierValue() === from &&
+          decl
+            .getNamedImports()
+            .some(
+              (binding) =>
+                !binding.isTypeOnly() &&
+                binding.getName() === name &&
+                (binding.getAliasNode()?.getText() ?? name) === name,
+            ),
+      );
+
+    if (!imported) return false;
+  }
+
+  const actual = expressionStructure(initializer.getText());
+
+  return guard.argumentLists.some((args) =>
+    Equal.equals(
+      actual,
+      expressionStructure(`${guard.functionName}(${args.join(", ")})`),
+    ),
+  );
+};
+
 /** @internal */
 export const findMissingCompositionTargets = <T extends CompositionTarget>(
   contents: string,
@@ -521,9 +570,21 @@ export const findMissingCompositionTargets = <T extends CompositionTarget>(
     skipAddingFilesFromTsConfig: true,
   }).createSourceFile("temp.ts", contents);
 
-  return targets.filter((target) =>
-    Option.isNone(findTargetCall(sourceFile, target)),
-  );
+  return targets.flatMap((target) => {
+    if (
+      target.requiredCall &&
+      !matchesRequiredCall(sourceFile, target.requiredCall)
+    )
+      return [
+        {
+          ...target,
+          targetVariable: target.requiredCall.targetVariable,
+          functionName: target.requiredCall.functionName,
+        },
+      ];
+
+    return Option.isNone(findTargetCall(sourceFile, target)) ? [target] : [];
+  });
 };
 
 /** @internal */

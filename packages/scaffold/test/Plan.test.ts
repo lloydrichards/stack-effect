@@ -1064,6 +1064,51 @@ describe("Planner", () => {
         ),
     );
 
+    it.effect(
+      "requires the known sibling call and import before editing the entry point",
+      () =>
+        Effect.gen(function* () {
+          const source =
+            "const services = merge(http, diagnostics);\nconst program = Command.withSubcommands([]);\n";
+
+          for (const [binding, classification] of [
+            ['import { diagnostics } from "./diagnostics";', "modify"],
+            ['import { custom as diagnostics } from "./custom";', "conflict"],
+          ] as const) {
+            yield* writeFiles({ [artifact]: binding + "\n" + source });
+            const planned = yield* plan(app("base"));
+            assert.strictEqual(
+              outcomeAt(planned, artifact).classification,
+              classification,
+            );
+
+            if (classification === "conflict") {
+              assert.deepInclude(conflictsAt(planned, artifact)[0], {
+                targetVariable: "services",
+                functionName: "merge",
+              });
+            }
+          }
+        }).pipe(
+          Effect.provide(
+            layerFor(
+              [
+                {
+                  ...call,
+                  requiredCall: {
+                    targetVariable: "services",
+                    functionName: "merge",
+                    argumentLists: [["http", "diagnostics"]],
+                    namedImports: { diagnostics: "./diagnostics" },
+                  },
+                },
+              ],
+              [],
+            ),
+          ),
+        ),
+    );
+
     const stockContents = "export const program = 1;\n";
 
     const ifPresent: Contribution = {
