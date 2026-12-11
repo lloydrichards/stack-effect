@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
   "extends": ["./node_modules/@effect/tsgo/oxlint-presets/recommended.json"],
+  "options": {
+    "denyWarnings": true
+  },
   "jsPlugins": [
     "./tools/oxlint/layout.mjs",
     "./tools/oxlint/shape.mjs",
@@ -191,7 +194,16 @@
           {
             "ignoreStringArrays": false
           }
-        ]
+        ],
+        "effecttsgo/run-effect-inside-effect": "error",
+        "effecttsgo/try-catch-in-effect-gen": "error",
+        "effecttsgo/leaking-requirements": "error",
+        "effecttsgo/layer-merge-all-with-dependencies": "error",
+        "typescript/no-unsafe-argument": "error",
+        "typescript/no-unsafe-assignment": "error",
+        "typescript/no-unsafe-call": "error",
+        "typescript/no-unsafe-member-access": "error",
+        "typescript/no-unsafe-return": "error"
       }
     },
     {

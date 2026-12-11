@@ -97,6 +97,7 @@ export const validateCliReference = (
   ];
 };
 
+// oxlint-disable-next-line typescript/no-unsafe-assignment -- Object.create returns any for the delegated console.
 const silentConsole: Console.Console = Object.assign(
   Object.create(globalThis.console),
   { log: () => undefined },

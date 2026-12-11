@@ -51,6 +51,7 @@ const mergeEffectUnstableApis = Effect.fnUntraced(function* (
 
   const effectPlugins = plugins.filter(
     (plugin): plugin is Schema.JsonObject =>
+      // oxlint-disable-next-line typescript/no-unsafe-argument -- Native array and entry inference loses the JSON element type.
       isJsonObject(plugin) && plugin["name"] === "@effect/language-service",
   );
 
@@ -86,10 +87,12 @@ const mergeEffectUnstableApis = Effect.fnUntraced(function* (
     ["allowedUnstableApis", allowedUnstableApis],
   ]);
 
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- Native array and entry inference loses the JSON element type.
   config["compilerOptions"] = Object.fromEntries([
     ...Object.entries(options),
     [
       "plugins",
+      // oxlint-disable-next-line typescript/no-unsafe-return -- Native array and entry inference loses the JSON element type.
       plugins.map((value) => (value === plugin ? updatedPlugin : value)),
     ],
   ]);

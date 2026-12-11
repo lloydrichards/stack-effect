@@ -158,6 +158,7 @@
           "effect/reactivity/AsyncResult#AsyncResult",
           "effect/reactivity/AsyncResult#builder",
           "effect/reactivity/AsyncResult#isFailure",
+          "effect/reactivity/AsyncResult#isInitial",
           "effect/reactivity/AsyncResult#isSuccess",
           "effect/reactivity/AsyncResult#map",
           "effect/reactivity/AsyncResult#success",
@@ -175,7 +176,12 @@
           "effect/rpc/RpcServer#layerProtocolWorkerRunner",
           "effect/rpc/RpcTest#makeClient",
           "effect/testing/TestConsole#layer",
-          "effect/testing/TestConsole#logLines"
+          "effect/testing/TestConsole#logLines",
+          "effect/testing/TestTerminal#TestTerminal",
+          "effect/testing/TestTerminal#inputKey",
+          "effect/testing/TestTerminal#inputText",
+          "effect/testing/TestTerminal#layer",
+          "effect/testing/TestTerminal#output"
         ],
         "effectFn": ["span"],
         "includeSuggestionsInTsc": true,
@@ -226,7 +232,7 @@
             }
           },
           {
-            "include": ["**/*.test.ts", "**/*.test.tsx"],
+            "include": ["../../**/*.test.ts", "../../**/*.test.tsx"],
             "options": {
               "diagnosticSeverity": {
                 "asyncFunction": "off",

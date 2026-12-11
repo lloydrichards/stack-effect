@@ -187,6 +187,7 @@ const resolveSelection = Effect.fnUntraced(function* (
 
     const next = BlueprintNode.cases.target.make({
       id: identity.toKey(),
+      // oxlint-disable-next-line typescript/no-unsafe-assignment -- The generator parameter default loses the target identity type.
       identity: requested,
     });
 
