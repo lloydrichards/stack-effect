@@ -59,8 +59,8 @@ type ResolvedTemplate = {
 } & TemplateField;
 
 type Decoded =
-  | { readonly _tag: "target"; readonly target: typeof TargetDefinition.Type }
-  | { readonly _tag: "module"; readonly module: typeof ModuleDefinition.Type };
+  | { readonly _tag: "target"; readonly target: TargetDefinition }
+  | { readonly _tag: "module"; readonly module: ModuleDefinition };
 
 const documentSubject: CatalogIssueSubject = { _tag: "document" };
 

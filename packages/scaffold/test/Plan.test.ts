@@ -355,20 +355,21 @@ describe("ContributionResolver forEach", () => {
     ContributionResolver.layer,
   ).pipe(Layer.provide(catalog));
 
-  const serverView = (pages: ReadonlyArray<string>) =>
-    Effect.gen(function* () {
-      const blueprints = yield* BlueprintResolver;
-      const resolver = yield* ContributionResolver;
+  const serverView = Effect.fnUntraced(function* (
+    pages: ReadonlyArray<string>,
+  ) {
+    const blueprints = yield* BlueprintResolver;
+    const resolver = yield* ContributionResolver;
 
-      const blueprint = yield* blueprints.resolve(
-        selection(...pages.map((name) => selected("page", name))),
-        config,
-      );
+    const blueprint = yield* blueprints.resolve(
+      selection(...pages.map((name) => selected("page", name))),
+      config,
+    );
 
-      const result = yield* resolver.resolve(blueprint, config);
+    const result = yield* resolver.resolve(blueprint, config);
 
-      return { blueprint, result };
-    });
+    return { blueprint, result };
+  });
 
   it.effect("repeats a contribution once per connected target", () =>
     Effect.gen(function* () {

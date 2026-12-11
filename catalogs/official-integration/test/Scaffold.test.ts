@@ -58,25 +58,24 @@ describe("Official catalog scaffolding", () => {
     (path: string) =>
       preview.files.find((file) => file.path === path)?.contents;
 
-  const previewQualityConfig = (
+  const previewQualityConfig = Effect.fnUntraced(function* (
     lint: "biome" | "oxlint",
     format: "dprint" | "oxfmt",
-  ) =>
-    Effect.gen(function* () {
-      const previews = yield* RecipePreviewer;
+  ) {
+    const previews = yield* RecipePreviewer;
 
-      return yield* previews.preview({
-        config: new StackConfig({
-          name: Schema.NonEmptyString.make("quality-app"),
-          runtime: { _tag: "bun" },
-          monorepo: "turbo",
-          lint,
-          format,
-          test: "vitest",
-        }),
-        recipe: { targets: [] },
-      });
+    return yield* previews.preview({
+      config: new StackConfig({
+        name: Schema.NonEmptyString.make("quality-app"),
+        runtime: { _tag: "bun" },
+        monorepo: "turbo",
+        lint,
+        format,
+        test: "vitest",
+      }),
+      recipe: { targets: [] },
     });
+  });
 
   layer(TestLayer)("RecipePreviewer with the official catalog", (it) => {
     it.effect(
@@ -767,72 +766,70 @@ describe("Official catalog scaffolding", () => {
       target("package-db", "db", "package-db-sqlite"),
     ];
 
-    const previewServer = (
+    const previewServer = Effect.fnUntraced(function* (
       modules: ReadonlyArray<string>,
       others: ReadonlyArray<ReturnType<typeof target>> = [],
-    ) =>
-      Effect.gen(function* () {
-        const previews = yield* RecipePreviewer;
+    ) {
+      const previews = yield* RecipePreviewer;
 
-        const preview = yield* previews.preview({
-          config,
-          recipe: { targets: [target("server", "api", ...modules), ...others] },
-        });
+      const preview = yield* previews.preview({
+        config,
+        recipe: { targets: [target("server", "api", ...modules), ...others] },
+      });
 
-        return (path: string) =>
-          preview.files.find((file) => file.path === path)?.contents;
-      }).pipe(Effect.provide(TestLayer));
+      return (path: string) =>
+        preview.files.find((file) => file.path === path)?.contents;
+    }, Effect.provide(TestLayer));
 
     // Each add selects only its own modules, as `stack-effect add` does, and
     // skips the conflicts on generated READMEs.
-    const addInOrder = (
+    const addInOrder = Effect.fnUntraced(function* (
       adds: ReadonlyArray<ReadonlyArray<ReturnType<typeof target>>>,
-    ) =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const recipes = yield* RecipeResolver;
-        const blueprints = yield* BlueprintResolver;
-        const plans = yield* Planner;
-        const applies = yield* Applier;
-        yield* fs.makeDirectory("/repo", { recursive: true });
+    ) {
+      const fs = yield* FileSystem.FileSystem;
+      const recipes = yield* RecipeResolver;
+      const blueprints = yield* BlueprintResolver;
+      const plans = yield* Planner;
+      const applies = yield* Applier;
+      yield* fs.makeDirectory("/repo", { recursive: true });
 
-        const conflictPaths = yield* Effect.forEach(adds, (targets) =>
-          Effect.gen(function* () {
-            const selection = yield* recipes.resolve(
-              { targets },
-              { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
-            );
+      const conflictPaths = yield* Effect.forEach(adds, (targets) =>
+        Effect.gen(function* () {
+          const selection = yield* recipes.resolve(
+            { targets },
+            { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
+          );
 
-            const plan = yield* plans.build({
-              blueprint: yield* blueprints.resolve(selection, config),
-              config,
-              repositoryRoot: "/repo",
-            });
+          const plan = yield* plans.build({
+            blueprint: yield* blueprints.resolve(selection, config),
+            config,
+            repositoryRoot: "/repo",
+          });
 
-            const paths = [
-              ...new Set(plan.conflicts.map((conflict) => conflict.path)),
-            ];
+          const paths = [
+            ...new Set(plan.conflicts.map((conflict) => conflict.path)),
+          ];
 
-            yield* applies.apply({
-              apply: new Apply({
-                plan,
-                decisions: paths.map((path) => ({
-                  path,
-                  value: "skip" as const,
-                })),
-              }),
-              repositoryRoot: "/repo",
-            });
+          yield* applies.apply({
+            apply: new Apply({
+              plan,
+              decisions: paths.map((path) => ({
+                path,
+                value: "skip" as const,
+              })),
+            }),
+            repositoryRoot: "/repo",
+          });
 
-            return paths;
-          }),
-        );
+          return paths;
+        }),
+      );
 
-        return {
-          conflictPaths: conflictPaths.flat(),
-          documented: yield* fs.readFileString(`/repo/${documentedApiPath}`),
-        };
-      }).pipe(Effect.provide(applyLayer));
+      return {
+        conflictPaths: conflictPaths.flat(),
+        documented: yield* fs.readFileString(`/repo/${documentedApiPath}`),
+      };
+    }, Effect.provide(applyLayer));
 
     it.effect(
       "serves the OpenAPI document for the base Api without the docs page",
@@ -943,28 +940,30 @@ describe("Official catalog scaffolding", () => {
   });
 
   describe("Alchemy deployment", () => {
-    const preview = (kind: string, modules: ReadonlyArray<string>) =>
-      Effect.gen(function* () {
-        const service = yield* RecipePreviewer;
+    const preview = Effect.fnUntraced(function* (
+      kind: string,
+      modules: ReadonlyArray<string>,
+    ) {
+      const service = yield* RecipePreviewer;
 
-        return yield* service.preview({
-          config: new StackConfig({
-            name: Schema.NonEmptyString.make("deployment"),
-            runtime: { _tag: "bun" },
-          }),
-          recipe: {
-            targets: [
-              {
-                target: new TargetIdentity({
-                  kind: TargetKind.make(kind),
-                  name: kind === "workspace" ? "root" : "app",
-                }),
-                modules: modules.map((id) => ModuleId.make(id)),
-              },
-            ],
-          },
-        });
-      }).pipe(Effect.provide(TestLayer));
+      return yield* service.preview({
+        config: new StackConfig({
+          name: Schema.NonEmptyString.make("deployment"),
+          runtime: { _tag: "bun" },
+        }),
+        recipe: {
+          targets: [
+            {
+              target: new TargetIdentity({
+                kind: TargetKind.make(kind),
+                name: kind === "workspace" ? "root" : "app",
+              }),
+              modules: modules.map((id) => ModuleId.make(id)),
+            },
+          ],
+        },
+      });
+    }, Effect.provide(TestLayer));
 
     it.effect("ordinary applications do not acquire infrastructure", () =>
       Effect.gen(function* () {

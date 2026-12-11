@@ -8,13 +8,12 @@ const authorDocument = exportAuthorCatalog.pipe(
   Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(CatalogDocument))),
 );
 
-const readRelative = (url: URL) =>
-  Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
+const readRelative = Effect.fnUntraced(function* (url: URL) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
 
-    return yield* fs.readFileString(yield* path.fromFileUrl(url));
-  }).pipe(Effect.provide(NodeServices.layer));
+  return yield* fs.readFileString(yield* path.fromFileUrl(url));
+}, Effect.provide(NodeServices.layer));
 
 const contentsOf = (path: string) =>
   authorDocument.pipe(

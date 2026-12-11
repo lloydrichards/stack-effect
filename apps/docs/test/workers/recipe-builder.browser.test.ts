@@ -78,13 +78,16 @@ const customOnlyInput = (
   recipe: { targets },
 });
 
-const setRegistryMode = (mode: "current" | "outage" | "revised") =>
-  Effect.gen(function* () {
+const setRegistryMode = Effect.fnUntraced(
+  function* (mode: "current" | "outage" | "revised") {
     const client = yield* HttpClient.HttpClient;
     yield* client.get(
       `${window.location.origin}/registry-test/mode?value=${mode}`,
     );
-  }).pipe(Effect.provide(FetchHttpClient.layer), Effect.orDie);
+  },
+  Effect.provide(FetchHttpClient.layer),
+  Effect.orDie,
+);
 
 const clearCatalogCache = Effect.callback<void>((resume) => {
   const request = indexedDB.deleteDatabase("stack-effect-catalog");
@@ -100,36 +103,35 @@ beforeEach(() =>
 
 afterEach(() => Effect.runPromise(setRegistryMode("current")));
 
-const cliParity = (
+const cliParity = Effect.fnUntraced(function* (
   input: RecipePreviewInput,
   command: string,
   addTarget?: string,
-) =>
-  Effect.gen(function* () {
-    const client = yield* HttpClient.HttpClient;
+) {
+  const client = yield* HttpClient.HttpClient;
 
-    const body = yield* Schema.encodeEffect(
-      Schema.fromJsonString(
-        Schema.Struct({
-          input: RecipePreviewInput,
-          command: Schema.String,
-          addTarget: Schema.optional(Schema.String),
-        }),
-      ),
-    )({ input, command, addTarget });
+  const body = yield* Schema.encodeEffect(
+    Schema.fromJsonString(
+      Schema.Struct({
+        input: RecipePreviewInput,
+        command: Schema.String,
+        addTarget: Schema.optional(Schema.String),
+      }),
+    ),
+  )({ input, command, addTarget });
 
-    const response = yield* client.execute(
-      HttpClientRequest.post(
-        `${window.location.origin}/registry-test/cli-parity`,
-      ).pipe(HttpClientRequest.bodyText(body, "application/json")),
-    );
+  const response = yield* client.execute(
+    HttpClientRequest.post(
+      `${window.location.origin}/registry-test/cli-parity`,
+    ).pipe(HttpClientRequest.bodyText(body, "application/json")),
+  );
 
-    assert.strictEqual(response.status, 200);
+  assert.strictEqual(response.status, 200);
 
-    return yield* Schema.decodeEffect(Schema.fromJsonString(CliParityResult))(
-      yield* response.text,
-    );
-  }).pipe(Effect.provide(FetchHttpClient.layer));
+  return yield* Schema.decodeEffect(Schema.fromJsonString(CliParityResult))(
+    yield* response.text,
+  );
+}, Effect.provide(FetchHttpClient.layer));
 
 /** A fresh atom registry, and so a fresh worker, as after a page load. */
 const makeSession = Effect.gen(function* () {

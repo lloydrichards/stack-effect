@@ -53,7 +53,7 @@ export class CatalogCache extends Context.Service<
       const entries = yield* Ref.make(new Map<string, CatalogCacheEntry>());
 
       return CatalogCache.of({
-        read: (sourceUrl) =>
+        read: Effect.fn("CatalogCache.read")((sourceUrl) =>
           Ref.get(entries).pipe(
             Effect.map((items) => {
               const entry = items.get(sourceUrl);
@@ -61,10 +61,12 @@ export class CatalogCache extends Context.Service<
               return entry === undefined ? undefined : copyEntry(entry);
             }),
           ),
-        write: (entry) =>
+        ),
+        write: Effect.fn("CatalogCache.write")((entry) =>
           Ref.update(entries, (items) =>
             new Map(items).set(entry.sourceUrl, copyEntry(entry)),
           ),
+        ),
       });
     }),
   );

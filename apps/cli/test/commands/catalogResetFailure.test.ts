@@ -3,13 +3,14 @@ import { ApplyResult } from "@repo/domain/Apply";
 import { RepositoryPath } from "@repo/domain/Plan";
 import { Applier } from "@repo/scaffold/Apply";
 import { Effect, Layer } from "effect";
+import type * as Services from "../../src/services";
 
 // Only the first Apply reports a failed write; later runs apply normally.
 let failNextApply = true;
 
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Reset constructs Applier inside the command. Replace it here to simulate one failed write before a retry.
 vi.doMock("../../src/services", async (importOriginal) => {
-  const services = await importOriginal<typeof import("../../src/services")>();
+  const services = await importOriginal<typeof Services>();
 
   const mocked: typeof services = {
     ...services,
@@ -23,26 +24,28 @@ vi.doMock("../../src/services", async (importOriginal) => {
 
           return {
             ...real,
-            apply: (input: Parameters<typeof real.apply>[0]) =>
-              real.apply(input).pipe(
-                Effect.map((result) => {
-                  if (!failNextApply) return result;
-                  failNextApply = false;
+            apply: Effect.fn("Applier.apply")(
+              (input: Parameters<typeof real.apply>[0]) =>
+                real.apply(input).pipe(
+                  Effect.map((result) => {
+                    if (!failNextApply) return result;
+                    failNextApply = false;
 
-                  return new ApplyResult({
-                    created: result.created,
-                    modified: result.modified,
-                    skipped: result.skipped,
-                    failed: [
-                      {
-                        path: RepositoryPath.make("broken.txt"),
-                        reason: "Could not write broken.txt.",
-                        causes: ["ENOSPC: no space left on device"],
-                      },
-                    ],
-                  });
-                }),
-              ),
+                    return new ApplyResult({
+                      created: result.created,
+                      modified: result.modified,
+                      skipped: result.skipped,
+                      failed: [
+                        {
+                          path: RepositoryPath.make("broken.txt"),
+                          reason: "Could not write broken.txt.",
+                          causes: ["ENOSPC: no space left on device"],
+                        },
+                      ],
+                    });
+                  }),
+                ),
+            ),
           };
         }),
       ).pipe(Layer.provide(base));

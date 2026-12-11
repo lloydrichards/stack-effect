@@ -8,6 +8,8 @@ sources:
   - resource: ../../catalogs/official/templates/workspace/packages/config-typescript/base.json
   - resource: ../../catalogs/official/templates/workspace-quality-oxlint/_oxlintrc.json
   - resource: ../../catalogs/official/templates/workspace-monorepo-vite-plus/vite.config.ts
+  - resource: https://github.com/Effect-TS/effect-days-2026-workshop/blob/cb92574cd03a7605c05388e777ee29f29ee77714/.oxlintrc.json
+  - resource: https://github.com/Effect-TS/effect-days-2026-workshop/blob/cb92574cd03a7605c05388e777ee29f29ee77714/tsconfig.base.json
   - resource: ../../package.json
   - resource: ../../.github/workflows/check.yml
   - resource: ../../.agents/TASTE.md
@@ -33,7 +35,9 @@ The repository's shared TypeScript config lists accepted unstable Effect APIs in
 
 ## Rule selection
 
-The repository uses the Effect strict preset and enables Oxlint’s correctness, suspicious, and performance categories as errors. It keeps explicit type-aware checks for misused promises and non-exhaustive switches. The category defaults also apply to plugins enabled in a file override.
+The repository uses the Effect strict preset and enables Oxlint’s correctness, suspicious, and performance categories as errors. It keeps explicit type-aware checks for misused promises and non-exhaustive switches. The category defaults also apply to plugins enabled in a file override. CI and the Codex edit hook use type-aware lint with nested configs disabled.
+
+The shared TypeScript config checks unused locals and parameters and requires explicit ambient type packages. Workspaces that use Node, Bun, or Vite globals declare those types in their own config. Effect checks reusable functions using the workshop’s inferred-span and untraced variants. Stack Effect uses bundler module resolution and checks each workspace through Turbo.
 
 The docs app uses the automatic JSX runtime. Storybook stories can import their own virtual source through a Vite query. CSS imports load styles for their side effects. The React scope uses `react/exhaustive-deps`; the additional dependency rule diagnoses deliberate reruns when the selected path changes. With the pinned Oxlint type checker, `typescript/no-unsafe-enum-assignment` also reports ordinary string keys on Effect’s tagged-union guards. Recheck that rule when updating the checker.
 
@@ -43,8 +47,8 @@ The docs app uses the automatic JSX runtime. Storybook stories can import their 
 | --- | --- |
 | Input boundaries | Decode untrusted input at the boundary. Use typed parameters and returns after decoding. Keep `unknown` where decoding, a foreign callback, or a deliberately malformed fixture requires it. Explain local exceptions. Use typed values in open dictionaries, including the fields an operation reads from existing configuration. |
 | Types and imports | Reject explicit `any`, aliases for `unknown`, broad `object` inputs, chained assertions, and unnecessary widening or reflection. Guards and schema decoders narrow types. Give an intentional assertion a nearby `SAFETY` comment. Cover every case in a switch over a union. Use `import type` or inline `type` in mixed imports, and spell intentional runtime side effects as bare imports. |
-| Promises | Await thenables, handle Promise failures in callbacks that return `void`, and keep asynchronous assertions awaited. Use `Error` for throws and Promise rejections. Treat callback rejection causes as `unknown` until narrowed. Preserve caught values when rethrowing and document framework-specific exceptions. Mixed Promise combinator inputs can include values already available. |
-| Strings and fallbacks | Format arrays and objects explicitly for display. Interpolation accepts `never` so a failed schema guard can name the rejected input. Reject conditions that TypeScript proves redundant across the repository. Keep guards for real runtime gaps in upstream types, such as redirected stdout without a terminal width. Literal loops such as `while (true)` are allowed. Use optional chaining for repeated nullish guards and `??` when absence is the reason for a fallback. Keep boolean conditions and meaningful falsy cases explicit. A blank tool choice clears the selection, and a blank target name uses its display fallback. |
+| Promises | Await thenables, handle Promise failures in callbacks that return `void`, and keep asynchronous assertions awaited. Use `Error` for throws and Promise rejections. Treat callback rejection causes as `unknown` until narrowed. Preserve caught values when rethrowing and document framework-specific exceptions. |
+| Strings and fallbacks | Format arrays and objects explicitly for display. Reject conditions that TypeScript proves redundant across the repository. Keep guards for real runtime gaps in upstream types, such as redirected stdout without a terminal width. Literal loops such as `while (true)` are allowed. Use optional chaining for repeated nullish guards and `??` when absence is the reason for a fallback. Keep boolean conditions and meaningful falsy cases explicit. A blank tool choice clears the selection, and a blank target name uses its display fallback. |
 | Collections and layout | Use a comparator for array sorting. Bare string sorts are allowed outside package and CLI source and the Recipe Builder worker and atom scopes. Favor direct collection passes, avoid repeated accumulator copies, and use `Set.has` for membership-only lookups. Explain conditional spreads that deliberately omit a key. Give symbols descriptive names. Oxlint can fix readable spacing and Oxfmt preserves it. |
 
 CLI and package source, Recipe Builder atoms, and workers reject nested Effect runtimes, native try/catch in Effect generators, leaking service requirements, and merging Layers with unsatisfied dependencies. In these scopes the type-aware TypeScript rules also check arguments, assignments, calls, member access, and returns for inferred `any`.

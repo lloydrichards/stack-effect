@@ -16,7 +16,15 @@ for (const match of tool_input.command.matchAll(
 
 if (files.size > 0) {
   const lint = Bun.spawnSync(
-    [process.execPath, "run", "oxlint", "--", ...files],
+    [
+      process.execPath,
+      "run",
+      "oxlint",
+      "--type-aware",
+      "--disable-nested-config",
+      "--",
+      ...files,
+    ],
     {
       cwd: root,
       stdout: "pipe",
