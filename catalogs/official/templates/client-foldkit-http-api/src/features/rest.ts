@@ -1,15 +1,15 @@
 import { ApiResponse } from "@repo/domain/Api";
-import { Effect, Match, Schema } from "effect";
+import { Formatter, Effect, Match, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { Command } from "foldkit";
 import type { Html, HtmlBuilder } from "foldkit/html";
-import { taggedStruct as m } from "foldkit/schema";
-import { taggedStruct as ts } from "foldkit/schema";
+import { taggedStruct as m, taggedStruct as ts } from "foldkit/schema";
 import { modifyFields as evo } from "foldkit/struct";
 
 const SERVER_URL =
   import.meta.env["VITE_HTTP_API_URL"] ||
-  import.meta.env["VITE_SERVER_URL"] || "http://localhost:9000";
+  import.meta.env["VITE_SERVER_URL"] ||
+  "http://localhost:9000";
 
 const ApiInit = ts("ApiInit");
 const ApiLoading = ts("ApiLoading");
@@ -62,8 +62,8 @@ export const update = (model: Model, message: Message) =>
 export const FetchHello = Command.define("FetchHello", {
   args: {},
   messages: [SucceededFetchHello, FailedFetchHello],
-  execute: () =>
-    Effect.gen(function* () {
+  execute: Effect.fnUntraced(
+    function* () {
       const client = yield* HttpClient.HttpClient;
       const request = HttpClientRequest.get(`${SERVER_URL}/hello`);
       const response = yield* client.execute(request);
@@ -75,13 +75,14 @@ export const FetchHello = Command.define("FetchHello", {
       const json = yield* response.json;
       const data = yield* Schema.decodeUnknownEffect(ApiResponse)(json);
       return SucceededFetchHello({ data });
-    }).pipe(
-      Effect.orElseSucceed(() =>
-        FailedFetchHello({ error: "Failed to fetch API" }),
-      ),
-      Effect.provideService(HttpClient.TracerPropagationEnabled, false),
-      Effect.provide(FetchHttpClient.layer),
+    },
+    Effect.orElseSucceed(() =>
+      FailedFetchHello({ error: "Failed to fetch API" }),
     ),
+    Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its runtime dependencies.
+    Effect.provide(FetchHttpClient.layer),
+  ),
 });
 
 export const view = <ParentMessage>(
@@ -170,7 +171,10 @@ export const view = <ParentMessage>(
                 [h.Class("font-semibold leading-none tracking-tight mb-4")],
                 ["REST API Response"],
               ),
-              h.pre([], [h.code([], [JSON.stringify(data, null, 2)])]),
+              h.pre(
+                [],
+                [h.code([], [Formatter.formatJson(data, { space: 2 })])],
+              ),
             ],
           ),
         ApiFailure: ({ error }) =>

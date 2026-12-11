@@ -1,6 +1,6 @@
 import { TickEvent } from "@repo/domain/Rpc";
 import { Effect, Match, Schema, Stream } from "effect";
-import { Command, Subscription } from "foldkit";
+import { type Command, Subscription } from "foldkit";
 import type { Html, HtmlBuilder } from "foldkit/html";
 import { taggedStruct as m } from "foldkit/schema";
 import { modifyFields as evo } from "foldkit/struct";

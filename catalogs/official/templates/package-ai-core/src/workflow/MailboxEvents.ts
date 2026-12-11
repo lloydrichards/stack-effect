@@ -3,7 +3,16 @@ import {
   ChatStreamPart,
   type UsageMetadata,
 } from "@repo/domain/Chat";
-import { Effect, Inspectable, Match, Option, Schema, Stream } from "effect";
+import {
+  Array as Arr,
+  String as Str,
+  Effect,
+  Inspectable,
+  Match,
+  Option,
+  Schema,
+  Stream,
+} from "effect";
 import type { Response } from "effect/ai";
 
 const encodeDisplayValue = Schema.encodeUnknownOption(
@@ -82,7 +91,8 @@ const recordPart = (
         [ChatStreamPart.cases.text.make({ delta })],
       ],
       "tool-call": ({ id, name, params }) => {
-        const input = params === undefined ? "" : displayValue(params).trim();
+        const input =
+          params === undefined ? "" : Str.trim(displayValue(params));
 
         return [
           {
@@ -171,7 +181,7 @@ const finishChat = (
 
   if (pending.size > 0) {
     return new ChatStreamError({
-      message: `Tool calls awaiting results: ${[...pending].join(", ")}`,
+      message: `Tool calls awaiting results: ${Arr.join([...pending], ", ")}`,
     });
   }
 

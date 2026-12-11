@@ -51,8 +51,8 @@ export class ChatManagedRuntime extends Context.Service<
       const liveEvents = yield* PubSub.unbounded<LiveEvent>();
       const eventLock = yield* Semaphore.make(1);
 
-      const publish = (chatId: ChatId, event: ChatWatchEvent) =>
-        Effect.gen(function* () {
+      const publish = Effect.fnUntraced(
+        function* (chatId: ChatId, event: ChatWatchEvent) {
           yield* Ref.update(events, (current) =>
             HashMap.set(current, chatId, [
               ...Option.getOrElse(HashMap.get(current, chatId), Arr.empty),
@@ -60,7 +60,10 @@ export class ChatManagedRuntime extends Context.Service<
             ]),
           );
           yield* PubSub.publish(liveEvents, [chatId, event] as const);
-        }).pipe(Effect.uninterruptible, eventLock.withPermit);
+        },
+        (_) => Effect.uninterruptible(_),
+        (_) => eventLock.withPermit(_),
+      );
 
       return ChatManagedRuntime.of({
         send: Effect.fn("ChatManagedRuntime.send")(

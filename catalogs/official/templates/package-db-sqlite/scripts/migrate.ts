@@ -3,6 +3,7 @@ import { Console, Effect } from "effect";
 import { MigratedDatabaseLayer } from "../src/Migrations";
 
 const main = Console.log("Database migrations completed").pipe(
+  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This script is the application entry point.
   Effect.provide(MigratedDatabaseLayer),
 );
 

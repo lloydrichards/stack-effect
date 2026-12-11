@@ -6,7 +6,15 @@ import {
   McpPromptSelection,
   McpPromptSelectionError,
 } from "@repo/domain/McpPrompt";
-import { Context, Effect, Layer, Schema } from "effect";
+import {
+  Array as Arr,
+  Option,
+  Record as Rec,
+  Context,
+  Effect,
+  Layer,
+  Schema,
+} from "effect";
 import { McpClient, type McpClientError } from "effect/ai";
 import { McpClientLayer } from "./McpClient";
 
@@ -45,22 +53,29 @@ export class McpPrompts extends Context.Service<
       ) {
         const selection = yield* Schema.decodeEffect(McpPromptSelection)(input);
         const prompts = yield* client.listPrompts();
-        const prompt = prompts.find((prompt) => prompt.name === selection.name);
+        const prompt = Option.getOrUndefined(
+          Arr.findFirst(prompts, (prompt) => prompt.name === selection.name),
+        );
         if (prompt === undefined)
           return yield* new McpPromptSelectionError({
             message: `MCP prompt "${selection.name}" was not found`,
           });
         const args = selection.arguments ?? {};
         const declared = prompt.arguments ?? [];
-        const missing = declared.filter(
-          (arg) => arg.required === true && !Object.hasOwn(args, arg.name),
+        const missing = Arr.filter(
+          declared,
+          (arg) => arg.required === true && !Rec.has(args, arg.name),
         );
-        const unknown = Object.keys(args).filter(
-          (name) => !declared.some((arg) => arg.name === name),
+        const unknown = Arr.filter(
+          Rec.keys(args),
+          (name) => !Arr.some(declared, (arg) => arg.name === name),
         );
         if (missing.length > 0 || unknown.length > 0)
           return yield* new McpPromptSelectionError({
-            message: `Invalid arguments for MCP prompt "${selection.name}": missing [${missing.map((arg) => arg.name).join(", ")}], unknown [${unknown.join(", ")}]`,
+            message: `Invalid arguments for MCP prompt "${selection.name}": missing [${Arr.join(
+              Arr.map(missing, (arg) => arg.name),
+              ", ",
+            )}], unknown [${Arr.join(unknown, ", ")}]`,
           });
         const result = yield* client.getPrompt({ prompt, arguments: args });
         return yield* Effect.forEach(result.messages, (message) => {

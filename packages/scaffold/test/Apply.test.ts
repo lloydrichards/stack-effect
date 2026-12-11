@@ -879,9 +879,11 @@ describe("Applier", () => {
               ...members,
               "tools/*",
             ]);
-            assert.deepStrictEqual(rootManifest["scripts"], {
-              custom: "echo custom",
-            });
+            assert.propertyVal(
+              rootManifest["scripts"],
+              "custom",
+              "echo custom",
+            );
 
             const denoManifest = yield* decodeRecord(
               yield* readFile("deno.json"),

@@ -5,6 +5,7 @@ import {
   type ChatMessage,
 } from "@repo/domain/Chat";
 import {
+  Array as Arr,
   Cause,
   Context,
   Effect,
@@ -47,18 +48,20 @@ export const chatPrompt = (
   const index =
     messages.at(-1)?.role === "user" ? messages.length - 1 : messages.length;
   return Prompt.fromMessages(
-    [
-      ...messages.slice(0, index),
-      ...resources,
-      ...prompt,
-      ...input,
-      ...messages.slice(index),
-    ].map((message) =>
-      message.role === "system"
-        ? Prompt.systemMessage({ content: message.content })
-        : Prompt.makeMessage(message.role, {
-            content: [Prompt.textPart({ text: message.content })],
-          }),
+    Arr.map(
+      [
+        ...messages.slice(0, index),
+        ...resources,
+        ...prompt,
+        ...input,
+        ...messages.slice(index),
+      ],
+      (message) =>
+        message.role === "system"
+          ? Prompt.systemMessage({ content: message.content })
+          : Prompt.makeMessage(message.role, {
+              content: [Prompt.textPart({ text: message.content })],
+            }),
     ),
   );
 };

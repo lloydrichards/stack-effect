@@ -91,7 +91,7 @@ class ArithmeticParser {
 
     this.skipWhitespace();
     const match = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i.exec(
-      this.input.slice(this.position),
+      String.slice(this.input, this.position),
     );
     if (match === null) {
       throw new Error("Expected a number at position " + (this.position + 1));
@@ -102,10 +102,13 @@ class ArithmeticParser {
 
   private consume(token: string, excludedPrefix?: string) {
     this.skipWhitespace();
-    if (excludedPrefix && this.input.startsWith(excludedPrefix, this.position)) {
+    if (
+      excludedPrefix &&
+      String.startsWith(this.input, excludedPrefix, this.position)
+    ) {
       return false;
     }
-    if (!this.input.startsWith(token, this.position)) return false;
+    if (!String.startsWith(this.input, token, this.position)) return false;
     this.position += token.length;
     return true;
   }
@@ -135,13 +138,12 @@ export const MathToolkit = Toolkit.make(calculateTool);
 
 export const MathToolkitHandlers = MathToolkit.toLayer(
   Effect.succeed({
-    calculate: (params) =>
-      Effect.gen(function* () {
-        const result = yield* evaluate(
-          normalize(params.expression),
-          params.expression,
-        );
-        return result.toString();
-      }),
+    calculate: Effect.fnUntraced(function* (params) {
+      const result = yield* evaluate(
+        normalize(params.expression),
+        params.expression,
+      );
+      return result.toString();
+    }),
   }),
 );

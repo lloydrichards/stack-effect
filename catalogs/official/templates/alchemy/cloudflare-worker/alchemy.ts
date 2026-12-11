@@ -19,5 +19,8 @@ export default Cloudflare.Worker(
         WorkerRoutes.pipe(Layer.provide(Platform)),
       ),
     };
-  }).pipe(Effect.provide(WorkerBindings)),
+  }).pipe(
+    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This script is the application entry point.
+    Effect.provide(WorkerBindings),
+  ),
 );

@@ -6,7 +6,7 @@ sources:
   - resource: ../../.oxlintrc.json
   - resource: ../../packages/config-typescript/base.json
   - resource: ../../catalogs/official/templates/workspace/packages/config-typescript/base.json
-  - resource: ../../catalogs/official/templates/workspace-quality-oxlint/_oxlintrc.json
+  - resource: ../../catalogs/official/templates/workspace-quality-oxlint/_oxlint.config.ts
   - resource: ../../catalogs/official/templates/workspace-monorepo-vite-plus/vite.config.ts
   - resource: https://github.com/Effect-TS/effect-days-2026-workshop/blob/cb92574cd03a7605c05388e777ee29f29ee77714/.oxlintrc.json
   - resource: https://github.com/Effect-TS/effect-days-2026-workshop/blob/cb92574cd03a7605c05388e777ee29f29ee77714/tsconfig.base.json
@@ -73,6 +73,8 @@ The docs workspace checks visual overrides at call sites for atoms, molecules, a
 ## Generated projects
 
 The repository pass excludes catalog templates, authoring template fixtures, and vendored lint plugin source. Validate generated code with its own workspace configuration after materializing a representative recipe. Apply repository rules to generated files when reviewing a candidate rule scope.
+
+Generated projects run lint and workspace type checks with `bun run check`, `npm run check`, `pnpm run check`, or `deno task check`. Standalone Oxlint and Vite+ load the same configuration. Both block warnings. TypeScript 7 adds the patched Effect presets and type-aware rules. TypeScript 6 keeps the Effect language-service compiler patch. Deno uses its native linter when no lint tool is selected and permits the extensionless workspace imports that its runtime resolves.
 
 Generated TypeScript 7 projects allow the unstable modules used by the selected catalog examples. A feature can depend on an internal workspace module that contributes its `package/module` paths to the base config. The scaffold [merges those entries](../domain/contributions.md#contribute-unstable-effect-apis) into the existing list. Use file-scoped config overrides for Node-only scripts and fixtures that need built-in imports. A Node server factory supplied directly to the Effect platform adapter can use an import-level exception.
 

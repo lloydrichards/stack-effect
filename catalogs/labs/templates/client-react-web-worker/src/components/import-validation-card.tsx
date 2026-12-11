@@ -1,4 +1,5 @@
 import { useAtom } from "@effect/atom-react";
+import { Array as Arr, Option } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useEffect, useMemo, useState } from "react";
 import { importValidationAtom } from "@/lib/import-validation-worker";
@@ -36,27 +37,34 @@ export const ImportValidationCard = () => {
     );
   }, [event]);
   const summary = useMemo(
-    () => events.findLast((event) => event._tag === "completed"),
+    () =>
+      Option.getOrUndefined(
+        Arr.findLast(events, (event) => event._tag === "completed"),
+      ),
     [events],
   );
   const rows = useMemo(
     () =>
-      events.filter(
+      Arr.filter(
+        events,
         (event) => event._tag === "accepted" || event._tag === "rejected",
       ),
     [events],
   );
   const total = useMemo(
-    () => events.find((event) => event._tag === "started")?.total,
+    () =>
+      Option.getOrUndefined(
+        Arr.findFirst(events, (event) => event._tag === "started"),
+      )?.total,
     [events],
   );
   const accepted = useMemo(
-    () => rows.filter((row) => row._tag === "accepted").length,
+    () => Arr.filter(rows, (row) => row._tag === "accepted").length,
     [rows],
   );
   const recentRows = useMemo(() => rows.slice(-5).reverse(), [rows]);
   const issues = useMemo(
-    () => rows.filter((row) => row._tag === "rejected"),
+    () => Arr.filter(rows, (row) => row._tag === "rejected"),
     [rows],
   );
 
@@ -107,7 +115,7 @@ export const ImportValidationCard = () => {
           )}
           {recentRows.length > 0 && (
             <ol className="mt-2 space-y-1 font-mono text-xs">
-              {recentRows.map((row) => (
+              {Arr.map(recentRows, (row) => (
                 <li key={row.line}>
                   Line {row.line}: {row._tag}
                 </li>
@@ -116,7 +124,7 @@ export const ImportValidationCard = () => {
           )}
           {issues.length > 0 && (
             <ul className="mt-2 list-inside list-disc text-destructive">
-              {issues.map(({ line, issue }) => (
+              {Arr.map(issues, ({ line, issue }) => (
                 <li key={line}>
                   Line {line}: {issue}
                 </li>

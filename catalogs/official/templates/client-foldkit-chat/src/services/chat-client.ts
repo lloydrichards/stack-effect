@@ -1,9 +1,6 @@
 import { ChatRpc } from "@repo/domain/ChatRpc";
 import { Context, Layer } from "effect";
-import {
-  RpcClient as EffectRpcClient,
-  RpcClientError,
-} from "effect/rpc";
+import { RpcClient as EffectRpcClient, type RpcClientError } from "effect/rpc";
 import { rpcProtocol } from "./rpc-client";
 
 type ChatRpcClient = EffectRpcClient.FromGroup<
