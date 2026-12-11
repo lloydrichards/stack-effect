@@ -5,7 +5,7 @@ export type NavItem = {
 
 export type NavSection = {
   title: string;
-  items: NavItem[];
+  items: Array<NavItem>;
 };
 
 const catalogExplorerPath = "/explorer";
@@ -13,7 +13,7 @@ const catalogExplorerPath = "/explorer";
 export const isCatalogExplorerPath = (pathname: string) =>
   pathname.replace(/\/+$/, "").toLowerCase() === catalogExplorerPath;
 
-export const primaryNavigation: NavItem[] = [
+export const primaryNavigation: Array<NavItem> = [
   { label: "Home", href: "/" },
   { label: "Builder", href: "/builder" },
   { label: "Explorer", href: catalogExplorerPath },
@@ -34,7 +34,7 @@ export const isPrimaryNavigationActive = (pathname: string, href: string) =>
           !isCatalogExplorerPath(pathname) &&
           !isBuilderPath(pathname);
 
-export const navigation: NavSection[] = [
+export const navigation: Array<NavSection> = [
   {
     title: "Documentation",
     items: [

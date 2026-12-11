@@ -106,7 +106,7 @@ const pullTowardSegment = (node: Positioned, a: Positioned, b: Positioned) => {
 
 const pathAnchor = (
   node: Positioned,
-  links: GraphLink[] | undefined,
+  links: Array<GraphLink> | undefined,
   positions: ReadonlyMap<string, Positioned>,
 ) => {
   if (links?.length !== 2) return node;

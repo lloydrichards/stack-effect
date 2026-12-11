@@ -1075,7 +1075,7 @@ export const Recursive: Story = {
       entries: ReadonlyArray<Entry>,
       parent = "",
     ): ReactNode => {
-      const items: ReactNode[] = [];
+      const items: Array<ReactNode> = [];
 
       for (const { name, children } of entries) {
         const path = parent + name;

@@ -257,7 +257,7 @@ describe("Official catalog scaffolding", () => {
     );
   });
 
-  const target = (kind: string, name: string, ...modules: string[]) => ({
+  const target = (kind: string, name: string, ...modules: Array<string>) => ({
     target: new TargetIdentity({ kind: TargetKind.make(kind), name }),
     modules: modules.map((id) => ModuleId.make(id)),
   });

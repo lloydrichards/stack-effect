@@ -37,7 +37,7 @@ const SpacingRow = ({ value, name }: Spacing) => {
  * Spacing tokens for the design system
  */
 const meta: Meta<{
-  scale: Spacing[];
+  scale: Array<Spacing>;
 }> = {
   id: "design-base-spacing",
   title: "design/Spacing",

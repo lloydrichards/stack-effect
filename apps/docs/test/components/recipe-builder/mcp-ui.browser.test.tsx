@@ -6,7 +6,10 @@ import { page, userEvent } from "vitest/browser";
 import { RecipeBuilder } from "../../../app/components/recipe-builder/recipe-builder";
 import "../../../app/app.css";
 
-const renderBuilder = async (targets: string[], bindings: string[] = []) => {
+const renderBuilder = async (
+  targets: Array<string>,
+  bindings: Array<string> = [],
+) => {
   const labs = new URL("/registry/v1/labs.json", window.location.origin);
 
   const params = new URLSearchParams([

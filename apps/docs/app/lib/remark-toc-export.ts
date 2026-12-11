@@ -17,7 +17,7 @@ export type TOCItem = {
  */
 const remarkTocExport: Plugin<[], Root> = () => {
   return (tree) => {
-    const headings: TOCItem[] = [];
+    const headings: Array<TOCItem> = [];
 
     visit(tree, "heading", (node) => {
       if (node.depth >= 2 && node.depth <= 4) {

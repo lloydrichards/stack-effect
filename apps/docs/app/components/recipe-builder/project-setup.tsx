@@ -21,7 +21,7 @@ export const ToolingSummary = () => {
   );
 
   const { catalog } = useRecipeBuilderCatalog();
-  const summary: string[] = [];
+  const summary: Array<string> = [];
 
   if (catalog) {
     if (catalog.configuration.typescript.length) {

@@ -15,7 +15,7 @@ export type GraphNode = {
 
 export type GraphLink = { source: string; target: string; kind: string };
 
-export type GraphData = { nodes: GraphNode[]; links: GraphLink[] };
+export type GraphData = { nodes: Array<GraphNode>; links: Array<GraphLink> };
 
 export const catalogUrls = (origin: string) => ({
   official: registryUrl(origin, import.meta.env.BASE_URL),
