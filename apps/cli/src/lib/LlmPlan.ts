@@ -134,6 +134,11 @@ const describeConflict = (
       kind: "target-not-found",
       description: `Cannot find \`const ${c.targetVariable} = ${c.functionName}(...)\` in ${c.path}; add the argument manually`,
     })),
+    Match.tag("requiredCallMismatch", (c) => ({
+      path: c.path,
+      kind: "required-call-mismatch",
+      description: `Review ${c.targetVariable} in ${c.path} before composing the entry point. Its ${c.functionName} call or imports differ from the supported forms.`,
+    })),
     Match.tag("jsxSlotTargetNotFound", (c) => ({
       path: c.path,
       kind: "jsx-slot-target-not-found",

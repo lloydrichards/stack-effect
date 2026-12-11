@@ -1,5 +1,5 @@
 import { ApplyError } from "@repo/domain/Apply";
-import type { RequiredCall } from "@repo/domain/Catalog";
+import { RequiredCall } from "@repo/domain/Catalog";
 import type {
   TsAddImportOp,
   TsAppendCallArgOp,
@@ -7,7 +7,7 @@ import type {
   TsObjectFieldOp,
   TypeScriptCompositionOperation,
 } from "@repo/domain/Plan";
-import { Effect, Equal, Match, Option, pipe, Predicate } from "effect";
+import { Effect, Equal, Match, Option, pipe, Predicate, Schema } from "effect";
 import type { CallExpression, Node, SourceFile } from "ts-morph";
 import {
   IndentationText,
@@ -253,12 +253,25 @@ const findTargetCall = (sourceFile: SourceFile, op: CompositionTarget) =>
     }),
   );
 
+/** @internal */
+export class RequiredCallMismatch extends Schema.TaggedError<
+  RequiredCallMismatch,
+  { readonly brand: unique symbol }
+>()("RequiredCallMismatch", {
+  targetVariable: Schema.String,
+  guard: RequiredCall,
+}) {}
+
 const applyTsAppendCallArg = Effect.fnUntraced(function* (
   sourceFile: SourceFile,
   op: TsAppendCallArgOp,
 ) {
   if (op.requiredCall && !matchesRequiredCall(sourceFile, op.requiredCall))
     return yield* new ApplyError({
+      cause: new RequiredCallMismatch({
+        targetVariable: op.targetVariable,
+        guard: op.requiredCall,
+      }),
       message: `Review the customized ${describeCompositionTarget(op.requiredCall)} before composing ${op.targetVariable}.`,
     });
 
@@ -570,21 +583,9 @@ export const findMissingCompositionTargets = <T extends CompositionTarget>(
     skipAddingFilesFromTsConfig: true,
   }).createSourceFile("temp.ts", contents);
 
-  return targets.flatMap((target) => {
-    if (
-      target.requiredCall &&
-      !matchesRequiredCall(sourceFile, target.requiredCall)
-    )
-      return [
-        {
-          ...target,
-          targetVariable: target.requiredCall.targetVariable,
-          functionName: target.requiredCall.functionName,
-        },
-      ];
-
-    return Option.isNone(findTargetCall(sourceFile, target)) ? [target] : [];
-  });
+  return targets.filter((target) =>
+    Option.isNone(findTargetCall(sourceFile, target)),
+  );
 };
 
 /** @internal */

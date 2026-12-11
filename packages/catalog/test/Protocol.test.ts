@@ -107,10 +107,11 @@ describe("CatalogProtocol", () => {
           {
             ...call,
             afterArgument: "Layer.launch",
+            forEach: "connected",
             requiredCall: {
               targetVariable: "layers",
               functionName: "merge",
-              argumentLists: [["server"]],
+              argumentLists: [["{{stack:connectionIdentifier}}"]],
             },
           },
         ]);
@@ -123,6 +124,7 @@ describe("CatalogProtocol", () => {
                 ![
                   "contribution:following-arguments",
                   "contribution:required-call",
+                  "token:connectionIdentifier",
                 ].includes(capability),
             ),
           }),
@@ -130,7 +132,11 @@ describe("CatalogProtocol", () => {
 
         assert.includeMembers(
           failed.details.map(({ capability }) => capability),
-          ["contribution:following-arguments", "contribution:required-call"],
+          [
+            "contribution:following-arguments",
+            "contribution:required-call",
+            "token:connectionIdentifier",
+          ],
         );
       }),
   );
