@@ -55,7 +55,7 @@ When writing or reviewing TypeScript, read the [coding taste guide](.agents/TAST
 
 ## Verify changes
 
-- Use `bun install` to install dependencies. Run `bun format`, `bun lint`, and `bun run type-check` before completion. Use `bun format:check` to identify formatting drift without writing, and keep unrelated edits out of the change.
+- Use `bun install` to install dependencies. Run `bun run check` before completion. It checks formatting, lint, and workspace types. Use `bun format` to fix formatting drift.
 - For behavior changes, run `bun run test --filter=<workspace>` for each impacted workspace that defines a test task. Use the package name from its manifest. Always use `bun run test` instead of `bun test` so Turbo task wiring applies.
 - For dead-code or complexity work, use the repo's [Fallow config](.fallowrc.json). Start with `bunx fallow dead-code -f json` or `bunx fallow health -f json`.
 

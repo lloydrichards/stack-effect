@@ -357,7 +357,9 @@ const makeContributionResolver = Effect.gen(function* () {
 
       if (!modulesById.has(edge.from) || dependency === undefined) continue;
       const roles = roleTargets.get(edge.from) ?? new Map();
+      // oxlint-disable-next-line typescript/no-unsafe-assignment -- The untyped fallback Map widens the role and target types.
       roles.set(edge.role, [...(roles.get(edge.role) ?? []), dependency]);
+      // oxlint-disable-next-line typescript/no-unsafe-argument -- The untyped fallback Map widens the role and target types.
       roleTargets.set(edge.from, roles);
     }
 

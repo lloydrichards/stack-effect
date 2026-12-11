@@ -38,11 +38,12 @@ bun install
 | `bun run build`                   | Build all workspaces                    |
 | `bun run test`                    | Run all tests (Turbo + Vitest)          |
 | `bun run test --filter=<package>` | Run tests for a specific workspace      |
+| `bun run check`                   | Check formatting, lint, and types       |
 | `bun lint`                        | Lint with Oxlint                        |
 | `bun format`                      | Format with Oxfmt                       |
 | `bun run type-check`              | TypeScript checks across all workspaces |
 
-All of `bun format`, `bun lint`, and `bun run type-check` must pass before submitting a PR.
+Run `bun run check` before submitting a PR. Run the tests for each affected workspace separately.
 
 ## Architecture Overview
 

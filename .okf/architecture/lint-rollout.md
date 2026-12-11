@@ -7,8 +7,7 @@ sources:
   - resource: ../../catalogs/official/templates/workspace-quality-oxlint/_oxlintrc.json
   - resource: ../../catalogs/official/templates/workspace-monorepo-vite-plus/vite.config.ts
   - resource: ../../package.json
-  - resource: ../../.github/workflows/check-cli.yml
-  - resource: ../../.github/workflows/check-docs.yml
+  - resource: ../../.github/workflows/check.yml
   - resource: ../../.agents/TASTE.md
   - resource: ../../apps/docs/AGENTS.md
   - resource: ../../apps/docs/STORYBOOK.md
@@ -22,7 +21,7 @@ sources:
 
 ## Run lint
 
-`bun lint` runs Oxlint with the root `.oxlintrc.json` and then Fallow. CLI and docs CI use the same command. Oxlint includes the vendored anti-slop rules in that pass. Configured errors fail the check. Use `bunx oxlint packages/scaffold/src` to check a smaller scope with the same config.
+`bun run check` checks formatting, runs Oxlint and Fallow, then type-checks every workspace with a type-check task. Pull requests and release validation run the same command. Oxlint warnings and errors both fail the check. Use `bunx oxlint packages/scaffold/src` to check a smaller scope with the same config.
 
 Fix a rule's existing violations when enabling it as an error. Explain a necessary exception at the reported line. The config owns rule severity and file scope, and the coding taste guide explains how to apply the conventions.
 
@@ -37,6 +36,8 @@ The repository's shared TypeScript config lists accepted unstable Effect APIs in
 | Promises | Await thenables, handle Promise failures in callbacks that return `void`, and keep asynchronous assertions awaited. Use `Error` for throws and Promise rejections. Treat callback rejection causes as `unknown` until narrowed. Preserve caught values when rethrowing and document framework-specific exceptions. Mixed Promise combinator inputs can include values already available. |
 | Strings and fallbacks | Format arrays and objects explicitly for display. Interpolation accepts `never` so a failed schema guard can name the rejected input. Use optional chaining for repeated nullish guards and `??` when absence is the reason for a fallback. Keep boolean conditions and meaningful falsy cases explicit. A blank tool choice clears the selection, and a blank target name uses its display fallback. |
 | Collections and layout | Use a comparator for array sorting. Bare string sorts are allowed outside package and CLI source and the Recipe Builder worker and atom scopes. Favor direct collection passes, avoid repeated accumulator copies, and use `Set.has` for membership-only lookups. Explain conditional spreads that deliberately omit a key. Give symbols descriptive names. Oxlint can fix readable spacing and Oxfmt preserves it. |
+
+CLI and package source, Recipe Builder atoms, and workers reject nested Effect runtimes, native try/catch in Effect generators, leaking service requirements, and merging Layers with unsatisfied dependencies. In these scopes the type-aware TypeScript rules also check arguments, assignments, calls, member access, and returns for inferred `any`.
 
 ## Effect and React scopes
 
