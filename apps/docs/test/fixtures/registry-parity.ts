@@ -13,6 +13,24 @@ export const registryParityCases = {
       runtime: { _tag: "node", packageManager: "npm" },
     },
   }),
+  telemetry: toRecipePreviewInput({
+    ...fullStack,
+    config: { ...fullStack.config, telemetry: { metrics: true, logs: true } },
+    targets: [
+      {
+        id: "api",
+        kind: "server",
+        name: "api",
+        modules: ["server-http-api"],
+      },
+      {
+        id: "jobs",
+        kind: "server",
+        name: "jobs",
+        modules: ["server-http-api"],
+      },
+    ],
+  }),
   deno: toRecipePreviewInput({
     ...fullStack,
     config: {

@@ -34,6 +34,7 @@ import {
   type RuntimeName,
   type StackConfig,
   StackConfigDefaults,
+  TelemetrySignal,
   toTypeScriptModuleId,
   toWorkspaceModuleId,
 } from "@repo/domain/StackConfig";
@@ -641,6 +642,8 @@ export const make = Effect.gen(function* () {
       (target) => ["--target", quoteShellArg(target)],
     );
 
+    const telemetry = config.telemetrySignals;
+
     return [
       CREATE_COMMAND[config.runtime._tag],
       "create",
@@ -653,6 +656,9 @@ export const make = Effect.gen(function* () {
           ? quoteShellArg(`${source.name}=${source.url}`)
           : source.name,
       ]),
+      ...TelemetrySignal.literals.flatMap((signal) =>
+        telemetry[signal] ? ["--telemetry", signal] : [],
+      ),
       ...targetFlags,
       ...(selection.bindings ?? []).flatMap((binding) => [
         "--bind-target",

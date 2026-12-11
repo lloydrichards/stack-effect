@@ -49,6 +49,11 @@ export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
   "dependency:connected-target",
   "dependency:connected-target:many",
   "contribution:for-each",
+  "contribution:when",
+  "contribution:existing-only",
+  "contribution:previous-contents",
+  "contribution:after-argument",
+  "contribution:following-arguments",
 ];
 
 /** Interpreter capabilities one template string needs, including syntax faults. */
@@ -92,11 +97,21 @@ const contributionStrings = (
   code: boolean,
 ): ReadonlyArray<string> =>
   Contribution.match(contribution, {
-    file: ({ path, contents }) => [path, contents],
+    file: ({ path, contents, previousContents }) =>
+      previousContents === undefined
+        ? [path, contents]
+        : [path, contents, previousContents],
     "pkg-json-entry": ({ path, name, value }) => [path, name, value],
     "tsconfig-effect-unstable-apis": ({ path }) => [path],
     "ts-call-arg": (c) =>
-      code ? [c.path, c.argument, ...importStrings(c.import)] : [c.path],
+      code
+        ? [
+            c.path,
+            c.argument,
+            ...(c.afterArgument === undefined ? [] : [c.afterArgument]),
+            ...importStrings(c.import),
+          ]
+        : [c.path],
     "ts-object-field": (c) =>
       code ? [c.path, c.field, c.value, ...importStrings(c.import)] : [c.path],
     "jsx-slot": (c) =>
@@ -302,6 +317,32 @@ export const configurationCapabilities = (
     ),
   );
 
+/** Interpreter capabilities required by optional contribution fields in this definition. */
+export const contributionOptionCapabilities = (
+  definition: CatalogDefinition,
+): ReadonlyArray<string> =>
+  definition.contributions.flatMap((contribution) => [
+    ...(Predicate.isTagged(contribution, "file") &&
+    contribution.previousContents !== undefined
+      ? ["contribution:previous-contents"]
+      : []),
+    ...(Predicate.isTagged(contribution, "file") && contribution.existingOnly
+      ? ["contribution:existing-only"]
+      : []),
+    ...(contribution.when === undefined
+      ? []
+      : ["contribution:when", `condition:${contribution.when}`]),
+    ...(Predicate.isTagged(contribution, "ts-call-arg") &&
+    contribution.afterArgument !== undefined
+      ? [
+          "contribution:after-argument",
+          ...(contribution.allowFollowingArguments
+            ? ["contribution:following-arguments"]
+            : []),
+        ]
+      : []),
+  ]);
+
 const definitionCapabilities = (
   definition: CatalogDefinition,
   manyRoles: ReadonlySet<string>,
@@ -310,6 +351,7 @@ const definitionCapabilities = (
     ...definition.contributions.map(
       (contribution) => `contribution:${contribution._tag}`,
     ),
+    ...contributionOptionCapabilities(definition),
     ...definitionHierarchicalNameCapabilities(definition),
     ...definitionDependencyRoleCapabilities(definition),
     ...definitionConfigurationCapabilities(definition),

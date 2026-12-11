@@ -17,6 +17,8 @@ import {
   STACK_CONFIG_SCHEMA_URL,
   StackConfig,
   StackConfigDefaults,
+  telemetryFromSignals,
+  type TelemetrySignal,
   type TypeScriptVersion,
 } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
@@ -39,6 +41,7 @@ import {
   runtimeFromFlags,
   showFilesFlag,
   testFlag,
+  telemetryFlag,
   trustFlag,
   typescriptFlag,
   yesFlag,
@@ -54,6 +57,7 @@ const buildConfig = (
   runtime: Runtime,
   tools: {
     typescript: Option.Option<TypeScriptVersion>;
+    telemetry: Option.Option<ReadonlyArray<TelemetrySignal>>;
     monorepo: Option.Option<string>;
     lint: Option.Option<string>;
     format: Option.Option<string>;
@@ -80,6 +84,9 @@ const buildConfig = (
     $schema: STACK_CONFIG_SCHEMA_URL,
     name: projectName,
     runtime,
+    telemetry: Option.getOrUndefined(
+      Option.map(tools.telemetry, telemetryFromSignals),
+    ),
     typescript: Option.getOrElse(tools.typescript, () =>
       version === "6" || version === "7" ? version : legacy.typescript,
     ),
@@ -130,6 +137,7 @@ export const create = Command.make(
     lint: lintFlag,
     format: formatFlag,
     test: testFlag,
+    telemetry: telemetryFlag,
     noGit: noGitFlag,
     yes: yesFlag,
     trust: trustFlag,

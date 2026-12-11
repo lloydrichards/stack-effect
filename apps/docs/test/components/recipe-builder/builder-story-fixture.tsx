@@ -1,4 +1,9 @@
-import { Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
+import {
+  Blueprint,
+  BlueprintNode,
+  toAttachedModuleNodeId,
+  makeBlueprintEdge,
+} from "@repo/domain/Blueprint";
 import { ModuleId, TargetIdentity, TargetKind } from "@repo/domain/Catalog";
 import type { RecipePreview } from "@repo/domain/Recipe";
 import { AsyncResult } from "effect/reactivity";
@@ -97,6 +102,18 @@ export const BuilderStoryState = ({
     return BlueprintNode.cases.target.make({ id: identity.toKey(), identity });
   });
 
+  const modules = nodes.flatMap((node, index) =>
+    (targets[index]?.modules ?? []).map((value) => {
+      const moduleId = ModuleId.make(value);
+
+      return BlueprintNode.cases["attached-module"].make({
+        targetId: node.id,
+        moduleId,
+        id: toAttachedModuleNodeId(node.id, moduleId),
+      });
+    }),
+  );
+
   return (
     <MemoryRouter initialEntries={["/builder"]}>
       <RecipeBuilderState
@@ -117,7 +134,12 @@ export const BuilderStoryState = ({
             selection: {
               targets: nodes.map(({ identity }) => ({ identity, modules: [] })),
             },
-            blueprint: new Blueprint({ nodes, edges: [] }),
+            blueprint: new Blueprint({
+              nodes: [...nodes, ...modules],
+              edges: modules.map(({ targetId, id }) =>
+                makeBlueprintEdge("owns-module", targetId, id),
+              ),
+            }),
             files:
               targets.length > 0
                 ? generatedFiles

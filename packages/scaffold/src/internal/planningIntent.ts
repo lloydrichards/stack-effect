@@ -21,6 +21,8 @@ const PlanningIntentAuthoritativeEntry = Schema.TaggedStruct("authoritative", {
   contributor: Contributor,
   contents: Schema.String,
   conflictOnModify: Schema.Boolean,
+  previousContents: Schema.optional(Schema.String),
+  existingOnly: Schema.Boolean,
 });
 
 type PlanningIntentAuthoritativeEntry =
@@ -56,6 +58,8 @@ const PlanningIntentTsCallArgEntry = Schema.TaggedStruct("tsCallArg", {
   contributor: Contributor,
   targetVariable: Schema.String,
   functionName: Schema.String,
+  afterArgument: Schema.optional(Schema.String),
+  allowFollowingArguments: Schema.optional(Schema.Literal(true)),
   argument: Schema.String,
   import: PlanningIntentImport,
 });
@@ -107,7 +111,10 @@ const toPlanningIntentEntry = (
         path,
         contributor,
         contents: c.contents,
-        conflictOnModify: c.conflictOnModify ?? false,
+        conflictOnModify:
+          (c.conflictOnModify ?? false) || c.previousContents !== undefined,
+        previousContents: c.previousContents,
+        existingOnly: c.existingOnly ?? false,
       }),
     "pkg-json-entry": (c) =>
       PlanningIntentEntry.cases.packageJsonEntry.make({
@@ -130,6 +137,8 @@ const toPlanningIntentEntry = (
         targetVariable: c.targetVariable,
         functionName: c.functionName,
         argument: c.argument,
+        afterArgument: c.afterArgument,
+        allowFollowingArguments: c.allowFollowingArguments,
         import: {
           moduleSpecifier: c.import.moduleSpecifier,
           namedImports: c.import.namedImports,
@@ -386,6 +395,8 @@ const tsCompositionPath = (
       targetVariable: entry.targetVariable,
       functionName: entry.functionName,
       argument: entry.argument,
+      afterArgument: entry.afterArgument,
+      allowFollowingArguments: entry.allowFollowingArguments,
       import: entry.import,
       contributors: [entry.contributor],
     })),
@@ -422,19 +433,29 @@ const derivePlanningIntentPath = Effect.fnUntraced(function* (
     case "authoritative": {
       const contents = yield* resolveContents(pathEntries);
 
-      return pathEntries.groups.authoritative.some(
+      const protectedFiles = pathEntries.groups.authoritative.filter(
         (entry) => entry.conflictOnModify,
-      )
-        ? PlanningIntentPath.cases.conflictOnModify.make({
-            path,
-            contents,
-            contributors: sortedContributors(
-              pathEntries.groups.authoritative.map(
-                ({ contributor }) => contributor,
-              ),
-            ),
-          })
-        : PlanningIntentPath.cases.authoritative.make({ path, contents });
+      );
+
+      const [first] = protectedFiles;
+
+      if (first === undefined)
+        return PlanningIntentPath.cases.authoritative.make({ path, contents });
+
+      return PlanningIntentPath.cases.conflictOnModify.make({
+        path,
+        contents,
+        previousContents: protectedFiles.every(
+          (entry) => entry.previousContents === first.previousContents,
+        )
+          ? first.previousContents
+          : undefined,
+        contributors: sortedContributors(
+          pathEntries.groups.authoritative.map(
+            ({ contributor }) => contributor,
+          ),
+        ),
+      });
     }
 
     case "packageJson":
@@ -473,9 +494,9 @@ const derivePlanningIntentPath = Effect.fnUntraced(function* (
 });
 
 /** @internal */
-export const compile = Effect.fnUntraced(function* (
+export const collectEntries = Effect.fnUntraced(function* (
   normalizedContributions: NormalizedContributions,
-): Effect.fn.Return<ReadonlyArray<PlanningIntentPath>, PlanError> {
+): Effect.fn.Return<ReadonlyArray<PlanningIntentEntry>, PlanError> {
   const contributions = [
     ...normalizedContributions.targets.map(({ targetKey, contributions }) =>
       contributions.map((contribution) => ({
@@ -492,24 +513,39 @@ export const compile = Effect.fnUntraced(function* (
     ),
   ].flat();
 
-  const entries = yield* Effect.forEach(
-    contributions,
-    ({ contribution, contributor }) =>
-      Schema.decodeEffect(RepositoryPath)(contribution.path).pipe(
-        Effect.map((path) =>
-          toPlanningIntentEntry(contribution, path, contributor),
-        ),
-        Effect.mapError(
-          (cause) =>
-            new PlanError({
-              message: `Invalid contribution path ${contribution.path}`,
-              cause,
-            }),
-        ),
+  return yield* Effect.forEach(contributions, ({ contribution, contributor }) =>
+    Schema.decodeEffect(RepositoryPath)(contribution.path).pipe(
+      Effect.map((path) =>
+        toPlanningIntentEntry(contribution, path, contributor),
       ),
+      Effect.mapError(
+        (cause) =>
+          new PlanError({
+            message: `Invalid contribution path ${contribution.path}`,
+            cause,
+          }),
+      ),
+    ),
+  );
+});
+
+/** @internal */
+export const compile = Effect.fnUntraced(function* (
+  entries: ReadonlyArray<PlanningIntentEntry>,
+  missingPaths: ReadonlySet<RepositoryPath>,
+): Effect.fn.Return<ReadonlyArray<PlanningIntentPath>, PlanError> {
+  const byPath = Arr.groupBy(
+    entries.filter(
+      (entry) =>
+        !(
+          PlanningIntentEntry.guards.authoritative(entry) &&
+          entry.existingOnly &&
+          missingPaths.has(entry.path)
+        ),
+    ),
+    (entry) => entry.path,
   );
 
-  const byPath = Arr.groupBy(entries, (entry) => entry.path);
   const paths = Object.keys(byPath).sort(Order.String);
   // Apply cannot write a file and a path beneath it, and case-insensitive
   // filesystems alias paths that differ only by case, so reject before Apply.

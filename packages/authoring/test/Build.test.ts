@@ -973,20 +973,34 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
               {
                 _tag: "file",
                 path: "extra.txt",
-                contents: "{{stack:#if module=acme-extra}}yes{{stack:/if}}\n",
+                when: "telemetryLogs",
+                existingOnly: true,
+                previousContents:
+                  "{{stack:#if telemetryTraces}}older{{stack:/if}}",
+                contents:
+                  "{{stack:#if module=acme-extra}}yes{{stack:/if}}{{stack:#if telemetryMetrics}} metrics{{stack:/if}}\n",
               },
             ],
           }),
           { catalogId: "acme", root: packageRoot },
         );
 
+        for (const capability of [
+          "contribution:when",
+          "contribution:existing-only",
+          "contribution:previous-contents",
+          "condition:telemetryTraces",
+          "condition:module",
+          "condition:telemetryLogs",
+          "condition:telemetryMetrics",
+        ]) {
+          assert.notInclude(plain.document.requiredCapabilities, capability);
+          assert.include(conditional.document.requiredCapabilities, capability);
+        }
+
         assert.notInclude(
-          plain.document.requiredCapabilities,
-          "condition:module",
-        );
-        assert.include(
           conditional.document.requiredCapabilities,
-          "condition:module",
+          "condition:telemetryEnabled",
         );
       }),
   );

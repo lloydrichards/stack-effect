@@ -206,7 +206,10 @@ describe("ScaffoldPipeline", () => {
 
         const output = (yield* TestConsole.logLines).join("\n");
         assert.include(output, "Manual Resolution Needed");
-        assert.include(output, "package.json");
+        assert.include(
+          output,
+          "package.json (from workspace/root, package/app:deno-dev)",
+        );
         assert.notInclude(output, "unchanged.json");
         assert.include(output, "official script ran");
       }).pipe(
@@ -248,6 +251,64 @@ describe("ScaffoldPipeline", () => {
           TestConsole.layer,
         ]),
       ),
+  );
+
+  it.effect(
+    "identifies the skipped tracer integration by target and path",
+    () => {
+      const path = RepositoryPath.make(
+        "apps/api/src/observability/DevTools.ts",
+      );
+
+      const contributor = {
+        targetKey: TargetKey.make("server/api"),
+        moduleId: ModuleId.make("server-telemetry-otlp"),
+      };
+
+      const planned = new Plan({
+        baseline: { ...baseline, paths: [{ _tag: "missing", path }] },
+        outcomes: [
+          {
+            _tag: "complete",
+            path,
+            classification: "conflict",
+            contents: "stock tracer",
+          },
+        ],
+        conflicts: [
+          { _tag: "completeFile", path, contributors: [contributor] },
+        ],
+      });
+
+      return Effect.gen(function* () {
+        yield* runScaffold(
+          {
+            ...request,
+            config: new StackConfig({
+              name: config.name,
+              runtime: config.runtime,
+              telemetry: { traces: true },
+            }),
+          },
+          assumeYes,
+        );
+        assert.include(
+          (yield* TestConsole.logLines).join("\n"),
+          `${path} (from server/api:server-telemetry-otlp) — review the DevTools and OTLP tracer integration`,
+        );
+      }).pipe(
+        Effect.provide([
+          scenario({
+            planner: Layer.succeed(Planner, plannerFor(planned)),
+            finalizer: Layer.succeed(Finalizer, {
+              ...finalizer,
+              scripts: () => Effect.succeed([]),
+            }),
+          }),
+          TestConsole.layer,
+        ]),
+      );
+    },
   );
 
   it.effect("should name the folder only for scripts outside the root", () =>

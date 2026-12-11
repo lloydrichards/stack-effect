@@ -13,6 +13,8 @@ import {
   makeRuntime,
   Runtime,
   runtimeForPackageManager,
+  TelemetrySignal,
+  telemetryFromSignals,
 } from "@repo/domain/StackConfig";
 import { Array as Arr, Option, Schema } from "effect";
 import {
@@ -50,6 +52,7 @@ const RecipeUrl = Schema.Struct({
   lint: Schema.optional(Schema.String),
   format: Schema.optional(Schema.String),
   test: Schema.optional(Schema.String),
+  telemetry: Schema.Array(TelemetrySignal),
   noGit: Schema.Boolean,
 }).check(
   Schema.makeFilter(({ runtime, packageManager }) =>
@@ -80,6 +83,7 @@ const knownRecipeParameters = new Set([
   "catalog",
   "dependency",
   "bind-target",
+  "telemetry",
 ]);
 
 const encodeBinding = Schema.encodeSync(
@@ -209,6 +213,9 @@ const toInitialValues = (
     name: recipe.name ?? defaults.name,
     runtime: makeRuntime(runtime, packageManager),
     typescript: recipe.typescript,
+    telemetry: recipe.telemetry.length
+      ? telemetryFromSignals(recipe.telemetry)
+      : undefined,
     monorepo: recipe.monorepo,
     lint: recipe.lint,
     format: recipe.format,
@@ -286,6 +293,7 @@ export const decodeRecipeBuilderUrl = (
   const decoded = decodeUrl({
     name: searchParams.get("name") ?? undefined,
     target: searchParams.getAll("target"),
+    telemetry: searchParams.getAll("telemetry"),
     dependencies: searchParams.getAll("dependency"),
     bindings: searchParams.getAll("bind-target"),
     runtime: searchParams.get("runtime") ?? undefined,
@@ -374,6 +382,11 @@ export const encodeRecipeBuilderUrl = (
     )
     .sort()
     .forEach((edge) => params.append("dependency", edge));
+
+  for (const signal of TelemetrySignal.literals) {
+    if (values.config.telemetry?.[signal]) params.append("telemetry", signal);
+  }
+
   const { runtime } = values.config;
 
   if (!Runtime.guards.bun(runtime)) {

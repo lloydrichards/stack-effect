@@ -15,6 +15,26 @@ import {
 } from "./recipe-fixtures";
 
 describe("recipe builder URL", () => {
+  it("round-trips selected telemetry signals in canonical CLI order", () => {
+    const decoded = decodeRecipeBuilderUrl(
+      new URLSearchParams("telemetry=logs&telemetry=traces"),
+    );
+
+    assert.isUndefined(decoded.issue);
+    assert.deepStrictEqual(decoded.initialValues.config.telemetry, {
+      traces: true,
+      metrics: false,
+      logs: true,
+    });
+    assert.deepStrictEqual(
+      encodeRecipeBuilderUrl(decoded.initialValues).getAll("telemetry"),
+      ["traces", "logs"],
+    );
+    assert.isDefined(
+      decodeRecipeBuilderUrl(new URLSearchParams("telemetry=metric")).issue,
+    );
+  });
+
   it("keeps different app kinds whose old folder keys were the same", () => {
     const params = new URLSearchParams();
     params.append("name", "same-key");

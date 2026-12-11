@@ -17,6 +17,9 @@ import {
   STACK_CONFIG_SCHEMA_URL,
   StackConfig,
   StackConfigDefaults,
+  Telemetry,
+  TelemetrySignal,
+  telemetryFromSignals,
 } from "@repo/domain/StackConfig";
 import { useForm } from "@tanstack/react-form";
 import { Array as Arr, Context, Option, Schema } from "effect";
@@ -53,6 +56,7 @@ export const usesOfficialCatalog = (
 const StackConfiguration = Schema.Struct({
   name: ProjectName,
   runtime: Runtime,
+  telemetry: Schema.optional(Telemetry),
   typescript: Schema.optional(Schema.Literals(["6", "7"])),
   lint: Schema.optional(Schema.String),
   format: Schema.optional(Schema.String),
@@ -266,9 +270,14 @@ export const toRecipePreviewInput = (
       .values(),
   );
 
+  const signals = TelemetrySignal.literals.filter(
+    (signal) => values.config.telemetry?.[signal],
+  );
+
   return {
     config: new StackConfig({
       ...values.config,
+      telemetry: signals.length ? telemetryFromSignals(signals) : undefined,
       typescript: values.config.typescript ?? inherited.typescript,
       monorepo: tool("monorepo"),
       lint: tool("lint"),

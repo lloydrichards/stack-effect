@@ -2,7 +2,7 @@
  * The decoded `stack.effect.json`: the runtime, tooling, and catalog sources a
  * project was scaffolded with.
  */
-import { Context, Match, Schema } from "effect";
+import { Context, Match, Option, Schema, SchemaGetter } from "effect";
 import {
   CatalogSources,
   defaultCatalogSources,
@@ -74,6 +74,35 @@ export const makeRuntime = (
     Match.exhaustive,
   );
 
+/** Signals that catalog modules can instrument, in CLI rendering order. */
+export const TelemetrySignal = Schema.Literals(["traces", "metrics", "logs"]);
+
+/** A signal selected through Stack Config or a create command. */
+export type TelemetrySignal = typeof TelemetrySignal.Type;
+
+/** The sparse set of instrumentation switches in a project or shared recipe. */
+export const Telemetry = Schema.Record(Schema.String, Schema.Boolean)
+  .check(Schema.isPropertyNames(TelemetrySignal))
+  .pipe(
+    Schema.decodeTo(
+      Schema.Record(TelemetrySignal, Schema.optionalKey(Schema.Boolean)),
+    ),
+  );
+
+/** Decoded telemetry settings. Each omitted signal is disabled. */
+type Telemetry = typeof Telemetry.Type;
+
+/** Turns repeatable CLI flags or form selections into the saved signal switches. */
+export const telemetryFromSignals = (
+  signals: ReadonlyArray<TelemetrySignal>,
+) => ({
+  traces: signals.includes("traces"),
+  metrics: signals.includes("metrics"),
+  logs: signals.includes("logs"),
+});
+
+const noTelemetry = telemetryFromSignals([]);
+
 const TypeScriptVersion = Schema.Literals(["6", "7"]);
 
 export type TypeScriptVersion = typeof TypeScriptVersion.Type;
@@ -93,6 +122,15 @@ export class StackConfig extends Schema.Class<
   format: Schema.optional(Schema.String),
   test: Schema.optional(Schema.String),
   monorepo: Schema.optional(Schema.String),
+  /** Optional extra instrumentation to render when scaffolding a target. */
+  telemetry: Schema.optionalKey(Telemetry).pipe(
+    Schema.decodeTo(Schema.optional(Schema.toType(Telemetry)), {
+      decode: SchemaGetter.passthrough(),
+      encode: SchemaGetter.transformOptional<Telemetry, Telemetry | undefined>(
+        Option.flatMap((value) => Option.fromUndefinedOr(value)),
+      ),
+    }),
+  ),
   /** Explicit catalog selection. Absent means the official source only. */
   catalogs: Schema.optional(CatalogSources),
 }) {
@@ -108,8 +146,14 @@ export class StackConfig extends Schema.Class<
       format: this.format,
       test: this.test,
       monorepo: this.monorepo,
+      telemetry: this.telemetry,
       catalogs,
     });
+  }
+
+  /** All three instrumentation switches, with omitted values disabled. */
+  get telemetrySignals() {
+    return { ...noTelemetry, ...this.telemetry };
   }
 
   get catalogSources(): CatalogSources {

@@ -1,6 +1,7 @@
 import { Order, Schema } from "effect";
 import { Blueprint } from "./Blueprint";
 import {
+  ContributionCondition,
   duplicates,
   ModuleId,
   isPackageTargetKind,
@@ -154,7 +155,18 @@ const TsAppendCallArgOp = Schema.TaggedStruct("ts-append-call-arg", {
   targetVariable: Schema.String,
   functionName: Schema.String,
   argument: Schema.String,
-});
+  afterArgument: Schema.optional(Schema.String),
+  allowFollowingArguments: Schema.optionalKey(Schema.Literal(true)),
+}).check(
+  Schema.makeFilter(
+    (op) =>
+      !op.allowFollowingArguments ||
+      op.afterArgument !== undefined || {
+        path: ["allowFollowingArguments"],
+        issue: "allowFollowingArguments requires afterArgument",
+      },
+  ),
+);
 
 export type TsAppendCallArgOp = typeof TsAppendCallArgOp.Type;
 
@@ -429,25 +441,7 @@ export class Plan extends Schema.Class<Plan, { readonly brand: unique symbol }>(
   }
 }
 
-const ConfigField = Schema.Literals([
-  "hasApps",
-  "runtime",
-  "packageManager",
-  "typescript",
-  "lint",
-  "format",
-  "test",
-  "monorepo",
-  "noMonorepo",
-  "effectOxlint",
-  "standaloneOxlint",
-  "standaloneEffectOxlint",
-  "typescript7Diagnostics",
-]);
-
-type ConfigField = typeof ConfigField.Type;
-
-const isConfigField = Schema.is(ConfigField);
+const isConfigField = Schema.is(ContributionCondition);
 
 /** Names available to template interpolation. */
 export const templateTokenNames = [
@@ -480,7 +474,7 @@ type TemplateToken = (typeof templateTokenNames)[number];
 export const templateConditionNames = [
   "module",
   "noModule",
-  ...ConfigField.literals,
+  ...ContributionCondition.literals,
 ];
 
 type TemplatePart =
@@ -561,6 +555,16 @@ const isTemplateToken = (name: string): name is TemplateToken =>
 const flag = (condition: boolean) => (condition ? "true" : "");
 
 const CONFIG_FIELD_VALUES = {
+  telemetryEnabled: ({ config }) =>
+    flag(Object.values(config.telemetrySignals).some(Boolean)),
+  noTelemetry: ({ config }) =>
+    flag(!Object.values(config.telemetrySignals).some(Boolean)),
+  telemetryTraces: ({ config }) => flag(config.telemetrySignals.traces),
+  noTelemetryTraces: ({ config }) => flag(!config.telemetrySignals.traces),
+  telemetryLogsOrMetrics: ({ config }) =>
+    flag(config.telemetrySignals.logs || config.telemetrySignals.metrics),
+  telemetryMetrics: ({ config }) => flag(config.telemetrySignals.metrics),
+  telemetryLogs: ({ config }) => flag(config.telemetrySignals.logs),
   hasApps: ({ projectTargets }) =>
     flag(
       projectTargets?.some(
@@ -588,7 +592,10 @@ const CONFIG_FIELD_VALUES = {
     ),
   typescript7Diagnostics: ({ config }) =>
     flag(config.typescriptVersion === "7" && config.lint !== "oxlint"),
-} satisfies Record<ConfigField, (context: ContributionTokenContext) => string>;
+} satisfies Record<
+  ContributionCondition,
+  (context: ContributionTokenContext) => string
+>;
 
 const encodeStringLiteral = Schema.encodeSync(
   Schema.fromJsonString(Schema.String),
@@ -626,7 +633,7 @@ const workspaceTargetTable = (
 };
 
 const conditionMatches = (
-  { field, value }: Extract<TemplatePart, { kind: "if" }>,
+  { field, value }: { field: string; value?: string | undefined },
   context: ContributionTokenContext,
 ): boolean => {
   if (value !== undefined && (field === "module" || field === "noModule")) {
@@ -716,6 +723,11 @@ export class ContributionTokenContext extends Schema.Class<
     ),
   ),
 }) {
+  /** Whether the named contribution condition is true in this rendering context. */
+  matchesCondition(field: ContributionCondition): boolean {
+    return conditionMatches({ field }, this);
+  }
+
   /**
    * Render namespaced directives using the current target and configuration.
    * `renderPath` also wraps user-chosen names, so Finalize can shell-quote them.

@@ -3,6 +3,7 @@ import { DependencyBinding } from "@repo/domain/Selection";
 import {
   type PackageManagerName,
   ProjectName,
+  TelemetrySignal,
   Runtime,
   type RuntimeName,
 } from "@repo/domain/StackConfig";
@@ -86,6 +87,17 @@ export const runtimeFlag = Flag.Literals("runtime", [
   "deno",
   "node",
 ]).pipe(Flag.optional, Flag.withDescription("Runtime to use"));
+
+export const telemetryFlag = Flag.Literals(
+  "telemetry",
+  TelemetrySignal.literals,
+).pipe(
+  Flag.atLeast(1),
+  Flag.optional,
+  Flag.withDescription(
+    "Generate extra instrumentation for this signal. Repeat for each signal to enable.",
+  ),
+);
 
 export const typescriptFlag = Flag.Literals("typescript", ["6", "7"]).pipe(
   Flag.optional,

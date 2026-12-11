@@ -130,3 +130,15 @@ In code:
 - `StackConfig`, `Runtime`, `TypeScriptVersion`
 
 See the [scaffold lifecycle](../architecture/scaffold-lifecycle.md "implements these contracts").
+
+## Gate telemetry contributions
+
+Stack Config accepts a sparse `telemetry` object. The boolean keys `traces`, `metrics`, and `logs` default to false. A module can gate a whole contribution with one named `when` condition. Planning evaluates the guard before expanding `forEach`, resolving imports or composing the target file. Use inline `{{stack:#if telemetryMetrics}}` blocks for optional statements inside a generated file. Registry documents declare `contribution:when` and each referenced `condition:<name>`. See sources `protocol` and `contribution-resolver`.
+
+Flags describe extra instrumentation at generation time. Operational logs and named `Effect.fn` spans remain available. An exporter is a separate module on each selected target. Editing the saved flags affects future planning for the modules being added. To change a previously generated exporter or feature, explicitly re-add it and review its Plan.
+
+## Migrate a known composition point
+
+A guarded file contribution can use `existingOnly: true` to inspect an existing file without creating one. On a file protected by `conflictOnModify`, `previousContents` identifies the stock template eligible for an automatic replacement. A different custom file needs an Apply decision. Planning retains the baseline for stale-file checks. Catalogs using these fields declare `contribution:existing-only` and `contribution:previous-contents` respectively.
+
+Set `afterArgument` on a `ts-call-arg` to append to an outer call whose last argument matches the anchor. A repeated add recognizes the same argument already appended to that anchor. A different tail produces a composition conflict. Catalogs using the anchor declare `contribution:after-argument`. With `allowFollowingArguments: true`, a unique anchor can also be followed by custom arguments. Insert the new argument immediately after the anchor and preserve the arguments that follow. This option requires `afterArgument` and the registry capability `contribution:following-arguments`. For the server exporter the anchor is `Layer.launch` in the outer `main.pipe` call, so a customized tracer can be reviewed before Apply.

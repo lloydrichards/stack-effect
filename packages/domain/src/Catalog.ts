@@ -290,6 +290,35 @@ export const DependencyRole = Schema.String.check(
  */
 const forEach = Schema.optionalKey(DependencyRole);
 
+/** Named config and target-context fields usable as whole-edit guards. */
+export const ContributionCondition = Schema.Literals([
+  "telemetryEnabled",
+  "noTelemetry",
+  "telemetryTraces",
+  "noTelemetryTraces",
+  "telemetryLogsOrMetrics",
+  "telemetryMetrics",
+  "telemetryLogs",
+  "hasApps",
+  "runtime",
+  "packageManager",
+  "typescript",
+  "lint",
+  "format",
+  "test",
+  "monorepo",
+  "noMonorepo",
+  "effectOxlint",
+  "standaloneOxlint",
+  "standaloneEffectOxlint",
+  "typescript7Diagnostics",
+]);
+
+/** A bare condition that can guard an entire contribution. */
+export type ContributionCondition = typeof ContributionCondition.Type;
+
+const when = Schema.optionalKey(ContributionCondition);
+
 /**
  * A Contribution declares a single unit of desired repository state.
  *
@@ -307,8 +336,13 @@ export const Contribution = Schema.TaggedUnion({
   file: {
     path: Schema.String,
     forEach,
+    when,
     contents: Schema.String,
+    /** Safely replace this exact previous template; other existing bytes require a decision. */
+    previousContents: Schema.optionalKey(Schema.String),
     conflictOnModify: Schema.optional(Schema.Boolean),
+    /** Only contribute to a path already present in the captured checkout. */
+    existingOnly: Schema.optionalKey(Schema.Boolean),
   },
 
   /**
@@ -318,6 +352,7 @@ export const Contribution = Schema.TaggedUnion({
   "pkg-json-entry": {
     path: Schema.String,
     forEach,
+    when,
     field: Schema.Literals([
       "exports",
       "dependencies",
@@ -331,6 +366,7 @@ export const Contribution = Schema.TaggedUnion({
   "tsconfig-effect-unstable-apis": {
     path: Schema.String,
     forEach,
+    when,
     modules: Schema.Array(Schema.NonEmptyString),
   },
 
@@ -343,8 +379,13 @@ export const Contribution = Schema.TaggedUnion({
   "ts-call-arg": {
     path: Schema.String,
     forEach,
+    when,
     targetVariable: Schema.String,
     functionName: Schema.String,
+    /** Append to the outer call only when its last argument is the expected expression. */
+    afterArgument: Schema.optional(Schema.NonEmptyString),
+    /** Insert next to the anchor while preserving arguments that follow it. */
+    allowFollowingArguments: Schema.optionalKey(Schema.Literal(true)),
     argument: Schema.String,
     import: Schema.Struct({
       moduleSpecifier: Schema.String,
@@ -363,6 +404,7 @@ export const Contribution = Schema.TaggedUnion({
   "ts-object-field": {
     path: Schema.String,
     forEach,
+    when,
     targetVariable: Schema.String,
     functionName: Schema.String,
     field: Schema.String,
@@ -387,6 +429,7 @@ export const Contribution = Schema.TaggedUnion({
   "jsx-slot": {
     path: Schema.String,
     forEach,
+    when,
     slotId: Schema.String,
     content: Schema.String,
     import: Schema.optional(
@@ -398,7 +441,16 @@ export const Contribution = Schema.TaggedUnion({
       }),
     ),
   },
-});
+}).check(
+  Schema.makeFilter(
+    (contribution) =>
+      !("allowFollowingArguments" in contribution) ||
+      contribution.afterArgument !== undefined || {
+        path: ["allowFollowingArguments"],
+        issue: "allowFollowingArguments requires afterArgument",
+      },
+  ),
+);
 
 export type Contribution = typeof Contribution.Type;
 

@@ -1525,6 +1525,28 @@ describe("RecipeResolver with the official catalog", () => {
   });
 
   describe("renderCreateCommand", () => {
+    it.effect("renders selected telemetry flags in canonical order", () =>
+      Effect.gen(function* () {
+        const recipes = yield* RecipeResolver;
+
+        const signals = new StackConfig({
+          name: "orders",
+          runtime: { _tag: "bun" },
+          telemetry: { logs: true, metrics: false, traces: true },
+        });
+
+        const command = recipes.renderCreateCommand({
+          config: signals,
+          selection: { targets: [] },
+        });
+
+        assert.deepStrictEqual(command.match(/--telemetry [a-z]+/g), [
+          "--telemetry traces",
+          "--telemetry logs",
+        ]);
+      }).pipe(Effect.provide(TestLayer)),
+    );
+
     it.effect(
       "should keep explicitly selected workspace modules in a copied command",
       () =>
