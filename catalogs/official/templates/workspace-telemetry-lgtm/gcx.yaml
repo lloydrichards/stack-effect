@@ -1,0 +1,14 @@
+version: 1
+current-context: lgtm-local
+stacks:
+  lgtm-local:
+    grafana:
+      server: http://127.0.0.1:3300
+      org-id: 1
+contexts:
+  lgtm-local:
+    stack: lgtm-local
+    datasources:
+      prometheus: prometheus
+      loki: loki
+      tempo: tempo

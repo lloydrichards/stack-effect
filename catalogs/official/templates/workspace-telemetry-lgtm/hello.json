@@ -1,0 +1,131 @@
+{
+  "uid": "stack-effect-hello",
+  "title": "Hello rate-limit investigation",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "10s",
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "textbox",
+        "query": "server-api",
+        "current": {
+          "text": "server-api",
+          "value": "server-api"
+        }
+      },
+      {
+        "name": "trace_id",
+        "label": "Trace ID",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      },
+      {
+        "name": "span_id",
+        "label": "Span ID",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Rejection counter",
+      "description": "Check the counter value during the test window. A new series can begin at one.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "hello_rate_limit_rejections_total{service_name=\"$service\"}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Rejected requests",
+      "description": "Open a trace, select the rejected request span, and copy its trace ID and span ID into the dashboard filters.",
+      "type": "table",
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "query": "{ resource.service.name = \"$service\" && name = \"GET /hello\" && span.http.response.status_code = 429 }",
+          "tableType": "traces"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Rejection log for the selected span",
+      "description": "Both ID fields must match the selected span. Use the service and time window from the trace search.",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=\"$service\"} |= \"Hello request rate-limited\" | trace_id=\"$trace_id\" | span_id=\"$span_id\"",
+          "queryType": "range"
+        }
+      ]
+    }
+  ]
+}

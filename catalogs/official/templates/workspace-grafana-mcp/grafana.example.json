@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "grafana-local": {
+      "command": "mcp-grafana",
+      "args": [
+        "-t",
+        "stdio",
+        "--disable-write",
+        "--enabled-tools=datasource,prometheus,tempo,loki"
+      ],
+      "env": { "GRAFANA_URL": "http://127.0.0.1:3300" }
+    }
+  }
+}

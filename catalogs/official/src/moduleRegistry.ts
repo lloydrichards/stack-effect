@@ -12,10 +12,12 @@ import { mcpModules } from "./modules/mcp";
 import { packageModules } from "./modules/packages";
 import { serverModules } from "./modules/server";
 import { workerHttpClientModules } from "./modules/worker-http-client";
+import { workspaceTelemetryModules } from "./modules/workspace-telemetry";
 
 /** Module groups in published declaration order. */
 export const moduleGroups = [
   initModules,
+  workspaceTelemetryModules,
   configModules,
   domainModules,
   serverModules,

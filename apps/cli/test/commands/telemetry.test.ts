@@ -79,6 +79,8 @@ describe("telemetry selection", () => {
             "server/api:server-telemetry-otlp",
             "--target",
             "server/jobs:server-http-api",
+            "--target",
+            "workspace/root:workspace-telemetry-lgtm,workspace-grafana-mcp",
           ]);
 
           const summary = stdout.find((line) =>

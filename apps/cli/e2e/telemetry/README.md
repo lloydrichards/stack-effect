@@ -22,3 +22,16 @@ The receiver test decodes protobuf, checks per-target service identity and corre
 ## Qualify the first hosted release
 
 Use a generated all-signals server and a hosted backend the operator has authorized for testing. Set its OTLP/HTTP base URL and credentials in the server environment, give the run a distinct `OTEL_SERVICE_NAME`, and start it with `HELLO_RATE_LIMIT=1`. Call `GET /hello` twice within a minute and record the service name and test window. Verify the rejection counter increment in the backend, find the matching 429 trace, and check that its span and trace IDs occur together on the rejection log. Record the sanitized queries and results on issue #587 before publishing the exporter.
+
+## Qualify local Grafana
+
+Run both commands from the repository root before releasing the local Grafana module. Install the workspace dependencies with `bun install`. Use Python 3, Bash, curl, a working Docker engine, rootless Podman, and the native `mcp-grafana` binary. The engine must be able to pull `docker.io/grafana/otel-lgtm:0.41.2`.
+
+```sh
+python3 apps/cli/e2e/telemetry/local_grafana.py docker /path/to/mcp-grafana
+python3 apps/cli/e2e/telemetry/local_grafana.py podman /path/to/mcp-grafana
+```
+
+Each run generates a project and creates two disposable checkouts with the same directory name. It queries a generated server's `GET /hello` rejection through the project-owned MCP example using a temporary Viewer token. The test reads the counter, finds the 429 span by service and time, and matches the log by both IDs. It checks anonymous access and Viewer writes are denied, restarts the stack to read the same trace again, and verifies that port overrides keep the second checkout independently queryable. Cleanup removes the test containers and their volumes.
+
+The first qualification used Docker 29.9.3, rootless Podman 6.1.4, and Grafana MCP 2.7.0. The generated `.gcx.yaml` and walkthrough queries also returned the metric, trace and matching log through gcx 1.8.0.

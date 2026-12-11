@@ -79,6 +79,89 @@ describe("Official catalog scaffolding", () => {
     });
 
   layer(TestLayer)("RecipePreviewer with the official catalog", (it) => {
+    for (const { modules, local, mcp } of [
+      { modules: [], local: false, mcp: false },
+      { modules: ["workspace-telemetry-lgtm"], local: true, mcp: false },
+      { modules: ["workspace-grafana-mcp"], local: false, mcp: true },
+      {
+        modules: ["workspace-telemetry-lgtm", "workspace-grafana-mcp"],
+        local: true,
+        mcp: true,
+      },
+    ]) {
+      it.effect(
+        `should scaffold independently selected Grafana modules: ${modules.join(", ") || "neither"}`,
+        () =>
+          Effect.gen(function* () {
+            const previews = yield* RecipePreviewer;
+
+            const preview = yield* previews.preview({
+              config: new StackConfig({
+                name: "orders",
+                runtime: { _tag: "bun" },
+              }),
+              recipe: {
+                targets: [
+                  {
+                    target: new TargetIdentity({
+                      kind: TargetKind.make("workspace"),
+                      name: "root",
+                    }),
+                    modules: modules.map((module) => ModuleId.make(module)),
+                  },
+                ],
+              },
+            });
+
+            const files = fileAt(preview);
+            const manifest = decodePackageJson(files("package.json") ?? "{}");
+
+            for (const command of ["up", "status", "down"]) {
+              assert.strictEqual(
+                manifest.scripts[`telemetry:${command}`],
+                local
+                  ? `bash observability/lgtm/lifecycle.sh ${command}`
+                  : undefined,
+              );
+            }
+
+            for (const path of [
+              "observability/lgtm/lifecycle.sh",
+              "observability/lgtm/dashboards.yaml",
+              "observability/lgtm/hello.json",
+              ".gcx.yaml",
+            ]) {
+              assert.strictEqual(files(path) !== undefined, local);
+            }
+
+            const example = files("observability/mcp/grafana.example.json");
+            assert.strictEqual(example !== undefined, mcp);
+
+            if (example !== undefined) {
+              assert.deepStrictEqual(UnknownFromJsonString(example), {
+                mcpServers: {
+                  "grafana-local": {
+                    command: "mcp-grafana",
+                    args: [
+                      "-t",
+                      "stdio",
+                      "--disable-write",
+                      "--enabled-tools=datasource,prometheus,tempo,loki",
+                    ],
+                    env: { GRAFANA_URL: "http://127.0.0.1:3300" },
+                  },
+                },
+              });
+            }
+
+            assert.isUndefined(files(".mcp.json"));
+            assert.isFalse(
+              preview.files.some(({ path }) => path.startsWith("apps/")),
+            );
+          }),
+      );
+    }
+
     it.effect(
       "should preview SQLite database files when the Deno runtime is selected",
       () =>

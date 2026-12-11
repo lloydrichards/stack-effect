@@ -30,6 +30,10 @@ export const registryParityCases = {
         modules: ["server-http-api"],
       },
     ],
+    developerExperienceModules: [
+      "workspace-telemetry-lgtm",
+      "workspace-grafana-mcp",
+    ],
   }),
   deno: toRecipePreviewInput({
     ...fullStack,

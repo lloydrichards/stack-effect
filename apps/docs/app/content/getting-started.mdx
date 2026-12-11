@@ -239,6 +239,6 @@ stack-effect create orders --telemetry traces --telemetry metrics --telemetry lo
 
 The server reads `OTEL_EXPORTER_OTLP_ENDPOINT` at startup. Set it to an HTTP(S) base URL, such as `http://127.0.0.1:4318`. Set `OTEL_EXPORTER_OTLP_HEADERS` through your deployment's secret store if the receiver requires credentials. `OTEL_SERVICE_NAME` overrides the target package name. Leaving the endpoint unset keeps export inactive.
 
-To check delivery, run the server with `HELLO_RATE_LIMIT=1` and call `GET /hello` twice within a minute. In your backend, find the rejection counter, narrow the traces by service, time and HTTP status 429, then match the rejection log using both trace and span IDs.
+To investigate locally, add `workspace-telemetry-lgtm` to the workspace and run `bun run telemetry:up`. Use the printed endpoint when starting the server with `HELLO_RATE_LIMIT=1`. Call `GET /hello` twice within one minute. Find the rejection counter, narrow the traces by service, time and HTTP status 429, then match the rejection log using both trace and span IDs. Select `workspace-grafana-mcp` to generate an example for registering a Grafana Viewer connection with your own MCP client.
 
 To change the generated signals later, edit `telemetry` in `stack.effect.json` and re-add the exporter. Re-add each feature whose instrumentation you want to regenerate. Review the Plan before overriding a Layer you have edited.
