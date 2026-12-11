@@ -56,6 +56,7 @@ When writing or reviewing TypeScript, read the [coding taste guide](.agents/TAST
 ## Verify changes
 
 - Use `bun install` to install dependencies. Run `bun run check` before completion. It checks formatting, lint, and workspace types. Use `bun format` to fix formatting drift.
+- Use `apply_patch` for Codex edits. The project hook runs Oxlint on edited JavaScript and TypeScript files. For shell edits, run Oxlint on the affected files directly.
 - For behavior changes, run `bun run test --filter=<workspace>` for each impacted workspace that defines a test task. Use the package name from its manifest. Always use `bun run test` instead of `bun test` so Turbo task wiring applies.
 - For dead-code or complexity work, use the repo's [Fallow config](.fallowrc.json). Start with `bunx fallow dead-code -f json` or `bunx fallow health -f json`.
 
