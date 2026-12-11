@@ -78,7 +78,6 @@ export const useRecipeBuilderUrlState = () => {
     () =>
       (catalogs ?? []).flatMap((source) =>
         "url" in source &&
-        source.url !== undefined &&
         source.url !== labsCatalog?.url &&
         !approvedCatalogUrls.has(source.url)
           ? [{ name: source.name, url: source.url }]

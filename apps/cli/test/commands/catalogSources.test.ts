@@ -703,7 +703,7 @@ describe("catalog sources", () => {
             const other = path.join(directory, "second");
             yield* fs.makeDirectory(other);
             yield* run([
-              ...parseRenderedCreateCommand(line ?? ""),
+              ...parseRenderedCreateCommand(line),
               "--yes",
               "--root",
               other,

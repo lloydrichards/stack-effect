@@ -470,6 +470,7 @@ const writeScaffold = Effect.fnUntraced(function* (
   const groups = conflictGroupsFrom(plan);
 
   // Matches the width the Confirm prompt clips its children to.
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- Redirected stdout has no columns, despite the Node stream type.
   const promptWidth = (process.stdout.columns ?? 80) - 10;
 
   // Materializes this path's override alone, so the diff shows exactly what answering yes writes.

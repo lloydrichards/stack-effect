@@ -74,7 +74,7 @@ it.effect(
         yield* cache.write(entryFor(sourceUrl, "first", 1_000));
         const [file] = yield* fs.readDirectory(directory);
         assert.isDefined(file);
-        yield* fs.writeFileString(path.join(directory, file ?? ""), "{");
+        yield* fs.writeFileString(path.join(directory, file), "{");
         const error = yield* Effect.flip(cache.read(sourceUrl));
         assert.propertyVal(error, "_tag", "CatalogCacheError");
       }),

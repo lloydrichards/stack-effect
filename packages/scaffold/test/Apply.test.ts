@@ -2091,7 +2091,7 @@ describe("Captured Plan", () => {
         const previewed = yield* Effect.flip(captured.resolve([]));
         const applied = yield* Effect.flip(apply(planned));
 
-        assert(previewed._tag === "ApplyError");
+        assert.strictEqual(previewed._tag, "ApplyError");
         assert.strictEqual(applied._tag, "ApplyError");
         assert(previewed.cause instanceof Error);
         assert.include(previewed.cause.message, "@repo/helper");
