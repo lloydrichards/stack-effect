@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Telemetry in Stack Config · Accepted v1 design for issue 587</title>
+<style>
+    :root {
+      color-scheme: light dark;
+      --color-paper: light-dark(oklch(0.985 0.002 255), oklch(0.19 0.006 255));
+      --color-surface: light-dark(oklch(0.998 0.001 255), oklch(0.235 0.006 255));
+      --color-note: light-dark(oklch(0.955 0.006 255), oklch(0.285 0.008 255));
+      --color-ink: light-dark(oklch(0.25 0.008 255), oklch(0.93 0.005 255));
+      --color-muted: light-dark(oklch(0.48 0.012 255), oklch(0.70 0.010 255));
+      --color-rule: light-dark(oklch(0.86 0.007 255), oklch(0.37 0.009 255));
+      --color-rule-strong: light-dark(oklch(0.68 0.011 255), oklch(0.55 0.010 255));
+      --color-edge: light-dark(#526273, #a8b4c1);
+      --color-link: light-dark(oklch(0.43 0.100 250), oklch(0.75 0.085 250));
+      --color-info: light-dark(oklch(0.43 0.145 250), oklch(0.79 0.115 250));
+      --color-info-surface: light-dark(oklch(0.95 0.030 250), oklch(0.27 0.035 250));
+      --color-success: light-dark(oklch(0.40 0.135 151), oklch(0.80 0.125 151));
+      --color-success-surface: light-dark(oklch(0.95 0.035 151), oklch(0.27 0.035 151));
+      --color-warning: light-dark(oklch(0.43 0.130 65), oklch(0.84 0.125 75));
+      --color-warning-surface: light-dark(oklch(0.96 0.045 80), oklch(0.29 0.040 70));
+      --color-danger: light-dark(oklch(0.43 0.165 28), oklch(0.80 0.145 28));
+      --color-danger-surface: light-dark(oklch(0.95 0.035 28), oklch(0.28 0.045 28));
+      --color-data-1: light-dark(oklch(0.50 0.185 300), oklch(0.76 0.155 300));
+      --color-data-2: light-dark(oklch(0.48 0.150 230), oklch(0.78 0.130 230));
+      --color-data-3: light-dark(oklch(0.45 0.125 175), oklch(0.77 0.125 175));
+      --color-data-4: light-dark(oklch(0.48 0.175 345), oklch(0.78 0.145 345));
+      --color-data-5: light-dark(oklch(0.50 0.160 45), oklch(0.81 0.145 55));
+      --color-data-6: light-dark(oklch(0.45 0.155 265), oklch(0.76 0.135 265));
+      --color-code: light-dark(oklch(0.22 0.009 255), oklch(0.14 0.006 255));
+      --color-code-ink: oklch(0.94 0.004 255);
+      --color-syntax-comment: oklch(0.72 0.018 255);
+      --color-syntax-keyword: oklch(0.78 0.145 300);
+      --color-syntax-string: oklch(0.80 0.125 151);
+      --color-syntax-number: oklch(0.84 0.125 75);
+      --color-syntax-type: oklch(0.80 0.105 220);
+      --color-syntax-function: oklch(0.79 0.115 250);
+      --color-print-paper: #fff;
+      --color-print-ink: #111;
+      --color-print-muted: #333;
+
+      --surface-page: var(--color-paper);
+      --surface-raised: var(--color-surface);
+      --surface-note: var(--color-note);
+      --surface-code: var(--color-code);
+      --text-primary: var(--color-ink);
+      --text-secondary: var(--color-muted);
+      --text-link: var(--color-link);
+      --text-code: var(--color-code-ink);
+      --border-subtle: var(--color-rule);
+      --border-strong: var(--color-rule-strong);
+      --surface-info: var(--color-info-surface);
+      --surface-success: var(--color-success-surface);
+      --surface-warning: var(--color-warning-surface);
+      --surface-danger: var(--color-danger-surface);
+      --state-info: var(--color-info);
+      --state-success: var(--color-success);
+      --state-warning: var(--color-warning);
+      --state-danger: var(--color-danger);
+      --state-inferred: var(--state-info);
+      --state-verified: var(--state-success);
+      --state-open: var(--state-warning);
+      --state-risk: var(--state-danger);
+
+      --font-reading: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-technical: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --text-display-1: clamp(2.25rem, 5vw, 3rem);
+      --text-display-2: clamp(1.8rem, 4vw, 2.25rem);
+      --text-heading-1: clamp(1.4rem, 3vw, 1.65rem);
+      --text-heading-2: 1.2rem;
+      --text-heading-3: 1rem;
+      --text-body-1: 1rem;
+      --text-body-2: 0.875rem;
+      --text-label-1: 0.75rem;
+      --leading-tight: 1.25;
+      --leading-body: 1.65;
+      --measure: 50rem;
+      --measure-wide: 72rem;
+      --radius-sm: 0.375rem;
+      --radius-md: 0.625rem;
+      --space-1: 0.375rem;
+      --space-2: 0.75rem;
+      --space-3: 1.25rem;
+      --space-4: 2rem;
+      --space-5: 3rem;
+      --space-6: 4.5rem;
+
+      /* Component roles. Extend these before adding component CSS. */
+      --panel-surface: var(--surface-raised);
+      --panel-border: var(--border-subtle);
+      --diagram-edge: var(--color-edge);
+      --diagram-node: var(--surface-raised);
+      --diagram-text: var(--text-primary);
+      --panel-radius: var(--radius-md);
+      --control-surface: var(--surface-raised);
+      --control-surface-hover: var(--surface-note);
+      --control-border: var(--color-edge);
+      --control-accent: var(--text-link);
+      --control-invalid: var(--state-danger);
+      --inline-code-surface: var(--surface-note);
+      --inline-code-border: var(--border-subtle);
+      --inline-code-text: var(--text-primary);
+      --syntax-comment: var(--color-syntax-comment);
+      --syntax-keyword: var(--color-syntax-keyword);
+      --syntax-string: var(--color-syntax-string);
+      --syntax-number: var(--color-syntax-number);
+      --syntax-type: var(--color-syntax-type);
+      --syntax-function: var(--color-syntax-function);
+      --focus-ring: var(--text-link);
+      --focus-ring-width: 0.1875rem;
+      --focus-ring-offset: 0.1875rem;
+    }
+
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"] { color-scheme: dark; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body { margin: 0; background: var(--surface-page); color: var(--text-primary); font: var(--text-body-1)/var(--leading-body) var(--font-reading); overflow-wrap: break-word; }
+    main { inline-size: min(calc(100% - 2rem), var(--measure)); margin-inline: auto; padding-block: var(--space-5) var(--space-6); }
+    main.wide { inline-size: min(calc(100% - 2rem), var(--measure-wide)); }
+    :is(header, section, nav, footer, figure, details, article, aside) { min-inline-size: 0; }
+    main > section { margin-block-start: var(--space-6); }
+    :is(h1, h2, h3, h4, h5, h6) { margin: 0; font: inherit; text-wrap: balance; }
+    .display-1, .display-2, .heading-1, .heading-2, .heading-3 { font-weight: 700; line-height: var(--leading-tight); text-wrap: balance; }
+    .display-1 { font-size: var(--text-display-1); letter-spacing: -0.04em; }
+    .display-2 { font-size: var(--text-display-2); letter-spacing: -0.035em; }
+    .heading-1 { font-size: var(--text-heading-1); letter-spacing: -0.025em; }
+    .heading-2 { font-size: var(--text-heading-2); letter-spacing: -0.012em; }
+    .heading-3 { font-size: var(--text-heading-3); }
+    .body-1 { font-size: var(--text-body-1); line-height: var(--leading-body); }
+    .body-2 { font-size: var(--text-body-2); line-height: 1.55; }
+    .label-1 { font: 650 var(--text-body-2)/1.4 var(--font-reading); }
+    .code-1 { font: var(--text-body-2)/1.55 var(--font-technical); }
+    section > :is(h3, h4, h5, h6):not(:first-child) { margin-block-start: var(--space-4); }
+    :is(h2, h3, h4, h5, h6) + * { margin-top: var(--space-2); }
+    :is(p, ul, ol, dl, table, blockquote, pre) { margin-block: var(--space-3) 0; }
+    :is(ul, ol) { padding-inline-start: 1.35rem; }
+    li + li { margin-top: var(--space-1); }
+    li > :is(ul, ol) { margin-block: var(--space-1) 0; }
+    dt { margin-top: var(--space-3); font-weight: 700; }
+    dd { margin: var(--space-1) 0 0; }
+    a { color: var(--text-link); text-decoration-thickness: from-font; text-underline-offset: 0.2em; }
+    a:hover { text-decoration-thickness: 0.13em; }
+    hr { margin-block: var(--space-5); border: 0; border-block-start: 1px solid var(--border-subtle); }
+    code, kbd, samp, .mono { font-family: var(--font-technical); }
+    :not(pre) > code { padding: 0.12em 0.35em; border: 1px solid var(--inline-code-border); border-radius: var(--radius-sm); background: var(--inline-code-surface); color: var(--inline-code-text); font-size: 0.92em; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    pre { overflow: auto; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-code); color: var(--text-code); white-space: pre; tab-size: 2; }
+    pre code { font-size: var(--text-body-2); }
+    pre.mermaid { display: flex; justify-content: center; background: var(--surface-raised); color: var(--text-primary); white-space: pre-wrap; }
+    pre.mermaid svg { max-inline-size: 100%; block-size: auto; }
+    .hljs-comment, .hljs-quote { color: var(--syntax-comment); font-style: italic; }
+    .hljs-keyword, .hljs-selector-tag, .hljs-literal { color: var(--syntax-keyword); }
+    .hljs-string, .hljs-regexp, .hljs-template-tag, .hljs-template-variable { color: var(--syntax-string); }
+    .hljs-number, .hljs-symbol, .hljs-bullet { color: var(--syntax-number); }
+    .hljs-type, .hljs-built_in, .hljs-title.class_, .hljs-variable.language_ { color: var(--syntax-type); }
+    .hljs-title.function_, .hljs-property, .hljs-attr { color: var(--syntax-function); }
+    .hljs-meta, .hljs-params { color: var(--text-code); }
+    blockquote { margin-inline: 0; padding-inline-start: var(--space-3); border-inline-start: 3px solid var(--border-strong); color: var(--text-secondary); }
+    table { inline-size: 100%; border-collapse: collapse; font-size: var(--text-body-2); font-variant-numeric: tabular-nums; }
+    caption, figcaption { color: var(--text-secondary); font-size: var(--text-body-2); text-align: left; }
+    caption { margin-bottom: var(--space-2); }
+    th, td { padding: var(--space-2); border-bottom: 1px solid var(--border-subtle); text-align: left; vertical-align: top; }
+    th { font-weight: 700; }
+    figure { margin: var(--space-4) 0 0; }
+    figure > img, figure > svg { display: block; max-inline-size: 100%; block-size: auto; margin-inline: auto; }
+    figure > figcaption { margin-top: var(--space-2); }
+    img { display: block; max-inline-size: 100%; block-size: auto; }
+    :root { accent-color: var(--control-accent); caret-color: var(--control-accent); }
+    :where(button, input, select, textarea) { font: inherit; }
+    :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]), select, textarea) { inline-size: min(100%, 32rem); min-block-size: 2.75rem; padding: 0.55rem 0.7rem; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--control-surface); color: var(--text-primary); }
+    textarea { min-block-size: 7rem; resize: vertical; }
+    ::placeholder { color: var(--text-secondary); opacity: 1; }
+    fieldset { margin: var(--space-3) 0 0; padding: var(--space-3); border: 1px solid var(--panel-border); border-radius: var(--panel-radius); }
+    legend, label { font-weight: 650; }
+    :where(input, select, textarea)[aria-invalid="true"] { border-color: var(--control-invalid); }
+    :where(button, input, select, textarea):disabled { cursor: not-allowed; opacity: 0.58; }
+    :where(input[type="checkbox"], input[type="radio"]) { inline-size: 1.125rem; block-size: 1.125rem; vertical-align: -0.15em; }
+    :where(input[type="range"], progress, meter) { inline-size: min(100%, 22rem); accent-color: var(--control-accent); }
+    button { min-block-size: 2.75rem; padding: 0.45rem 0.75rem; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--control-surface); color: var(--text-primary); font: inherit; cursor: pointer; touch-action: manipulation; }
+    button:not(:disabled):hover { background: var(--control-surface-hover); }
+    :is(button, input, select, textarea, a, summary, [tabindex]):focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+    :target { scroll-margin-block-start: var(--space-4); }
+    .skip-link { position: fixed; z-index: 10; inset-block-start: var(--space-2); inset-inline-start: var(--space-2); transform: translateY(-200%); padding: var(--space-2); border-radius: var(--radius-sm); background: var(--panel-surface); }
+    .skip-link:focus { transform: none; }
+    .report-header { padding-bottom: var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+    .eyebrow, .meta, .state { font: 650 var(--text-body-2)/1.4 var(--font-reading); }
+    .eyebrow, .meta { color: var(--text-secondary); }
+    .lede { max-inline-size: 46rem; margin-top: var(--space-3); color: var(--text-secondary); font-size: 1.08rem; }
+    .report-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-top: var(--space-3); }
+    .orientation { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
+    section > .orientation { margin-top: var(--space-3); }
+    .summary-card { padding: var(--space-3); border: 1px solid var(--panel-border); border-radius: var(--panel-radius); background: var(--panel-surface); }
+    .summary-card.info { border-color: var(--state-info); background: var(--surface-info); }
+    .summary-card.success { border-color: var(--state-success); background: var(--surface-success); }
+    .summary-card.warning { border-color: var(--state-warning); background: var(--surface-warning); }
+    .summary-card.error { border-color: var(--state-danger); background: var(--surface-danger); }
+    .summary-card > b { display: block; margin-bottom: var(--space-1); font: 650 var(--text-body-2)/1.4 var(--font-reading); }
+    .toc { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin-top: var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--border-subtle); font: var(--text-label-1)/1.5 var(--font-technical); }
+    .toc strong { color: var(--text-primary); }
+    .toc a { display: inline-flex; align-items: center; min-block-size: 2rem; color: var(--text-secondary); text-decoration: none; }
+    .toc a:hover { color: var(--text-link); text-decoration: underline; }
+    :is(.callout, .figure, details) { border: 1px solid var(--panel-border); border-radius: var(--panel-radius); background: var(--panel-surface); }
+    .callout { margin-top: var(--space-3); padding: var(--space-3); border-inline-start: 3px solid var(--border-strong); }
+    .callout.verified { border-inline-start-color: var(--state-verified); background: var(--surface-success); }
+    .callout.inferred { border-inline-start-color: var(--state-inferred); background: var(--surface-info); }
+    .callout.open { border-inline-start-color: var(--state-open); background: var(--surface-warning); }
+    .callout.risk { border-inline-start-color: var(--state-risk); background: var(--surface-danger); }
+    .callout > :last-child, details > :last-child { margin-bottom: 0; }
+    .state.verified { color: var(--state-verified); }
+    .state.inferred { color: var(--state-inferred); }
+    .state.open { color: var(--state-open); }
+    .state.risk { color: var(--state-risk); }
+    .figure { padding: var(--space-3); }
+    details { margin-top: var(--space-3); padding: var(--space-2) var(--space-3); }
+    summary { padding-block: var(--space-1); font-weight: 700; cursor: pointer; touch-action: manipulation; }
+    .source-ref { display: inline-block; margin-top: var(--space-2); padding: 0.18rem 0.35rem; border-radius: var(--radius-sm); background: var(--surface-note); font: var(--text-label-1)/1.45 var(--font-technical); }
+    .report-footer { inline-size: min(calc(100% - 2rem), var(--measure)); margin: 0 auto; padding-block: var(--space-3); border-block-start: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: var(--text-body-2); }
+    .theme-toggle[hidden] { display: none; }
+    .theme-toggle { position: fixed; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); font-size: var(--text-body-2); }
+    .table-scroll { max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+    .data-key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); padding: 0; list-style: none; }
+    .data-key li { display: inline-flex; align-items: center; gap: var(--space-1); margin: 0; }
+    .data-swatch { inline-size: 1rem; block-size: 1rem; border: 1px solid var(--border-strong); border-radius: 0.2rem; background: var(--data-color); }
+    .data-swatch[data-color="1"] { --data-color: var(--color-data-1); }
+    .data-swatch[data-color="2"] { --data-color: var(--color-data-2); }
+    .data-swatch[data-color="3"] { --data-color: var(--color-data-3); }
+    .data-swatch[data-color="4"] { --data-color: var(--color-data-4); }
+    .data-swatch[data-color="5"] { --data-color: var(--color-data-5); }
+    .data-swatch[data-color="6"] { --data-color: var(--color-data-6); }
+
+    @media (max-width: 40rem) {
+      :root { --space-5: 2.25rem; --space-6: 3.25rem; }
+      main { inline-size: min(calc(100% - 1.25rem), var(--measure)); }
+      .theme-toggle { position: static; float: right; margin: var(--space-2); }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @media (prefers-contrast: more) {
+      :root { --text-secondary: var(--text-primary); --border-subtle: var(--border-strong); }
+      a { text-decoration-thickness: 0.12em; }
+    }
+    @media (forced-colors: active) {
+      :root {
+        --diagram-edge: CanvasText;
+        --diagram-node: Canvas;
+        --diagram-text: CanvasText;
+        --focus-ring: Highlight;
+        --state-verified: CanvasText;
+        --state-inferred: CanvasText;
+        --state-open: CanvasText;
+        --state-risk: CanvasText;
+      }
+      :is(.callout, .summary-card, .figure, details) { border-color: CanvasText; }
+      :is(button, a, summary):focus-visible { outline-color: Highlight; }
+    }
+    @media print {
+      html, html[data-theme="dark"], html[data-theme="light"] { color-scheme: light; --surface-page: var(--color-print-paper); --surface-raised: var(--color-print-paper); --text-primary: var(--color-print-ink); --text-secondary: var(--color-print-muted); }
+      body { background: var(--surface-page); color: var(--text-primary); }
+      main, main.wide, .report-footer { inline-size: 100%; max-inline-size: none; padding: 0; }
+      .skip-link, .theme-toggle, .screen-only { display: none !important; }
+      a { color: inherit; }
+      pre, pre.mermaid { background: var(--color-print-paper); color: var(--color-print-ink); }
+      [class^="hljs-"], [class*=" hljs-"] { color: inherit; }
+      thead { display: table-header-group; }
+      tr, figcaption { break-inside: avoid; }
+      h1, h2, h3 { break-after: avoid; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+      .table-scroll { overflow: visible; }
+      details::details-content { content-visibility: visible; }
+    }
+  </style>
+<style>
+:root { --measure: 82ch; }
+.meta { color: var(--text-secondary); font: 600 .85rem/1.6 system-ui,sans-serif; }
+header .display-1 { margin-top:.65rem; }
+.lead { font-size:clamp(1.15rem,2.3vw,1.45rem); line-height:1.4; max-width:61ch; }
+main > section { border-top: 1px solid var(--border-subtle,currentColor); padding-top:1.5rem; }
+.note { border-inline-start:3px solid currentColor; padding-inline-start:1rem; }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.89em; }
+table { table-layout:fixed; width:100%; }
+th:first-child { width:34%; }
+code,a { overflow-wrap:anywhere; }
+caption { font-weight:650; text-align:left; margin-block:.6rem; }
+dd { margin-inline-start:0; }
+h2, h3 { text-wrap:balance; }
+.plan li { margin-block:.8rem; }
+@media print {
+@page { size: A4; margin:14mm 17mm; }
+html { font-size:10.8pt; }
+body { font: 10.8pt/1.36 Georgia,serif; }
+.meta, .refs, header, main { margin-top:0; }
+p,ul,ol,dl,table,pre { margin-block-start:.5rem; }
+main>section { margin-block-start:1.3rem; padding-top:.8rem; }
+main>section.page { break-before:page; border:0; margin:0; padding:0; }
+section > h3.heading-2:not(:first-child) { margin-block-start:.85rem; }
+.heading-1 { font-size:20pt; }
+.heading-2 { font-size:14pt; }
+.display-1 { font-size:29pt; }
+.lead { font-size:14pt; }
+pre { font-size:8.7pt; padding:.5rem .75rem; }
+td,th { padding:.3rem .45rem; }
+.plan li { margin-block:.5rem; }
+a[href="report.pdf"] { display:none; }
+}
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to report</a>
+<main id="main-content" tabindex="-1">
+<header>
+<p class="meta">Stack Effect · Issue 587 · Accepted v1 design · 11 December 2026</p>
+<h1 class="display-1">Telemetry in Stack Config</h1>
+<p class="lead">Select instrumentation once for the stack, select an exporter on each server that needs one, and choose its destination at startup.</p>
+<p>This is the agreed implementation and release plan. The commands and catalog fields below specify the feature to build. The acceptance tests remain pending. <a href="https://github.com/lloydrichards/stack-effect/issues/587">Issue #587</a> · <a href="report.pdf">Printable PDF</a></p>
+<pre><code>stack-effect create orders \
+  --telemetry traces --telemetry metrics --telemetry logs \
+  --target server/api:server-telemetry-otlp \
+  --target workspace/root:workspace-telemetry-lgtm,workspace-grafana-mcp</code></pre>
+<p>The flags guide extra instrumentation in any module. The API server exports the selected signals when an endpoint is present. Each workspace module is optional. A second server can use the same instrumented packages without selecting an exporter.</p>
+</header>
+<section id="delivery"><h2 class="heading-1">Three release milestones</h2>
+<ol>
+<li><a href="#m1">Scaffold support.</a> Ship CLI and Recipe Builder readers first. Exercise the previous CLI against the candidate registry before publishing definitions that use the new syntax. <a href="#m1-tests">Acceptance tests</a></li>
+<li><a href="#m2">Bun and Node server export.</a> Exercise generated servers against a real local OTLP receiver in CI. Require a successful hosted <code>/hello</code> investigation for the first release. This milestone can ship independently of local Grafana. <a href="#m2-tests">Acceptance tests</a></li>
+<li><a href="#m3">Local investigation.</a> Qualify Docker and rootless Podman, then verify the optional Grafana MCP with Viewer credentials. <a href="#m3-tests">Acceptance tests</a></li>
+</ol>
+<h3 class="heading-2">Evidence already collected</h3>
+<p>With Effect 4.2.0 on Bun and Node, an in-process probe using JSON and an intercepted HTTP transport exercised all eight signal selections. Only the selected paths received requests. Console logging survived every combination, and the log IDs matched the exported span when both were enabled. An endpoint alone produced no requests with the aggregate <code>Otlp.layerFromConfig</code>. A second probe found that sibling tracer Layers lost a destination, while building DevTools over OTLP delivered the same span ID to both. These results motivate the generated-server tests below. <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/observability/Otlp.ts">Effect OTLP</a> · <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/devtools/DevToolsClient.ts#L212-L245">DevTools tracer</a></p>
+<p class="note">The source review covers Stack Effect <code>90f31bc</code>, Effect 4.2.0, Alchemy 2.0.0-beta.87 and the Effect Days workshop <code>c9c5498</code>. Deno needs its own generated-server receiver test. CLI export needs a short-lived process exit test. Workers need per-event delivery, secret-binding and native-tracer compatibility tests. Browser export is outside v1. <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/catalogs/official/src/dependencies.ts">Catalog pins</a> · <a href="https://github.com/lloydrichards/edu_effect-days-2026/blob/c9c5498910c459d2a3a637bdedf5b0d416497ac8/docs/development/telemetry.md">Workshop setup</a> · <a href="https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.87/packages/alchemy/src/Telemetry.ts#L230-L258">Worker signal configuration</a></p></section>
+
+<section class="page" id="m1"><h2 class="heading-1">1. Scaffold support</h2>
+<h3 class="heading-2">Configuration and selection</h3>
+<p>The optional <code>telemetry</code> object in <code>stack.effect.json</code> accepts only <code>traces</code>, <code>metrics</code> and <code>logs</code>, each a boolean. An omitted object or key resolves to false. A developer can write <code>{"telemetry":{"metrics":true}}</code> as a config fragment. Report an unknown key such as <code>telemetry.metric</code> or a non-boolean value such as <code>"true"</code> at its JSON path.</p>
+<pre><code>stack-effect create orders --telemetry traces --telemetry logs \
+  --target server/api:server-telemetry-otlp</code></pre>
+<pre><code>{
+  "name": "orders",
+  "runtime": { "_tag": "bun" },
+  "telemetry": { "traces": true, "metrics": false, "logs": true }
+}</code></pre>
+<p><code>init</code> and <code>create</code> accept repeatable <code>--telemetry</code> flags. Interactive setup and Recipe Builder offer three checkboxes, all off by default. A share URL, preview and copied command reproduce the same choices. Render flags in traces, metrics, logs order. Setup lists the targets selected for export and explains inactive exporters. Offering Grafana and MCP together preserves the selected signals and exporters, including an empty selection. <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/packages/domain/src/StackConfig.ts#L81-L120">StackConfig</a> · <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/packages/scaffold/src/internal/recipeResolver.ts#L588-L681">Command renderer</a></p>
+<h3 class="heading-2">An edit takes effect at the next relevant add</h3>
+<p><code>add</code> reads saved flags for the requested modules and their dependencies. Editing JSON or restarting a server leaves existing generated code in place. Re-add the exporter to render a new set of export Layers. Re-add a feature separately to generate instrumentation that was originally omitted. Each target initially exports the stack’s full signal selection. Developers can customize a target by editing its generated Layer.</p>
+<pre><code>stack-effect add --target server/api:server-telemetry-otlp \
+  --dry-run --show-files</code></pre>
+<p>An exporter selected with all flags off is valid. Generate its entry-point wiring and <code>export const TelemetryLayer = Layer.empty</code>. In the CLI and Builder explain how to enable flags and re-add. Set <code>conflictOnModify: true</code> on the owned <code>Telemetry.ts</code> file. Identical contents produce no change. Any difference, including a formerly inactive stub, goes through the usual Plan conflict and Apply skip/override decision. <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/apps/cli/src/commands/add.ts#L789-L897">Incremental add</a> · <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/packages/scaffold/src/internal/planAssessment.ts#L679-L708">Conflict classification</a></p>
+</section>
+
+<section class="page" id="authoring"><h2 class="heading-1">Catalog authoring and compatibility</h2>
+<p>Keep named <code>Effect.fn</code> spans and operational logs in every build. Gate additional telemetry with the flat names <code>telemetryTraces</code>, <code>telemetryMetrics</code> and <code>telemetryLogs</code>. Template content can use inline conditions. Inside the Hello rejection handler, the two signals can be gated independently.</p>
+<pre><code>{{stack:#if telemetryMetrics}}yield* Metric.update(rejections, 1)
+{{stack:/if}}{{stack:#if telemetryLogs}}yield* Effect.logInfo("Hello request rate-limited")
+{{stack:/if}}</code></pre>
+<p>For an entire contribution, accept a single named <code>when</code> condition. Evaluate it before expansion and composition. A false guard omits the entire edit, including its import. A file defining the Layer can use the same guard. Keep contributions on their owning target and use the same evaluator for registry templates and whole edits. <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/packages/scaffold/src/internal/contributionResolver.ts#L52-L157">Existing field rendering</a> · <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/.okf/domain/contributions.md">Contribution contract</a></p>
+<pre><code>{
+  _tag: "ts-call-arg",
+  when: "telemetryMetrics",
+  path: "{{stack:targetPath}}/src/index.ts",
+  targetVariable: "ServerLayers",
+  functionName: "Layer.mergeAll",
+  argument: "RequestMetrics",
+  import: {
+    moduleSpecifier: "./observability/RequestMetrics",
+    namedImports: ["RequestMetrics"],
+  },
+}</code></pre>
+<h3 class="heading-2">Beta rollout order</h3>
+<p>Declare the new condition names and whole-edit guard as interpreter capabilities. Validate unknown guards at catalog build/load. The existing reader checks the entire document before selection and rejects unknown contribution fields. Even an unrelated <code>add</code> can require a CLI upgrade after the new catalog goes live. Keep the single beta registry. Release CLI and Builder support first, then test the previous released CLI against the candidate document before publication. Publish the minimum CLI version and upgrade command. <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/packages/catalog/src/Protocol.ts#L322-L396">Registry validation</a> · <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/.okf/architecture/catalog-distribution.md#L40-L44">Beta release policy</a></p></section>
+
+<section class="page" id="m1-tests"><h2 class="heading-1">Milestone 1 acceptance tests</h2>
+<p>Exercise the public CLI and browser entry points against the same candidate catalog. Keep generator tests in the repository’s test workspaces. Use the catalog authoring workspace to validate generated code before porting changes into templates. <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/.agents/skills/catalog-workspace/SKILL.md">Catalog workflow</a></p>
+<ol class="plan">
+<li><strong>Decode legacy, sparse and invalid configs.</strong> Omit the entire field, then omit individual signals. Assert three resolved booleans. Reject unknown keys and non-booleans with their JSON path. Check the published config schema, stdin Plan-input schema, and the <code>withCatalogs</code> saved-source fallback.</li>
+<li><strong>Round-trip user intent.</strong> Exercise interactive <code>init</code>, non-interactive <code>init</code> and <code>create</code>, and Builder checkboxes. Open a shared recipe, run its copied command and compare the saved config and rendered files to preview. Test old share URLs, all-off selection, and flags entered in different orders.</li>
+<li><strong>Render all eight signal combinations.</strong> With a fixture module, assert enabled guarded files, arguments and imports appear together and disabled ones vanish together. Inline blocks produce valid generated code with no dangling references. Verify a module using the conditions compiles without an exporter. Test an external catalog and reject an unknown or undeclared guard.</li>
+<li><strong>Preserve independent choices.</strong> Select two servers and one exporter. Only its target gets exporter wiring. Select local Grafana with and without MCP. CLI and Builder preserve target and signal selections, show selected exporters and explain the no-exporter or all-off case.</li>
+<li><strong>Exercise an existing project.</strong> Edit only the config, then preview an unrelated add. Earlier feature files retain their contents. Re-add an unchanged exporter twice and check for duplicate imports. Re-add after enabling a signal or hand-editing the Layer. Preview the conflict, verify skip preserves the file and override applies the reviewed change.</li>
+<li><strong>Rehearse publication.</strong> A new CLI and Builder can still consume the old registry. With the new readers released, run the previous CLI against the candidate registry, including an unrelated <code>add</code>. Record its actual failure and give users an actionable upgrade path before publishing the asset.</li>
+</ol>
+<p><strong>Completion evidence.</strong> Keep the CLI transcript, Builder preview comparison, generated diffs, schema and registry checks, and previous-CLI result. Run affected workspace tests, catalog reset/diff/validation, formatter, lint and type-check during implementation. <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/.okf/architecture/scaffold-lifecycle.md">Scaffold lifecycle</a></p></section>
+
+<section class="page" id="m2"><h2 class="heading-1">2. Bun and Node server export</h2>
+<p><code>server-telemetry-otlp</code> adds one process-scoped <code>TelemetryLayer</code> through <code>ServerLayers</code>. Generate only the signal exporters selected in Stack Config. For a traces-and-logs server, the active branch has this shape. Here <code>options</code> contains the resolved headers and shared resource, and <code>urlFor</code> appends the signal path to the validated base URL.</p>
+<pre><code>Layer.mergeAll(
+  OtlpTracer.layer({ ...options, url: urlFor("traces") }),
+  OtlpLogger.layer({ ...options, url: urlFor("logs") }),
+).pipe(
+  Layer.provide(OtlpSerialization.layerProtobuf),
+  Layer.provide(FetchHttpClient.layer),
+)</code></pre>
+<p>Metrics use <code>OtlpMetrics.layer</code>. Retain console logging. Export all three signals over OTLP/HTTP with protobuf. With all flags off, skip exporter configuration entirely. With signals on and no destination, use <code>Layer.empty</code>. Installing or starting local Grafana never supplies an implicit endpoint. <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/observability/OtlpSerialization.ts#L73-L94">Effect wire serializers</a> · <a href="https://opentelemetry.io/docs/specs/otel/protocol/exporter/">OTLP exporter specification</a></p>
+<h3 class="heading-2">Deployment settings</h3>
+<pre><code>OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.com/team-a
+OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer%20example-token
+OTEL_SERVICE_NAME=orders-api</code></pre>
+<ul>
+<li><strong>Endpoint.</strong> Accept an explicit absolute HTTP(S) base. Preserve its path prefix. This example sends traces to <code>/team-a/v1/traces</code>, with analogous metrics and logs paths. Local development explicitly uses <code>http://127.0.0.1:4318</code>. The operator can switch destinations at restart with the same generated code.</li>
+<li><strong>Headers.</strong> Parse one optional comma-separated set of percent-encoded <code>key=value</code> header pairs. Apply it to every enabled signal. Inject real credentials through deployment configuration. Reject malformed active settings at startup with the setting name and no raw values.</li>
+<li><strong>Identity.</strong> Use the target package name for every signal, for example <code>server-api</code> or <code>server-admin</code>. Resolve <code>OTEL_SERVICE_NAME</code> first because Effect gives an explicit <code>resource.serviceName</code> precedence over the environment. <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/packages/domain/src/Catalog.ts#L201-L212">Target naming</a> · <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/observability/OtlpResource.ts#L103-L125">Resource precedence</a></li>
+</ul>
+<p><strong>Outage and shutdown.</strong> A valid but unreachable collector leaves the application serving requests. On graceful shutdown, use Effect’s three-second best-effort flush per exporter. Unsent batches can be lost. Other resources also participate in shutdown, so measure the full process separately. <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/observability/OtlpExporter.ts#L393-L410">Exporter finalizer</a></p>
+<p><strong>Sampling.</strong> Keep the stack flag boolean. To sample roots on one high-volume target, a developer can add <code>sampler: { ratio: 0.1, parentBased: true }</code> to its tracer Layer. <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/observability/OtlpTracer.ts#L189-L205">Target-local sampling</a></p></section>
+
+<section class="page" id="spans"><h2 class="heading-1">Tracer composition and HTTP privacy</h2>
+<h3 class="heading-2">DevTools and OTLP must receive the same span</h3>
+<p>Construct the active DevTools tracer with the OTLP tracer available underneath. Independent sibling Layers compete for the active tracer. In the probe, changing their order changed which destination saw the span. This sketch illustrates the both-active case:</p>
+<pre><code>devToolsTracer.pipe(Layer.provide(otlpTracer))</code></pre>
+<p>With DevTools disabled, keep OTLP tracing active. With the OTLP endpoint absent, keep DevTools active. Support a fresh project and separate installs in either order. Recognize and migrate stock DevTools wiring. If an existing custom tracer composition point needs a rewrite, surface a Plan conflict with the file and expected integration. A skipped conflict must report that tracer integration still needs review. An unrelated custom Layer alone does not imply a conflict. Metrics-only and logs-only installs skip tracer migration. <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/catalogs/official/src/modules/server.ts#L512-L535">Stock wiring</a> · <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/devtools/DevToolsClient.ts#L212-L245">DevTools implementation</a></p>
+<h3 class="heading-2">Preserve correlation without recording the request</h3>
+<pre><code>GET /orders/8472?email=alice@example.test
+GET /orders/9316?email=bob@example.test
+
+HTTP span name: GET /orders/:id
+http.route:     /orders/:id</code></pre>
+<p>Keep method, route template, response status and trace context. Omit raw paths, URL/query values, headers, bodies, client IP and user agent from generated HTTP telemetry, including HTTP logs. Use a safe method-only name for an unmatched route. Effect records URL attributes independently of the span name and header filter. Inspect serialized records and retain built-in redactions when extending them. Use bounded metric attributes such as operation or outcome. A per-request identifier would create a time series per request. <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/http/HttpMiddleware.ts#L177-L208">HTTP defaults</a> · <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/http/HttpMiddleware.ts#L350-L377">Attributes on completed spans</a></p>
+<p>Propagate W3C trace context across owned services. For third-party calls, preserve the local client span and forward trace headers only on explicit opt-in. Scope the setting to the adapter that knows the destination:</p>
+<pre><code>yield* client.execute(request).pipe(
+  Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+)</code></pre>
+<p>The HTTP client opens its local span before checking whether to inject headers. Trace context can therefore cross an owned boundary without recording the raw header, and a provider call can remain visible locally without automatic header injection. <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/http/HttpClient.ts#L887-L921">Effect HTTP client</a></p></section>
+
+<section class="page" id="walkthrough"><h2 class="heading-1">Two requests to /hello</h2>
+<p>The existing server target requires <code>server-http-api</code>, which owns the Hello rate limiter. Add the optional instrumentation in its <code>exceededResponse</code> hook. Keep the ordinary limiter error branch, its existing operational log and its 503 response. A quota rejection is a 429 and can occur on demand in a fresh server process. <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/catalogs/official/src/targetRegistry.ts#L557">Server target</a> · <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/catalogs/official/templates/server-http-api/src/Api/HelloRateLimit.ts">Hello limiter</a> · <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/http/HttpMiddleware.ts#L779-L825">Exceeded-quota hook</a></p>
+<pre><code>// Generated excerpt when metrics and logs are enabled
+const rejections = Metric.counter("hello.rate_limit.rejections", {
+  incremental: true,
+})
+
+const exceededResponse = () =&gt; Effect.gen(function* () {
+  yield* Metric.update(rejections, 1)
+  yield* Effect.logInfo("Hello request rate-limited")
+  return HttpServerResponse.empty({ status: 429 })
+})</code></pre>
+<p>Supply this hook to the existing <code>HttpMiddleware.rateLimit</code> options. Gate the extra counter, log and their imports separately. Ordinary named spans and error handling also work when the exporter is absent.</p>
+<h3 class="heading-2">Run the same investigation locally and on the hosted backend</h3>
+<pre><code># Set in the server environment before starting a fresh process
+export HELLO_RATE_LIMIT=1
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+
+# In another terminal, send both requests within the same minute
+curl -i http://127.0.0.1:9000/hello   # 200
+curl -i http://127.0.0.1:9000/hello   # 429</code></pre>
+<ol>
+<li><strong>Metric.</strong> Find the rejection counter for the service and test window. Verify one increment. On a fresh registry allow the first observed sample to be one. A query requiring two scrapes cannot establish that first increment by itself.</li>
+<li><strong>Trace.</strong> Search for that service, time window, <code>GET /hello</code> and status <code>429</code>. A metric point can identify a window containing several candidate traces.</li>
+<li><strong>Log.</strong> Match both the trace ID and span ID from the relevant operation span to <code>Hello request rate-limited</code>. Repeat with overlapping rejections and confirm each log leads to its own span.</li>
+</ol>
+<p>Effect 4.2 exports aggregate metrics without trace exemplars. In-span logs carry the active IDs. Logs-only export may include IDs without a stored trace. Use the same procedure in the human dashboard, the generated agent query guide and MCP. <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/observability/OtlpMetrics.ts#L127-L205">Metric points</a> · <a href="https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/src/observability/OtlpLogger.ts#L285-L298">Log IDs</a> · <a href="https://github.com/lloydrichards/edu_effect-days-2026/blob/c9c5498910c459d2a3a637bdedf5b0d416497ac8/docs/agents/telemetry.md">Workshop query guide</a></p></section>
+
+<section class="page" id="m2-tests"><h2 class="heading-1">Milestone 2 acceptance tests</h2>
+<p>Run routine CI against generated Bun and Node servers and a real local receiver that decodes OTLP/HTTP protobuf. Capture requests, records and application diagnostics. The server exporter release can precede the local Grafana and MCP modules.</p>
+<ol class="plan">
+<li><strong>Signal matrix and config.</strong> Run all eight signal combinations on both runtimes. Check only enabled paths receive <code>application/x-protobuf</code> payloads. Validate contents, prefix preservation, shared headers, target service name, and environment override. With no endpoint or no active signals, assert zero requests. Retain console logs throughout.</li>
+<li><strong>Malformed config, refused credentials and outage.</strong> With export active, try an invalid URL and malformed header input. Startup must fail without printing values. Require a synthetic token and a custom secret header on all three paths, then return 401. Search diagnostics for the raw header string, encoded and decoded secret values. With valid config and an unavailable collector, the app still serves requests.</li>
+<li><strong>Independent feature instrumentation.</strong> Verify the 200/429 walkthrough, counter increment, route span, and exact log correlation. Force an actual limiter failure separately and verify the original error log and 503. With flags off, ordinary named spans and operational logs remain. Generate the feature module without an exporter and confirm it compiles.</li>
+<li><strong>DevTools and migration.</strong> Capture the same finished span ID at both active destinations. Disable each one in turn and check the other still works. Cover co-selection, both add orders and a pre-existing stock DevTools entry point. A custom tracer edit surfaces a conflict and an accurate skip summary. Metrics-only and logs-only additions leave tracer composition intact.</li>
+<li><strong>Privacy and propagation.</strong> Use distinct synthetic secrets in request and response headers, parameters and bodies. Search captured HTTP traces and logs for these values, raw URLs, IP and user agent. Verify method, template, status and IDs survive. An owned receiver joins the parent trace. A third-party receiver sees no automatic trace headers by default, retains a local client span, and receives context on explicit opt-in.</li>
+<li><strong>Process shutdown.</strong> After a request, send <code>SIGTERM</code> to each generated runtime with a healthy receiver and verify the final payloads arrive. Repeat with a receiver that accepts and stalls: the process must exit unaided. Check the three-second budget per exporter separately from total process time.</li>
+<li><strong>First-release hosted check.</strong> Reuse the generated server and the two-request fixture. Change only the endpoint and deployment credentials. In a real hosted backend, locate the metric, the matching 429 span and its exact log. Record the query evidence with credentials removed. An HTTP success alone cannot establish queryability.</li>
+</ol></section>
+
+<section class="page" id="m3"><h2 class="heading-1">3. Local Grafana and agent access</h2>
+<p><code>workspace-telemetry-lgtm</code> scaffolds the local backend during setup. The developer starts it explicitly. Both Docker and rootless Podman use the same commands. Default loopback ports are 3300 for Grafana and 4318 for OTLP/HTTP. The generated web clients already use host port 3000. <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/catalogs/official/templates/client-react/vite.config.ts#L17">React port</a> · <a href="https://github.com/lloydrichards/stack-effect/blob/90f31bcff76f095e963e7b74d4ab8a579a9c186d/catalogs/official/templates/client-foldkit/vite.config.ts#L17">Foldkit port</a></p>
+<pre><code>bun run telemetry:up      # Wait for readiness and print effective URLs
+bun run telemetry:status  # Report this checkout’s collector and Grafana
+bun run telemetry:down    # Stop this checkout and retain its data
+
+# In another worktree
+TELEMETRY_GRAFANA_PORT=3301 TELEMETRY_OTLP_PORT=4319 bun run telemetry:up</code></pre>
+<p>Give each checkout its own container and persistent <code>/data</code> volume. Derive resource ownership from the project and canonical checkout path so identical project names remain isolated. A port collision names the port and suggests an override. Status and stop identify the correct container even if the port overrides are no longer set. Startup prints the actual Grafana URL and endpoint for the server. Missing container tooling affects the explicit local command. Application startup and hosted export work independently. <a href="https://github.com/lloydrichards/edu_effect-days-2026/blob/c9c5498910c459d2a3a637bdedf5b0d416497ac8/apps/workshop/src/server/LocalTelemetry.ts">Workshop container lifecycle</a> · <a href="https://grafana.com/docs/opentelemetry/docker-lgtm/">LGTM persistence</a></p>
+<h3 class="heading-2">Authentication and MCP registration</h3>
+<p>Use the workshop’s pinned LGTM image <code>grafana/otel-lgtm:0.41.2</code> as the starting candidate. It enables anonymous Admin by default. Explicitly set <code>GF_AUTH_ANONYMOUS_ENABLED=false</code>, establish local admin credentials on first start and retain the account in the volume. Operator login is separate from OTLP ingestion. <a href="https://github.com/grafana/docker-otel-lgtm/blob/v0.41.2/docker/run-grafana.sh">Image authentication defaults</a></p>
+<p><code>workspace-grafana-mcp</code> contributes a project-owned example such as <code>observability/mcp/grafana.example.json</code>. Developers register it in their client themselves. It can point to an existing Grafana without installing LGTM. Supply a separate Viewer service-account token through the client environment as <code>GRAFANA_SERVICE_ACCOUNT_TOKEN</code>. Keep the token out of the example. For a local instance, use the effective Grafana port. <a href="https://github.com/grafana/mcp-grafana/blob/v2.7.0/README.md">Grafana MCP v2.7.0</a></p>
+<pre><code>{
+  "mcpServers": {
+    "grafana-local": {
+      "command": "mcp-grafana",
+      "args": ["-t", "stdio", "--disable-write",
+               "--enabled-tools=datasource,prometheus,tempo,loki"],
+      "env": { "GRAFANA_URL": "http://127.0.0.1:3300" }
+    }
+  }
+}</code></pre>
+</section>
+
+<section class="page" id="m3-tests"><h2 class="heading-1">Milestone 3 acceptance tests</h2>
+<p>Require the following local lifecycle checks on Docker and rootless Podman before releasing the LGTM module. Use a generated server from milestone 2 to supply a known metric, trace and log. Gate MCP on successful query access and Grafana’s own permission checks.</p>
+<ol class="plan">
+<li><strong>Scaffold without starting services.</strong> Select LGTM alone, MCP alone, both and neither. Generating a project must work without Docker or Podman. No container starts during setup. An MCP-only selection leaves existing client configuration intact and can target an existing Grafana. Setup offers both modules without changing the developer’s signal or exporter choices.</li>
+<li><strong>Start and inspect.</strong> Run <code>telemetry:up</code> on each runtime. Verify the effective loopback addresses, collector readiness and Grafana login. Point the server to the printed collector URL. Trigger the 429 and run the metric → trace → log investigation in the provisioned Grafana dashboard and query guide. The guide should also work with MCP unselected.</li>
+<li><strong>Retain data.</strong> Run <code>telemetry:down</code> followed by <code>telemetry:up</code>. Sign in with the same account and retrieve the original trace. Verify container volume permissions on rootless Podman. Ordinary stop and restart preserve stored data.</li>
+<li><strong>Isolate two checkouts.</strong> Use two worktrees of the same project. Occupied defaults produce an actionable port-collision message. Start the second stack using overrides, generate a distinct event in each, and verify separate volumes. Run status and down without re-entering the overrides. Stopping one checkout leaves the other queryable.</li>
+<li><strong>Exercise both permission boundaries.</strong> An unauthenticated Grafana query fails. Register the project-owned MCP example with a Viewer token and list its tools. Confirm that mutation tools are absent. With the same token, attempt a dashboard write directly against Grafana and verify denial. Check that generated files and setup output contain no token.</li>
+<li><strong>Investigate through MCP.</strong> Use <code>query_prometheus</code> to locate the rejection metric, <code>search_tempo_traces</code> to find its 429 operation in the same window, and <code>query_loki_logs</code> to retrieve the log with the matching trace and span IDs. Confirm the example can use a port override and that the app keeps serving when LGTM stops.</li>
+</ol>
+<p><strong>Completion evidence.</strong> Record one working investigation, the restart and two-checkout results on both runtimes, and the denied write. A read-only tool list by itself does not verify the permissions of the Grafana token. <a href="https://github.com/grafana/mcp-grafana/blob/v2.7.0/README.md">Upstream tools and permissions</a> · <a href="https://github.com/lloydrichards/edu_effect-days-2026/blob/c9c5498910c459d2a3a637bdedf5b0d416497ac8/docs/agents/telemetry.md">Workshop query examples</a></p>
+</section>
+
+</main>
+</body>
+</html>
