@@ -105,7 +105,7 @@ export const RecipeCommand = ({
 
   const trackRecipeShare = () => trackEvent("recipe-shared", recipeEventData());
 
-  const notices: string[] = [];
+  const notices: Array<string> = [];
 
   if (exporters.length) {
     const state = signalSelected

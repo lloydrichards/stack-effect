@@ -5,10 +5,9 @@ import {
   TargetKey,
   TargetKind,
   CatalogSources,
+  ModuleId,
   defaultCatalogSources,
-  // oxlint-disable-next-line import/no-duplicates -- The cleanup batch combines these imports.
 } from "@repo/domain/Catalog";
-import { ModuleId } from "@repo/domain/Catalog";
 import { RecipePreview, RecipePreviewInput } from "@repo/domain/Recipe";
 import { STACK_CONFIG_SCHEMA_URL, StackConfig } from "@repo/domain/StackConfig";
 import { Cause, Effect, Exit, Option, Schema } from "effect";

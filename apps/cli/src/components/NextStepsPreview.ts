@@ -23,7 +23,7 @@ export const NextStepsPreview = ({
 
   return Container.make({ width: terminalWidth, padding: [0, 2] }, (ctx) => {
     const contentWidth = Math.max(ctx.innerWidth - panelChrome, 1);
-    const sections: Box.Box<Ansi.AnsiStyle>[] = [];
+    const sections: Array<Box.Box<Ansi.AnsiStyle>> = [];
 
     if (skippedScripts.length > 0) {
       const items = skippedScripts.map((s) =>

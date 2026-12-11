@@ -75,7 +75,7 @@ export const moduleChoiceGroups = (
     }
   }
 
-  const providers = new Map<string, CatalogModule[]>();
+  const providers = new Map<string, Array<CatalogModule>>();
 
   for (const module of modules) {
     for (const capability of module.provides ?? []) {

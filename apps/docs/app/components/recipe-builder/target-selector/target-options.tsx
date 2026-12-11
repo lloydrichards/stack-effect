@@ -46,7 +46,7 @@ const formatNameIssues = SchemaIssue.makeFormatterStandardSchemaV1();
 const targetOptions = (catalog: RecipeBuilderCatalog, runtime: RuntimeName) => {
   const showSources = catalog.sources.length > 1;
 
-  return catalog.targets.flatMap((definition): TargetOption[] => {
+  return catalog.targets.flatMap((definition): Array<TargetOption> => {
     const { kind, title, source, description, visibility } = definition;
 
     if (kind === "workspace" || visibility === "internal") return [];

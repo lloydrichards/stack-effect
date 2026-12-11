@@ -1,6 +1,4 @@
-// oxlint-disable-next-line import/no-duplicates -- The cleanup batch combines these imports.
-import { NodeCrypto } from "@effect/platform-node";
-import { NodeRuntime, NodeServices } from "@effect/platform-node";
+import { NodeCrypto, NodeRuntime, NodeServices } from "@effect/platform-node";
 import { exportLabsCatalog } from "@repo/catalog-labs/service";
 import { exportOfficialCatalog } from "@repo/catalog-official/service";
 import { OFFICIAL_CATALOG_URL } from "@repo/domain/Catalog";

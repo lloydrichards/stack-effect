@@ -24,7 +24,7 @@ export const RepositoryExplorer = ({
 
   const [snapshot, setSnapshot] = useState<{
     files: RepositoryFiles | undefined;
-    changes: FileChange[];
+    changes: Array<FileChange>;
   }>({ files, changes: [] });
 
   if (

@@ -33,7 +33,7 @@ const ShadowTile = ({ value }: Pick<Shadow, "value">) => {
  * Shadow tokens for the design system
  */
 const meta: Meta<{
-  shadow: Shadow[];
+  shadow: Array<Shadow>;
 }> = {
   id: "design-base-shadow",
   title: "design/Shadow",

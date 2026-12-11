@@ -12,7 +12,7 @@ import {
 const createAcme = (
   project: string,
   directory: string,
-  extra: string[] = [],
+  extra: Array<string> = [],
 ) => [
   "create",
   project,

@@ -7,7 +7,7 @@ export const Table = (
     readonly align?: typeof Box.left;
     readonly headerAlign?: typeof Box.left;
   }>,
-  rows: Box.Box<Ansi.AnsiStyle>[][],
+  rows: Array<Array<Box.Box<Ansi.AnsiStyle>>>,
 ) => {
   const sep = Box.text(" │ ");
 

@@ -217,8 +217,7 @@ const collectEntries = Effect.fn("Authoring.collectEntries")(function* (
       Effect.mapError((reason): CatalogBuildIssue => ({
         subject: documentSubject,
         code: "invalid-options",
-        // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- The cleanup batch uses the normalized source string directly.
-        message: `Definition source ${String(group.source)} ${reason}`,
+        message: `Definition source ${group.source} ${reason}`,
         sources: [],
       })),
     ),
@@ -227,8 +226,7 @@ const collectEntries = Effect.fn("Authoring.collectEntries")(function* (
   yield* failWhenAny(invalid);
 
   return groups.flatMap(([kind, group], index) => {
-    // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- The cleanup batch uses the normalized source string directly.
-    const source = sources[index] ?? String(group.source);
+    const source = sources[index] ?? group.source;
 
     return definitionsOf(group.definitions).map((input, position): Entry => {
       const label =

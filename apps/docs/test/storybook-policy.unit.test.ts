@@ -3,7 +3,7 @@ import { indexSharedStories } from "../.storybook/story-policy";
 
 const isPublished = async (
   path: string,
-  tags: string[] = [],
+  tags: Array<string> = [],
   subtype: "story" | "test" = "story",
 ) => {
   const [indexer] = indexSharedStories([
