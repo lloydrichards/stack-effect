@@ -1,5 +1,11 @@
 # @stack-effect/docs
 
+## 0.9.1
+
+### Patch Changes
+
+- 522f348: New catalog projects use Stack Effect CLI 0.27.x and the catalog authoring package 0.12.x.
+
 ## 0.9.0
 
 ### Minor Changes
