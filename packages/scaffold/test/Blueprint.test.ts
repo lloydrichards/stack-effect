@@ -1024,8 +1024,8 @@ describe("BlueprintResolver", () => {
         const selection = { targets: [app] };
 
         const bunConfig = new StackConfig({
-          // oxlint-disable-next-line typescript/no-misused-spread -- The fixture rebuilds StackConfig with the Bun runtime.
-          ...denoConfig,
+          name: denoConfig.name,
+          typescript: denoConfig.typescript,
           runtime: { _tag: "bun" },
         });
 

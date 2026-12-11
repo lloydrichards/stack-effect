@@ -27,7 +27,7 @@ sources:
 
 The Codex post-edit hook runs the same Oxlint configuration on the JavaScript and TypeScript files touched by a patch. The full check covers cross-file changes, formatting, Fallow, and types before review.
 
-Fix a rule's existing violations when enabling it as an error. Explain a necessary exception at the reported line. The config owns rule severity and file scope, and the coding taste guide explains how to apply the conventions.
+Fix a rule's existing violations when enabling it as an error. Explain a necessary exception at the reported line. Remove its directive when the underlying finding is fixed. Oxlint fails on unused disable directives. The config owns rule severity and file scope, and the coding taste guide explains how to apply the conventions.
 
 The repository's shared TypeScript config lists accepted unstable Effect APIs in `allowedUnstableApis`. Use exact `package/module#export` entries for repository code.
 

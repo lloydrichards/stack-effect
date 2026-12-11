@@ -175,7 +175,7 @@ const resolveSelection = Effect.fnUntraced(function* (
 
   const ensureTarget = Effect.fnUntraced(function* (
     identity: TargetIdentity,
-    requested = identity,
+    requested: TargetIdentity = identity,
   ) {
     const current = yield* Ref.get(stateRef).pipe(
       Effect.map((s) => HashMap.get(s.targets, identity.toKey())),
@@ -187,7 +187,6 @@ const resolveSelection = Effect.fnUntraced(function* (
 
     const next = BlueprintNode.cases.target.make({
       id: identity.toKey(),
-      // oxlint-disable-next-line typescript/no-unsafe-assignment -- The generator parameter default loses the target identity type.
       identity: requested,
     });
 
