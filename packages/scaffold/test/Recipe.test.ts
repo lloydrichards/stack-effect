@@ -485,8 +485,12 @@ describe("RecipeResolver", () => {
 
           const error = yield* Effect.flip(
             recipes.resolve(recipe, {
-              // oxlint-disable-next-line typescript/no-misused-spread -- The fixture rebuilds StackConfig with Biome selected.
-              config: new StackConfig({ ...config, lint: "biome" }),
+              config: new StackConfig({
+                name: config.name,
+                runtime: config.runtime,
+                catalogs: config.catalogs,
+                lint: "biome",
+              }),
               providerStrategy,
             }),
           );
