@@ -142,6 +142,7 @@
             "options": {
               "allowedUnstableApis": [
                 "effect/http/FetchHttpClient",
+                "effect/http/HttpClient",
                 "effect/http/HttpRouter",
                 "effect/http/HttpServerResponse#json"
               ],

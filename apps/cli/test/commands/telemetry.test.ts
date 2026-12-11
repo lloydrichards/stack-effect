@@ -61,6 +61,37 @@ describe("telemetry selection", () => {
       ),
     30_000,
   );
+  it.effect(
+    "lists only the selected exporter target in an all-off setup",
+    () =>
+      withNodeServices(
+        Effect.gen(function* () {
+          const cli = yield* catalogSourcesFixture;
+
+          const { stdout } = yield* cli.run([
+            "create",
+            "two-servers",
+            "--root",
+            cli.directory,
+            "--dry-run",
+            "--yes",
+            "--target",
+            "server/api:server-telemetry-otlp",
+            "--target",
+            "server/jobs:server-http-api",
+          ]);
+
+          const summary = stdout.find((line) =>
+            line.startsWith("OTLP exporter targets:"),
+          );
+
+          assert.include(summary, "server/api");
+          assert.include(summary, "inactive");
+          assert.notInclude(summary, "server/jobs");
+        }),
+      ),
+    30_000,
+  );
 
   for (const command of ["init", "create"]) {
     it.effect(

@@ -21,7 +21,7 @@ export const registryParityCases = {
         id: "api",
         kind: "server",
         name: "api",
-        modules: ["server-http-api"],
+        modules: ["server-telemetry-otlp"],
       },
       {
         id: "jobs",

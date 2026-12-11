@@ -1,5 +1,5 @@
 import { HelloGroup } from "@repo/domain/Api";
-import { Config, Effect, Layer, Schema } from "effect";
+import { Config, Effect, Layer, {{stack:#if telemetryMetrics}}Metric, {{stack:/if}}Schema } from "effect";
 import {
   HttpMiddleware,
   HttpRouter,
@@ -8,7 +8,11 @@ import {
 } from "effect/http";
 import { RateLimiter } from "effect/persistence";
 
-const HelloLimit = Config.schema(
+{{stack:#if telemetryMetrics}}const rejections = Metric.counter("hello.rate_limit.rejections", {
+  incremental: true,
+});
+
+{{stack:/if}}const HelloLimit = Config.schema(
   Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   "HELLO_RATE_LIMIT",
 ).pipe(Config.withDefault(0));
@@ -26,7 +30,13 @@ export const HelloRateLimit = Layer.unwrap(
           limit,
           window: "1 minute",
           key: () => "hello",
-        });
+{{stack:#if telemetryLogsOrMetrics}}          exceededResponse: () =>
+            Effect.gen(function* () {
+{{stack:/if}}{{stack:#if telemetryMetrics}}              yield* Metric.update(rejections, 1);
+{{stack:/if}}{{stack:#if telemetryLogs}}              yield* Effect.logInfo("Hello request rate-limited");
+{{stack:/if}}{{stack:#if telemetryLogsOrMetrics}}              return HttpServerResponse.empty({ status: 429 });
+            }),
+{{stack:/if}}        });
 
         return (app) =>
           Effect.gen(function* () {

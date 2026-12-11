@@ -8,6 +8,19 @@ const template = templates(new URL("../../templates/", import.meta.url));
 const serverKind = "server";
 const packageKind = "package";
 
+const telemetryProvider = {
+  _tag: "ts-call-arg",
+  path: "{{stack:targetPath}}/src/index.ts",
+  targetVariable: "main",
+  functionName: "pipe",
+  afterArgument: "Layer.launch",
+  argument: "Effect.provide(TelemetryLayer)",
+  import: {
+    moduleSpecifier: "./observability/Telemetry",
+    namedImports: ["TelemetryLayer"],
+  },
+} as const;
+
 const domainTarget = {
   kind: packageKind,
   name: "domain",
@@ -47,6 +60,28 @@ export const httpApiEffectApis = workspaceEffectApis(
   ],
 );
 
+const devToolsEffectApis = workspaceEffectApis(
+  "server-devtools",
+  "DevTools Effect APIs",
+  [
+    "effect/devtools/DevToolsClient",
+    "effect/devtools/DevToolsSchema",
+    "effect/socket/Socket",
+  ],
+);
+
+const telemetryEffectApis = workspaceEffectApis(
+  "server-telemetry-otlp",
+  "OTLP Telemetry Effect APIs",
+  [
+    "effect/http/Headers",
+    "effect/observability/OtlpLogger",
+    "effect/observability/OtlpMetrics",
+    "effect/observability/OtlpSerialization",
+    "effect/observability/OtlpTracer",
+  ],
+);
+
 const openApiEffectApis = workspaceEffectApis(
   "server-http-api-openapi",
   "OpenAPI Effect APIs",
@@ -61,6 +96,8 @@ const httpDocsEffectApis = workspaceEffectApis(
 
 export const serverModules = defineModules(import.meta.url, [
   httpApiEffectApis.module,
+  telemetryEffectApis.module,
+  devToolsEffectApis.module,
   openApiEffectApis.module,
   httpDocsEffectApis.module,
   {
@@ -102,6 +139,7 @@ export const serverModules = defineModules(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/src/api/HelloRateLimit.ts",
         contents: template("./server-http-api/src/Api/HelloRateLimit.ts"),
+        conflictOnModify: true,
       },
       {
         _tag: "file",
@@ -509,17 +547,87 @@ export const serverModules = defineModules(import.meta.url, [
     ],
   },
   {
+    id: "server-telemetry-otlp",
+    supportedRuntimes: ["bun", "node"],
+    title: "OTLP Telemetry",
+    description:
+      "Export the stack's selected traces, metrics and logs over OTLP/HTTP",
+    supportedOn: [{ _tag: "kind", kind: serverKind }],
+    dependencies: [
+      telemetryEffectApis.dependency,
+      devToolsEffectApis.dependency,
+    ],
+    contributions: [
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/TELEMETRY.md",
+        contents: template("./server-telemetry-otlp/TELEMETRY.md"),
+        conflictOnModify: true,
+      },
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/src/observability/Telemetry.ts",
+        contents: template(
+          "./server-telemetry-otlp/src/observability/Telemetry.ts",
+        ),
+        conflictOnModify: true,
+      },
+      {
+        _tag: "file",
+        when: "telemetryEnabled",
+        path: "{{stack:targetPath}}/src/observability/OtlpConfig.ts",
+        contents: template(
+          "./server-telemetry-otlp/src/observability/OtlpConfig.ts",
+        ),
+        conflictOnModify: true,
+      },
+      {
+        _tag: "file",
+        when: "telemetryEnabled",
+        path: "{{stack:targetPath}}/src/observability/OtlpPrivacy.ts",
+        contents: template(
+          "./server-telemetry-otlp/src/observability/OtlpPrivacy.ts",
+        ),
+        conflictOnModify: true,
+      },
+      {
+        _tag: "file",
+        when: "telemetryTraces",
+        existingOnly: true,
+        path: "{{stack:targetPath}}/src/observability/DevTools.ts",
+        contents: template("./server-devtools/src/observability/DevTools.ts"),
+        previousContents: template(
+          "./server-devtools/src/observability/DevTools.previous.ts",
+        ),
+        conflictOnModify: true,
+      },
+      { ...telemetryProvider, when: "telemetryTraces" },
+      {
+        ...telemetryProvider,
+        when: "noTelemetryTraces",
+        allowFollowingArguments: true,
+      },
+    ],
+    nextSteps: [
+      "{{stack:#if noTelemetry}}{{stack:packageName}} has an inactive OTLP exporter. Enable telemetry signals in stack.effect.json and re-add server-telemetry-otlp to this target.{{stack:/if}}{{stack:#if telemetryEnabled}}Set OTEL_EXPORTER_OTLP_ENDPOINT in the {{stack:packageName}} server environment to export the selected signals. For authenticated collectors, supply OTEL_EXPORTER_OTLP_HEADERS through your deployment environment.{{stack:/if}}",
+    ],
+  },
+  {
     id: "server-devtools",
     supportedRuntimes: ["bun", "node", "deno"],
     title: "Effect DevTools",
     description: "Optional Effect DevTools tracer layer for server apps",
     supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [],
+    dependencies: [devToolsEffectApis.dependency],
     contributions: [
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/observability/DevTools.ts",
         contents: template("./server-devtools/src/observability/DevTools.ts"),
+        previousContents: template(
+          "./server-devtools/src/observability/DevTools.previous.ts",
+        ),
+        conflictOnModify: true,
       },
       {
         _tag: "ts-call-arg",

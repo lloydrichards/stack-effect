@@ -3,7 +3,7 @@ import * as Bot from "@repo/chat-bot/Bot";
 import { Config, Effect, Layer, Schema } from "effect";
 import { Chat, ChatHandler, ChatMessage } from "effect/chat";
 import { Mac, SecureRandom } from "effect/crypto";
-import { FetchHttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient } from "effect/http";
 
 const MentionReplies = ChatHandler.layer(
   Effect.fn("SlackBot.reply")(function* (event) {
@@ -48,6 +48,12 @@ export const SlackBotRoutes = Layer.unwrap(
       Layer.provide(Chat.layer),
       Layer.provide(
         Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
+      ),
+      Layer.updateService(HttpClient.HttpClient, (client) =>
+        HttpClient.transformResponse(
+          client,
+          Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+        ),
       ),
       Layer.provide(FetchHttpClient.layer),
     );

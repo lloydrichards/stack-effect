@@ -227,3 +227,18 @@ bunx stack-effect@latest add --target server/api:server-http-api-openapi,server-
 Restart the server and open `http://localhost:9000/openapi.json` for the OpenAPI document or `http://localhost:9000/docs` for the interactive reference. The reference uses bundled assets and can load offline once the server is running.
 
 The two endpoints describe the HTTP API groups listed in the server's `src/api/DocumentedApi.ts`. Todo added with this release registers its group automatically in either install order. If your server already had Todo, import `TodoGroup` from `@repo/domain/TodoApi` and add it to the `ServerApi.add(...)` call. The reference covers typed HTTP API routes.
+
+## Export server telemetry
+
+Select the signals for the stack, then select the exporter for each Bun or Node server that should send them.
+
+```bash
+stack-effect create orders --telemetry traces --telemetry metrics --telemetry logs \
+  --target server/api:server-telemetry-otlp
+```
+
+The server reads `OTEL_EXPORTER_OTLP_ENDPOINT` at startup. Set it to an HTTP(S) base URL, such as `http://127.0.0.1:4318`. Set `OTEL_EXPORTER_OTLP_HEADERS` through your deployment's secret store if the receiver requires credentials. `OTEL_SERVICE_NAME` overrides the target package name. Leaving the endpoint unset keeps export inactive.
+
+To check delivery, run the server with `HELLO_RATE_LIMIT=1` and call `GET /hello` twice within a minute. In your backend, find the rejection counter, narrow the traces by service, time and HTTP status 429, then match the rejection log using both trace and span IDs.
+
+To change the generated signals later, edit `telemetry` in `stack.effect.json` and re-add the exporter. Re-add each feature whose instrumentation you want to regenerate. Review the Plan before overriding a Layer you have edited.

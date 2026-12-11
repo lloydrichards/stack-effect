@@ -12,6 +12,7 @@ import {
   apply,
   capture,
   config,
+  decideAll,
   exists,
   module,
   pipelineLayer,
@@ -555,6 +556,142 @@ describe("Planner", () => {
   );
 
   describe("with the official catalog", () => {
+    it.effect(
+      "only regenerates an inactive exporter on an explicit, reviewed re-add",
+      () =>
+        Effect.gen(function* () {
+          yield* writeFiles({});
+
+          const selectedExporter = selection(
+            selected("server", "api", "server-telemetry-otlp"),
+          );
+
+          const layer = "apps/api/src/observability/Telemetry.ts";
+          const devTools = "apps/api/src/observability/DevTools.ts";
+          const entry = "apps/api/src/index.ts";
+
+          const enabled = {
+            config: new StackConfig({
+              name: config.name,
+              runtime: config.runtime,
+              telemetry: { traces: true },
+            }),
+          };
+
+          yield* apply(yield* plan(selectedExporter));
+          const stub = yield* readFile(layer);
+          assert.include(stub, "export const TelemetryLayer = Layer.empty");
+          assert.strictEqual(
+            outcomeAt(yield* plan(selectedExporter), layer).classification,
+            "unchanged",
+          );
+
+          const unrelated = yield* plan(domain, enabled);
+          yield* apply(unrelated, decideAll(unrelated, "skip"));
+          assert.strictEqual(yield* readFile(layer), stub);
+
+          const custom = "export const DevToolsLayer = myTracer;\n";
+          yield* writeFiles({ [devTools]: custom });
+          const firstAdd = yield* plan(selectedExporter, enabled);
+          assert.strictEqual(
+            outcomeAt(firstAdd, layer).classification,
+            "conflict",
+          );
+          assert.strictEqual(
+            outcomeAt(firstAdd, devTools).classification,
+            "conflict",
+          );
+          yield* apply(firstAdd, decideAll(firstAdd, "skip"));
+          assert.strictEqual(yield* readFile(layer), stub);
+          assert.strictEqual(yield* readFile(devTools), custom);
+
+          const review = yield* plan(selectedExporter, enabled);
+          yield* apply(review, decideAll(review, "override"));
+          assert.include(yield* readFile(layer), "OtlpTracer.layer");
+          const repeated = yield* plan(selectedExporter, enabled);
+          assert.strictEqual(
+            outcomeAt(repeated, layer).classification,
+            "unchanged",
+          );
+          assert.strictEqual(
+            outcomeAt(repeated, entry).classification,
+            "unchanged",
+          );
+
+          yield* writeFiles({ [devTools]: custom });
+
+          for (const telemetry of [{ metrics: true }, { logs: true }]) {
+            const scoped = yield* plan(selectedExporter, {
+              config: new StackConfig({
+                name: config.name,
+                runtime: config.runtime,
+                telemetry,
+              }),
+            });
+
+            assert.isFalse(
+              scoped.outcomes.some(({ path }) => path === devTools),
+            );
+          }
+        }).pipe(Effect.provide(officialLayer)),
+    );
+
+    for (const telemetry of [{}, { metrics: true }, { logs: true }]) {
+      it.effect(
+        `preserves a custom provider when ${Object.keys(telemetry)[0] ?? "no signal"} is selected, then reviews it for tracing`,
+        () =>
+          Effect.gen(function* () {
+            const path = "apps/api/src/index.ts";
+
+            const exporter = selection(
+              selected("server", "api", "server-telemetry-otlp"),
+            );
+
+            const options = {
+              config: new StackConfig({
+                name: config.name,
+                runtime: config.runtime,
+                telemetry,
+              }),
+            };
+
+            yield* writeFiles({
+              [path]:
+                'import { Effect, Layer } from "effect";\nconst main = server.pipe(Layer.unwrap, Layer.launch, Effect.provide(CustomTracer));\n',
+            });
+
+            const first = yield* plan(exporter, options);
+            assert.strictEqual(outcomeAt(first, path).classification, "modify");
+            yield* apply(first);
+            const wired = yield* readFile(path);
+            assert.match(
+              wired,
+              /Layer\.launch,\s*Effect\.provide\(TelemetryLayer\),\s*Effect\.provide\(CustomTracer\)/u,
+            );
+            const repeated = yield* plan(exporter, options);
+            assert.strictEqual(
+              outcomeAt(repeated, path).classification,
+              "unchanged",
+            );
+
+            const traces = yield* plan(exporter, {
+              config: new StackConfig({
+                name: config.name,
+                runtime: config.runtime,
+                telemetry: { traces: true },
+              }),
+            });
+
+            assert.strictEqual(
+              outcomeAt(traces, path).classification,
+              "conflict",
+            );
+            yield* apply(traces, decideAll(traces, "skip"));
+            assert.strictEqual(yield* readFile(path), wired);
+          }).pipe(Effect.provide(officialLayer)),
+      );
+    }
+
     it.effect(
       "should create target and dependency files that are missing",
       () =>

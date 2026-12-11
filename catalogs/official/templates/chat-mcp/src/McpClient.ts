@@ -1,6 +1,6 @@
 import { Config, Effect, Layer, Option, Redacted } from "effect";
 import { McpClient, McpProtocol } from "effect/ai";
-import { FetchHttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient } from "effect/http";
 
 export const McpClientLayer = Layer.unwrap(
   Effect.gen(function* () {
@@ -27,4 +27,12 @@ export const McpClientLayer = Layer.unwrap(
       }),
     });
   }),
-).pipe(Layer.provide(FetchHttpClient.layer));
+).pipe(
+  Layer.updateService(HttpClient.HttpClient, (client) =>
+    HttpClient.transformResponse(
+      client,
+      Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+    ),
+  ),
+  Layer.provide(FetchHttpClient.layer),
+);

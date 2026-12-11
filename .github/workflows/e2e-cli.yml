@@ -111,13 +111,36 @@ jobs:
             bun run test:e2e e2e/hello-rate-limit.test.ts --reporter=verbose
           '
 
+  telemetry:
+    name: "Generated OTLP delivery (${{ matrix.runtime }})"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [bun, node]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@v31
+      - name: Check all signal selections against the Collector
+        env:
+          pnpm_config_minimum_release_age: "0"
+        run: |
+          collector=$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#opentelemetry-collector-contrib)
+          nix develop --command bun install --frozen-lockfile
+          nix develop --command python3 apps/cli/e2e/telemetry/receiver.py "$collector/bin/otelcol-contrib" "${{ matrix.runtime }}"
+
+      - name: Verify DevTools and OTLP span delivery
+        if: matrix.runtime == 'bun'
+        run: nix develop --command bun apps/cli/e2e/telemetry/devtools.ts
+
   e2e:
     name: "E2E Test (init + add + registry project + Deno)"
-    needs: shards
+    needs: [shards, telemetry]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Check shard results
         env:
           SHARD_RESULT: ${{ needs.shards.result }}
-        run: test "$SHARD_RESULT" = success
+          TELEMETRY_RESULT: ${{ needs.telemetry.result }}
+        run: test "$SHARD_RESULT" = success && test "$TELEMETRY_RESULT" = success

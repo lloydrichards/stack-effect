@@ -23,6 +23,8 @@ The first request returns `{"id":"demo","name":"Demo item"}`. The second returns
 
 By default the client uses `http://127.0.0.1:<PORT>/graphql`. The port defaults to 9000. Set `UPSTREAM_GRAPHQL_URL` for a different endpoint or if the server binds to an address other than loopback.
 
+The generated adapter forwards trace context to its own server. For an explicitly configured upstream it keeps the outgoing client span local. To share context with a trusted upstream, set `HttpClient.TracerPropagationEnabled` to `true` in `src/api/UpstreamItems.ts`.
+
 If the upstream uses `displayName` instead of `name`, change the query selection and give the operation a result schema with `displayName`. Map it to the domain's `name` in the lookup to keep the REST response stable.
 
 This example uses the experimental Effect GraphQL client. When adding it to an older project, upgrade Effect and its platform packages to the catalog pin first.

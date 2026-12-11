@@ -1,7 +1,12 @@
 import { UpstreamItemId } from "@repo/domain/UpstreamItem";
 import { Config, Effect, Layer, Option, Schema } from "effect";
 import { GraphQLProtocol } from "effect/graphql";
-import { FetchHttpClient, HttpRouter, HttpServerResponse } from "effect/http";
+import {
+  FetchHttpClient,
+  HttpClient,
+  HttpRouter,
+  HttpServerResponse,
+} from "effect/http";
 import { makeItemLookup } from "../graphql/Items";
 import { ServerConfig } from "../ServerConfig";
 
@@ -18,9 +23,20 @@ const UpstreamGraphQLLayer = Layer.unwrap(
 
     return GraphQLProtocol.layerHttp({
       url: Option.getOrElse(url, () => `http://127.0.0.1:${port}/graphql`),
-    });
+    }).pipe(
+      Layer.updateService(HttpClient.HttpClient, (client) =>
+        HttpClient.transformResponse(
+          client,
+          Effect.provideService(
+            HttpClient.TracerPropagationEnabled,
+            Option.isNone(url),
+          ),
+        ),
+      ),
+      Layer.provide(FetchHttpClient.layer),
+    );
   }),
-).pipe(Layer.provide(FetchHttpClient.layer));
+);
 
 export const UpstreamItemsRoutes = HttpRouter.use((router) =>
   Effect.gen(function* () {

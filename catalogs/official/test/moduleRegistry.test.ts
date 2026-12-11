@@ -188,6 +188,7 @@ describe("moduleRegistry", () => {
         .map((module) => module.id),
       [
         "workspace-monorepo-turbo",
+        "server-telemetry-otlp",
         "cloudflare-worker-http",
         "client-react-http-api-worker",
         "client-foldkit-http-api-worker",
