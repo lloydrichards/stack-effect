@@ -20,6 +20,8 @@ if (files.size > 0) {
       process.execPath,
       "run",
       "oxlint",
+      "--type-aware",
+      "--disable-nested-config",
       "--no-error-on-unmatched-pattern",
       "--",
       ...files,

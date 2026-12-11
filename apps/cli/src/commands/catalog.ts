@@ -451,33 +451,35 @@ const annotateWorkspace = Effect.fn("catalog.workspace.annotate")(function* ({
   );
 });
 
-const runGit = (cwd: string, args: ReadonlyArray<string>) =>
-  Effect.gen(function* () {
-    const spawner = yield* ChildProcessSpawner;
+const runGit = Effect.fnUntraced(function* (
+  cwd: string,
+  args: ReadonlyArray<string>,
+) {
+  const spawner = yield* ChildProcessSpawner;
 
-    const command = ChildProcess.make("git", [...args], {
-      cwd,
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-
-    const exitCode = yield* spawner.exitCode(command).pipe(
-      Effect.mapError(
-        (cause) =>
-          new WorkspaceCommandFailed({
-            command: `git ${args.join(" ")}`,
-            cause,
-          }),
-      ),
-    );
-
-    if (exitCode !== 0) {
-      return yield* new WorkspaceCommandFailed({
-        command: `git ${args.join(" ")}`,
-        cause: `Process exited with code ${exitCode}`,
-      });
-    }
+  const command = ChildProcess.make("git", [...args], {
+    cwd,
+    stdout: "pipe",
+    stderr: "pipe",
   });
+
+  const exitCode = yield* spawner.exitCode(command).pipe(
+    Effect.mapError(
+      (cause) =>
+        new WorkspaceCommandFailed({
+          command: `git ${args.join(" ")}`,
+          cause,
+        }),
+    ),
+  );
+
+  if (exitCode !== 0) {
+    return yield* new WorkspaceCommandFailed({
+      command: `git ${args.join(" ")}`,
+      cause: `Process exited with code ${exitCode}`,
+    });
+  }
+});
 
 const gitOutput = Effect.fn("gitOutput")(function* (
   cwd: string,

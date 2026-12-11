@@ -15,12 +15,12 @@ const entryFor = (url: string, label: string, validatedAt: number) => ({
 });
 
 /** Runs `body` against a file cache rooted in a fresh temp directory. */
-const withCacheDirectory = <A, E>(
-  body: (
-    directory: string,
-  ) => Effect.Effect<A, E, CatalogCache | FileSystem.FileSystem | Path.Path>,
-) =>
-  Effect.gen(function* () {
+const withCacheDirectory = Effect.fnUntraced(
+  function* <A, E>(
+    body: (
+      directory: string,
+    ) => Effect.Effect<A, E, CatalogCache | FileSystem.FileSystem | Path.Path>,
+  ) {
     const fs = yield* FileSystem.FileSystem;
 
     const directory = yield* fs.makeTempDirectoryScoped({
@@ -30,10 +30,10 @@ const withCacheDirectory = <A, E>(
     return yield* body(directory).pipe(
       Effect.provide(fileCatalogCacheLayer(directory)),
     );
-  }).pipe(
-    Effect.scoped,
-    Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
-  );
+  },
+  Effect.scoped,
+  Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
+);
 
 it.effect(
   "should return the latest entry and keep one file when a source is written twice",

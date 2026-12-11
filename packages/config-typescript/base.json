@@ -3,6 +3,8 @@
   "display": "Default",
   "compilerOptions": {
     "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "types": [],
     "module": "ESNext",
     "target": "esnext",
     "lib": ["ESNext"],
@@ -13,8 +15,8 @@
     "noImplicitReturns": true,
     "noPropertyAccessFromIndexSignature": true,
     "noUncheckedIndexedAccess": true,
-    "noUnusedLocals": false,
-    "noUnusedParameters": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "useDefineForClassFields": true,
     "isolatedModules": true,
     "allowSyntheticDefaultImports": true,
@@ -183,7 +185,7 @@
           "effect/testing/TestTerminal#layer",
           "effect/testing/TestTerminal#output"
         ],
-        "effectFn": ["span"],
+        "effectFn": ["inferred-span", "untraced"],
         "includeSuggestionsInTsc": true,
         "layerGraphFollowDepth": 1,
         "noExternal": true,
