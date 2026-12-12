@@ -28,7 +28,7 @@ Declarative desired repository state from targets/modules.
 
 Invariants:
 
-- `Contribution` is a tagged union of `file`, `markdown-section`, `markdown-index`, `pkg-json-entry`, `tsconfig-effect-unstable-apis`, `ts-call-arg`, `ts-object-field`, and `jsx-slot`. `NormalizedContributions` groups resolved target and module contributions.
+- `Contribution` is a tagged union of `file`, `env-example`, `markdown-section`, `markdown-index`, `pkg-json-entry`, `tsconfig-effect-unstable-apis`, `ts-call-arg`, `ts-object-field`, and `jsx-slot`. `NormalizedContributions` groups resolved target and module contributions.
 - `NormalizedContributions`, `TargetContribution`, and `ModuleContribution` are internal to scaffold planning (source `contribution-resolver`). Clients do not import them. Planning keeps each contribution's target and module so a Plan conflict can name its contributors.
 - Values are declarative intent, not direct apply results.
 - A module contribution can [repeat for each connected target](#repeat-a-contribution-for-connected-targets).
@@ -140,6 +140,10 @@ In code:
 - `StackConfig`, `Runtime`, `TypeScriptVersion`
 
 See the [scaffold lifecycle](../architecture/scaffold-lifecycle.md "implements these contracts").
+
+## Compose environment examples
+
+A target or module can declare an `env-example` entry for its own `.env.example`. Entries identify variables by name. A module can set `whenDependency` to include a key only when its named role resolves to a target with the specified provider module. Plan rejects incompatible defaults for the same name and path. Apply appends missing assignments, respecting active and commented entries and preserving local text. Real `.env` files belong to the user. Catalogs using this contribution declare `contribution:env-example`. See sources `protocol` and `contribution-resolver`.
 
 ## Gate telemetry contributions
 

@@ -479,6 +479,22 @@ describe("Official catalog scaffolding", () => {
             const contents = (path: string) =>
               preview.files.find((file) => file.path === path)?.contents ?? "";
 
+            const postgres = provider === "package-db-postgres";
+
+            for (const path of [
+              "apps/api/.env.example",
+              "packages/team/tasks/.env.example",
+            ]) {
+              assert.include(
+                contents(path),
+                postgres ? "DATABASE_URL=" : "DATABASE_FILE=",
+              );
+              assert.notInclude(
+                contents(path),
+                postgres ? "DATABASE_FILE=" : "DATABASE_URL=",
+              );
+            }
+
             assert.include(
               contents("apps/api/src/services/TodoRepository.ts"),
               '"@repo/team-tasks/Migrations"',

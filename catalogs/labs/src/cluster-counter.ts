@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
@@ -107,6 +107,11 @@ export const clusterCounter = defineModules(import.meta.url, [
       counterContracts,
     ],
     contributions: [
+      envExample(
+        "CLUSTER_DATABASE_FILE",
+        "SQLite file for the cluster counter.",
+        ".cache/cluster-counter.sqlite",
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/cluster/Counter.ts",
@@ -165,6 +170,11 @@ export const clusterCounter = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      envExample(
+        "COUNTER_SERVER_URL",
+        "Base URL of the counter API.",
+        "http://localhost:9000",
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/commands/counter.ts",

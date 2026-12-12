@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 import { labsGuideSection } from "./workspaceGuides";
@@ -91,6 +91,10 @@ export const discordInteractions = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      envExample(
+        "DISCORD_PUBLIC_KEY",
+        "Discord application public key in hex.",
+      ),
       ...files("server-discord-interactions", [
         "src/webhooks/discord.ts",
         "src/fixtures/discord-ping.ts",

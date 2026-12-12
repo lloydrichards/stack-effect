@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "../dependencies";
 import { workspaceEffectApis } from "../workspaceEffectApis";
@@ -149,6 +149,11 @@ export const mcpModules = defineModules(import.meta.url, [
       workshopToolsGuide.dependency,
     ],
     contributions: [
+      envExample(
+        "MCP_URL",
+        "Workshop schedule MCP endpoint.",
+        "http://localhost:9009/mcp",
+      ),
       {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",

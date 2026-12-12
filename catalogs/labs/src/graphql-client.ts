@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
 import { labsGuideSection } from "./workspaceGuides";
@@ -66,6 +66,10 @@ export const graphqlClient = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      envExample(
+        "UPSTREAM_GRAPHQL_URL",
+        "Override the local GraphQL endpoint.",
+      ),
       {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",

@@ -108,6 +108,14 @@ const resolveContributionTokens = (
           }),
         ];
       },
+      "env-example": (c) => [
+        Contribution.cases["env-example"].make({
+          ...c,
+          path: resolveString(c.path),
+          value: resolveString(c.value),
+          comment: resolveString(c.comment),
+        }),
+      ],
       "markdown-section": (c): ReadonlyArray<Contribution> => [
         Contribution.cases["markdown-section"].make({
           path: resolveString(c.path),
@@ -274,7 +282,8 @@ const assertDistinctConnections = Effect.fnUntraced(function* (
 const resolveModuleContributions = (
   definition: ModuleDefinition,
   context: ContributionTokenContext,
-  roleTargets: ReadonlyMap<string, ReadonlyArray<TargetIdentity>> = new Map(),
+  roleTargets: ReadonlyMap<string, ReadonlyArray<TargetIdentity>> | undefined,
+  hasDependencyModule: (role: string, id: ModuleId) => boolean,
 ): ReadonlyArray<Contribution> =>
   definition.contributions.flatMap((contribution) => {
     if (
@@ -283,12 +292,22 @@ const resolveModuleContributions = (
     )
       return [];
 
+    if (
+      Contribution.guards["env-example"](contribution) &&
+      contribution.whenDependency &&
+      !hasDependencyModule(
+        contribution.whenDependency.role,
+        contribution.whenDependency.moduleId,
+      )
+    )
+      return [];
+
     const role = contribution.forEach;
 
     if (role === undefined)
       return resolveContributionTokens([contribution], context);
 
-    return (roleTargets.get(role) ?? []).flatMap((connection) =>
+    return (roleTargets?.get(role) ?? []).flatMap((connection) =>
       resolveContributionTokens(
         [contribution],
         new ContributionTokenContext({
@@ -437,37 +456,35 @@ const makeContributionResolver = Effect.gen(function* () {
       }
     }
 
-    const targetContexts = definitions.map(
-      ({ node, definition, targetPath }) => ({
-        node,
-        definition,
-        context: new ContributionTokenContext({
-          identity: node.identity.withDefaultName(definition.defaultName),
-          targetPath,
-          config,
-          projectTargets,
-          dependencyPackages: packagesByOwner.get(node.id) ?? {},
-          scaffoldRecipe,
-          moduleIds: modules
-            .filter((module) => module.targetId === node.id)
-            .map((module) => module.moduleId),
-        }),
-      }),
-    );
+    const contextFor = (
+      { node, definition, targetPath }: (typeof definitions)[number],
+      index: ContributionTokenContext["projectTargets"],
+    ) =>
+      new ContributionTokenContext({
+        identity: node.identity.withDefaultName(definition.defaultName),
+        targetPath,
+        config,
+        projectTargets: index,
+        dependencyPackages: packagesByOwner.get(node.id) ?? {},
+        scaffoldRecipe,
+        moduleIds: modules.flatMap((module) =>
+          module.targetId === node.id ? [module.moduleId] : [],
+        ),
+      });
 
-    const targetContributions = targetContexts.map(
-      ({ node, definition, context }) =>
-        TargetContribution.make({
-          targetKey: node.id,
-          contributions: resolveContributionTokens(
-            definition.contributions.filter(
-              ({ when }) =>
-                when === undefined || context.matchesCondition(when),
-            ),
-            context,
-          ),
-        }),
-    );
+    const targetContexts = definitions.map((target) => ({
+      ...target,
+      context: contextFor(target, projectTargets),
+    }));
+
+    const matchesDependency = (from: string) => (role: string, id: ModuleId) =>
+      blueprint.edges.some(
+        (edge) =>
+          edge.from === from &&
+          edge.reason === "required-target" &&
+          edge.role === role &&
+          modulesById.has(`${edge.to}#${id}`),
+      );
 
     // A validated Blueprint has exactly one target per module.
     const attachedModules = modules.flatMap((node) =>
@@ -487,12 +504,60 @@ const makeContributionResolver = Effect.gen(function* () {
               definition,
               context,
               roleTargets.get(node.id),
+              matchesDependency(node.id),
             ),
           }),
         ),
     );
 
-    return { targets: targetContributions, modules: moduleContributions };
+    const resolveTarget = ({
+      node,
+      definition,
+      context,
+    }: (typeof targetContexts)[number]) =>
+      TargetContribution.make({
+        targetKey: node.id,
+        contributions: resolveContributionTokens(
+          definition.contributions.filter(
+            ({ when }) => when === undefined || context.matchesCondition(when),
+          ),
+          context,
+        ),
+      });
+
+    const resolvedTargets = targetContexts.map((source) => ({
+      source,
+      resolved: resolveTarget(source),
+    }));
+
+    const examples = new Set(
+      [
+        ...resolvedTargets.map(({ resolved }) => resolved),
+        ...moduleContributions,
+      ].flatMap(({ contributions }) =>
+        contributions
+          .filter(Contribution.guards["env-example"])
+          .map((entry) => entry.path),
+      ),
+    );
+
+    // The workspace README describes the initial recipe. Link only examples that recipe emits.
+    const indexedTargets = projectTargets.map((target) => ({
+      ...target,
+      hasEnvExample: examples.has(`${target.targetPath}/.env.example`),
+    }));
+
+    return {
+      targets: resolvedTargets.map(({ source, resolved }) =>
+        source.node.identity.kind === "workspace"
+          ? resolveTarget({
+              ...source,
+              context: contextFor(source, indexedTargets),
+            })
+          : resolved,
+      ),
+      modules: moduleContributions,
+    };
   });
 
   return { resolve };

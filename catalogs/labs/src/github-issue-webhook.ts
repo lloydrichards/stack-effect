@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 import { labsGuideSection } from "./workspaceGuides";
@@ -92,6 +92,10 @@ export const githubIssueWebhook = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      envExample(
+        "GITHUB_WEBHOOK_SECRET",
+        "Shared secret configured on the GitHub webhook.",
+      ),
       ...files("server-github-issue-label", [
         "src/webhooks/github.ts",
         "src/webhooks/issue-label.ts",

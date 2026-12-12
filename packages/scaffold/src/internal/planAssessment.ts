@@ -103,13 +103,14 @@ type PlanningIntentPackageJsonDependency =
 /** Authoritative contents that a merge case writes before its operations when the path is missing. */
 const PlanningIntentSeed = Schema.Union([Schema.String, Schema.Undefined]);
 
-const PlanningIntentMarkdownPath = Schema.TaggedStruct("markdownSections", {
+const PlanningIntentTextPath = Schema.TaggedStruct("editableText", {
   path: RepositoryPath,
   seed: Schema.String,
   operations: Schema.Array(
     Schema.Union([
       CompositionOperation.cases["markdown-section"],
       CompositionOperation.cases["markdown-index"],
+      CompositionOperation.cases["env-example"],
     ]),
   ),
   contributors: Schema.Array(Contributor),
@@ -193,7 +194,7 @@ const PlanningIntentJsxSlotPath = Schema.TaggedStruct("jsxSlot", {
  */
 export const PlanningIntentPath = Schema.Union([
   PlanningIntentAuthoritativePath,
-  PlanningIntentMarkdownPath,
+  PlanningIntentTextPath,
   PlanningIntentConflictOnModifyPath,
   PlanningIntentPackageJsonPath,
   PlanningIntentEffectUnstableApisPath,
@@ -217,7 +218,7 @@ type FlatStringRecordAssessment = {
 const DEPENDENCY_SECTIONS = ["dependencies", "devDependencies"] as const;
 
 const generatedDenoTask =
-  /^deno (?:(?:run (?:--watch )?)|compile )--allow-env --allow-net --allow-read --allow-write(?: --output dist\/[\w.-]+)? src\/index\.ts$/;
+  /^deno (?:(?:run (?:--watch )?(?:--env-file=\\.env )?)|compile )--allow-env --allow-net --allow-read --allow-write(?: --output dist\/[\w.-]+)? src\/index\.ts$/;
 
 /** @internal */
 export const preserveDenoSqlitePermissions = (
@@ -243,10 +244,16 @@ export const preserveDenoSqlitePermissions = (
     scripts: planningPath.scripts.map((entry) => {
       const existing = scripts[entry.name];
 
-      return generatedDenoTask.test(entry.value) &&
-        existing ===
-          entry.value.replace("--allow-write", "--allow-write --allow-ffi")
-        ? { ...entry, value: existing }
+      if (!generatedDenoTask.test(entry.value)) return entry;
+
+      const withFfi = entry.value.replace(
+        "--allow-write",
+        "--allow-write --allow-ffi",
+      );
+
+      return existing === withFfi ||
+        existing === withFfi.replace("--env-file=.env ", "")
+        ? { ...entry, value: withFfi }
         : entry;
     }),
   };
@@ -669,7 +676,7 @@ export const toPlannedFileOutcome = ({
 
   return Match.valueTags(planningPath, {
     authoritative: complete,
-    markdownSections: (intent) => composed(intent, intent.operations),
+    editableText: (intent) => composed(intent, intent.operations),
     conflictOnModify: complete,
     packageJson: (intent) => composed(intent, packageJsonOperations(intent)),
     effectUnstableApis: (intent) =>
@@ -741,7 +748,7 @@ export const assess = Effect.fnUntraced(function* ({
     snapshotPath,
   );
 
-  if (Predicate.isTagged(planningPath, "markdownSections")) {
+  if (Predicate.isTagged(planningPath, "editableText")) {
     if (existingContents === undefined)
       return createPathAssessment({ classification: "create" });
 

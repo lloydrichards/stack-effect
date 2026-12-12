@@ -96,6 +96,11 @@ const renderMarkdownIndex = (path: string, index: MarkdownIndexOperation) => {
 
 const renderOperation = (path: string, op: CompositionOperation): string =>
   Match.value(op).pipe(
+    Match.tag(
+      "env-example",
+      (entry) =>
+        `In \`${path}\`, append these lines only if ${entry.name} has no active or commented assignment. Preserve all existing text and line endings:\n# ${entry.comment}\n${entry.commented ? "# " : ""}${entry.name}=${entry.value}`,
+    ),
     Match.tag("markdown-index", (o) => renderMarkdownIndex(path, o)),
     Match.tag("markdown-section", (o) =>
       [

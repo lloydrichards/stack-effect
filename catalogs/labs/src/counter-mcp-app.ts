@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import {
   browserContributions,
@@ -97,6 +97,11 @@ export const counterMcpApp = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      envExample(
+        "COUNTER_API_URL",
+        "Base URL of the counter API.",
+        "http://localhost:9000",
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/apps/CounterApp.ts",

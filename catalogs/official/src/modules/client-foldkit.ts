@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 
 const template = templates(new URL("../../templates/", import.meta.url));
@@ -76,6 +76,15 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      envExample(
+        "VITE_SERVER_URL",
+        "Public base URL of the API server.",
+        "http://localhost:9000",
+      ),
+      envExample(
+        "VITE_HTTP_API_URL",
+        "Override the HTTP API base URL; otherwise uses VITE_SERVER_URL.",
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/features/rest.ts",
@@ -167,6 +176,15 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      envExample(
+        "VITE_SERVER_URL",
+        "Public base URL of the API server.",
+        "http://localhost:9000",
+      ),
+      envExample(
+        "VITE_RPC_URL",
+        "Override the RPC base URL; otherwise uses VITE_SERVER_URL.",
+      ),
       foldkitSubscriptionDependency,
       {
         _tag: "file",
@@ -280,6 +298,11 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      envExample(
+        "VITE_WS_URL",
+        "Public presence WebSocket endpoint.",
+        "ws://localhost:9000/ws",
+      ),
       foldkitSubscriptionDependency,
       {
         _tag: "file",
