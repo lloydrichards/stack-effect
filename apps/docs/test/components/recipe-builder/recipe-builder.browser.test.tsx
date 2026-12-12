@@ -737,22 +737,20 @@ test("keeps compatible and cleared tooling when switching to Deno", async () => 
 });
 
 test("should disable and clear Husky when Git is turned off", async () => {
-  await renderRecipeBuilder();
+  await renderRecipeBuilder("/builder", appStyles);
 
-  const git = page.getByRole("button", { name: /^Git/u });
-
-  const husky = page.getByRole("button", {
-    name: /^Husky \+ lint-stagedRun staged-file format and lint tasks before each commit$/u,
+  const husky = page.getByRole("checkbox", {
+    name: "Husky + lint-staged",
+    exact: true,
   });
 
-  await expect.element(husky).toBeEnabled();
   await husky.click();
-  await expect.element(husky).toHaveAttribute("aria-pressed", "true");
+  await expect.element(husky).toBeChecked();
 
-  await git.click();
+  await page.getByRole("checkbox", { name: "Git", exact: true }).click();
 
-  await expect.element(husky).toBeDisabled();
-  await expect.element(husky).toHaveAttribute("aria-pressed", "false");
+  await expect.element(husky).toHaveAttribute("aria-disabled", "true");
+  await expect.element(husky).not.toBeChecked();
 });
 
 test("should generate a usable preview when the user completes a valid Selection", async () => {

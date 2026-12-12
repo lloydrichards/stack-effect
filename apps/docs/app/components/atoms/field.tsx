@@ -127,6 +127,7 @@ const fieldLabelVariants = cva("", {
       default: "",
       // The label of a checkbox, radio, or switch option, at body weight.
       option: "font-normal",
+      tile: "min-h-11 w-full cursor-pointer font-normal hover:bg-muted has-data-checked:bg-muted dark:has-data-checked:bg-muted has-data-disabled:cursor-not-allowed has-data-disabled:text-muted-foreground has-data-disabled:hover:bg-background",
     },
   },
   defaultVariants: { variant: "default" },

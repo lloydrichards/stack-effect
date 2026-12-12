@@ -36,7 +36,9 @@ const meta = {
   args: { onContinue: fn() },
   decorators: (Story) => (
     <BuilderStoryState>
-      <Story />
+      <div className="max-w-xl">
+        <Story />
+      </div>
     </BuilderStoryState>
   ),
   render: function RenderProjectSetup({ onContinue }) {
@@ -103,7 +105,7 @@ export const ChooseTelemetrySignals: Story = {
   play: async ({ canvas, userEvent }) => {
     const metrics = canvas.getByRole("checkbox", { name: "Metrics" });
     await expect(metrics).not.toBeChecked();
-    await userEvent.click(metrics);
+    await userEvent.click(canvas.getByText("Metrics", { selector: "label" }));
     await expect(metrics).toBeChecked();
     await expect(
       canvas.getByRole("checkbox", { name: "Traces" }),
@@ -111,6 +113,24 @@ export const ChooseTelemetrySignals: Story = {
     await expect(
       canvas.getByRole("checkbox", { name: "Logs" }),
     ).not.toBeChecked();
+  },
+};
+
+/** A narrow setup panel stacks the signal choices into full-width rows. */
+export const NarrowTelemetrySignals: Story = {
+  decorators: (Story) => (
+    <div className="max-w-xs">
+      <Story />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    for (const name of ["Traces", "Metrics", "Logs"]) {
+      const signal = canvas.getByRole("checkbox", { name });
+      await userEvent.click(signal);
+      await expect(signal).toBeChecked();
+    }
+
+    await expect(canvas.getByRole("checkbox", { name: "Git" })).toBeChecked();
   },
 };
 

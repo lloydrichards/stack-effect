@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Check } from "lucide-react";
 import { useId, useState } from "react";
+import { Checkbox } from "~/components/atoms/checkbox";
 import {
   Field,
   FieldDescription,
@@ -19,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/atoms/select";
-import { Toggle } from "~/components/atoms/toggle";
 
 /** Pair controls with visible labels, associated help text, and inline errors. */
 const meta = {
@@ -125,28 +124,28 @@ export const WithSelect: Story = {
   },
 };
 
-/** Group related project choices under a legend and use tiles for toggle actions. */
+/** Let each labeled tile select one option in a set. */
 export const Divided: Story = {
   name: "Repository and DX",
   render: function Render() {
-    const [git, setGit] = useState(true);
-    const [devenv, setDevenv] = useState(false);
+    const id = useId();
 
     return (
       <FieldSet>
         <FieldLegend variant="label">Repository and DX</FieldLegend>
         <FieldGroup
+          data-slot="checkbox-group"
           variant="divided"
           className="grid grid-cols-1 sm:grid-cols-2"
         >
-          <Toggle variant="tile" pressed={git} onPressedChange={setGit}>
-            {git && <Check data-icon="inline-start" aria-hidden="true" />}
+          <FieldLabel variant="tile" htmlFor={id + "-git"}>
+            <Checkbox id={id + "-git"} defaultChecked />
             Git
-          </Toggle>
-          <Toggle variant="tile" pressed={devenv} onPressedChange={setDevenv}>
-            {devenv && <Check data-icon="inline-start" aria-hidden="true" />}
+          </FieldLabel>
+          <FieldLabel variant="tile" htmlFor={id + "-devenv"}>
+            <Checkbox id={id + "-devenv"} />
             Devenv
-          </Toggle>
+          </FieldLabel>
         </FieldGroup>
       </FieldSet>
     );
