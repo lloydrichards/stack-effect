@@ -1,5 +1,15 @@
 import { buildCatalog } from "@stack-effect/author/Build";
-import { Console, Data, Effect, FileSystem, Layer, Path, Stream } from "effect";
+import {
+  Array,
+  Console,
+  Data,
+  Effect,
+  FileSystem,
+  Layer,
+  Path,
+  Stream,
+  String,
+} from "effect";
 import { HttpServer, HttpServerResponse } from "effect/http";
 import { ChildProcess } from "effect/process";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
@@ -15,7 +25,10 @@ const usage =
 
 const program = Effect.gen(function* () {
   // pnpm forwards the `--` separator to the script, so drop it.
-  const targets = process.argv.slice(2).filter((arg) => arg !== "--");
+  const targets = Array.filter(
+    Array.drop(process.argv, 2),
+    (arg) => arg !== "--",
+  );
   if (targets.length === 0) return yield* new PreviewError({ message: usage });
 
   const { json } = yield* buildCatalog(catalog, { catalogId, root });
@@ -43,7 +56,7 @@ const program = Effect.gen(function* () {
         "preview",
         `--root=${scratch}`,
         `--catalog=preview=${url}`,
-        ...targets.map((target) => `--target=${target}`),
+        ...Array.map(targets, (target) => `--target=${target}`),
         "--yes",
         "--dry-run",
         "--show-files",
@@ -64,7 +77,7 @@ const program = Effect.gen(function* () {
         Stream.tap((line) => Console.error(line)),
         Stream.runFold(
           () => false,
-          (seen, line) => seen || line.includes("using cached data"),
+          (seen, line) => seen || String.includes(line, "using cached data"),
         ),
       ),
       handle.exitCode,
