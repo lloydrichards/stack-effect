@@ -5,6 +5,110 @@ import { labsCatalogArgs } from "./fixtures/labs-source";
 import { CLI } from "./harness";
 
 layer(CLI.layer)("generated Slack integration", (it) => {
+  const nodeDev = "node --env-file-if-exists=.env --import tsx src/index.ts";
+
+  const nodeWatch =
+    "node --watch --env-file-if-exists=.env --import tsx src/index.ts";
+
+  const ffi =
+    "--allow-env --allow-net --allow-read --allow-write --allow-ffi src/index.ts";
+
+  const denoDev = `deno run --env-file=.env ${ffi}`;
+  const denoWatch = `deno run --watch --env-file=.env ${ffi}`;
+
+  for (const { project, runtime, dev, watch, existingDev, existingWatch } of [
+    {
+      project: "previous-node",
+      runtime: "node",
+      dev: nodeDev,
+      watch: nodeWatch,
+      existingDev: "tsx src/index.ts",
+      existingWatch: "tsx watch src/index.ts",
+    },
+    {
+      project: "custom-node",
+      runtime: "node",
+      dev: nodeDev,
+      watch: nodeWatch,
+      existingDev: "tsx src/team.ts",
+      existingWatch: "tsx watch src/index.ts",
+    },
+    {
+      project: "current-deno-sqlite",
+      runtime: "deno",
+      dev: denoDev,
+      watch: denoWatch,
+      existingDev: denoDev,
+      existingWatch: denoWatch,
+    },
+    {
+      project: "previous-deno-sqlite",
+      runtime: "deno",
+      dev: denoDev,
+      watch: denoWatch,
+      existingDev: `deno run ${ffi}`,
+      existingWatch: `deno run --watch ${ffi}`,
+    },
+  ]) {
+    it.effect(
+      `adds Slack to ${project} while respecting existing launch scripts`,
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const fs = yield* FileSystem.FileSystem;
+          const root = `${cli.workdir}/${project}`;
+          const path = `${root}/apps/api/package.json`;
+          yield* cli.run(
+            "create",
+            project,
+            ...labsCatalogArgs.filter((arg) => arg !== "--trust"),
+            "--root",
+            cli.workdir,
+            "--runtime",
+            runtime,
+            "--target",
+            runtime === "deno"
+              ? "server/api:server-cluster-counter"
+              : "server/api:server-http-api",
+            "--yes",
+            "--no-git",
+          );
+          yield* cli.expectExitCode(0);
+          const generated = yield* fs.readFileString(path);
+          assert.include(generated, dev);
+          assert.include(generated, watch);
+
+          const before = generated
+            .replace(dev, existingDev)
+            .replace(watch, existingWatch);
+
+          yield* fs.writeFileString(path, before);
+
+          yield* cli.run(
+            "add",
+            "--root",
+            root,
+            "--target",
+            "server/api:server-slack-bot",
+            "--yes",
+          );
+          yield* cli.expectExitCode(0);
+          const after = yield* fs.readFileString(path);
+
+          if (project === "custom-node") {
+            assert.strictEqual(after, before);
+
+            return;
+          }
+
+          assert.include(after, '"@effect/chat-slack":');
+          assert.include(after, '"@repo/chat-bot":');
+          assert.include(after, dev);
+          assert.include(after, watch);
+        }).pipe(Effect.provide(NodeServices.layer)),
+    );
+  }
+
   it.effect(
     "adds Slack settings once to the selected server's edited example",
     () =>

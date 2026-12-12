@@ -1835,6 +1835,57 @@ describe("Planner", () => {
 
     const manifest = "packages/app/package.json";
 
+    it.effect(
+      "upgrades an unchanged database script even when it is the only change",
+      () => {
+        const previous = "node --import tsx scripts/migrate.ts";
+
+        const current =
+          "node --env-file-if-exists=.env --import tsx scripts/migrate.ts";
+
+        const catalog = pipelineLayer(
+          CatalogReader.fromFragments([
+            {
+              targets: [target("package")],
+              modules: [
+                module("migrate", "package", {
+                  contributions: [
+                    {
+                      _tag: "pkg-json-entry",
+                      path: manifest,
+                      field: "scripts",
+                      name: "db:migrate",
+                      value: current,
+                    },
+                  ],
+                }),
+              ],
+            },
+          ]),
+        );
+
+        return Effect.gen(function* () {
+          yield* writeFiles({
+            [manifest]: JSON.stringify({
+              name: "@repo/app",
+              scripts: { "db:migrate": previous },
+            }),
+          });
+          const planned = yield* plan(app("migrate"));
+          assert.strictEqual(
+            outcomeAt(planned, manifest).classification,
+            "modify",
+          );
+          yield* apply(planned);
+          assert.include(yield* readFile(manifest), current);
+          assert.strictEqual(
+            outcomeAt(yield* plan(app("migrate")), manifest).classification,
+            "unchanged",
+          );
+        }).pipe(Effect.provide(catalog));
+      },
+    );
+
     const generatedDev =
       "deno run --allow-env --allow-net --allow-read --allow-write src/index.ts";
 
