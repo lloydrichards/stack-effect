@@ -1,0 +1,67 @@
+{{stack:#if typescript=6}}{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "options": {
+    "denyWarnings": true
+  },
+  "rules": {
+    "max-depth": ["error", 3],
+    "max-nested-callbacks": ["error", 4],
+    "no-nested-ternary": "error",
+    "typescript/array-type": [
+      "warn",
+      { "default": "generic", "readonly": "generic" }
+    ],
+    "unicorn/prefer-array-flat-map": "error"
+  }
+}{{stack:/if}}{{stack:#if effectOxlint}}{
+  "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
+  "extends": [
+    "./node_modules/@effect/tsgo/oxlint-presets/recommended.json",
+    "./node_modules/@effect/tsgo/oxlint-presets/effect-native.json",
+    "./node_modules/@effect/tsgo/oxlint-presets/strict.json"
+  ],
+  "options": {
+    "denyWarnings": false
+  },
+  "rules": {
+    "max-depth": ["error", 3],
+    "max-nested-callbacks": ["error", 4],
+    "no-nested-ternary": "error",
+    "typescript/array-type": [
+      "warn",
+      { "default": "generic", "readonly": "generic" }
+    ],
+    "unicorn/prefer-array-flat-map": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.test.tsx"
+      ],
+      "rules": {
+        "effecttsgo/async-function": "off",
+        "effecttsgo/node-builtin-import": "off",
+        "effecttsgo/global-json": "off",
+        "effecttsgo/global-json-in-effect": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/*/src/fixtures/discord-ping.ts",
+        "apps/*/src/fixtures/github-issue.ts",
+        "packages/*/scripts/clean.mjs",
+        "scripts/hash-env.mjs"
+      ],
+      "rules": {
+        "effecttsgo/node-builtin-import": "off"
+      }
+    },
+    {
+      "files": ["scripts/hash-env.mjs"],
+      "rules": {
+        "effecttsgo/async-function": "off"
+      }
+    }
+  ]
+}{{stack:/if}}
