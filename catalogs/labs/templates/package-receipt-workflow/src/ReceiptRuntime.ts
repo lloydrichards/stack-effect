@@ -12,7 +12,7 @@ const SqlReceipts = Layer.effect(
     yield* sql`CREATE TABLE IF NOT EXISTS workflow_receipts (id TEXT PRIMARY KEY)`;
 
     return {
-      record: (id) =>
+      record: Effect.fn("SqlReceipts.record")((id) =>
         sql`INSERT INTO workflow_receipts (id) VALUES (${id}) ON CONFLICT (id) DO NOTHING`.pipe(
           Effect.asVoid,
           Effect.mapError(
@@ -23,8 +23,8 @@ const SqlReceipts = Layer.effect(
                 retryable: cause.isRetryable,
               }),
           ),
-          Effect.withSpan("SqlReceipts.record"),
         ),
+      ),
     };
   }),
 );
