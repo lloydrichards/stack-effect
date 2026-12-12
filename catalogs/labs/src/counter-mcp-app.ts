@@ -5,9 +5,17 @@ import {
   reactFormContributions,
 } from "./cluster-counter-clients";
 import { mcpServer } from "./mcp-app";
+import { labsGuideSection } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
+
+const mcpGuide = labsGuideSection(
+  "cluster",
+  "cluster-mcp",
+  "Cluster Counter MCP App Guide",
+  template("./server-mcp-counter-app/cluster.md"),
+);
 
 const foldkitMain = "{{stack:targetPath}}/src/main.ts";
 
@@ -29,6 +37,7 @@ const counterMcpContract = {
 } as const;
 
 export const counterMcpApp = defineModules(import.meta.url, [
+  mcpGuide.module,
   {
     id: "domain-counter-mcp-app",
     title: "Cluster Counter MCP Tool",
@@ -67,6 +76,7 @@ export const counterMcpApp = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node"],
     supportedOn: [{ _tag: "kind", kind: "server-mcp" }],
     dependencies: [
+      mcpGuide.dependency,
       {
         _tag: "required-module",
         target: "self",

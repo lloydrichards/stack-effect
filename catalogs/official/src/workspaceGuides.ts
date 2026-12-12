@@ -43,6 +43,11 @@ const guideLink = (sectionId: string, label: string, description: string) => ({
 });
 
 export const labsGuides = {
+  cluster: guideLink(
+    "cluster",
+    "Cluster counters",
+    "Increment a counter by ID and see when its count resets.",
+  ),
   graphql: guideLink(
     "graphql",
     "GraphQL",
