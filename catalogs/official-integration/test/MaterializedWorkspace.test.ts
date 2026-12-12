@@ -211,6 +211,64 @@ const slotted = (app: string | undefined) =>
   /\{\/\* @slot:components \*\/\}([\s\S]*?)<\//.exec(app ?? "")?.[1] ?? "";
 
 describe("Materialized workspaces with the official catalog", () => {
+  it.effect(
+    "adds only Local Grafana's Compose file and preserves local edits",
+    () =>
+      Effect.gen(function* () {
+        const path = "compose.telemetry.yaml";
+
+        const add = Effect.gen(function* () {
+          const planned = yield* planTargets([
+            {
+              target: new TargetIdentity({
+                kind: TargetKind.make("workspace"),
+                name: "root",
+              }),
+              modules: [ModuleId.make("workspace-telemetry-lgtm")],
+            },
+          ]);
+
+          const result = yield* apply(
+            planned,
+            planned.conflicts.map(({ path }) => ({ path, value: "skip" })),
+          );
+
+          assert.isEmpty(result.failed);
+
+          return { planned, result };
+        });
+
+        yield* apply(yield* planTargets([]));
+        yield* writeFiles({ "compose.yaml": "services: {}\n" });
+        const before = yield* readTree;
+        yield* add;
+        const after = yield* readTree;
+        assertChanges(before, after, { ...noChanges, created: [path] });
+
+        const fs = yield* FileSystem.FileSystem;
+        const generated = yield* fs.readFileString(`${root}/${path}`);
+        assert.match(generated, /grafana\/otel-lgtm:\d+\.\d+\.\d+/u);
+        assert.include(generated, "127.0.0.1:3300:3000");
+        assert.include(generated, "127.0.0.1:4318:4318");
+        assert.include(generated, "telemetry-data:/data");
+
+        const repeated = yield* add;
+        assert.isFalse(
+          repeated.planned.conflicts.some((conflict) => conflict.path === path),
+        );
+        assert.isEmpty(repeated.result.created);
+        assert.isEmpty(repeated.result.modified);
+
+        const edited = generated.replace("3300:3000", "4330:3000");
+        yield* writeFiles({ [path]: edited });
+        const { planned } = yield* add;
+        assert.isTrue(
+          planned.conflicts.some((conflict) => conflict.path === path),
+        );
+        assert.equal(yield* fs.readFileString(`${root}/${path}`), edited);
+      }).pipe(Effect.provide(pipeline)),
+  );
+
   it.effect("merges the selected modules' Effect API entries across adds", () =>
     Effect.gen(function* () {
       const path = "packages/config-typescript/base.json";
