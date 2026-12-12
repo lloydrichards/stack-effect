@@ -232,14 +232,14 @@ The two endpoints describe the HTTP API groups listed in the server's `src/api/D
 
 ## Inspect local telemetry
 
-Local Grafana adds `compose.telemetry.yaml` to the workspace root and startup instructions to `.docs/development/telemetry.md`. Select **Local Grafana** under **Repository and DX** in Recipe Builder, or use the first command below to add it to an existing workspace. Run the commands from the workspace root in Bash. For this guide's `my-app` directory, the `-p` flag gives telemetry its own Compose project, `my-app-telemetry`.
+Local Grafana puts its Compose file and helper in `tools/telemetry/` and adds `telemetry:up` and `telemetry:down` to the root `package.json`. Select **Local Grafana** under **Repository and DX** in Recipe Builder, or add it to an existing workspace with the first command below. Install Bash and Docker Compose, then run the commands from the workspace root.
 
 ```bash
 bunx stack-effect@latest add --target workspace/root:workspace-telemetry-lgtm
-docker compose -p "${PWD##*/}-telemetry" -f compose.telemetry.yaml up -d --wait
+bun run telemetry:up
 ```
 
-If the directory name gives an invalid or already-used Compose project name, pass a unique lowercase name with `-p` in both the startup and shutdown commands.
+The scripts give telemetry its own Compose project. In this guide's `my-app` directory, the project name is `my-app-telemetry`. If you need a different name, set `TELEMETRY_PROJECT_NAME` to the same unique lowercase value when you start and stop Grafana.
 
 Open [Grafana Explore](http://127.0.0.1:3300/explore). An application running on your host can send OTLP/HTTP to `http://127.0.0.1:4318`. Both ports bind to loopback. If a port is in use, change its host port in the Compose file and update the corresponding URL in your telemetry guide.
 
@@ -308,6 +308,6 @@ The first request returns 200. The second returns 429 with `Retry-After`. The ex
 
 3. Open the trace, select its `GET` span, and click **Related logs**. If **Loki** shows no lines, extend the end of its time range past the span and run the same query again. The response log can arrive just after the span ends. Look for `Sent HTTP response` with `http_status=429`. Select the `span_id` field to compare it with the span in Tempo.
 
-When finished, run `docker compose -p "${PWD##*/}-telemetry" -f compose.telemetry.yaml down` from the workspace root. Starting the same project again reuses its named volume. Adding `-v` to `down` deletes the stored telemetry.
+When finished, run `bun run telemetry:down` from the workspace root. The named volume keeps the telemetry for the next run.
 
 For production, point the same server layer at your deployment's OTLP/HTTP endpoint and set its service name. If the endpoint requires credentials, supply `OTEL_EXPORTER_OTLP_HEADERS` through the deployment's secret configuration.

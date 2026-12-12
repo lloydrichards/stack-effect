@@ -20,7 +20,9 @@ sources:
     resource: ../../packages/scaffold/src/internal/markdownComposition.ts
   - id: env-composition
     resource: ../../packages/scaffold/src/internal/envComposition.ts
-generated: { by: codex, at: "2026-12-12T18:15:00+01:00" }
+  - id: official-workspace
+    resource: ../../catalogs/official/src/targetRegistry.ts
+generated: { by: codex, at: "2026-12-12T23:06:15+01:00" }
 ---
 
 # Contributions and configuration
@@ -153,7 +155,9 @@ A target or module can declare an `env-example` entry for its own `.env.example`
 
 Stack Config accepts a sparse `telemetry` object. The boolean keys `traces`, `metrics`, and `logs` default to false. A module can gate a whole contribution with one named `when` condition. Planning evaluates the guard before expanding `forEach`, resolving imports or composing the target file. Use inline `{{stack:#if telemetryMetrics}}` blocks for optional statements inside a generated file. Registry documents declare `contribution:when` and each referenced `condition:<name>`. See sources `protocol` and `contribution-resolver`.
 
-Flags describe extra instrumentation at generation time. Operational logs and named `Effect.fn` spans remain available. An exporter is a separate module on each selected target. Editing the saved flags affects future planning for the modules being added. To change a previously generated exporter or feature, explicitly re-add it and review its Plan.
+Flags describe extra instrumentation at generation time. Operational logs and named `Effect.fn` spans remain available. An app configures its own exporter or uses the integration its target supplies. Local Grafana provides a receiver, a UI, and the root `telemetry:up` and `telemetry:down` scripts. Both scripts use the Compose file and helper in `tools/telemetry/`. The helper resolves Compose paths from the workspace root and uses a separate Compose project derived from the workspace directory, with `TELEMETRY_PROJECT_NAME` as an override. It uses a legacy root `compose.telemetry.yaml` when present to preserve existing settings. Editing saved flags affects future planning for the modules being added. To change a previously generated feature, explicitly re-add it and review its Plan.
+
+In the Official catalog, any enabled signal adds the shared export and verification instructions to `.docs/development/telemetry.md` and links the guide from the project index. Each selected signal contributes its own section. Local Grafana, Effect DevTools, and Worker Tracing contribute their own setup instructions when selected. Adding a section preserves existing guide text. See source `official-workspace`.
 
 ## Migrate a known composition point
 

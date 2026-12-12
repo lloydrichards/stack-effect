@@ -7,6 +7,7 @@ import {
   mcp,
   telemetry,
   testing,
+  workspaceGuideSection,
 } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
@@ -106,6 +107,38 @@ export const targetGroup = defineTargets(import.meta.url, [
           testing,
           ...Object.values(labsGuides),
         ],
+      },
+      {
+        ...workspaceGuideSection(
+          telemetry,
+          "basics",
+          "./workspace/telemetry/basics.md",
+        ),
+        when: "telemetryEnabled",
+      },
+      {
+        ...workspaceGuideSection(
+          telemetry,
+          "signal-logs",
+          "./workspace/telemetry/signal-logs.md",
+        ),
+        when: "telemetryLogs",
+      },
+      {
+        ...workspaceGuideSection(
+          telemetry,
+          "signal-metrics",
+          "./workspace/telemetry/signal-metrics.md",
+        ),
+        when: "telemetryMetrics",
+      },
+      {
+        ...workspaceGuideSection(
+          telemetry,
+          "signal-traces",
+          "./workspace/telemetry/signal-traces.md",
+        ),
+        when: "telemetryTraces",
       },
       {
         _tag: "file",

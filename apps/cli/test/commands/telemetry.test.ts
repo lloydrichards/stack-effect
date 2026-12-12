@@ -64,7 +64,8 @@ describe("telemetry selection", () => {
             `${cli.directory}/signals/.docs/development/telemetry.md`,
           );
 
-          assert.include(guide, "compose.telemetry.yaml");
+          assert.include(guide, "bun run telemetry:up");
+          assert.include(guide, "bun run telemetry:down");
           assert.notInclude(guide, "DEVTOOLS_URL");
 
           const index = yield* fs.readFileString(
@@ -80,7 +81,7 @@ describe("telemetry selection", () => {
 
   for (const command of ["init", "create"]) {
     it.effect(
-      `${command} saves repeatable signal flags`,
+      `${command} saves repeatable signal flags and writes their guide without Grafana`,
       () =>
         withNodeServices(
           Effect.gen(function* () {
@@ -111,9 +112,19 @@ describe("telemetry selection", () => {
               },
             );
             const fs = yield* FileSystem.FileSystem;
+            const root = `${cli.directory}/signals`;
+
+            const guide = yield* fs.readFileString(
+              `${root}/.docs/development/telemetry.md`,
+            );
+
+            assert.include(guide, "## Export and verify telemetry");
+            assert.include(guide, "## Logs");
+            assert.include(guide, "## Traces");
+            assert.notInclude(guide, "## Metrics");
             assert.isFalse(
               yield* fs.exists(
-                `${cli.directory}/signals/.docs/development/telemetry.md`,
+                `${root}/tools/telemetry/compose.telemetry.yaml`,
               ),
             );
           }),

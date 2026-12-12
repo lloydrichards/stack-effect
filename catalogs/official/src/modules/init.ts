@@ -112,14 +112,34 @@ const localGrafanaModule: ModuleInput = {
   contributions: [
     {
       _tag: "file",
-      path: "{{stack:targetPath}}/compose.telemetry.yaml",
+      path: "{{stack:targetPath}}/tools/telemetry/compose.telemetry.yaml",
       contents: template("./workspace-telemetry-lgtm/compose.telemetry.yaml"),
       conflictOnModify: true,
+    },
+    {
+      _tag: "file",
+      path: "{{stack:targetPath}}/tools/telemetry/telemetry-compose.sh",
+      contents: template("./workspace-telemetry-lgtm/telemetry-compose.sh"),
+      conflictOnModify: true,
+    },
+    {
+      _tag: "pkg-json-entry",
+      path: "{{stack:targetPath}}/package.json",
+      field: "scripts",
+      name: "telemetry:up",
+      value: "bash tools/telemetry/telemetry-compose.sh up -d --wait",
+    },
+    {
+      _tag: "pkg-json-entry",
+      path: "{{stack:targetPath}}/package.json",
+      field: "scripts",
+      name: "telemetry:down",
+      value: "bash tools/telemetry/telemetry-compose.sh down",
     },
     localGrafanaSection,
   ],
   nextSteps: [
-    "Open .docs/development/telemetry.md in the workspace root for the Grafana URL, OTLP endpoint, and commands to start and stop the collector.",
+    "Start Local Grafana from the workspace root with `{{stack:runCommand}} telemetry:up`. See .docs/development/telemetry.md for the OTLP endpoint and shutdown command.",
   ],
 };
 
