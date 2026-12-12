@@ -53,6 +53,11 @@ export const labsGuides = {
     "GraphQL",
     "Query a local item or look it up through an upstream GraphQL service.",
   ),
+  workflows: guideLink(
+    "workflows",
+    "Receipt workflows",
+    "Record, suspend, and resume a receipt workflow.",
+  ),
 };
 
 export const workspaceGuideSection = (
