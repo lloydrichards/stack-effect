@@ -250,7 +250,11 @@ describe("Official catalog scaffolding", () => {
           assert.isNotEmpty(packageJson.devDependencies["oxlint-tsgolint"]);
           assert.strictEqual(
             packageJson.scripts["check"],
-            'bun run lint && bun run --filter "*" --if-present type-check',
+            "bun run --if-present lint && bun run type-check && bun run --if-present infra:check",
+          );
+          assert.strictEqual(
+            packageJson.scripts["type-check"],
+            'bun run --filter "*" --if-present type-check',
           );
         }),
     );

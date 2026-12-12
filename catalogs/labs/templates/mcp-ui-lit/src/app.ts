@@ -7,7 +7,7 @@ import { AtomController } from "./lib/atom-controller";
 // View modules add their template as an argument.
 const views = Array.of<TemplateResult>();
 
-class McpApp extends LitElement {
+export class McpApp extends LitElement {
   readonly #call = new AtomController(this, toolCallAtom);
 
   // Light DOM, so the page's Tailwind styles reach every view.
@@ -47,5 +47,3 @@ class McpApp extends LitElement {
     `;
   }
 }
-
-customElements.define("mcp-app", McpApp);

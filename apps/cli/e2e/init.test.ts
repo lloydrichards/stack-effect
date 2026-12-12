@@ -356,7 +356,7 @@ describe("init", () => {
           );
           yield* cli.expectFileContaining(
             "my-app/package.json",
-            /"build": "vp run -r build"[\s\S]*"dev": "vp run -r --parallel --no-cache dev"[\s\S]*"type-check": "vp run -r type-check"[\s\S]*"clean": "vp cache clean[^\n]+"[\s\S]*"format":[\s\S]*"lint":[\s\S]*"test": "vp run -r test"/,
+            /"type-check": "vp run -r type-check"[\s\S]*"build": "vp run -r build"[\s\S]*"dev": "vp run -r --parallel --no-cache dev"[\s\S]*"clean": "vp cache clean[^\n]+"[\s\S]*"format":[\s\S]*"lint":[\s\S]*"test": "vp run -r test"/,
           );
 
           yield* cli.withinProject("my-app", function* (project) {
