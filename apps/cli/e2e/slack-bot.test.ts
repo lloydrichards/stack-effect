@@ -6,6 +6,67 @@ import { CLI } from "./harness";
 
 layer(CLI.layer)("generated Slack integration", (it) => {
   it.effect(
+    "extends an edited webhook guide when another server adds providers",
+    () =>
+      Effect.gen(function* () {
+        const cli = yield* CLI;
+        const fs = yield* FileSystem.FileSystem;
+        const root = `${cli.workdir}/webhook-guides`;
+        const guide = `${root}/.docs/development/webhooks.md`;
+        const legacy = `${root}/apps/support/SLACK.md`;
+
+        yield* cli.run(
+          "create",
+          "webhook-guides",
+          ...labsCatalogArgs,
+          "--root",
+          cli.workdir,
+          "--target",
+          "server/support:server-slack-bot",
+          "--typescript",
+          "6",
+          "--yes",
+          "--no-git",
+        );
+        yield* cli.expectExitCode(0);
+        const slack = yield* fs.readFileString(guide);
+        assert.include(slack, "## Reply to a Slack mention");
+        assert.notInclude(slack, "fixture:discord");
+        assert.notInclude(slack, "fixture:github");
+        assert.isFalse(yield* fs.exists(legacy));
+        yield* fs.writeFileString(legacy, "# Support team setup\n");
+        yield* fs.writeFileString(
+          guide,
+          slack.replace("## Reply to a Slack mention", "## Reply in #support"),
+        );
+
+        yield* cli.run(
+          "add",
+          "--root",
+          root,
+          "--target",
+          "server/hooks:server-discord-interactions,server-github-issue-label",
+          "--trust",
+          "--yes",
+        );
+        yield* cli.expectExitCode(0);
+        const expanded = yield* fs.readFileString(guide);
+        assert.include(expanded, "## Reply in #support");
+        assert.include(expanded, "bun run fixture:discord");
+        assert.include(expanded, "bun run fixture:github");
+        assert.strictEqual(
+          yield* fs.readFileString(legacy),
+          "# Support team setup\n",
+        );
+        const index = yield* fs.readFileString(`${root}/.docs/README.md`);
+        assert.lengthOf(
+          index.match(/\(development\/webhooks\.md\)/gu) ?? [],
+          1,
+        );
+      }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect(
     "adds the shared bot to a named server and routes a signed mention",
     () =>
       Effect.gen(function* () {

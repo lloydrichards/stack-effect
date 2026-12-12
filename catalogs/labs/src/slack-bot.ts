@@ -2,8 +2,16 @@ import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { labsGuideSection } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
+
+const slackGuide = labsGuideSection(
+  "webhooks",
+  "slack-bot",
+  "Slack Webhook Guide",
+  template("./server-slack-bot/webhooks.md"),
+);
 
 const chatBot = { kind: "package", name: "chat-bot" };
 
@@ -28,6 +36,7 @@ const slackEffectApis = workspaceEffectApis(
 export const slackBot = defineModules(import.meta.url, [
   chatBotEffectApis.module,
   slackEffectApis.module,
+  slackGuide.module,
   {
     id: "package-chat-bot",
     title: "Chat Bot",
@@ -66,6 +75,7 @@ export const slackBot = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "server" }],
     dependencies: [
       slackEffectApis.dependency,
+      slackGuide.dependency,
       {
         _tag: "required-module",
         target: chatBot,
@@ -73,16 +83,13 @@ export const slackBot = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      ...[
-        "SLACK.md",
-        "src/webhooks/slack.ts",
-        "slack-app.yml",
-        ".env.slack.example",
-      ].map((path) => ({
-        _tag: "file" as const,
-        path: `{{stack:targetPath}}/${path}`,
-        contents: template(`./server-slack-bot/${path}`),
-      })),
+      ...["src/webhooks/slack.ts", "slack-app.yml", ".env.slack.example"].map(
+        (path) => ({
+          _tag: "file" as const,
+          path: `{{stack:targetPath}}/${path}`,
+          contents: template(`./server-slack-bot/${path}`),
+        }),
+      ),
       ...["effect", "@effect/chat-slack"].map((name) => ({
         _tag: "pkg-json-entry" as const,
         path: "{{stack:targetPath}}/package.json",
@@ -108,9 +115,6 @@ export const slackBot = defineModules(import.meta.url, [
           namedImports: ["SlackBotRoutes"],
         },
       },
-    ],
-    nextSteps: [
-      "See `{{stack:targetPath}}/SLACK.md` to install your Slack app and try a threaded reply.",
     ],
   },
 ]);
