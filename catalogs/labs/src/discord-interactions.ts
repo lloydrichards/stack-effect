@@ -1,8 +1,16 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { labsGuideSection } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
+
+const discordGuide = labsGuideSection(
+  "webhooks",
+  "discord-interactions",
+  "Discord Webhook Guide",
+  template("./server-discord-interactions/webhooks.md"),
+);
 
 const domain = { kind: "package", name: "domain" };
 
@@ -45,6 +53,7 @@ const discordEffectApis = workspaceEffectApis(
 
 export const discordInteractions = defineModules(import.meta.url, [
   discordEffectApis.module,
+  discordGuide.module,
   {
     id: "domain-discord-interactions",
     title: "Discord Interaction Contracts",
@@ -73,6 +82,7 @@ export const discordInteractions = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "server" }],
     dependencies: [
       discordEffectApis.dependency,
+      discordGuide.dependency,
       httpApi,
       {
         _tag: "required-module",
@@ -82,7 +92,6 @@ export const discordInteractions = defineModules(import.meta.url, [
     ],
     contributions: [
       ...files("server-discord-interactions", [
-        "DISCORD.md",
         "src/webhooks/discord.ts",
         "src/fixtures/discord-ping.ts",
       ]),
@@ -95,9 +104,6 @@ export const discordInteractions = defineModules(import.meta.url, [
           "{{stack:#if runtime=bun}}bun{{stack:/if}}{{stack:#if runtime=node}}tsx{{stack:/if}}{{stack:#if runtime=deno}}deno run{{stack:/if}} src/fixtures/discord-ping.ts",
       },
       serverLayer("AllRouters", "DiscordInteractions", "./webhooks/discord"),
-    ],
-    nextSteps: [
-      "See `{{stack:targetPath}}/DISCORD.md` to exercise the signed PING with fixture keys.",
     ],
   },
 ]);

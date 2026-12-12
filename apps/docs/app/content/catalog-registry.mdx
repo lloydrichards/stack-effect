@@ -169,4 +169,4 @@ bunx stack-effect@latest create slack-bot --runtime bun \
   --target server/support:server-slack-bot --yes
 ```
 
-Review the generated project and run `bun install` in `slack-bot`. Open `slack-bot/apps/support/SLACK.md` for the Slack app installation and webhook setup. A mention with `ping` gets a threaded `pong`. Edit `slack-bot/packages/chat-bot/src/Bot.ts` to change the response.
+Review the generated project and run `bun install` in `slack-bot`. Follow `slack-bot/.docs/development/webhooks.md` to configure the Slack app using the manifest in `slack-bot/apps/support`. A mention with `ping` gets a threaded `pong`. Edit `slack-bot/packages/chat-bot/src/Bot.ts` to change the response.

@@ -53,6 +53,11 @@ export const labsGuides = {
     "GraphQL",
     "Query a local item or look it up through an upstream GraphQL service.",
   ),
+  webhooks: guideLink(
+    "webhooks",
+    "Webhooks",
+    "Configure and test the installed webhook handlers.",
+  ),
   workflows: guideLink(
     "workflows",
     "Receipt workflows",

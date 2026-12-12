@@ -1,8 +1,16 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { labsGuideSection } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
+
+const githubGuide = labsGuideSection(
+  "webhooks",
+  "github-issue-label",
+  "GitHub Webhook Guide",
+  template("./server-github-issue-label/webhooks.md"),
+);
 
 const domain = { kind: "package", name: "domain" };
 
@@ -46,6 +54,7 @@ const githubEffectApis = workspaceEffectApis(
 
 export const githubIssueWebhook = defineModules(import.meta.url, [
   githubEffectApis.module,
+  githubGuide.module,
   {
     id: "domain-github-issue-webhook",
     title: "GitHub Issue Webhook Contracts",
@@ -74,6 +83,7 @@ export const githubIssueWebhook = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "server" }],
     dependencies: [
       githubEffectApis.dependency,
+      githubGuide.dependency,
       httpApi,
       {
         _tag: "required-module",
@@ -83,7 +93,6 @@ export const githubIssueWebhook = defineModules(import.meta.url, [
     ],
     contributions: [
       ...files("server-github-issue-label", [
-        "GITHUB-WEBHOOK.md",
         "src/webhooks/github.ts",
         "src/webhooks/issue-label.ts",
         "src/fixtures/github-issue.ts",
@@ -103,9 +112,6 @@ export const githubIssueWebhook = defineModules(import.meta.url, [
         "./webhooks/issue-label",
         "GitHubLabels",
       ),
-    ],
-    nextSteps: [
-      "See `{{stack:targetPath}}/GITHUB-WEBHOOK.md` for the signed fixture and where to add the GitHub API call.",
     ],
   },
 ]);
