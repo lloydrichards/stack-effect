@@ -24,27 +24,26 @@ export const DateTimeToolkit = Toolkit.make(getCurrentDatetimeTool);
 
 export const DateTimeToolkitHandlers = DateTimeToolkit.toLayer(
   Effect.succeed({
-    get_current_datetime: (params) =>
-      Effect.gen(function* () {
-        const tz = params.timezone || "UTC";
-        const now = yield* DateTime.now;
-        const zoned = yield* Effect.fromOption(
-          DateTime.setZoneNamed(now, tz),
-        ).pipe(
-          Effect.mapError(
-            () => `Invalid timezone "${tz}": not a valid IANA timezone`,
-          ),
-        );
+    get_current_datetime: Effect.fnUntraced(function* (params) {
+      const tz = params.timezone || "UTC";
+      const now = yield* DateTime.now;
+      const zoned = yield* Effect.fromOption(
+        DateTime.setZoneNamed(now, tz),
+      ).pipe(
+        Effect.mapError(
+          () => `Invalid timezone "${tz}": not a valid IANA timezone`,
+        ),
+      );
 
-        return {
-          iso: now,
-          formatted: DateTime.format(zoned, {
-            dateStyle: "full",
-            timeStyle: "long",
-          }),
-          timezone: tz,
-          unix: DateTime.toEpochMillis(now),
-        };
-      }),
+      return {
+        iso: now,
+        formatted: DateTime.format(zoned, {
+          dateStyle: "full",
+          timeStyle: "long",
+        }),
+        timezone: tz,
+        unix: DateTime.toEpochMillis(now),
+      };
+    }),
   }),
 );

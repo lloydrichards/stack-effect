@@ -41,15 +41,14 @@ describe("RecipeResolver", () => {
     modules: modules.map((id) => ModuleId.make(id)),
   });
 
-  const resolve = (
+  const resolve = Effect.fnUntraced(function* (
     targets: ReadonlyArray<RecipeTargetSpec>,
     providerStrategy: RecipeProviderStrategy = { _tag: "fail-on-ambiguous" },
-  ) =>
-    Effect.gen(function* () {
-      const recipes = yield* RecipeResolver;
+  ) {
+    const recipes = yield* RecipeResolver;
 
-      return yield* recipes.resolve({ targets }, { config, providerStrategy });
-    });
+    return yield* recipes.resolve({ targets }, { config, providerStrategy });
+  });
 
   const modulesOn = (selection: Selection, targetKey: string) =>
     selection.targets
@@ -485,7 +484,12 @@ describe("RecipeResolver", () => {
 
           const error = yield* Effect.flip(
             recipes.resolve(recipe, {
-              config: new StackConfig({ ...config, lint: "biome" }),
+              config: new StackConfig({
+                name: config.name,
+                runtime: config.runtime,
+                catalogs: config.catalogs,
+                lint: "biome",
+              }),
               providerStrategy,
             }),
           );

@@ -362,24 +362,23 @@ export const pipelineLayer = <E>(catalog: Layer.Layer<CatalogReader, E>) =>
 /** The pipeline over the test catalog. */
 export const testPipeline = pipelineLayer(TestCatalogLayer);
 
-const planInput = (
+const planInput = Effect.fnUntraced(function* (
   input: Selection,
   options: {
     readonly repositoryRoot?: string;
     readonly config?: StackConfig;
   } = {},
-) =>
-  Effect.gen(function* () {
-    const blueprints = yield* BlueprintResolver;
-    const stackConfig = options.config ?? config;
-    const blueprint = yield* blueprints.resolve(input, stackConfig);
+) {
+  const blueprints = yield* BlueprintResolver;
+  const stackConfig = options.config ?? config;
+  const blueprint = yield* blueprints.resolve(input, stackConfig);
 
-    return {
-      blueprint,
-      config: stackConfig,
-      repositoryRoot: options.repositoryRoot ?? repositoryRoot,
-    };
-  });
+  return {
+    blueprint,
+    config: stackConfig,
+    repositoryRoot: options.repositoryRoot ?? repositoryRoot,
+  };
+});
 
 /** Resolves a selection and plans it against a repository. */
 export const plan = (
@@ -402,19 +401,18 @@ export const capture = (
 type ApplyDecision = Apply["decisions"][number];
 
 /** Applies a Plan with the given decisions. */
-export const apply = (
+export const apply = Effect.fnUntraced(function* (
   planned: Plan,
   decisions: ReadonlyArray<ApplyDecision> = [],
   root = repositoryRoot,
-) =>
-  Effect.gen(function* () {
-    const service = yield* Applier;
+) {
+  const service = yield* Applier;
 
-    return yield* service.apply({
-      apply: new Apply({ plan: planned, decisions }),
-      repositoryRoot: root,
-    });
+  return yield* service.apply({
+    apply: new Apply({ plan: planned, decisions }),
+    repositoryRoot: root,
   });
+});
 
 /** One decision for every conflicted path in a Plan. */
 export const decideAll = (
@@ -428,27 +426,26 @@ export const decideAll = (
 // Repository files
 
 /** Writes files relative to the repository root, creating parent directories. */
-export const writeFiles = (
+export const writeFiles = Effect.fnUntraced(function* (
   files: Readonly<Record<string, string>>,
   root = repositoryRoot,
-) =>
-  Effect.gen(function* () {
-    const fileSystem = yield* FileSystem.FileSystem;
-    yield* fileSystem.makeDirectory(root, { recursive: true });
-    yield* Effect.forEach(
-      Object.entries(files),
-      ([path, contents]) => {
-        const absolute = `${root}/${path}`;
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  yield* fileSystem.makeDirectory(root, { recursive: true });
+  yield* Effect.forEach(
+    Object.entries(files),
+    ([path, contents]) => {
+      const absolute = `${root}/${path}`;
 
-        return fileSystem
-          .makeDirectory(absolute.slice(0, absolute.lastIndexOf("/")), {
-            recursive: true,
-          })
-          .pipe(Effect.andThen(fileSystem.writeFileString(absolute, contents)));
-      },
-      { discard: true },
-    );
-  });
+      return fileSystem
+        .makeDirectory(absolute.slice(0, absolute.lastIndexOf("/")), {
+          recursive: true,
+        })
+        .pipe(Effect.andThen(fileSystem.writeFileString(absolute, contents)));
+    },
+    { discard: true },
+  );
+});
 
 /** Repository paths, as Plan and Apply results report them. */
 export const paths = (...values: ReadonlyArray<string>) =>
@@ -637,9 +634,10 @@ export const select = (
     ),
   );
 
-export const loadSources = (sources: CatalogSources) =>
-  Effect.gen(function* () {
-    const loader = yield* CatalogLoader;
+export const loadSources = Effect.fnUntraced(function* (
+  sources: CatalogSources,
+) {
+  const loader = yield* CatalogLoader;
 
-    return yield* loader.loadSources({ sources, officialUrl });
-  });
+  return yield* loader.loadSources({ sources, officialUrl });
+});

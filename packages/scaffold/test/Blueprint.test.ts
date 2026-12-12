@@ -1024,7 +1024,8 @@ describe("BlueprintResolver", () => {
         const selection = { targets: [app] };
 
         const bunConfig = new StackConfig({
-          ...denoConfig,
+          name: denoConfig.name,
+          typescript: denoConfig.typescript,
           runtime: { _tag: "bun" },
         });
 

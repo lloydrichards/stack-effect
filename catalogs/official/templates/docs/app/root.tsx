@@ -1,3 +1,4 @@
+import { Array as Arr } from "effect";
 import {
   Link,
   Links,
@@ -49,13 +50,14 @@ export const Layout = ({ children }: { children: React.ReactNode }) => (
             Documentation
           </Link>
           <div className="flex items-center gap-4">
-            {sitePages
-              .filter((page) => page.slug)
-              .map((page) => (
+            {Arr.map(
+              Arr.filter(sitePages, (page) => page.slug !== ""),
+              (page) => (
                 <Link key={page.slug} to={`/${page.slug}`} className="text-sm">
                   {page.title}
                 </Link>
-              ))}
+              ),
+            )}
             <ThemeToggle />
           </div>
         </div>

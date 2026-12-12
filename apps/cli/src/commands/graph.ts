@@ -290,7 +290,7 @@ const renderTable = (
     }),
   ];
 
-  const sortedRows = Arr.sortBy(
+  const sortedRows = Arr.sortBy<ReadonlyArray<RowData>>(
     Order.mapInput(Order.String, (r: RowData) =>
       Predicate.isTagged(r.node, "target") ? "0" : "1",
     ),

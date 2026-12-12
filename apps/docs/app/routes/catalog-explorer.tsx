@@ -27,8 +27,10 @@ import { CatalogCanvasPanel } from "~/components/organisms/catalog-canvas-panel"
 import { toRecipePreviewInput } from "~/components/recipe-builder/form";
 import { decodeRecipeBuilderUrl } from "~/components/recipe-builder/recipe-builder-url";
 import { useIsMobile } from "~/hooks/use-mobile";
-import type { LayoutRequest } from "~/workers/catalog-layout.worker";
-import type { CatalogLayout } from "~/workers/catalog-layout.worker";
+import type {
+  CatalogLayout,
+  LayoutRequest,
+} from "~/workers/catalog-layout.worker";
 
 type ExplorerGraph = Effect.Success<ReturnType<typeof loadExplorerGraph>>;
 
@@ -49,7 +51,7 @@ const catalogRows = (
   urls: RegistryUrls,
   requested: ReadonlyArray<CatalogSource>,
   useRequestedSources: boolean,
-): CatalogRow[] => {
+): Array<CatalogRow> => {
   const builtIns = decodeSources([
     ...defaultCatalogSources,
     { name: "labs", url: urls.labs },
@@ -68,7 +70,7 @@ const catalogRows = (
     (source) => !builtInKeys.has(formatCatalogSource(source)),
   );
 
-  const builtInRows: CatalogRow[] = builtInSources
+  const builtInRows: Array<CatalogRow> = builtInSources
     .filter(
       (source) =>
         !custom.some(
@@ -131,11 +133,11 @@ const initialExplorer = (urls: RegistryUrls, search: string) => {
 };
 
 const toggleSource = (
-  rows: CatalogRow[],
+  rows: Array<CatalogRow>,
   name: string,
   enabled: boolean,
   loaded: ExplorerGraph["sources"],
-): CatalogRow[] => {
+): Array<CatalogRow> => {
   const dependents = new Set(
     loaded
       .filter(({ requires }) =>
@@ -155,7 +157,7 @@ const toggleSource = (
   });
 };
 
-const useCatalogHighlight = (rows: CatalogRow[]) => {
+const useCatalogHighlight = (rows: Array<CatalogRow>) => {
   const [highlighted, setHighlighted] = useState<string>();
 
   const active = rows.some(
@@ -205,7 +207,7 @@ const catalogDependencies = (
 };
 
 const useExplorerCatalog = (
-  rows: CatalogRow[],
+  rows: Array<CatalogRow>,
   officialUrl: string,
   debug: LayoutRequest["debug"],
 ) => {

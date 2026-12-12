@@ -21,7 +21,7 @@ export const ToolingSummary = () => {
   );
 
   const { catalog } = useRecipeBuilderCatalog();
-  const summary: string[] = [];
+  const summary: Array<string> = [];
 
   if (catalog) {
     if (catalog.configuration.typescript.length) {
@@ -37,7 +37,7 @@ export const ToolingSummary = () => {
 
       if (value)
         summary.push(
-          catalog?.configuration[field].find((option) => option.value === value)
+          catalog.configuration[field].find((option) => option.value === value)
             ?.title ?? value,
         );
     }
@@ -45,7 +45,7 @@ export const ToolingSummary = () => {
     if (gitEnabled && catalog.configuration.git[0])
       summary.push(catalog.configuration.git[0].title);
     summary.push(
-      ...(catalog?.configuration.devenv ?? [])
+      ...catalog.configuration.devenv
         .filter((choice) => extras.includes(choice.value))
         .map((choice) => choice.title),
     );

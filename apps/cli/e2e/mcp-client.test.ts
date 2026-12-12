@@ -4,14 +4,13 @@ import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
 import { Effect, FileSystem } from "effect";
 import { CLI } from "./harness";
 
-const readFixture = (name: string) =>
-  Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
+const readFixture = Effect.fnUntraced(function* (name: string) {
+  const fs = yield* FileSystem.FileSystem;
 
-    return yield* fs.readFileString(
-      new URL(`./fixtures/${name}`, import.meta.url).pathname,
-    );
-  }).pipe(Effect.provide(NodeServices.layer));
+  return yield* fs.readFileString(
+    new URL(`./fixtures/${name}`, import.meta.url).pathname,
+  );
+}, Effect.provide(NodeServices.layer));
 
 describe("MCP Tool Publishing", () => {
   layer(CLI.layer)("generated MCP server", (it) => {

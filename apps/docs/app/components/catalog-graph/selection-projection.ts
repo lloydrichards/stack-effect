@@ -1,7 +1,7 @@
 import type { GraphData, GraphLink, GraphNode } from "./data";
 
 export const indexSelectionEdges = (links: ReadonlyArray<GraphLink>) => {
-  const adjacent = new Map<string, GraphLink[]>();
+  const adjacent = new Map<string, Array<GraphLink>>();
 
   for (const link of links) {
     for (const id of [link.source, link.target]) {
@@ -16,7 +16,7 @@ export const indexSelectionEdges = (links: ReadonlyArray<GraphLink>) => {
 
 type PathStep = { node: string; link: GraphLink };
 
-type SelectionEdges = ReadonlyMap<string, GraphLink[]>;
+type SelectionEdges = ReadonlyMap<string, Array<GraphLink>>;
 
 const componentPaths = (
   adjacent: SelectionEdges,
@@ -42,7 +42,7 @@ const componentPaths = (
 };
 
 const pathFromRoot = (previous: ReadonlyMap<string, PathStep>, id: string) => {
-  const path: GraphLink[] = [];
+  const path: Array<GraphLink> = [];
 
   for (let step = previous.get(id); step; step = previous.get(step.node)) {
     path.push(step.link);
@@ -80,7 +80,7 @@ const orientRoutes = (
 ) => {
   // Canvas routes can cross support links in either direction. Orient those
   // links from a selected endpoint before attaching the dependency branches.
-  const route = new Map<string, GraphLink[]>();
+  const route = new Map<string, Array<GraphLink>>();
 
   for (const link of pathLinks) {
     const { source, target } = link;
@@ -176,7 +176,7 @@ export type Branch = {
   onPath: boolean;
   dependency: boolean;
   incoming: GraphLink | undefined;
-  children: Branch[];
+  children: Array<Branch>;
 };
 
 const projectTree = (
@@ -231,7 +231,7 @@ const projectTree = (
 export type SelectionRoute = {
   branch: Branch;
   next: SelectionRoute | undefined;
-  forks: SelectionRoute[];
+  forks: Array<SelectionRoute>;
 };
 
 type RankedRoute = SelectionRoute & {
@@ -282,7 +282,7 @@ export const projectSelection = (
     included.add(target);
   }
 
-  const routes: SelectionRoute[] = projectTree(
+  const routes: Array<SelectionRoute> = projectTree(
     isolate(graph, included),
     pathLinks,
     selected,

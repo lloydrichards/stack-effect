@@ -115,18 +115,19 @@ const readTree = Effect.gen(function* () {
   ) satisfies Tree;
 });
 
-const writeFiles = (files: Readonly<Record<string, string>>) =>
-  Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
+const writeFiles = Effect.fnUntraced(function* (
+  files: Readonly<Record<string, string>>,
+) {
+  const fs = yield* FileSystem.FileSystem;
 
-    for (const [path, contents] of Object.entries(files)) {
-      const absolute = `${root}/${path}`;
-      yield* fs.makeDirectory(absolute.slice(0, absolute.lastIndexOf("/")), {
-        recursive: true,
-      });
-      yield* fs.writeFileString(absolute, contents);
-    }
-  });
+  for (const [path, contents] of Object.entries(files)) {
+    const absolute = `${root}/${path}`;
+    yield* fs.makeDirectory(absolute.slice(0, absolute.lastIndexOf("/")), {
+      recursive: true,
+    });
+    yield* fs.writeFileString(absolute, contents);
+  }
+});
 
 type Changes = {
   readonly created: ReadonlyArray<string>;

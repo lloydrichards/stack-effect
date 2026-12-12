@@ -1,3 +1,4 @@
+import { Array as Arr } from "effect";
 import { MDXProvider } from "@mdx-js/react";
 import type { ComponentProps } from "react";
 import { Link, matchPath, Outlet, useLocation } from "react-router";
@@ -31,7 +32,7 @@ const Docs = () => {
     <div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 sm:px-8 md:grid-cols-[11rem_minmax(0,1fr)]">
       <nav aria-label="Documentation" className="self-start md:sticky md:top-8">
         <ul className="flex flex-wrap gap-1 md:flex-col">
-          {docsPages.map(({ slug, title }) => {
+          {Arr.map(docsPages, ({ slug, title }) => {
             const to = slug ? `/docs/${slug}` : "/docs";
             const current = matchPath({ path: to, end: true }, pathname);
 

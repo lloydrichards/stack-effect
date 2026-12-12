@@ -433,27 +433,26 @@ const impliedServerArgs = ({ target, modules }: MatrixEntry): Array<string> => {
     : ["--target", `server/:${[...serverModules].join(",")}`];
 };
 
-const assertImpliedServerModules = (
+const assertImpliedServerModules = Effect.fnUntraced(function* (
   project: { expectFileExists: (path: string) => Effect.Effect<void> },
   moduleIds: ReadonlyArray<string>,
-) =>
-  Effect.gen(function* () {
-    const files = new Set(
-      moduleIds.flatMap((id) => {
-        const file = impliedServerFiles.get(id);
+) {
+  const files = new Set(
+    moduleIds.flatMap((id) => {
+      const file = impliedServerFiles.get(id);
 
-        return file === undefined ? [] : [file];
-      }),
-    );
+      return file === undefined ? [] : [file];
+    }),
+  );
 
-    if (files.size === 0) return;
+  if (files.size === 0) return;
 
-    yield* project.expectFileExists("apps/server-api/package.json");
+  yield* project.expectFileExists("apps/server-api/package.json");
 
-    for (const file of files) {
-      yield* project.expectFileExists(`apps/server-api/${file}`);
-    }
-  });
+  for (const file of files) {
+    yield* project.expectFileExists(`apps/server-api/${file}`);
+  }
+});
 
 const expectInstallPasses = (project: {
   install: () => Effect.Effect<{

@@ -39,7 +39,7 @@ const Kbd = (binding: KeyBinding) =>
 export const Hint = (keymap: KeyMap) =>
   Box.punctuateH(
     Object.values(keymap)
-      .filter((b) => b.enabled ?? true)
+      .filter((binding) => binding.enabled)
       .map(Kbd),
     Box.left,
     Box.text(" • "),

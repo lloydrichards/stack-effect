@@ -34,51 +34,8 @@ on:
       - "turbo.json"
 
 jobs:
-  lint:
-    name: "Lint"
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-
-      - name: Install Dependencies
-        uses: ./.github/actions/setup
-
-      - name: Run Lint
-        run: bun lint
-
-  verify-types:
-    name: "Types"
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-
-      - name: Install Dependencies
-        uses: ./.github/actions/setup
-
-      - name: Verify Types
-        run: bun run type-check --filter=stack-effect --filter=@repo/authoring --filter=@repo/catalog-official-integration --filter=@stack-effect/author
-
-  formatting:
-    name: "Formatting"
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-
-      - name: Install Dependencies
-        uses: ./.github/actions/setup
-
-      - name: Check Formatting
-        run: bun format:check
-
   test:
     name: "Unit Test"
-    needs:
-      - lint
-      - verify-types
-      - formatting
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

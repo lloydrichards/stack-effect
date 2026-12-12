@@ -1,4 +1,13 @@
-import { Effect, Layer, Match, pipe, Schedule, Schema, String } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Layer,
+  Match,
+  pipe,
+  Schedule,
+  Schema,
+  String,
+} from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { FetchHttpClient, HttpClient } from "effect/http";
 
@@ -21,9 +30,8 @@ const stripHtml = (html: string): string =>
     String.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ""),
     String.replace(/<[^>]+>/g, " "),
     (s) =>
-      HTML_ENTITIES.reduce(
-        (acc, [entity, char]) => acc.replaceAll(entity, char),
-        s,
+      Arr.reduce(HTML_ENTITIES, s, (acc, [entity, char]) =>
+        String.replaceAll(acc, entity, char),
       ),
     String.replace(/\s+/g, " "),
     String.trim,
@@ -70,54 +78,53 @@ export const WebFetchToolkitHandlers = WebFetchToolkit.toLayer(
     );
 
     return {
-      fetch_url: (params) =>
-        Effect.gen(function* () {
-          const response = yield* pipe(
-            http.get(params.url),
-            Effect.mapError((error) =>
-              Match.value(error.reason).pipe(
-                Match.tag(
-                  "TransportError",
-                  () =>
-                    `Network error fetching "${params.url}": connection failed or timed out`,
-                ),
-                Match.tag(
-                  "InvalidUrlError",
-                  () => `Invalid URL: "${params.url}"`,
-                ),
-                Match.tag(
-                  "StatusCodeError",
-                  (r) =>
-                    `HTTP ${globalThis.String(r.response.status)} from "${params.url}"`,
-                ),
-                Match.tag(
-                  "EncodeError",
-                  "DecodeError",
-                  "EmptyBodyError",
-                  () => `Failed to fetch "${params.url}": ${error.message}`,
-                ),
-                Match.exhaustive,
+      fetch_url: Effect.fnUntraced(function* (params) {
+        const response = yield* pipe(
+          http.get(params.url),
+          Effect.mapError((error) =>
+            Match.value(error.reason).pipe(
+              Match.tag(
+                "TransportError",
+                () =>
+                  `Network error fetching "${params.url}": connection failed or timed out`,
               ),
+              Match.tag(
+                "InvalidUrlError",
+                () => `Invalid URL: "${params.url}"`,
+              ),
+              Match.tag(
+                "StatusCodeError",
+                (r) =>
+                  `HTTP ${globalThis.String(r.response.status)} from "${params.url}"`,
+              ),
+              Match.tag(
+                "EncodeError",
+                "DecodeError",
+                "EmptyBodyError",
+                () => `Failed to fetch "${params.url}": ${error.message}`,
+              ),
+              Match.exhaustive,
             ),
-          );
+          ),
+        );
 
-          const raw = yield* pipe(
-            response.text,
-            Effect.mapError(
-              () => `Failed to read response body from "${params.url}"`,
-            ),
-          );
-          const contentType = String.toLowerCase(
-            response.headers["content-type"] ?? "",
-          );
-          const text = Match.value(contentType).pipe(
-            Match.when(String.includes("text/html"), () => stripHtml(raw)),
-            // Content-Type is an open header value; only HTML needs stripping.
-            Match.orElse(() => raw),
-          );
+        const raw = yield* pipe(
+          response.text,
+          Effect.mapError(
+            () => `Failed to read response body from "${params.url}"`,
+          ),
+        );
+        const contentType = String.toLowerCase(
+          response.headers["content-type"] ?? "",
+        );
+        const text = Match.value(contentType).pipe(
+          Match.when(String.includes("text/html"), () => stripHtml(raw)),
+          // Content-Type is an open header value; only HTML needs stripping.
+          Match.orElse(() => raw),
+        );
 
-          return truncate(text);
-        }),
+        return truncate(text);
+      }),
     };
   }),
 ).pipe(

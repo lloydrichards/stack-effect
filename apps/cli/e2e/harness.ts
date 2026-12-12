@@ -195,12 +195,11 @@ const makeProjectContext = (
       assertCommand("TypeCheck", packageManager, "run", "type-check"),
     expectTestsPasses: () => assertCommand("Tests", "bun", "run", "test"),
     expectCommandSucceeds: assertCommand,
-    writeFile: (relativePath, contents) =>
-      Effect.gen(function* () {
-        const filePath = path.join(projectDir, relativePath);
-        yield* fs.makeDirectory(path.dirname(filePath), { recursive: true });
-        yield* fs.writeFileString(filePath, contents);
-      }).pipe(Effect.orDie),
+    writeFile: Effect.fnUntraced(function* (relativePath, contents) {
+      const filePath = path.join(projectDir, relativePath);
+      yield* fs.makeDirectory(path.dirname(filePath), { recursive: true });
+      yield* fs.writeFileString(filePath, contents);
+    }, Effect.orDie),
 
     expectFileExists: (relativePath) =>
       fs.exists(path.join(projectDir, relativePath)).pipe(
@@ -321,7 +320,7 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
     return {
       workdir,
 
-      run: (...args: ReadonlyArray<string>) =>
+      run: Effect.fn("CLI.run")((...args: ReadonlyArray<string>) =>
         run(["bun", "run", cliEntrypoint, ...args]).pipe(
           Effect.tap((r) =>
             Effect.sync(() => {
@@ -329,8 +328,9 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
             }),
           ),
         ),
+      ),
 
-      expectExitCode: (code: number) =>
+      expectExitCode: Effect.fn("CLI.expectExitCode")((code: number) =>
         Effect.suspend(() =>
           lastResult.exitCode === code
             ? Effect.void
@@ -340,87 +340,108 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
                 ),
               ),
         ),
+      ),
 
-      expectOutputContaining: (text: string) =>
-        Effect.suspend(() =>
-          lastResult.stdout.includes(text)
-            ? Effect.void
-            : Effect.die(
-                new Error(
-                  `Expected output to contain "${text}"\nGot: ${lastResult.stdout.slice(0, 1000)}`,
-                ),
-              ),
-        ),
-
-      expectErrorContaining: (text: string) =>
-        Effect.suspend(() =>
-          lastResult.stderr.includes(text)
-            ? Effect.void
-            : Effect.die(
-                new Error(
-                  `Expected stderr to contain "${text}"\nGot: ${lastResult.stderr.slice(0, 1000)}`,
-                ),
-              ),
-        ),
-
-      expectFileExists: (relativePath: string) =>
-        fs.exists(path.join(workdir, relativePath)).pipe(
-          Effect.flatMap((exists) =>
-            exists
+      expectOutputContaining: Effect.fn("CLI.expectOutputContaining")(
+        (text: string) =>
+          Effect.suspend(() =>
+            lastResult.stdout.includes(text)
               ? Effect.void
               : Effect.die(
-                  new Error(`Expected file to exist: ${relativePath}`),
+                  new Error(
+                    `Expected output to contain "${text}"\nGot: ${lastResult.stdout.slice(0, 1000)}`,
+                  ),
                 ),
           ),
-          Effect.orDie,
-        ),
+      ),
 
-      expectFileNotExists: (relativePath: string) =>
-        fs.exists(path.join(workdir, relativePath)).pipe(
-          Effect.flatMap((exists) =>
-            exists
-              ? Effect.die(
-                  new Error(`Expected file NOT to exist: ${relativePath}`),
-                )
-              : Effect.void,
-          ),
-          Effect.orDie,
-        ),
-
-      expectFileContaining: (relativePath: string, pattern: string | RegExp) =>
-        fs.readFileString(path.join(workdir, relativePath)).pipe(
-          Effect.flatMap((content) => {
-            const matches =
-              typeof pattern === "string"
-                ? content.includes(pattern)
-                : pattern.test(content);
-
-            return matches
+      expectErrorContaining: Effect.fn("CLI.expectErrorContaining")(
+        (text: string) =>
+          Effect.suspend(() =>
+            lastResult.stderr.includes(text)
               ? Effect.void
               : Effect.die(
-                  new Error(`File ${relativePath} does not match: ${pattern}`),
-                );
-          }),
-          Effect.orDie,
-        ),
+                  new Error(
+                    `Expected stderr to contain "${text}"\nGot: ${lastResult.stderr.slice(0, 1000)}`,
+                  ),
+                ),
+          ),
+      ),
 
-      expectJsonFile: (
-        relativePath: string,
-        keyPath: string,
-        value?: Schema.Json,
-      ) =>
-        fs.readFileString(path.join(workdir, relativePath)).pipe(
-          Effect.flatMap((content) => {
-            const json = JSON.parse(content);
-            const keys = keyPath.split(".");
-            let current: unknown = json;
+      expectFileExists: Effect.fn("CLI.expectFileExists")(
+        (relativePath: string) =>
+          fs.exists(path.join(workdir, relativePath)).pipe(
+            Effect.flatMap((exists) =>
+              exists
+                ? Effect.void
+                : Effect.die(
+                    new Error(`Expected file to exist: ${relativePath}`),
+                  ),
+            ),
+            Effect.orDie,
+          ),
+      ),
 
-            for (const key of keys) {
-              if (
-                current == null ||
-                typeof current !== "object" ||
-                !Predicate.hasProperty(current, key)
-              ) {
+      expectFileNotExists: Effect.fn("CLI.expectFileNotExists")(
+        (relativePath: string) =>
+          fs.exists(path.join(workdir, relativePath)).pipe(
+            Effect.flatMap((exists) =>
+              exists
+                ? Effect.die(
+                    new Error(`Expected file NOT to exist: ${relativePath}`),
+                  )
+                : Effect.void,
+            ),
+            Effect.orDie,
+          ),
+      ),
+
+      expectFileContaining: Effect.fn("CLI.expectFileContaining")(
+        (relativePath: string, pattern: string | RegExp) =>
+          fs.readFileString(path.join(workdir, relativePath)).pipe(
+            Effect.flatMap((content) => {
+              const matches =
+                typeof pattern === "string"
+                  ? content.includes(pattern)
+                  : pattern.test(content);
+
+              return matches
+                ? Effect.void
+                : Effect.die(
+                    new Error(
+                      `File ${relativePath} does not match: ${pattern}`,
+                    ),
+                  );
+            }),
+            Effect.orDie,
+          ),
+      ),
+
+      expectJsonFile: Effect.fn("CLI.expectJsonFile")(
+        (relativePath: string, keyPath: string, value?: Schema.Json) =>
+          fs.readFileString(path.join(workdir, relativePath)).pipe(
+            Effect.flatMap((content) => {
+              const json = JSON.parse(content);
+              const keys = keyPath.split(".");
+              let current: unknown = json;
+
+              for (const key of keys) {
+                if (
+                  current == null ||
+                  typeof current !== "object" ||
+                  !Predicate.hasProperty(current, key)
+                ) {
+                  return Effect.die(
+                    new Error(
+                      `Key path "${keyPath}" not found in ${relativePath}`,
+                    ),
+                  );
+                }
+
+                current = current[key];
+              }
+
+              if (current === undefined) {
                 return Effect.die(
                   new Error(
                     `Key path "${keyPath}" not found in ${relativePath}`,
@@ -428,44 +449,38 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
                 );
               }
 
-              current = current[key];
-            }
+              if (value !== undefined && current !== value) {
+                return Effect.die(
+                  new Error(
+                    `Expected ${relativePath}[${keyPath}] = ${JSON.stringify(value)}, got ${JSON.stringify(current)}`,
+                  ),
+                );
+              }
 
-            if (current === undefined) {
-              return Effect.die(
-                new Error(`Key path "${keyPath}" not found in ${relativePath}`),
-              );
-            }
+              return Effect.void;
+            }),
+            Effect.orDie,
+          ),
+      ),
 
-            if (value !== undefined && current !== value) {
-              return Effect.die(
-                new Error(
-                  `Expected ${relativePath}[${keyPath}] = ${JSON.stringify(value)}, got ${JSON.stringify(current)}`,
-                ),
-              );
-            }
+      withinProject: Effect.fn("CLI.withinProject")(
+        (
+          projectName: string,
+          fn: (project: ProjectContext) => Effect.gen.Return<void>,
+        ) => {
+          const projectDir = path.join(workdir, projectName);
 
-            return Effect.void;
-          }),
-          Effect.orDie,
-        ),
+          const project = makeProjectContext(
+            projectDir,
+            fs,
+            path,
+            spawner,
+            container.tempDir,
+          );
 
-      withinProject: (
-        projectName: string,
-        fn: (project: ProjectContext) => Effect.gen.Return<void>,
-      ) => {
-        const projectDir = path.join(workdir, projectName);
-
-        const project = makeProjectContext(
-          projectDir,
-          fs,
-          path,
-          spawner,
-          container.tempDir,
-        );
-
-        return Effect.gen(() => fn(project));
-      },
+          return Effect.gen(() => fn(project));
+        },
+      ),
     };
   }),
 }) {

@@ -1,14 +1,17 @@
 ---
 type: decision
 sources:
+  - resource: ../../.codex/config.toml
+  - resource: ../../.codex/lint-edit.mjs
   - resource: ../../.oxlintrc.json
   - resource: ../../packages/config-typescript/base.json
   - resource: ../../catalogs/official/templates/workspace/packages/config-typescript/base.json
-  - resource: ../../catalogs/official/templates/workspace-quality-oxlint/_oxlintrc.json
+  - resource: ../../catalogs/official/templates/workspace-quality-oxlint/_oxlint.config.ts
   - resource: ../../catalogs/official/templates/workspace-monorepo-vite-plus/vite.config.ts
+  - resource: https://github.com/Effect-TS/effect-days-2026-workshop/blob/cb92574cd03a7605c05388e777ee29f29ee77714/.oxlintrc.json
+  - resource: https://github.com/Effect-TS/effect-days-2026-workshop/blob/cb92574cd03a7605c05388e777ee29f29ee77714/tsconfig.base.json
   - resource: ../../package.json
-  - resource: ../../.github/workflows/check-cli.yml
-  - resource: ../../.github/workflows/check-docs.yml
+  - resource: ../../.github/workflows/check.yml
   - resource: ../../.agents/TASTE.md
   - resource: ../../apps/docs/AGENTS.md
   - resource: ../../apps/docs/STORYBOOK.md
@@ -22,11 +25,21 @@ sources:
 
 ## Run lint
 
-`bun lint` runs Oxlint with the root `.oxlintrc.json` and then Fallow. CLI and docs CI use the same command. Oxlint includes the vendored anti-slop rules in that pass. Configured errors fail the check. Use `bunx oxlint packages/scaffold/src` to check a smaller scope with the same config.
+`bun run check` checks formatting, runs Oxlint and Fallow, then type-checks every workspace with a type-check task. Pull requests and release validation run the same command. Oxlint warnings and errors both fail the check. Use `bunx oxlint packages/scaffold/src` to check a smaller scope with the same config.
 
-Fix a rule's existing violations when enabling it as an error. Explain a necessary exception at the reported line. The config owns rule severity and file scope, and the coding taste guide explains how to apply the conventions.
+The Codex post-edit hook runs the same Oxlint configuration on the JavaScript and TypeScript files touched by a patch. The full check covers cross-file changes, formatting, Fallow, and types before review.
+
+Fix a rule's existing violations when enabling it as an error. Explain a necessary exception at the reported line. Remove its directive when the underlying finding is fixed. Oxlint fails on unused disable directives. The config owns rule severity and file scope, and the coding taste guide explains how to apply the conventions.
 
 The repository's shared TypeScript config lists accepted unstable Effect APIs in `allowedUnstableApis`. Use exact `package/module#export` entries for repository code.
+
+## Rule selection
+
+The repository uses the Effect strict preset and enables Oxlint’s correctness, suspicious, and performance categories as errors. It keeps explicit type-aware checks for misused promises and non-exhaustive switches. The category defaults also apply to plugins enabled in a file override. CI and the Codex edit hook use type-aware lint with nested configs disabled.
+
+The shared TypeScript config checks unused locals and parameters and requires explicit ambient type packages. Workspaces that use Node, Bun, or Vite globals declare those types in their own config. Effect checks reusable functions using the workshop’s inferred-span and untraced variants. Stack Effect uses bundler module resolution and checks each workspace through Turbo.
+
+The docs app uses the automatic JSX runtime. Storybook stories can import their own virtual source through a Vite query. CSS imports load styles for their side effects. The React scope uses `react/exhaustive-deps`; the additional dependency rule diagnoses deliberate reruns when the selected path changes. With the pinned Oxlint type checker, `typescript/no-unsafe-enum-assignment` also reports ordinary string keys on Effect’s tagged-union guards. Recheck that rule when updating the checker.
 
 ## Repository-wide checks
 
@@ -34,9 +47,11 @@ The repository's shared TypeScript config lists accepted unstable Effect APIs in
 | --- | --- |
 | Input boundaries | Decode untrusted input at the boundary. Use typed parameters and returns after decoding. Keep `unknown` where decoding, a foreign callback, or a deliberately malformed fixture requires it. Explain local exceptions. Use typed values in open dictionaries, including the fields an operation reads from existing configuration. |
 | Types and imports | Reject explicit `any`, aliases for `unknown`, broad `object` inputs, chained assertions, and unnecessary widening or reflection. Guards and schema decoders narrow types. Give an intentional assertion a nearby `SAFETY` comment. Cover every case in a switch over a union. Use `import type` or inline `type` in mixed imports, and spell intentional runtime side effects as bare imports. |
-| Promises | Await thenables, handle Promise failures in callbacks that return `void`, and keep asynchronous assertions awaited. Use `Error` for throws and Promise rejections. Treat callback rejection causes as `unknown` until narrowed. Preserve caught values when rethrowing and document framework-specific exceptions. Mixed Promise combinator inputs can include values already available. |
-| Strings and fallbacks | Format arrays and objects explicitly for display. Interpolation accepts `never` so a failed schema guard can name the rejected input. Use optional chaining for repeated nullish guards and `??` when absence is the reason for a fallback. Keep boolean conditions and meaningful falsy cases explicit. A blank tool choice clears the selection, and a blank target name uses its display fallback. |
+| Promises | Await thenables, handle Promise failures in callbacks that return `void`, and keep asynchronous assertions awaited. Use `Error` for throws and Promise rejections. Treat callback rejection causes as `unknown` until narrowed. Preserve caught values when rethrowing and document framework-specific exceptions. |
+| Strings and fallbacks | Format arrays and objects explicitly for display. Reject conditions that TypeScript proves redundant across the repository. Keep guards for real runtime gaps in upstream types, such as redirected stdout without a terminal width. Literal loops such as `while (true)` are allowed. Use optional chaining for repeated nullish guards and `??` when absence is the reason for a fallback. Keep boolean conditions and meaningful falsy cases explicit. A blank tool choice clears the selection, and a blank target name uses its display fallback. |
 | Collections and layout | Use a comparator for array sorting. Bare string sorts are allowed outside package and CLI source and the Recipe Builder worker and atom scopes. Favor direct collection passes, avoid repeated accumulator copies, and use `Set.has` for membership-only lookups. Explain conditional spreads that deliberately omit a key. Give symbols descriptive names. Oxlint can fix readable spacing and Oxfmt preserves it. |
+
+CLI and package source, Recipe Builder atoms, and workers reject nested Effect runtimes, native try/catch in Effect generators, leaking service requirements, and merging Layers with unsatisfied dependencies. In these scopes the type-aware TypeScript rules also check arguments, assignments, calls, member access, and returns for inferred `any`.
 
 ## Effect and React scopes
 
@@ -45,7 +60,7 @@ The repository's shared TypeScript config lists accepted unstable Effect APIs in
 | Type-checked Effect code | Preserve success, error, and requirements types when wrapping functions. Use tagged failures and carry the original cause. Provide independent Layers together and express dependencies with `Layer.provide` or `Layer.provideMerge`. Use direct success constructors, yield Effect-based schema operations in generators, and put one `Effect.orDie` around a generator with a shared defect policy. |
 | Schemas and exported signatures | Derive type aliases from `typeof X.Type` or `typeof X.Encoded`. Use named aliases in exported signatures in Domain and Scaffold public modules. Decode known encoded inputs with the typed decoder. Construct schema classes with their constructors, use `Schema.TaggedStruct` for tagged structs, and use `Schema.Finite` when a number must be finite. |
 | Package and CLI source, Recipe Builder workers and atom state | Use Effect matching and allow explicit type guards. Misused spreads are errors here. Rebuild class instances with their constructors and fields. Use an explicit comparator for string arrays as well as other arrays. |
-| Scaffold source | Name traced Effect spans. Use `Effect.fnUntraced` where a span adds no value. Keep failures from inline Effect code in the typed channel and catch external exceptions at their boundary. Avoid bare nested generators and redundant conditions. Intentional literal loops such as `while (true)` are allowed. |
+| Scaffold source | Name traced Effect spans. Use `Effect.fnUntraced` where a span adds no value. Keep failures from inline Effect code in the typed channel and catch external exceptions at their boundary. Avoid bare nested generators. |
 | Domain and Scaffold source | Use Effect constructors for tagged values. Catalog declarations and fixtures can supply literal tagged data for authoring and decoding. |
 | Recipe Builder and Catalog Explorer | Use schema guards or Effect matching for tagged domain values. Ternaries remain useful for UI status labels. |
 | Docs app and Storybook | Keep hooks in call order with accurate dependencies. Memoize context objects, define components at module scope, and derive display values during render. Use stable data keys and explicit native button types. Document the positional keys of read-only text fragments that can repeat. Hook checks stay scoped because Effect service methods such as `CatalogCache.use` can look like hooks. |
@@ -58,6 +73,8 @@ The docs workspace checks visual overrides at call sites for atoms, molecules, a
 ## Generated projects
 
 The repository pass excludes catalog templates, authoring template fixtures, and vendored lint plugin source. Validate generated code with its own workspace configuration after materializing a representative recipe. Apply repository rules to generated files when reviewing a candidate rule scope.
+
+Generated projects run lint and workspace type checks with `bun run check`, `npm run check`, `pnpm run check`, or `deno task check`. Standalone Oxlint and Vite+ load the same configuration. Both block warnings. TypeScript 7 adds the patched Effect presets and type-aware rules. TypeScript 6 keeps the Effect language-service compiler patch. Deno uses its native linter when no lint tool is selected and permits the extensionless workspace imports that its runtime resolves.
 
 Generated TypeScript 7 projects allow the unstable modules used by the selected catalog examples. A feature can depend on an internal workspace module that contributes its `package/module` paths to the base config. The scaffold [merges those entries](../domain/contributions.md#contribute-unstable-effect-apis) into the existing list. Use file-scoped config overrides for Node-only scripts and fixtures that need built-in imports. A Node server factory supplied directly to the Effect platform adapter can use an import-level exception.
 

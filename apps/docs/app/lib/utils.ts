@@ -7,6 +7,6 @@ const twMerge = extendTailwindMerge({
   extend: { theme: { text: ["h1", "h2", "h3", "h4", "h5", "h6", "body"] } },
 });
 
-export const cn = (...inputs: ClassValue[]) => {
+export const cn = (...inputs: Array<ClassValue>) => {
   return twMerge(clsx(inputs));
 };

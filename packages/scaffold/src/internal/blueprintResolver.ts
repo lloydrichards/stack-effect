@@ -175,7 +175,7 @@ const resolveSelection = Effect.fnUntraced(function* (
 
   const ensureTarget = Effect.fnUntraced(function* (
     identity: TargetIdentity,
-    requested = identity,
+    requested: TargetIdentity = identity,
   ) {
     const current = yield* Ref.get(stateRef).pipe(
       Effect.map((s) => HashMap.get(s.targets, identity.toKey())),

@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import type { TOCItem } from "~/lib/remark-toc-export";
 
 type TableOfContentsProps = {
-  toc: TOCItem[];
+  toc: Array<TOCItem>;
   activeId: string;
   children: ReactNode;
 };
@@ -38,7 +38,13 @@ export const TableOfContents = ({
   );
 };
 
-const MobileTOC = ({ toc, activeId }: { toc: TOCItem[]; activeId: string }) => {
+const MobileTOC = ({
+  toc,
+  activeId,
+}: {
+  toc: Array<TOCItem>;
+  activeId: string;
+}) => {
   const [open, setOpen] = useState(false);
 
   return (
@@ -74,13 +80,13 @@ const MobileTOC = ({ toc, activeId }: { toc: TOCItem[]; activeId: string }) => {
 
 type TOCNode = {
   item: TOCItem;
-  children: TOCNode[];
+  children: Array<TOCNode>;
 };
 
 /** Convert flat TOC array into a nested tree */
-const buildTree = (items: TOCItem[]): TOCNode[] => {
-  const root: TOCNode[] = [];
-  const stack: TOCNode[] = [];
+const buildTree = (items: Array<TOCItem>): Array<TOCNode> => {
+  const root: Array<TOCNode> = [];
+  const stack: Array<TOCNode> = [];
 
   for (const item of items) {
     const node: TOCNode = { item, children: [] };
@@ -110,7 +116,7 @@ const TOCList = ({
   activeId,
   onNavigate,
 }: {
-  toc: TOCItem[];
+  toc: Array<TOCItem>;
   activeId: string;
   onNavigate?: () => void;
 }) => {

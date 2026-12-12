@@ -371,7 +371,10 @@ const makeContributionResolver = Effect.gen(function* () {
       const dependency = identities.get(edge.to);
 
       if (!modulesById.has(edge.from) || dependency === undefined) continue;
-      const roles = roleTargets.get(edge.from) ?? new Map();
+
+      const roles =
+        roleTargets.get(edge.from) ?? new Map<string, Array<TargetIdentity>>();
+
       roles.set(edge.role, [...(roles.get(edge.role) ?? []), dependency]);
       roleTargets.set(edge.from, roles);
     }

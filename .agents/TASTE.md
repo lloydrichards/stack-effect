@@ -67,7 +67,7 @@ These rules apply to generated catalog code and to repository packages such as `
 
 Use arrow functions by default, including for named functions and components. Use `function` syntax when a feature requires it, such as overloads or a generator body. Use `type` for object shapes, unions, and derived types. Use `interface` when a feature such as declaration merging requires it. See the [MCP toolkit overloads](../catalogs/official/templates/chat-mcp/src/McpTools.ts) and [Vite environment declarations](../catalogs/official/templates/client-react/src/vite-env.d.ts).
 
-Write relative imports without an extension. Import Effect modules by name from `"effect"`, using an `effect/…` subpath only for modules the root does not export. Import pure and internal modules as namespaces. Mark type-only imports with `import type`, or an inline `type` in mixed imports. `verbatimModuleSyntax` enforces this in repository workspaces. Generated workspaces don't enable it yet, so follow the rule there by hand.
+Write relative imports without an extension. Import Effect modules by name from `"effect"`, using an `effect/…` subpath only for modules the root does not export. Import pure and internal modules as namespaces. Mark type-only imports with `import type`, or an inline `type` in mixed imports. `verbatimModuleSyntax` enforces this in repository and generated workspaces.
 
 Declare types where they define a contract: each export of a public module, service shapes, and recursive functions. Give a public generator function `Effect.fn.Return<A, E>` so its error union cannot widen silently. Infer internal-module exports, private helpers, locals, and Layer bodies.
 
@@ -227,4 +227,4 @@ Export only what another module uses in production code. A test is not a caller.
 | `shape/no-cause-message` | `shape.mjs`, same scope as `error-name` | A `message` template that interpolates a `.message` inside `new X({ … })` that also passes `cause` |
 | `effecttsgo/prefer-schema-tagged-error` | `.oxlintrc.json`, same scope as `error-name` | `Data.TaggedError`. Define the error with `Schema.TaggedError` |
 | Fallow health | `bun run lint:complexity` | A function in production code that Fallow rates critical. Split it into parts you can name, or replace branching with a table or a match |
-| Generated project lint | [`workspace-quality-oxlint/_oxlintrc.json`](../catalogs/official/templates/workspace-quality-oxlint/_oxlintrc.json) | `max-depth` 3, `max-nested-callbacks` 4, `no-nested-ternary`, `typescript/array-type`, and `unicorn/prefer-array-flat-map` in generated workspaces, on top of Effect's presets |
+| Generated project lint | [`workspace-quality-oxlint/_oxlint.config.ts`](../catalogs/official/templates/workspace-quality-oxlint/_oxlint.config.ts) | Standalone Oxlint and Vite+ share the workshop rules and fail on warnings. TypeScript 7 also checks the Effect presets and unnecessary conditions |

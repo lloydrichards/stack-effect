@@ -66,50 +66,48 @@ const parseCatalogFlags = Effect.fn("parseCatalogFlags")(function* (
  * `init` and `create`: flags define the exact set. Without flags a project's
  * saved set is kept, so re-initialising never drops it; otherwise official only.
  */
-export const selectionFromFlags = <E, R>(
+export const selectionFromFlags = Effect.fnUntraced(function* <E, R>(
   values: Option.Option<ReadonlyArray<string>>,
   saved: Effect.Effect<Option.Option<StackConfig>, E, R>,
-) =>
-  Effect.gen(function* () {
-    const flags = yield* parseCatalogFlags(values);
+) {
+  const flags = yield* parseCatalogFlags(values);
 
-    const explicit = Option.isSome(flags)
-      ? flags
-      : Option.flatMap(yield* saved, (config) =>
-          Option.fromUndefinedOr(config.catalogs),
-        );
+  const explicit = Option.isSome(flags)
+    ? flags
+    : Option.flatMap(yield* saved, (config) =>
+        Option.fromUndefinedOr(config.catalogs),
+      );
 
-    return {
-      explicit,
-      sources: Option.getOrElse(explicit, () => defaultCatalogSources),
-    };
-  });
+  return {
+    explicit,
+    sources: Option.getOrElse(explicit, () => defaultCatalogSources),
+  };
+});
 
 /** Existing projects use their saved set; a differing --catalog set is an error. */
-export const selectionFromProject = <E, R>(
+export const selectionFromProject = Effect.fnUntraced(function* <E, R>(
   values: Option.Option<ReadonlyArray<string>>,
   config: Effect.Effect<Option.Option<StackConfig>, E, R>,
-) =>
-  Effect.gen(function* () {
-    const explicit = yield* parseCatalogFlags(values);
-    const saved = yield* config;
-    const savedSources = Option.map(saved, (value) => value.catalogSources);
+) {
+  const explicit = yield* parseCatalogFlags(values);
+  const saved = yield* config;
+  const savedSources = Option.map(saved, (value) => value.catalogSources);
 
-    if (
-      Option.isSome(explicit) &&
-      Option.isSome(savedSources) &&
-      !sameCatalogSources(explicit.value, savedSources.value)
-    )
-      return yield* new CatalogSelectionError({
-        reason: "mismatch",
-        message: `--catalog selects ${formatCatalogSources(explicit.value)}, but ${CONFIG_FILENAME} saves ${formatCatalogSources(savedSources.value)}. Edit "catalogs" in ${CONFIG_FILENAME} to change sources.`,
-      });
+  if (
+    Option.isSome(explicit) &&
+    Option.isSome(savedSources) &&
+    !sameCatalogSources(explicit.value, savedSources.value)
+  )
+    return yield* new CatalogSelectionError({
+      reason: "mismatch",
+      message: `--catalog selects ${formatCatalogSources(explicit.value)}, but ${CONFIG_FILENAME} saves ${formatCatalogSources(savedSources.value)}. Edit "catalogs" in ${CONFIG_FILENAME} to change sources.`,
+    });
 
-    return {
-      explicit,
-      sources: Option.getOrElse(
-        Option.orElse(explicit, () => savedSources),
-        () => defaultCatalogSources,
-      ),
-    };
-  });
+  return {
+    explicit,
+    sources: Option.getOrElse(
+      Option.orElse(explicit, () => savedSources),
+      () => defaultCatalogSources,
+    ),
+  };
+});

@@ -163,7 +163,7 @@ export const useTargetEditor = () => {
   const resolvedTargets =
     blueprint?.nodes.filter(BlueprintNode.guards.target) ?? [];
 
-  const requiredModulesByTarget = new Map<string, string[]>();
+  const requiredModulesByTarget = new Map<string, Array<string>>();
 
   const attachedNodes =
     blueprint?.nodes.filter(BlueprintNode.guards["attached-module"]) ?? [];

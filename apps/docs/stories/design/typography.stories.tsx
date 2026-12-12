@@ -52,7 +52,7 @@ const TypographyRow = ({
 const meta: Meta<{
   children: string;
   key: keyof CSSProperties;
-  property: Typography[];
+  property: Array<Typography>;
 }> = {
   id: "design-base-typography",
   title: "design/Typography",

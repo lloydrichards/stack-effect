@@ -4,6 +4,7 @@ import {
   type ChatStreamPart,
 } from "@repo/domain/Chat";
 import {
+  Array as Arr,
   Console,
   Effect,
   Match,
@@ -94,7 +95,7 @@ const makeAskCommand = <Config extends Command.Command.Config, R>(
           .streamTurn(
             [
               { role: "system", content: askSystemPrompt },
-              ...Option.toArray(message).map((content) =>
+              ...Arr.map(Option.toArray(message), (content) =>
                 ChatMessage.make({ role: "user", content }),
               ),
             ],
@@ -104,6 +105,7 @@ const makeAskCommand = <Config extends Command.Command.Config, R>(
           .pipe(Stream.runForEach(writePart));
       }).pipe(
         Effect.catch((error) => failCommand(error.message)),
+        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The CLI command owns the layer for this invocation.
         Effect.provide(ChatCommandDependencies),
       ),
   ).pipe(Command.withDescription("Ask the assistant a single question"));

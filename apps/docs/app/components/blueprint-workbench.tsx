@@ -214,7 +214,7 @@ ${bold}- package/domain (package)${reset}
   > bun run format`,
     ),
   },
-] satisfies readonly [Recipe, ...Recipe[]];
+] satisfies readonly [Recipe, ...Array<Recipe>];
 
 const defaultRecipe = recipes[0];
 

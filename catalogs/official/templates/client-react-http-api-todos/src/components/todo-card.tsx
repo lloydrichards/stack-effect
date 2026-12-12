@@ -1,5 +1,5 @@
 import { useAtom, useAtomRefresh, useAtomValue } from "@effect/atom-react";
-import { Option } from "effect";
+import { Array as Arr, String as Str, Option } from "effect";
 import { Check, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { AsyncResult } from "effect/reactivity";
@@ -59,7 +59,7 @@ export const TodoCard = () => {
 
   const handleCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const nextTitle = title.trim();
+    const nextTitle = Str.trim(title);
     if (nextTitle.length === 0 || isWaiting) return;
     execute({ _tag: "create", title: nextTitle });
   };
@@ -75,7 +75,7 @@ export const TodoCard = () => {
             </CardDescription>
           </div>
           <div className="rounded-full border bg-background px-2.5 py-1 font-medium text-muted-foreground text-xs tabular-nums">
-            {todos.filter((todo) => !todo.completed).length} open
+            {Arr.filter(todos, (todo) => !todo.completed).length} open
           </div>
         </div>
       </CardHeader>
@@ -92,7 +92,7 @@ export const TodoCard = () => {
           />
           <Button
             aria-label="Add todo"
-            disabled={title.trim().length === 0 || isWaiting}
+            disabled={Str.trim(title).length === 0 || isWaiting}
             size="icon"
             type="submit"
           >
@@ -140,7 +140,7 @@ export const TodoCard = () => {
           )}
           {listState === "ready" && (
             <ul className="divide-y">
-              {todos.map((todo) => (
+              {Arr.map(todos, (todo) => (
                 <li className="group flex items-center gap-3 p-3" key={todo.id}>
                   <button
                     aria-label={

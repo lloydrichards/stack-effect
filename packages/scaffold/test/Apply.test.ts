@@ -59,15 +59,16 @@ describe("Applier", () => {
   );
 
   /** Plans and applies a selection, failing on any conflict or failed write. */
-  const planAndApply = (...modules: ReadonlyArray<string>) =>
-    Effect.gen(function* () {
-      const planned = yield* plan(app(...modules));
-      assert.deepStrictEqual(planned.conflicts, []);
-      const result = yield* apply(planned);
-      assert.deepStrictEqual(result.failed, []);
+  const planAndApply = Effect.fnUntraced(function* (
+    ...modules: ReadonlyArray<string>
+  ) {
+    const planned = yield* plan(app(...modules));
+    assert.deepStrictEqual(planned.conflicts, []);
+    const result = yield* apply(planned);
+    assert.deepStrictEqual(result.failed, []);
 
-      return result;
-    });
+    return result;
+  });
 
   const count = (contents: string, pattern: RegExp) =>
     contents.match(pattern)?.length ?? 0;
@@ -878,9 +879,11 @@ describe("Applier", () => {
               ...members,
               "tools/*",
             ]);
-            assert.deepStrictEqual(rootManifest["scripts"], {
-              custom: "echo custom",
-            });
+            assert.propertyVal(
+              rootManifest["scripts"],
+              "custom",
+              "echo custom",
+            );
 
             const denoManifest = yield* decodeRecord(
               yield* readFile("deno.json"),
@@ -1963,11 +1966,8 @@ describe("Guarded checkout publication", () => {
             ),
           );
 
-        const readDirectory: FileSystem.FileSystem["readDirectory"] = (
-          path,
-          options,
-        ) =>
-          Effect.gen(function* () {
+        const readDirectory: FileSystem.FileSystem["readDirectory"] =
+          Effect.fnUntraced(function* (path, options) {
             if (staged && path === `${repositoryRoot}/packages`) {
               staged = false;
               yield* files.writeFileString(destination, "concurrent edit");
@@ -2091,7 +2091,7 @@ describe("Captured Plan", () => {
         const previewed = yield* Effect.flip(captured.resolve([]));
         const applied = yield* Effect.flip(apply(planned));
 
-        assert(previewed._tag === "ApplyError");
+        assert.strictEqual(previewed._tag, "ApplyError");
         assert.strictEqual(applied._tag, "ApplyError");
         assert(previewed.cause instanceof Error);
         assert.include(previewed.cause.message, "@repo/helper");

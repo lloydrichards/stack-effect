@@ -8,8 +8,10 @@ export const tickAtom = runtime.fn(({ abort = false }: { abort?: boolean }) =>
     Effect.gen(function* () {
       const rpc = yield* RpcClient;
       return rpc.client.tick({ ticks: 10 });
-    }).pipe(Effect.provide(RpcClient.layer), (self) =>
-      abort ? Effect.interrupt : self,
+    }).pipe(
+      // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The atom owns the layer for this request.
+      Effect.provide(RpcClient.layer),
+      (self) => (abort ? Effect.interrupt : self),
     ),
   ).pipe(
     Stream.catchTags({

@@ -146,14 +146,13 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
       );
     };
 
-    const currentSession = (id: number) =>
-      Effect.gen(function* () {
-        const session = yield* SynchronizedRef.get(sessions);
+    const currentSession = Effect.fnUntraced(function* (id: number) {
+      const session = yield* SynchronizedRef.get(sessions);
 
-        if (session?.id !== id) return yield* replaced();
+      if (session?.id !== id) return yield* replaced();
 
-        return yield* session.load;
-      });
+      return yield* session.load;
+    });
 
     const workspace = new TargetIdentity({
       kind: TargetKind.make("workspace"),
@@ -195,6 +194,7 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
 
             return yield* previews.preview(input);
           }).pipe(
+            // oxlint-disable-next-line effecttsgo/strict-effect-provide -- Each preview request supplies its catalog and in-memory filesystem.
             Effect.provide(
               RecipePreviewer.layer.pipe(
                 Layer.provide(Layer.succeed(CatalogReader, catalog)),

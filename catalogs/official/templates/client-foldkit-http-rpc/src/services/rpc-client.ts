@@ -3,13 +3,14 @@ import { Context, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import {
   RpcClient as EffectRpcClient,
-  RpcClientError,
+  type RpcClientError,
   RpcSerialization,
 } from "effect/rpc";
 
 const SERVER_URL =
   import.meta.env["VITE_RPC_URL"] ||
-  import.meta.env["VITE_SERVER_URL"] || "http://localhost:9000";
+  import.meta.env["VITE_SERVER_URL"] ||
+  "http://localhost:9000";
 
 type EventRpcClient = EffectRpcClient.FromGroup<
   typeof EventRpc,

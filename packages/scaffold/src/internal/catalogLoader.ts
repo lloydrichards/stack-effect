@@ -100,428 +100,423 @@ const isRetryableStatus = (status: number) =>
 const JSON_CONTENT_TYPE = /^application\/(?:[a-z0-9.+-]*\+)?json(?:\s*;|\s*$)/i;
 
 /** @internal */
-export const make = (cache: CatalogCache["Service"]) =>
-  Effect.gen(function* () {
-    const client = yield* HttpClient.HttpClient;
-    const crypto = yield* Digest.Digest;
+export const make = Effect.fnUntraced(function* (
+  cache: CatalogCache["Service"],
+) {
+  const client = yield* HttpClient.HttpClient;
+  const crypto = yield* Digest.Digest;
 
-    const decodeBytes = Effect.fnUntraced(function* (
-      sourceUrl: CatalogSourceUrl,
-      bytes: Uint8Array,
-    ) {
-      const text = yield* Effect.try({
-        try: () => new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-        catch: (cause) =>
+  const decodeBytes = Effect.fnUntraced(function* (
+    sourceUrl: CatalogSourceUrl,
+    bytes: Uint8Array,
+  ) {
+    const text = yield* Effect.try({
+      try: () => new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+      catch: (cause) =>
+        new LoadIssue({
+          reason: new CatalogJsonInvalid(),
+          message: `Catalog from ${sourceUrl} is not UTF-8.`,
+          cause,
+        }),
+    });
+
+    const json = yield* Schema.decodeEffect(
+      Schema.fromJsonString(Schema.Unknown),
+    )(text).pipe(
+      Effect.mapError(
+        (cause) =>
           new LoadIssue({
             reason: new CatalogJsonInvalid(),
-            message: `Catalog from ${sourceUrl} is not UTF-8.`,
+            message: `Catalog from ${sourceUrl} is not valid JSON.`,
             cause,
           }),
-      });
-
-      const json = yield* Schema.decodeEffect(
-        Schema.fromJsonString(Schema.Unknown),
-      )(text).pipe(
-        Effect.mapError(
-          (cause) =>
-            new LoadIssue({
-              reason: new CatalogJsonInvalid(),
-              message: `Catalog from ${sourceUrl} is not valid JSON.`,
-              cause,
-            }),
-        ),
-      );
-
-      if (
-        Predicate.hasProperty(json, "formatVersion") &&
-        json.formatVersion !== 1
-      )
-        return yield* new LoadIssue({
-          reason: new CatalogFormatUnsupported(),
-          message: `Catalog from ${sourceUrl} uses an unsupported formatVersion.`,
-        });
-
-      return yield* decodeDocument(json).pipe(
-        Effect.mapError((error) =>
-          error instanceof CatalogCapabilityError
-            ? new LoadIssue({
-                reason: new CatalogCapabilityUnsupported(),
-                message: error.capabilities.includes(TEMPLATE_SYNTAX_CAPABILITY)
-                  ? `Catalog from ${sourceUrl} predates the current template grammar. For custom catalogs, migrate the directives and rebuild with the matching @stack-effect/author release. For the official registry, retry after the release is promoted.`
-                  : error.message,
-                cause: error,
-              })
-            : new LoadIssue({
-                reason: new CatalogDocumentInvalid(),
-                message: `Catalog from ${sourceUrl} is not a valid catalog document.`,
-                cause: error,
-              }),
-        ),
-      );
-    });
-
-    const readBounded = Effect.fnUntraced(function* (
-      sourceUrl: CatalogSourceUrl,
-      response: HttpClientResponse.HttpClientResponse,
-    ) {
-      // A running size bounds the read before the whole body is buffered.
-      const chunks: Array<Uint8Array> = [];
-      let size = 0;
-
-      const accept = Effect.fnUntraced(function* (chunk: Uint8Array) {
-        size += chunk.byteLength;
-
-        if (size > MAX_CATALOG_BYTES)
-          return yield* new LoadIssue({
-            reason: new CatalogContentTooLarge({ maxBytes: MAX_CATALOG_BYTES }),
-            message: `Catalog from ${sourceUrl} exceeds ${MAX_CATALOG_BYTES / MIB} MiB.`,
-          });
-        chunks.push(chunk);
-      });
-
-      yield* response.stream.pipe(
-        Stream.mapError(
-          (error) =>
-            new LoadIssue({
-              reason: new CatalogUnavailable(),
-              message: `Could not read catalog response from ${sourceUrl}.`,
-              cause: error,
-            }),
-        ),
-        Stream.runForEach(accept),
-      );
-
-      const bytes = new Uint8Array(size);
-      let offset = 0;
-
-      for (const chunk of chunks) {
-        bytes.set(chunk, offset);
-        offset += chunk.byteLength;
-      }
-
-      return bytes;
-    });
-
-    const readCached = Effect.fnUntraced(function* (
-      sourceUrl: CatalogSourceUrl,
-    ) {
-      const entry = yield* cache.read(sourceUrl);
-
-      if (entry === undefined || entry.sourceUrl !== sourceUrl)
-        return undefined;
-      const bytes = new Uint8Array(entry.bytes);
-      const digest = yield* crypto.digestHex(Digest.sha256, bytes);
-
-      if (digest !== entry.digest) return undefined;
-      const value = yield* decodeBytes(sourceUrl, bytes);
-
-      return { value, entry: { ...entry, bytes } };
-    });
-
-    const execute = (
-      sourceUrl: CatalogSourceUrl,
-      validators: CatalogCacheEntry | undefined,
-    ) => {
-      let request = HttpClientRequest.acceptJson(
-        HttpClientRequest.get(sourceUrl),
-      );
-
-      if (validators?.etag)
-        request = HttpClientRequest.setHeader(
-          request,
-          "if-none-match",
-          validators.etag,
-        );
-
-      if (validators?.lastModified)
-        request = HttpClientRequest.setHeader(
-          request,
-          "if-modified-since",
-          validators.lastModified,
-        );
-
-      return client.execute(request).pipe(
-        // Trace headers are not CORS-safelisted, so a browser would
-        // preflight every catalog fetch, and hosts need not allow them.
-        Effect.provideService(HttpClient.TracerPropagationEnabled, false),
-        Effect.mapError(
-          (cause) =>
-            new LoadIssue({
-              reason: new CatalogUnavailable(),
-              message: `Could not fetch catalog from ${sourceUrl}.`,
-              cause,
-            }),
-        ),
-      );
-    };
-
-    const validatorsOf = (response: HttpClientResponse.HttpClientResponse) => {
-      const validators: Partial<Record<"etag" | "lastModified", string>> = {};
-      const etag = response.headers["etag"];
-      const lastModified = response.headers["last-modified"];
-
-      if (etag) validators.etag = etag;
-
-      if (lastModified) validators.lastModified = lastModified;
-
-      return validators;
-    };
-
-    const readCurrent = Effect.fnUntraced(function* (
-      sourceUrl: CatalogSourceUrl,
-      response: HttpClientResponse.HttpClientResponse,
-    ) {
-      if (isRetryableStatus(response.status))
-        return yield* new LoadIssue({
-          reason: new CatalogUnavailable({ status: response.status }),
-          message: `Catalog server returned HTTP ${response.status} at ${sourceUrl}.`,
-        });
-
-      if (response.status !== 200)
-        return yield* new LoadIssue({
-          reason: new CatalogHttpStatusRejected({ status: response.status }),
-          message: `Catalog server returned HTTP ${response.status} at ${sourceUrl}.`,
-        });
-      const contentType = response.headers["content-type"] ?? "";
-
-      if (!JSON_CONTENT_TYPE.test(contentType))
-        return yield* new LoadIssue({
-          reason: new CatalogContentTypeInvalid({ contentType }),
-          message: `Catalog response from ${sourceUrl} is not JSON.`,
-        });
-
-      const bytes = yield* readBounded(sourceUrl, response);
-      const digest = yield* crypto.digestHex(Digest.sha256, bytes);
-      const value = yield* decodeBytes(sourceUrl, bytes);
-      const validatedAt = yield* Clock.currentTimeMillis;
-
-      const entry = CatalogCacheEntry.make({
-        sourceUrl,
-        bytes,
-        digest,
-        validatedAt,
-        ...validatorsOf(response),
-      });
-
-      return { value, freshness: DocumentFreshness.current({ entry }) };
-    });
-
-    const fetchCurrent = Effect.fnUntraced(function* (
-      sourceUrl: CatalogSourceUrl,
-      cached: CachedDocument | undefined,
-    ) {
-      const response = yield* execute(sourceUrl, cached?.entry);
-
-      if (response.status !== 304)
-        return yield* readCurrent(sourceUrl, response);
-      const etag = response.headers["etag"];
-
-      // RFC 9111 §4.3.4: a 304 whose strong ETag differs from ours cannot vouch for our bytes.
-      const etagMismatch =
-        etag !== undefined &&
-        !etag.startsWith("W/") &&
-        etag !== cached?.entry.etag;
-
-      if (cached !== undefined && !etagMismatch) {
-        const validatedAt = yield* Clock.currentTimeMillis;
-
-        return {
-          value: cached.value,
-          freshness: DocumentFreshness.current({
-            entry: { ...cached.entry, validatedAt, ...validatorsOf(response) },
-          }),
-        };
-      }
-
-      // A 304 without cached data or with a foreign strong ETag cannot revalidate; ask once more.
-      const retried = yield* execute(sourceUrl, undefined);
-
-      if (retried.status === 304)
-        return yield* new LoadIssue({
-          reason: new CatalogUnavailable(),
-          message: `Catalog server returned 304 without usable cached data at ${sourceUrl}.`,
-        });
-
-      return yield* readCurrent(sourceUrl, retried);
-    });
-
-    // Callers persist a `current` document once they accept it, so a selection
-    // that fails to compose never replaces a source's last validated entry.
-    const loadDocument = (sourceUrl: CatalogSourceUrl) =>
-      Effect.gen(function* () {
-        const startedAt = yield* Clock.currentTimeMillis;
-
-        const cached = yield* readCached(sourceUrl).pipe(
-          Effect.timeout(CATALOG_TIMEOUT_MILLIS),
-          Effect.orElseSucceed(() => undefined),
-        );
-
-        const remaining =
-          CATALOG_TIMEOUT_MILLIS -
-          ((yield* Clock.currentTimeMillis) - startedAt);
-
-        const timedOut = Effect.fail(
-          new LoadIssue({
-            reason: new CatalogTimedOut({
-              timeoutMillis: CATALOG_TIMEOUT_MILLIS,
-            }),
-            message: `Catalog load timed out after ${CATALOG_TIMEOUT_MILLIS / 1000} seconds at ${sourceUrl}.`,
-          }),
-        );
-
-        const current =
-          remaining <= 0
-            ? timedOut
-            : fetchCurrent(sourceUrl, cached).pipe(
-                Effect.timeoutOrElse({
-                  duration: remaining,
-                  orElse: () => timedOut,
-                }),
-              );
-
-        if (cached === undefined) return yield* current;
-
-        return yield* current.pipe(
-          Effect.catchIf(isTransient, () =>
-            Effect.succeed({
-              value: cached.value,
-              freshness: DocumentFreshness.cached({
-                entry: cached.entry,
-                warning: CatalogLoadWarning.make({
-                  kind: "stale",
-                  sourceUrl,
-                  lastValidatedAt: cached.entry.validatedAt,
-                  message: `Using cached catalog from ${sourceUrl}; last validated at ${cached.entry.validatedAt} ms since epoch.`,
-                }),
-              }),
-            }),
-          ),
-        );
-      }).pipe(
-        Effect.mapError(
-          (issue) =>
-            new CatalogLoadError({
-              reason: issue.reason,
-              sourceUrl,
-              message: issue.message,
-              cause: issue.cause,
-            }),
-        ),
-      );
-
-    const persist = (freshness: DocumentFreshness) =>
-      DocumentFreshness.$match(freshness, {
-        current: ({ entry }) =>
-          cache.write(entry).pipe(
-            Effect.timeout(CATALOG_TIMEOUT_MILLIS),
-            Effect.as(undefined),
-            Effect.orElseSucceed(() => persistenceWarning(entry)),
-          ),
-        cached: ({ warning }) => Effect.succeed(warning),
-      }).pipe(Effect.map((warning) => describeLoad(freshness, warning)));
-
-    const loadSource = Effect.fnUntraced(
-      function* (source: CatalogSource, officialUrl: string) {
-        const sourceUrl =
-          "url" in source ? source.url : yield* decodeSourceUrl(officialUrl);
-
-        const { value: document, freshness } = yield* loadDocument(sourceUrl);
-
-        const staleWarning = DocumentFreshness.$is("cached")(freshness)
-          ? freshness.warning
-          : undefined;
-
-        return {
-          document,
-          freshness,
-          source: LoadedCatalogSource.make({
-            name: source.name,
-            requires: document.requires ?? [],
-            ...describeLoad(freshness, staleWarning),
-          }),
-        };
-      },
-      (effect, source) =>
-        effect.pipe(
-          Effect.mapError(
-            (error) =>
-              new CatalogLoadError({
-                reason: error.reason,
-                sourceUrl: error.sourceUrl,
-                sourceName: source.name,
-                message: `Could not load catalog source ${source.name}.`,
-                cause: error,
-              }),
-          ),
-        ),
+      ),
     );
 
-    const loadSources = Effect.fn("CatalogLoader.loadSources")(function* ({
-      sources,
-      officialUrl,
-    }: Parameters<CatalogLoader["Service"]["loadSources"]>[0]) {
-      const officialAlias = selectsOfficialCatalog(sources)
-        ? sources.find(
-            (source) => "url" in source && source.url === officialUrl,
-          )
-        : undefined;
+    if (
+      Predicate.hasProperty(json, "formatVersion") &&
+      json.formatVersion !== 1
+    )
+      return yield* new LoadIssue({
+        reason: new CatalogFormatUnsupported(),
+        message: `Catalog from ${sourceUrl} uses an unsupported formatVersion.`,
+      });
 
-      if (officialAlias !== undefined)
-        return yield* new CatalogLoadError({
-          reason: new CatalogSourceInvalid(),
-          sourceUrl: officialUrl,
-          sourceName: officialAlias.name,
-          message: `Catalog source ${officialAlias.name} repeats the official catalog URL; select it once as official.`,
+    return yield* decodeDocument(json).pipe(
+      Effect.mapError((error) =>
+        error instanceof CatalogCapabilityError
+          ? new LoadIssue({
+              reason: new CatalogCapabilityUnsupported(),
+              message: error.capabilities.includes(TEMPLATE_SYNTAX_CAPABILITY)
+                ? `Catalog from ${sourceUrl} predates the current template grammar. For custom catalogs, migrate the directives and rebuild with the matching @stack-effect/author release. For the official registry, retry after the release is promoted.`
+                : error.message,
+              cause: error,
+            })
+          : new LoadIssue({
+              reason: new CatalogDocumentInvalid(),
+              message: `Catalog from ${sourceUrl} is not a valid catalog document.`,
+              cause: error,
+            }),
+      ),
+    );
+  });
+
+  const readBounded = Effect.fnUntraced(function* (
+    sourceUrl: CatalogSourceUrl,
+    response: HttpClientResponse.HttpClientResponse,
+  ) {
+    // A running size bounds the read before the whole body is buffered.
+    const chunks: Array<Uint8Array> = [];
+    let size = 0;
+
+    const accept = Effect.fnUntraced(function* (chunk: Uint8Array) {
+      size += chunk.byteLength;
+
+      if (size > MAX_CATALOG_BYTES)
+        return yield* new LoadIssue({
+          reason: new CatalogContentTooLarge({ maxBytes: MAX_CATALOG_BYTES }),
+          message: `Catalog from ${sourceUrl} exceeds ${MAX_CATALOG_BYTES / MIB} MiB.`,
         });
+      chunks.push(chunk);
+    });
 
-      const results = yield* Effect.forEach(
-        sources,
-        (source) => Effect.result(loadSource(source, officialUrl)),
-        { concurrency: "unbounded" },
+    yield* response.stream.pipe(
+      Stream.mapError(
+        (error) =>
+          new LoadIssue({
+            reason: new CatalogUnavailable(),
+            message: `Could not read catalog response from ${sourceUrl}.`,
+            cause: error,
+          }),
+      ),
+      Stream.runForEach(accept),
+    );
+
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+
+    return bytes;
+  });
+
+  const readCached = Effect.fnUntraced(function* (sourceUrl: CatalogSourceUrl) {
+    const entry = yield* cache.read(sourceUrl);
+
+    if (entry === undefined || entry.sourceUrl !== sourceUrl) return undefined;
+    const bytes = new Uint8Array(entry.bytes);
+    const digest = yield* crypto.digestHex(Digest.sha256, bytes);
+
+    if (digest !== entry.digest) return undefined;
+    const value = yield* decodeBytes(sourceUrl, bytes);
+
+    return { value, entry: { ...entry, bytes } };
+  });
+
+  const execute = (
+    sourceUrl: CatalogSourceUrl,
+    validators: CatalogCacheEntry | undefined,
+  ) => {
+    let request = HttpClientRequest.acceptJson(
+      HttpClientRequest.get(sourceUrl),
+    );
+
+    if (validators?.etag)
+      request = HttpClientRequest.setHeader(
+        request,
+        "if-none-match",
+        validators.etag,
       );
 
-      // Report the first failure in selection order, however the fetches raced.
-      const failed = results.find(Result.isFailure);
+    if (validators?.lastModified)
+      request = HttpClientRequest.setHeader(
+        request,
+        "if-modified-since",
+        validators.lastModified,
+      );
 
-      if (failed !== undefined) return yield* failed.failure;
+    return client.execute(request).pipe(
+      // Trace headers are not CORS-safelisted, so a browser would
+      // preflight every catalog fetch, and hosts need not allow them.
+      Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+      Effect.mapError(
+        (cause) =>
+          new LoadIssue({
+            reason: new CatalogUnavailable(),
+            message: `Could not fetch catalog from ${sourceUrl}.`,
+            cause,
+          }),
+      ),
+    );
+  };
 
-      const loaded = results
-        .filter(Result.isSuccess)
-        .map((result) => result.success);
+  const validatorsOf = (response: HttpClientResponse.HttpClientResponse) => {
+    const validators: Partial<Record<"etag" | "lastModified", string>> = {};
+    const etag = response.headers["etag"];
+    const lastModified = response.headers["last-modified"];
 
-      const catalog = yield* CatalogReader.pipe(
-        Effect.provide(
-          CatalogReader.fromFragments(
-            loaded.map(({ document }) => document),
-            {
-              allowFinalizeScripts: true,
-              sources: loaded.map(({ document, source }) => ({
-                name: source.name,
-                requires: document.requires ?? [],
-              })),
-            },
-          ),
+    if (etag) validators.etag = etag;
+
+    if (lastModified) validators.lastModified = lastModified;
+
+    return validators;
+  };
+
+  const readCurrent = Effect.fnUntraced(function* (
+    sourceUrl: CatalogSourceUrl,
+    response: HttpClientResponse.HttpClientResponse,
+  ) {
+    if (isRetryableStatus(response.status))
+      return yield* new LoadIssue({
+        reason: new CatalogUnavailable({ status: response.status }),
+        message: `Catalog server returned HTTP ${response.status} at ${sourceUrl}.`,
+      });
+
+    if (response.status !== 200)
+      return yield* new LoadIssue({
+        reason: new CatalogHttpStatusRejected({ status: response.status }),
+        message: `Catalog server returned HTTP ${response.status} at ${sourceUrl}.`,
+      });
+    const contentType = response.headers["content-type"] ?? "";
+
+    if (!JSON_CONTENT_TYPE.test(contentType))
+      return yield* new LoadIssue({
+        reason: new CatalogContentTypeInvalid({ contentType }),
+        message: `Catalog response from ${sourceUrl} is not JSON.`,
+      });
+
+    const bytes = yield* readBounded(sourceUrl, response);
+    const digest = yield* crypto.digestHex(Digest.sha256, bytes);
+    const value = yield* decodeBytes(sourceUrl, bytes);
+    const validatedAt = yield* Clock.currentTimeMillis;
+
+    const entry = CatalogCacheEntry.make({
+      sourceUrl,
+      bytes,
+      digest,
+      validatedAt,
+      ...validatorsOf(response),
+    });
+
+    return { value, freshness: DocumentFreshness.current({ entry }) };
+  });
+
+  const fetchCurrent = Effect.fnUntraced(function* (
+    sourceUrl: CatalogSourceUrl,
+    cached: CachedDocument | undefined,
+  ) {
+    const response = yield* execute(sourceUrl, cached?.entry);
+
+    if (response.status !== 304) return yield* readCurrent(sourceUrl, response);
+    const etag = response.headers["etag"];
+
+    // RFC 9111 §4.3.4: a 304 whose strong ETag differs from ours cannot vouch for our bytes.
+    const etagMismatch =
+      etag !== undefined &&
+      !etag.startsWith("W/") &&
+      etag !== cached?.entry.etag;
+
+    if (cached !== undefined && !etagMismatch) {
+      const validatedAt = yield* Clock.currentTimeMillis;
+
+      return {
+        value: cached.value,
+        freshness: DocumentFreshness.current({
+          entry: { ...cached.entry, validatedAt, ...validatorsOf(response) },
+        }),
+      };
+    }
+
+    // A 304 without cached data or with a foreign strong ETag cannot revalidate; ask once more.
+    const retried = yield* execute(sourceUrl, undefined);
+
+    if (retried.status === 304)
+      return yield* new LoadIssue({
+        reason: new CatalogUnavailable(),
+        message: `Catalog server returned 304 without usable cached data at ${sourceUrl}.`,
+      });
+
+    return yield* readCurrent(sourceUrl, retried);
+  });
+
+  // Callers persist a `current` document once they accept it, so a selection
+  // that fails to compose never replaces a source's last validated entry.
+  const loadDocument = (sourceUrl: CatalogSourceUrl) =>
+    Effect.gen(function* () {
+      const startedAt = yield* Clock.currentTimeMillis;
+
+      const cached = yield* readCached(sourceUrl).pipe(
+        Effect.timeout(CATALOG_TIMEOUT_MILLIS),
+        Effect.orElseSucceed(() => undefined),
+      );
+
+      const remaining =
+        CATALOG_TIMEOUT_MILLIS - ((yield* Clock.currentTimeMillis) - startedAt);
+
+      const timedOut = Effect.fail(
+        new LoadIssue({
+          reason: new CatalogTimedOut({
+            timeoutMillis: CATALOG_TIMEOUT_MILLIS,
+          }),
+          message: `Catalog load timed out after ${CATALOG_TIMEOUT_MILLIS / 1000} seconds at ${sourceUrl}.`,
+        }),
+      );
+
+      const current =
+        remaining <= 0
+          ? timedOut
+          : fetchCurrent(sourceUrl, cached).pipe(
+              Effect.timeoutOrElse({
+                duration: remaining,
+                orElse: () => timedOut,
+              }),
+            );
+
+      if (cached === undefined) return yield* current;
+
+      return yield* current.pipe(
+        Effect.catchIf(isTransient, () =>
+          Effect.succeed({
+            value: cached.value,
+            freshness: DocumentFreshness.cached({
+              entry: cached.entry,
+              warning: CatalogLoadWarning.make({
+                kind: "stale",
+                sourceUrl,
+                lastValidatedAt: cached.entry.validatedAt,
+                message: `Using cached catalog from ${sourceUrl}; last validated at ${cached.entry.validatedAt} ms since epoch.`,
+              }),
+            }),
+          }),
         ),
+      );
+    }).pipe(
+      Effect.mapError(
+        (issue) =>
+          new CatalogLoadError({
+            reason: issue.reason,
+            sourceUrl,
+            message: issue.message,
+            cause: issue.cause,
+          }),
+      ),
+    );
+
+  const persist = (freshness: DocumentFreshness) =>
+    DocumentFreshness.$match(freshness, {
+      current: ({ entry }) =>
+        cache.write(entry).pipe(
+          Effect.timeout(CATALOG_TIMEOUT_MILLIS),
+          Effect.as(undefined),
+          Effect.orElseSucceed(() => persistenceWarning(entry)),
+        ),
+      cached: ({ warning }) => Effect.succeed(warning),
+    }).pipe(Effect.map((warning) => describeLoad(freshness, warning)));
+
+  const loadSource = Effect.fnUntraced(
+    function* (source: CatalogSource, officialUrl: string) {
+      const sourceUrl =
+        "url" in source ? source.url : yield* decodeSourceUrl(officialUrl);
+
+      const { value: document, freshness } = yield* loadDocument(sourceUrl);
+
+      const staleWarning = DocumentFreshness.$is("cached")(freshness)
+        ? freshness.warning
+        : undefined;
+
+      return {
+        document,
+        freshness,
+        source: LoadedCatalogSource.make({
+          name: source.name,
+          requires: document.requires ?? [],
+          ...describeLoad(freshness, staleWarning),
+        }),
+      };
+    },
+    (effect, source) =>
+      effect.pipe(
         Effect.mapError(
-          (error: CatalogValidationError) =>
-            new CatalogCompositionError({
-              issues: error.details,
-              sources: loaded.map(({ source }) => source),
+          (error) =>
+            new CatalogLoadError({
+              reason: error.reason,
+              sourceUrl: error.sourceUrl,
+              sourceName: source.name,
+              message: `Could not load catalog source ${source.name}.`,
               cause: error,
             }),
         ),
-      );
+      ),
+  );
 
-      const persisted = yield* Effect.forEach(loaded, ({ source, freshness }) =>
-        persist(freshness).pipe(
-          Effect.map((loadedSource) =>
-            LoadedCatalogSource.make({ ...source, ...loadedSource }),
-          ),
+  const loadSources = Effect.fn("CatalogLoader.loadSources")(function* ({
+    sources,
+    officialUrl,
+  }: Parameters<CatalogLoader["Service"]["loadSources"]>[0]) {
+    const officialAlias = selectsOfficialCatalog(sources)
+      ? sources.find((source) => "url" in source && source.url === officialUrl)
+      : undefined;
+
+    if (officialAlias !== undefined)
+      return yield* new CatalogLoadError({
+        reason: new CatalogSourceInvalid(),
+        sourceUrl: officialUrl,
+        sourceName: officialAlias.name,
+        message: `Catalog source ${officialAlias.name} repeats the official catalog URL; select it once as official.`,
+      });
+
+    const results = yield* Effect.forEach(
+      sources,
+      (source) => Effect.result(loadSource(source, officialUrl)),
+      { concurrency: "unbounded" },
+    );
+
+    // Report the first failure in selection order, however the fetches raced.
+    const failed = results.find(Result.isFailure);
+
+    if (failed !== undefined) return yield* failed.failure;
+
+    const loaded = results
+      .filter(Result.isSuccess)
+      .map((result) => result.success);
+
+    const catalog = yield* CatalogReader.pipe(
+      // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The loaded documents determine the reader Layer for this catalog operation.
+      Effect.provide(
+        CatalogReader.fromFragments(
+          loaded.map(({ document }) => document),
+          {
+            allowFinalizeScripts: true,
+            sources: loaded.map(({ document, source }) => ({
+              name: source.name,
+              requires: document.requires ?? [],
+            })),
+          },
         ),
-      );
+      ),
+      Effect.mapError(
+        (error: CatalogValidationError) =>
+          new CatalogCompositionError({
+            issues: error.details,
+            sources: loaded.map(({ source }) => source),
+            cause: error,
+          }),
+      ),
+    );
 
-      return { catalog, sources: persisted };
-    });
+    const persisted = yield* Effect.forEach(loaded, ({ source, freshness }) =>
+      persist(freshness).pipe(
+        Effect.map((loadedSource) =>
+          LoadedCatalogSource.make({ ...source, ...loadedSource }),
+        ),
+      ),
+    );
 
-    return { loadSources };
+    return { catalog, sources: persisted };
   });
+
+  return { loadSources };
+});

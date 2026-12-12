@@ -7,7 +7,6 @@
 // Defaults: the production author.json and stack-effect@latest.
 // @effect-diagnostics nodeBuiltinImport:off
 
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layer requires the Node server factory.
 import { createServer } from "node:http";
 import {
   NodeHttpServer,
@@ -79,38 +78,37 @@ const program = Effect.gen(function* () {
 
   // Arguments go to the process as argv, never through a shell, so a
   // supplied npm spec or URL stays one literal argument.
-  const step = (
+  const step = Effect.fnUntraced(function* (
     label: string,
     cwd: string,
     command: string,
     ...commandArgs: Array<string>
-  ) =>
-    Effect.gen(function* () {
-      const handle = yield* spawner.spawn(
-        ChildProcess.make(command, commandArgs, {
-          cwd,
-          env,
-          extendEnv: true,
-          stdout: "pipe",
-          stderr: "pipe",
-        }),
-      );
+  ) {
+    const handle = yield* spawner.spawn(
+      ChildProcess.make(command, commandArgs, {
+        cwd,
+        env,
+        extendEnv: true,
+        stdout: "pipe",
+        stderr: "pipe",
+      }),
+    );
 
-      const [stdout, stderr, exitCode] = yield* Effect.all(
-        [
-          Stream.mkString(Stream.decodeText(handle.stdout)),
-          Stream.mkString(Stream.decodeText(handle.stderr)),
-          handle.exitCode,
-        ],
-        { concurrency: "unbounded" },
-      );
+    const [stdout, stderr, exitCode] = yield* Effect.all(
+      [
+        Stream.mkString(Stream.decodeText(handle.stdout)),
+        Stream.mkString(Stream.decodeText(handle.stderr)),
+        handle.exitCode,
+      ],
+      { concurrency: "unbounded" },
+    );
 
-      return exitCode === 0
-        ? yield* Console.log(`PASS  ${label}`)
-        : yield* new CreatePathFailed({
-            message: `FAIL  ${label} (exit ${exitCode})\n${stdout.slice(-3000)}\n${stderr.slice(-3000)}`,
-          });
-    }).pipe(Effect.scoped);
+    return exitCode === 0
+      ? yield* Console.log(`PASS  ${label}`)
+      : yield* new CreatePathFailed({
+          message: `FAIL  ${label} (exit ${exitCode})\n${stdout.slice(-3000)}\n${stderr.slice(-3000)}`,
+        });
+  }, Effect.scoped);
 
   const catalogsOf = (project: string) =>
     fs.readFileString(path.join(root, project, "stack.effect.json")).pipe(
