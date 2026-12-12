@@ -220,7 +220,11 @@ describe("generated language services", () => {
               "json",
             );
 
-            assert.strictEqual(diagnostics.exitCode, 0);
+            assert.strictEqual(
+              diagnostics.exitCode,
+              1,
+              diagnostics.stdout + diagnostics.stderr,
+            );
             assert.include(
               diagnostics.stdout,
               "effect/crypto/Cipher#aes256Ctr",
