@@ -1,5 +1,34 @@
 # stack-effect
 
+## 0.28.0
+
+### Minor Changes
+
+- 8e214fd: `init` and `add` generate a `.env.example` with settings grouped by feature, placeholders for required secrets, and commented optional overrides. Later adds fill in missing keys while preserving your comments, values, and private `.env`.
+  
+  When a module needs environment settings, `add` updates recognized Node and Deno scripts to load `.env` and reports a conflict for customized scripts.
+  
+  Catalog authors can use `envExample(name, { group, value, comment })` to group settings. Grouped examples require a CLI with `contribution:env-example-group` support.
+- 776230d: Run a local Grafana stack to inspect OTLP traces, metrics, and logs. Select **Local Grafana** in Recipe Builder or add it from your project root.
+  
+  ```sh
+  stack-effect add --target workspace/root:workspace-telemetry-lgtm
+  bun run telemetry:up
+  ```
+  
+  Run `bun run telemetry:down` to stop Grafana and keep the stored data. The Compose file and its helper live under `tools/telemetry/`. Selecting traces, metrics, or logs adds export setup and signal-specific guidance to `.docs/development/telemetry.md`. Local Grafana, Effect DevTools, and Worker Tracing add their own sections there. Adding another telemetry module preserves your edits to the guide.
+- f4e0ea0: The project guide at `.docs/README.md` links to the instructions for your installed modules. Official modules share guides for databases, MCP, and Alchemy. Labs modules share guides for GraphQL, cluster counters, receipt workflows, and webhooks. Adding a module preserves your edits and keeps existing app-local guides in place. The index uses plain Markdown links and lists project commands in a single table.
+  
+  Catalog authors can declare a `markdown-index` to link to guides by path. Catalogs that declare it need a CLI with `contribution:markdown-index` support.
+- 8ef37fe: Official workspaces get a plain Markdown `AGENTS.md` with the workspace check command and links to the project guides and version-matched Effect guidance. Selecting Vitest adds `.docs/agents/testing.md` with the runtime-specific test command. If an existing `AGENTS.md` differs from the generated instructions, `stack-effect add` reports a conflict so you can keep your edits.
+- e6f1ba9: Local Grafana, Effect DevTools, and Worker Tracing contribute to one guide at `.docs/development/telemetry.md`. Adding another module preserves your notes and edits. The server and CLI share one DevTools section. React DevTools adds the browser setup instructions.
+  
+  Catalog authors can use `markdown-section` to add a task to a shared guide. Catalogs that use this contribution require a CLI with `contribution:markdown-section` support.
+
+### Patch Changes
+
+- 20faf35: Run the generated root `check` command to lint and type-check the workspace. New projects report enabled Effect diagnostics as errors. Oxlint and Vite+ share the same commented rule groups, and Deno uses its native tasks. If your TypeScript 7 project pins `@effect/tsgo@0.68.1`, update it to `0.74.1` before adding targets from this catalog.
+
 ## 0.27.1
 
 ### Patch Changes
