@@ -1,4 +1,13 @@
-import { Config, Effect, Exit, Layer, Option, Tracer } from "effect";
+import {
+  Array as Arr,
+  Config,
+  Effect,
+  Exit,
+  Layer,
+  Option,
+  String,
+  Tracer,
+} from "effect";
 import { DevToolsClient, type DevToolsSchema } from "effect/devtools";
 import { HttpMethod } from "effect/http";
 import { Socket } from "effect/socket";
@@ -14,7 +23,7 @@ const httpMethod = (span: DevToolsSchema.Span): string | undefined => {
   const method = span.attributes.get("http.request.method");
   if (typeof method === "string") return method;
   // The start snapshot precedes Effect HTTP's method and route attributes.
-  const [name] = span.name.split(" ", 1);
+  const [name] = String.split(span.name, " ");
   return HttpMethod.isHttpMethod(name) || name === "CONNECT" ? name : undefined;
 };
 
@@ -23,7 +32,7 @@ const safeSnapshot = (span: DevToolsSchema.Span): DevToolsSchema.Span => {
     p._tag === "Span" ? safeSnapshot(p) : p,
   );
   // Parent spans can be live tracer instances with inherited ID getters.
-  const snapshot: DevToolsSchema.Span = {
+  const snapshot = {
     _tag: "Span",
     traceId: span.traceId,
     spanId: span.spanId,
@@ -32,7 +41,7 @@ const safeSnapshot = (span: DevToolsSchema.Span): DevToolsSchema.Span => {
     attributes: span.attributes,
     status: span.status,
     parent,
-  };
+  } satisfies DevToolsSchema.Span;
   const method = httpMethod(span);
   if (!method) return snapshot;
   const route = span.attributes.get("http.route");
@@ -40,7 +49,8 @@ const safeSnapshot = (span: DevToolsSchema.Span): DevToolsSchema.Span => {
     ...snapshot,
     name: typeof route === "string" ? `${method} ${route}` : method,
     attributes: new Map(
-      [...span.attributes].filter(
+      Arr.filter(
+        [...span.attributes],
         ([key]) =>
           key === "http.request.method" ||
           key === "http.route" ||

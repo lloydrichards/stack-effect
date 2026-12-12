@@ -1,4 +1,12 @@
-import { Config, Effect, Option, Redacted, Schema } from "effect";
+import {
+  Config,
+  Effect,
+  Option,
+  Record,
+  Redacted,
+  Schema,
+  String,
+} from "effect";
 import { SecureRandom } from "effect/crypto";
 
 const defaultInstanceId = SecureRandom.uuidV4Unsafe();
@@ -17,18 +25,17 @@ class InvalidTelemetryConfig extends Schema.TaggedError<
   }
 }
 
-const parseHeaders = (input: string): Record<string, string> =>
-  Object.fromEntries(
-    input.split(",").map((entry) => {
-      const separator = entry.indexOf("=");
-      if (separator < 1) throw new Error(HeadersSetting);
-      const name = entry.slice(0, separator).trim().toLowerCase();
-      const value = decodeURIComponent(entry.slice(separator + 1).trim());
-      // Fetch validates field names and values before they can reach the wire.
-      new Headers([[name, value]]);
-      return [name, value];
-    }),
-  );
+const parseHeaders = (input: string) => {
+  const headers = new Headers();
+  for (const entry of String.split(input, ",")) {
+    const separator = String.indexOf(entry, "=");
+    if (Option.isNone(separator)) throw new Error(HeadersSetting);
+    const name = String.trim(String.slice(entry, 0, separator.value));
+    const value = String.trim(String.slice(entry, separator.value + 1));
+    headers.set(name, decodeURIComponent(value));
+  }
+  return Record.fromEntries(headers);
+};
 
 export const OtlpConfig = Effect.gen(function* () {
   const endpoint = yield* Config.option(Config.Redacted(Endpoint));
@@ -41,12 +48,12 @@ export const OtlpConfig = Effect.gen(function* () {
         !/^https?:\/\//i.test(input) ||
         url.username ||
         url.password ||
-        url.href.includes("?") ||
-        url.href.includes("#")
+        String.includes(url.href, "?") ||
+        String.includes(url.href, "#")
       ) {
         throw new Error(Endpoint);
       }
-      return url.href.replace(/\/+$/, "");
+      return String.replace(url.href, /\/+$/, "");
     },
     catch: () =>
       new InvalidTelemetryConfig({

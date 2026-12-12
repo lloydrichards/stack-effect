@@ -87,6 +87,10 @@ export default defineConfig({
   },
   {{stack:#if effectOxlint}}overrides: [
     {
+      files: ["apps/*/src/index.ts"],
+      rules: { "effecttsgo/strict-effect-provide": "off" },
+    },
+    {
       files: ["**/*.test.ts", "**/*.test.tsx"],
       rules: {
         "effecttsgo/async-function": "off",

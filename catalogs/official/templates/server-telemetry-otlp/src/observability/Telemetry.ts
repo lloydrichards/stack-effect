@@ -2,12 +2,11 @@ import { {{stack:#if telemetryEnabled}}Effect, {{stack:/if}}Layer{{stack:#if tel
 {{stack:#if telemetryEnabled}}import { FetchHttpClient, Headers } from "effect/http";
 import { OtlpConfig } from "./OtlpConfig";
 import { OtlpPrivacy } from "./OtlpPrivacy";
-{{stack:/if}}
-{{stack:#if telemetryLogs}}import { OtlpLogger } from "effect/observability";
-{{stack:/if}}
-{{stack:#if telemetryMetrics}}import { OtlpMetrics } from "effect/observability";
-{{stack:/if}}
-{{stack:#if telemetryTraces}}import { OtlpTracer } from "effect/observability";
+import {
+{{stack:/if}}{{stack:#if telemetryLogs}}  OtlpLogger,
+{{stack:/if}}{{stack:#if telemetryMetrics}}  OtlpMetrics,
+{{stack:/if}}{{stack:#if telemetryTraces}}  OtlpTracer,
+{{stack:/if}}{{stack:#if telemetryEnabled}}} from "effect/observability";
 {{stack:/if}}
 {{stack:#if noTelemetry}}export const TelemetryLayer = Layer.empty;
 {{stack:/if}}{{stack:#if telemetryEnabled}}export const TelemetryLayer = Layer.unwrap(

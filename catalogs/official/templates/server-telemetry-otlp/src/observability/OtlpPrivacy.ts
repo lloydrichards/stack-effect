@@ -1,4 +1,4 @@
-import { Effect, Layer } from "effect";
+import { Array as Arr, Effect, Layer, Option } from "effect";
 import {
   type OtlpLogger,
   OtlpSerialization,
@@ -8,17 +8,20 @@ import {
 type Span =
   OtlpTracer.TraceData["resourceSpans"][number]["scopeSpans"][number]["spans"][number];
 
-const httpSpan = (span: Span): Span => {
-  const method = span.attributes.find(
-    ({ key }) => key === "http.request.method",
+const attribute = (span: Span, key: string) =>
+  Option.getOrUndefined(
+    Arr.findFirst(span.attributes, (entry) => entry.key === key),
   )?.value.stringValue;
+
+const httpSpan = (span: Span): Span => {
+  const method = attribute(span, "http.request.method");
   if (!method || (span.kind !== 2 && span.kind !== 3)) return span;
-  const route = span.attributes.find(({ key }) => key === "http.route")?.value
-    .stringValue;
+  const route = attribute(span, "http.route");
   return {
     ...span,
     name: route ? `${method} ${route}` : method,
-    attributes: span.attributes.filter(
+    attributes: Arr.filter(
+      span.attributes,
       ({ key }) =>
         key === "http.request.method" ||
         key === "http.route" ||
@@ -35,11 +38,12 @@ type LogRecord = NonNullable<
 >[number];
 
 const httpLog = (record: LogRecord): LogRecord =>
-  record.attributes.some(({ key }) => key === "http.method")
+  Arr.some(record.attributes, ({ key }) => key === "http.method")
     ? {
         ...record,
         body: { stringValue: "Sent HTTP response" },
-        attributes: record.attributes.filter(
+        attributes: Arr.filter(
+          record.attributes,
           ({ key }) => key === "http.method" || key === "http.status",
         ),
       }
@@ -53,21 +57,21 @@ export const OtlpPrivacy = Layer.effect(
       metrics: protobuf.metrics,
       traces: ({ resourceSpans }) =>
         protobuf.traces({
-          resourceSpans: resourceSpans.map((resource) => ({
+          resourceSpans: Arr.map(resourceSpans, (resource) => ({
             ...resource,
-            scopeSpans: resource.scopeSpans.map((scope) => ({
+            scopeSpans: Arr.map(resource.scopeSpans, (scope) => ({
               ...scope,
-              spans: scope.spans.map(httpSpan),
+              spans: Arr.map(scope.spans, httpSpan),
             })),
           })),
         }),
       logs: ({ resourceLogs }) =>
         protobuf.logs({
-          resourceLogs: resourceLogs.map((resource) => ({
+          resourceLogs: Arr.map(resourceLogs, (resource) => ({
             ...resource,
-            scopeLogs: resource.scopeLogs.map((scope) => ({
+            scopeLogs: Arr.map(resource.scopeLogs, (scope) => ({
               ...scope,
-              logRecords: scope.logRecords?.map(httpLog) ?? [],
+              logRecords: Arr.map(scope.logRecords ?? [], httpLog),
             })),
           })),
         }),
