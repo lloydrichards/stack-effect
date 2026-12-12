@@ -3,8 +3,10 @@ import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "../dependencies";
 import {
   database,
+  deployment,
   workerTracingGuide,
   workspaceGuide,
+  workspaceGuideSection,
 } from "../workspaceGuides";
 
 const template = templates(
@@ -18,6 +20,20 @@ const workerD1Guide = workspaceGuide(
   "worker-d1",
   "Worker D1 Guide",
   "./alchemy/cloudflare-worker/database.md",
+);
+
+const workerDeploymentGuide = workspaceGuide(
+  deployment,
+  "alchemy-worker",
+  "Worker Deployment Guide",
+  "./alchemy/cloudflare-worker/deploying.md",
+);
+
+const websiteDeploymentGuide = workspaceGuide(
+  deployment,
+  "alchemy-website",
+  "Website Deployment Guide",
+  "./alchemy/website/deploying.md",
 );
 
 const file = (path: string, source: string): ContributionInput => ({
@@ -47,6 +63,8 @@ const root = {
 
 export const alchemyModules = defineModules(import.meta.url, [
   workerD1Guide.module,
+  workerDeploymentGuide.module,
+  websiteDeploymentGuide.module,
   workerTracingGuide.module,
   {
     id: "alchemy-cloudflare",
@@ -57,6 +75,11 @@ export const alchemyModules = defineModules(import.meta.url, [
     categories: ["deployment"],
     dependencies: [],
     contributions: [
+      workspaceGuideSection(
+        deployment,
+        "alchemy-cloudflare",
+        "./alchemy/workspace/deploying.md",
+      ),
       file("{{stack:targetPath}}/alchemy.run.ts", "./workspace/alchemy.run.ts"),
       file(
         "{{stack:targetPath}}/tsconfig.infra.json",
@@ -85,9 +108,7 @@ export const alchemyModules = defineModules(import.meta.url, [
         entry("scripts", `infra:${command}`, `alchemy ${command} --stage dev`),
       ),
     ],
-    nextSteps: [
-      "Run infra:check and infra:dev from the workspace root. If Applications is empty in alchemy.run.ts, import and compose your target declarations first. Cloudflare plan, deploy and destroy require a configured profile.",
-    ],
+    nextSteps: [`Read .docs/${deployment.path} in the workspace root.`],
   },
   {
     id: "workspace-alchemy-cafe",
@@ -130,6 +151,7 @@ export const alchemyModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      workspaceGuideSection(deployment, "cafe", "./alchemy/workspace/cafe.md"),
       entry(
         "devDependencies",
         "{{stack:dependencyPackage=workspace-alchemy-cafe/website}}",
@@ -148,7 +170,7 @@ export const alchemyModules = defineModules(import.meta.url, [
     description: "Deploy the target's Effect HTTP API through Cloudflare",
     supportedOn: [{ _tag: "kind", kind: "cloudflare-worker" }],
     supportedRuntimes: ["bun", "node"],
-    dependencies: [root],
+    dependencies: [root, workerDeploymentGuide.dependency],
     contributions: [
       entry("dependencies", "alchemy", "2.0.0-beta.87"),
       entry("exports", "./alchemy", "./alchemy.ts"),
@@ -246,7 +268,7 @@ export const alchemyModules = defineModules(import.meta.url, [
       "Cloudflare Website declaration with application environment inputs",
     supportedOn: [{ _tag: "kind" as const, kind }],
     supportedRuntimes: ["bun" as const, "node" as const],
-    dependencies: [root],
+    dependencies: [root, websiteDeploymentGuide.dependency],
     contributions: [
       ...(kind === "client-foldkit"
         ? [entry("exports", "./alchemy", "./alchemy.ts")]

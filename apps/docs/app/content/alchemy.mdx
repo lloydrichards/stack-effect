@@ -2,6 +2,8 @@
 
 Alchemy deployment is optional. Select it through ordinary modules on a React, Foldkit or Cloudflare Worker target. The CLI generates target declarations and an editable root `alchemy.run.ts`. The CAFE recipe connects the Website and API Worker in that file.
 
+In the generated project, open `.docs/development/deploying.md` for the registration and preview steps for your selected resources.
+
 ## Select applications
 
 A frontend alone:
@@ -127,7 +129,7 @@ observability: {
 
 From the generated workspace, run `bun run infra:check`, then `bun run infra:dev`. Use `npm run` in Node projects configured with npm.
 
-For CAFE, open the Website URL printed by Alchemy and click **Call REST API**. The API Worker returns a response that the Foldkit app decodes with the shared Effect schema. The response panel shows `"message": "Hello Effect!"` and `"success": true`.
+For CAFE, open the website URL printed by Alchemy and click **Call REST API**. The **REST API Response** panel shows `{"message":"Hello Effect!"}` from the Worker.
 
 The root also exposes `infra:plan`, `infra:deploy` and `infra:destroy`, initially using the `dev` stage. Edit the scripts or invoke Alchemy directly for other stages. Alchemy and its frontend integration are pinned to `2.0.0-beta.87`.
 
