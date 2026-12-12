@@ -707,9 +707,7 @@ export const initModules = defineModules(import.meta.url, [
         _tag: "file",
         path: "{{stack:#if standaloneOxlint}}{{stack:targetPath}}/.oxlintrc.json{{stack:/if}}",
         contents: template("./workspace-quality-oxlint/_oxlintrc.json"),
-        previousContents: template(
-          "./workspace-quality-oxlint/previous-oxlintrc.json",
-        ),
+        conflictOnModify: true,
       },
       {
         _tag: "file",
