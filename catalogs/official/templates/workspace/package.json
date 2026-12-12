@@ -14,7 +14,12 @@
     }{{stack:/if}}
   },
   {{stack:#if runtime=bun}}"packageManager": "{{stack:packageManagerSpec}}",{{stack:/if}}{{stack:#if runtime=node}}"packageManager": "{{stack:packageManagerSpec}}",{{stack:/if}}
-  "scripts": {},
+  "scripts": {
+    {{stack:#if packageManager=bun}}"check": "bun run --if-present lint && bun run type-check && bun run --if-present infra:check",
+    "type-check": "bun run --filter \"*\" --if-present type-check"{{stack:/if}}{{stack:#if packageManager=npm}}"check": "npm run --if-present lint && npm run type-check && npm run --if-present infra:check",
+    "type-check": "npm run type-check --workspaces --if-present"{{stack:/if}}{{stack:#if packageManager=pnpm}}"check": "pnpm run --if-present lint && pnpm run type-check && pnpm run --if-present infra:check",
+    "type-check": "pnpm --recursive --if-present run type-check"{{stack:/if}}
+  },
   "devDependencies": { {{stack:#if runtime=deno}}"@types/deno": "^2.7.0", "@types/node": "^26.6.6"{{stack:/if}} },
   {{stack:#if runtime=bun}}"engines": {
     "node": ">=24"
