@@ -415,6 +415,51 @@ describe("Materialized workspaces with the official catalog", () => {
       }).pipe(Effect.provide(pipeline)),
   );
 
+  for (const [monorepo, policy] of [
+    ["turbo", "oxlint.rules.json"],
+    ["vite-plus", "oxlint.rules.ts"],
+  ] as const) {
+    it.effect(`preserves edited ${policy} when adding a target`, () =>
+      Effect.gen(function* () {
+        const project = new StackConfig({
+          name: config.name,
+          runtime: config.runtime,
+          monorepo,
+          lint: "oxlint",
+          typescript: "7",
+        });
+
+        yield* apply(yield* planTargets([], project));
+        const fs = yield* FileSystem.FileSystem;
+        const stock = yield* fs.readFileString(`${root}/${policy}`);
+
+        const edited = stock.replace(
+          '"eslint/no-console": "error"',
+          '"eslint/no-console": "off"',
+        );
+
+        assert.notStrictEqual(edited, stock);
+        yield* writeFiles({ [policy]: edited });
+
+        const added = yield* planTargets(
+          [web("client-react-http-api")],
+          project,
+        );
+
+        assert.isTrue(added.conflicts.some(({ path }) => path === policy));
+        yield* apply(
+          added,
+          added.conflicts.map(({ path }) => ({ path, value: "skip" })),
+        );
+        assert.strictEqual(
+          yield* fs.readFileString(`${root}/${policy}`),
+          edited,
+        );
+        assert.isTrue(yield* fs.exists(`${root}/apps/web/package.json`));
+      }).pipe(Effect.provide(pipeline)),
+    );
+  }
+
   it.effect(
     "rebuilds Plan for an unchanged generated project without writes",
     () =>

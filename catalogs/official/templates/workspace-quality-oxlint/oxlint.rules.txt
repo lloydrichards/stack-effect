@@ -1,5 +1,7 @@
 {{stack:#if monorepo=vite-plus}}import { defineConfig } from "oxlint";
 
+// Keep the shared rule object in its standalone JSON format.
+// prettier-ignore
 export default defineConfig({{stack:/if}}{
   {{stack:#if standaloneEffectOxlint}}"extends": [
     "./node_modules/@effect/tsgo/oxlint-presets/recommended.json",
@@ -20,7 +22,7 @@ export default defineConfig({{stack:/if}}{
         "allowConstantLoopConditions": "only-allowed-literals"
       }
     ],
-{{stack:/if}}"typescript/consistent-return": "off",
+    {{stack:/if}}"typescript/consistent-return": "off",
     "typescript/consistent-type-imports": [
       "error",
       {
@@ -83,30 +85,19 @@ export default defineConfig({{stack:/if}}{
         "varsIgnorePattern": "^_"
       }
     ],
-    "max-depth": [
-      "error",
-      3
-    ],
-    "max-nested-callbacks": [
-      "error",
-      4
-    ],
+    "max-depth": ["error", 3],
+    "max-nested-callbacks": ["error", 4],
     "no-nested-ternary": "error",
     "import/no-unassigned-import": [
       "error",
       {
-        "allow": [
-          "**/*.css"
-        ]
+        "allow": ["**/*.css"]
       }
     ]
   },
   {{stack:#if effectOxlint}}"overrides": [
     {
-      "files": [
-        "**/*.test.ts",
-        "**/*.test.tsx"
-      ],
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
       "rules": {
         "effecttsgo/async-function": "off",
         "effecttsgo/node-builtin-import": "off",
@@ -127,9 +118,7 @@ export default defineConfig({{stack:/if}}{
       }
     },
     {
-      "files": [
-        "scripts/hash-env.mjs"
-      ],
+      "files": ["scripts/hash-env.mjs"],
       "rules": {
         "effecttsgo/async-function": "off",
         "effecttsgo/prefer-effect-array": "off",
@@ -137,15 +126,15 @@ export default defineConfig({{stack:/if}}{
       }
     }
   ],
-{{stack:/if}}"plugins": [
+  {{stack:/if}}"plugins": {{stack:#if typescript=6}}["typescript", "import", "oxc", "eslint", "unicorn", "node"]{{stack:/if}}{{stack:#if effectOxlint}}[
     "typescript",
     "import",
     "oxc",
     "eslint",
     "unicorn",
-    "node"{{stack:#if effectOxlint}},
-    "effecttsgo"{{stack:/if}}
-  ],
+    "node",
+    "effecttsgo"
+  ]{{stack:/if}},
   "categories": {
     "correctness": "error",
     "suspicious": "error",
