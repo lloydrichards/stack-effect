@@ -212,13 +212,61 @@ type PathAssessment = {
 
 type FlatStringRecordAssessment = {
   conflicts: ReadonlyArray<PlanConflict>;
-  hasAdditions: boolean;
+  hasChanges: boolean;
 };
 
 const DEPENDENCY_SECTIONS = ["dependencies", "devDependencies"] as const;
 
 const generatedDenoTask =
-  /^deno (?:(?:run (?:--watch )?(?:--env-file=\\.env )?)|compile )--allow-env --allow-net --allow-read --allow-write(?: --output dist\/[\w.-]+)? src\/index\.ts$/;
+  /^deno (?:(?:run (?:--watch )?(?:--env-file=\.env )?)|compile )--allow-env --allow-net --allow-read --allow-write(?: --output dist\/[\w.-]+)? src\/index\.ts$/;
+
+// Only exact commands shipped by the previous catalog can be upgraded without a decision.
+const previousEnvScript = ({
+  name,
+  value,
+}: {
+  name: string;
+  value: string;
+}) => {
+  if (name === "db:migrate" || name === "db:health") {
+    const file = `scripts/${name.slice(3)}.ts`;
+
+    if (value === `node --env-file-if-exists=.env --import tsx ${file}`)
+      return `node --import tsx ${file}`;
+    const permissions = "--allow-env --allow-read --allow-write";
+
+    for (const extra of ["--allow-ffi", "--allow-net"]) {
+      if (value === `deno run --env-file=.env ${permissions} ${extra} ${file}`)
+        return `deno run ${permissions} ${extra} ${file}`;
+    }
+
+    return undefined;
+  }
+
+  if (name !== "dev" && name !== "dev:watch" && name !== "workflow:run")
+    return undefined;
+
+  if (
+    name === "dev" &&
+    value === "node --env-file-if-exists=.env --import tsx src/index.ts"
+  )
+    return "tsx src/index.ts";
+
+  if (
+    name !== "workflow:run" &&
+    value === "node --watch --env-file-if-exists=.env --import tsx src/index.ts"
+  )
+    return "tsx watch src/index.ts";
+
+  if (
+    /^deno run (?:--watch )?--env-file=\.env --allow-env --allow-net --allow-read --allow-write(?: --allow-ffi)? src\/index\.ts$/.test(
+      value,
+    )
+  )
+    return value.replace("--env-file=.env ", "");
+
+  return undefined;
+};
 
 /** @internal */
 export const preserveDenoSqlitePermissions = (
@@ -947,7 +995,7 @@ const assessPackageJson = (
     });
   }
 
-  const { conflicts, hasAdditions } = assessPackageJsonEntries({
+  const { conflicts, hasChanges } = assessPackageJsonEntries({
     packageJson,
     intent,
   });
@@ -963,7 +1011,7 @@ const assessPackageJson = (
     intent.seed === undefined || existingContents === intent.seed;
 
   return createPathAssessment({
-    classification: matchesSeed && !hasAdditions ? "unchanged" : "modify",
+    classification: matchesSeed && !hasChanges ? "unchanged" : "modify",
   });
 };
 
@@ -1178,6 +1226,7 @@ const assessPackageJsonEntries = ({
     packageJson.scripts,
     intent.scripts,
     (script) => planConflict.scripts(path, script),
+    previousEnvScript,
   );
 
   return {
@@ -1186,10 +1235,10 @@ const assessPackageJsonEntries = ({
       ...dependencyAssessments.flatMap((assessment) => assessment.conflicts),
       ...scriptAssessment.conflicts,
     ],
-    hasAdditions:
-      exportAssessment.hasAdditions ||
-      dependencyAssessments.some((assessment) => assessment.hasAdditions) ||
-      scriptAssessment.hasAdditions,
+    hasChanges:
+      exportAssessment.hasChanges ||
+      dependencyAssessments.some((assessment) => assessment.hasChanges) ||
+      scriptAssessment.hasChanges,
   };
 };
 
@@ -1200,11 +1249,12 @@ const assessFlatStringRecordEntries = <
   existingValue: unknown,
   requiredEntries: ReadonlyArray<Entry>,
   toConflict: (entry: Entry, existingEntry?: string) => PlanConflict,
+  previousValue?: (entry: Entry) => string | undefined,
 ): FlatStringRecordAssessment => {
   if (existingValue !== undefined && !isFlatStringRecord(existingValue)) {
     return {
       conflicts: requiredEntries.map((entry) => toConflict(entry)),
-      hasAdditions: false,
+      hasChanges: false,
     };
   }
 
@@ -1217,19 +1267,22 @@ const assessFlatStringRecordEntries = <
       ? existingEntries[entry.name]
       : undefined;
 
-  const conflicts = requiredEntries.flatMap((entry) => {
+  const changes = requiredEntries.filter(
+    (entry) => existingEntryOf(entry) !== entry.value,
+  );
+
+  const conflicts = changes.flatMap((entry) => {
     const existingEntry = existingEntryOf(entry);
 
-    return existingEntry === undefined || existingEntry === entry.value
+    return existingEntry === undefined ||
+      existingEntry === previousValue?.(entry)
       ? []
       : [toConflict(entry, existingEntry)];
   });
 
   return {
     conflicts,
-    hasAdditions: requiredEntries.some(
-      (entry) => existingEntryOf(entry) === undefined,
-    ),
+    hasChanges: changes.length > 0,
   };
 };
 
