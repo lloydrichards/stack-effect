@@ -26,7 +26,10 @@ const makeChatCommand = <Config extends Command.Command.Config, R>(
         chatSystemPrompt,
         action.inputMessages ?? [],
       );
-    }).pipe(Effect.provide(ChatCommandDependencies)),
+    }).pipe(
+      // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The CLI command owns the layer for this invocation.
+      Effect.provide(ChatCommandDependencies),
+    ),
   ).pipe(Command.withDescription("Open an interactive terminal chat"));
 
 export const chat = makeChatCommand(ChatCommandConfiguration);

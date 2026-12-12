@@ -20,7 +20,7 @@ Shared compiler configuration lives in `packages/config-typescript`. Workspace R
 
 ## Commands
 
-Run from the project root. Build and test commands run in workspaces that define the corresponding script. Without a monorepo tool, use the commands in each workspace README.
+Run `{{stack:runCommand}} check` from the project root to check workspace types and run the configured linter. Build and test commands run in workspaces that define the corresponding script. Without a monorepo tool, use the commands in each workspace README.
 
 {{stack:#if monorepo}}| Command | Purpose |
 | --- | --- |

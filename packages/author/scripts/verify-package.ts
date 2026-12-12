@@ -73,30 +73,33 @@ const registryVersion = Effect.gen(function* () {
   return version;
 });
 
-const run = (command: string, args: ReadonlyArray<string>, cwd: string) =>
-  Effect.gen(function* () {
-    const spawner = yield* ChildProcessSpawner;
+const run = Effect.fnUntraced(function* (
+  command: string,
+  args: ReadonlyArray<string>,
+  cwd: string,
+) {
+  const spawner = yield* ChildProcessSpawner;
 
-    const handle = yield* spawner.spawn(
-      ChildProcess.make(command, args, { cwd, stdout: "pipe", stderr: "pipe" }),
-    );
+  const handle = yield* spawner.spawn(
+    ChildProcess.make(command, args, { cwd, stdout: "pipe", stderr: "pipe" }),
+  );
 
-    const [stdout, stderr, exitCode] = yield* Effect.all(
-      [
-        Stream.mkString(Stream.decodeText(handle.stdout)),
-        Stream.mkString(Stream.decodeText(handle.stderr)),
-        handle.exitCode,
-      ],
-      { concurrency: "unbounded" },
-    );
+  const [stdout, stderr, exitCode] = yield* Effect.all(
+    [
+      Stream.mkString(Stream.decodeText(handle.stdout)),
+      Stream.mkString(Stream.decodeText(handle.stderr)),
+      handle.exitCode,
+    ],
+    { concurrency: "unbounded" },
+  );
 
-    if (exitCode !== 0)
-      return yield* new VerifyError({
-        message: `${command} ${args.join(" ")} exited with ${exitCode}\n${stdout}\n${stderr}`,
-      });
+  if (exitCode !== 0)
+    return yield* new VerifyError({
+      message: `${command} ${args.join(" ")} exited with ${exitCode}\n${stdout}\n${stderr}`,
+    });
 
-    return stdout;
-  }).pipe(Effect.scoped);
+  return stdout;
+}, Effect.scoped);
 
 const buildScript = (
   name: string,

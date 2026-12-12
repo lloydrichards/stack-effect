@@ -1,5 +1,4 @@
 // @effect-diagnostics nodeBuiltinImport:off
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layer requires the Node server factory.
 import { createServer } from "node:http";
 import { NodeHttpServer, NodeServices } from "@effect/platform-node";
 import { assert, describe, layer } from "@effect/vitest";
@@ -85,35 +84,32 @@ describe("registry project", () => {
             yield* fs.makeDirectory(tarballs).pipe(Effect.orDie);
 
             /** Build a workspace package and pack it outside the checkout. */
-            const pack = (workspace: string) =>
-              Effect.gen(function* () {
-                const cwd = path.join(repositoryRoot, workspace);
+            const pack = Effect.fnUntraced(function* (workspace: string) {
+              const cwd = path.join(repositoryRoot, workspace);
 
-                const exec = (...args: ReadonlyArray<string>) =>
-                  spawnCommand(spawner, args, cwd, tarballs).pipe(
-                    Effect.flatMap(
-                      expectExit(`${workspace}: ${args.join(" ")}`),
-                    ),
-                  );
-
-                yield* exec("bun", "run", "build");
-
-                const { stdout } = yield* exec(
-                  "npm",
-                  "pack",
-                  "--json",
-                  "--pack-destination",
-                  tarballs,
+              const exec = (...args: ReadonlyArray<string>) =>
+                spawnCommand(spawner, args, cwd, tarballs).pipe(
+                  Effect.flatMap(expectExit(`${workspace}: ${args.join(" ")}`)),
                 );
 
-                const [packed] = yield* Schema.decodeEffect(PackResult)(
-                  stdout,
-                ).pipe(Effect.orDie);
+              yield* exec("bun", "run", "build");
 
-                assert.isDefined(packed);
+              const { stdout } = yield* exec(
+                "npm",
+                "pack",
+                "--json",
+                "--pack-destination",
+                tarballs,
+              );
 
-                return path.join(tarballs, packed.filename);
-              });
+              const [packed] = yield* Schema.decodeEffect(PackResult)(
+                stdout,
+              ).pipe(Effect.orDie);
+
+              assert.isDefined(packed);
+
+              return path.join(tarballs, packed.filename);
+            });
 
             const author = yield* pack("packages/author");
             const stackEffect = yield* pack("apps/cli");

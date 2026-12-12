@@ -4,7 +4,9 @@ import type { Indexer } from "storybook/internal/types";
 const sharedStory =
   /(?:^|[\\/])stories[\\/]components[\\/](atoms|molecules|organisms)[\\/]/;
 
-export const indexSharedStories = (indexers: Indexer[] = []): Indexer[] =>
+export const indexSharedStories = (
+  indexers: Array<Indexer> = [],
+): Array<Indexer> =>
   indexers.map((indexer) => ({
     ...indexer,
     async createIndex(fileName, options) {

@@ -2,6 +2,7 @@ import { assert, it, vi } from "@effect/vitest";
 import { CatalogNotFound } from "@repo/domain/Catalog";
 import { Finalizer } from "@repo/scaffold/Finalize";
 import { Effect, Layer } from "effect";
+import type * as Services from "../../src/services";
 
 const missingModule = new CatalogNotFound({
   catalog: "module",
@@ -11,7 +12,7 @@ const missingModule = new CatalogNotFound({
 
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Plan and create construct Finalizer inside their command layers. Force preparation to fail in both commands.
 vi.doMock("../../src/services", async (importOriginal) => {
-  const services = await importOriginal<typeof import("../../src/services")>();
+  const services = await importOriginal<typeof Services>();
 
   const mocked: typeof services = {
     ...services,
@@ -19,10 +20,15 @@ vi.doMock("../../src/services", async (importOriginal) => {
       Layer.merge(
         services.commandServicesLayer(selection),
         Layer.succeed(Finalizer, {
-          scripts: () => Effect.fail(missingModule),
-          executeScoped: () => Effect.die("Finalize should not execute"),
-          collectNextSteps: () =>
+          scripts: Effect.fn("Finalizer.scripts")(() =>
+            Effect.fail(missingModule),
+          ),
+          executeScoped: Effect.fn("Finalizer.executeScoped")(() =>
+            Effect.die("Finalize should not execute"),
+          ),
+          collectNextSteps: Effect.fn("Finalizer.collectNextSteps")(() =>
             Effect.die("Finalize should not collect next steps"),
+          ),
         }),
       ),
   };

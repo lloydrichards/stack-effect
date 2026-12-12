@@ -9,7 +9,7 @@ import {
 import { Effect, Graph } from "effect";
 import { OfficialCatalogLayer, officialCatalogLayerWith } from "../src/service";
 
-const extra: typeof ModuleDefinition.Type = {
+const extra: ModuleDefinition = {
   id: ModuleId.make("package-extra-example"),
   title: "Extra example",
   description: "A contributed file",

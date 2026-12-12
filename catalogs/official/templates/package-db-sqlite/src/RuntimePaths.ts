@@ -1,11 +1,23 @@
-import { Config, ConfigProvider, Effect, FileSystem, Layer, Option, Path } from "effect";
+import {
+  Config,
+  ConfigProvider,
+  Effect,
+  FileSystem,
+  type Layer,
+  Option,
+  Path,
+} from "effect";
 import type { PlatformError } from "effect/PlatformError";
 
 // Internal helper: the deployed module must retain a stack.effect.json ancestor.
 export const resolveRuntimeAsset = (
   moduleUrl: URL,
   relativeAssetPath: string,
-): Effect.Effect<string, Config.ConfigError, FileSystem.FileSystem | Path.Path> =>
+): Effect.Effect<
+  string,
+  Config.ConfigError,
+  FileSystem.FileSystem | Path.Path
+> =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -40,14 +52,15 @@ export const resolveRuntimeAsset = (
 
     return path.join(root, relativeAssetPath);
   }).pipe(
-    Effect.mapError((cause) =>
-      new Config.ConfigError(
-        new ConfigProvider.SourceError({
-          message:
-            "Cannot resolve a default runtime asset. Keep a stack.effect.json file above the deployed module, or set DATABASE_FILE / MIGRATIONS_DIRECTORY to absolute paths explicitly.",
-          cause,
-        }),
-      ),
+    Effect.mapError(
+      (cause) =>
+        new Config.ConfigError(
+          new ConfigProvider.SourceError({
+            message:
+              "Cannot resolve a default runtime asset. Keep a stack.effect.json file above the deployed module, or set DATABASE_FILE / MIGRATIONS_DIRECTORY to absolute paths explicitly.",
+            cause,
+          }),
+        ),
     ),
   );
 
@@ -69,6 +82,7 @@ export const makeDatabaseConfig = (
           onSome: (filename) => Effect.succeed(filename),
           onNone: () =>
             resolveRuntimeAsset(moduleUrl, defaultFile).pipe(
+              // oxlint-disable-next-line effecttsgo/strict-effect-provide -- Config resolves its platform services before returning the setting.
               Effect.provide(platform),
             ),
         }),
@@ -82,25 +96,29 @@ export const makeMigrationsDirectoryConfig = (
   moduleUrl: URL,
   relativeMigrationPath: string,
   platform: Layer.Layer<FileSystem.FileSystem | Path.Path>,
-): Config.Config<string> => Config.String("MIGRATIONS_DIRECTORY").pipe(
-  Config.option,
-  Config.mapEffect((directory) =>
-    Effect.gen(function* () {
-      const path = yield* Path.Path;
-      return yield* Option.match(directory, {
-        onNone: () => resolveRuntimeAsset(moduleUrl, relativeMigrationPath),
-        onSome: (directory) =>
-          path.isAbsolute(directory)
-            ? Effect.succeed(directory)
-            : Effect.fail(
-                new Config.ConfigError(
-                  new ConfigProvider.SourceError({
-                    message:
-                      "MIGRATIONS_DIRECTORY must be an absolute path. Set an absolute path to runtime-loadable migration assets, or omit it to use the project marker default.",
-                  }),
+): Config.Config<string> =>
+  Config.String("MIGRATIONS_DIRECTORY").pipe(
+    Config.option,
+    Config.mapEffect((directory) =>
+      Effect.gen(function* () {
+        const path = yield* Path.Path;
+        return yield* Option.match(directory, {
+          onNone: () => resolveRuntimeAsset(moduleUrl, relativeMigrationPath),
+          onSome: (directory) =>
+            path.isAbsolute(directory)
+              ? Effect.succeed(directory)
+              : Effect.fail(
+                  new Config.ConfigError(
+                    new ConfigProvider.SourceError({
+                      message:
+                        "MIGRATIONS_DIRECTORY must be an absolute path. Set an absolute path to runtime-loadable migration assets, or omit it to use the project marker default.",
+                    }),
+                  ),
                 ),
-              ),
-      });
-    }).pipe(Effect.provide(platform)),
-  ),
-);
+        });
+      }).pipe(
+        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- Config resolves its platform services before returning the setting.
+        Effect.provide(platform),
+      ),
+    ),
+  );

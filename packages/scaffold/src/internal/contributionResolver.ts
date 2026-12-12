@@ -137,6 +137,21 @@ const resolveContributionTokens = (
           targetVariable: c.targetVariable,
           functionName: c.functionName,
           argument: resolveCode(c.argument),
+          ...(c.requiredCall && {
+            requiredCall: {
+              ...c.requiredCall,
+              ...(c.requiredCall.namedImports && {
+                namedImports: Object.fromEntries(
+                  Object.entries(c.requiredCall.namedImports).map(
+                    ([name, from]) => [resolveCode(name), resolveCode(from)],
+                  ),
+                ),
+              }),
+              argumentLists: Arr.map(c.requiredCall.argumentLists, (args) =>
+                args.map(resolveCode),
+              ),
+            },
+          }),
           ...("allowFollowingArguments" in c && {
             allowFollowingArguments: c.allowFollowingArguments,
           }),
@@ -356,7 +371,10 @@ const makeContributionResolver = Effect.gen(function* () {
       const dependency = identities.get(edge.to);
 
       if (!modulesById.has(edge.from) || dependency === undefined) continue;
-      const roles = roleTargets.get(edge.from) ?? new Map();
+
+      const roles =
+        roleTargets.get(edge.from) ?? new Map<string, Array<TargetIdentity>>();
+
       roles.set(edge.role, [...(roles.get(edge.role) ?? []), dependency]);
       roleTargets.set(edge.from, roles);
     }

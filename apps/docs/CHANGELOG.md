@@ -1,5 +1,29 @@
 # @stack-effect/docs
 
+## 0.9.2
+
+### Patch Changes
+
+- ceb4545: Catalog authors can require a known sibling call before editing a TypeScript entry point. The CLI and Recipe Builder report a conflict when the project has customized that call.
+
+## 0.9.1
+
+### Patch Changes
+
+- 522f348: New catalog projects use Stack Effect CLI 0.27.x and the catalog authoring package 0.12.x.
+
+## 0.9.0
+
+### Minor Changes
+
+- 6540986: Select traces, metrics, or logs with repeatable `--telemetry` flags on `init` and `create`, or use the checkboxes in Recipe Builder. All signals default to off. Shared recipe URLs and copied commands preserve the selection.
+  
+  ```sh
+  stack-effect create orders --telemetry traces --telemetry logs --target server/api:server-http-api
+  ```
+  
+  Catalog authors can use a named `when` condition on a whole contribution. Upgrade the CLI before switching to a registry with guarded contributions.
+
 ## 0.8.4
 
 ### Patch Changes

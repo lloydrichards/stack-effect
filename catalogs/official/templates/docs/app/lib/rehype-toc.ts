@@ -1,3 +1,4 @@
+import { Array as Arr } from "effect";
 import type { Element, Root } from "hast";
 import { toString } from "hast-util-to-string";
 import { h } from "hastscript";
@@ -10,6 +11,7 @@ export const rehypeToc = () => (tree: Root) => {
 
   // Use the IDs from rehype-slug so duplicate headings get distinct links.
   visit(tree, "element", (heading, index, parent) => {
+    // oxlint-disable-next-line effecttsgo/prefer-effect-record -- HAST properties allow undefined values, and the presence of this key marks a footnote.
     if (Object.hasOwn(heading.properties, "dataFootnotes")) return SKIP;
 
     const id = heading.properties.id;
@@ -67,14 +69,15 @@ export const rehypeToc = () => (tree: Root) => {
     type: "element",
     tagName: "article",
     properties: { className: ["docs-prose", "typeset"] },
-    children: tree.children.filter(
+    children: Arr.filter(
+      tree.children,
       (node): node is Element["children"][number] =>
         node.type !== "doctype" && !isModuleStatement(node),
     ),
   };
 
   tree.children = [
-    ...tree.children.filter(isModuleStatement),
+    ...Arr.filter(tree.children, isModuleStatement),
     ...(links.length > 0 ? [mobileOutline, desktopOutline] : []),
     article,
   ];

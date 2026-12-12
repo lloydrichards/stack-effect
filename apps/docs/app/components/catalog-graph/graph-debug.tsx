@@ -157,7 +157,7 @@ type CanvasBounds = { x: number; y: number; width: number; height: number };
 
 const pickCell = (
   site: Site,
-  sites: readonly Site[],
+  sites: ReadonlyArray<Site>,
   index: number,
   bounds: CanvasBounds,
 ) => {
@@ -214,7 +214,7 @@ export const GraphDebugOverlays = ({
   bounds,
 }: {
   options: DebugOptions;
-  sites: readonly Site[];
+  sites: ReadonlyArray<Site>;
   hovered: string | undefined;
   vectors: ForceVectors | undefined;
   bounds: CanvasBounds;

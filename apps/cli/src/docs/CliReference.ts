@@ -97,10 +97,10 @@ export const validateCliReference = (
   ];
 };
 
-const silentConsole: Console.Console = Object.assign(
-  Object.create(globalThis.console),
-  { log: () => undefined },
-);
+const silentConsole: Console.Console = {
+  ...globalThis.console,
+  log: () => undefined,
+};
 
 const commandPaths = (
   command: Command.Command.Any,
@@ -154,47 +154,7 @@ const commandReference = (
   })),
 });
 
-const collectCommandHelp = <Name extends string, Input, ContextInput, E, R>(
-  command: Command.Command<Name, Input, ContextInput, E, R>,
-  version: string,
-  path: ReadonlyArray<string>,
-) =>
-  Effect.gen(function* () {
-    // Effect CLI exposes structured help through its public formatter boundary.
-    // Capture that synchronous callback while running the regular --help path.
-    let captured: HelpDoc.HelpDoc | undefined;
-    const defaultFormatter = CliOutput.defaultFormatter({ colors: false });
-
-    const formatter: CliOutput.Formatter = {
-      formatCliError: defaultFormatter.formatCliError,
-      formatError: defaultFormatter.formatError,
-      formatErrors: defaultFormatter.formatErrors,
-      formatVersion: defaultFormatter.formatVersion,
-      formatHelpDoc: (help) => {
-        captured = help;
-
-        return "";
-      },
-    };
-
-    yield* Command.runWith(command, { version })([
-      ...path.slice(1),
-      "--help",
-    ]).pipe(
-      Effect.provideService(CliOutput.Formatter, formatter),
-      Effect.provideService(Console.Console, silentConsole),
-    );
-
-    if (captured === undefined) {
-      return yield* Effect.die(
-        `Effect CLI did not produce help for ${path.join(" ")}`,
-      );
-    }
-
-    return commandReference(path, captured);
-  });
-
-export const collectCliReference = <
+const collectCommandHelp = Effect.fnUntraced(function* <
   Name extends string,
   Input,
   ContextInput,
@@ -203,17 +163,58 @@ export const collectCliReference = <
 >(
   command: Command.Command<Name, Input, ContextInput, E, R>,
   version: string,
-) =>
-  Effect.gen(function* () {
-    const commands = yield* Effect.forEach(
-      commandPaths(command),
-      (path) => collectCommandHelp(command, version, path),
-      { concurrency: 1 },
-    );
+  path: ReadonlyArray<string>,
+) {
+  // Effect CLI exposes structured help through its public formatter boundary.
+  // Capture that synchronous callback while running the regular --help path.
+  let captured: HelpDoc.HelpDoc | undefined;
+  const defaultFormatter = CliOutput.defaultFormatter({ colors: false });
 
-    return {
-      name: command.name,
-      version,
-      commands,
-    } satisfies CliReference;
-  });
+  const formatter: CliOutput.Formatter = {
+    formatCliError: defaultFormatter.formatCliError,
+    formatError: defaultFormatter.formatError,
+    formatErrors: defaultFormatter.formatErrors,
+    formatVersion: defaultFormatter.formatVersion,
+    formatHelpDoc: (help) => {
+      captured = help;
+
+      return "";
+    },
+  };
+
+  yield* Command.runWith(command, { version })([
+    ...path.slice(1),
+    "--help",
+  ]).pipe(
+    Effect.provideService(CliOutput.Formatter, formatter),
+    Effect.provideService(Console.Console, silentConsole),
+  );
+
+  if (captured === undefined) {
+    return yield* Effect.die(
+      `Effect CLI did not produce help for ${path.join(" ")}`,
+    );
+  }
+
+  return commandReference(path, captured);
+});
+
+export const collectCliReference = Effect.fnUntraced(function* <
+  Name extends string,
+  Input,
+  ContextInput,
+  E,
+  R,
+>(command: Command.Command<Name, Input, ContextInput, E, R>, version: string) {
+  const commands = yield* Effect.forEach(
+    commandPaths(command),
+    (path) => collectCommandHelp(command, version, path),
+    { concurrency: 1 },
+  );
+
+  return {
+    name: command.name,
+    version,
+    commands,
+  } satisfies CliReference;
+});

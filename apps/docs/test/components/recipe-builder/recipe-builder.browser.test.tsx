@@ -265,7 +265,7 @@ const customOnlyLink = `/builder?name=ext-app&catalog=${encodeURIComponent(`ext=
 
 const sharedCatalogParams = () =>
   new URLSearchParams(
-    page.getByLabelText("Recipe URL search").element().textContent ?? "",
+    page.getByLabelText("Recipe URL search").element().textContent,
   ).getAll("catalog");
 
 const currentCatalogCount = () =>
@@ -350,7 +350,7 @@ test("previews a name before adding a target and keeps the recipe unchanged on c
 
   const selection = () =>
     new URLSearchParams(
-      page.getByLabelText("Recipe URL search").element().textContent ?? "",
+      page.getByLabelText("Recipe URL search").element().textContent,
     ).getAll("target");
 
   await search.fill("frontend");
@@ -473,7 +473,7 @@ test("selects and clears CAFE as a shareable stack preset", async () => {
 
   const selectedTargets = () =>
     new URLSearchParams(
-      page.getByLabelText("Recipe URL search").element().textContent ?? "",
+      page.getByLabelText("Recipe URL search").element().textContent,
     ).getAll("target");
 
   await expect.element(none).toBeChecked();
@@ -728,7 +728,7 @@ test("keeps compatible and cleared tooling when switching to Deno", async () => 
 
   const shared = () =>
     new URLSearchParams(
-      page.getByLabelText("Recipe URL search").element().textContent ?? "",
+      page.getByLabelText("Recipe URL search").element().textContent,
     );
 
   await expect.poll(() => shared().get("monorepo")).toBeNull();
@@ -766,7 +766,7 @@ test("should generate a usable preview when the user completes a valid Selection
   await expect
     .poll(() =>
       new URLSearchParams(
-        page.getByLabelText("Recipe URL search").element().textContent ?? "",
+        page.getByLabelText("Recipe URL search").element().textContent,
       ).getAll("target"),
     )
     .toContain(

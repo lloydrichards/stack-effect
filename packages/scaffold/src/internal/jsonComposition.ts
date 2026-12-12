@@ -34,6 +34,10 @@ const assignPackageJsonEntries = Effect.fnUntraced(function* (
   ]);
 });
 
+const isJsonArray = (
+  value: Schema.Json | undefined,
+): value is Schema.JsonArray => Array.isArray(value);
+
 const isStringArray = Schema.is(Schema.Array(Schema.String));
 
 const mergeEffectUnstableApis = Effect.fnUntraced(function* (
@@ -43,7 +47,7 @@ const mergeEffectUnstableApis = Effect.fnUntraced(function* (
   const options = config["compilerOptions"];
   const plugins = isJsonObject(options) ? options["plugins"] : undefined;
 
-  if (!isJsonObject(options) || !Array.isArray(plugins)) {
+  if (!isJsonObject(options) || !isJsonArray(plugins)) {
     return yield* new ApplyError({
       message: "Expected compilerOptions.plugins to be an array.",
     });
@@ -81,12 +85,12 @@ const mergeEffectUnstableApis = Effect.fnUntraced(function* (
     return false;
   }
 
-  const updatedPlugin = Object.fromEntries([
+  const updatedPlugin = Object.fromEntries<Schema.Json>([
     ...Object.entries(plugin),
     ["allowedUnstableApis", allowedUnstableApis],
   ]);
 
-  config["compilerOptions"] = Object.fromEntries([
+  config["compilerOptions"] = Object.fromEntries<Schema.Json>([
     ...Object.entries(options),
     [
       "plugins",

@@ -490,7 +490,7 @@ it.effect(
 
 const script = { label: "run", command: "echo run" };
 
-const [workspaceTarget] = testCatalog.targets.filter(
+const workspaceTarget = testCatalog.targets.find(
   (target) => target.kind === "workspace",
 );
 

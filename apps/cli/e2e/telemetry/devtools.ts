@@ -17,7 +17,7 @@ const entrypoint = join(import.meta.dir, "../entrypoint.ts");
 const devtools = "server-devtools";
 const exporter = "server-telemetry-otlp";
 
-const scaffold = (args: string[]) => {
+const scaffold = (args: Array<string>) => {
   const result = Bun.spawnSync(["bun", entrypoint, ...args, "--yes"], {
     stdout: "pipe",
     stderr: "pipe",
@@ -36,10 +36,10 @@ const track = async (
   enableExporter: boolean,
   hop?: "owned" | "external" | "opt-in",
 ) => {
-  const finished: DevToolsSchema.Span[] = [];
-  const traces: Buffer[] = [];
-  const snapshots: string[] = [];
-  const upstreamHeaders: Headers[] = [];
+  const finished: Array<DevToolsSchema.Span> = [];
+  const traces: Array<Buffer> = [];
+  const snapshots: Array<string> = [];
+  const upstreamHeaders: Array<Headers> = [];
 
   const receiver = Bun.serve({
     hostname: "127.0.0.1",
@@ -148,6 +148,15 @@ const track = async (
       base + "/private-devtools-unmatched?key=private-devtools-param",
     );
 
+    if (hop === "owned") {
+      const response = await fetch(base + "/private-devtools-query-method", {
+        method: "QUERY",
+      });
+
+      assert.equal(response.status, 404);
+      await response.text();
+    }
+
     if (hop) {
       const item = await fetch(base + "/upstream-items/demo", {
         headers: { traceparent: `00-${traceId}-2600000000000587-01` },
@@ -185,6 +194,10 @@ const track = async (
     );
 
     if (span) assert.equal(span.name, "GET /hello");
+
+    if (hop === "owned") {
+      assert.ok(finished.some((s) => s.name === "QUERY"));
+    }
 
     if (hop) {
       assert.ok(

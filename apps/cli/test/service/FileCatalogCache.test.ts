@@ -15,12 +15,12 @@ const entryFor = (url: string, label: string, validatedAt: number) => ({
 });
 
 /** Runs `body` against a file cache rooted in a fresh temp directory. */
-const withCacheDirectory = <A, E>(
-  body: (
-    directory: string,
-  ) => Effect.Effect<A, E, CatalogCache | FileSystem.FileSystem | Path.Path>,
-) =>
-  Effect.gen(function* () {
+const withCacheDirectory = Effect.fnUntraced(
+  function* <A, E>(
+    body: (
+      directory: string,
+    ) => Effect.Effect<A, E, CatalogCache | FileSystem.FileSystem | Path.Path>,
+  ) {
     const fs = yield* FileSystem.FileSystem;
 
     const directory = yield* fs.makeTempDirectoryScoped({
@@ -30,10 +30,10 @@ const withCacheDirectory = <A, E>(
     return yield* body(directory).pipe(
       Effect.provide(fileCatalogCacheLayer(directory)),
     );
-  }).pipe(
-    Effect.scoped,
-    Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
-  );
+  },
+  Effect.scoped,
+  Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
+);
 
 it.effect(
   "should return the latest entry and keep one file when a source is written twice",
@@ -74,7 +74,7 @@ it.effect(
         yield* cache.write(entryFor(sourceUrl, "first", 1_000));
         const [file] = yield* fs.readDirectory(directory);
         assert.isDefined(file);
-        yield* fs.writeFileString(path.join(directory, file ?? ""), "{");
+        yield* fs.writeFileString(path.join(directory, file), "{");
         const error = yield* Effect.flip(cache.read(sourceUrl));
         assert.propertyVal(error, "_tag", "CatalogCacheError");
       }),

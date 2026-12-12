@@ -1,4 +1,5 @@
 import { ApplyError } from "@repo/domain/Apply";
+import { RequiredCall } from "@repo/domain/Catalog";
 import type {
   TsAddImportOp,
   TsAppendCallArgOp,
@@ -6,7 +7,7 @@ import type {
   TsObjectFieldOp,
   TypeScriptCompositionOperation,
 } from "@repo/domain/Plan";
-import { Effect, Equal, Match, Option, pipe, Predicate } from "effect";
+import { Effect, Equal, Match, Option, pipe, Predicate, Schema } from "effect";
 import type { CallExpression, Node, SourceFile } from "ts-morph";
 import {
   IndentationText,
@@ -172,6 +173,7 @@ const toOuterCurriedCall = (call: CallExpression): CallExpression => {
 type CompositionTarget = {
   readonly targetVariable: string;
   readonly functionName: string;
+  readonly requiredCall?: RequiredCall | undefined;
   readonly afterArgument?: string | undefined;
   readonly allowFollowingArguments?: true | undefined;
   readonly argument?: string | undefined;
@@ -251,10 +253,28 @@ const findTargetCall = (sourceFile: SourceFile, op: CompositionTarget) =>
     }),
   );
 
+/** @internal */
+export class RequiredCallMismatch extends Schema.TaggedError<
+  RequiredCallMismatch,
+  { readonly brand: unique symbol }
+>()("RequiredCallMismatch", {
+  targetVariable: Schema.String,
+  guard: RequiredCall,
+}) {}
+
 const applyTsAppendCallArg = Effect.fnUntraced(function* (
   sourceFile: SourceFile,
   op: TsAppendCallArgOp,
 ) {
+  if (op.requiredCall && !matchesRequiredCall(sourceFile, op.requiredCall))
+    return yield* new ApplyError({
+      cause: new RequiredCallMismatch({
+        targetVariable: op.targetVariable,
+        guard: op.requiredCall,
+      }),
+      message: `Review the customized ${describeCompositionTarget(op.requiredCall)} before composing ${op.targetVariable}.`,
+    });
+
   const call = findTargetCall(sourceFile, op);
 
   if (Option.isNone(call))
@@ -510,6 +530,48 @@ const applyOperation = (
         composition.previousJsxSlotContents,
       ),
   });
+
+const matchesRequiredCall = (sourceFile: SourceFile, guard: RequiredCall) => {
+  const initializer = sourceFile
+    .getVariableDeclaration(guard.targetVariable)
+    ?.getInitializer();
+
+  if (!initializer) return false;
+
+  const identifiers = initializer.getDescendantsOfKind(SyntaxKind.Identifier);
+
+  for (const [name, from] of Object.entries(guard.namedImports ?? {})) {
+    if (!identifiers.some((identifier) => identifier.getText() === name))
+      continue;
+
+    const imported = sourceFile
+      .getImportDeclarations()
+      .some(
+        (decl) =>
+          !decl.isTypeOnly() &&
+          decl.getModuleSpecifierValue() === from &&
+          decl
+            .getNamedImports()
+            .some(
+              (binding) =>
+                !binding.isTypeOnly() &&
+                binding.getName() === name &&
+                (binding.getAliasNode()?.getText() ?? name) === name,
+            ),
+      );
+
+    if (!imported) return false;
+  }
+
+  const actual = expressionStructure(initializer.getText());
+
+  return guard.argumentLists.some((args) =>
+    Equal.equals(
+      actual,
+      expressionStructure(`${guard.functionName}(${args.join(", ")})`),
+    ),
+  );
+};
 
 /** @internal */
 export const findMissingCompositionTargets = <T extends CompositionTarget>(

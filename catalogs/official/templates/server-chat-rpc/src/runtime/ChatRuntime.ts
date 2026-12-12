@@ -4,11 +4,7 @@ import {
   chatErrorPart,
 } from "@repo/ai/AiChatService";
 import { FastModelLayer } from "@repo/ai/LanguageModel";
-import {
-  type ChatId,
-  type ChatMessage,
-  type ChatStreamPart,
-} from "@repo/domain/Chat";
+import type { ChatId, ChatMessage, ChatStreamPart } from "@repo/domain/Chat";
 import type { ChatNotFound, GenerationInProgress } from "@repo/domain/ChatRpc";
 import {
   type ChatTurnOptions,

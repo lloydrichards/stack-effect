@@ -356,20 +356,21 @@ describe("ContributionResolver forEach", () => {
     ContributionResolver.layer,
   ).pipe(Layer.provide(catalog));
 
-  const serverView = (pages: ReadonlyArray<string>) =>
-    Effect.gen(function* () {
-      const blueprints = yield* BlueprintResolver;
-      const resolver = yield* ContributionResolver;
+  const serverView = Effect.fnUntraced(function* (
+    pages: ReadonlyArray<string>,
+  ) {
+    const blueprints = yield* BlueprintResolver;
+    const resolver = yield* ContributionResolver;
 
-      const blueprint = yield* blueprints.resolve(
-        selection(...pages.map((name) => selected("page", name))),
-        config,
-      );
+    const blueprint = yield* blueprints.resolve(
+      selection(...pages.map((name) => selected("page", name))),
+      config,
+    );
 
-      const result = yield* resolver.resolve(blueprint, config);
+    const result = yield* resolver.resolve(blueprint, config);
 
-      return { blueprint, result };
-    });
+    return { blueprint, result };
+  });
 
   it.effect("repeats a contribution once per connected target", () =>
     Effect.gen(function* () {
@@ -1063,6 +1064,117 @@ describe("Planner", () => {
           ),
         ),
     );
+
+    it.effect(
+      "requires the known sibling call and import before editing the entry point",
+      () =>
+        Effect.gen(function* () {
+          const source =
+            "const services = merge(http, diagnostics);\nconst program = Command.withSubcommands([]);\n";
+
+          for (const [binding, classification] of [
+            ['import { diagnostics } from "./diagnostics";', "modify"],
+            ['import { custom as diagnostics } from "./custom";', "conflict"],
+          ] as const) {
+            yield* writeFiles({ [artifact]: binding + "\n" + source });
+            const planned = yield* plan(app("base"));
+            assert.strictEqual(
+              outcomeAt(planned, artifact).classification,
+              classification,
+            );
+
+            if (classification === "conflict") {
+              assert.deepInclude(conflictsAt(planned, artifact)[0], {
+                targetVariable: "services",
+                functionName: "merge",
+              });
+            }
+          }
+        }).pipe(
+          Effect.provide(
+            layerFor(
+              [
+                {
+                  ...call,
+                  requiredCall: {
+                    targetVariable: "services",
+                    functionName: "merge",
+                    argumentLists: [["http", "diagnostics"]],
+                    namedImports: { diagnostics: "./diagnostics" },
+                  },
+                },
+              ],
+              [],
+            ),
+          ),
+        ),
+    );
+
+    for (const [initial, allowed, expected] of [
+      ["http", ["http"], "conflict"],
+      ["http", ["http", "custom"], "modify"],
+    ] as const) {
+      it.effect(
+        "checks the sibling after the earlier module edit: " + expected,
+        () =>
+          Effect.gen(function* () {
+            const source =
+              "const services = merge(" +
+              initial +
+              ");\nconst program = Command.withSubcommands([]);\n";
+
+            yield* writeFiles({ [artifact]: source });
+            const planned = yield* plan(app("base", "extra"));
+            assert.strictEqual(
+              outcomeAt(planned, artifact).classification,
+              expected,
+            );
+
+            if (expected === "conflict") {
+              assert.deepInclude(conflictsAt(planned, artifact)[0], {
+                _tag: "requiredCallMismatch",
+                targetVariable: "services",
+                functionName: "merge",
+                contributors: [{ targetKey: "package/app", moduleId: "extra" }],
+              });
+              yield* apply(planned, decideAll(planned, "skip"));
+              assert.strictEqual(yield* readFile(artifact), source);
+            } else {
+              yield* apply(planned);
+              const written = yield* readFile(artifact);
+              assert.include(written, "merge(http, custom)");
+              assert.include(written, "withSubcommands([apiCommand])");
+            }
+          }).pipe(
+            Effect.provide(
+              layerFor(
+                [
+                  {
+                    ...call,
+                    targetVariable: "services",
+                    functionName: "merge",
+                    argument: "custom",
+                    import: {
+                      moduleSpecifier: "./custom",
+                      namedImports: ["custom"],
+                    },
+                  },
+                ],
+                [
+                  {
+                    ...call,
+                    requiredCall: {
+                      targetVariable: "services",
+                      functionName: "merge",
+                      argumentLists: [allowed],
+                    },
+                  },
+                ],
+              ),
+            ),
+          ),
+      );
+    }
 
     const stockContents = "export const program = 1;\n";
 

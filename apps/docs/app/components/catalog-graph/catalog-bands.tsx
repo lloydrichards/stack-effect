@@ -14,8 +14,8 @@ export const CatalogBands = ({
   sources,
   highlighted,
 }: {
-  targets: RingTarget[];
-  sources: readonly string[];
+  targets: Array<RingTarget>;
+  sources: ReadonlyArray<string>;
   highlighted: string | undefined;
 }) => {
   const ring = targets

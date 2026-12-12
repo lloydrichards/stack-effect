@@ -161,7 +161,7 @@ const hasPageToc = Schema.is(
   }),
 );
 
-const pageToc = (matches: ReturnType<typeof useMatches>): TOCItem[] => {
+const pageToc = (matches: ReturnType<typeof useMatches>): Array<TOCItem> => {
   const handle = matches.at(-1)?.handle;
 
   return hasPageToc(handle) ? handle.toc : [];
@@ -172,7 +172,7 @@ const DocumentOutlet = ({
   toc,
 }: {
   pathname: string;
-  toc: TOCItem[];
+  toc: Array<TOCItem>;
 }) => {
   const isLandingPage = pathname === "/";
   const isBuilderPage = isBuilderPath(pathname);

@@ -13,9 +13,9 @@ export type FileChange = {
 export const compareFiles = (
   before: RepositoryFiles,
   after: RepositoryFiles,
-): FileChange[] => {
+): Array<FileChange> => {
   const previous = new Map(before.map((file) => [file.path, file.contents]));
-  const changes: FileChange[] = [];
+  const changes: Array<FileChange> = [];
 
   for (const file of after) {
     if (!previous.has(file.path))

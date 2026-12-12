@@ -1,6 +1,7 @@
 import type { CatalogReader } from "@repo/catalog/Catalog";
 import { type Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
 import {
+  type TargetDefinition,
   type TargetIdentity,
   type TargetKey,
   targetPathsOverlap,
@@ -31,10 +32,11 @@ const ManifestName = Schema.fromJsonString(
 /** @internal */
 export const parsePackageOwner = (manifestPath: string, contents: string) =>
   Schema.decodeEffect(ManifestName)(contents).pipe(
-    Effect.flatMap(({ name }) =>
+    Effect.zipWith(
       Schema.decodeEffect(RepositoryPath)(
         manifestPath.slice(0, -"/package.json".length),
-      ).pipe(Effect.map((path): PackageOwner => ({ path, name }))),
+      ),
+      ({ name }, path): PackageOwner => ({ path, name }),
     ),
     Effect.mapError(
       (cause) =>
@@ -74,7 +76,7 @@ export const packagePath = (
   identity: TargetIdentity,
   defaultName: string | undefined,
   owners: ReadonlyArray<PackageOwner>,
-  placement?: import("@repo/domain/Catalog").TargetDefinition["placement"],
+  placement?: TargetDefinition["placement"],
 ): RepositoryPath => {
   if (identity.kind === "workspace") return identity.toPath();
   const packageName = identity.withDefaultName(defaultName).toPackageName();

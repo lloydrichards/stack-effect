@@ -153,41 +153,68 @@ def records(directory, label, resource_key, scope_key, item_key, service):
     batches = filename.read_text().splitlines() if filename.exists() else []
     for line in batches:
         for resource in json.loads(line)[resource_key]:
-            attrs = resource["resource"]["attributes"]
-            if any(
-                a["key"] == "service.name" and a["value"].get("stringValue") == service
-                for a in attrs
-            ):
+            attrs = {
+                a["key"]: a["value"].get("stringValue")
+                for a in resource["resource"]["attributes"]
+            }
+            if attrs.get("service.name") == service:
                 for scope in resource[scope_key]:
-                    yield from scope[item_key]
+                    for item in scope[item_key]:
+                        yield attrs.get("service.instance.id"), item
 
 
-def assert_walkthrough(directory, selected, service, rejections=1):
-    for _ in range(100):
-        if all(service in (directory / s).read_text() for s in selected):
-            break
-        time.sleep(0.05)
-    spans = list(
-        records(directory, "traces", "resourceSpans", "scopeSpans", "spans", service)
-    )
-    logs = list(
-        records(directory, "logs", "resourceLogs", "scopeLogs", "logRecords", service)
-    )
-    metrics = list(
-        records(
-            directory, "metrics", "resourceMetrics", "scopeMetrics", "metrics", service
-        )
-    )
-    for name, items in zip(SIGNALS, (spans, metrics, logs)):
+def assert_walkthrough(
+    directory, selected, service, rejections=1, replicas=1, expected_instance=None
+):
+    # The file exporter flushes asynchronously, including after the servers exit.
+    deadline = time.monotonic() + 5
+    while True:
+        try:
+            by_instance = {}
+            for signal_name, resource, scope, item in (
+                ("traces", "resourceSpans", "scopeSpans", "spans"),
+                ("metrics", "resourceMetrics", "scopeMetrics", "metrics"),
+                ("logs", "resourceLogs", "scopeLogs", "logRecords"),
+            ):
+                for instance, record in records(
+                    directory, signal_name, resource, scope, item, service
+                ):
+                    assert instance, (
+                        service,
+                        signal_name,
+                        "missing service.instance.id",
+                    )
+                    if instance not in by_instance:
+                        by_instance[instance] = {name: [] for name in SIGNALS}
+                    by_instance[instance][signal_name].append(record)
+            assert len(by_instance) == (replicas if selected else 0), (
+                service,
+                list(by_instance),
+            )
+            if expected_instance is not None:
+                assert set(by_instance) == {expected_instance}, list(by_instance)
+            for signals in by_instance.values():
+                assert_instance_walkthrough(selected, service, rejections, signals)
+            return
+        except (AssertionError, json.JSONDecodeError):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.05)
+
+
+def assert_instance_walkthrough(selected, service, rejections, signals):
+    spans, metrics, logs = (signals[name] for name in SIGNALS)
+    for name, items in signals.items():
         assert bool(items) == (name in selected), (service, name, len(items))
     captured = json.dumps([spans, logs])
     for value in SECRETS:
         assert value not in captured, f"HTTP telemetry contains {value}"
     if "metrics" in selected:
-        counter = next(m for m in metrics if m["name"] == "hello.rate_limit.rejections")
         assert any(
             float(p.get("asDouble", p.get("asInt", 0))) == rejections
-            for p in counter["sum"]["dataPoints"]
+            for metric in metrics
+            if metric["name"] == "hello.rate_limit.rejections"
+            for p in metric["sum"]["dataPoints"]
         )
     if "traces" in selected:
         limited = [
@@ -215,9 +242,19 @@ def assert_walkthrough(directory, selected, service, rejections=1):
             assert {(r["traceId"], r["spanId"]) for r in messages} == operation_ids
 
 
-def run_server(project, runtime, endpoint, service, mode, headers=HEADERS):
+def run_server(
+    project,
+    runtime,
+    endpoint,
+    service,
+    mode,
+    headers=HEADERS,
+    *,
+    replicas_ready=None,
+    resource_attributes=None,
+):
     number = port()
-    log = project / "process.log"
+    log = project / f"process-{number}.log"
     env = {
         **os.environ,
         "PORT": str(number),
@@ -225,8 +262,14 @@ def run_server(project, runtime, endpoint, service, mode, headers=HEADERS):
         "HELLO_RATE_LIMIT": "1",
         "OTEL_EXPORTER_OTLP_HEADERS": headers,
     }
-    for key in ("OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME"):
+    for key in (
+        "OTEL_EXPORTER_OTLP_ENDPOINT",
+        "OTEL_SERVICE_NAME",
+        "OTEL_RESOURCE_ATTRIBUTES",
+    ):
         env.pop(key, None)
+    if resource_attributes is not None:
+        env["OTEL_RESOURCE_ATTRIBUTES"] = resource_attributes
     if endpoint is not None:
         env["OTEL_EXPORTER_OTLP_ENDPOINT"] = endpoint
     if service:
@@ -241,6 +284,8 @@ def run_server(project, runtime, endpoint, service, mode, headers=HEADERS):
             assert process.wait(timeout=15) != 0
         else:
             ready(process, number, "/", log)
+            if replicas_ready:
+                replicas_ready.wait(timeout=20)
             if mode == "store failure":
                 assert request(number, "/hello") == 503
             else:
@@ -319,12 +364,30 @@ def exercise(root, binary, runtime, selected):
         with gateway(upstream, "forward") as (endpoint, calls):
             # Exercise the default package identity and an operator override on both runtimes.
             service = None if len(selected) == 3 else "test-override"
-            run_server(project, runtime, endpoint, service, "forward")
+            replicas = 2 if len(selected) == 3 else 1
+            with ThreadPoolExecutor(replicas) as pool:
+                started = threading.Barrier(replicas)
+                servers = [
+                    pool.submit(
+                        run_server,
+                        project,
+                        runtime,
+                        endpoint,
+                        service,
+                        "forward",
+                        replicas_ready=started,
+                    )
+                    for _ in range(replicas)
+                ]
+                for server in servers:
+                    server.result()
             assert {p for p, _ in calls} == {f"/team-a/v1/{s}" for s in selected}
             for _, h in calls:
                 assert h["content-type"] == "application/x-protobuf"
                 assert h["authorization"] == AUTH and h["x-team"] == "private/team"
-            assert_walkthrough(root, selected, service or "server-api")
+            assert_walkthrough(
+                root, selected, service or "server-api", replicas=replicas
+            )
         if len(selected) == 1:
             with gateway(upstream, "stall") as (endpoint, calls):
                 run_server(project, runtime, endpoint, None, "stall single exporter")
@@ -340,8 +403,21 @@ def exercise(root, binary, runtime, selected):
             )
         if len(selected) == 3:
             with gateway(upstream, "forward") as (endpoint, _):
-                run_server(project, runtime, endpoint, "overlap", "overlap")
-                assert_walkthrough(root, selected, "overlap", rejections=2)
+                run_server(
+                    project,
+                    runtime,
+                    endpoint,
+                    "overlap",
+                    "overlap",
+                    resource_attributes="service.instance.id=operator%2Freplica",
+                )
+                assert_walkthrough(
+                    root,
+                    selected,
+                    "overlap",
+                    rejections=2,
+                    expected_instance="operator/replica",
+                )
             for mode in ("deny", "stall"):
                 with gateway(upstream, mode) as (endpoint, calls):
                     run_server(project, runtime, endpoint, None, mode)

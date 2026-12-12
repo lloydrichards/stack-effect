@@ -54,6 +54,7 @@ export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
   "contribution:previous-contents",
   "contribution:after-argument",
   "contribution:following-arguments",
+  "contribution:required-call",
 ];
 
 /** Interpreter capabilities one template string needs, including syntax faults. */
@@ -109,6 +110,8 @@ const contributionStrings = (
             c.path,
             c.argument,
             ...(c.afterArgument === undefined ? [] : [c.afterArgument]),
+            ...(c.requiredCall?.argumentLists.flat() ?? []),
+            ...Object.entries(c.requiredCall?.namedImports ?? {}).flat(),
             ...importStrings(c.import),
           ]
         : [c.path],
@@ -332,6 +335,10 @@ export const contributionOptionCapabilities = (
     ...(contribution.when === undefined
       ? []
       : ["contribution:when", `condition:${contribution.when}`]),
+    ...(Predicate.isTagged(contribution, "ts-call-arg") &&
+    contribution.requiredCall
+      ? ["contribution:required-call"]
+      : []),
     ...(Predicate.isTagged(contribution, "ts-call-arg") &&
     contribution.afterArgument !== undefined
       ? [

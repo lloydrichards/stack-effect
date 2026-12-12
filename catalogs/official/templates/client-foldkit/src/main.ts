@@ -1,6 +1,6 @@
 import { Match as M, Schema as S } from "effect";
-import { Command, Runtime, Subscription } from "foldkit";
-import { type Document, type HtmlBuilder } from "foldkit/html";
+import { Command, type Runtime, Subscription } from "foldkit";
+import type { Document, HtmlBuilder } from "foldkit/html";
 import * as Theme from "./features/theme";
 import { Init, Views } from "./lib/compose";
 
@@ -33,7 +33,10 @@ export const update = (model: Model, message: Message) =>
   );
 
 export const init: Runtime.ApplicationInit<Model, Message> = () =>
-  Init.compose(Init.child(Theme, "theme", Theme.GotMessage));
+  Init.compose<Model, Message>(
+    S.is(Model),
+    Init.child(Theme, "theme", Theme.GotMessage),
+  );
 
 export const subscriptions = Subscription.aggregate<Model, Message>()();
 

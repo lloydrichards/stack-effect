@@ -5,7 +5,7 @@ import {
   ChatResponse,
   type MessageSegment,
 } from "@repo/domain/Chat";
-import { Cause } from "effect";
+import { Equal, Array as Arr, String as Str, Cause } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import {
   CircleAlertIcon,
@@ -77,7 +77,7 @@ export const ChatBox = () => {
     null,
   );
   const readinessAttemptRef = useRef(0);
-  const lastCompletionKeyRef = useRef<string | null>(null);
+
   const entryIdRef = useRef(0);
   const nextEntryId = () => {
     entryIdRef.current += 1;
@@ -145,7 +145,7 @@ export const ChatBox = () => {
   }, [chatId, currentResult, isFailure, runChat, startChat]);
 
   const handleSend = () => {
-    if (!input.trim()) return;
+    if (!Str.trim(input)) return;
     const userMsg: ChatEntry = {
       id: nextEntryId(),
       role: "user",
@@ -173,11 +173,12 @@ export const ChatBox = () => {
     };
   }, [currentResult]);
 
+  const lastCompletionRef = useRef<typeof completionSnapshot>(null);
+
   useEffect(() => {
     if (!completionSnapshot) return;
-    const completionKey = JSON.stringify(completionSnapshot);
-    if (lastCompletionKeyRef.current === completionKey) return;
-    lastCompletionKeyRef.current = completionKey;
+    if (Equal.equals(lastCompletionRef.current, completionSnapshot)) return;
+    lastCompletionRef.current = completionSnapshot;
     setHistory((prev) => [
       ...prev,
       {
@@ -229,7 +230,7 @@ export const ChatBox = () => {
                     </Marker>
                   )}
 
-                {displayHistory.map((msg, i) => (
+                {Arr.map(displayHistory, (msg, i) => (
                   <MessageScrollerItem
                     key={msg.id}
                     scrollAnchor={i === displayHistory.length - 1}
@@ -248,7 +249,7 @@ export const ChatBox = () => {
                       <Message align="start">
                         <MessageContent>
                           <MessageGroup>
-                            {msg.segments?.map((segment, segIdx) => (
+                            {Arr.map(msg.segments ?? [], (segment, segIdx) => (
                               <AssistantSegment
                                 // biome-ignore lint/suspicious/noArrayIndexKey: stable order
                                 key={segIdx}
@@ -330,7 +331,9 @@ export const ChatBox = () => {
             />
             <Button
               onClick={handleSend}
-              disabled={!input.trim() || isStarting || isWaiting || isStreaming}
+              disabled={
+                !Str.trim(input) || isStarting || isWaiting || isStreaming
+              }
             >
               Send
             </Button>
@@ -394,12 +397,10 @@ const AssistantSegment = ({ segment }: { segment: MessageSegment }) => {
 };
 
 const historyToMessages = (messages: Array<ChatEntry>) =>
-  messages.map((msg) => {
+  Arr.map(messages, (msg) => {
     if (msg.role === "assistant" && msg.segments) {
-      const textContent = msg.segments.reduce(
-        (content, seg) =>
-          seg._tag === "text" ? content + seg.content : content,
-        "",
+      const textContent = Arr.reduce(msg.segments, "", (content, seg) =>
+        seg._tag === "text" ? content + seg.content : content,
       );
       return {
         role: msg.role,

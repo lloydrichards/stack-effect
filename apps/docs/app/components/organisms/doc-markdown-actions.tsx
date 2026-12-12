@@ -33,6 +33,7 @@ export const DocMarkdownActions = ({ href }: { readonly href: string }) => {
           catch: () => "Clipboard access failed",
         });
       }).pipe(
+        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The copy action runs its own HTTP request from the click handler.
         Effect.provide(FetchHttpClient.layer),
         Effect.orElseSucceed(() => false),
       ),

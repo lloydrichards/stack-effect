@@ -4,7 +4,7 @@
 
 Stage the CLI, authoring support and Recipe Builder in a reader-only release that still serves the previously published catalogs. Land the guarded catalog definitions in the subsequent registry release. A single docs deployment serves both Builder and the registry, so merging the entire change set into the first release would also promote the new definitions.
 
-Before promoting that registry, rerun an unrelated `add --dry-run` with both the previous and the updated CLI against its staged URL. CLI 0.26.1 accepted the previous official registry and rejected the candidate at the first unexpected `when` property. The updated CLI accepted both. Publish the upgrade notice and complete the hosted check below before the first exporter release.
+Before promoting that registry, rerun an unrelated `add --dry-run` with both the previous and the updated CLI against its staged URL. CLI 0.27.0 accepts the telemetry conditions but rejects the exporter's `requiredCall` guard when reading the registry. Ship readers that support `contribution:required-call` first, with the currently published official registry. Verify the released CLI and Recipe Builder before promoting the exporter. Publish the upgrade notice and complete the hosted check below before the first exporter release.
 
 ## Check the server exporters
 

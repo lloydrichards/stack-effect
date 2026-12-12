@@ -1,4 +1,4 @@
-import { {{stack:#if telemetryEnabled}}Effect, {{stack:/if}}Layer } from "effect";
+import { {{stack:#if telemetryEnabled}}Effect, {{stack:/if}}Layer{{stack:#if telemetryEnabled}}, Record{{stack:/if}} } from "effect";
 {{stack:#if telemetryEnabled}}import { FetchHttpClient, Headers } from "effect/http";
 import { OtlpConfig } from "./OtlpConfig";
 import { OtlpPrivacy } from "./OtlpPrivacy";
@@ -16,20 +16,16 @@ import { OtlpPrivacy } from "./OtlpPrivacy";
     if (!config) return Layer.empty;
     const { base, headers, resource } = config;
     const options = { headers, resource };
-    const redacted = yield* Headers.CurrentRedactedNames;
     return Layer.mergeAll(
-      Layer.empty,
 {{stack:/if}}{{stack:#if telemetryTraces}}      OtlpTracer.layer({ ...options, url: `${base}/v1/traces` }),
 {{stack:/if}}{{stack:#if telemetryMetrics}}      OtlpMetrics.layer({ ...options, url: `${base}/v1/metrics` }),
 {{stack:/if}}{{stack:#if telemetryLogs}}      OtlpLogger.layer({ ...options, url: `${base}/v1/logs` }),
 {{stack:/if}}{{stack:#if telemetryEnabled}}    ).pipe(
       Layer.provide([FetchHttpClient.layer, OtlpPrivacy]),
-      Layer.provide(
-        Layer.succeed(Headers.CurrentRedactedNames, [
-          ...redacted,
-          ...Object.keys(headers),
-        ]),
-      ),
+      Layer.updateService(Headers.CurrentRedactedNames, (names) => [
+        ...names,
+        ...Record.keys(headers),
+      ]),
     );
   }),
 );

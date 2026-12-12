@@ -38,11 +38,14 @@ bun install
 | `bun run build`                   | Build all workspaces                    |
 | `bun run test`                    | Run all tests (Turbo + Vitest)          |
 | `bun run test --filter=<package>` | Run tests for a specific workspace      |
+| `bun run check`                   | Check formatting, lint, and types       |
 | `bun lint`                        | Lint with Oxlint                        |
 | `bun format`                      | Format with Oxfmt                       |
 | `bun run type-check`              | TypeScript checks across all workspaces |
 
-All of `bun format`, `bun lint`, and `bun run type-check` must pass before submitting a PR.
+In a trusted Codex checkout, open `/hooks` to review and trust the project’s post-edit lint command. It runs the installed Oxlint on JavaScript and TypeScript files added, updated, or renamed by `apply_patch`. A failing edit returns the diagnostic to the agent.
+
+Run `bun run check` before submitting a PR. Run the tests for each affected workspace separately.
 
 ## Architecture Overview
 

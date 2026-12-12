@@ -95,6 +95,79 @@ describe("telemetry selection", () => {
     30_000,
   );
 
+  it.effect(
+    "add preserves a custom server tracer and reports that OTLP needs manual composition",
+    () =>
+      withNodeServices(
+        Effect.gen(function* () {
+          const cli = yield* catalogSourcesFixture;
+          yield* cli.run([
+            "create",
+            "existing",
+            "--root",
+            cli.directory,
+            "--runtime",
+            "bun",
+            "--target",
+            "server/api:server-http-api",
+            "--telemetry",
+            "traces",
+            "--yes",
+            "--no-git",
+          ]);
+          const root = cli.path.join(cli.directory, "existing");
+          const entry = cli.path.join(root, "apps/api/src/index.ts");
+          const stock = yield* cli.fs.readFileString(entry);
+
+          const custom = stock
+            .replace(
+              "import { Effect, Layer }",
+              "import { Effect, Layer, Tracer }",
+            )
+            .replace(
+              "const ServerLayers =",
+              "const CustomTracer = Layer.succeed(Tracer.Tracer, Tracer.nativeTracer);\nconst ServerLayers =",
+            )
+            .replace(
+              "BunHttpServer.layerConfig(ServerConfig)",
+              "BunHttpServer.layerConfig(ServerConfig), CustomTracer",
+            );
+
+          yield* cli.fs.writeFileString(entry, custom);
+
+          const add = [
+            "add",
+            "--root",
+            root,
+            "--target",
+            "server/api:server-telemetry-otlp",
+            "--yes",
+          ];
+
+          const review = yield* cli.run(add);
+          assert.include(
+            review.stdout.join("\n"),
+            "compose the existing tracer with the OTLP tracer",
+          );
+          assert.strictEqual(yield* cli.fs.readFileString(entry), custom);
+
+          const config = yield* cli.readConfig("existing");
+          yield* cli.fs.writeFileString(
+            cli.path.join(root, "stack.effect.json"),
+            JSON.stringify({
+              ...config,
+              telemetry: { logs: true, metrics: true },
+            }),
+          );
+          yield* cli.run(add);
+          const wired = yield* cli.fs.readFileString(entry);
+          assert.include(wired, "CustomTracer");
+          assert.include(wired, "Effect.provide(TelemetryLayer)");
+        }),
+      ),
+    30_000,
+  );
+
   for (const command of ["init", "create"]) {
     it.effect(
       `${command} saves repeatable signal flags`,

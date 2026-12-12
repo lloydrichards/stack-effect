@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
  * Tracks which heading is currently active using IntersectionObserver.
  * Returns the `id` of the heading currently in view.
  */
-export const useActiveHeading = (ids: string[]): string => {
+export const useActiveHeading = (ids: Array<string>): string => {
   const [activeId, setActiveId] = useState("");
 
   useEffect(() => {

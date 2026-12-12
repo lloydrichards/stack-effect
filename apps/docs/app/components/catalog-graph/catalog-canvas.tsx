@@ -51,7 +51,7 @@ const nearestCanvasNode = (
     clientX,
     clientY,
   }: Pick<MouseEvent<SVGSVGElement>, "currentTarget" | "clientX" | "clientY">,
-  nodes: readonly Positioned[],
+  nodes: ReadonlyArray<Positioned>,
 ) => {
   const transform = currentTarget.getScreenCTM();
 
@@ -139,7 +139,7 @@ const CanvasEdges = ({
   hasSelection,
   bundles,
 }: {
-  links: GraphLink[];
+  links: Array<GraphLink>;
   positions: ReadonlyMap<string, Positioned>;
   opacity: ReadonlyMap<GraphLink, number>;
   activeLinks: ReadonlySet<GraphLink>;
@@ -394,7 +394,7 @@ const CanvasNode = ({
   );
 };
 
-const neighborhood = (links: GraphLink[], focus: string | undefined) =>
+const neighborhood = (links: Array<GraphLink>, focus: string | undefined) =>
   new Set([
     focus,
     ...links
@@ -809,7 +809,7 @@ export const CatalogCanvas = ({
 }: {
   layout: CatalogLayout | undefined;
   debug?: DebugOptions | undefined;
-  sources: readonly string[];
+  sources: ReadonlyArray<string>;
   highlightedCatalog: string | undefined;
   clearCatalog: () => void;
   catalogPanel: ReactNode;

@@ -11,44 +11,43 @@ import {
 } from "../../../app/components/recipe-builder/recipe-builder-url";
 import { recipeCatalogFixture } from "./recipe-fixtures";
 
-const labsRecipe = (
+const labsRecipe = Effect.fnUntraced(function* (
   targets: ReadonlyArray<string>,
   bindings: ReadonlyArray<string> = [],
-) =>
-  Effect.gen(function* () {
-    const original = decodeRecipeBuilderUrl(
-      new URLSearchParams([
-        ["name", "mcp-workspace"],
-        ["catalog", "official"],
-        ["catalog", "labs=https://catalog.example.test/labs.json"],
-        ...targets.map((target) => ["target", target]),
-        ...bindings.map((binding) => ["bind-target", binding]),
-      ]),
+) {
+  const original = decodeRecipeBuilderUrl(
+    new URLSearchParams([
+      ["name", "mcp-workspace"],
+      ["catalog", "official"],
+      ["catalog", "labs=https://catalog.example.test/labs.json"],
+      ...targets.map((target) => ["target", target]),
+      ...bindings.map((binding) => ["bind-target", binding]),
+    ]),
+  );
+
+  assert.isUndefined(original.issue);
+
+  const { document } = yield* buildLabsCatalog;
+
+  const projection = yield* Effect.gen(function* () {
+    const catalog = yield* CatalogReader;
+
+    return yield* catalog.toBuilderCatalog(
+      original.initialValues.targets.map(
+        ({ kind, name }) =>
+          new TargetIdentity({ kind: TargetKind.make(kind), name }),
+      ),
     );
+  }).pipe(Effect.provide(officialCatalogLayerWith([document])));
 
-    assert.isUndefined(original.issue);
+  const catalog = {
+    ...projection,
+    sources: recipeCatalogFixture.sources,
+    configuration: recipeCatalogFixture.configuration,
+  };
 
-    const { document } = yield* buildLabsCatalog;
-
-    const projection = yield* Effect.gen(function* () {
-      const catalog = yield* CatalogReader;
-
-      return yield* catalog.toBuilderCatalog(
-        original.initialValues.targets.map(
-          ({ kind, name }) =>
-            new TargetIdentity({ kind: TargetKind.make(kind), name }),
-        ),
-      );
-    }).pipe(Effect.provide(officialCatalogLayerWith([document])));
-
-    const catalog = {
-      ...projection,
-      sources: recipeCatalogFixture.sources,
-      configuration: recipeCatalogFixture.configuration,
-    };
-
-    return { original, catalog };
-  });
+  return { original, catalog };
+});
 
 it.effect("shares one MCP server between UIs after sharing a recipe", () =>
   Effect.gen(function* () {

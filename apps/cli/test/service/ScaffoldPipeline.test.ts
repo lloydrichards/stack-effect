@@ -13,7 +13,7 @@ import type { FinalizeScript } from "@repo/domain/Finalize";
 import { Plan, RepositoryPath } from "@repo/domain/Plan";
 import { StackConfig } from "@repo/domain/StackConfig";
 import { Applier } from "@repo/scaffold/Apply";
-import { Finalizer } from "@repo/scaffold/Finalize";
+import { Finalizer, type FinalizeExecution } from "@repo/scaffold/Finalize";
 import { Planner } from "@repo/scaffold/Plan";
 import {
   Cause,
@@ -124,24 +124,31 @@ const unexpectedFinalizeExecution = () =>
 
 const plannerFor = (planned: Plan) =>
   Planner.of({
-    build: () => Effect.succeed(planned),
-    capturePublication: () => Effect.die("Unexpected guarded capture"),
-    capture: () =>
+    build: Effect.fn("Planner.build")(() => Effect.succeed(planned)),
+    capturePublication: Effect.fn("Planner.capturePublication")(() =>
+      Effect.die("Unexpected guarded capture"),
+    ),
+    capture: Effect.fn("Planner.capture")(() =>
       Effect.succeed({
         plan: planned,
         resolve: () => Effect.succeed({ apply: applyResult, files: [] }),
       }),
+    ),
   });
 
 const applier = Applier.of({
-  apply: () => Effect.succeed(applyResult),
-  publish: () => Effect.die("Unexpected publication"),
+  apply: Effect.fn("Applier.apply")(() => Effect.succeed(applyResult)),
+  publish: Effect.fn("Applier.publish")(() =>
+    Effect.die("Unexpected publication"),
+  ),
 });
 
 const finalizer = Finalizer.of({
-  scripts: () => Effect.succeed([script]),
+  scripts: Effect.fn("Finalizer.scripts")(() => Effect.succeed([script])),
   executeScoped: unexpectedFinalizeExecution,
-  collectNextSteps: () => Effect.succeed([]),
+  collectNextSteps: Effect.fn("Finalizer.collectNextSteps")(() =>
+    Effect.succeed([]),
+  ),
 });
 
 // Records config writes so tests never touch a real project root.
@@ -150,8 +157,12 @@ const configureWith = (
 ) =>
   ConfigureService.of({
     configPath: (root) => `${root}/stack.effect.json`,
-    readConfig: () => Effect.die("Unexpected config read"),
-    readConfigDocument: () => Effect.die("Unexpected config read"),
+    readConfig: Effect.fn("ConfigureService.readConfig")(() =>
+      Effect.die("Unexpected config read"),
+    ),
+    readConfigDocument: Effect.fn("ConfigureService.readConfigDocument")(() =>
+      Effect.die("Unexpected config read"),
+    ),
     writeConfig,
   });
 
@@ -218,7 +229,7 @@ describe("ScaffoldPipeline", () => {
             planner: Layer.succeed(Planner, plannerFor(conflictPlan)),
             applier: Layer.succeed(Applier, {
               ...applier,
-              apply: ({ apply }) => {
+              apply: Effect.fn("Applier.apply")(({ apply }) => {
                 assert.deepStrictEqual(apply.decisions, [
                   { path: RepositoryPath.make("package.json"), value: "skip" },
                 ]);
@@ -232,20 +243,22 @@ describe("ScaffoldPipeline", () => {
                     ],
                   }),
                 );
-              },
+              }),
             }),
             finalizer: Layer.succeed(Finalizer, {
               ...finalizer,
-              scripts: () =>
+              scripts: Effect.fn("Finalizer.scripts")(() =>
                 Effect.succeed([{ ...script, command: "echo official" }]),
+              ),
 
-              executeScoped: (current) =>
+              executeScoped: Effect.fn("Finalizer.executeScoped")((current) =>
                 Effect.succeed({
                   output: Stream.make("official script ran"),
                   result: Effect.succeed(
                     Result.fail({ ...current, error: "script failed" }),
                   ),
                 }),
+              ),
             }),
           }),
           TestConsole.layer,
@@ -294,7 +307,7 @@ describe("ScaffoldPipeline", () => {
         );
         assert.include(
           (yield* TestConsole.logLines).join("\n"),
-          `${path} (from server/api:server-telemetry-otlp) — review the DevTools and OTLP tracer integration`,
+          `${path} (from server/api:server-telemetry-otlp) — compose the existing tracer with the OTLP tracer`,
         );
       }).pipe(
         Effect.provide([
@@ -302,7 +315,7 @@ describe("ScaffoldPipeline", () => {
             planner: Layer.succeed(Planner, plannerFor(planned)),
             finalizer: Layer.succeed(Finalizer, {
               ...finalizer,
-              scripts: () => Effect.succeed([]),
+              scripts: Effect.fn("Finalizer.scripts")(() => Effect.succeed([])),
             }),
           }),
           TestConsole.layer,
@@ -325,7 +338,7 @@ describe("ScaffoldPipeline", () => {
         scenario({
           finalizer: Layer.succeed(Finalizer, {
             ...finalizer,
-            scripts: () =>
+            scripts: Effect.fn("Finalizer.scripts")(() =>
               Effect.succeed([
                 { ...script, label: "Root", command: "echo root" },
                 {
@@ -335,11 +348,13 @@ describe("ScaffoldPipeline", () => {
                   workdir: RepositoryPath.make("pkg"),
                 },
               ]),
-            executeScoped: (current) =>
+            ),
+            executeScoped: Effect.fn("Finalizer.executeScoped")((current) =>
               Effect.succeed({
                 output: Stream.empty,
                 result: Effect.succeed(Result.succeed(current)),
               }),
+            ),
           }),
         }),
         TestConsole.layer,
@@ -378,17 +393,21 @@ describe("ScaffoldPipeline", () => {
               scenario({
                 finalizer: Layer.succeed(Finalizer, {
                   ...finalizer,
-                  scripts: () => Effect.succeed([deselected, selected]),
+                  scripts: Effect.fn("Finalizer.scripts")(() =>
+                    Effect.succeed([deselected, selected]),
+                  ),
 
-                  executeScoped: (current) =>
-                    Effect.sync(() => {
-                      executed.push(current);
+                  executeScoped: Effect.fn("Finalizer.executeScoped")(
+                    (current) =>
+                      Effect.sync(() => {
+                        executed.push(current);
 
-                      return {
-                        output: Stream.empty,
-                        result: Effect.succeed(Result.succeed(current)),
-                      };
-                    }),
+                        return {
+                          output: Stream.empty,
+                          result: Effect.succeed(Result.succeed(current)),
+                        };
+                      }),
+                  ),
                 }),
               }),
               terminalLayer,
@@ -421,7 +440,7 @@ describe("ScaffoldPipeline", () => {
           scenario({
             applier: Layer.succeed(Applier, {
               ...applier,
-              apply: () =>
+              apply: Effect.fn("Applier.apply")(() =>
                 Effect.succeed(
                   new ApplyResult({
                     ...emptyResultFields,
@@ -435,6 +454,7 @@ describe("ScaffoldPipeline", () => {
                     ],
                   }),
                 ),
+              ),
             }),
           }),
         ),
@@ -493,7 +513,9 @@ describe("ScaffoldPipeline", () => {
                   ),
                   applier: Layer.succeed(Applier, {
                     ...applier,
-                    publish: () => Effect.fail(failure),
+                    publish: Effect.fn("Applier.publish")(() =>
+                      Effect.fail(failure),
+                    ),
                   }),
                 }),
               ),
@@ -553,11 +575,13 @@ describe("ScaffoldPipeline", () => {
             scenario({
               applier: Layer.succeed(Applier, {
                 ...applier,
-                apply: () => Effect.succeed(result),
+                apply: Effect.fn("Applier.apply")(() => Effect.succeed(result)),
               }),
               finalizer: Layer.succeed(Finalizer, {
                 ...finalizer,
-                scripts: () => Effect.succeed([]),
+                scripts: Effect.fn("Finalizer.scripts")(() =>
+                  Effect.succeed([]),
+                ),
               }),
               configure: Layer.succeed(
                 ConfigureService,
@@ -611,8 +635,10 @@ describe("ScaffoldPipeline", () => {
         scenario({
           finalizer: Layer.succeed(Finalizer, {
             ...finalizer,
-            scripts: () => Effect.succeed([]),
-            collectNextSteps: () => Effect.succeed(["Open the generated app"]),
+            scripts: Effect.fn("Finalizer.scripts")(() => Effect.succeed([])),
+            collectNextSteps: Effect.fn("Finalizer.collectNextSteps")(() =>
+              Effect.succeed(["Open the generated app"]),
+            ),
           }),
         }),
         TestConsole.layer,
@@ -638,11 +664,11 @@ describe("ScaffoldPipeline", () => {
                 planner: Layer.succeed(Planner, plannerFor(conflictPlan)),
                 applier: Layer.succeed(Applier, {
                   ...applier,
-                  apply: ({ apply }) => {
+                  apply: Effect.fn("Applier.apply")(({ apply }) => {
                     decisions.push(apply.decisions);
 
                     return Effect.succeed(applyResult);
-                  },
+                  }),
                 }),
                 finalizer: Layer.succeed(Finalizer, {
                   ...finalizer,
@@ -690,10 +716,10 @@ describe("ScaffoldPipeline", () => {
               scenario({
                 planner: Layer.succeed(Planner, {
                   ...plannerFor(conflictPlan),
-                  capture: () =>
+                  capture: Effect.fn("Planner.capture")(() =>
                     Effect.succeed({
                       plan: conflictPlan,
-                      resolve: (decisions) => {
+                      resolve: (decisions: Apply["decisions"]) => {
                         resolved.push(decisions);
 
                         return Effect.succeed({
@@ -712,10 +738,13 @@ describe("ScaffoldPipeline", () => {
                         });
                       },
                     }),
+                  ),
                 }),
                 finalizer: Layer.succeed(Finalizer, {
                   ...finalizer,
-                  scripts: () => Effect.succeed([]),
+                  scripts: Effect.fn("Finalizer.scripts")(() =>
+                    Effect.succeed([]),
+                  ),
                 }),
               }),
               terminalLayer,
@@ -758,10 +787,10 @@ describe("ScaffoldPipeline", () => {
               scenario({
                 planner: Layer.succeed(Planner, {
                   ...plannerFor(conflictPlan),
-                  capture: () =>
+                  capture: Effect.fn("Planner.capture")(() =>
                     Effect.succeed({
                       plan: conflictPlan,
-                      resolve: (resolving) =>
+                      resolve: (resolving: Apply["decisions"]) =>
                         resolving.some(({ value }) => value === "override")
                           ? Effect.fail(
                               new ApplyError({
@@ -770,18 +799,21 @@ describe("ScaffoldPipeline", () => {
                             )
                           : Effect.succeed({ apply: applyResult, files: [] }),
                     }),
+                  ),
                 }),
                 applier: Layer.succeed(Applier, {
                   ...applier,
-                  apply: ({ apply }) => {
+                  apply: Effect.fn("Applier.apply")(({ apply }) => {
                     decisions.push(apply.decisions);
 
                     return Effect.succeed(applyResult);
-                  },
+                  }),
                 }),
                 finalizer: Layer.succeed(Finalizer, {
                   ...finalizer,
-                  scripts: () => Effect.succeed([]),
+                  scripts: Effect.fn("Finalizer.scripts")(() =>
+                    Effect.succeed([]),
+                  ),
                 }),
               }),
               terminalLayer,
@@ -814,15 +846,16 @@ describe("ScaffoldPipeline", () => {
           scenario({
             planner: Layer.succeed(Planner, {
               ...plannerFor(conflictPlan),
-              capture: () =>
+              capture: Effect.fn("Planner.capture")(() =>
                 Effect.succeed({
                   plan: conflictPlan,
                   resolve: () => Effect.die("Unexpected override preview"),
                 }),
+              ),
             }),
             finalizer: Layer.succeed(Finalizer, {
               ...finalizer,
-              scripts: () => Effect.succeed([]),
+              scripts: Effect.fn("Finalizer.scripts")(() => Effect.succeed([])),
             }),
           }),
         ),
@@ -883,8 +916,9 @@ describe("ScaffoldPipeline", () => {
               ),
               applier: Layer.succeed(Applier, {
                 ...applier,
-                apply: () =>
+                apply: Effect.fn("Applier.apply")(() =>
                   Effect.die(new Error("dependency conflicts must fail first")),
+                ),
               }),
               finalizer: Layer.succeed(Finalizer, {
                 ...finalizer,
@@ -914,15 +948,21 @@ describe("ScaffoldPipeline", () => {
               scenario({
                 finalizer: Layer.succeed(Finalizer, {
                   ...finalizer,
-                  scripts: () => Effect.succeed([script, later]),
+                  scripts: Effect.fn("Finalizer.scripts")(() =>
+                    Effect.succeed([script, later]),
+                  ),
 
-                  executeScoped: (current) =>
-                    current.command === script.command
-                      ? failingExecution()
-                      : Effect.succeed({
-                          output: Stream.make("later script finished"),
-                          result: Effect.succeed(Result.succeed(later)),
-                        }),
+                  executeScoped: Effect.fn("Finalizer.executeScoped")(
+                    (
+                      current: FinalizeScript,
+                    ): Effect.Effect<FinalizeExecution> =>
+                      current.command === script.command
+                        ? failingExecution()
+                        : Effect.succeed({
+                            output: Stream.make("later script finished"),
+                            result: Effect.succeed(Result.succeed(later)),
+                          }),
+                  ),
                 }),
               }),
             ),
@@ -954,11 +994,12 @@ describe("ScaffoldPipeline", () => {
           scenario({
             planner: Layer.succeed(Planner, {
               ...plannerFor(plan),
-              capture: () =>
+              capture: Effect.fn("Planner.capture")(() =>
                 Effect.succeed({
                   plan,
                   resolve: () => Effect.fail(failure),
                 }),
+              ),
             }),
           }),
         ),

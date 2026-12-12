@@ -470,6 +470,7 @@ const writeScaffold = Effect.fnUntraced(function* (
   const groups = conflictGroupsFrom(plan);
 
   // Matches the width the Confirm prompt clips its children to.
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- Redirected stdout has no columns, despite the Node stream type.
   const promptWidth = (process.stdout.columns ?? 80) - 10;
 
   // Materializes this path's override alone, so the diff shows exactly what answering yes writes.
@@ -606,10 +607,13 @@ const writeScaffold = Effect.fnUntraced(function* (
                 ) &&
                 ((PlanConflict.guards.completeFile(conflict) &&
                   path.endsWith("/src/observability/DevTools.ts")) ||
-                  (PlanConflict.guards.compositionTargetNotFound(conflict) &&
-                    path.endsWith("/src/index.ts") &&
-                    conflict.targetVariable === "main" &&
-                    conflict.functionName === "pipe")),
+                  (path.endsWith("/src/index.ts") &&
+                    ((PlanConflict.guards.compositionTargetNotFound(conflict) &&
+                      conflict.targetVariable === "main" &&
+                      conflict.functionName === "pipe") ||
+                      (PlanConflict.guards.requiredCallMismatch(conflict) &&
+                        conflict.targetVariable === "ServerLayers" &&
+                        conflict.functionName === "Layer.mergeAll")))),
             );
 
           const source =
@@ -617,7 +621,7 @@ const writeScaffold = Effect.fnUntraced(function* (
               ? ""
               : ` (from ${contributors.join(", ")})`;
 
-          return `  ${path}${source}${tracerIntegration ? " — review the DevTools and OTLP tracer integration" : ""}`;
+          return `  ${path}${source}${tracerIntegration ? " — compose the existing tracer with the OTLP tracer" : ""}`;
         }),
       ].join("\n"),
     );
@@ -708,14 +712,13 @@ export const runScaffold = Effect.fn("ScaffoldPipeline.run")(function* (
 
   return yield* RunMode.match(mode, {
     preview: (preview) => previewScaffold(request, preview),
-    write: (write) =>
-      Effect.gen(function* () {
-        const prepared =
-          request.guarded !== true
-            ? yield* prepareCapturedScaffold(request)
-            : yield* prepareAddPublication(request);
+    write: Effect.fnUntraced(function* (write) {
+      const prepared =
+        request.guarded !== true
+          ? yield* prepareCapturedScaffold(request)
+          : yield* prepareAddPublication(request);
 
-        return yield* writeScaffold(request, prepared, write);
-      }),
+      return yield* writeScaffold(request, prepared, write);
+    }),
   });
 });

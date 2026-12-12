@@ -81,7 +81,7 @@ const findBundles = (graph: GraphData) => {
   });
 
   const representative = new Map<string, string>();
-  const bundles = new Map<string, GraphNode[]>();
+  const bundles = new Map<string, Array<GraphNode>>();
 
   for (const { root, members } of eligible) {
     const hidden = members.flatMap((id) => {

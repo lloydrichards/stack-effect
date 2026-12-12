@@ -311,9 +311,9 @@ const companionBindings = (
   target: TargetInstance,
   relationship: Relationship,
   server: TargetIdentity,
-): DependencyBinding[] => {
+): Array<DependencyBinding> => {
   // A shared server finds each UI through its connection, so it takes no binding.
-  const bindings: DependencyBinding[] = relationship.shared
+  const bindings: Array<DependencyBinding> = relationship.shared
     ? []
     : [
         {

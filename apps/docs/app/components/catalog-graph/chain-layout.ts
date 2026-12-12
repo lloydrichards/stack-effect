@@ -25,7 +25,7 @@ type Chain = {
   target: GraphLink;
 };
 
-const primaryChains = (graph: GraphData): Chain[] => {
+const primaryChains = (graph: GraphData): Array<Chain> => {
   const supports = supportedTargets(graph.links);
 
   const attachments = new Map(
@@ -37,7 +37,7 @@ const primaryChains = (graph: GraphData): Chain[] => {
       .map((link) => [link.source, link]),
   );
 
-  const candidates = graph.links.flatMap((span): Chain[] => {
+  const candidates = graph.links.flatMap((span): Array<Chain> => {
     if (!["implies", "requiredModule"].includes(span.kind)) return [];
     const source = attachments.get(span.source);
     const target = attachments.get(span.target);
@@ -60,7 +60,7 @@ const primaryChains = (graph: GraphData): Chain[] => {
   return [...byModule.values()];
 };
 
-const mean = (points: Point[]) => {
+const mean = (points: Array<Point>) => {
   const sum = points.reduce(
     (total, { x, y }) => ({ x: total.x + x, y: total.y + y }),
     { x: 0, y: 0 },
@@ -72,8 +72,8 @@ const mean = (points: Point[]) => {
 const centralPull = 0.25;
 const hubRepulsion = 0.5;
 
-const chainLanes = (chains: Chain[]) => {
-  const groups = new Map<string, Chain[]>();
+const chainLanes = (chains: Array<Chain>) => {
+  const groups = new Map<string, Array<Chain>>();
 
   for (const chain of chains) {
     const key = JSON.stringify(
@@ -118,10 +118,10 @@ const offsetLane = (
 type Proposal = { point: Point; opposite: string };
 
 const chainAnchors = (
-  chains: Chain[],
+  chains: Array<Chain>,
   positions: ReadonlyMap<string, Positioned>,
 ) => {
-  const proposals = new Map<string, Proposal[]>();
+  const proposals = new Map<string, Array<Proposal>>();
   const lanes = chainLanes(chains);
 
   for (const chain of chains) {
@@ -157,7 +157,7 @@ const chainAnchors = (
 };
 
 const secondaryPulls = (
-  links: GraphLink[],
+  links: Array<GraphLink>,
   primary: ReadonlySet<GraphLink>,
   anchors: ReadonlyMap<string, Point>,
 ) => {
@@ -214,8 +214,8 @@ const targetReach = (
   return reach;
 };
 
-const chainAnchor = (proposals: Proposal[]) => {
-  const byTarget = new Map<string, Point[]>();
+const chainAnchor = (proposals: Array<Proposal>) => {
+  const byTarget = new Map<string, Array<Point>>();
 
   for (const { opposite, point } of proposals) {
     const group = byTarget.get(opposite) ?? [];
@@ -241,7 +241,7 @@ const collisionRadius = (
   node: Positioned,
   context: {
     degrees: ReadonlyMap<string, number>;
-    proposals: ReadonlyMap<string, Proposal[]>;
+    proposals: ReadonlyMap<string, Array<Proposal>>;
     bundles: ReadonlyMap<string, unknown>;
   },
 ) => {
@@ -288,7 +288,7 @@ const insideCanvas = (
 };
 
 const hubSpacing = (
-  links: GraphLink[],
+  links: Array<GraphLink>,
   positions: ReadonlyMap<string, Positioned>,
   settings: ForceSettings,
 ) => {
@@ -324,7 +324,7 @@ const hubSpacing = (
 
 export const catalogChainLayout = (
   graph: GraphData,
-  baseline: Positioned[],
+  baseline: Array<Positioned>,
   bundles: ReadonlyMap<string, unknown>,
   debug?: { settings: ForceSettings; vectors: boolean },
 ) => {

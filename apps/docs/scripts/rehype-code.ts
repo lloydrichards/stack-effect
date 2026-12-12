@@ -3,7 +3,7 @@ import {
   transformerNotationFocus,
   transformerNotationHighlight,
 } from "@shikijs/transformers";
-import rehypePrettyCode, { type Options } from "rehype-pretty-code";
+import { rehypePrettyCode, type Options } from "rehype-pretty-code";
 
 const lineHighlights = new Map([
   ["success", "border-l-success bg-success/20 text-success!"],

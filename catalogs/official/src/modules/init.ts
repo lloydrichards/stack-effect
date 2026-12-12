@@ -238,7 +238,7 @@ export const initModules = defineModules(import.meta.url, [
         path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
         name: "@effect/tsgo",
-        value: "0.68.1",
+        value: "0.74.1",
       },
       {
         _tag: "pkg-json-entry",
@@ -700,8 +700,8 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{stack:#if standaloneOxlint}}{{stack:targetPath}}/.oxlintrc.json{{stack:/if}}",
-        contents: template("./workspace-quality-oxlint/_oxlintrc.json"),
+        path: "{{stack:targetPath}}/oxlint.config.ts",
+        contents: template("./workspace-quality-oxlint/_oxlint.config.ts"),
       },
       {
         _tag: "pkg-json-entry",

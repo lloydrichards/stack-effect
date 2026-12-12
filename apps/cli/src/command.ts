@@ -13,17 +13,18 @@ import { resolveNameAndRoot } from "./lib/project";
 import { ConfigureService } from "./service/ConfigureService";
 import { commandServicesLayer } from "./services";
 
-const projectConfig = (root: Option.Option<string>) =>
-  Effect.gen(function* () {
-    const configure = yield* ConfigureService;
+const projectConfig = Effect.fnUntraced(function* (
+  root: Option.Option<string>,
+) {
+  const configure = yield* ConfigureService;
 
-    return yield* configure
-      .readConfig(Option.getOrElse(root, () => process.cwd()))
-      .pipe(
-        Effect.asSome,
-        Effect.catchTag("MissingConfigError", () => Effect.succeedNone),
-      );
-  });
+  return yield* configure
+    .readConfig(Option.getOrElse(root, () => process.cwd()))
+    .pipe(
+      Effect.asSome,
+      Effect.catchTag("MissingConfigError", () => Effect.succeedNone),
+    );
+});
 
 /** The config at the project `init` or `create` would target, if one exists. */
 const targetProjectConfig = (

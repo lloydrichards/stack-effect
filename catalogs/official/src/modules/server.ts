@@ -8,6 +8,9 @@ const template = templates(new URL("../../templates/", import.meta.url));
 const serverKind = "server";
 const packageKind = "package";
 
+const bunServer = "BunHttpServer.layerConfig(ServerConfig)";
+const nodeServer = "NodeHttpServer.layerConfig(createServer, ServerConfig)";
+
 const telemetryProvider = {
   _tag: "ts-call-arg",
   path: "{{stack:targetPath}}/src/index.ts",
@@ -66,6 +69,7 @@ const devToolsEffectApis = workspaceEffectApis(
   [
     "effect/devtools/DevToolsClient",
     "effect/devtools/DevToolsSchema",
+    "effect/http/HttpMethod#isHttpMethod",
     "effect/socket/Socket",
   ],
 );
@@ -601,7 +605,23 @@ export const serverModules = defineModules(import.meta.url, [
         ),
         conflictOnModify: true,
       },
-      { ...telemetryProvider, when: "telemetryTraces" },
+      {
+        ...telemetryProvider,
+        when: "telemetryTraces",
+        // ServerLayers runs inside the OTLP provider. Stock DevTools delegates
+        // span creation to the tracer supplied by that provider.
+        requiredCall: {
+          targetVariable: "ServerLayers",
+          functionName: "Layer.mergeAll",
+          namedImports: { DevToolsLayer: "./observability/DevTools" },
+          argumentLists: [
+            [bunServer],
+            [bunServer, "DevToolsLayer"],
+            [nodeServer],
+            [nodeServer, "DevToolsLayer"],
+          ],
+        },
+      },
       {
         ...telemetryProvider,
         when: "noTelemetryTraces",

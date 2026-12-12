@@ -1,7 +1,14 @@
 /// <reference lib="webworker" />
 
 import * as BrowserWorkerRunner from "@effect/platform-browser/BrowserWorkerRunner";
-import { Effect, Layer, Schedule, Stream } from "effect";
+import {
+  Array as Arr,
+  String as Str,
+  Effect,
+  Layer,
+  Schedule,
+  Stream,
+} from "effect";
 import { RpcServer } from "effect/rpc";
 import {
   ImportValidationEvent,
@@ -13,10 +20,13 @@ const ImportValidationHandlers = ImportValidationRpc.toLayer(
   Effect.succeed(
     ImportValidationRpc.of({
       validate: ({ content }) => {
-        const records = content
-          .split("\n")
-          .map((line, index) => ({ line, lineNumber: index + 1 }))
-          .filter(({ line }) => line.trim() !== "");
+        const records = Arr.filter(
+          Arr.map(Str.split(content, "\n"), (line, index) => ({
+            line,
+            lineNumber: index + 1,
+          })),
+          ({ line }) => Str.trim(line) !== "",
+        );
         const rows = Stream.fromIterable(records).pipe(
           Stream.map(({ line, lineNumber }) =>
             parseImportRecord(line, lineNumber),
