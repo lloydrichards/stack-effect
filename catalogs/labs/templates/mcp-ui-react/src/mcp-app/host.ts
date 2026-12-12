@@ -7,6 +7,7 @@ import {
   type McpUiToolResultNotification,
 } from "@modelcontextprotocol/ext-apps";
 import {
+  Array,
   Context,
   Effect,
   Layer,
@@ -44,9 +45,13 @@ const applyHostContext = (context: McpUiHostContext) => {
   }
 };
 
+const textContent = (result: McpUiToolResultNotification["params"]) =>
+  Option.getOrUndefined(
+    Array.findFirst(result.content, (part) => part.type === "text"),
+  )?.text;
+
 const successPayload = (result: McpUiToolResultNotification["params"]) =>
-  result.structuredContent ??
-  result.content.find((part) => part.type === "text")?.text;
+  result.structuredContent ?? textContent(result);
 
 /** The schemas of an Effect `Tool`, as the page needs them to call it. */
 export type AppTool<P, PI extends Readonly<Record<string, unknown>>, S, F> = {
@@ -71,7 +76,7 @@ export class McpAppHost extends Context.Service<
     Effect.gen(function* () {
       const app = new App({ name: "Stack Effect app", version: "0.1.0" });
       const toolCall = yield* SubscriptionRef.make(Option.none<ToolCall>());
-      const run = Effect.runForkWith(yield* Effect.context<never>());
+      const run = Effect.runForkWith(yield* Effect.context());
 
       const currentTool = () =>
         Option.fromNullishOr(app.getHostContext()?.toolInfo?.tool.name);
@@ -132,8 +137,7 @@ export class McpAppHost extends Context.Service<
 
         // Effect's McpServer sends a failure as the JSON text of its encoded value.
         if (result.isError === true) {
-          const text =
-            result.content.find((part) => part.type === "text")?.text ?? "";
+          const text = textContent(result) ?? "";
           const failure = yield* Schema.decodeEffect(
             Schema.fromJsonString(tool.failureSchema),
           )(text).pipe(
