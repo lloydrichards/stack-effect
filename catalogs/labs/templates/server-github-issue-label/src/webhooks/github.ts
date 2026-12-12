@@ -36,11 +36,11 @@ export const GitHubIssueWebhook = HttpRouter.use((router) =>
     yield* router.add("POST", "/webhooks/github", (request) =>
       Effect.gen(function* () {
         const header = request.headers["x-hub-signature-256"];
-        if (header === undefined || !header.startsWith("sha256=")) {
+        if (header === undefined || !String.startsWith(header, "sha256=")) {
           return HttpServerResponse.empty({ status: 401 });
         }
 
-        const signed = yield* hex(header.slice(7)).pipe(Effect.option);
+        const signed = yield* hex(String.slice(header, 7)).pipe(Effect.option);
         if (Option.isNone(signed)) {
           return HttpServerResponse.empty({ status: 401 });
         }

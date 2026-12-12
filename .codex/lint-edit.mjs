@@ -22,6 +22,7 @@ if (files.size > 0) {
       "oxlint",
       "--type-aware",
       "--disable-nested-config",
+      "--no-error-on-unmatched-pattern",
       "--",
       ...files,
     ],

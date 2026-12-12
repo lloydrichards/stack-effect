@@ -112,9 +112,12 @@ export default defineConfig({
       },
     },
     {
+      // Nx hashes its inputs with Node built-ins, including in workspaces without Effect.
       files: ["scripts/hash-env.mjs"],
       rules: {
         "effecttsgo/async-function": "off",
+        "effecttsgo/prefer-effect-array": "off",
+        "effecttsgo/prefer-effect-string": "off",
       },
     },
   ],
