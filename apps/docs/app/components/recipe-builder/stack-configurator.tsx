@@ -11,16 +11,15 @@ import {
 } from "@repo/domain/StackConfig";
 import { useSelector } from "@tanstack/react-form";
 import { String as Str } from "effect";
-import { Check } from "lucide-react";
 import { Checkbox } from "~/components/atoms/checkbox";
 import {
   Field,
+  FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSet,
 } from "~/components/atoms/field";
-import { Toggle } from "~/components/atoms/toggle";
 import { ToggleGroup, ToggleGroupItem } from "~/components/atoms/toggle-group";
 import { SelectField } from "~/components/molecules/select-field";
 import { TextField } from "~/components/molecules/text-field";
@@ -212,33 +211,6 @@ export const ToolingFields = () => {
 
   return (
     <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <FieldSet className="sm:col-span-2">
-        <FieldLegend variant="label">Telemetry signals</FieldLegend>
-        <div className="flex flex-wrap gap-4">
-          {TelemetrySignal.literals.map((signal) => (
-            <div key={signal} className="flex items-center gap-2">
-              <Checkbox
-                id={`stack-telemetry-${signal}`}
-                checked={config.telemetry?.[signal] ?? false}
-                onCheckedChange={(checked) =>
-                  form.setFieldValue("config.telemetry", (current) => {
-                    const selected = TelemetrySignal.literals.filter((s) =>
-                      s === signal ? checked : current?.[s],
-                    );
-
-                    return selected.length
-                      ? telemetryFromSignals(selected)
-                      : undefined;
-                  })
-                }
-              />
-              <FieldLabel htmlFor={`stack-telemetry-${signal}`}>
-                {Str.capitalize(signal)}
-              </FieldLabel>
-            </div>
-          ))}
-        </div>
-      </FieldSet>
       {inherited && !!choices?.typescript.length && (
         <SelectField
           id="stack-typescript"
@@ -258,120 +230,158 @@ export const ToolingFields = () => {
         />
       )}
 
-      {choices && (
-        <>
-          {(["monorepo", "lint", "format", "test"] as const).map(
-            (field) =>
-              (choices[field].length > 0 || Boolean(config[field])) && (
-                <SelectField
-                  key={field}
-                  id={`stack-${field}`}
-                  description={toolDescriptions[field]}
-                  label={
-                    field === "monorepo" ? "Monorepo" : Str.capitalize(field)
+      {choices &&
+        (["monorepo", "lint", "format", "test"] as const).map(
+          (field) =>
+            (choices[field].length > 0 || Boolean(config[field])) && (
+              <SelectField
+                key={field}
+                id={`stack-${field}`}
+                description={toolDescriptions[field]}
+                label={
+                  field === "monorepo" ? "Monorepo" : Str.capitalize(field)
+                }
+                value={config[field] ?? inherited?.[field] ?? ""}
+                options={choices[field].map((choice) => ({
+                  value: choice.value,
+                  label: choice.supportedRuntimes.includes(runtime)
+                    ? choice.title
+                    : `${choice.title} (unavailable with ${runtime})`,
+                  disabled: !choice.supportedRuntimes.includes(runtime),
+                }))}
+                allowClear
+                onChange={(value) => configure({ [field]: value })}
+              />
+            ),
+        )}
+
+      <FieldSet
+        aria-describedby="stack-telemetry-help"
+        className="gap-2 sm:col-span-2"
+      >
+        <FieldLegend variant="label" className="mb-1">
+          Telemetry signals
+        </FieldLegend>
+        <FieldDescription id="stack-telemetry-help">
+          Add instrumentation for these signals to the generated code.
+        </FieldDescription>
+        <FieldGroup
+          data-slot="checkbox-group"
+          variant="divided"
+          className="grid grid-cols-1 @xs/field-group:grid-cols-3"
+        >
+          {TelemetrySignal.literals.map((signal) => (
+            <ConfigurationCheckbox
+              key={signal}
+              id={`stack-telemetry-${signal}`}
+              title={Str.capitalize(signal)}
+              checked={config.telemetry?.[signal] ?? false}
+              onCheckedChange={(checked) =>
+                form.setFieldValue("config.telemetry", (current) => {
+                  const selected = TelemetrySignal.literals.filter((s) =>
+                    s === signal ? checked : current?.[s],
+                  );
+
+                  return selected.length
+                    ? telemetryFromSignals(selected)
+                    : undefined;
+                })
+              }
+            />
+          ))}
+        </FieldGroup>
+      </FieldSet>
+
+      {choices && (git || choices.devenv.length > 0) && (
+        <FieldSet className="sm:col-span-2">
+          <FieldLegend variant="label" className="mb-2">
+            Repository and DX
+          </FieldLegend>
+          <FieldGroup
+            data-slot="checkbox-group"
+            variant="divided"
+            className="grid grid-cols-1 @xs/field-group:grid-cols-2"
+          >
+            {git && (
+              <ConfigurationCheckbox
+                id="stack-git"
+                title={git.title}
+                description={git.description}
+                checked={gitEnabled}
+                onCheckedChange={(enabled) => {
+                  form.setFieldValue("gitEnabled", enabled);
+
+                  if (!enabled) {
+                    form.setFieldValue(
+                      "developerExperienceModules",
+                      (current) =>
+                        current.filter((id) => !gitDependents.has(id)),
+                    );
                   }
-                  value={config[field] ?? inherited?.[field] ?? ""}
-                  options={choices[field].map((choice) => ({
-                    value: choice.value,
-                    label: choice.supportedRuntimes.includes(runtime)
-                      ? choice.title
-                      : `${choice.title} (unavailable with ${runtime})`,
-                    disabled: !choice.supportedRuntimes.includes(runtime),
-                  }))}
-                  allowClear
-                  onChange={(value) => configure({ [field]: value })}
-                />
-              ),
-          )}
-
-          {(git || choices.devenv.length > 0) && (
-            <FieldSet className="sm:col-span-2">
-              <FieldLegend variant="label" className="mb-2">
-                Repository and DX
-              </FieldLegend>
-              <FieldGroup
-                variant="divided"
-                className="grid grid-cols-1 sm:grid-cols-2"
-              >
-                {git && (
-                  <ConfigurationToggle
-                    id="stack-git"
-                    title={git.title}
-                    description={git.description}
-                    checked={gitEnabled}
-                    onCheckedChange={(enabled) => {
-                      form.setFieldValue("gitEnabled", enabled);
-
-                      if (!enabled) {
-                        form.setFieldValue(
-                          "developerExperienceModules",
-                          (current) =>
-                            current.filter((id) => !gitDependents.has(id)),
-                        );
-                      }
-                    }}
-                  />
-                )}
-                {choices.devenv.map((choice) => (
-                  <ConfigurationToggle
-                    key={choice.value}
-                    id={`stack-${choice.value}`}
-                    title={choice.title}
-                    description={choice.description}
-                    checked={developerExperienceModules.includes(choice.value)}
-                    disabled={
-                      !choice.supportedRuntimes.includes(runtime) ||
-                      (!gitEnabled && requiresGit(choice))
-                    }
-                    onCheckedChange={() =>
-                      form.setFieldValue(
-                        "developerExperienceModules",
-                        (current) =>
-                          current.includes(choice.value)
-                            ? current.filter((id) => id !== choice.value)
-                            : [...current, choice.value],
-                      )
-                    }
-                  />
-                ))}
-              </FieldGroup>
-            </FieldSet>
-          )}
-        </>
+                }}
+              />
+            )}
+            {choices.devenv.map((choice) => (
+              <ConfigurationCheckbox
+                key={choice.value}
+                id={`stack-${choice.value}`}
+                title={choice.title}
+                description={choice.description}
+                checked={developerExperienceModules.includes(choice.value)}
+                disabled={
+                  !choice.supportedRuntimes.includes(runtime) ||
+                  (!gitEnabled && requiresGit(choice))
+                }
+                onCheckedChange={() =>
+                  form.setFieldValue("developerExperienceModules", (current) =>
+                    current.includes(choice.value)
+                      ? current.filter((id) => id !== choice.value)
+                      : [...current, choice.value],
+                  )
+                }
+              />
+            ))}
+          </FieldGroup>
+        </FieldSet>
       )}
     </FieldGroup>
   );
 };
 
-type ConfigurationToggleProps = {
+type ConfigurationCheckboxProps = {
   readonly id: string;
   readonly title: string;
-  readonly description: string;
+  readonly description?: string;
   readonly checked: boolean;
   readonly disabled?: boolean;
   readonly onCheckedChange: (checked: boolean) => void;
 };
 
-const ConfigurationToggle = ({
+const ConfigurationCheckbox = ({
   id,
   title,
   description,
   checked,
   disabled = false,
   onCheckedChange,
-}: ConfigurationToggleProps) => {
+}: ConfigurationCheckboxProps) => {
+  const descriptionId = description ? `${id}-description` : undefined;
+
   return (
-    <Toggle
-      id={id}
-      variant="tile"
-      pressed={checked}
-      disabled={disabled}
-      onPressedChange={onCheckedChange}
-      className="h-auto min-h-11 min-w-0 justify-center text-center"
-    >
-      {checked ? <Check data-icon="inline-start" aria-hidden="true" /> : null}
-      <span className="text-sm font-medium">{title}</span>
-      <span className="sr-only">{description}</span>
-    </Toggle>
+    <FieldLabel htmlFor={id} variant="tile">
+      <Checkbox
+        id={id}
+        checked={checked}
+        disabled={disabled}
+        aria-describedby={descriptionId}
+        onCheckedChange={onCheckedChange}
+      />
+      {title}
+      {description && (
+        <span id={descriptionId} hidden>
+          {description}
+        </span>
+      )}
+    </FieldLabel>
   );
 };
