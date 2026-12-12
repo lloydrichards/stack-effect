@@ -1,6 +1,9 @@
 import { defineModules, type ModuleInput } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
-import { localGrafanaSection } from "../workspaceGuides";
+import {
+  agentInstructionsSection,
+  localGrafanaSection,
+} from "../workspaceGuides";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 
@@ -194,6 +197,22 @@ const huskyModule: ModuleInput = {
 };
 
 export const initModules = defineModules(import.meta.url, [
+  {
+    id: "workspace-agents-md",
+    title: "Agent Instructions",
+    description:
+      "Point agents to workspace checks and installed project guides",
+    visibility: "internal",
+    supportedOn: [{ _tag: "kind", kind: "workspace" }],
+    supportedRuntimes: ["bun", "node", "deno"],
+    dependencies: [],
+    contributions: [
+      agentInstructionsSection(
+        "project",
+        template("./workspace-agents-md/project.md"),
+      ),
+    ],
+  },
   {
     id: "workspace-typescript-6",
     configurationValue: "6",
@@ -792,6 +811,10 @@ export const initModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      agentInstructionsSection(
+        "vitest",
+        template("./workspace-test-vitest/agent-instructions.md"),
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/vitest.config.ts",

@@ -19,7 +19,7 @@ Run `{{stack:runCommand}} check` from the project root to check workspace types 
 {{stack:/if}}
 {{stack:#if lint}}- `{{stack:runCommand}} lint` lints source files.
 {{stack:/if}}{{stack:#if format}}- `{{stack:runCommand}} format` formats files.
-{{stack:/if}}{{stack:#if test}}When a package has tests, add a `"test": "vitest run"` script to its `package.json`. Run it from the package or use the workspace test command from the root.
+{{stack:/if}}{{stack:#if test}}- Run `{{stack:runCommand}} test` from a package that defines a `test` script.
 {{stack:/if}}
 
 ## Guides

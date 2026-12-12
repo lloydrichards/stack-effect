@@ -354,7 +354,6 @@ describe("Official catalog scaffolding", () => {
           const root = readme(preview);
           const file = fileAt(preview);
           assert.include(root, "(.docs/README.md)");
-          assert.include(file("AGENTS.md"), "(.docs/README.md)");
           assert.include(file(".docs/README.md"), "bun run check");
           assert.isUndefined(file(".docs/development/telemetry.md"));
           assert.include(root, "bun install");
@@ -366,6 +365,40 @@ describe("Official catalog scaffolding", () => {
           assert.notInclude(root, "--target server/");
         }).pipe(Effect.provide(TestLayer)),
     );
+
+    for (const [runtime, command, script] of [
+      [{ _tag: "node", packageManager: "pnpm" }, "pnpm run", "vitest run"],
+      [{ _tag: "deno" }, "deno task", "vitest run --pool=threads"],
+    ] as const) {
+      it.effect(
+        `documents the ${runtime._tag} package test script when Vitest is selected`,
+        () =>
+          Effect.gen(function* () {
+            const previews = yield* RecipePreviewer;
+
+            const preview = yield* previews.preview({
+              config: new StackConfig({
+                name: config.name,
+                runtime,
+                test: "vitest",
+              }),
+              recipe: { targets: [] },
+            });
+
+            const agents = readme(preview, "AGENTS.md");
+            assert.match(agents, /^# Project instructions$/mu);
+            assert.include(agents, `\`${command} check\``);
+            assert.include(agents, "(.docs/README.md)");
+            assert.include(agents, "<!-- stack-effect:section vitest -->");
+            assert.include(agents, `"test": "${script}"`);
+            assert.include(agents, `\`${command} test\``);
+            assert.include(
+              readme(preview, ".docs/README.md"),
+              `\`${command} test\``,
+            );
+          }).pipe(Effect.provide(TestLayer)),
+      );
+    }
 
     for (const [selection, heading, setting] of [
       [

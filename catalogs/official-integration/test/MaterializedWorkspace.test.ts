@@ -212,6 +212,81 @@ const slotted = (app: string | undefined) =>
 
 describe("Materialized workspaces with the official catalog", () => {
   it.effect(
+    "keeps edited AGENTS.md instructions when adding and replaying Vitest",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const readAgents = fs.readFileString(`${root}/AGENTS.md`);
+        yield* apply(yield* planTargets([]));
+        const initial = yield* readAgents;
+        assert.include(initial, "bun run check");
+        assert.notInclude(initial, "<!-- stack-effect:section vitest -->");
+
+        const edited = initial.replace("bun run check", "bun run team-check");
+        yield* writeFiles({ "AGENTS.md": edited });
+
+        const planVitest = planTargets([
+          {
+            target: new TargetIdentity({
+              kind: TargetKind.make("workspace"),
+              name: "root",
+            }),
+            modules: [ModuleId.make("workspace-test-vitest")],
+          },
+        ]);
+
+        const add = yield* planVitest;
+
+        const decisions = add.conflicts.map(({ path }) => ({
+          path,
+          value: "skip" as const,
+        }));
+
+        const result = yield* apply(add, decisions);
+        assert.isEmpty(result.failed);
+        const combined = yield* readAgents;
+        assert.include(combined, "bun run team-check");
+        assert.include(combined, "<!-- stack-effect:section vitest -->");
+
+        const replay = yield* planVitest;
+        assert.strictEqual(
+          replay.outcomes.find(({ path }) => path === "AGENTS.md")
+            ?.classification,
+          "unchanged",
+        );
+        yield* apply(
+          replay,
+          replay.conflicts.map(({ path }) => ({ path, value: "skip" })),
+        );
+        assert.strictEqual(yield* readAgents, combined);
+      }).pipe(Effect.provide(pipeline)),
+  );
+
+  it.effect("requires a decision for the previous unmarked AGENTS.md", () =>
+    Effect.gen(function* () {
+      const previous =
+        "# Project instructions\n\nSee the [project guides](.docs/README.md) for workspace commands. Before changing a feature, read its guide and the README in the app or package you are changing.\n";
+
+      yield* writeFiles({ "AGENTS.md": previous });
+      const planned = yield* planTargets([]);
+      assert.deepEqual(
+        planned.conflicts.map(({ path }) => path),
+        ["AGENTS.md"],
+      );
+      yield* apply(
+        planned,
+        planned.conflicts.map(({ path }) => ({ path, value: "skip" })),
+      );
+
+      const fs = yield* FileSystem.FileSystem;
+      assert.strictEqual(
+        yield* fs.readFileString(`${root}/AGENTS.md`),
+        previous,
+      );
+    }).pipe(Effect.provide(pipeline)),
+  );
+
+  it.effect(
     "adds Local Grafana's Compose file and guide to an existing workspace",
     () =>
       Effect.gen(function* () {
