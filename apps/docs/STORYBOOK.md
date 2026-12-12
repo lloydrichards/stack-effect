@@ -2,6 +2,15 @@
 
 Use a story to make one design intention independently reviewable. Give the story a name that tells readers when to use the example. Add a short description when the reason for the pattern needs context.
 
+## Change the UI
+
+For visual changes to components, stories, styles, themes, or design tokens, run Storybook commands from the owning workspace. Use `apps/docs` for the docs site and Recipe Builder, and `apps/cli` for the CLI and shared terminal components in `packages/tui`.
+
+1. Before editing any files, invoke `/component-docs` to find components to reuse, then `/write-stories` for the project's story conventions.
+2. Add or update stories for each component you create or change.
+3. Run `npx storybook tools test run --changed` to test the affected stories. Use `npx storybook tools test run` for the whole suite or pass story file paths for a focused run.
+4. After a visible change, include "Use the /ui-review skill to see the changed components in Storybook" in the user update.
+
 ## Choose the scope
 
 Use [Atomic Design](https://atomicdesign.bradfrost.com/chapter-2/) to choose the smallest component or composition that shows the intent. Give an atom the context it needs to explain a treatment, state, or API. Use a composition when the relationship is the point, such as the relative emphasis of two actions. Give a feature workflow its own example when its outcome depends on feature behavior.

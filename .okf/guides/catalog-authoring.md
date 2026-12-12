@@ -48,7 +48,7 @@ Reset can fail during dependency installation or a module finalizer. Resolve tha
 
 ## Effect patterns in generated code
 
-The Official Todo HTTP API with SQLite is the reference slice. Generate it with targets `server/api:server-http-api-todos` and `package/db:package-db-sqlite`. Read the generated Todo schema, repository, handlers, and server wiring together.
+The Official Todo HTTP API with SQLite is the reference slice. Generate it with targets `server/api:server-http-api-todos` and `package-db/db:package-db-sqlite`. Read the generated Todo schema, repository, handlers, and server wiring together.
 
 - Use a named `Context.Service` class with a static `.layer`. Declare the caller-facing shape for reusable services. Infer private service shapes where that keeps the code clearer. Qualify new service IDs by owning package, for example `@repo/db/TodoRepository`. Keep existing IDs stable, including the reference's `"TodoRepository"`.
 - Resolve reusable service dependencies when constructing its Layer. Supply platform Layers in the app. Use `Layer.provide` for implementation dependencies and `Layer.provideMerge` when downstream consumers also need the dependency. Give standalone Layers PascalCase role names, such as `TodoHandlers` and `TodoRoutes`. Add `Layer` where the role needs clarification.

@@ -9,6 +9,7 @@
 
 ## Preview the terminal UI
 
+- Before changing the appearance of the CLI or shared `packages/tui` components, follow the [Storybook workflow](../docs/STORYBOOK.md#change-the-ui) from `apps/cli`.
 - Run `bun run --cwd apps/cli storybook` and open `http://localhost:6007`.
 - Put CLI stories under `stories/` and mirror the source path they cover. Return an Effect Boxes `Box` from `render` for static output or an Effect prompt for keyboard interaction.
 - Use a public story for each distinct prompt state or CLI path. Put automated keyboard sequences in a story tagged `!dev` and `!manifest` so the public canvas opens ready for input. Use `terminalFor` from `@effect-boxes/storybook/test` to send keys and check terminal output.
