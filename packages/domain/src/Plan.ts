@@ -2,6 +2,7 @@ import { Order, Schema } from "effect";
 import { Blueprint } from "./Blueprint";
 import {
   ContributionCondition,
+  MarkdownSection,
   RequiredCall,
   duplicates,
   ModuleId,
@@ -219,10 +220,19 @@ export type JsonCompositionOperation = typeof JsonCompositionOperation.Type;
 export type TypeScriptCompositionOperation =
   typeof TypeScriptCompositionOperation.Type;
 
-/** Builds and decodes Plan operations by their JSON or TypeScript variant. */
+const MarkdownSectionOperation = Schema.TaggedStruct("markdown-section", {
+  fileType: Schema.tag("markdown"),
+  ...MarkdownSection.fields,
+});
+
+/** A planned insertion of one identified section into a shared Markdown page. */
+export type MarkdownSectionOperation = typeof MarkdownSectionOperation.Type;
+
+/** Builds and decodes Plan operations by their file format and edit kind. */
 export const CompositionOperation = Schema.Union([
   JsonCompositionOperation,
   TypeScriptCompositionOperation,
+  MarkdownSectionOperation,
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 /** A {@link CompositionOperation} edits the contents of a planned file. */

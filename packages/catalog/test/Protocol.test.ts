@@ -41,6 +41,46 @@ const tokenContext = new ContributionTokenContext({
 });
 
 describe("CatalogProtocol", () => {
+  it.effect("negotiates Markdown sections and validates their stable IDs", () =>
+    Effect.gen(function* () {
+      const original = yield* decodedTestCatalog;
+
+      const section = {
+        _tag: "markdown-section",
+        path: ".docs/development/telemetry.md",
+        title: "Telemetry",
+        sectionId: "local-grafana",
+        contents: "## Start Grafana\n\nUse `{{stack:runCommand}} dev`.\n",
+      } as const;
+
+      const document = withModuleContribution(original, [section]);
+      const required = ["contribution:markdown-section", "token:runCommand"];
+
+      yield* decodeDocument(document);
+
+      const missing = yield* Effect.flip(
+        validateCapabilities({
+          ...document,
+          requiredCapabilities: document.requiredCapabilities.filter(
+            (capability) => !required.includes(capability),
+          ),
+        }),
+      );
+
+      assert.sameMembers([...missing.capabilities], required);
+
+      const invalid = yield* Effect.flip(
+        decodeDocument(
+          withModuleContribution(original, [
+            { ...section, sectionId: "x -->\n## User notes" },
+          ]),
+        ),
+      );
+
+      assert.include(invalid.message, '["sectionId"]');
+    }),
+  );
+
   it.effect("rejects undeclared whole-edit capabilities before selection", () =>
     Effect.gen(function* () {
       const original = yield* decodedTestCatalog;

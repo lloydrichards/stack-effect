@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, FileSystem } from "effect";
 import { TestTerminal } from "effect/testing";
 import {
   catalogSourcesFixture,
@@ -8,18 +8,19 @@ import {
 
 describe("telemetry selection", () => {
   it.effect(
-    "saves a signal chosen in interactive init",
+    "saves the selected signal and writes the Local Grafana guide from interactive init",
     () =>
       withNodeServices(
         Effect.gen(function* () {
           const cli = yield* catalogSourcesFixture;
 
           const keys = [
-            // Keep the four tool choices and skip optional development extras.
+            // Keep the four tool choices. Select the development extras, including Local Grafana.
             "enter",
             "enter",
             "enter",
             "enter",
+            "a",
             "enter",
             // Traces is first. Select Metrics and accept the setup and write prompts.
             "down",
@@ -57,6 +58,14 @@ describe("telemetry selection", () => {
               logs: false,
             },
           );
+          const fs = yield* FileSystem.FileSystem;
+
+          const guide = yield* fs.readFileString(
+            `${cli.directory}/signals/.docs/development/telemetry.md`,
+          );
+
+          assert.include(guide, "compose.telemetry.yaml");
+          assert.notInclude(guide, "DEVTOOLS_URL");
         }),
       ),
     30_000,
@@ -93,6 +102,12 @@ describe("telemetry selection", () => {
                 metrics: false,
                 logs: true,
               },
+            );
+            const fs = yield* FileSystem.FileSystem;
+            assert.isFalse(
+              yield* fs.exists(
+                `${cli.directory}/signals/.docs/development/telemetry.md`,
+              ),
             );
           }),
         ),

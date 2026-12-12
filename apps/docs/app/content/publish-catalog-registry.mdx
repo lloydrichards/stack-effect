@@ -136,12 +136,15 @@ A contribution is one of these types:
 | `_tag` | Writes |
 | --- | --- |
 | `file` | A whole file. Set `conflictOnModify: true` to report a conflict instead of replacing an existing file |
+| `markdown-section` | A section of a shared Markdown guide. If the section exists, keep the reader's copy |
 | `pkg-json-entry` | One entry in `exports`, `dependencies`, `devDependencies`, or `scripts` of a `package.json` |
 | `ts-call-arg` | An argument to a function call, with its import, such as a Layer in `Layer.mergeAll` |
 | `ts-object-field` | A property in an object passed to a function call |
 | `jsx-slot` | Content at a named slot comment in a file |
 
 Module IDs and target kinds are public names, and they must be unique across every catalog a consumer selects. Prefix them with your catalog's name, for example `acme-auth`. The [`CatalogDocument` schema](https://github.com/lloydrichards/stack-effect/blob/main/packages/domain/src/Catalog.ts) defines every field.
+
+For a shared guide, use the same path and page title in each contribution. Give each section a stable ID such as `local-grafana`. Use the section's Markdown heading and body as its `contents`. Stack Effect inserts missing sections in ID order. Readers can edit the title, headings, and prose. Keep the generated HTML comments so later adds can recognize the page and its sections.
 
 ### Tokens
 

@@ -1,6 +1,7 @@
 import { type ContributionInput, defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "../dependencies";
+import { workerTracingGuide } from "../workspaceTelemetry";
 
 const template = templates(
   new URL("../../templates/alchemy/", import.meta.url),
@@ -34,6 +35,7 @@ const root = {
 };
 
 export const alchemyModules = defineModules(import.meta.url, [
+  workerTracingGuide.module,
   {
     id: "alchemy-cloudflare",
     title: "Alchemy Cloudflare Setup",
@@ -149,6 +151,7 @@ export const alchemyModules = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "cloudflare-worker" }],
     supportedRuntimes: ["bun", "node"],
     dependencies: [
+      workerTracingGuide.dependency,
       {
         _tag: "required-module",
         target: "self",

@@ -20,7 +20,8 @@ import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import { WriteRequest } from "./atomicWriter";
 import { prepareOwnerWrites } from "./packageOwnership";
-import type { RepositoryEntry } from "./repositoryState";
+import { withoutByteOrderMark } from "./planAssessment";
+import { readRepositoryText, type RepositoryEntry } from "./repositoryState";
 import { PreparedApplyAction, resolveWrites } from "./resolveWrites";
 import {
   registerWorkspaceMembers,
@@ -41,7 +42,7 @@ export const capturePlan = Effect.fnUntraced(function* (
     captured.flatMap((entry) =>
       Predicate.isTagged(entry, "file") &&
       workspaceManifestPaths.includes(entry.path)
-        ? [[entry.path, entry.contents] as const]
+        ? [[entry.path, withoutByteOrderMark(entry.contents)] as const]
         : [],
     ),
   );
@@ -62,8 +63,7 @@ export const capturePlan = Effect.fnUntraced(function* (
       if (Predicate.isTagged(entry, "directory")) {
         yield* fs.makeDirectory(path, { recursive: true });
       } else {
-        // Plan already dropped one byte order mark, and Resolve reads through a decoder that drops one.
-        yield* fs.writeFileString(path, `\uFEFF${entry.contents}`);
+        yield* fs.writeFileString(path, entry.contents);
       }
     }
 
@@ -84,8 +84,8 @@ export const capturePlan = Effect.fnUntraced(function* (
       const overlay = yield* VirtualFileSystem.makeOverlay(base);
       const fs = yield* MemoryFileSystem.bind(overlay);
 
-      const read = (path: RepositoryPath) =>
-        fs.readFileString(capturedPath(path)).pipe(
+      const read = (path: RepositoryPath, preserveByteOrderMark?: boolean) =>
+        readRepositoryText(fs, capturedPath(path), preserveByteOrderMark).pipe(
           Effect.asSome,
           Effect.catchReason(
             "PlatformError",

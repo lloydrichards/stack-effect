@@ -2,6 +2,7 @@ import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "../dependencies";
 import { workspaceEffectApis } from "../workspaceEffectApis";
+import { reactDevToolsGuide } from "../workspaceTelemetry";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 
@@ -20,6 +21,7 @@ const todoEffectApis = workspaceEffectApis(
 );
 
 export const clientModules = defineModules(import.meta.url, [
+  reactDevToolsGuide.module,
   todoEffectApis.module,
   {
     id: "client-react-http-api",
@@ -333,7 +335,7 @@ export const clientModules = defineModules(import.meta.url, [
     title: "Effect DevTools",
     description: "Optional Effect DevTools tracer layer for React atom runtime",
     supportedOn: [{ _tag: "kind", kind: clientReactKind }],
-    dependencies: [],
+    dependencies: [reactDevToolsGuide.dependency],
     contributions: [
       {
         _tag: "file",

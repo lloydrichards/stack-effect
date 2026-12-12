@@ -169,7 +169,7 @@ export const makePlanner = Effect.gen(function* () {
     const { blueprint, repositoryRoot, config, configContents } = input;
     const repository = repositoryState.at(repositoryRoot);
 
-    // Capture fingerprints raw bytes for drift checks, but Apply reads text without the byte order mark.
+    // Assess normalized text. Resolve needs the original bytes when extending a Markdown guide.
     const captureText = (paths: ReadonlyArray<RepositoryPath>) =>
       repository.capture(paths).pipe(
         Effect.map(({ baseline, entries }) => ({
@@ -327,7 +327,7 @@ export const makePlanner = Effect.gen(function* () {
       }
     }
 
-    return { ...projection, entries: captured.entries };
+    return { ...projection, entries: current.entries };
   });
 
   const capture = Effect.fnUntraced(function* (

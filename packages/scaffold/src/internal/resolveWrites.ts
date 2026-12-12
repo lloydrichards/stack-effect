@@ -15,6 +15,7 @@ export const PreparedApplyAction = Data.taggedEnum<PreparedApplyAction>();
 
 type ReadContents<E> = (
   path: RepositoryPath,
+  preserveByteOrderMark?: boolean,
 ) => Effect.Effect<Option.Option<string>, E>;
 
 const composeOutcome = Effect.fnUntraced(function* <E>(
@@ -22,8 +23,14 @@ const composeOutcome = Effect.fnUntraced(function* <E>(
   mode: "create" | "modify" | "override",
   read: ReadContents<E>,
 ) {
+  const preserveByteOrderMark = outcome.operations.some(
+    (op) => op.fileType === "markdown",
+  );
+
   const existing =
-    mode === "modify" ? yield* read(outcome.path) : Option.none();
+    mode === "modify"
+      ? yield* read(outcome.path, preserveByteOrderMark)
+      : Option.none();
 
   const seed = Option.getOrUndefined(existing) ?? outcome.seedContents;
 
@@ -33,7 +40,16 @@ const composeOutcome = Effect.fnUntraced(function* <E>(
       outcome.path.endsWith(".json") ? "{}" : "",
     );
 
-  return yield* Composition.compose(outcome.path, base, outcome.operations);
+  const prefix =
+    preserveByteOrderMark && base.startsWith("\uFEFF") ? "\uFEFF" : "";
+
+  const text = yield* Composition.compose(
+    outcome.path,
+    base.slice(prefix.length),
+    outcome.operations,
+  );
+
+  return prefix + text;
 });
 
 /** @internal */

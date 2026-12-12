@@ -103,6 +103,13 @@ type PlanningIntentPackageJsonDependency =
 /** Authoritative contents that a merge case writes before its operations when the path is missing. */
 const PlanningIntentSeed = Schema.Union([Schema.String, Schema.Undefined]);
 
+const PlanningIntentMarkdownPath = Schema.TaggedStruct("markdownSections", {
+  path: RepositoryPath,
+  seed: Schema.String,
+  operations: Schema.Array(CompositionOperation.cases["markdown-section"]),
+  contributors: Schema.Array(Contributor),
+});
+
 const PlanningIntentAuthoritativePath = Schema.TaggedStruct("authoritative", {
   path: RepositoryPath,
   contents: Schema.String,
@@ -181,6 +188,7 @@ const PlanningIntentJsxSlotPath = Schema.TaggedStruct("jsxSlot", {
  */
 export const PlanningIntentPath = Schema.Union([
   PlanningIntentAuthoritativePath,
+  PlanningIntentMarkdownPath,
   PlanningIntentConflictOnModifyPath,
   PlanningIntentPackageJsonPath,
   PlanningIntentEffectUnstableApisPath,
@@ -656,6 +664,7 @@ export const toPlannedFileOutcome = ({
 
   return Match.valueTags(planningPath, {
     authoritative: complete,
+    markdownSections: (intent) => composed(intent, intent.operations),
     conflictOnModify: complete,
     packageJson: (intent) => composed(intent, packageJsonOperations(intent)),
     effectUnstableApis: (intent) =>
@@ -726,6 +735,31 @@ export const assess = Effect.fnUntraced(function* ({
     planningPath.path,
     snapshotPath,
   );
+
+  if (Predicate.isTagged(planningPath, "markdownSections")) {
+    if (existingContents === undefined)
+      return createPathAssessment({ classification: "create" });
+
+    const replay = yield* Effect.result(
+      Composition.compose(
+        planningPath.path,
+        existingContents,
+        planningPath.operations,
+      ),
+    );
+
+    return Result.isSuccess(replay)
+      ? assessContents({ contents: replay.success }, existingContents)
+      : createPathAssessment({
+          classification: "conflict",
+          conflicts: [
+            planConflict.completeFile(
+              planningPath.path,
+              planningPath.contributors,
+            ),
+          ],
+        });
+  }
 
   if (Predicate.isTagged(planningPath, "effectUnstableApis")) {
     const { path, seed } = planningPath;

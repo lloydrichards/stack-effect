@@ -110,7 +110,7 @@ Each module definition specifies:
 - `implies` — modules auto-added to other targets when this one is selected
 - `contributions` — files and package.json entries this module produces
 
-Contribution types: `file`, `pkg-json-entry`, `ts-call-arg`, `ts-object-field`, `jsx-slot`. Expose a package's public modules as `package.json` `exports` subpaths with `pkg-json-entry`. Follow existing modules as reference.
+Use `markdown-section` when several modules contribute to one project guide. Use `pkg-json-entry` for a package's public `exports` subpaths. See the [catalog authoring reference](apps/docs/app/content/publish-catalog-registry.mdx) for the supported contribution types.
 
 ```bash
 bun run test --filter=@repo/catalog

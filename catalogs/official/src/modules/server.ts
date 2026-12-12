@@ -1,6 +1,7 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "../workspaceEffectApis";
+import { devToolsGuide } from "../workspaceTelemetry";
 import { chatMcpChildren } from "./chat-mcp";
 
 const template = templates(new URL("../../templates/", import.meta.url));
@@ -60,6 +61,7 @@ const httpDocsEffectApis = workspaceEffectApis(
 );
 
 export const serverModules = defineModules(import.meta.url, [
+  devToolsGuide.module,
   httpApiEffectApis.module,
   openApiEffectApis.module,
   httpDocsEffectApis.module,
@@ -514,7 +516,7 @@ export const serverModules = defineModules(import.meta.url, [
     title: "Effect DevTools",
     description: "Optional Effect DevTools tracer layer for server apps",
     supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [],
+    dependencies: [devToolsGuide.dependency],
     contributions: [
       {
         _tag: "file",

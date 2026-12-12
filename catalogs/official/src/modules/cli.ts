@@ -1,5 +1,6 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { devToolsGuide } from "../workspaceTelemetry";
 import { chatMcpChildren } from "./chat-mcp";
 
 const template = templates(new URL("../../templates/", import.meta.url));
@@ -180,7 +181,7 @@ export const cliModules = defineModules(import.meta.url, [
     title: "Effect DevTools",
     description: "Optional Effect DevTools tracer layer for CLI apps",
     supportedOn: [{ _tag: "kind", kind: "cli" }],
-    dependencies: [],
+    dependencies: [devToolsGuide.dependency],
     contributions: [
       {
         _tag: "file",

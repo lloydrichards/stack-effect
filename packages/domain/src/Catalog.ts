@@ -330,6 +330,18 @@ export const RequiredCall = Schema.Struct({
 
 export type RequiredCall = typeof RequiredCall.Type;
 
+/** A Markdown page title and one section, identified independently of its editable heading. */
+export const MarkdownSection = Schema.Struct({
+  title: Schema.NonEmptyString.check(
+    Schema.isTrimmed(),
+    Schema.isPattern(/^[^\r\n]+$/),
+  ),
+  sectionId: Schema.String.check(
+    Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  ),
+  contents: Schema.String,
+});
+
 /**
  * A Contribution declares a single unit of desired repository state.
  *
@@ -354,6 +366,14 @@ export const Contribution = Schema.TaggedUnion({
     conflictOnModify: Schema.optional(Schema.Boolean),
     /** Only contribute to a path already present in the captured checkout. */
     existingOnly: Schema.optionalKey(Schema.Boolean),
+  },
+
+  /** Add a missing section to a shared Markdown page. */
+  "markdown-section": {
+    path: Schema.String,
+    forEach,
+    when,
+    ...MarkdownSection.fields,
   },
 
   /**

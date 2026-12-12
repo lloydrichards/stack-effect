@@ -40,6 +40,22 @@ export type RepositoryEntry = Data.TaggedEnum<{
 
 const RepositoryEntry = Data.taggedEnum<RepositoryEntry>();
 
+/** Read the existing text for composition, retaining the encoding mark when requested. @internal */
+export const readRepositoryText = (
+  fs: FileSystem.FileSystem,
+  path: string,
+  preserveByteOrderMark = false,
+) =>
+  preserveByteOrderMark
+    ? fs
+        .readFile(path)
+        .pipe(
+          Effect.map((bytes) =>
+            new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes),
+          ),
+        )
+    : fs.readFileString(path);
+
 /**
  * The fingerprinted baseline of a capture and the text contents it was taken from.
  *

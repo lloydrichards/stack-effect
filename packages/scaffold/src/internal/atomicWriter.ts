@@ -12,6 +12,7 @@ import {
   type PlatformError,
   Result,
 } from "effect";
+import { readRepositoryText } from "./repositoryState";
 
 /** @internal */
 export type WriteRequest = Data.TaggedEnum<{
@@ -66,6 +67,7 @@ export type StagingCleanup =
 export type RepositoryFiles = {
   readonly read: (
     path: RepositoryPath,
+    preserveByteOrderMark?: boolean,
   ) => Effect.Effect<Option.Option<string>, ApplyError>;
   readonly publish: (
     request: WriteRequest,
@@ -130,7 +132,10 @@ export class AtomicWriter extends Context.Service<
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
 
-      const inspect = Effect.fnUntraced(function* (absolutePath: string) {
+      const inspect = Effect.fnUntraced(function* (
+        absolutePath: string,
+        preserveByteOrderMark?: boolean,
+      ) {
         const pathStat = yield* fileSystem.stat(absolutePath).pipe(
           Effect.asSome,
           Effect.catchReason(
@@ -155,7 +160,11 @@ export class AtomicWriter extends Context.Service<
           return InspectedPath.directory();
         }
 
-        const contents = yield* fileSystem.readFileString(absolutePath).pipe(
+        const contents = yield* readRepositoryText(
+          fileSystem,
+          absolutePath,
+          preserveByteOrderMark,
+        ).pipe(
           Effect.mapError(
             (error) =>
               new ApplyError({
@@ -171,9 +180,10 @@ export class AtomicWriter extends Context.Service<
       const read = Effect.fnUntraced(function* (
         repositoryRoot: string,
         filePath: RepositoryPath,
+        preserveByteOrderMark?: boolean,
       ) {
         const absolutePath = path.join(repositoryRoot, filePath);
-        const existing = yield* inspect(absolutePath);
+        const existing = yield* inspect(absolutePath, preserveByteOrderMark);
 
         return yield* Match.valueTags(existing, {
           missing: () => Effect.succeedNone,
@@ -297,7 +307,8 @@ export class AtomicWriter extends Context.Service<
         at: (repositoryRoot) => ({
           publish: (request, guards) =>
             publish(repositoryRoot, request, guards),
-          read: (filePath) => read(repositoryRoot, filePath),
+          read: (filePath, preserveByteOrderMark) =>
+            read(repositoryRoot, filePath, preserveByteOrderMark),
           write: (request, onParentDirectoryReady) =>
             write(repositoryRoot, request, onParentDirectoryReady),
         }),

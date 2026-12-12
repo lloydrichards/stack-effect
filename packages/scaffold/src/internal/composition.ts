@@ -6,6 +6,7 @@ import type {
 } from "@repo/domain/Plan";
 import { Effect } from "effect";
 import { composeJson } from "./jsonComposition";
+import { composeMarkdown } from "./markdownComposition";
 import { composeTypeScript } from "./typeScriptComposition";
 
 const isJsonOp = (op: CompositionOperation): op is JsonCompositionOperation =>
@@ -24,8 +25,7 @@ const isTypeScriptFile = (path: string) =>
   path.endsWith(".jsx");
 
 /**
- * Applies planned composition operations to a file's contents, routing JSON
- * operations to JSON files and TypeScript operations to script files.
+ * Applies planned composition operations to a file's contents.
  *
  * @internal
  */
@@ -38,6 +38,11 @@ export const compose: (
     if (operations.length === 0) {
       return contents;
     }
+
+    const sections = operations.filter((op) => op.fileType === "markdown");
+
+    if (sections.length > 0)
+      return yield* composeMarkdown(path, contents, sections);
 
     const jsonOps = operations.filter(isJsonOp);
 

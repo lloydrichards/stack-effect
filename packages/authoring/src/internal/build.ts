@@ -525,8 +525,11 @@ export const buildCatalog = Effect.fnUntraced(function* (
     key: string,
   ) => origins === undefined || origins.get(key) === catalogId;
 
-  const usedTemplateCapabilities = new Set(
+  const usedDefinitionCapabilities = new Set(
     [...authored.targets, ...authored.modules].flatMap((definition) => [
+      ...definition.contributions.map(
+        (contribution) => `contribution:${contribution._tag}`,
+      ),
       ...definitionTemplateStrings(definition).flatMap(templateCapabilities),
       ...contributionOptionCapabilities(definition),
     ]),
@@ -537,13 +540,6 @@ export const buildCatalog = Effect.fnUntraced(function* (
     ...dependencyRoleCapabilities(authored),
     ...configurationCapabilities(authored),
   ]);
-
-  const hasEffectUnstableApis = [...authored.targets, ...authored.modules].some(
-    (definition) =>
-      definition.contributions.some(
-        Predicate.isTagged("tsconfig-effect-unstable-apis"),
-      ),
-  );
 
   const document: CatalogDocument = {
     formatVersion: 1,
@@ -559,34 +555,33 @@ export const buildCatalog = Effect.fnUntraced(function* (
       capability === "target:placement" ||
       capability === "module:configuration"
         ? usedTargetCapabilities.has(capability)
-        : [
-              "contribution:when",
-              "contribution:existing-only",
-              "contribution:previous-contents",
-              "contribution:after-argument",
-              "contribution:following-arguments",
-              "contribution:required-call",
-              "condition:telemetryEnabled",
-              "condition:noTelemetry",
-              "condition:telemetryTraces",
-              "condition:noTelemetryTraces",
-              "condition:telemetryLogsOrMetrics",
-              "condition:telemetryMetrics",
-              "condition:telemetryLogs",
-              "condition:module",
-              "condition:noModule",
-              "condition:hasApps",
-              "token:scaffoldRecipe",
-              "token:workspaceTargets",
-              "token:dependencyPackage",
-              "token:projectRoot",
-              "token:targetPathJson",
-              "token:runCommand",
-              "token:connectionIdentifier",
-            ].includes(capability)
-          ? usedTemplateCapabilities.has(capability)
-          : capability !== "contribution:tsconfig-effect-unstable-apis" ||
-            hasEffectUnstableApis,
+        : ![
+            "contribution:when",
+            "contribution:markdown-section",
+            "contribution:tsconfig-effect-unstable-apis",
+            "contribution:existing-only",
+            "contribution:previous-contents",
+            "contribution:after-argument",
+            "contribution:following-arguments",
+            "contribution:required-call",
+            "condition:telemetryEnabled",
+            "condition:noTelemetry",
+            "condition:telemetryTraces",
+            "condition:noTelemetryTraces",
+            "condition:telemetryLogsOrMetrics",
+            "condition:telemetryMetrics",
+            "condition:telemetryLogs",
+            "condition:module",
+            "condition:noModule",
+            "condition:hasApps",
+            "token:scaffoldRecipe",
+            "token:workspaceTargets",
+            "token:dependencyPackage",
+            "token:projectRoot",
+            "token:targetPathJson",
+            "token:runCommand",
+            "token:connectionIdentifier",
+          ].includes(capability) || usedDefinitionCapabilities.has(capability),
     ),
     // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Only catalogs composed with Official declare the requires key.
     ...(official === undefined ? {} : { requires: ["official"] }),
