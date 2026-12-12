@@ -91,10 +91,10 @@ export const discordInteractions = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "DISCORD_PUBLIC_KEY",
-        "Discord application public key in hex.",
-      ),
+      envExample("DISCORD_PUBLIC_KEY", {
+        group: "Discord",
+        value: "<DISCORD-PUBLIC-KEY>",
+      }),
       ...files("server-discord-interactions", [
         "src/webhooks/discord.ts",
         "src/fixtures/discord-ping.ts",

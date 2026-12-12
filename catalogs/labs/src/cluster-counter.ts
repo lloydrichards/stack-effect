@@ -107,11 +107,10 @@ export const clusterCounter = defineModules(import.meta.url, [
       counterContracts,
     ],
     contributions: [
-      envExample(
-        "CLUSTER_DATABASE_FILE",
-        "SQLite file for the cluster counter.",
-        ".cache/cluster-counter.sqlite",
-      ),
+      envExample("CLUSTER_DATABASE_FILE", {
+        group: "Cluster",
+        value: ".cache/cluster-counter.sqlite",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/cluster/Counter.ts",
@@ -170,11 +169,10 @@ export const clusterCounter = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "COUNTER_SERVER_URL",
-        "Base URL of the counter API.",
-        "http://localhost:9000",
-      ),
+      envExample("COUNTER_SERVER_URL", {
+        group: "Cluster",
+        value: "http://localhost:9000",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/commands/counter.ts",

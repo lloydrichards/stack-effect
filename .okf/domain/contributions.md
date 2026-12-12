@@ -16,6 +16,8 @@ sources:
     resource: ../../packages/scaffold/test/Catalog.test.ts
   - id: contribution-resolver
     resource: ../../packages/scaffold/src/internal/contributionResolver.ts
+  - id: env-composition
+    resource: ../../packages/scaffold/src/internal/envComposition.ts
 generated: { by: codex, at: "2026-12-12T18:15:00+01:00" }
 ---
 
@@ -143,7 +145,7 @@ See the [scaffold lifecycle](../architecture/scaffold-lifecycle.md "implements t
 
 ## Compose environment examples
 
-A target or module can declare an `env-example` entry for its own `.env.example`. Entries identify variables by name. A module can set `whenDependency` to include a key only when its named role resolves to a target with the specified provider module. Plan rejects incompatible defaults for the same name and path. Apply appends missing assignments, respecting active and commented entries and preserving local text. Real `.env` files belong to the user. Catalogs using this contribution declare `contribution:env-example`. See sources `protocol` and `contribution-resolver`.
+A target or module can declare an `env-example` entry for its own `.env.example`. Entries identify variables by name. A module can set `whenDependency` to include a key only when its named role resolves to a target with the specified provider module. Plan rejects incompatible defaults for the same name and path. Apply groups related entries under their optional `group` heading and separates groups with a blank line. Use short feature names for headings. A new grouped example opens with a note about copying it to `.env` and keeping credentials out of Git. It adds missing assignments under an existing matching heading or appends a new section, preserving existing text and line endings. Active and commented assignments both count as existing keys. Required secrets use active placeholders. Comments explain details that the key and example value do not convey. Real `.env` files belong to the user. Catalogs using this contribution declare `contribution:env-example`. Grouped entries and entries without an explanatory comment also require `contribution:env-example-group`. See sources `protocol`, `contribution-resolver`, and `env-composition`.
 
 ## Gate telemetry contributions
 

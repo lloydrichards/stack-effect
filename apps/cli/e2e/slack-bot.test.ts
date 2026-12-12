@@ -160,7 +160,7 @@ layer(CLI.layer)("generated Slack integration", (it) => {
         assert.isTrue(expanded.startsWith(edited));
         assert.include(expanded, "SLACK_BOT_ENABLED=false");
         assert.lengthOf(
-          expanded.match(/^# SLACK_SIGNING_SECRET=$/gmu) ?? [],
+          expanded.match(/^SLACK_SIGNING_SECRET=<SECRET-KEY>$/gmu) ?? [],
           1,
         );
         yield* addSlack;

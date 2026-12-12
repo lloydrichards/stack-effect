@@ -149,11 +149,10 @@ export const mcpModules = defineModules(import.meta.url, [
       workshopToolsGuide.dependency,
     ],
     contributions: [
-      envExample(
-        "MCP_URL",
-        "Workshop schedule MCP endpoint.",
-        "http://localhost:9009/mcp",
-      ),
+      envExample("MCP_URL", {
+        group: "MCP",
+        value: "http://localhost:9009/mcp",
+      }),
       {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",

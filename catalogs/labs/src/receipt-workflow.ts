@@ -14,10 +14,9 @@ const cliGuide = labsGuideSection(
 
 const workflow = { kind: "package", name: "workflow" };
 
-export const receiptPollInterval = envExample(
-  "ENTITY_MESSAGE_POLL_INTERVAL",
-  "How often the durable receipt runner polls storage. Defaults to one second.",
-);
+export const receiptPollInterval = envExample("ENTITY_MESSAGE_POLL_INTERVAL", {
+  group: "Workflows",
+});
 
 const domainDependency = {
   _tag: "required-module",
@@ -109,14 +108,13 @@ export const receiptWorkflow = defineModules(import.meta.url, [
     ],
     contributions: [
       receiptPollInterval,
-      envExample(
-        "RECEIPT_CLI_DATABASE_FILE",
-        "SQLite file for durable receipt executions.",
-      ),
-      envExample(
-        "DATABASE_FILE",
-        "Legacy fallback for the receipt CLI database file.",
-      ),
+      envExample("RECEIPT_CLI_DATABASE_FILE", {
+        group: "Workflows",
+      }),
+      envExample("DATABASE_FILE", {
+        group: "Workflows",
+        comment: "Legacy fallback for the receipt CLI database file.",
+      }),
       {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",

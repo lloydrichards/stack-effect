@@ -163,22 +163,21 @@ export const receiptApp = defineModules(import.meta.url, [
     contributions: [
       receiptPollInterval,
       {
-        ...envExample(
-          "WORKFLOW_DATABASE_FILE",
-          "Override the receipt workflow SQLite file.",
-        ),
+        ...envExample("WORKFLOW_DATABASE_FILE", {
+          group: "Workflows",
+        }),
         whenDependency: { role: "database", moduleId: "package-db-sqlite" },
       },
       ...[
-        envExample(
-          "DATABASE_URL",
-          "Use the connection URL from the selected Postgres package.",
-        ),
-        envExample(
-          "DATABASE_MAX_CONNECTIONS",
-          "Maximum connections in the Postgres pool.",
-          "10",
-        ),
+        envExample("DATABASE_URL", {
+          group: "Database",
+          value:
+            "postgres://stack_effect:stack_effect@localhost:5432/stack_effect",
+        }),
+        envExample("DATABASE_MAX_CONNECTIONS", {
+          group: "Database",
+          value: "10",
+        }),
       ].map((entry) => ({
         ...entry,
         whenDependency: { role: "database", moduleId: "package-db-postgres" },
@@ -218,11 +217,10 @@ export const receiptApp = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "client-react" }],
     dependencies: [browserGuide.dependency, contracts, workflowServer],
     contributions: [
-      envExample(
-        "VITE_SERVER_URL",
-        "Public base URL of the API server.",
-        "http://localhost:9000",
-      ),
+      envExample("VITE_SERVER_URL", {
+        group: "Client",
+        value: "http://localhost:9000",
+      }),
       workspaceDependency("@repo/domain"),
       browserClient,
       browserHistory,
@@ -253,11 +251,10 @@ export const receiptApp = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "client-foldkit" }],
     dependencies: [browserGuide.dependency, contracts, workflowServer],
     contributions: [
-      envExample(
-        "VITE_SERVER_URL",
-        "Public base URL of the API server.",
-        "http://localhost:9000",
-      ),
+      envExample("VITE_SERVER_URL", {
+        group: "Client",
+        value: "http://localhost:9000",
+      }),
       workspaceDependency("@repo/domain"),
       browserClient,
       browserHistory,

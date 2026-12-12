@@ -590,11 +590,13 @@ export const packageModules = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "package-db" }],
     dependencies: [sqliteGuide.dependency],
     contributions: [
-      envExample("DATABASE_FILE", "Override the path to the SQLite database."),
-      envExample(
-        "MIGRATIONS_DIRECTORY",
-        "Absolute path to the migrations directory.",
-      ),
+      envExample("DATABASE_FILE", {
+        group: "Database",
+      }),
+      envExample("MIGRATIONS_DIRECTORY", {
+        group: "Database",
+        comment: "Absolute path to the SQLite migrations directory.",
+      }),
       {
         _tag: "file",
         path: "{{stack:#if runtime=deno}}{{stack:targetPath}}/src/DenoSqliteCompat.ts{{stack:/if}}",
@@ -764,25 +766,23 @@ export const packageModules = defineModules(import.meta.url, [
         path: "{{stack:targetPath}}/scripts/health.ts",
         contents: template("./package-db-sqlite/scripts/health.ts"),
       },
-      envExample(
-        "DATABASE_URL",
-        "Connection URL for the local Postgres service.",
-        "postgres://stack_effect:stack_effect@localhost:5432/stack_effect",
-      ),
-      envExample(
-        "DATABASE_MAX_CONNECTIONS",
-        "Maximum connections in the database pool.",
-        "10",
-      ),
-      envExample(
-        "POSTGRES_PORT",
-        "Published port of the local Postgres service.",
-        "5432",
-      ),
-      envExample(
-        "COMPOSE_PROJECT_NAME",
-        "Use a distinct Compose project name for each local database.",
-      ),
+      envExample("DATABASE_URL", {
+        group: "Database",
+        value:
+          "postgres://stack_effect:stack_effect@localhost:5432/stack_effect",
+      }),
+      envExample("DATABASE_MAX_CONNECTIONS", {
+        group: "Database",
+        value: "10",
+      }),
+      envExample("POSTGRES_PORT", {
+        group: "Database",
+        value: "5432",
+      }),
+      envExample("COMPOSE_PROJECT_NAME", {
+        group: "Database",
+        comment: "Use a distinct Compose project name for each local database.",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/docker-compose.yml",

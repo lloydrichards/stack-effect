@@ -59,10 +59,10 @@ export const cliModules = defineModules(import.meta.url, [
     ],
     children: chatMcpChildren("cli"),
     contributions: [
-      envExample(
-        "ANTHROPIC_API_KEY",
-        "Anthropic API key used by the chat runtime.",
-      ),
+      envExample("ANTHROPIC_API_KEY", {
+        group: "AI chat",
+        value: "<SECRET-KEY>",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/chat/ChatDriver.ts",
@@ -187,12 +187,14 @@ export const cliModules = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "cli" }],
     dependencies: [devToolsGuide.dependency],
     contributions: [
-      envExample("DEVTOOLS", "Connect to an Effect DevTools viewer.", "false"),
-      envExample(
-        "DEVTOOLS_URL",
-        "DevTools viewer WebSocket address.",
-        "ws://localhost:34437",
-      ),
+      envExample("DEVTOOLS", {
+        group: "DevTools",
+        value: "false",
+      }),
+      envExample("DEVTOOLS_URL", {
+        group: "DevTools",
+        value: "ws://localhost:34437",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/observability/DevTools.ts",

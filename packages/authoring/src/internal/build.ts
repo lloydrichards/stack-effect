@@ -558,6 +558,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
         : ![
             "contribution:when",
             "contribution:env-example",
+            "contribution:env-example-group",
             "contribution:markdown-section",
             "contribution:markdown-index",
             "contribution:tsconfig-effect-unstable-apis",

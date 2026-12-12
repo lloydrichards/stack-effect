@@ -111,20 +111,19 @@ export const chatMcpModules = defineModules(import.meta.url, [
           { _tag: "required-module", target: "self", moduleId: parent },
         ],
         contributions: [
-          envExample(
-            "MCP_SERVER_URL",
-            "Streamable HTTP endpoint.",
-            "http://localhost:9009/mcp",
-          ),
-          envExample(
-            "MCP_AUTH_TOKEN",
-            "Bearer token for servers that require authentication.",
-          ),
-          envExample(
-            "MCP_PROTOCOL_VERSION",
-            "Protocol version used by the remote MCP server.",
-            "2026-07-28",
-          ),
+          envExample("MCP_SERVER_URL", {
+            group: "MCP",
+            value: "http://localhost:9009/mcp",
+          }),
+          envExample("MCP_AUTH_TOKEN", {
+            group: "MCP",
+            value: "<SECRET-KEY>",
+            commented: true,
+          }),
+          envExample("MCP_PROTOCOL_VERSION", {
+            group: "MCP",
+            value: "2026-07-28",
+          }),
           {
             _tag: "file",
             path: "{{stack:targetPath}}/src/mcp/McpClient.ts",
@@ -183,11 +182,10 @@ export const chatMcpModules = defineModules(import.meta.url, [
           contributions: [
             ...(id === "resources"
               ? [
-                  envExample(
-                    "MCP_RESOURCE_URIS",
-                    "JSON array of text resource URIs to read.",
-                    `'["stack-effect://primer"]'`,
-                  ),
+                  envExample("MCP_RESOURCE_URIS", {
+                    group: "MCP",
+                    value: `'["stack-effect://primer"]'`,
+                  }),
                 ]
               : []),
             {

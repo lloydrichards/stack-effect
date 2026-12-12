@@ -7,6 +7,7 @@ import type {
   ModuleDefinition,
   TargetDefinition,
 } from "@repo/domain/Catalog";
+import { Predicate } from "effect";
 import type { TemplateRef } from "./Template";
 
 type WithTemplates<C> = C extends unknown
@@ -39,15 +40,41 @@ export type CatalogInput = {
   readonly modules: ReadonlyArray<DefinitionGroup<ModuleInput>>;
 };
 
+type EnvExampleOptions = {
+  readonly group: string;
+  readonly comment?: string;
+  readonly value?: string;
+  readonly commented?: boolean;
+};
+
 /** Document a local configuration key. Omit the value for a commented placeholder. */
-export const envExample = (name: string, comment: string, value?: string) => ({
-  _tag: "env-example" as const,
-  path: "{{stack:targetPath}}/.env.example",
-  name,
-  comment,
-  value: value ?? "",
-  commented: value === undefined,
-});
+export const envExample = (
+  name: string,
+  commentOrOptions: string | EnvExampleOptions,
+  defaultValue?: string,
+) => {
+  const { comment, value, group, commented } = Predicate.isString(
+    commentOrOptions,
+  )
+    ? {
+        comment: commentOrOptions,
+        value: defaultValue,
+        group: undefined,
+        commented: undefined,
+      }
+    : commentOrOptions;
+
+  const entry = {
+    _tag: "env-example" as const,
+    path: "{{stack:targetPath}}/.env.example",
+    name,
+    comment: comment ?? "",
+    value: value ?? "",
+    commented: commented ?? value === undefined,
+  };
+
+  return group === undefined ? entry : { ...entry, group };
+};
 
 /** Group modules under their source file; pass `import.meta.url`. */
 export const defineModules = (

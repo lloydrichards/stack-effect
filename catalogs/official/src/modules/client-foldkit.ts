@@ -76,15 +76,14 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "VITE_SERVER_URL",
-        "Public base URL of the API server.",
-        "http://localhost:9000",
-      ),
-      envExample(
-        "VITE_HTTP_API_URL",
-        "Override the HTTP API base URL; otherwise uses VITE_SERVER_URL.",
-      ),
+      envExample("VITE_SERVER_URL", {
+        group: "Client",
+        value: "http://localhost:9000",
+      }),
+      envExample("VITE_HTTP_API_URL", {
+        group: "Client",
+        comment: "Defaults to VITE_SERVER_URL.",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/features/rest.ts",
@@ -176,15 +175,14 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "VITE_SERVER_URL",
-        "Public base URL of the API server.",
-        "http://localhost:9000",
-      ),
-      envExample(
-        "VITE_RPC_URL",
-        "Override the RPC base URL; otherwise uses VITE_SERVER_URL.",
-      ),
+      envExample("VITE_SERVER_URL", {
+        group: "Client",
+        value: "http://localhost:9000",
+      }),
+      envExample("VITE_RPC_URL", {
+        group: "Client",
+        comment: "Defaults to VITE_SERVER_URL.",
+      }),
       foldkitSubscriptionDependency,
       {
         _tag: "file",
@@ -298,11 +296,10 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "VITE_WS_URL",
-        "Public presence WebSocket endpoint.",
-        "ws://localhost:9000/ws",
-      ),
+      envExample("VITE_WS_URL", {
+        group: "Client",
+        value: "ws://localhost:9000/ws",
+      }),
       foldkitSubscriptionDependency,
       {
         _tag: "file",
