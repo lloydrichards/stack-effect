@@ -1,5 +1,21 @@
 # @stack-effect/author
 
+## 0.13.0
+
+### Minor Changes
+
+- 8e214fd: `init` and `add` generate a `.env.example` with settings grouped by feature, placeholders for required secrets, and commented optional overrides. Later adds fill in missing keys while preserving your comments, values, and private `.env`.
+  
+  When a module needs environment settings, `add` updates recognized Node and Deno scripts to load `.env` and reports a conflict for customized scripts.
+  
+  Catalog authors can use `envExample(name, { group, value, comment })` to group settings. Grouped examples require a CLI with `contribution:env-example-group` support.
+- f4e0ea0: The project guide at `.docs/README.md` links to the instructions for your installed modules. Official modules share guides for databases, MCP, and Alchemy. Labs modules share guides for GraphQL, cluster counters, receipt workflows, and webhooks. Adding a module preserves your edits and keeps existing app-local guides in place. The index uses plain Markdown links and lists project commands in a single table.
+  
+  Catalog authors can declare a `markdown-index` to link to guides by path. Catalogs that declare it need a CLI with `contribution:markdown-index` support.
+- e6f1ba9: Local Grafana, Effect DevTools, and Worker Tracing contribute to one guide at `.docs/development/telemetry.md`. Adding another module preserves your notes and edits. The server and CLI share one DevTools section. React DevTools adds the browser setup instructions.
+  
+  Catalog authors can use `markdown-section` to add a task to a shared guide. Catalogs that use this contribution require a CLI with `contribution:markdown-section` support.
+
 ## 0.12.1
 
 ### Patch Changes
