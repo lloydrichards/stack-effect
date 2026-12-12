@@ -1,12 +1,21 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
+import { labsGuideSection } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
 const api = { kind: "server", name: "api" };
 
+const upstreamGuide = labsGuideSection(
+  "graphql",
+  "graphql-upstream-client",
+  "Upstream GraphQL Guide",
+  template("./server-graphql-client/graphql.md"),
+);
+
 export const graphqlClient = defineModules(import.meta.url, [
+  upstreamGuide.module,
   {
     id: "domain-upstream-item",
     title: "Upstream Item Contracts",
@@ -44,6 +53,7 @@ export const graphqlClient = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "identity", identity: api }],
     dependencies: [
+      upstreamGuide.dependency,
       {
         _tag: "required-module",
         target: "self",
@@ -62,11 +72,6 @@ export const graphqlClient = defineModules(import.meta.url, [
         field: "dependencies",
         name: "effect",
         value: EFFECT_VERSION,
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/GRAPHQL-CLIENT.md",
-        contents: template("./server-graphql-client/GRAPHQL-CLIENT.md"),
       },
       {
         _tag: "file",
@@ -89,9 +94,6 @@ export const graphqlClient = defineModules(import.meta.url, [
           namedImports: ["UpstreamItemsRoutes"],
         },
       },
-    ],
-    nextSteps: [
-      "GraphQL Client adds `GET /upstream-items/:id`. See `{{stack:targetPath}}/GRAPHQL-CLIENT.md` to try the generated client and query endpoint together.",
     ],
   },
 ]);

@@ -1,9 +1,17 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { labsGuideSection } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
+
+const queryGuide = labsGuideSection(
+  "graphql",
+  "graphql-query",
+  "GraphQL Query Guide",
+  template("./server-graphql-query/graphql.md"),
+);
 
 const graphqlEffectApis = workspaceEffectApis(
   "server-graphql-query",
@@ -13,6 +21,7 @@ const graphqlEffectApis = workspaceEffectApis(
 
 export const graphqlQuery = defineModules(import.meta.url, [
   graphqlEffectApis.module,
+  queryGuide.module,
   {
     id: "domain-graphql-item",
     title: "GraphQL Item Contracts",
@@ -46,6 +55,7 @@ export const graphqlQuery = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "server" }],
     dependencies: [
       graphqlEffectApis.dependency,
+      queryGuide.dependency,
       {
         _tag: "required-module",
         target: "self",
@@ -59,7 +69,6 @@ export const graphqlQuery = defineModules(import.meta.url, [
     ],
     contributions: [
       ...[
-        "GRAPHQL.md",
         "src/api/GraphQL.ts",
         "src/graphql/schema.ts",
         "src/services/CatalogItems.ts",
@@ -97,9 +106,6 @@ export const graphqlQuery = defineModules(import.meta.url, [
           namedImports: ["CatalogItems"],
         },
       },
-    ],
-    nextSteps: [
-      "GraphQL Query Server adds `POST /graphql`. See `{{stack:targetPath}}/GRAPHQL.md` for an example query and how to substitute a lookup service.",
     ],
   },
 ]);
