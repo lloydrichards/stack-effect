@@ -163,9 +163,46 @@ describe("Markdown sections", () => {
       }).pipe(Effect.provide(pipeline)),
   );
 
+  it.effect(
+    "adds a section after raw HTML and fenced examples and preserves both on replay",
+    () =>
+      Effect.gen(function* () {
+        yield* writeFiles({});
+        yield* apply(yield* plan(app("inspector")));
+
+        const example = [
+          "",
+          "```html",
+          "<pre>",
+          "```",
+          "",
+          '<pre class="example">',
+          "```",
+          "<!-- stack-effect:section local -->",
+          "</pre>",
+        ].join("\n");
+
+        const edited = (yield* readFile(path)) + example;
+        yield* writeFiles({ [path]: edited });
+        const addition = yield* capture(app("collector"));
+        assert.isEmpty(addition.plan.conflicts);
+        const preview = yield* addition.resolve([]);
+        yield* apply(addition.plan);
+        const updated = yield* readFile(path);
+        assert.strictEqual(preview.files[0]?.contents, updated);
+        assert.isTrue(updated.startsWith(edited + "\n\n"));
+        assert.include(updated.slice(edited.length), "## Local\n\nStart app.");
+        const replay = yield* apply(yield* plan(app("collector")));
+        assert.deepStrictEqual(replay.skipped, paths(path));
+        assert.strictEqual(yield* readFile(path), updated);
+      }).pipe(Effect.provide(pipeline)),
+  );
+
   for (const [name, contents] of [
     ["unmanaged", "# Existing project notes\n"],
     ["empty", ""],
+    ["unclosed HTML block", "<!-- stack-effect:guide -->\n\n<pre>\nnotes"],
+    ["unclosed code fence", "<!-- stack-effect:guide -->\n\n~~~text\nnotes"],
     [
       "damaged",
       "<!-- stack-effect:guide -->\n<!-- stack-effect:section local -->\n## Local",

@@ -1,28 +1,12 @@
 import { ApplyError } from "@repo/domain/Apply";
 import type { MarkdownSectionOperation } from "@repo/domain/Plan";
 import { Effect, Order } from "effect";
+import { Lexer } from "marked";
 
 const GUIDE_MARKER = "<!-- stack-effect:guide -->";
 
 /** @internal */
 export const guideSeed = (title: string) => `# ${title}\n\n${GUIDE_MARKER}\n`;
-
-const nextFence = (
-  open: string | undefined,
-  delimiter: string,
-  line: string,
-) => {
-  if (open !== undefined) {
-    return line === delimiter && delimiter.startsWith(open) ? undefined : open;
-  }
-
-  // A backtick fence cannot have another backtick in its info string.
-  const info = line.slice(delimiter.length);
-
-  return delimiter.startsWith("`") && info.includes("`")
-    ? undefined
-    : delimiter;
-};
 
 type GuideMarkers = {
   hasGuide: boolean;
@@ -64,35 +48,46 @@ const recordGuideMarker = (
   return true;
 };
 
-// Only standalone comments outside fenced examples belong to the scaffold.
 const sectionPositions = (text: string) => {
+  // An unclosed literal block would swallow an appended section. Probe that boundary.
+  const boundary = "<!-- stack-effect:guide-boundary -->";
+  const tokens = Lexer.lex(text + "\n\n" + boundary, { gfm: false });
+  const last = tokens.pop();
+
+  if (last?.type !== "html" || last.raw !== boundary) return undefined;
+
+  // The lexer normalizes line endings. Insert at line starts in the original document.
+  const lineStarts = [
+    0,
+    ...Array.from(text.matchAll(/\r\n|[\r\n]/gu), (m) => m.index + m[0].length),
+  ];
+
   const markers: GuideMarkers = {
     hasGuide: false,
     openSection: undefined,
     positions: new Map(),
   };
 
-  let fence: string | undefined;
+  let line = 0;
 
-  for (const match of text.matchAll(
-    /^ {0,3}(?:`{3,}|~{3,}|<!--[ \t]*stack-effect:)[^\r\n]*/gmu,
-  )) {
-    const line = match[0].trim();
-    const delimiter = /^(`{3,}|~{3,})/u.exec(line)?.[0];
-
-    if (delimiter !== undefined) {
-      fence = nextFence(fence, delimiter, line);
-    } else if (
-      fence === undefined &&
-      !recordGuideMarker(markers, line, match.index)
+  for (const token of tokens) {
+    if (
+      token.type === "html" &&
+      /^ {0,3}<!--[ \t]*stack-effect:/u.test(token.raw)
     ) {
-      return undefined;
+      const offset = lineStarts[line];
+
+      if (
+        offset === undefined ||
+        !recordGuideMarker(markers, token.raw.trim(), offset)
+      )
+        return undefined;
     }
+
+    line += token.raw.split("\n").length - 1;
   }
 
-  return markers.hasGuide &&
-    markers.openSection === undefined &&
-    fence === undefined
+  return markers.hasGuide && markers.openSection === undefined
     ? markers.positions
     : undefined;
 };
