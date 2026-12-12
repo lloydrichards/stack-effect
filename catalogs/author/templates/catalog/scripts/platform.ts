@@ -5,7 +5,7 @@
 } from "@effect/platform-node";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layer requires the Node server factory.
 import { createServer } from "node:http";{{stack:/if}}
-import { Console } from "effect";
+import { Array, Console } from "effect";
 
 /** File system, path, and child process services for the catalog scripts. */
 export const Services = {{stack:#if runtime=bun}}BunServices{{stack:/if}}{{stack:#if runtime=node}}NodeServices{{stack:/if}}.layer;
@@ -18,10 +18,13 @@ const causes = (error: Error): Array<string> =>
 /** Print an error with each cause under it, such as the HTTP status behind a failed fetch. */
 export const reportError = (error: Error) =>
   Console.error(
-    [
-      error.message,
-      ...causes(error).map((message) => `  Caused by: ${message}`),
-    ].join("\n"),
+    Array.join(
+      [
+        error.message,
+        ...Array.map(causes(error), (message) => `  Caused by: ${message}`),
+      ],
+      "\n",
+    ),
   );
 
 export const runMain = {{stack:#if runtime=bun}}BunRuntime{{stack:/if}}{{stack:#if runtime=node}}NodeRuntime{{stack:/if}}.runMain;
