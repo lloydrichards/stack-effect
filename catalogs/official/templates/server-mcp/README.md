@@ -19,5 +19,5 @@ Set `MCP_MAX_SESSIONS` to a positive safe integer to limit sessions for stateful
 In-flight requests retain their sessions until their responses finish. The server can exceed the limit temporarily while all sessions are active. The `2026-07-28` protocol is sessionless.
 
 {{stack:#if module=mcp-workshop-tools}}
-See [Publish MCP tools](MCP.tools.md) to request the workshop schedule and handout.
+See the [MCP guide]({{stack:projectRoot}}/.docs/development/mcp.md) to request the workshop schedule and handout.
 {{stack:/if}}

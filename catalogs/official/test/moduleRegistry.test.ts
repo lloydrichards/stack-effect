@@ -32,6 +32,11 @@ describe("moduleRegistry", () => {
       assert.deepStrictEqual(
         connection?.dependencies,
         decodeDependencies([
+          {
+            _tag: "required-module",
+            target: { kind: "workspace", name: "root" },
+            moduleId: "workspace-mcp-chat-connection-guide",
+          },
           { _tag: "required-module", target: "self", moduleId: parent },
         ]),
       );
@@ -45,6 +50,14 @@ describe("moduleRegistry", () => {
         assert.deepStrictEqual(
           child?.dependencies,
           decodeDependencies([
+            {
+              _tag: "required-module",
+              target: { kind: "workspace", name: "root" },
+              moduleId:
+                capability === "prompts"
+                  ? `workspace-mcp-chat-prompts-${kind}-guide`
+                  : `workspace-mcp-chat-${capability}-guide`,
+            },
             { _tag: "required-module", target: "self", moduleId: parent },
             {
               _tag: "required-module",
