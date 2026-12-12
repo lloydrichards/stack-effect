@@ -99,6 +99,29 @@ const devcontainerModule: ModuleInput = {
   ],
 };
 
+const localGrafanaModule: ModuleInput = {
+  id: "workspace-telemetry-lgtm",
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "Local Grafana",
+  description:
+    "Inspect OTLP traces, metrics, and logs in a local Grafana container",
+  categories: ["devenv"],
+  supportedOn: [{ _tag: "kind", kind: "workspace" }],
+  dependencies: [],
+  contributions: [
+    {
+      _tag: "file",
+      path: "{{stack:targetPath}}/compose.telemetry.yaml",
+      contents: template("./workspace-telemetry-lgtm/compose.telemetry.yaml"),
+      conflictOnModify: true,
+    },
+  ],
+  nextSteps: [
+    "Start Local Grafana with `docker compose -f compose.telemetry.yaml up -d --wait` and open http://127.0.0.1:3300/explore.",
+    "Connect an application to the OTLP/HTTP receiver at http://127.0.0.1:4318. See https://stack-effect.lloydrichards.dev/getting-started#inspect-local-telemetry",
+  ],
+};
+
 const huskyModule: ModuleInput = {
   id: "workspace-devenv-husky",
   supportedRuntimes: ["bun", "node", "deno"],
@@ -793,5 +816,6 @@ export const initModules = defineModules(import.meta.url, [
   gitInitModule,
   nixFlakeModule,
   devcontainerModule,
+  localGrafanaModule,
   huskyModule,
 ]);

@@ -1,0 +1,11 @@
+services:
+  grafana:
+    image: grafana/otel-lgtm:0.41.2
+    ports:
+      - "127.0.0.1:3300:3000"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - telemetry-data:/data
+
+volumes:
+  telemetry-data:

@@ -215,6 +215,7 @@ You now have the full first pass: scaffold a project, inspect the proposed chang
 - Follow [Use Stack Effect with coding agents](/use-with-coding-agents) for a non-interactive planning and approval workflow.
 - Use the [CLI reference](/reference/cli) for exact command syntax and flags.
 - Add [OpenAPI and Scalar](#document-your-http-api) to the HTTP server.
+- [Inspect local telemetry](#inspect-local-telemetry) from the server in Grafana.
 
 ## Document your HTTP API
 
@@ -227,3 +228,83 @@ bunx stack-effect@latest add --target server/api:server-http-api-openapi,server-
 Restart the server and open `http://localhost:9000/openapi.json` for the OpenAPI document or `http://localhost:9000/docs` for the interactive reference. The reference uses bundled assets and can load offline once the server is running.
 
 The two endpoints describe the HTTP API groups listed in the server's `src/api/DocumentedApi.ts`. Todo added with this release registers its group automatically in either install order. If your server already had Todo, import `TodoGroup` from `@repo/domain/TodoApi` and add it to the `ServerApi.add(...)` call. The reference covers typed HTTP API routes.
+
+## Inspect local telemetry
+
+Local Grafana adds one editable file, `compose.telemetry.yaml`, to the workspace root. It runs Grafana and an OTLP/HTTP receiver for development. Select **Local Grafana** under **Repository and DX** in Recipe Builder, or use the first command below to add it to an existing workspace. Start the container from the workspace root with Docker Compose.
+
+```bash
+bunx stack-effect@latest add --target workspace/root:workspace-telemetry-lgtm
+docker compose -f compose.telemetry.yaml up -d --wait
+```
+
+Open [Grafana Explore](http://127.0.0.1:3300/explore). An application running on your host can send OTLP/HTTP to `http://127.0.0.1:4318`. Both ports bind to loopback. If a port is in use, change its host port in the Compose file and update the corresponding URL. For simultaneous checkouts, use distinct ports and Compose project names.
+
+### Connect a generated server
+
+The Bun and Node servers already create HTTP request spans and log responses. To export them, add the following to the server's `src/index.ts`. Merge the HTTP import with the existing one and define `Telemetry` above `main`.
+
+```ts
+import { FetchHttpClient } from "effect/http";
+import { Otlp, OtlpSerialization } from "effect/observability";
+
+const Telemetry = Otlp.layerFromConfig().pipe(
+  Layer.provide([OtlpSerialization.layerProtobuf, FetchHttpClient.layer]),
+);
+```
+
+Change the outer `.pipe(Layer.unwrap, Layer.launch)` on `main` to `.pipe(Layer.unwrap, Layer.provide(Telemetry), Layer.launch)`. If you use the generated strict Effect lint rules, add `effect/observability/Otlp#layerFromConfig` and `effect/observability/OtlpSerialization#layerProtobuf` to `allowedUnstableApis` in `packages/config-typescript/base.json`.
+
+### Count rejected requests
+
+To try metrics alongside traces and logs, add a counter in the server's `src/api/HelloRateLimit.ts`. Add `Metric` to its existing import from `effect` and define the counter at module scope.
+
+```ts
+const rejections = Metric.counter("hello.rate_limit.rejections", {
+  incremental: true,
+});
+```
+
+In the same file, add this option to the existing `HttpMiddleware.rateLimit({ ... })` call. The middleware adds the rate-limit headers to the 429 response.
+
+```ts
+exceededResponse: () =>
+  Metric.update(rejections, 1).pipe(
+    Effect.as(HttpServerResponse.empty({ status: 429 })),
+  ),
+```
+
+### Find the rejected request in Grafana
+
+Set the following variables in the terminal that starts the server. The exporter reads them at startup. The signal checkboxes in Recipe Builder control which instrumentation Stack Effect generates.
+
+```bash
+export OTEL_SERVICE_NAME=server-api
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+export OTEL_TRACES_EXPORTER=otlp
+export OTEL_METRICS_EXPORTER=otlp
+export OTEL_LOGS_EXPORTER=otlp
+export HELLO_RATE_LIMIT=1
+```
+
+In the same terminal, change to the server package directory (`apps/server-api` in this guide) and run its `dev` script. In another terminal, call the same endpoint twice within one minute.
+
+```bash
+curl -i http://127.0.0.1:9000/hello
+curl -i http://127.0.0.1:9000/hello
+```
+
+The first request returns 200. The second returns 429 with `Retry-After`. The exporter sends metrics every 10 seconds by default. Give it one interval, then select **Last 15 minutes** in Explore.
+
+1. Select **Prometheus**, switch to **Code**, and run `hello_rate_limit_rejections_total{service_name="server-api"}`. After the first rejection, the counter reads `1`.
+2. Select **Tempo** and run this TraceQL query to find the rejected request.
+
+   ```text
+   { resource.service.name = "server-api" && span.http.route = "/hello" && span.http.response.status_code = 429 }
+   ```
+
+3. Open the trace, select its `GET` span, and click **Related logs**. If **Loki** shows no lines, extend the end of its time range past the span and run the same query again. The response log can arrive just after the span ends. Look for `Sent HTTP response` with `http_status=429`. Select the `span_id` field to compare it with the span in Tempo.
+
+When finished, run `docker compose -f compose.telemetry.yaml down` from the workspace root. Starting it again reuses the named volume. Adding `-v` to `down` deletes the stored telemetry.
+
+For production, point the same server layer at your deployment's OTLP/HTTP endpoint and set its service name. If the endpoint requires credentials, supply `OTEL_EXPORTER_OTLP_HEADERS` through the deployment's secret configuration.
