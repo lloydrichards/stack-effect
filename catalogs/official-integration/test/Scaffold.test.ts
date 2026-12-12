@@ -416,6 +416,42 @@ describe("Official catalog scaffolding", () => {
       );
     }
 
+    for (const [signal, exporter] of [
+      ["traces", "OTEL_TRACES_EXPORTER"],
+      ["metrics", "OTEL_METRICS_EXPORTER"],
+      ["logs", "OTEL_LOGS_EXPORTER"],
+    ] as const) {
+      it.effect(`documents ${signal} without adding Local Grafana`, () =>
+        Effect.gen(function* () {
+          const previewer = yield* RecipePreviewer;
+
+          const preview = yield* previewer.preview({
+            config: new StackConfig({
+              name: config.name,
+              runtime: config.runtime,
+              telemetry: { [signal]: true },
+            }),
+            recipe: { targets: [] },
+          });
+
+          const guide = readme(preview, ".docs/development/telemetry.md");
+
+          assert.include(guide, "## Export and verify telemetry");
+          assert.deepEqual(
+            guide.match(/OTEL_(?:TRACES|METRICS|LOGS)_EXPORTER/gu),
+            [exporter],
+          );
+          assert.include(
+            readme(preview, ".docs/README.md"),
+            "[Telemetry](development/telemetry.md)",
+          );
+          assert.isUndefined(
+            fileAt(preview)("tools/telemetry/compose.telemetry.yaml"),
+          );
+        }).pipe(Effect.provide(TestLayer)),
+      );
+    }
+
     for (const [selection, heading, setting] of [
       [
         target("cloudflare-worker", "edge", "alchemy-worker-tracing"),

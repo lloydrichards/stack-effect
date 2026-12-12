@@ -282,15 +282,23 @@ describe("Materialized workspaces with the official catalog", () => {
     }).pipe(Effect.provide(pipeline)),
   );
 
-  it.effect(
-    "adds Local Grafana's Compose file and guide to an existing workspace",
-    () =>
-      Effect.gen(function* () {
-        const path = "compose.telemetry.yaml";
-        const guide = ".docs/development/telemetry.md";
+  it.effect("adds Local Grafana to an edited telemetry guide", () =>
+    Effect.gen(function* () {
+      const path = "tools/telemetry/compose.telemetry.yaml";
+      const guide = ".docs/development/telemetry.md";
 
-        const add = Effect.gen(function* () {
-          const planned = yield* planTargets([
+      const project = new StackConfig({
+        name: config.name,
+        runtime: config.runtime,
+        monorepo: config.monorepo,
+        telemetry: { metrics: true },
+      });
+
+      const fs = yield* FileSystem.FileSystem;
+
+      const add = Effect.gen(function* () {
+        const planned = yield* planTargets(
+          [
             {
               target: new TargetIdentity({
                 kind: TargetKind.make("workspace"),
@@ -298,89 +306,113 @@ describe("Materialized workspaces with the official catalog", () => {
               }),
               modules: [ModuleId.make("workspace-telemetry-lgtm")],
             },
-          ]);
-
-          const result = yield* apply(
-            planned,
-            planned.conflicts.map(({ path }) => ({ path, value: "skip" })),
-          );
-
-          assert.isEmpty(result.failed);
-
-          return { planned, result };
-        });
-
-        yield* apply(yield* planTargets([]));
-        yield* writeFiles({ "compose.yaml": "services: {}\n" });
-        const before = yield* readTree;
-        yield* add;
-        const after = yield* readTree;
-        assertChanges(before, after, {
-          ...noChanges,
-          created: [path, guide],
-          modified: [".docs/README.md"],
-        });
-        const grafanaOnly = after.get(guide) ?? "";
-        assert.include(grafanaOnly, "## Start and stop local Grafana");
-        assert.notInclude(grafanaOnly, "## Trace an app with Effect DevTools");
-        assert.notInclude(grafanaOnly, "## Find a deployed Worker trace");
-
-        const fs = yield* FileSystem.FileSystem;
-        const generated = yield* fs.readFileString(`${root}/${path}`);
-        assert.match(generated, /grafana\/otel-lgtm:\d+\.\d+\.\d+/u);
-        assert.include(generated, "127.0.0.1:3300:3000");
-        assert.include(generated, "127.0.0.1:4318:4318");
-        assert.include(generated, "telemetry-data:/data");
-
-        const repeated = yield* add;
-        assert.isFalse(
-          repeated.planned.conflicts.some((conflict) => conflict.path === path),
-        );
-        assert.isEmpty(repeated.result.created);
-        assert.isEmpty(repeated.result.modified);
-
-        const edited = generated.replace("3300:3000", "4330:3000");
-        const note = grafanaOnly.replace("3300/explore", "4330/explore");
-        yield* writeFiles({ [path]: edited, [guide]: note });
-        const { planned } = yield* add;
-        assert.isTrue(
-          planned.conflicts.some((conflict) => conflict.path === path),
-        );
-        assert.equal(yield* fs.readFileString(`${root}/${path}`), edited);
-
-        const devTools = yield* planTargets([
-          web("client-react-devtools"),
-          {
-            target: new TargetIdentity({
-              kind: TargetKind.make("cli"),
-              name: "console",
-            }),
-            modules: [ModuleId.make("cli-devtools")],
-          },
-          {
-            target: new TargetIdentity({
-              kind: TargetKind.make("server"),
-              name: "api",
-            }),
-            modules: [ModuleId.make("server-devtools")],
-          },
-        ]);
-
-        const combined = yield* apply(
-          devTools,
-          devTools.conflicts.map(({ path }) => ({ path, value: "skip" })),
+          ],
+          project,
         );
 
-        assert.isEmpty(combined.failed);
-        const updated = yield* fs.readFileString(`${root}/${guide}`);
-        assert.include(updated, "4330/explore");
-        assert.include(updated, "VITE_DEVTOOLS_URL");
-        assert.lengthOf(
-          updated.match(/## Trace an app with Effect DevTools/gu) ?? [],
-          1,
+        const result = yield* apply(
+          planned,
+          planned.conflicts.map(({ path }) => ({ path, value: "skip" })),
         );
-        assert.notInclude(updated, "## Find a deployed Worker trace");
-      }).pipe(Effect.provide(pipeline)),
+
+        assert.isEmpty(result.failed);
+
+        return { planned, result };
+      });
+
+      yield* apply(yield* planTargets([], project));
+      const initialGuide = yield* fs.readFileString(`${root}/${guide}`);
+
+      const editedGuide = initialGuide.replace(
+        "Run a request or command",
+        "Run a staging request or command",
+      );
+
+      yield* writeFiles({
+        "compose.yaml": "services: {}\n",
+        [guide]: editedGuide,
+      });
+      const before = yield* readTree;
+      yield* add;
+      const after = yield* readTree;
+      assertChanges(before, after, {
+        ...noChanges,
+        created: [path, "tools/telemetry/telemetry-compose.sh"],
+        modified: [guide, "package.json"],
+      });
+
+      const manifest = after.get("package.json");
+      const withGrafana = after.get(guide) ?? "";
+
+      assert.include(
+        manifest,
+        '"telemetry:up": "bash tools/telemetry/telemetry-compose.sh up -d --wait"',
+      );
+      assert.include(
+        manifest,
+        '"telemetry:down": "bash tools/telemetry/telemetry-compose.sh down"',
+      );
+      assert.include(withGrafana, "Run a staging request or command");
+      assert.include(withGrafana, "## Metrics");
+      assert.include(withGrafana, "## Start and stop local Grafana");
+      assert.notInclude(withGrafana, "## Trace an app with Effect DevTools");
+      assert.notInclude(withGrafana, "## Find a deployed Worker trace");
+
+      const generated = yield* fs.readFileString(`${root}/${path}`);
+      assert.match(generated, /grafana\/otel-lgtm:\d+\.\d+\.\d+/u);
+      assert.include(generated, "127.0.0.1:3300:3000");
+      assert.include(generated, "127.0.0.1:4318:4318");
+      assert.include(generated, "telemetry-data:/data");
+
+      const repeated = yield* add;
+      assert.isFalse(
+        repeated.planned.conflicts.some((conflict) => conflict.path === path),
+      );
+      assert.isEmpty(repeated.result.created);
+      assert.isEmpty(repeated.result.modified);
+
+      const edited = generated.replace("3300:3000", "4330:3000");
+      const note = withGrafana.replace("3300/explore", "4330/explore");
+      yield* writeFiles({ [path]: edited, [guide]: note });
+      const { planned } = yield* add;
+      assert.isTrue(
+        planned.conflicts.some((conflict) => conflict.path === path),
+      );
+      assert.equal(yield* fs.readFileString(`${root}/${path}`), edited);
+
+      const devTools = yield* planTargets([
+        web("client-react-devtools"),
+        {
+          target: new TargetIdentity({
+            kind: TargetKind.make("cli"),
+            name: "console",
+          }),
+          modules: [ModuleId.make("cli-devtools")],
+        },
+        {
+          target: new TargetIdentity({
+            kind: TargetKind.make("server"),
+            name: "api",
+          }),
+          modules: [ModuleId.make("server-devtools")],
+        },
+      ]);
+
+      const combined = yield* apply(
+        devTools,
+        devTools.conflicts.map(({ path }) => ({ path, value: "skip" })),
+      );
+
+      assert.isEmpty(combined.failed);
+      const updated = yield* fs.readFileString(`${root}/${guide}`);
+      assert.include(updated, "4330/explore");
+      assert.include(updated, "VITE_DEVTOOLS_URL");
+      assert.lengthOf(
+        updated.match(/## Trace an app with Effect DevTools/gu) ?? [],
+        1,
+      );
+      assert.notInclude(updated, "## Find a deployed Worker trace");
+    }).pipe(Effect.provide(pipeline)),
   );
 
   it.effect("merges the selected modules' Effect API entries across adds", () =>
