@@ -1,8 +1,17 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { labsGuideSection } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
+
+const cliGuide = labsGuideSection(
+  "workflows",
+  "receipt-cli",
+  "Receipt CLI Guide",
+  template("./cli-workflow-receipt/workflows.md"),
+);
+
 const workflow = { kind: "package", name: "workflow" };
 
 const domainDependency = {
@@ -31,6 +40,7 @@ const receiptCliEffectApis = workspaceEffectApis(
 );
 
 export const receiptWorkflow = defineModules(import.meta.url, [
+  cliGuide.module,
   workflowEffectApis.module,
   receiptCliEffectApis.module,
   {
@@ -79,6 +89,7 @@ export const receiptWorkflow = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: "cli" }],
     dependencies: [
+      cliGuide.dependency,
       receiptCliEffectApis.dependency,
       {
         _tag: "required-module",
@@ -99,11 +110,6 @@ export const receiptWorkflow = defineModules(import.meta.url, [
         name: "{{stack:#if runtime=deno}}workflow:run{{stack:/if}}",
         value:
           "deno run --allow-env --allow-net --allow-read --allow-write --allow-ffi src/index.ts",
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/WORKFLOW.md",
-        contents: template("./cli-workflow-receipt/WORKFLOW.md"),
       },
       {
         _tag: "file",
@@ -135,9 +141,6 @@ export const receiptWorkflow = defineModules(import.meta.url, [
           namedImports: ["workflow"],
         },
       },
-    ],
-    nextSteps: [
-      "See `{{stack:targetPath}}/WORKFLOW.md` to run the in-memory workflow and resume it through SQLite.",
     ],
   },
 ]);

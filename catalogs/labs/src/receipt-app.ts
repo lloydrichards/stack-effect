@@ -1,8 +1,24 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { labsGuideSection } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
+
+const apiGuide = labsGuideSection(
+  "workflows",
+  "receipt-api",
+  "Receipt API Guide",
+  template("./server-workflow-receipt/workflows.md"),
+);
+
+const browserGuide = labsGuideSection(
+  "workflows",
+  "receipt-browser",
+  "Browser Receipt Guide",
+  template("./workflow-receipt-client/workflows.md"),
+);
+
 const domain = { kind: "package", name: "domain" };
 const server = { kind: "server", name: "api" };
 const database = { kind: "package-db", name: "db" };
@@ -53,6 +69,8 @@ const receiptEffectApis = workspaceEffectApis(
 );
 
 export const receiptApp = defineModules(import.meta.url, [
+  apiGuide.module,
+  browserGuide.module,
   receiptEffectApis.module,
   {
     id: "domain-receipt-api",
@@ -116,6 +134,7 @@ export const receiptApp = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: "server" }],
     dependencies: [
+      apiGuide.dependency,
       receiptEffectApis.dependency,
       contracts,
       {
@@ -152,11 +171,6 @@ export const receiptApp = defineModules(import.meta.url, [
           "./server-workflow-receipt/src/workflows/ReceiptRuntime.ts",
         ),
       },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/RECEIPTS.md",
-        contents: template("./server-workflow-receipt/RECEIPTS.md"),
-      },
       ...["@repo/workflow", "@repo/db"].map(workspaceDependency),
       {
         _tag: "ts-call-arg",
@@ -170,9 +184,6 @@ export const receiptApp = defineModules(import.meta.url, [
         },
       },
     ],
-    nextSteps: [
-      "See `{{stack:targetPath}}/RECEIPTS.md` for the receipt workflow endpoints and browser setup.",
-    ],
   },
   {
     id: "client-react-workflow-receipt",
@@ -181,7 +192,7 @@ export const receiptApp = defineModules(import.meta.url, [
       "Submit a receipt and recover its workflow status after refresh",
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: "client-react" }],
-    dependencies: [contracts, workflowServer],
+    dependencies: [browserGuide.dependency, contracts, workflowServer],
     contributions: [
       workspaceDependency("@repo/domain"),
       browserClient,
@@ -211,7 +222,7 @@ export const receiptApp = defineModules(import.meta.url, [
     description: "Submit and follow a receipt workflow using Foldkit commands",
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: "client-foldkit" }],
-    dependencies: [contracts, workflowServer],
+    dependencies: [browserGuide.dependency, contracts, workflowServer],
     contributions: [
       workspaceDependency("@repo/domain"),
       browserClient,
