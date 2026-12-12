@@ -1,7 +1,7 @@
 import { SqliteLayer } from "@repo/db/Database";
 import { ReceiptLayer, Receipts } from "@repo/workflow/Receipt";
 import { ClusterReceiptLayer } from "@repo/workflow/ReceiptRuntime";
-import { Config, ConfigProvider, Effect, Layer, Option } from "effect";
+import { Config, ConfigProvider, Effect, Function, Layer, Option } from "effect";
 import { Digest } from "effect/crypto";
 import { WorkflowEngine } from "effect/workflow";
 
@@ -29,7 +29,7 @@ const ReceiptCliSqliteLayer = Layer.fresh(SqliteLayer).pipe(
 );
 
 const MemoryReceipts = Layer.succeed(Receipts, {
-  record: () => Effect.void,
+  record: Function.constant(Effect.void),
 });
 
 export const MemoryReceiptLayer = ReceiptLayer.pipe(
