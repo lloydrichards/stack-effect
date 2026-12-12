@@ -109,6 +109,7 @@ export const targetGroup = defineTargets(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/.gitignore",
         contents: template("./workspace/_gitignore"),
+        conflictOnModify: true,
       },
       {
         _tag: "file",

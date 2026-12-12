@@ -211,6 +211,16 @@ export const initModules = defineModules(import.meta.url, [
         "project",
         template("./workspace-agents-md/project.md"),
       ),
+      agentInstructionsSection(
+        "source-effect",
+        template("./workspace-agents-md/effect.md"),
+      ),
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/.docs/effect-source.md",
+        contents: template("./workspace-agents-md/effect-source.md"),
+        conflictOnModify: true,
+      },
     ],
   },
   {

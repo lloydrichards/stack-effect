@@ -2,6 +2,8 @@
 
 For installation and package locations, see the [project README](../README.md).
 
+For the Effect examples and source that match your dependencies, see [Local Effect source](effect-source.md).
+
 ## Commands
 
 Run `{{stack:runCommand}} check` from the project root to check workspace types and run the configured linter. Build and test commands run in workspaces that define the corresponding script. Without a monorepo tool, use the commands in each workspace README.
