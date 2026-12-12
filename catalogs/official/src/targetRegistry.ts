@@ -91,19 +91,6 @@ export const targetGroup = defineTargets(import.meta.url, [
         path: "{{stack:targetPath}}/package.json",
         contents: template("./workspace/package.json"),
       },
-      ...(
-        [
-          ["bun", 'bun run --filter "*" --if-present type-check'],
-          ["npm", "npm run type-check --workspaces --if-present"],
-          ["pnpm", "pnpm --recursive --if-present run type-check"],
-        ] as const
-      ).map(([manager, recursiveTypeCheck]) => ({
-        _tag: "pkg-json-entry" as const,
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts" as const,
-        name: `{{stack:#if packageManager=${manager}}}check{{stack:/if}}`,
-        value: `{{stack:#if lint}}{{stack:runCommand}} lint && {{stack:/if}}{{stack:#if monorepo}}{{stack:runCommand}} type-check{{stack:/if}}{{stack:#if noMonorepo}}${recursiveTypeCheck}{{stack:/if}}`,
-      })),
       {
         _tag: "file",
         path: "{{stack:#if runtime=deno}}{{stack:targetPath}}/deno.json{{stack:/if}}",

@@ -1,2 +1,4 @@
 import "./index.css";
-import "./app";
+import { McpApp } from "./app";
+
+customElements.define("mcp-app", McpApp);

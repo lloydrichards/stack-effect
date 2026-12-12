@@ -367,8 +367,13 @@ describe("Materialized workspaces with the official catalog", () => {
       Effect.gen(function* () {
         yield* apply(yield* plan("client-react-http-api"));
         const manifestPath = "apps/web/package.json";
-        const manifest = (yield* readTree).get(manifestPath) ?? "";
+        const tree = yield* readTree;
+        const manifest = tree.get(manifestPath) ?? "";
         yield* writeFiles({
+          "package.json": (tree.get("package.json") ?? "").replace(
+            /"check": "[^"]+"/u,
+            '"check": "bun run test"',
+          ),
           [manifestPath]: manifest.replace(
             /^\{/u,
             '{\n  "description": "Kept by the user",',
@@ -404,6 +409,7 @@ describe("Materialized workspaces with the official catalog", () => {
           after.get(manifestPath),
           '"description": "Kept by the user"',
         );
+        assert.include(after.get("package.json"), '"check": "bun run test"');
         assert.strictEqual(after.get("README.md"), before.get("README.md"));
         assert.strictEqual(after.get("apps/web/src/notes.md"), "User notes\n");
       }).pipe(Effect.provide(pipeline)),

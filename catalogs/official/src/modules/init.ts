@@ -700,8 +700,19 @@ export const initModules = defineModules(import.meta.url, [
     contributions: [
       {
         _tag: "file",
-        path: "{{stack:targetPath}}/oxlint.config.ts",
+        path: "{{stack:#if monorepo=vite-plus}}{{stack:targetPath}}/oxlint.config.ts{{stack:/if}}",
         contents: template("./workspace-quality-oxlint/_oxlint.config.ts"),
+      },
+      {
+        _tag: "file",
+        path: "{{stack:#if standaloneOxlint}}{{stack:targetPath}}/.oxlintrc.json{{stack:/if}}",
+        contents: template("./workspace-quality-oxlint/_oxlintrc.json"),
+        conflictOnModify: true,
+      },
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/oxlint.rules.{{stack:#if standaloneOxlint}}json{{stack:/if}}{{stack:#if monorepo=vite-plus}}ts{{stack:/if}}",
+        contents: template("./workspace-quality-oxlint/oxlint.rules.txt"),
       },
       {
         _tag: "pkg-json-entry",
