@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, FileSystem } from "effect";
+import { Effect, FileSystem, Schema } from "effect";
 import {
   catalogSourcesFixture,
   withNodeServices,
@@ -10,6 +10,20 @@ const topicLinks = (index: string) =>
     index.matchAll(/\]\((?:\.\/)?development\/([^()]+\.md)\)/gu),
     ([, topic]) => topic,
   );
+
+const decodeGuidePlan = Schema.decodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      files: Schema.Array(
+        Schema.Struct({
+          path: Schema.String,
+          classification: Schema.String,
+          instructions: Schema.Array(Schema.String),
+        }),
+      ),
+    }),
+  ),
+);
 
 describe("generated README CLI contract", () => {
   it.effect(
@@ -72,7 +86,7 @@ describe("generated README CLI contract", () => {
   );
 
   it.effect(
-    "indexes installed guides and preserves an edited telemetry project when adding databases",
+    "preserves an edited telemetry project when a manual index upgrade is followed by adding databases",
     () =>
       withNodeServices(
         Effect.gen(function* () {
@@ -121,8 +135,66 @@ describe("generated README CLI contract", () => {
           yield* fs.writeFileString(index, oldIndex);
           yield* fs.writeFileString(telemetry, grafana);
 
+          const planIndex = Effect.gen(function* () {
+            const { stdout } = yield* run(["plan", "--root", root], {
+              stdin: {
+                selection: {
+                  targets: [
+                    {
+                      identity: { kind: "workspace", name: "root" },
+                      modules: [],
+                    },
+                    {
+                      identity: { kind: "package-db", name: "primary" },
+                      modules: [{ id: "package-db-sqlite" }],
+                    },
+                  ],
+                },
+              },
+            });
+
+            const { files } = yield* decodeGuidePlan(stdout.join("\n"));
+            const file = files.find(({ path }) => path === ".docs/README.md");
+            assert.isDefined(file);
+
+            return file;
+          });
+
+          const planned = yield* planIndex;
+          assert.strictEqual(planned.classification, "modify");
+          const instructions = planned.instructions.join("\n");
+          assert.include(
+            instructions,
+            "For installation and package locations, see the [project README](../README.md).",
+          );
+
+          const heading = instructions.match(
+            /^## Guides\n[\s\S]*?^<!-- stack-effect:guide -->$/mu,
+          )?.[0];
+
+          assert.isDefined(heading);
+
+          // Copy the Markdown the default plan gives an agent before running add.
+          const [insertions = ""] =
+            instructions.split(/^Uninstalled guides$/mu);
+
+          const blocks = Array.from(
+            insertions.matchAll(
+              /^<!-- stack-effect:section ([\w-]+) -->\n[\s\S]*?^<!-- stack-effect:end \1 -->$/gmu,
+            ),
+            ([block]) => block,
+          );
+
+          const manual =
+            [oldIndex.trimEnd(), heading, ...blocks].join("\n\n") + "\n";
+
+          assert.deepEqual(topicLinks(manual), ["database.md", "telemetry.md"]);
+          yield* fs.writeFileString(index, manual);
+          assert.strictEqual((yield* planIndex).classification, "unchanged");
+
           yield* run([...add, "package-db/primary:package-db-sqlite"]);
           const upgraded = yield* fs.readFileString(index);
+          assert.strictEqual(upgraded, manual);
           assert.sameMembers(topicLinks(upgraded), [
             "database.md",
             "telemetry.md",
