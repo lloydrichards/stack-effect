@@ -1,5 +1,5 @@
 import type { ContributionInput, ModuleInput } from "@repo/authoring/Define";
-import { templates } from "@repo/authoring/Template";
+import { templates, type TemplateRef } from "@repo/authoring/Template";
 import type { MarkdownGuideLink } from "@repo/domain/Catalog";
 
 const template = templates(new URL("../templates/", import.meta.url));
@@ -35,16 +35,31 @@ export const telemetry = {
     "Inspect traces, metrics, and logs with the tools installed in this project.",
 };
 
+const guideLink = (sectionId: string, label: string, description: string) => ({
+  sectionId,
+  path: `development/${sectionId}.md`,
+  label,
+  description,
+});
+
+export const labsGuides = {
+  graphql: guideLink(
+    "graphql",
+    "GraphQL",
+    "Query a local item or look it up through an upstream GraphQL service.",
+  ),
+};
+
 export const workspaceGuideSection = (
   guide: typeof MarkdownGuideLink.Type,
   sectionId: string,
-  source: string,
+  source: string | TemplateRef,
 ): ContributionInput => ({
   _tag: "markdown-section",
   path: `{{stack:targetPath}}/.docs/${guide.path}`,
   title: guide.label,
   sectionId,
-  contents: template(source),
+  contents: typeof source === "string" ? template(source) : source,
 });
 
 export const localGrafanaSection = workspaceGuideSection(
@@ -57,7 +72,7 @@ export const workspaceGuide = (
   guide: typeof MarkdownGuideLink.Type,
   sectionId: string,
   title: string,
-  source: string,
+  source: string | TemplateRef,
 ) => {
   const id = `workspace-${sectionId}-guide`;
 

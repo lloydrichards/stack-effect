@@ -13,6 +13,99 @@ import { CLI } from "./harness";
  */
 describe("add", () => {
   layer(CLI.layer)("layer", (it) => {
+    it.effect(
+      "extends an edited GraphQL guide using the saved Labs catalog",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const fs = yield* FileSystem.FileSystem;
+          const name = "graphql-guides";
+          const root = `${cli.workdir}/${name}`;
+          const index = `${root}/.docs/README.md`;
+          const guide = `${root}/.docs/development/graphql.md`;
+
+          yield* cli.run(
+            "init",
+            name,
+            ...labsCatalogArgs,
+            "--root",
+            cli.workdir,
+            "--typescript",
+            "6",
+            "--yes",
+            "--no-git",
+          );
+          yield* cli.expectExitCode(0);
+          assert.isFalse(yield* fs.exists(guide));
+          assert.notInclude(
+            yield* fs.readFileString(index),
+            "development/graphql.md",
+          );
+
+          const add = ["add", "--root", root, "--yes", "--trust"];
+          yield* cli.run(...add, "--target", "server/api:server-graphql-query");
+          yield* cli.expectExitCode(0);
+          const query = yield* fs.readFileString(guide);
+          assert.include(query, "## Query the local catalog");
+          assert.notInclude(query, "GET /upstream-items/:id");
+          assert.isFalse(yield* fs.exists(`${root}/apps/api/GRAPHQL.md`));
+
+          const edited = query.replace(
+            "## Query the local catalog",
+            "## Our product catalog",
+          );
+
+          const handbook = (yield* fs.readFileString(index)).replace(
+            "[GraphQL](",
+            "[API handbook](",
+          );
+
+          assert.include(handbook, "[API handbook](");
+          assert.lengthOf(
+            handbook.match(/development\/graphql\.md\)/gu) ?? [],
+            1,
+          );
+          yield* fs.writeFileString(guide, edited);
+          yield* fs.writeFileString(index, handbook);
+          const legacy = `${root}/apps/api/GRAPHQL-CLIENT.md`;
+          yield* fs.writeFileString(legacy, "# Our upstream settings\n");
+
+          const targets = [
+            ...add,
+            "--target",
+            "server/api:server-graphql-client",
+            "--target",
+            "server/catalog/search:server-graphql-query",
+          ];
+
+          yield* cli.run(...targets);
+          yield* cli.expectExitCode(0);
+          const expanded = yield* fs.readFileString(guide);
+          assert.include(expanded, "## Our product catalog");
+          assert.lengthOf(
+            expanded.match(/stack-effect:section graphql-query /gu) ?? [],
+            1,
+          );
+          assert.include(expanded, "GET /upstream-items/:id");
+          assert.strictEqual(yield* fs.readFileString(index), handbook);
+          assert.strictEqual(
+            yield* fs.readFileString(legacy),
+            "# Our upstream settings\n",
+          );
+          assert.isTrue(
+            yield* fs.exists(`${root}/apps/catalog/search/src/api/GraphQL.ts`),
+          );
+          assert.isFalse(
+            yield* fs.exists(`${root}/apps/catalog/search/GRAPHQL.md`),
+          );
+
+          yield* cli.run(...targets);
+          yield* cli.expectExitCode(0);
+          assert.strictEqual(yield* fs.readFileString(guide), expanded);
+          assert.strictEqual(yield* fs.readFileString(index), handbook);
+        }).pipe(Effect.provide(NodeServices.layer)),
+    );
+
     it.effect("runs the Task Planner scratchpad without shipping tests", () =>
       Effect.gen(function* () {
         const cli = yield* CLI;
