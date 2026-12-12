@@ -2,10 +2,25 @@ import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { labsGuideSection } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
 const domain = { kind: "package", name: "domain" };
 const api = { kind: "server", name: "api" };
+
+const apiGuide = labsGuideSection(
+  "cluster",
+  "cluster-api",
+  "Cluster Counter API Guide",
+  template("./server-cluster-counter/cluster.md"),
+);
+
+const cliGuide = labsGuideSection(
+  "cluster",
+  "cluster-cli",
+  "Cluster Counter CLI Guide",
+  template("./cli-cluster-counter/cluster.md"),
+);
 
 const counterContracts = {
   _tag: "required-module",
@@ -24,6 +39,8 @@ const counterEffectApis = workspaceEffectApis(
 );
 
 export const clusterCounter = defineModules(import.meta.url, [
+  apiGuide.module,
+  cliGuide.module,
   counterEffectApis.module,
   {
     id: "domain-counter-contracts",
@@ -81,6 +98,7 @@ export const clusterCounter = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "server" }],
     dependencies: [
       counterEffectApis.dependency,
+      apiGuide.dependency,
       {
         _tag: "required-module",
         target: "self",
@@ -89,11 +107,6 @@ export const clusterCounter = defineModules(import.meta.url, [
       counterContracts,
     ],
     contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/CLUSTER.md",
-        contents: template("./server-cluster-counter/CLUSTER.md"),
-      },
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/cluster/Counter.ts",
@@ -135,9 +148,6 @@ export const clusterCounter = defineModules(import.meta.url, [
         },
       },
     ],
-    nextSteps: [
-      "Start the Cluster counter from `{{stack:targetPath}}` with `{{stack:#if runtime=deno}}deno task dev{{stack:/if}}{{stack:#if runtime=bun}}bun run dev{{stack:/if}}{{stack:#if runtime=node}}{{stack:runCommand}} dev{{stack:/if}}` and send `POST /counters/a/increment` to the server port (9000 by default). See `{{stack:targetPath}}/CLUSTER.md` for the runner, state lifetime, and extension points.",
-    ],
   },
   {
     id: "cli-cluster-counter",
@@ -146,6 +156,7 @@ export const clusterCounter = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: "cli" }],
     dependencies: [
+      cliGuide.dependency,
       counterContracts,
       {
         _tag: "required-module",
@@ -177,9 +188,6 @@ export const clusterCounter = defineModules(import.meta.url, [
           namedImports: ["counter"],
         },
       },
-    ],
-    nextSteps: [
-      "Start the API server, then run the CLI with `counter a` twice and `counter b` once. See the server's `CLUSTER.md` for the commands. The counts are 1, 2, and 1 on a fresh server. Set `COUNTER_SERVER_URL` if the server uses a URL other than `http://localhost:9000`.",
     ],
   },
 ]);

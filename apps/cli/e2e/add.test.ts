@@ -594,13 +594,22 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
               `"@effect/sql-sqlite-node": "${EFFECT_VERSION}"`,
             );
             yield* project.expectFileContaining(
-              "apps/server-api/CLUSTER.md",
+              ".docs/development/cluster.md",
               "@effect/platform-node-shared",
             );
             yield* project.expectFileContaining(
-              "apps/server-api/CLUSTER.md",
-              "stack-effect add --target server/api:server-cluster-counter --dry-run",
+              ".docs/development/cluster.md",
+              "`pnpm-workspace.yaml`",
             );
+            yield* project.expectFileContaining(
+              ".docs/README.md",
+              "[Cluster counters](development/cluster.md)",
+            );
+            yield* project.expectFileNotContaining(
+              ".docs/development/cluster.md",
+              "COUNTER_SERVER_URL",
+            );
+            yield* project.expectFileNotExists("apps/server-api/CLUSTER.md");
             yield* project.expectTypeCheckPasses("npm");
           });
         }).pipe(Effect.provide(NodeServices.layer)),

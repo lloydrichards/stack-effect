@@ -1,9 +1,18 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { labsGuideSection } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
 
+const browserGuide = labsGuideSection(
+  "cluster",
+  "cluster-browser",
+  "Cluster Counter Browser Guide",
+  template("./cluster-counter-client/cluster.md"),
+);
+
 const dependencies = [
+  browserGuide.dependency,
   {
     _tag: "required-module",
     target: { kind: "server", name: "api" },
@@ -55,6 +64,7 @@ const foldkitImport = {
 };
 
 export const counterClients = defineModules(import.meta.url, [
+  browserGuide.module,
   {
     id: "client-react-cluster-counter",
     title: "Cluster Counter Form",
