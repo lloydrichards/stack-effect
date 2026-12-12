@@ -842,7 +842,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
     );
 
     it.effect(
-      "generates Node-compatible package, server, and CLI targets",
+      "generates Node-compatible package, HTTP server, MCP server, and CLI targets",
       () =>
         Effect.gen(function* () {
           const cli = yield* CLI;
@@ -864,6 +864,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
               "package/domain:domain-api-contracts",
               "server/:server-http-api",
               "server/:server-chat-rpc",
+              "server-mcp/mcp",
               "cli/:cli-command-hello",
             ],
             (target) =>
@@ -886,6 +887,7 @@ assert.deepEqual(Effect.runSync(planTasks(tasks)), ["build", "publish"]);
               [
                 "packages/domain/package.json",
                 "apps/server-api/package.json",
+                "apps/mcp/package.json",
                 "apps/cli-app/package.json",
               ],
               (packageJson) =>

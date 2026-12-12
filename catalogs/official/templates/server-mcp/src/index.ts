@@ -1,6 +1,6 @@
 {{stack:#if runtime=bun}}import { BunHttpServer, BunRuntime } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoHttpServer, DenoRuntime } from "@effect/platform-deno";{{stack:/if}}{{stack:#if runtime=node}}import { NodeHttpServer, NodeRuntime } from "@effect/platform-node";
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layerConfig requires the Node server factory.
-import { createServer } from "node:http";{{stack:/if}}
+// @effect-diagnostics-next-line nodeBuiltinImport:off
+import { createServer } from "node:http"; // oxlint-disable-line effecttsgo/node-builtin-import -- NodeHttpServer.layerConfig requires the Node server factory.{{stack:/if}}
 import { Array as Arr, Config, Effect, Layer, Option, Schema, String as Str } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import { HttpRouter, HttpServer } from "effect/http";
