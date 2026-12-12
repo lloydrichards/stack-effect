@@ -65,6 +65,17 @@ export const labsGuides = {
   ),
 };
 
+export const agentInstructionsSection = (
+  sectionId: string,
+  contents: TemplateRef,
+): ContributionInput => ({
+  _tag: "markdown-section",
+  path: "{{stack:targetPath}}/AGENTS.md",
+  title: "Project instructions",
+  sectionId,
+  contents,
+});
+
 export const workspaceGuideSection = (
   guide: typeof MarkdownGuideLink.Type,
   sectionId: string,

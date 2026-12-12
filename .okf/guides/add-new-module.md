@@ -14,7 +14,11 @@ sources:
     resource: ../../catalogs/labs/src/receipt-app.ts
   - id: source-5
     resource: ../../catalogs/official/src/dependencies.ts
-generated: { by: codex, at: "2026-12-05T15:07:46+01:00" }
+  - id: workspace-target
+    resource: ../../catalogs/official/src/targetRegistry.ts
+  - id: workspace-modules
+    resource: ../../catalogs/official/src/modules/init.ts
+generated: { by: codex, at: "2026-12-12T19:31:28+01:00" }
 ---
 
 # Add a catalog module
@@ -115,3 +119,11 @@ A package dependency entry has this shape:
 ```
 
 Finish the reset, diff, and validation cycle in the authoring workflow. Check the catalog graph and selection behavior. For a missing module, check that `moduleRegistry.ts` includes its group and that the identifier is spelled correctly; for a missing picker entry, check visibility, supported identity, and parent-child membership.
+
+## Add workspace-wide agent instructions
+
+The official workspace target requires `workspace-agents-md` for its base instructions. To add a rule when your workspace module is selected, contribute a `markdown-section` to `{{stack:targetPath}}/AGENTS.md` with the title `Project instructions`. Choose a stable section ID so later adds recognize user edits. In the official catalog, use `agentInstructionsSection` as the Vitest module does (source `workspace-modules`).
+
+Keep the root instructions short. Put feature-specific commands and procedures in the installed `.docs/` guide and link to it when needed. If an app or package needs a rule at the root, put the section in an internal workspace module and declare a `required-module` dependency on that module at `workspace/root`.
+
+When `stack-effect add` plans a section for an existing `AGENTS.md` without markers, it reports a conflict for the user to resolve. See [Markdown section composition](../domain/contributions.md#share-a-markdown-guide).

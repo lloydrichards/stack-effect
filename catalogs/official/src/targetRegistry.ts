@@ -80,7 +80,7 @@ export const targetGroup = defineTargets(import.meta.url, [
     description:
       "Set up a new project with recommended structure and configuration",
     visibility: "internal",
-    requiredModules: [],
+    requiredModules: ["workspace-agents-md"],
     contributions: [
       {
         _tag: "file",
@@ -104,12 +104,6 @@ export const targetGroup = defineTargets(import.meta.url, [
           telemetry,
           ...Object.values(labsGuides),
         ],
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/AGENTS.md",
-        contents: template("./workspace/agent-instructions.md"),
-        conflictOnModify: true,
       },
       {
         _tag: "file",
