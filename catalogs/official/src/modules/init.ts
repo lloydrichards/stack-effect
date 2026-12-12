@@ -702,6 +702,7 @@ export const initModules = defineModules(import.meta.url, [
         _tag: "file",
         path: "{{stack:#if monorepo=vite-plus}}{{stack:targetPath}}/oxlint.config.ts{{stack:/if}}",
         contents: template("./workspace-quality-oxlint/_oxlint.config.ts"),
+        conflictOnModify: true,
       },
       {
         _tag: "file",
@@ -713,6 +714,7 @@ export const initModules = defineModules(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/oxlint.rules.{{stack:#if standaloneOxlint}}json{{stack:/if}}{{stack:#if monorepo=vite-plus}}ts{{stack:/if}}",
         contents: template("./workspace-quality-oxlint/oxlint.rules.txt"),
+        conflictOnModify: true,
       },
       {
         _tag: "pkg-json-entry",
