@@ -352,6 +352,11 @@ describe("Official catalog scaffolding", () => {
           });
 
           const root = readme(preview);
+          const file = fileAt(preview);
+          assert.include(root, "(.docs/README.md)");
+          assert.include(file("AGENTS.md"), "(.docs/README.md)");
+          assert.include(file(".docs/README.md"), "bun run check");
+          assert.isUndefined(file(".docs/development/telemetry.md"));
           assert.include(root, "bun install");
           assert.include(root, "no application yet");
           assert.notInclude(root, "`bun run dev`");
@@ -361,6 +366,38 @@ describe("Official catalog scaffolding", () => {
           assert.notInclude(root, "--target server/");
         }).pipe(Effect.provide(TestLayer)),
     );
+
+    for (const [selection, heading, setting] of [
+      [
+        target("cloudflare-worker", "edge", "alchemy-worker-tracing"),
+        "## Find a deployed Worker trace",
+        "Cloudflare Workers Observability",
+      ],
+      [
+        target("client-react", "web", "client-react-devtools"),
+        "## Trace a React app with Effect DevTools",
+        "VITE_ENABLE_DEVTOOLS=true",
+      ],
+    ] as const) {
+      it.effect(
+        `includes only the ${selection.target.kind} telemetry instructions`,
+        () =>
+          Effect.gen(function* () {
+            const previewer = yield* RecipePreviewer;
+
+            const preview = yield* previewer.preview({
+              config,
+              recipe: { targets: [selection] },
+            });
+
+            const guide =
+              fileAt(preview)(".docs/development/telemetry.md") ?? "";
+
+            assert.deepEqual(guide.match(/^## .+$/gmu), [heading]);
+            assert.include(guide, setting);
+          }).pipe(Effect.provide(TestLayer)),
+      );
+    }
 
     it.effect(
       "links implied full-stack targets and explains their selected database",
@@ -525,8 +562,9 @@ describe("Official catalog scaffolding", () => {
             ),
           );
           assert.notInclude(database, "## SQLite storage");
-          assert.include(readme(preview), "deno task type-check:all");
-          assert.notInclude(readme(preview), "deno run lint");
+          const guides = readme(preview, ".docs/README.md");
+          assert.include(guides, "deno task type-check:all");
+          assert.notInclude(guides, "deno run lint");
         }).pipe(Effect.provide(TestLayer)),
     );
 

@@ -83,6 +83,18 @@ export const targetGroup = defineTargets(import.meta.url, [
       },
       {
         _tag: "file",
+        path: "{{stack:targetPath}}/.docs/README.md",
+        contents: template("./workspace/project-guides.md"),
+        conflictOnModify: true,
+      },
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/AGENTS.md",
+        contents: template("./workspace/agent-instructions.md"),
+        conflictOnModify: true,
+      },
+      {
+        _tag: "file",
         path: "{{stack:targetPath}}/.gitignore",
         contents: template("./workspace/_gitignore"),
       },

@@ -24,6 +24,7 @@ import {
 
 const contributionTags = [
   "file",
+  "markdown-section",
   "pkg-json-entry",
   "tsconfig-effect-unstable-apis",
   "ts-call-arg",
@@ -102,6 +103,7 @@ const contributionStrings = (
       previousContents === undefined
         ? [path, contents]
         : [path, contents, previousContents],
+    "markdown-section": ({ path, contents }) => [path, contents],
     "pkg-json-entry": ({ path, name, value }) => [path, name, value],
     "tsconfig-effect-unstable-apis": ({ path }) => [path],
     "ts-call-arg": (c) =>

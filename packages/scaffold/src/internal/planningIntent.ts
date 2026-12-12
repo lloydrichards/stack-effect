@@ -1,5 +1,6 @@
 import { Contribution, RequiredCall } from "@repo/domain/Catalog";
 import {
+  CompositionOperation,
   Contributor,
   PlanError,
   RepositoryPath,
@@ -14,6 +15,7 @@ import {
   Schema,
 } from "effect";
 import type { NormalizedContributions } from "./contributionResolver";
+import { guideSeed, validSection } from "./markdownComposition";
 import { PlanningIntentImport, PlanningIntentPath } from "./planAssessment";
 
 const PlanningIntentAuthoritativeEntry = Schema.TaggedStruct("authoritative", {
@@ -27,6 +29,12 @@ const PlanningIntentAuthoritativeEntry = Schema.TaggedStruct("authoritative", {
 
 type PlanningIntentAuthoritativeEntry =
   typeof PlanningIntentAuthoritativeEntry.Type;
+
+const PlanningIntentMarkdownSection = Schema.TaggedStruct("markdownSection", {
+  path: RepositoryPath,
+  contributor: Contributor,
+  operation: CompositionOperation.cases["markdown-section"],
+});
 
 const PlanningIntentPackageJsonEntry = Schema.TaggedStruct("packageJsonEntry", {
   path: RepositoryPath,
@@ -92,6 +100,7 @@ type PlanningIntentJsxSlotEntry = typeof PlanningIntentJsxSlotEntry.Type;
 
 const PlanningIntentEntry = Schema.Union([
   PlanningIntentAuthoritativeEntry,
+  PlanningIntentMarkdownSection,
   PlanningIntentPackageJsonEntry,
   PlanningIntentEffectUnstableApisEntry,
   PlanningIntentTsCallArgEntry,
@@ -107,6 +116,16 @@ const toPlanningIntentEntry = (
   contributor: Contributor,
 ): PlanningIntentEntry =>
   Contribution.match(contribution, {
+    "markdown-section": ({ title, sectionId, contents }) =>
+      PlanningIntentEntry.cases.markdownSection.make({
+        path,
+        contributor,
+        operation: CompositionOperation.cases["markdown-section"].make({
+          title,
+          sectionId,
+          contents,
+        }),
+      }),
     file: (c) =>
       PlanningIntentEntry.cases.authoritative.make({
         path,
@@ -184,6 +203,7 @@ const toPlanningIntentEntry = (
 
 type PlanningIntentEntryGroups = {
   authoritative: ReadonlyArray<PlanningIntentAuthoritativeEntry>;
+  markdownSections: ReadonlyArray<typeof PlanningIntentMarkdownSection.Type>;
   packageJson: ReadonlyArray<PlanningIntentPackageJsonEntry>;
   effectUnstableApis: ReadonlyArray<
     typeof PlanningIntentEffectUnstableApisEntry.Type
@@ -202,6 +222,7 @@ const groupPlanningIntentEntries = (
   entries: ReadonlyArray<PlanningIntentEntry>,
 ): PlanningIntentEntryGroups => ({
   authoritative: entries.filter(PlanningIntentEntry.guards.authoritative),
+  markdownSections: entries.filter(PlanningIntentEntry.guards.markdownSection),
   packageJson: entries.filter(PlanningIntentEntry.guards.packageJsonEntry),
   effectUnstableApis: entries.filter(
     PlanningIntentEntry.guards.effectUnstableApis,
@@ -213,6 +234,7 @@ const groupPlanningIntentEntries = (
 
 type PlanningIntentFamily =
   | "authoritative"
+  | "markdownSections"
   | "packageJson"
   | "effectUnstableApis"
   | "tsCallArg"
@@ -242,6 +264,7 @@ const COMPOSITE_FAMILIES: ReadonlyArray<{
 
 const FAMILY_OF_ENTRY = {
   authoritative: "authoritative",
+  markdownSection: "markdownSections",
   packageJsonEntry: "packageJson",
   effectUnstableApis: "effectUnstableApis",
   tsCallArg: "tsCallArg",
@@ -326,6 +349,61 @@ const resolveContents = ({ path, groups }: PathEntries) =>
     groups.authoritative.map((entry) => entry.contents),
     `Conflicting authoritative file outcomes for ${path}.`,
   );
+
+const markdownPath = Effect.fnUntraced(function* ({
+  path,
+  groups,
+}: PathEntries) {
+  const entries = groups.markdownSections;
+
+  const title = yield* requireSingleValue(
+    entries.map(({ operation }) => operation.title),
+    `Conflicting Markdown guide titles for ${path}.`,
+  );
+
+  if (!path.endsWith(".md")) {
+    return yield* new PlanError({
+      message: `Expected a Markdown (.md) path for guide ${path}.`,
+    });
+  }
+
+  const sections = Map.groupBy(entries, ({ operation }) => operation.sectionId);
+
+  const operations = yield* Effect.forEach(
+    Array.from(sections.keys()).sort(Order.String),
+    Effect.fnUntraced(function* (id) {
+      const [first, ...rest] = sections.get(id) ?? [];
+
+      if (
+        !first ||
+        rest.some(
+          ({ operation }) => operation.contents !== first.operation.contents,
+        )
+      ) {
+        return yield* new PlanError({
+          message: `Conflicting Markdown section ${id} for ${path}.`,
+        });
+      }
+
+      if (!validSection(first.operation)) {
+        return yield* new PlanError({
+          message: `Markdown section ${id} for ${path} contains a reserved stack-effect marker or an unclosed code fence.`,
+        });
+      }
+
+      return first.operation;
+    }),
+  );
+
+  return PlanningIntentPath.cases.markdownSections.make({
+    path,
+    seed: guideSeed(title),
+    operations,
+    contributors: sortedContributors(
+      entries.map(({ contributor }) => contributor),
+    ),
+  });
+});
 
 const packageJsonPath = Effect.fnUntraced(function* (
   { path, groups }: PathEntries,
@@ -433,6 +511,8 @@ const derivePlanningIntentPath = Effect.fnUntraced(function* (
   const pathEntries = { path, groups: groupPlanningIntentEntries(entries) };
 
   switch (family) {
+    case "markdownSections":
+      return yield* markdownPath(pathEntries);
     case "authoritative": {
       const contents = yield* resolveContents(pathEntries);
 

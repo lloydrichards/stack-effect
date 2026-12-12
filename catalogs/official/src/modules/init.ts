@@ -1,5 +1,6 @@
 import { defineModules, type ModuleInput } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { localGrafanaSection } from "../workspaceTelemetry";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 
@@ -115,10 +116,11 @@ const localGrafanaModule: ModuleInput = {
       contents: template("./workspace-telemetry-lgtm/compose.telemetry.yaml"),
       conflictOnModify: true,
     },
+    localGrafanaSection,
   ],
   nextSteps: [
     'From the workspace root, run `docker compose -p "${PWD##*/}-telemetry" -f compose.telemetry.yaml up -d --wait` in Bash and open http://127.0.0.1:3300/explore. Use the same project name for shutdown.',
-    "Connect an application to the OTLP/HTTP receiver at http://127.0.0.1:4318. See https://stack-effect.lloydrichards.dev/getting-started#inspect-local-telemetry",
+    "See .docs/development/telemetry.md in the workspace root for the OTLP endpoint, exporter setup, and shutdown command.",
   ],
 };
 

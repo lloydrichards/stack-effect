@@ -49,6 +49,16 @@ type LlmPlanOutput = {
 
 const renderOperation = (path: string, op: CompositionOperation): string =>
   Match.value(op).pipe(
+    Match.tag("markdown-section", (o) =>
+      [
+        `In \`${path}\`, keep the existing section "${o.sectionId}" if present. Otherwise insert the following block in section ID order, preserving all other text:`,
+        `<!-- stack-effect:section ${o.sectionId} -->`,
+        "",
+        o.contents.replace(/(?:\r?\n)+$/u, ""),
+        "",
+        `<!-- stack-effect:end ${o.sectionId} -->`,
+      ].join("\n"),
+    ),
     Match.tag("json-pkg-exports", (o) => {
       const entries = o.entries
         .map((e) => `  "${e.name}": "${e.value}"`)

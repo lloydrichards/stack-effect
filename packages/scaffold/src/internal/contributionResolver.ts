@@ -108,6 +108,14 @@ const resolveContributionTokens = (
           }),
         ];
       },
+      "markdown-section": (c): ReadonlyArray<Contribution> => [
+        Contribution.cases["markdown-section"].make({
+          path: resolveString(c.path),
+          title: c.title,
+          sectionId: c.sectionId,
+          contents: resolveString(c.contents),
+        }),
+      ],
       "pkg-json-entry": (c): ReadonlyArray<Contribution> => {
         const name = resolveString(c.name).trim();
 

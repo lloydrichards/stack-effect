@@ -212,10 +212,11 @@ const slotted = (app: string | undefined) =>
 
 describe("Materialized workspaces with the official catalog", () => {
   it.effect(
-    "adds only Local Grafana's Compose file and preserves local edits",
+    "adds Local Grafana's Compose file and guide to an existing workspace",
     () =>
       Effect.gen(function* () {
         const path = "compose.telemetry.yaml";
+        const guide = ".docs/development/telemetry.md";
 
         const add = Effect.gen(function* () {
           const planned = yield* planTargets([
@@ -243,7 +244,11 @@ describe("Materialized workspaces with the official catalog", () => {
         const before = yield* readTree;
         yield* add;
         const after = yield* readTree;
-        assertChanges(before, after, { ...noChanges, created: [path] });
+        assertChanges(before, after, { ...noChanges, created: [path, guide] });
+        const grafanaOnly = after.get(guide) ?? "";
+        assert.include(grafanaOnly, "## Start and stop local Grafana");
+        assert.notInclude(grafanaOnly, "## Trace an app with Effect DevTools");
+        assert.notInclude(grafanaOnly, "## Find a deployed Worker trace");
 
         const fs = yield* FileSystem.FileSystem;
         const generated = yield* fs.readFileString(`${root}/${path}`);
@@ -260,12 +265,46 @@ describe("Materialized workspaces with the official catalog", () => {
         assert.isEmpty(repeated.result.modified);
 
         const edited = generated.replace("3300:3000", "4330:3000");
-        yield* writeFiles({ [path]: edited });
+        const note = grafanaOnly.replace("3300/explore", "4330/explore");
+        yield* writeFiles({ [path]: edited, [guide]: note });
         const { planned } = yield* add;
         assert.isTrue(
           planned.conflicts.some((conflict) => conflict.path === path),
         );
         assert.equal(yield* fs.readFileString(`${root}/${path}`), edited);
+
+        const devTools = yield* planTargets([
+          web("client-react-devtools"),
+          {
+            target: new TargetIdentity({
+              kind: TargetKind.make("cli"),
+              name: "console",
+            }),
+            modules: [ModuleId.make("cli-devtools")],
+          },
+          {
+            target: new TargetIdentity({
+              kind: TargetKind.make("server"),
+              name: "api",
+            }),
+            modules: [ModuleId.make("server-devtools")],
+          },
+        ]);
+
+        const combined = yield* apply(
+          devTools,
+          devTools.conflicts.map(({ path }) => ({ path, value: "skip" })),
+        );
+
+        assert.isEmpty(combined.failed);
+        const updated = yield* fs.readFileString(`${root}/${guide}`);
+        assert.include(updated, "4330/explore");
+        assert.include(updated, "VITE_DEVTOOLS_URL");
+        assert.lengthOf(
+          updated.match(/## Trace an app with Effect DevTools/gu) ?? [],
+          1,
+        );
+        assert.notInclude(updated, "## Find a deployed Worker trace");
       }).pipe(Effect.provide(pipeline)),
   );
 

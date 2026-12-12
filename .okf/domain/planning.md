@@ -8,7 +8,7 @@ sources:
     resource: ../../packages/domain/src/Plan.ts
   - id: source-2
     resource: ../../packages/domain/src/Apply.ts
-generated: { by: claude, at: "2026-11-24T00:00:00+00:00" }
+generated: { by: codex, at: "2026-12-12T17:10:00+01:00" }
 ---
 
 # Planning and conflict terms
@@ -20,12 +20,13 @@ A Plan paired with the invocation-local VFS snapshot used by Resolve. The serial
 ## CompositionOperations
 
 Definition:
-Array of tagged operations for composing file content (JSON or TypeScript).
+Array of tagged operations for composing JSON, TypeScript, or Markdown files.
 
 Invariants:
 
 - Operations are tagged unions with `_tag` and `fileType` discriminators.
-- `fileType` is `"json"` or `"typescript"` for type-safe filtering.
+- `fileType` groups operations by format for type-safe filtering.
+- Markdown guides use [`markdown-section`](contributions.md#share-a-markdown-guide) to add a missing section to a page.
 - JSON operations: `json-pkg-exports`, `json-pkg-deps`, `json-pkg-scripts`.
 - TypeScript operations: `ts-add-import`, `ts-append-call-arg`, `ts-object-field`, and `ts-jsx-slot`.
 - Composition behavior depends on the operation. Check the composer tests for duplicate handling and missing AST targets; do not assume every operation silently skips duplicates.
