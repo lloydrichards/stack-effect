@@ -1,7 +1,7 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "../workspaceEffectApis";
-import { devToolsGuide } from "../workspaceTelemetry";
+import { devToolsGuide } from "../workspaceGuides";
 import { chatMcpChildren } from "./chat-mcp";
 
 const template = templates(new URL("../../templates/", import.meta.url));

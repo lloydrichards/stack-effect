@@ -1,12 +1,12 @@
 import type { ApplyError } from "@repo/domain/Apply";
-import type {
+import {
   CompositionOperation,
-  JsonCompositionOperation,
-  TypeScriptCompositionOperation,
+  type JsonCompositionOperation,
+  type TypeScriptCompositionOperation,
 } from "@repo/domain/Plan";
 import { Effect } from "effect";
 import { composeJson } from "./jsonComposition";
-import { composeMarkdown } from "./markdownComposition";
+import { composeIndex, composeMarkdown } from "./markdownComposition";
 import { composeTypeScript } from "./typeScriptComposition";
 
 const isJsonOp = (op: CompositionOperation): op is JsonCompositionOperation =>
@@ -39,7 +39,15 @@ export const compose: (
       return contents;
     }
 
-    const sections = operations.filter((op) => op.fileType === "markdown");
+    const index = operations.find(
+      CompositionOperation.isAnyOf(["markdown-index"]),
+    );
+
+    if (index !== undefined) return yield* composeIndex(path, contents, index);
+
+    const sections = operations.filter(
+      CompositionOperation.isAnyOf(["markdown-section"]),
+    );
 
     if (sections.length > 0)
       return yield* composeMarkdown(path, contents, sections);

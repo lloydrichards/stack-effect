@@ -1,13 +1,24 @@
 import { type ContributionInput, defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "../dependencies";
-import { workerTracingGuide } from "../workspaceTelemetry";
+import {
+  database,
+  workerTracingGuide,
+  workspaceGuide,
+} from "../workspaceGuides";
 
 const template = templates(
   new URL("../../templates/alchemy/", import.meta.url),
 );
 
 const workspace = { kind: "workspace", name: "root" };
+
+const workerD1Guide = workspaceGuide(
+  database,
+  "worker-d1",
+  "Worker D1 Guide",
+  "./alchemy/cloudflare-worker/database.md",
+);
 
 const file = (path: string, source: string): ContributionInput => ({
   _tag: "file",
@@ -35,6 +46,7 @@ const root = {
 };
 
 export const alchemyModules = defineModules(import.meta.url, [
+  workerD1Guide.module,
   workerTracingGuide.module,
   {
     id: "alchemy-cloudflare",
@@ -183,6 +195,7 @@ export const alchemyModules = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "cloudflare-worker" }],
     supportedRuntimes: ["bun", "node"],
     dependencies: [
+      workerD1Guide.dependency,
       {
         _tag: "required-module",
         target: "self",

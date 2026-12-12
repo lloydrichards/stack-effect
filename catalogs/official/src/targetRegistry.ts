@@ -1,5 +1,6 @@
 import { defineTargets } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { database, telemetry } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
 
@@ -82,10 +83,15 @@ export const targetGroup = defineTargets(import.meta.url, [
         conflictOnModify: true,
       },
       {
-        _tag: "file",
+        _tag: "markdown-index",
         path: "{{stack:targetPath}}/.docs/README.md",
         contents: template("./workspace/project-guides.md"),
-        conflictOnModify: true,
+        previousParagraphs: [
+          "You can edit guide headings and text. Keep the HTML comments around each section so `stack-effect add` recognizes your edits when it adds another section.",
+          "[Browse the guides in this checkout](./), or run `rg --files .docs` from the workspace root. Telemetry modules add their instructions to `.docs/development/telemetry.md`.",
+          "For installation and package locations, see the [project README](../README.md).",
+        ],
+        guides: [database, telemetry],
       },
       {
         _tag: "file",

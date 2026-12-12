@@ -41,6 +41,56 @@ const tokenContext = new ContributionTokenContext({
 });
 
 describe("CatalogProtocol", () => {
+  it.effect(
+    "requires Markdown index support and keeps guide paths inside the index directory",
+    () =>
+      Effect.gen(function* () {
+        const original = yield* decodedTestCatalog;
+
+        const guide = {
+          sectionId: "db",
+          path: "development/database.md",
+          label: "Database",
+          description: "Check a connection.",
+        };
+
+        const index = {
+          _tag: "markdown-index",
+          path: ".docs/README.md",
+          contents: "# Guides\n\n<!-- stack-effect:guide -->\n",
+          guides: [guide],
+        } as const;
+
+        const document = withModuleContribution(original, [index]);
+
+        const missing = yield* Effect.flip(
+          validateCapabilities({
+            ...document,
+            requiredCapabilities: document.requiredCapabilities.filter(
+              (name) => name !== "contribution:markdown-index",
+            ),
+          }),
+        );
+
+        assert.deepStrictEqual(missing.capabilities, [
+          "contribution:markdown-index",
+        ]);
+
+        const invalid = yield* Effect.flip(
+          decodeDocument(
+            withModuleContribution(original, [
+              {
+                ...index,
+                guides: [{ ...guide, path: "../private.md" }],
+              },
+            ]),
+          ),
+        );
+
+        assert.include(invalid.message, '["path"]');
+      }),
+  );
+
   it.effect("negotiates Markdown sections and validates their stable IDs", () =>
     Effect.gen(function* () {
       const original = yield* decodedTestCatalog;

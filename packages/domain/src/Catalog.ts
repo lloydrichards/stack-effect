@@ -342,6 +342,16 @@ export const MarkdownSection = Schema.Struct({
   contents: Schema.String,
 });
 
+/** A guide listed in an index when its relative Markdown path exists. */
+export const MarkdownGuideLink = Schema.Struct({
+  sectionId: MarkdownSection.fields.sectionId,
+  path: Schema.String.check(
+    Schema.isPattern(/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.md$/),
+  ),
+  label: Schema.NonEmptyString.check(Schema.isPattern(/^[^[\]\\\r\n]+$/)),
+  description: Schema.NonEmptyString.check(Schema.isPattern(/^[^\r\n]+$/)),
+});
+
 /**
  * A Contribution declares a single unit of desired repository state.
  *
@@ -374,6 +384,16 @@ export const Contribution = Schema.TaggedUnion({
     forEach,
     when,
     ...MarkdownSection.fields,
+  },
+
+  /** List the guides present on disk or created by this selection. */
+  "markdown-index": {
+    path: Schema.String,
+    forEach,
+    when,
+    contents: Schema.String,
+    previousParagraphs: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+    guides: Schema.Array(MarkdownGuideLink),
   },
 
   /**

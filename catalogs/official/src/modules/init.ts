@@ -1,6 +1,6 @@
 import { defineModules, type ModuleInput } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
-import { localGrafanaSection } from "../workspaceTelemetry";
+import { localGrafanaSection } from "../workspaceGuides";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 

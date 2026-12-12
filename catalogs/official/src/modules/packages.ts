@@ -1,10 +1,27 @@
 import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "../dependencies";
+import { database, workspaceGuide } from "../workspaceGuides";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 
+const sqliteGuide = workspaceGuide(
+  database,
+  "sqlite",
+  "SQLite Guide",
+  "./package-db-sqlite/database.md",
+);
+
+const postgresGuide = workspaceGuide(
+  database,
+  "postgres",
+  "Postgres Guide",
+  "./package-db-postgres/database.md",
+);
+
 export const packageModules = defineModules(import.meta.url, [
+  sqliteGuide.module,
+  postgresGuide.module,
   {
     id: "package-library",
     visibility: "internal",
@@ -571,7 +588,7 @@ export const packageModules = defineModules(import.meta.url, [
     description: "Reusable Effect SQL SQLite package with migrations",
     provides: ["db-sql"],
     supportedOn: [{ _tag: "kind", kind: "package-db" }],
-    dependencies: [],
+    dependencies: [sqliteGuide.dependency],
     contributions: [
       {
         _tag: "file",
@@ -703,7 +720,7 @@ export const packageModules = defineModules(import.meta.url, [
     description: "Reusable Effect SQL Postgres package with migrations",
     provides: ["db-sql"],
     supportedOn: [{ _tag: "kind", kind: "package-db" }],
-    dependencies: [],
+    dependencies: [postgresGuide.dependency],
     contributions: [
       {
         _tag: "file",

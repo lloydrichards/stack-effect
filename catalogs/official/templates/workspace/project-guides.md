@@ -1,9 +1,5 @@
 # Project guides
 
-[Browse the guides in this checkout](./), or run `rg --files .docs` from the workspace root. Telemetry modules add their instructions to `.docs/development/telemetry.md`.
-
-You can edit guide headings and text. Keep the HTML comments around each section so `stack-effect add` recognizes your edits when it adds another section.
-
 For installation and package locations, see the [project README](../README.md).
 
 ## Commands
@@ -25,3 +21,9 @@ Run `{{stack:runCommand}} check` from the project root to check workspace types 
 {{stack:/if}}{{stack:#if format}}- `{{stack:runCommand}} format` formats files.
 {{stack:/if}}{{stack:#if test}}When a package has tests, add a `"test": "vitest run"` script to its `package.json`. Run it from the package or use the workspace test command from the root.
 {{stack:/if}}
+
+## Guides
+
+Run `rg --files .docs` from the workspace root to find project guides. You can edit their text and the links below. Keep the HTML comments so `stack-effect add` can recognize your edits.
+
+<!-- stack-effect:guide -->

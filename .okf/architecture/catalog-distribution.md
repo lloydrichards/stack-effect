@@ -26,7 +26,7 @@ sources:
     resource: ../../catalogs/labs/src/service.ts
   - id: qualification
     resource: https://github.com/lloydrichards/stack-effect/issues/275
-generated: { by: codex, at: "2026-12-12T17:10:00+01:00" }
+generated: { by: codex, at: "2026-12-12T18:15:00+01:00" }
 ---
 
 # Catalog distribution and freshness
@@ -49,7 +49,7 @@ Many-target dependencies and repeated contributions add the `dependency:connecte
 
 The `contribution:tsconfig-effect-unstable-apis` capability lets workspace modules merge the Effect allow-list in generated TypeScript 7 projects. Release the matching CLI and authoring package before promoting registry documents that declare the capability. Earlier clients reject those documents.
 
-The official telemetry guide requires `contribution:markdown-section`. Publish the matching CLI and author package before promoting the new official catalog. A client must understand every operation declared by a loaded catalog, including operations outside the current selection. See [shared Markdown guides](../domain/contributions.md#share-a-markdown-guide).
+The official project guides require `contribution:markdown-section` for their content and `contribution:markdown-index` for installed links. Publish the matching CLI and author package before promoting the new official catalog. A client must understand every operation declared by a loaded catalog, including operations outside the current selection. See [shared Markdown guides](../domain/contributions.md#share-a-markdown-guide).
 
 Before promoting a registry with guarded contributions, release the compatible CLI and Recipe Builder and rehearse the previous CLI against the candidate. In the issue #587 rehearsal, CLI 0.26.1 rejected the candidate at a module contribution’s `when` field during an unrelated `add`. Users of that release must upgrade the CLI. The server exporter also requires a successful hosted 200/429 walkthrough before its first release.
 

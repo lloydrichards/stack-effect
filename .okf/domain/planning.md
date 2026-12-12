@@ -8,7 +8,7 @@ sources:
     resource: ../../packages/domain/src/Plan.ts
   - id: source-2
     resource: ../../packages/domain/src/Apply.ts
-generated: { by: codex, at: "2026-12-12T17:10:00+01:00" }
+generated: { by: codex, at: "2026-12-12T18:15:00+01:00" }
 ---
 
 # Planning and conflict terms
@@ -27,6 +27,7 @@ Invariants:
 - Operations are tagged unions with `_tag` and `fileType` discriminators.
 - `fileType` groups operations by format for type-safe filtering.
 - Markdown guides use [`markdown-section`](contributions.md#share-a-markdown-guide) to add a missing section to a page.
+- A `markdown-index` operation records which linked guides exist in the captured checkout or are being created by this Plan. See the [guide index contract](contributions.md#share-a-markdown-guide).
 - JSON operations: `json-pkg-exports`, `json-pkg-deps`, `json-pkg-scripts`.
 - TypeScript operations: `ts-add-import`, `ts-append-call-arg`, `ts-object-field`, and `ts-jsx-slot`.
 - Composition behavior depends on the operation. Check the composer tests for duplicate handling and missing AST targets; do not assume every operation silently skips duplicates.

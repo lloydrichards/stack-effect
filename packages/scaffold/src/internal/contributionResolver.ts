@@ -116,6 +116,13 @@ const resolveContributionTokens = (
           contents: resolveString(c.contents),
         }),
       ],
+      "markdown-index": (c): ReadonlyArray<Contribution> => [
+        Contribution.cases["markdown-index"].make({
+          ...c,
+          path: resolveString(c.path),
+          contents: resolveString(c.contents),
+        }),
+      ],
       "pkg-json-entry": (c): ReadonlyArray<Contribution> => {
         const name = resolveString(c.name).trim();
 
