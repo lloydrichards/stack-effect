@@ -38,7 +38,8 @@ type LogRecord = NonNullable<
 >[number];
 
 const httpLog = (record: LogRecord): LogRecord =>
-  Arr.some(record.attributes, ({ key }) => key === "http.method")
+  // Effect's access logger adds http.url on both success and failure.
+  Arr.some(record.attributes, ({ key }) => key === "http.url")
     ? {
         ...record,
         body: { stringValue: "Sent HTTP response" },

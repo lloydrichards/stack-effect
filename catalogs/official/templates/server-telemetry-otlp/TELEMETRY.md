@@ -8,13 +8,19 @@ Supply authentication through `OTEL_EXPORTER_OTLP_HEADERS` in the deployment env
 
 ## Change signals and sampling
 
-`src/observability/Telemetry.ts` contains the exporter Layers selected when this module was added. Edit it to customize this server. To regenerate it, edit the `traces`, `metrics`, or `logs` booleans under `telemetry` in the root `stack.effect.json`, then add `server-telemetry-otlp` to this target again. Review any conflict before replacing a project-owned Layer. A project with all signals disabled starts with `Layer.empty`.
+`src/observability/Telemetry.ts` contains the exporter Layers selected when this module was added. Edit it to customize this server. To regenerate it, edit the `traces`, `metrics`, or `logs` booleans under `telemetry` in the root `stack.effect.json`, then add `server-telemetry-otlp` to this target again. Re-add each feature module whose instrumentation you want to regenerate, such as `server-http-api` for the Hello counter. Review the Plan before replacing a file you have edited. A project with all signals disabled starts with `Layer.empty`.
 
-When adding traces, Stack Effect checks the server entry point for layers that could replace the OTLP tracer. If `ServerLayers` is customized, review the conflict in `src/index.ts`. A custom tracer that wraps the current tracer must delegate span creation to it for OTLP to receive the same spans. The stock DevTools layer does this automatically.
+When adding traces, Stack Effect checks the server entry point for layers that could replace the OTLP tracer. Stock wiring and service-free startup hooks such as a local `Layer.effectDiscard(...)` compose automatically. If the Plan cannot determine what a Layer provides, for example an imported custom Layer, review the conflict in `src/index.ts`. A custom tracer that wraps the current tracer must delegate span creation to it for OTLP to receive the same spans. The stock DevTools layer does this automatically.
 
 To sample 10% of root spans while respecting the parent decision, add `sampler: { ratio: 0.1, parentBased: true }` to the `OtlpTracer.layer` options. On shutdown each exporter gets Effect's three-second best-effort flush.
 
-## Find a rate-limit rejection
+## Instrument a feature
+
+Define an Effect metric in the module that owns the event. For example, to count successful Todo creates, define a counter beside `TodoRepository.create` and update it once after the create succeeds. Both HTTP and RPC calls then use the same counter. Use the existing operation span for correlation. Choose bounded metric attributes such as operation or outcome. Keep request IDs, user IDs and URLs out of metric labels.
+
+The metrics exporter picks up Effect metrics in the server process. A feature can use `Metric.update` without importing the exporter. In a catalog template, gate the extra metric declaration, imports and updates on the stack's metrics selection.
+
+## Worked example: find a Hello rate-limit rejection
 
 Enable all three signals when generating the HTTP API and exporter. Set `HELLO_RATE_LIMIT=1` and restart the server. Use the port printed at startup.
 

@@ -239,6 +239,8 @@ stack-effect create orders --telemetry traces --telemetry metrics --telemetry lo
 
 The server reads `OTEL_EXPORTER_OTLP_ENDPOINT` at startup. Set it to an HTTP(S) base URL, such as `http://127.0.0.1:4318`. Set `OTEL_EXPORTER_OTLP_HEADERS` through your deployment's secret store if the receiver requires credentials. `OTEL_SERVICE_NAME` overrides the target package name. Leaving the endpoint unset keeps export inactive.
 
-To check delivery, run the server with `HELLO_RATE_LIMIT=1` and call `GET /hello` twice within a minute. In your backend, find the rejection counter, narrow the traces by service, time and HTTP status 429, then match the rejection log using both trace and span IDs.
+A feature owns its Effect metrics and named spans. The exporter picks up the selected signals for the server. Exercise a feature, find its metric for the service and time window, then open a matching operation span. Use that span's trace ID and span ID to find the logs for the same operation.
+
+The generated server's `TELEMETRY.md` walks through a concrete check. With all three signals enabled, start a fresh server with `HELLO_RATE_LIMIT=1` and call `GET /hello` twice within one minute. Find the rejection counter, the HTTP 429 span, and the rejection log with matching IDs.
 
 To change the generated signals later, edit `telemetry` in `stack.effect.json` and re-add the exporter. Re-add each feature whose instrumentation you want to regenerate. Review the Plan before overriding a Layer you have edited.

@@ -15,6 +15,7 @@ import {
   Project,
   QuoteKind,
   SyntaxKind,
+  VariableDeclarationKind,
   ts,
 } from "ts-morph";
 import { findJsxSlotMarker, isJsxSlotMarker, jsxSlotMarker } from "./jsxSlot";
@@ -531,6 +532,26 @@ const applyOperation = (
       ),
   });
 
+// These Effect constructors return an empty service context. An imported or
+// mutable Layer may provide services that this file cannot identify.
+const providesNoServices = (sourceFile: SourceFile, arg: Node) => {
+  const declaration = arg.isKind(SyntaxKind.Identifier)
+    ? sourceFile.getVariableDeclaration(arg.getText())
+    : undefined;
+
+  const value =
+    declaration?.getVariableStatement()?.getDeclarationKind() ===
+    VariableDeclarationKind.Const
+      ? declaration.getInitializer()
+      : arg;
+
+  return (
+    value?.getText() === "Layer.empty" ||
+    value?.asKind(SyntaxKind.CallExpression)?.getExpression().getText() ===
+      "Layer.effectDiscard"
+  );
+};
+
 const matchesRequiredCall = (sourceFile: SourceFile, guard: RequiredCall) => {
   const initializer = sourceFile
     .getVariableDeclaration(guard.targetVariable)
@@ -561,6 +582,32 @@ const matchesRequiredCall = (sourceFile: SourceFile, guard: RequiredCall) => {
       );
 
     if (!imported) return false;
+  }
+
+  const call = initializer.asKind(SyntaxKind.CallExpression);
+
+  if (
+    call &&
+    guard.namedImports?.["Layer"] === "effect" &&
+    guard.functionName === "Layer.mergeAll" &&
+    call.getExpression().getText() === guard.functionName
+  ) {
+    const supplied = call.getArguments().map((arg) => ({
+      expression: expressionStructure(arg.getText()),
+      optional: providesNoServices(sourceFile, arg),
+    }));
+
+    return guard.argumentLists.some((required) => {
+      const expected = required.map(expressionStructure);
+      let index = 0;
+
+      for (const arg of supplied) {
+        if (Equal.equals(arg.expression, expected[index])) index++;
+        else if (!arg.optional) return false;
+      }
+
+      return index === expected.length;
+    });
   }
 
   const actual = expressionStructure(initializer.getText());
