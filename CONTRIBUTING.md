@@ -29,6 +29,25 @@ Install [Bun](https://bun.sh/) 1.2+ and run:
 bun install
 ```
 
+### Local Effect source
+
+Git ignores the read-only checkout in `.reference/effect/`. Import Effect from the workspace's dependencies. To see the checkout's release, run `git -C .reference/effect describe --tags --exact-match --match 'effect@*' HEAD`.
+
+If the checkout is missing or differs from the root Effect pin, run the following from the repository root. When evaluating an upgrade, set `version` to the target release on the first line.
+
+```sh
+version=$(bun -p "require('./package.json').devDependencies.effect")
+upstream=https://github.com/Effect-TS/effect.git
+if [ -d .reference/effect/.git ]; then
+  git -C .reference/effect fetch --depth 1 "$upstream" tag "effect@$version" &&
+    git -C .reference/effect switch --detach "effect@$version"
+else
+  git clone --depth 1 --branch "effect@$version" "$upstream" .reference/effect
+fi
+```
+
+Inside the checkout, `LLMS.md` links to examples in `ai-docs/src/`. Each package under `packages/` owns its source and tests.
+
 ## Running the Project
 
 | Command                           | Purpose                                 |
@@ -43,7 +62,9 @@ bun install
 | `bun format`                      | Format with Oxfmt                       |
 | `bun run type-check`              | TypeScript checks across all workspaces |
 
-In a trusted Codex checkout, open `/hooks` to review and trust the project’s post-edit lint command. It runs the installed Oxlint on JavaScript and TypeScript files added, updated, or renamed by `apply_patch`. A failing edit returns the diagnostic to the agent.
+In a trusted Codex checkout, open `/hooks` to review and trust the project’s post-edit lint command. Use `apply_patch` for Codex edits so the hook runs Oxlint on edited JavaScript and TypeScript files. For shell edits, run Oxlint on the affected files directly.
+
+For dead-code or complexity investigations, run `bunx fallow dead-code -f json` or `bunx fallow health -f json` with the repository's [Fallow config](.fallowrc.json).
 
 Run `bun run check` before submitting a PR. Run the tests for each affected workspace separately.
 
@@ -73,7 +94,9 @@ Each phase is a distinct domain concept with its own schema and service.
 
 ### Adding a Module to the Catalog
 
-Modules are features that get scaffolded into a target (e.g., `http-api-client` adds an API client to a client app). To add one:
+For Official or Labs modules, start in the [generated catalog workspace](.agents/skills/catalog-workspace/SKILL.md). For generated UI, reuse the client's theme tokens and UI atoms. Follow nearby components for validation feedback, focus states, and accessible markup.
+
+After validating the generated change, port it back to the owning catalog. For an Official module, use these files.
 
 1. **Templates** — put each generated file body in `catalogs/official/templates/<module-id>/<path>` (store names that Git, Oxfmt, or Oxlint read, such as `.gitignore`, as `_gitignore`)
 2. **Module definition** — add a plain definition to the `defineModules(import.meta.url, [...])` group in the appropriate file under `catalogs/official/src/modules/` (organized by target kind: `client.ts`, `server.ts`, `domain.ts`, `packages.ts`), referencing templates with `template("./<module-id>/<path>")`
@@ -175,6 +198,6 @@ npm can configure a trusted publisher only for a package that already exists. So
 
 ## References
 
-- [AGENTS.md](./AGENTS.md) — code style, domain rules, Effect patterns
+- [AGENTS.md](./AGENTS.md) — repository instructions and verification commands
 - [.okf/domain/ubiquitous-language.md](./.okf/domain/ubiquitous-language.md) — canonical domain terminology
 - [.okf/domain/index.md](./.okf/domain/index.md) — precise definitions and invariants
