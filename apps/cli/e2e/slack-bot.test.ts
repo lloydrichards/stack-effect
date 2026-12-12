@@ -96,6 +96,7 @@ layer(CLI.layer)("generated Slack integration", (it) => {
         yield* cli.expectExitCode(0);
         const slack = yield* fs.readFileString(guide);
         assert.include(slack, "## Reply to a Slack mention");
+        assert.include(slack, "Slack settings from `.env.example`");
         assert.notInclude(slack, "fixture:discord");
         assert.notInclude(slack, "fixture:github");
         assert.isFalse(yield* fs.exists(legacy));
