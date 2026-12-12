@@ -106,7 +106,12 @@ const PlanningIntentSeed = Schema.Union([Schema.String, Schema.Undefined]);
 const PlanningIntentMarkdownPath = Schema.TaggedStruct("markdownSections", {
   path: RepositoryPath,
   seed: Schema.String,
-  operations: Schema.Array(CompositionOperation.cases["markdown-section"]),
+  operations: Schema.Array(
+    Schema.Union([
+      CompositionOperation.cases["markdown-section"],
+      CompositionOperation.cases["markdown-index"],
+    ]),
+  ),
   contributors: Schema.Array(Contributor),
 });
 

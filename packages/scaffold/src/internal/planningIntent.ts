@@ -15,7 +15,12 @@ import {
   Schema,
 } from "effect";
 import type { NormalizedContributions } from "./contributionResolver";
-import { guideSeed, validSection } from "./markdownComposition";
+import {
+  guideSeed,
+  indexGuideSection,
+  validIndexSeed,
+  validSection,
+} from "./markdownComposition";
 import { PlanningIntentImport, PlanningIntentPath } from "./planAssessment";
 
 const PlanningIntentAuthoritativeEntry = Schema.TaggedStruct("authoritative", {
@@ -35,6 +40,15 @@ const PlanningIntentMarkdownSection = Schema.TaggedStruct("markdownSection", {
   contributor: Contributor,
   operation: CompositionOperation.cases["markdown-section"],
 });
+
+const PlanningIntentMarkdownIndex = Schema.TaggedStruct("markdownIndex", {
+  path: RepositoryPath,
+  contributor: Contributor,
+  index: Contribution.cases["markdown-index"],
+});
+
+const indexedPath = (index: RepositoryPath, guide: string) =>
+  RepositoryPath.make(index.slice(0, index.lastIndexOf("/") + 1) + guide);
 
 const PlanningIntentPackageJsonEntry = Schema.TaggedStruct("packageJsonEntry", {
   path: RepositoryPath,
@@ -100,6 +114,7 @@ type PlanningIntentJsxSlotEntry = typeof PlanningIntentJsxSlotEntry.Type;
 
 const PlanningIntentEntry = Schema.Union([
   PlanningIntentAuthoritativeEntry,
+  PlanningIntentMarkdownIndex,
   PlanningIntentMarkdownSection,
   PlanningIntentPackageJsonEntry,
   PlanningIntentEffectUnstableApisEntry,
@@ -116,6 +131,12 @@ const toPlanningIntentEntry = (
   contributor: Contributor,
 ): PlanningIntentEntry =>
   Contribution.match(contribution, {
+    "markdown-index": (index) =>
+      PlanningIntentEntry.cases.markdownIndex.make({
+        path,
+        contributor,
+        index,
+      }),
     "markdown-section": ({ title, sectionId, contents }) =>
       PlanningIntentEntry.cases.markdownSection.make({
         path,
@@ -234,6 +255,7 @@ const groupPlanningIntentEntries = (
 
 type PlanningIntentFamily =
   | "authoritative"
+  | "markdownIndex"
   | "markdownSections"
   | "packageJson"
   | "effectUnstableApis"
@@ -264,6 +286,7 @@ const COMPOSITE_FAMILIES: ReadonlyArray<{
 
 const FAMILY_OF_ENTRY = {
   authoritative: "authoritative",
+  markdownIndex: "markdownIndex",
   markdownSection: "markdownSections",
   packageJsonEntry: "packageJson",
   effectUnstableApis: "effectUnstableApis",
@@ -503,14 +526,65 @@ const jsxSlotPath = ({ path, groups }: PathEntries, seed: string | undefined) =>
     })),
   });
 
+const markdownIndexPath = Effect.fnUntraced(function* (
+  entries: Arr.NonEmptyReadonlyArray<PlanningIntentEntry>,
+  installedPaths: ReadonlySet<string>,
+) {
+  const first = entries[0];
+  const { path } = first;
+
+  if (!PlanningIntentEntry.guards.markdownIndex(first) || entries.length !== 1)
+    return yield* new PlanError({
+      message: `Expected a single Markdown index definition for ${path}.`,
+    });
+
+  const { index, contributor } = first;
+
+  if (!path.endsWith(".md") || !validIndexSeed(index.contents))
+    return yield* new PlanError({
+      message: `Expected a Markdown (.md) index with a standalone guide marker in ${path}.`,
+    });
+
+  const ids = index.guides.map((guide) => guide.sectionId);
+  const paths = index.guides.map((guide) => indexedPath(path, guide.path));
+
+  if (
+    paths.includes(path) ||
+    new Set(ids).size !== ids.length ||
+    new Set(paths).size !== paths.length
+  )
+    return yield* new PlanError({
+      message: `Markdown index ${path} must reference distinct guides other than itself.`,
+    });
+
+  return PlanningIntentPath.cases.markdownSections.make({
+    path,
+    seed: index.contents,
+    contributors: [contributor],
+    operations: [
+      CompositionOperation.cases["markdown-index"].make({
+        previousParagraphs: index.previousParagraphs ?? [],
+        guideSection: indexGuideSection(index.contents),
+        guides: index.guides.map((guide) => ({
+          ...guide,
+          installed: installedPaths.has(indexedPath(path, guide.path)),
+        })),
+      }),
+    ],
+  });
+});
+
 const derivePlanningIntentPath = Effect.fnUntraced(function* (
   entries: Arr.NonEmptyReadonlyArray<PlanningIntentEntry>,
+  installedPaths: ReadonlySet<string>,
 ): Effect.fn.Return<PlanningIntentPath, PlanError> {
   const { path } = entries[0];
   const family = yield* derivePlanningIntentFamily(entries, path);
   const pathEntries = { path, groups: groupPlanningIntentEntries(entries) };
 
   switch (family) {
+    case "markdownIndex":
+      return yield* markdownIndexPath(entries, installedPaths);
     case "markdownSections":
       return yield* markdownPath(pathEntries);
     case "authoritative": {
@@ -576,6 +650,14 @@ const derivePlanningIntentPath = Effect.fnUntraced(function* (
   }
 });
 
+/** Guide files whose presence affects an index, including guides outside this selection. @internal */
+export const indexGuidePaths = (
+  entry: PlanningIntentEntry,
+): ReadonlyArray<RepositoryPath> =>
+  PlanningIntentEntry.guards.markdownIndex(entry)
+    ? entry.index.guides.map((guide) => indexedPath(entry.path, guide.path))
+    : [];
+
 /** @internal */
 export const collectEntries = Effect.fnUntraced(function* (
   normalizedContributions: NormalizedContributions,
@@ -616,6 +698,7 @@ export const collectEntries = Effect.fnUntraced(function* (
 export const compile = Effect.fnUntraced(function* (
   entries: ReadonlyArray<PlanningIntentEntry>,
   missingPaths: ReadonlySet<RepositoryPath>,
+  existingFiles: ReadonlyArray<RepositoryPath>,
 ): Effect.fn.Return<ReadonlyArray<PlanningIntentPath>, PlanError> {
   const byPath = Arr.groupBy(
     entries.filter(
@@ -661,5 +744,23 @@ export const compile = Effect.fnUntraced(function* (
     }
   }
 
-  return yield* Effect.forEach(Object.values(byPath), derivePlanningIntentPath);
+  // Unseeded edits can conflict on a missing file and be skipped during Apply.
+  const createdPaths = Object.values(byPath).flatMap((group) =>
+    missingPaths.has(group[0].path) &&
+    group.some(
+      PlanningIntentEntry.isAnyOf([
+        "authoritative",
+        "markdownSection",
+        "markdownIndex",
+      ]),
+    )
+      ? [group[0].path]
+      : [],
+  );
+
+  const installedPaths = new Set([...existingFiles, ...createdPaths]);
+
+  return yield* Effect.forEach(Object.values(byPath), (group) =>
+    derivePlanningIntentPath(group, installedPaths),
+  );
 });

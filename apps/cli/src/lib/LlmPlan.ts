@@ -49,6 +49,16 @@ type LlmPlanOutput = {
 
 const renderOperation = (path: string, op: CompositionOperation): string =>
   Match.value(op).pipe(
+    Match.tag("markdown-index", (o) =>
+      [
+        `In \`${path}\`, preserve existing text and edited entries. Use section markers for these guide links:`,
+        ...o.guides.map((guide) =>
+          guide.installed
+            ? `Keep or add "${guide.sectionId}": - [${guide.label}](${guide.path}) — ${guide.description}`
+            : `Remove "${guide.sectionId}" only if its generated entry is untouched.`,
+        ),
+      ].join("\n"),
+    ),
     Match.tag("markdown-section", (o) =>
       [
         `In \`${path}\`, keep the existing section "${o.sectionId}" if present. Otherwise insert the following block in section ID order, preserving all other text:`,

@@ -1,5 +1,8 @@
 import { ApplyError } from "@repo/domain/Apply";
-import type { MarkdownSectionOperation } from "@repo/domain/Plan";
+import type {
+  MarkdownIndexOperation,
+  MarkdownSectionOperation,
+} from "@repo/domain/Plan";
 import { Effect, Order } from "effect";
 import { Lexer } from "marked";
 
@@ -69,6 +72,7 @@ const sectionPositions = (text: string) => {
   };
 
   let line = 0;
+  let end = 0;
 
   for (const token of tokens) {
     if (
@@ -82,25 +86,26 @@ const sectionPositions = (text: string) => {
         !recordGuideMarker(markers, token.raw.trim(), offset)
       )
         return undefined;
+
+      end = lineStarts[line + 1] ?? text.length;
     }
 
     line += token.raw.split("\n").length - 1;
   }
 
   return markers.hasGuide && markers.openSection === undefined
-    ? markers.positions
+    ? { sections: markers.positions, end }
     : undefined;
 };
 
 const bySectionId = Order.mapInput(
   Order.String,
-  (section: MarkdownSectionOperation) => section.sectionId,
+  (section: { sectionId: string }) => section.sectionId,
 );
 
-const renderSection = (
-  { sectionId, contents }: MarkdownSectionOperation,
-  newline: string,
-) =>
+type SectionBody = Pick<MarkdownSectionOperation, "sectionId" | "contents">;
+
+const renderSection = ({ sectionId, contents }: SectionBody, newline: string) =>
   [
     `<!-- stack-effect:section ${sectionId} -->`,
     "",
@@ -119,7 +124,7 @@ export const validSection = (section: MarkdownSectionOperation) =>
 export const composeMarkdown = Effect.fnUntraced(function* (
   path: string,
   text: string,
-  sections: ReadonlyArray<MarkdownSectionOperation>,
+  sections: ReadonlyArray<SectionBody>,
 ) {
   const positions = sectionPositions(text);
 
@@ -130,10 +135,10 @@ export const composeMarkdown = Effect.fnUntraced(function* (
   }
 
   const missing = sections
-    .filter(({ sectionId }) => !positions.has(sectionId))
+    .filter(({ sectionId }) => !positions.sections.has(sectionId))
     .sort(bySectionId);
 
-  const existing = Array.from(positions);
+  const existing = Array.from(positions.sections);
 
   const insertions = Map.groupBy(
     missing,
@@ -162,3 +167,107 @@ export const composeMarkdown = Effect.fnUntraced(function* (
 
   return result + text.slice(start);
 });
+
+/** @internal */
+export const composeIndex = Effect.fnUntraced(function* (
+  path: string,
+  text: string,
+  index: MarkdownIndexOperation,
+) {
+  const newline = text.includes("\r\n") ? "\r\n" : "\n";
+  let positions = sectionPositions(text);
+
+  if (positions === undefined) {
+    const recognized = Lexer.lex(text, { gfm: false }).some(
+      (token) =>
+        token.type === "paragraph" &&
+        index.previousParagraphs.includes(token.raw.trimEnd()),
+    );
+
+    if (recognized) {
+      const gap = text.endsWith(newline) ? newline : newline + newline;
+
+      text += gap + index.guideSection.replace(/\n/gu, newline);
+      positions = sectionPositions(text);
+    }
+  }
+
+  if (positions === undefined) {
+    return yield* new ApplyError({
+      message: `Cannot identify the Markdown index in ${path}.`,
+    });
+  }
+
+  const entries = index.guides.map((guide) => ({
+    installed: guide.installed,
+    sectionId: guide.sectionId,
+    contents: `- [${guide.label}](${guide.path}) — ${guide.description}`,
+  }));
+
+  // Keep new links above any personal notes following the index's last marker.
+  const trailingNotes = text.slice(positions.end);
+  text = text.slice(0, positions.end);
+
+  // Remove from the end so the original offsets remain valid throughout the edit.
+  const stale = entries
+    .flatMap((entry) => {
+      const start = positions.sections.get(entry.sectionId);
+
+      return entry.installed || start === undefined ? [] : [{ entry, start }];
+    })
+    .sort((a, b) => b.start - a.start);
+
+  for (const { entry, start } of stale) {
+    const block = renderSection(entry, newline);
+
+    if (!text.startsWith(block, start)) {
+      return yield* new ApplyError({
+        message: `The removed guide has an edited index entry in ${path}.`,
+      });
+    }
+
+    text =
+      text.slice(0, start) +
+      text.slice(start + block.length).replace(/^(?:\r?\n){1,2}/u, "");
+  }
+
+  const updated = yield* composeMarkdown(
+    path,
+    text,
+    entries.filter((entry) => entry.installed),
+  );
+
+  return updated + trailingNotes;
+});
+
+/** Copy the template's final guide heading and introduction when adopting its predecessor. @internal */
+export const indexGuideSection = (contents: string) => {
+  const tokens = Lexer.lex(contents, { gfm: false });
+
+  const marker = tokens.findIndex(
+    (token) => token.type === "html" && token.raw.trim() === GUIDE_MARKER,
+  );
+
+  const before = tokens
+    .slice(0, marker)
+    .filter((token) => token.type !== "space");
+
+  const last = before.at(-1);
+  const intro = last?.type === "paragraph" ? last.raw.trimEnd() : undefined;
+  const heading = before.at(intro === undefined ? -1 : -2);
+
+  if (heading?.type !== "heading" || !/^ {0,3}#{2,6}[ \t]/u.test(heading.raw))
+    return GUIDE_MARKER + "\n";
+
+  return (
+    [
+      heading.raw.trimEnd(),
+      ...(intro === undefined ? [] : [intro]),
+      GUIDE_MARKER,
+    ].join("\n\n") + "\n"
+  );
+};
+
+/** @internal */
+export const validIndexSeed = (contents: string) =>
+  sectionPositions(contents)?.sections.size === 0;

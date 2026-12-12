@@ -2,6 +2,7 @@ import { Order, Schema } from "effect";
 import { Blueprint } from "./Blueprint";
 import {
   ContributionCondition,
+  MarkdownGuideLink,
   MarkdownSection,
   RequiredCall,
   duplicates,
@@ -228,11 +229,23 @@ const MarkdownSectionOperation = Schema.TaggedStruct("markdown-section", {
 /** A planned insertion of one identified section into a shared Markdown page. */
 export type MarkdownSectionOperation = typeof MarkdownSectionOperation.Type;
 
+const MarkdownIndexOperation = Schema.TaggedStruct("markdown-index", {
+  fileType: Schema.tag("markdown"),
+  previousParagraphs: Schema.Array(Schema.String),
+  guideSection: Schema.String,
+  guides: Schema.Array(
+    Schema.Struct({ ...MarkdownGuideLink.fields, installed: Schema.Boolean }),
+  ),
+});
+
+export type MarkdownIndexOperation = typeof MarkdownIndexOperation.Type;
+
 /** Builds and decodes Plan operations by their file format and edit kind. */
 export const CompositionOperation = Schema.Union([
   JsonCompositionOperation,
   TypeScriptCompositionOperation,
   MarkdownSectionOperation,
+  MarkdownIndexOperation,
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 /** A {@link CompositionOperation} edits the contents of a planned file. */

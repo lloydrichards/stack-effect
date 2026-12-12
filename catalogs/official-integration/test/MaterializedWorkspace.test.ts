@@ -244,7 +244,11 @@ describe("Materialized workspaces with the official catalog", () => {
         const before = yield* readTree;
         yield* add;
         const after = yield* readTree;
-        assertChanges(before, after, { ...noChanges, created: [path, guide] });
+        assertChanges(before, after, {
+          ...noChanges,
+          created: [path, guide],
+          modified: [".docs/README.md"],
+        });
         const grafanaOnly = after.get(guide) ?? "";
         assert.include(grafanaOnly, "## Start and stop local Grafana");
         assert.notInclude(grafanaOnly, "## Trace an app with Effect DevTools");

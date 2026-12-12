@@ -565,6 +565,12 @@ describe("Official catalog scaffolding", () => {
           const guides = readme(preview, ".docs/README.md");
           assert.include(guides, "deno task type-check:all");
           assert.notInclude(guides, "deno run lint");
+          assert.match(guides, /\]\((?:\.\/)?development\/database\.md\)/u);
+          assert.notInclude(guides, "telemetry.md");
+          const guide = readme(preview, ".docs/development/database.md");
+          assert.include(guide, "deno task db:migrate");
+          assert.include(guide, "docker compose");
+          assert.notMatch(guide, /^## .*(?:SQLite|D1)/imu);
         }).pipe(Effect.provide(TestLayer)),
     );
 
@@ -1135,6 +1141,9 @@ describe("Official catalog scaffolding", () => {
           const database = fileOf(result.files, "apps/app/src/Database.ts");
           assert.include(database, 'const targetPath = "apps/app"');
           assert.include(database, "migrations: `${targetPath}/migrations`");
+          const guide = fileOf(result.files, ".docs/development/database.md");
+          assert.include(guide, "/db/health");
+          assert.notMatch(guide, /^## .*(?:SQLite|Postgres)/imu);
           assert.include(
             fileOf(
               result.files,

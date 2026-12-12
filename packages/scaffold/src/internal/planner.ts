@@ -211,6 +211,10 @@ export const makePlanner = Effect.gen(function* () {
         ...entries.flatMap((entry) => [
           entry.path,
           ...PlanAssessment.collectAncestorPaths(entry.path),
+          ...PlanningIntent.indexGuidePaths(entry).flatMap((guidePath) => [
+            ...PlanAssessment.collectAncestorPaths(guidePath),
+            guidePath,
+          ]),
           Predicate.isTagged(entry, "packageJsonEntry") &&
           entry.field === "exports"
             ? PlanAssessment.compiledExportConfigPath(entry.path, [entry.value])
@@ -248,7 +252,13 @@ export const makePlanner = Effect.gen(function* () {
         .map(({ path }) => path),
     );
 
-    const planningPaths = yield* PlanningIntent.compile(entries, missingPaths);
+    const planningPaths = yield* PlanningIntent.compile(
+      entries,
+      missingPaths,
+      initial.entries
+        .filter(Predicate.isTagged("file"))
+        .map((entry) => entry.path),
+    );
 
     const ignorePaths = Arr.dedupe(
       planningPaths.flatMap((intent) =>

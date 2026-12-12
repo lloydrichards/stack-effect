@@ -2,7 +2,7 @@ import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "../dependencies";
 import { workspaceEffectApis } from "../workspaceEffectApis";
-import { reactDevToolsGuide } from "../workspaceTelemetry";
+import { reactDevToolsGuide } from "../workspaceGuides";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 

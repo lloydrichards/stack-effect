@@ -66,6 +66,13 @@ describe("telemetry selection", () => {
 
           assert.include(guide, "compose.telemetry.yaml");
           assert.notInclude(guide, "DEVTOOLS_URL");
+
+          const index = yield* fs.readFileString(
+            `${cli.directory}/signals/.docs/README.md`,
+          );
+
+          assert.match(index, /\]\((?:\.\/)?development\/telemetry\.md\)/u);
+          assert.notInclude(index, "database.md");
         }),
       ),
     30_000,

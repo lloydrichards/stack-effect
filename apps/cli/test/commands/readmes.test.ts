@@ -5,6 +5,12 @@ import {
   withNodeServices,
 } from "../fixtures/catalogSources";
 
+const topicLinks = (index: string) =>
+  Array.from(
+    index.matchAll(/\]\((?:\.\/)?development\/([^()]+\.md)\)/gu),
+    ([, topic]) => topic,
+  );
+
 describe("generated README CLI contract", () => {
   it.effect(
     "keeps the initial recipe and user-written guides during add --yes",
@@ -63,5 +69,110 @@ describe("generated README CLI contract", () => {
           assert.isTrue(yield* fs.exists(`${root}/apps/api/src/index.ts`));
         }),
       ),
+  );
+
+  it.effect(
+    "indexes installed guides and preserves an edited telemetry project when adding databases",
+    () =>
+      withNodeServices(
+        Effect.gen(function* () {
+          const { run, directory, fs } = yield* catalogSourcesFixture;
+          const root = `${directory}/observed-app`;
+          const add = ["add", "--yes", "--root", root, "--target"];
+          const index = `${root}/.docs/README.md`;
+          const telemetry = `${root}/.docs/development/telemetry.md`;
+          const database = `${root}/.docs/development/database.md`;
+
+          yield* run([
+            "init",
+            "observed-app",
+            "--root",
+            directory,
+            "--yes",
+            "--no-git",
+          ]);
+          assert.deepEqual(topicLinks(yield* fs.readFileString(index)), []);
+          assert.isFalse(yield* fs.exists(database));
+          assert.isFalse(yield* fs.exists(telemetry));
+
+          yield* run([...add, "workspace/root:workspace-telemetry-lgtm"]);
+          assert.deepEqual(topicLinks(yield* fs.readFileString(index)), [
+            "telemetry.md",
+          ]);
+
+          const grafana = (yield* fs.readFileString(telemetry)).replace(
+            "3300/explore",
+            "4330/explore",
+          );
+
+          assert.include(grafana, "4330/explore");
+
+          // The telemetry pilot shipped this index without section markers.
+          const oldIndex =
+            [
+              "# Team handbook",
+              "[Browse the guides in this checkout](./), or run `rg --files .docs` from the workspace root. Telemetry modules add their instructions to `.docs/development/telemetry.md`.",
+              "You can edit guide headings and text. Keep the HTML comments around each section so `stack-effect add` recognizes your edits when it adds another section.",
+              "For installation and package locations, see the [project README](../README.md).",
+              "## Commands",
+              "Run `bun run check:team` before a release.",
+            ].join("\n\n") + "\n";
+
+          yield* fs.writeFileString(index, oldIndex);
+          yield* fs.writeFileString(telemetry, grafana);
+
+          yield* run([...add, "package-db/primary:package-db-sqlite"]);
+          const upgraded = yield* fs.readFileString(index);
+          assert.sameMembers(topicLinks(upgraded), [
+            "database.md",
+            "telemetry.md",
+          ]);
+          assert.include(upgraded, "# Team handbook");
+          assert.include(
+            upgraded,
+            "Run `bun run check:team` before a release.",
+          );
+          assert.strictEqual(yield* fs.readFileString(telemetry), grafana);
+
+          const sqlite = yield* fs.readFileString(database);
+          assert.match(sqlite, /^## .*SQLite/imu);
+          assert.notMatch(sqlite, /^## .*(?:Postgres|D1)/imu);
+
+          const teamIndex = upgraded.replace(
+            "[Database](",
+            "[Our database runbook](",
+          );
+
+          const edited = sqlite.replace(
+            /^## .*SQLite.*$/imu,
+            "## Our SQLite handbook",
+          );
+
+          assert.include(teamIndex, "[Our database runbook](");
+          yield* fs.writeFileString(index, teamIndex);
+          yield* fs.writeFileString(database, edited);
+
+          const both = [
+            ...add,
+            "package-db/cache:package-db-sqlite",
+            "--target",
+            "package-db/team/reporting:package-db-postgres",
+          ];
+
+          yield* run(both);
+          const expanded = yield* fs.readFileString(database);
+          assert.include(expanded, "## Our SQLite handbook");
+          assert.lengthOf(expanded.match(/^## .*SQLite/gimu) ?? [], 1);
+          assert.lengthOf(expanded.match(/^## .*Postgres/gimu) ?? [], 1);
+          assert.strictEqual(yield* fs.readFileString(index), teamIndex);
+          assert.strictEqual(yield* fs.readFileString(telemetry), grafana);
+
+          yield* run(both);
+          assert.strictEqual(yield* fs.readFileString(database), expanded);
+          assert.strictEqual(yield* fs.readFileString(index), teamIndex);
+          assert.strictEqual(yield* fs.readFileString(telemetry), grafana);
+        }),
+      ),
+    30_000,
   );
 });

@@ -16,7 +16,7 @@ sources:
     resource: ../../packages/scaffold/test/Catalog.test.ts
   - id: contribution-resolver
     resource: ../../packages/scaffold/src/internal/contributionResolver.ts
-generated: { by: codex, at: "2026-12-12T17:10:00+01:00" }
+generated: { by: codex, at: "2026-12-12T18:15:00+01:00" }
 ---
 
 # Contributions and configuration
@@ -28,7 +28,7 @@ Declarative desired repository state from targets/modules.
 
 Invariants:
 
-- `Contribution` is a tagged union of `file`, `markdown-section`, `pkg-json-entry`, `tsconfig-effect-unstable-apis`, `ts-call-arg`, `ts-object-field`, and `jsx-slot`. `NormalizedContributions` groups resolved target and module contributions.
+- `Contribution` is a tagged union of `file`, `markdown-section`, `markdown-index`, `pkg-json-entry`, `tsconfig-effect-unstable-apis`, `ts-call-arg`, `ts-object-field`, and `jsx-slot`. `NormalizedContributions` groups resolved target and module contributions.
 - `NormalizedContributions`, `TargetContribution`, and `ModuleContribution` are internal to scaffold planning (source `contribution-resolver`). Clients do not import them. Planning keeps each contribution's target and module so a Plan conflict can name its contributors.
 - Values are declarative intent, not direct apply results.
 - A module contribution can [repeat for each connected target](#repeat-a-contribution-for-connected-targets).
@@ -49,6 +49,10 @@ In code:
 Use `markdown-section` for tasks that belong on one page. Contributions to a page share its path and title. Each section has a stable `sectionId` and Markdown `contents`. The generated page and sections carry HTML comment markers. On a later add, an existing ID keeps its contents, including edits to the heading. Missing sections are inserted in ID order. An unrecognized existing page or ambiguous markers require a conflict decision for the path.
 
 App and package features that share a root guide request its contributions through workspace module dependencies. A second app that requests the same section shares the existing copy. Catalog documents using this operation declare `contribution:markdown-section`.
+
+Use `markdown-index` to link to installed guides. Each entry names a Markdown file relative to the index and has a stable section ID. Plan includes an entry if the file exists in the captured checkout or the selection creates it. An existing guide link keeps its reader's edits. When a guide disappears, the index removes its stock entry. An edited entry for a missing guide requires a conflict decision.
+
+An index can adopt an earlier unmarked page if a top-level paragraph exactly matches one of its declared `previousParagraphs`. Adoption retains the original text and adds the installed links. An unrelated index or damaged markers require a conflict decision. Catalog documents using the index declare `contribution:markdown-index`.
 
 ## Contribute unstable Effect APIs
 
