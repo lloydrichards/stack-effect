@@ -28,22 +28,25 @@ export const GraphQLRoutes = HttpRouter.use((router) =>
               },
               { status: 400 },
             ),
-          onSuccess: ({ query, variables, operationName }) =>
-            Effect.gen(function* () {
-              const result = yield* Effect.promise((signal) =>
-                graphql({
-                  schema,
-                  source: query,
-                  variableValues: variables ?? undefined,
-                  operationName: operationName ?? undefined,
-                  contextValue: signal,
-                }),
-              );
+          onSuccess: Effect.fnUntraced(function* ({
+            query,
+            variables,
+            operationName,
+          }) {
+            const result = yield* Effect.promise((signal) =>
+              graphql({
+                schema,
+                source: query,
+                variableValues: variables ?? undefined,
+                operationName: operationName ?? undefined,
+                contextValue: signal,
+              }),
+            );
 
-              return yield* HttpServerResponse.json(result, {
-                status: result.data === undefined ? 400 : 200,
-              });
-            }),
+            return yield* HttpServerResponse.json(result, {
+              status: result.data === undefined ? 400 : 200,
+            });
+          }),
         }),
       ),
     );

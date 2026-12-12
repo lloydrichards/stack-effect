@@ -30,12 +30,11 @@ export const HelloRateLimit = Layer.unwrap(
           limit,
           window: "1 minute",
           key: () => "hello",
-{{stack:#if telemetryLogsOrMetrics}}          exceededResponse: () =>
-            Effect.gen(function* () {
-{{stack:/if}}{{stack:#if telemetryMetrics}}              yield* Metric.update(rejections, 1);
-{{stack:/if}}{{stack:#if telemetryLogs}}              yield* Effect.logInfo("Hello request rate-limited");
-{{stack:/if}}{{stack:#if telemetryLogsOrMetrics}}              return HttpServerResponse.empty({ status: 429 });
-            }),
+{{stack:#if telemetryLogsOrMetrics}}          exceededResponse: Effect.fnUntraced(function* () {
+{{stack:/if}}{{stack:#if telemetryMetrics}}            yield* Metric.update(rejections, 1);
+{{stack:/if}}{{stack:#if telemetryLogs}}            yield* Effect.logInfo("Hello request rate-limited");
+{{stack:/if}}{{stack:#if telemetryLogsOrMetrics}}            return HttpServerResponse.empty({ status: 429 });
+          }),
 {{stack:/if}}        });
 
         return (app) =>
