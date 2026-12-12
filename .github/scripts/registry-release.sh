@@ -120,7 +120,7 @@ case "$1" in
       retry 25 15 "npm availability for $name@$version" check_npm_package "$name" "$version"
     done
     # A manual rehearsal can only promote the registry already being served.
-    if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
+    if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${RELEASE_PUBLISH:-}" != true ]]; then
       check_assets "$production_origin"
     fi
     check_promotion_order
