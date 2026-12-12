@@ -1,7 +1,45 @@
 import { defineModules, type ModuleInput } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { mcp, workspaceGuide } from "../workspaceGuides";
 
 const template = templates(new URL("../../templates/", import.meta.url));
+
+const connectionGuide = workspaceGuide(
+  mcp,
+  "mcp-chat-connection",
+  "Chat MCP Connection Guide",
+  "./chat-mcp/connection.md",
+);
+
+const capabilityGuides = {
+  tools: workspaceGuide(
+    mcp,
+    "mcp-chat-tools",
+    "Remote Chat Tools Guide",
+    "./chat-mcp/tools.md",
+  ),
+  resources: workspaceGuide(
+    mcp,
+    "mcp-chat-resources",
+    "Chat Resources Guide",
+    "./chat-mcp/resources.md",
+  ),
+};
+
+const promptGuides = {
+  cli: workspaceGuide(
+    mcp,
+    "mcp-chat-prompts-cli",
+    "CLI Chat Prompts Guide",
+    "./chat-mcp/cli-prompts.md",
+  ),
+  server: workspaceGuide(
+    mcp,
+    "mcp-chat-prompts-server",
+    "Chat API Prompts Guide",
+    "./chat-mcp/server-prompts.md",
+  ),
+};
 
 const capabilities = [
   {
@@ -36,9 +74,11 @@ export const chatMcpChildren = (kind: AppKind) => [
   },
 ];
 
-export const chatMcpModules = defineModules(
-  import.meta.url,
-  (["server", "cli"] as const).flatMap((kind) => {
+export const chatMcpModules = defineModules(import.meta.url, [
+  connectionGuide.module,
+  ...Object.values(capabilityGuides).map(({ module }) => module),
+  ...Object.values(promptGuides).map(({ module }) => module),
+  ...(["server", "cli"] as const).flatMap((kind) => {
     const parent = kind === "server" ? "server-chat-rpc" : "cli-chat-driver";
 
     const runtime =
@@ -63,6 +103,7 @@ export const chatMcpModules = defineModules(
         supportedRuntimes: ["bun", "node", "deno"],
         supportedOn: [{ _tag: "kind", kind }],
         dependencies: [
+          connectionGuide.dependency,
           { _tag: "required-module", target: "self", moduleId: parent },
         ],
         contributions: [
@@ -70,15 +111,6 @@ export const chatMcpModules = defineModules(
             _tag: "file",
             path: "{{stack:targetPath}}/src/mcp/McpClient.ts",
             contents: template("./chat-mcp/src/McpClient.ts"),
-          },
-          {
-            _tag: "file",
-            path: "{{stack:targetPath}}/MCP.md",
-            contents: template(
-              kind === "server"
-                ? "./chat-mcp/MCP.server.md"
-                : "./chat-mcp/MCP.md",
-            ),
           },
           {
             _tag: "ts-call-arg" as const,
@@ -95,9 +127,6 @@ export const chatMcpModules = defineModules(
             },
           },
         ],
-        nextSteps: [
-          "Chat MCP: set MCP_SERVER_URL to your remote MCP endpoint. Configure the selected capabilities in {{stack:targetPath}}/MCP.md.",
-        ],
       },
       ...capabilities.map(
         ({ id, title, description, maker, file }): ModuleInput => ({
@@ -107,6 +136,8 @@ export const chatMcpModules = defineModules(
           supportedRuntimes: ["bun", "node", "deno"],
           supportedOn: [{ _tag: "kind", kind }],
           dependencies: [
+            (id === "prompts" ? promptGuides[kind] : capabilityGuides[id])
+              .dependency,
             { _tag: "required-module", target: "self", moduleId: parent },
             { _tag: "required-module", target: "self", moduleId: connection },
             ...(id === "resources"
@@ -270,4 +301,4 @@ export const chatMcpModules = defineModules(
       ),
     ] satisfies ReadonlyArray<ModuleInput>;
   }),
-);
+]);

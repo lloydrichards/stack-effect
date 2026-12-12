@@ -71,7 +71,7 @@ describe("MCP Tool Publishing", () => {
           );
           assert.equal(yield* fs.readFileString(manifest), legacy);
           yield* cli.withinProject(name, function* (project) {
-            yield* project.expectFileNotExists("apps/remote/MCP.tools.md");
+            yield* project.expectFileNotExists(".docs/development/mcp.md");
             yield* project.expectFileNotExists(
               "apps/remote/src/clients/WorkshopSchedule.ts",
             );
@@ -81,14 +81,24 @@ describe("MCP Tool Publishing", () => {
           });
 
           yield* fs.writeFileString(manifest, current);
+          const legacyGuide = `${root}/apps/remote/MCP.tools.md`;
+          const workshopNote = "# Our workshop\n\nUse the private handout.\n";
+          yield* fs.writeFileString(legacyGuide, workshopNote);
 
           const added = yield* cli.run(...add);
 
           assert.equal(added.exitCode, 0, added.stderr);
-          assert.include(added.stdout, "Read apps/remote/MCP.tools.md");
           assert.equal(yield* fs.readFileString(readme), originalReadme);
+          assert.equal(yield* fs.readFileString(legacyGuide), workshopNote);
           yield* cli.withinProject(name, function* (project) {
-            yield* project.expectFileExists("apps/remote/MCP.tools.md");
+            yield* project.expectFileContaining(
+              ".docs/README.md",
+              "development/mcp.md",
+            );
+            yield* project.expectFileContaining(
+              ".docs/development/mcp.md",
+              "workshop:schedule",
+            );
             yield* project.expectFileContaining(
               "apps/remote/src/index.ts",
               "./tools/WorkshopTools",
@@ -127,10 +137,10 @@ describe("MCP Tool Publishing", () => {
             yield* project.expectTypeCheckPasses();
             yield* project.expectFileContaining(
               "apps/remote/README.md",
-              "MCP.tools.md",
+              "../../.docs/development/mcp.md)",
             );
             yield* project.expectFileContaining(
-              "apps/remote/MCP.tools.md",
+              ".docs/development/mcp.md",
               "McpServer.toolSource",
             );
 
@@ -198,6 +208,22 @@ describe("MCP chat extensions", () => {
             created.stdout + created.stderr,
           );
           yield* cli.withinProject("mcp-client-only", function* (project) {
+            yield* project.expectFileContaining(
+              ".docs/development/mcp.md",
+              "MCP_SERVER_URL",
+            );
+
+            for (const capability of [
+              "MCP_RESOURCE_URIS",
+              "--list-prompts",
+              "mcp__",
+            ]) {
+              yield* project.expectFileNotContaining(
+                ".docs/development/mcp.md",
+                capability,
+              );
+            }
+
             for (const app of ["cli-app", "server-api"]) {
               const mcp = `apps/${app}/src/mcp`;
               yield* project.expectFileContaining(
@@ -248,6 +274,19 @@ describe("MCP chat extensions", () => {
             const scenarios = yield* readFixture("mcp-scenarios.ts.txt");
             const toolTypes = yield* readFixture("chat-toolkit-types.ts.txt");
             yield* cli.withinProject(projectName, function* (project) {
+              const guide = ".docs/development/mcp.md";
+
+              for (const [feature, example] of [
+                ["tools", "mcp__calculate"],
+                ["resources", "MCP_RESOURCE_URIS"],
+                ["prompts", "--list-prompts"],
+                ["prompts", "/chat-prompts-rpc"],
+              ] as const) {
+                if (feature === capability)
+                  yield* project.expectFileContaining(guide, example);
+                else yield* project.expectFileNotContaining(guide, example);
+              }
+
               for (const app of ["cli-app", "server-api"]) {
                 const mcp = `apps/${app}/src/mcp`;
 
@@ -353,6 +392,7 @@ describe("MCP chat extensions", () => {
           const fs = yield* FileSystem.FileSystem;
 
           for (const path of [
+            ".docs/development/mcp.md",
             "apps/cli-app/src/commands/ask.ts",
             "apps/cli-app/src/commands/chat.ts",
             "apps/cli-app/src/chat/ChatDriver.ts",

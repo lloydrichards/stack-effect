@@ -2,6 +2,7 @@ import { defineModules } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "../dependencies";
 import { workspaceEffectApis } from "../workspaceEffectApis";
+import { mcp, workspaceGuide } from "../workspaceGuides";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 
@@ -24,7 +25,23 @@ const checklistEffectApis = workspaceEffectApis(
   ["effect/ai/Skill"],
 );
 
+const workshopToolsGuide = workspaceGuide(
+  mcp,
+  "mcp-workshop-tools",
+  "Workshop Tools Guide",
+  "./mcp-workshop-tools/mcp.md",
+);
+
+const briefingGuide = workspaceGuide(
+  mcp,
+  "mcp-workshop-briefing",
+  "Workshop Briefing Guide",
+  "./mcp-prompt-briefing/mcp.md",
+);
+
 export const mcpModules = defineModules(import.meta.url, [
+  workshopToolsGuide.module,
+  briefingGuide.module,
   workshopEffectApis.module,
   checklistEffectApis.module,
   {
@@ -127,7 +144,10 @@ export const mcpModules = defineModules(import.meta.url, [
     description:
       "Publish a time-zone-aware schedule and serve the workshop handout while it is available",
     supportedOn: [{ _tag: "kind", kind: mcpServerKind }],
-    dependencies: [workshopEffectApis.dependency],
+    dependencies: [
+      workshopEffectApis.dependency,
+      workshopToolsGuide.dependency,
+    ],
     contributions: [
       {
         _tag: "pkg-json-entry",
@@ -145,7 +165,6 @@ export const mcpModules = defineModules(import.meta.url, [
           "{{stack:#if runtime=bun}}bun run src/clients/WorkshopSchedule.ts{{stack:/if}}{{stack:#if runtime=node}}tsx src/clients/WorkshopSchedule.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --allow-env --allow-net src/clients/WorkshopSchedule.ts{{stack:/if}}",
       },
       ...[
-        "MCP.tools.md",
         "src/clients/WorkshopSchedule.ts",
         "src/tools/WorkshopTools.ts",
         "workshop/handout.md",
@@ -166,9 +185,6 @@ export const mcpModules = defineModules(import.meta.url, [
           namedImports: ["WorkshopTools"],
         },
       },
-    ],
-    nextSteps: [
-      "Read {{stack:targetPath}}/MCP.tools.md to request the workshop schedule and handout.",
     ],
   },
   {
@@ -234,6 +250,7 @@ export const mcpModules = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     supportedOn: [{ _tag: "kind", kind: mcpServerKind }],
     dependencies: [
+      briefingGuide.dependency,
       {
         _tag: "required-module",
         target: "self",
