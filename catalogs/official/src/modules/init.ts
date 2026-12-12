@@ -1,9 +1,6 @@
 import { defineModules, type ModuleInput } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
-import {
-  agentInstructionsSection,
-  localGrafanaSection,
-} from "../workspaceGuides";
+import { localGrafanaSection, testing } from "../workspaceGuides";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 
@@ -207,18 +204,16 @@ export const initModules = defineModules(import.meta.url, [
     supportedRuntimes: ["bun", "node", "deno"],
     dependencies: [],
     contributions: [
-      agentInstructionsSection(
-        "project",
-        template("./workspace-agents-md/project.md"),
-      ),
-      agentInstructionsSection(
-        "source-effect",
-        template("./workspace-agents-md/effect.md"),
-      ),
       {
         _tag: "file",
-        path: "{{stack:targetPath}}/.docs/effect-source.md",
-        contents: template("./workspace-agents-md/effect-source.md"),
+        path: "{{stack:targetPath}}/AGENTS.md",
+        contents: template("./workspace-agents-md/AGENTS.md"),
+        previousContents: "",
+      },
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/.docs/agents/effect-guidance.md",
+        contents: template("./workspace-agents-md/effect-guidance.md"),
         conflictOnModify: true,
       },
     ],
@@ -821,10 +816,12 @@ export const initModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      agentInstructionsSection(
-        "vitest",
-        template("./workspace-test-vitest/agent-instructions.md"),
-      ),
+      {
+        _tag: "file",
+        path: `{{stack:targetPath}}/.docs/${testing.path}`,
+        contents: template("./workspace-test-vitest/testing.md"),
+        conflictOnModify: true,
+      },
       {
         _tag: "file",
         path: "{{stack:targetPath}}/vitest.config.ts",

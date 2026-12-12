@@ -2,30 +2,27 @@
 
 For installation and package locations, see the [project README](../README.md).
 
-For the Effect examples and source that match your dependencies, see [Local Effect source](effect-source.md).
+For version-matched Effect APIs and coding conventions, see [Effect guidance](agents/effect-guidance.md).
 
 ## Commands
 
-Run `{{stack:runCommand}} check` from the project root to check workspace types and run the configured linter. Build and test commands run in workspaces that define the corresponding script. Without a monorepo tool, use the commands in each workspace README.
+Run commands from the project root unless noted. For package-specific commands, see each workspace README.
 
-{{stack:#if monorepo}}| Command | Purpose |
+| Command | Purpose |
 | --- | --- |
-| `{{stack:runCommand}} build` | Build workspaces |
+| `{{stack:runCommand}} check` | Check workspace types and run the configured linter |
+{{stack:#if monorepo}}| `{{stack:runCommand}} build` | Build workspaces that define a `build` script |
 | `{{stack:runCommand}} type-check` | Check workspace TypeScript |
-{{stack:/if}}{{stack:#if runtime=deno}}| Command | Purpose |
-| --- | --- |
-| `deno task dev:all` | Run workspace development tasks |
-| `deno task build:all` | Build workspaces |
+{{stack:/if}}{{stack:#if runtime=deno}}| `deno task dev:all` | Run workspace development tasks |
+| `deno task build:all` | Build workspaces that define a `build` task |
 | `deno task type-check:all` | Check workspace TypeScript |
-| `deno task test:all` | Run workspace tests |
+| `deno task test:all` | Run tests in workspaces that define a `test` task |
+{{stack:/if}}{{stack:#if lint}}| `{{stack:runCommand}} lint` | Lint source files |
+{{stack:/if}}{{stack:#if format}}| `{{stack:runCommand}} format` | Format files |
+{{stack:/if}}{{stack:#if test}}| `{{stack:runCommand}} test` | Run tests from a package that defines a `test` script |
 {{stack:/if}}
-{{stack:#if lint}}- `{{stack:runCommand}} lint` lints source files.
-{{stack:/if}}{{stack:#if format}}- `{{stack:runCommand}} format` formats files.
-{{stack:/if}}{{stack:#if test}}- Run `{{stack:runCommand}} test` from a package that defines a `test` script.
-{{stack:/if}}
-
 ## Guides
 
-Run `rg --files .docs` from the workspace root to find project guides. You can edit their text and the links below. Keep the HTML comments so `stack-effect add` can recognize your edits.
+Run `rg --files .docs` from the workspace root to find project guides. You can edit the link labels and descriptions. Keep the Guides heading and link destinations so `stack-effect add` can find the entries.
 
 <!-- stack-effect:guide -->

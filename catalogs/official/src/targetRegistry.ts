@@ -6,6 +6,7 @@ import {
   labsGuides,
   mcp,
   telemetry,
+  testing,
 } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
@@ -102,6 +103,7 @@ export const targetGroup = defineTargets(import.meta.url, [
           deployment,
           mcp,
           telemetry,
+          testing,
           ...Object.values(labsGuides),
         ],
       },

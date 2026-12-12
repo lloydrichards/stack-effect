@@ -357,12 +357,17 @@ describe("Official catalog scaffolding", () => {
           const agents = readme(preview, "AGENTS.md");
           assert.include(agents, ".references/effect/LLMS.md");
           assert.include(agents, "(.docs/README.md)");
-          assert.include(agents, "(.docs/effect-source.md)");
+          assert.include(agents, "(.docs/agents/effect-guidance.md)");
           assert.include(
-            readme(preview, ".docs/effect-source.md"),
+            readme(preview, ".docs/agents/effect-guidance.md"),
             'git clone --depth 1 --branch "$tag"',
           );
           assert.include(readme(preview, ".gitignore"), "/.references/");
+          assert.isUndefined(file(".docs/effect-source.md"));
+          assert.include(
+            file(".docs/README.md"),
+            "(agents/effect-guidance.md)",
+          );
           assert.include(file(".docs/README.md"), "bun run check");
           assert.isUndefined(file(".docs/development/telemetry.md"));
           assert.include(root, "bun install");
@@ -395,15 +400,17 @@ describe("Official catalog scaffolding", () => {
             });
 
             const agents = readme(preview, "AGENTS.md");
+            const testing = readme(preview, ".docs/agents/testing.md");
+
             assert.match(agents, /^# Project instructions$/mu);
             assert.include(agents, `\`${command} check\``);
             assert.include(agents, "(.docs/README.md)");
-            assert.include(agents, "<!-- stack-effect:section vitest -->");
-            assert.include(agents, `"test": "${script}"`);
-            assert.include(agents, `\`${command} test\``);
+            assert.notInclude(agents, "<!--");
+            assert.include(testing, `"test": "${script}"`);
+            assert.include(testing, `\`${command} test\``);
             assert.include(
               readme(preview, ".docs/README.md"),
-              `\`${command} test\``,
+              "[Testing](agents/testing.md)",
             );
           }).pipe(Effect.provide(TestLayer)),
       );
