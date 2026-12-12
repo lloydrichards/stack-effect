@@ -1,5 +1,5 @@
 import { createHmac, randomBytes } from "node:crypto";
-import { ConfigProvider, Console, Effect, Layer } from "effect";
+import { ConfigProvider, Console, Effect, Layer, String } from "effect";
 import { HttpRouter } from "effect/http";
 import { GitHubIssueWebhook } from "../webhooks/github";
 import { GitHubLabels } from "../webhooks/issue-label";
@@ -46,9 +46,9 @@ await Effect.runPromise(
   Effect.gen(function* () {
     yield* deliver("Opened issue", opened);
     yield* deliver("Replay of the same issue", opened);
-    yield* deliver("Closed issue", opened.replace("opened", "closed"));
+    yield* deliver("Closed issue", String.replace(opened, "opened", "closed"));
     yield* deliver("Tampered delivery", opened + " ", opened);
     yield* deliver("Malformed issue event", "{}");
-    yield* deliver("Oversized delivery", opened + " ".repeat(256 * 1024));
+    yield* deliver("Oversized delivery", opened + String.repeat(" ", 256 * 1024));
   }).pipe(Effect.ensuring(Effect.promise(() => app.dispose()))),
 );
