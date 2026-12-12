@@ -342,12 +342,18 @@ export const MarkdownSection = Schema.Struct({
   contents: Schema.String,
 });
 
-/** A shareable assignment. A commented entry documents an optional or private value. */
+/** A shareable assignment. A commented entry documents an optional setting. */
 export const EnvExampleEntry = Schema.Struct({
   name: Schema.String.check(Schema.isPattern(/^[A-Z_][A-Z0-9_]*$/)),
   value: Schema.String.check(Schema.isPattern(/^[^\r\n]*$/)),
-  comment: Schema.NonEmptyString.check(Schema.isPattern(/^[^\r\n]+$/)),
+  comment: Schema.String.check(Schema.isPattern(/^[^\r\n]*$/)),
   commented: Schema.Boolean,
+  group: Schema.optionalKey(
+    Schema.NonEmptyString.check(
+      Schema.isTrimmed(),
+      Schema.isPattern(/^[^=\r\n]+$/),
+    ),
+  ),
 });
 
 /** A guide listed in an index when its relative Markdown path exists. */

@@ -92,10 +92,10 @@ export const githubIssueWebhook = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "GITHUB_WEBHOOK_SECRET",
-        "Shared secret configured on the GitHub webhook.",
-      ),
+      envExample("GITHUB_WEBHOOK_SECRET", {
+        group: "GitHub",
+        value: "<SECRET-KEY>",
+      }),
       ...files("server-github-issue-label", [
         "src/webhooks/github.ts",
         "src/webhooks/issue-label.ts",

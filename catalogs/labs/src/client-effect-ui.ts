@@ -115,11 +115,10 @@ export const effectUiModules = defineModules(import.meta.url, [
     ],
     implies: [{ targetKind: "server", moduleId: "server-http-api" }],
     contributions: [
-      envExample(
-        "VITE_SERVER_URL",
-        "Public base URL of the API server.",
-        "http://localhost:9000",
-      ),
+      envExample("VITE_SERVER_URL", {
+        group: "Client",
+        value: "http://localhost:9000",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/hello.ts",

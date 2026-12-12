@@ -73,11 +73,10 @@ export const counterClients = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "client-react" }],
     dependencies,
     contributions: [
-      envExample(
-        "VITE_SERVER_URL",
-        "Public base URL of the API server.",
-        "http://localhost:9000",
-      ),
+      envExample("VITE_SERVER_URL", {
+        group: "Client",
+        value: "http://localhost:9000",
+      }),
       ...browserContributions,
       ...reactFormContributions,
       {
@@ -108,11 +107,10 @@ export const counterClients = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "client-foldkit" }],
     dependencies,
     contributions: [
-      envExample(
-        "VITE_SERVER_URL",
-        "Public base URL of the API server.",
-        "http://localhost:9000",
-      ),
+      envExample("VITE_SERVER_URL", {
+        group: "Client",
+        value: "http://localhost:9000",
+      }),
       ...browserContributions,
       {
         _tag: "file",

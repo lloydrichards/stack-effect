@@ -581,14 +581,24 @@ export const targetGroup = defineTargets(import.meta.url, [
     defaultName: "api",
     requiredModules: ["server-http-api"],
     contributions: [
-      envExample("PORT", "HTTP port.", "9000"),
-      envExample("HOST", "Address to listen on.", "0.0.0.0"),
-      envExample("IDLE_TIMEOUT", "Idle timeout in seconds.", "120"),
-      envExample(
-        "ALLOWED_ORIGINS",
-        "Comma-separated browser origins allowed by CORS.",
-        "http://localhost:3000",
-      ),
+      envExample("PORT", {
+        group: "Server",
+        value: "9000",
+      }),
+      envExample("HOST", {
+        group: "Server",
+        value: "0.0.0.0",
+        commented: true,
+      }),
+      envExample("IDLE_TIMEOUT", {
+        group: "Server",
+        value: "120",
+        commented: true,
+      }),
+      envExample("ALLOWED_ORIGINS", {
+        group: "Server",
+        value: "http://localhost:3000",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/README.md",
@@ -697,14 +707,22 @@ export const targetGroup = defineTargets(import.meta.url, [
     defaultName: "",
     requiredModules: [],
     contributions: [
-      envExample("MCP_PORT", "HTTP port for the MCP server.", "9009"),
-      envExample("MCP_HOST", "Address to listen on.", "0.0.0.0"),
-      envExample(
-        "MCP_ALLOWED_ORIGINS",
-        "Allowed browser origins.",
-        "http://localhost:3000",
-      ),
-      envExample("MCP_MAX_SESSIONS", "Optional maximum concurrent sessions."),
+      envExample("MCP_PORT", {
+        group: "MCP",
+        value: "9009",
+      }),
+      envExample("MCP_HOST", {
+        group: "MCP",
+        value: "0.0.0.0",
+        commented: true,
+      }),
+      envExample("MCP_ALLOWED_ORIGINS", {
+        group: "MCP",
+        value: "http://localhost:3000",
+      }),
+      envExample("MCP_MAX_SESSIONS", {
+        group: "MCP",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/README.md",

@@ -83,15 +83,27 @@ export const slackBot = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "SLACK_BOT_ENABLED",
-        "Enable after configuring the Slack app credentials.",
-        "false",
-      ),
-      envExample("SLACK_APP_ID", "Slack app ID."),
-      envExample("SLACK_TEAM_ID", "Slack workspace ID."),
-      envExample("SLACK_BOT_TOKEN", "Slack bot user OAuth token."),
-      envExample("SLACK_SIGNING_SECRET", "Slack signing secret."),
+      envExample("SLACK_BOT_ENABLED", {
+        group: "Slack",
+        comment: "Set the Slack credentials before enabling the bot.",
+        value: "false",
+      }),
+      envExample("SLACK_APP_ID", {
+        group: "Slack",
+        value: "<SLACK-APP-ID>",
+      }),
+      envExample("SLACK_TEAM_ID", {
+        group: "Slack",
+        value: "<SLACK-TEAM-ID>",
+      }),
+      envExample("SLACK_BOT_TOKEN", {
+        group: "Slack",
+        value: "<SECRET-KEY>",
+      }),
+      envExample("SLACK_SIGNING_SECRET", {
+        group: "Slack",
+        value: "<SECRET-KEY>",
+      }),
       ...["src/webhooks/slack.ts", "slack-app.yml"].map((path) => ({
         _tag: "file" as const,
         path: `{{stack:targetPath}}/${path}`,

@@ -97,11 +97,10 @@ export const counterMcpApp = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "COUNTER_API_URL",
-        "Base URL of the counter API.",
-        "http://localhost:9000",
-      ),
+      envExample("COUNTER_API_URL", {
+        group: "Cluster",
+        value: "http://localhost:9000",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/apps/CounterApp.ts",

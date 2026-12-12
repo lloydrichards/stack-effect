@@ -45,15 +45,14 @@ export const clientModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "VITE_SERVER_URL",
-        "Public base URL of the API server.",
-        "http://localhost:9000",
-      ),
-      envExample(
-        "VITE_HTTP_API_URL",
-        "Override the HTTP API base URL; otherwise uses VITE_SERVER_URL.",
-      ),
+      envExample("VITE_SERVER_URL", {
+        group: "Client",
+        value: "http://localhost:9000",
+      }),
+      envExample("VITE_HTTP_API_URL", {
+        group: "Client",
+        comment: "Defaults to VITE_SERVER_URL.",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/lib/atoms/hello-atom.ts",
@@ -109,11 +108,10 @@ export const clientModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "VITE_SERVER_URL",
-        "Public base URL of the API server.",
-        "http://localhost:9000",
-      ),
+      envExample("VITE_SERVER_URL", {
+        group: "Client",
+        value: "http://localhost:9000",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/lib/atoms/todo-atom.ts",
@@ -170,15 +168,14 @@ export const clientModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "VITE_SERVER_URL",
-        "Public base URL of the API server.",
-        "http://localhost:9000",
-      ),
-      envExample(
-        "VITE_RPC_URL",
-        "Override the RPC base URL; otherwise uses VITE_SERVER_URL.",
-      ),
+      envExample("VITE_SERVER_URL", {
+        group: "Client",
+        value: "http://localhost:9000",
+      }),
+      envExample("VITE_RPC_URL", {
+        group: "Client",
+        comment: "Defaults to VITE_SERVER_URL.",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/lib/rpc-client.ts",
@@ -237,15 +234,14 @@ export const clientModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "VITE_SERVER_URL",
-        "Public base URL of the API server.",
-        "http://localhost:9000",
-      ),
-      envExample(
-        "VITE_RPC_URL",
-        "Override the RPC base URL; otherwise uses VITE_SERVER_URL.",
-      ),
+      envExample("VITE_SERVER_URL", {
+        group: "Client",
+        value: "http://localhost:9000",
+      }),
+      envExample("VITE_RPC_URL", {
+        group: "Client",
+        comment: "Defaults to VITE_SERVER_URL.",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/lib/chat-rpc-client.ts",
@@ -321,11 +317,10 @@ export const clientModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "VITE_WS_URL",
-        "Public presence WebSocket endpoint.",
-        "ws://localhost:9000/ws",
-      ),
+      envExample("VITE_WS_URL", {
+        group: "Client",
+        value: "ws://localhost:9000/ws",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/lib/web-socket-client.ts",
@@ -374,16 +369,14 @@ export const clientModules = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: clientReactKind }],
     dependencies: [reactDevToolsGuide.dependency],
     contributions: [
-      envExample(
-        "VITE_ENABLE_DEVTOOLS",
-        "Enable the React DevTools connection.",
-        "false",
-      ),
-      envExample(
-        "VITE_DEVTOOLS_URL",
-        "DevTools viewer WebSocket address.",
-        "ws://localhost:34437",
-      ),
+      envExample("VITE_ENABLE_DEVTOOLS", {
+        group: "DevTools",
+        value: "false",
+      }),
+      envExample("VITE_DEVTOOLS_URL", {
+        group: "DevTools",
+        value: "ws://localhost:34437",
+      }),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/lib/devtools.ts",

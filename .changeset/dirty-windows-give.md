@@ -4,6 +4,8 @@
 "@stack-effect/docs": minor
 ---
 
-`init` and `add` collect the settings for each app or database package in its own `.env.example`. Copy the example to `.env` for local development. Adding a module appends its missing keys and preserves your comments, values, and private `.env`.
+`init` and `add` generate a `.env.example` with settings grouped by feature, placeholders for required secrets, and commented optional overrides. Later adds fill in missing keys while preserving your comments, values, and private `.env`.
 
-Catalog authors can use `envExample(name, comment, value?)` to contribute a setting. Omit the value to generate a commented placeholder. Publish the matching CLI before serving catalogs that require `contribution:env-example`.
+When a module needs environment settings, `add` updates recognized Node and Deno scripts to load `.env` and reports a conflict for customized scripts.
+
+Catalog authors can use `envExample(name, { group, value, comment })` to group settings. Grouped examples require a CLI with `contribution:env-example-group` support.

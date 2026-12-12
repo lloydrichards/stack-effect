@@ -138,17 +138,20 @@ const toPlanningIntentEntry = (
   contributor: Contributor,
 ): PlanningIntentEntry =>
   Contribution.match(contribution, {
-    "env-example": ({ name, value, comment, commented }) =>
-      PlanningIntentEntry.cases.envExample.make({
+    "env-example": (entry) => {
+      const { name, value, comment, commented } = entry;
+      const fields = { name, value, comment, commented };
+
+      return PlanningIntentEntry.cases.envExample.make({
         path,
         contributor,
-        operation: CompositionOperation.cases["env-example"].make({
-          name,
-          value,
-          comment,
-          commented,
-        }),
-      }),
+        operation: CompositionOperation.cases["env-example"].make(
+          entry.group === undefined
+            ? fields
+            : { ...fields, group: entry.group },
+        ),
+      });
+    },
     "markdown-index": (index) =>
       PlanningIntentEntry.cases.markdownIndex.make({
         path,
@@ -613,14 +616,19 @@ const derivePlanningIntentPath = Effect.fnUntraced(function* (
         [...grouped.keys()].sort(Order.String),
         Effect.fnUntraced(function* (name) {
           const matching = grouped.get(name) ?? [];
-          const first = matching[0];
+
+          const first =
+            matching.find(({ operation }) => operation.group !== undefined) ??
+            matching[0];
 
           if (
             !first ||
             matching.some(
               ({ operation }) =>
                 operation.value !== first.operation.value ||
-                operation.commented !== first.operation.commented,
+                operation.commented !== first.operation.commented ||
+                (operation.group !== undefined &&
+                  operation.group !== first.operation.group),
             )
           )
             return yield* new PlanError({

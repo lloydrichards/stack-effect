@@ -66,10 +66,9 @@ export const graphqlClient = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      envExample(
-        "UPSTREAM_GRAPHQL_URL",
-        "Override the local GraphQL endpoint.",
-      ),
+      envExample("UPSTREAM_GRAPHQL_URL", {
+        group: "GraphQL",
+      }),
       {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",

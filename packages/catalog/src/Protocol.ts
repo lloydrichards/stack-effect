@@ -54,6 +54,7 @@ export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
   "contribution:for-each",
   "contribution:when",
   "contribution:existing-only",
+  "contribution:env-example-group",
   "contribution:previous-contents",
   "contribution:after-argument",
   "contribution:following-arguments",
@@ -331,6 +332,10 @@ export const contributionOptionCapabilities = (
   definition: CatalogDefinition,
 ): ReadonlyArray<string> =>
   definition.contributions.flatMap((contribution) => [
+    ...(Predicate.isTagged(contribution, "env-example") &&
+    (contribution.group !== undefined || contribution.comment === "")
+      ? ["contribution:env-example-group"]
+      : []),
     ...(Predicate.isTagged(contribution, "file") &&
     contribution.previousContents !== undefined
       ? ["contribution:previous-contents"]
