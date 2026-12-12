@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "../workspaceEffectApis";
 import { devToolsGuide } from "../workspaceGuides";
@@ -90,6 +90,11 @@ export const serverModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      envExample(
+        "HELLO_RATE_LIMIT",
+        "Maximum GET /hello requests per minute. Zero disables the limit.",
+        "0",
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/api/Health.ts",
@@ -263,6 +268,33 @@ export const serverModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      ...[
+        envExample(
+          "DATABASE_FILE",
+          "Override the SQLite file used by this API.",
+        ),
+        envExample(
+          "MIGRATIONS_DIRECTORY",
+          "Absolute path to the SQLite migrations directory.",
+        ),
+      ].map((entry) => ({
+        ...entry,
+        whenDependency: { role: "database", moduleId: "package-db-sqlite" },
+      })),
+      ...[
+        envExample(
+          "DATABASE_URL",
+          "Use the connection URL from the selected Postgres package.",
+        ),
+        envExample(
+          "DATABASE_MAX_CONNECTIONS",
+          "Maximum connections in the Postgres pool.",
+          "10",
+        ),
+      ].map((entry) => ({
+        ...entry,
+        whenDependency: { role: "database", moduleId: "package-db-postgres" },
+      })),
       {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",
@@ -403,6 +435,10 @@ export const serverModules = defineModules(import.meta.url, [
     ],
     children: chatMcpChildren("server"),
     contributions: [
+      envExample(
+        "ANTHROPIC_API_KEY",
+        "Anthropic API key used by the chat runtime.",
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/rpc/Chat.ts",
@@ -518,6 +554,12 @@ export const serverModules = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: serverKind }],
     dependencies: [devToolsGuide.dependency],
     contributions: [
+      envExample("DEVTOOLS", "Connect to an Effect DevTools viewer.", "false"),
+      envExample(
+        "DEVTOOLS_URL",
+        "DevTools viewer WebSocket address.",
+        "ws://localhost:34437",
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/observability/DevTools.ts",

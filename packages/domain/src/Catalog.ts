@@ -342,6 +342,14 @@ export const MarkdownSection = Schema.Struct({
   contents: Schema.String,
 });
 
+/** A shareable assignment. A commented entry documents an optional or private value. */
+export const EnvExampleEntry = Schema.Struct({
+  name: Schema.String.check(Schema.isPattern(/^[A-Z_][A-Z0-9_]*$/)),
+  value: Schema.String.check(Schema.isPattern(/^[^\r\n]*$/)),
+  comment: Schema.NonEmptyString.check(Schema.isPattern(/^[^\r\n]+$/)),
+  commented: Schema.Boolean,
+});
+
 /** A guide listed in an index when its relative Markdown path exists. */
 export const MarkdownGuideLink = Schema.Struct({
   sectionId: MarkdownSection.fields.sectionId,
@@ -376,6 +384,16 @@ export const Contribution = Schema.TaggedUnion({
     conflictOnModify: Schema.optional(Schema.Boolean),
     /** Only contribute to a path already present in the captured checkout. */
     existingOnly: Schema.optionalKey(Schema.Boolean),
+  },
+
+  "env-example": {
+    path: Schema.String,
+    when,
+    forEach,
+    whenDependency: Schema.optionalKey(
+      Schema.Struct({ role: DependencyRole, moduleId: ModuleId }),
+    ),
+    ...EnvExampleEntry.fields,
   },
 
   /** Add a missing section to a shared Markdown page. */

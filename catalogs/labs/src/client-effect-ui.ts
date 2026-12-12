@@ -1,4 +1,8 @@
-import { defineModules, defineTargets } from "@repo/authoring/Define";
+import {
+  defineModules,
+  defineTargets,
+  envExample,
+} from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
@@ -111,6 +115,11 @@ export const effectUiModules = defineModules(import.meta.url, [
     ],
     implies: [{ targetKind: "server", moduleId: "server-http-api" }],
     contributions: [
+      envExample(
+        "VITE_SERVER_URL",
+        "Public base URL of the API server.",
+        "http://localhost:9000",
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/hello.ts",

@@ -557,6 +557,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
         ? usedTargetCapabilities.has(capability)
         : ![
             "contribution:when",
+            "contribution:env-example",
             "contribution:markdown-section",
             "contribution:markdown-index",
             "contribution:tsconfig-effect-unstable-apis",

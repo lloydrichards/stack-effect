@@ -1,4 +1,4 @@
-import { defineTargets } from "@repo/authoring/Define";
+import { defineTargets, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import {
   database,
@@ -586,6 +586,14 @@ export const targetGroup = defineTargets(import.meta.url, [
     defaultName: "api",
     requiredModules: ["server-http-api"],
     contributions: [
+      envExample("PORT", "HTTP port.", "9000"),
+      envExample("HOST", "Address to listen on.", "0.0.0.0"),
+      envExample("IDLE_TIMEOUT", "Idle timeout in seconds.", "120"),
+      envExample(
+        "ALLOWED_ORIGINS",
+        "Comma-separated browser origins allowed by CORS.",
+        "http://localhost:3000",
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/README.md",
@@ -641,7 +649,7 @@ export const targetGroup = defineTargets(import.meta.url, [
         field: "scripts",
         name: "{{stack:#if runtime=bun}}dev{{stack:/if}}{{stack:#if runtime=node}}dev{{stack:/if}}",
         value:
-          "{{stack:#if runtime=bun}}bun run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}tsx src/index.ts{{stack:/if}}",
+          "{{stack:#if runtime=bun}}bun run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}node --env-file-if-exists=.env --import tsx src/index.ts{{stack:/if}}",
       },
       {
         _tag: "pkg-json-entry",
@@ -649,7 +657,7 @@ export const targetGroup = defineTargets(import.meta.url, [
         field: "scripts",
         name: "{{stack:#if runtime=deno}}dev{{stack:/if}}",
         value:
-          "deno run --allow-env --allow-net --allow-read --allow-write{{stack:#if module=server-cluster-counter}} --allow-ffi{{stack:/if}}{{stack:#if module=server-sqlite-dev-permission}} --allow-ffi{{stack:/if}} src/index.ts",
+          "deno run --env-file=.env --allow-env --allow-net --allow-read --allow-write{{stack:#if module=server-cluster-counter}} --allow-ffi{{stack:/if}}{{stack:#if module=server-sqlite-dev-permission}} --allow-ffi{{stack:/if}} src/index.ts",
       },
       {
         _tag: "pkg-json-entry",
@@ -657,7 +665,7 @@ export const targetGroup = defineTargets(import.meta.url, [
         field: "scripts",
         name: "{{stack:#if runtime=bun}}dev:watch{{stack:/if}}{{stack:#if runtime=node}}dev:watch{{stack:/if}}",
         value:
-          "{{stack:#if runtime=bun}}bun --watch run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}tsx watch src/index.ts{{stack:/if}}",
+          "{{stack:#if runtime=bun}}bun --watch run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}node --watch --env-file-if-exists=.env --import tsx src/index.ts{{stack:/if}}",
       },
       {
         _tag: "pkg-json-entry",
@@ -665,7 +673,7 @@ export const targetGroup = defineTargets(import.meta.url, [
         field: "scripts",
         name: "{{stack:#if runtime=deno}}dev:watch{{stack:/if}}",
         value:
-          "deno run --watch --allow-env --allow-net --allow-read --allow-write{{stack:#if module=server-cluster-counter}} --allow-ffi{{stack:/if}}{{stack:#if module=server-sqlite-dev-permission}} --allow-ffi{{stack:/if}} src/index.ts",
+          "deno run --watch --env-file=.env --allow-env --allow-net --allow-read --allow-write{{stack:#if module=server-cluster-counter}} --allow-ffi{{stack:/if}}{{stack:#if module=server-sqlite-dev-permission}} --allow-ffi{{stack:/if}} src/index.ts",
       },
       {
         _tag: "pkg-json-entry",
@@ -694,6 +702,14 @@ export const targetGroup = defineTargets(import.meta.url, [
     defaultName: "",
     requiredModules: [],
     contributions: [
+      envExample("MCP_PORT", "HTTP port for the MCP server.", "9009"),
+      envExample("MCP_HOST", "Address to listen on.", "0.0.0.0"),
+      envExample(
+        "MCP_ALLOWED_ORIGINS",
+        "Allowed browser origins.",
+        "http://localhost:3000",
+      ),
+      envExample("MCP_MAX_SESSIONS", "Optional maximum concurrent sessions."),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/README.md",
@@ -745,7 +761,7 @@ export const targetGroup = defineTargets(import.meta.url, [
         field: "scripts",
         name: "dev",
         value:
-          "{{stack:#if runtime=bun}}bun run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}tsx src/index.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --allow-env --allow-net --allow-read --allow-write src/index.ts{{stack:/if}}",
+          "{{stack:#if runtime=bun}}bun run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}node --env-file-if-exists=.env --import tsx src/index.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --env-file=.env --allow-env --allow-net --allow-read --allow-write src/index.ts{{stack:/if}}",
       },
       {
         _tag: "pkg-json-entry",
@@ -753,7 +769,7 @@ export const targetGroup = defineTargets(import.meta.url, [
         field: "scripts",
         name: "dev:watch",
         value:
-          "{{stack:#if runtime=bun}}bun --watch run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}tsx watch src/index.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --watch --allow-env --allow-net --allow-read --allow-write src/index.ts{{stack:/if}}",
+          "{{stack:#if runtime=bun}}bun --watch run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}node --watch --env-file-if-exists=.env --import tsx src/index.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --watch --env-file=.env --allow-env --allow-net --allow-read --allow-write src/index.ts{{stack:/if}}",
       },
       {
         _tag: "pkg-json-entry",
@@ -838,7 +854,7 @@ export const targetGroup = defineTargets(import.meta.url, [
         field: "scripts",
         name: "dev",
         value:
-          "{{stack:#if runtime=bun}}bun --watch run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}tsx watch src/index.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --watch --allow-env --allow-net --allow-read --allow-write src/index.ts{{stack:/if}}",
+          "{{stack:#if runtime=bun}}bun --watch run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}node --watch --env-file-if-exists=.env --import tsx src/index.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --watch --env-file=.env --allow-env --allow-net --allow-read --allow-write src/index.ts{{stack:/if}}",
       },
       {
         _tag: "pkg-json-entry",

@@ -24,7 +24,7 @@ const composeOutcome = Effect.fnUntraced(function* <E>(
   read: ReadContents<E>,
 ) {
   const preserveByteOrderMark = outcome.operations.some(
-    (op) => op.fileType === "markdown",
+    (op) => op.fileType === "markdown" || op.fileType === "dotenv",
   );
 
   const existing =

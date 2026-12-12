@@ -1,6 +1,7 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { receiptPollInterval } from "./receipt-workflow";
 import { labsGuideSection } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
@@ -155,10 +156,33 @@ export const receiptApp = defineModules(import.meta.url, [
       {
         _tag: "required-module",
         target: database,
+        role: "database",
         moduleId: "package-db-receipt-workflow",
       },
     ],
     contributions: [
+      receiptPollInterval,
+      {
+        ...envExample(
+          "WORKFLOW_DATABASE_FILE",
+          "Override the receipt workflow SQLite file.",
+        ),
+        whenDependency: { role: "database", moduleId: "package-db-sqlite" },
+      },
+      ...[
+        envExample(
+          "DATABASE_URL",
+          "Use the connection URL from the selected Postgres package.",
+        ),
+        envExample(
+          "DATABASE_MAX_CONNECTIONS",
+          "Maximum connections in the Postgres pool.",
+          "10",
+        ),
+      ].map((entry) => ({
+        ...entry,
+        whenDependency: { role: "database", moduleId: "package-db-postgres" },
+      })),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/api/Receipt.ts",
@@ -194,6 +218,11 @@ export const receiptApp = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "client-react" }],
     dependencies: [browserGuide.dependency, contracts, workflowServer],
     contributions: [
+      envExample(
+        "VITE_SERVER_URL",
+        "Public base URL of the API server.",
+        "http://localhost:9000",
+      ),
       workspaceDependency("@repo/domain"),
       browserClient,
       browserHistory,
@@ -224,6 +253,11 @@ export const receiptApp = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "client-foldkit" }],
     dependencies: [browserGuide.dependency, contracts, workflowServer],
     contributions: [
+      envExample(
+        "VITE_SERVER_URL",
+        "Public base URL of the API server.",
+        "http://localhost:9000",
+      ),
       workspaceDependency("@repo/domain"),
       browserClient,
       browserHistory,

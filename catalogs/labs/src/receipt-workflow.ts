@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 import { labsGuideSection } from "./workspaceGuides";
@@ -13,6 +13,11 @@ const cliGuide = labsGuideSection(
 );
 
 const workflow = { kind: "package", name: "workflow" };
+
+export const receiptPollInterval = envExample(
+  "ENTITY_MESSAGE_POLL_INTERVAL",
+  "How often the durable receipt runner polls storage. Defaults to one second.",
+);
 
 const domainDependency = {
   _tag: "required-module",
@@ -103,13 +108,22 @@ export const receiptWorkflow = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      receiptPollInterval,
+      envExample(
+        "RECEIPT_CLI_DATABASE_FILE",
+        "SQLite file for durable receipt executions.",
+      ),
+      envExample(
+        "DATABASE_FILE",
+        "Legacy fallback for the receipt CLI database file.",
+      ),
       {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "{{stack:#if runtime=deno}}workflow:run{{stack:/if}}",
         value:
-          "deno run --allow-env --allow-net --allow-read --allow-write --allow-ffi src/index.ts",
+          "deno run --env-file=.env --allow-env --allow-net --allow-read --allow-write --allow-ffi src/index.ts",
       },
       {
         _tag: "file",

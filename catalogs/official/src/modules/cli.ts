@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { devToolsGuide } from "../workspaceGuides";
 import { chatMcpChildren } from "./chat-mcp";
@@ -59,6 +59,10 @@ export const cliModules = defineModules(import.meta.url, [
     ],
     children: chatMcpChildren("cli"),
     contributions: [
+      envExample(
+        "ANTHROPIC_API_KEY",
+        "Anthropic API key used by the chat runtime.",
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/chat/ChatDriver.ts",
@@ -183,6 +187,12 @@ export const cliModules = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "cli" }],
     dependencies: [devToolsGuide.dependency],
     contributions: [
+      envExample("DEVTOOLS", "Connect to an Effect DevTools viewer.", "false"),
+      envExample(
+        "DEVTOOLS_URL",
+        "DevTools viewer WebSocket address.",
+        "ws://localhost:34437",
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/observability/DevTools.ts",

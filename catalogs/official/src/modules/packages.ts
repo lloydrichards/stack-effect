@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "../dependencies";
 import { database, workspaceGuide } from "../workspaceGuides";
@@ -590,6 +590,11 @@ export const packageModules = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "package-db" }],
     dependencies: [sqliteGuide.dependency],
     contributions: [
+      envExample("DATABASE_FILE", "Override the path to the SQLite database."),
+      envExample(
+        "MIGRATIONS_DIRECTORY",
+        "Absolute path to the migrations directory.",
+      ),
       {
         _tag: "file",
         path: "{{stack:#if runtime=deno}}{{stack:targetPath}}/src/DenoSqliteCompat.ts{{stack:/if}}",
@@ -692,7 +697,7 @@ export const packageModules = defineModules(import.meta.url, [
         field: "scripts",
         name: "db:migrate",
         value:
-          "{{stack:#if runtime=bun}}bun run scripts/migrate.ts{{stack:/if}}{{stack:#if runtime=node}}node --import tsx scripts/migrate.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --allow-env --allow-read --allow-write --allow-ffi scripts/migrate.ts{{stack:/if}}",
+          "{{stack:#if runtime=bun}}bun run scripts/migrate.ts{{stack:/if}}{{stack:#if runtime=node}}node --env-file-if-exists=.env --import tsx scripts/migrate.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --env-file=.env --allow-env --allow-read --allow-write --allow-ffi scripts/migrate.ts{{stack:/if}}",
       },
       {
         _tag: "pkg-json-entry",
@@ -700,7 +705,7 @@ export const packageModules = defineModules(import.meta.url, [
         field: "scripts",
         name: "db:health",
         value:
-          "{{stack:#if runtime=bun}}bun run scripts/health.ts{{stack:/if}}{{stack:#if runtime=node}}node --import tsx scripts/health.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --allow-env --allow-read --allow-write --allow-ffi scripts/health.ts{{stack:/if}}",
+          "{{stack:#if runtime=bun}}bun run scripts/health.ts{{stack:/if}}{{stack:#if runtime=node}}node --env-file-if-exists=.env --import tsx scripts/health.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --env-file=.env --allow-env --allow-read --allow-write --allow-ffi scripts/health.ts{{stack:/if}}",
       },
     ],
     nextSteps: [
@@ -759,11 +764,25 @@ export const packageModules = defineModules(import.meta.url, [
         path: "{{stack:targetPath}}/scripts/health.ts",
         contents: template("./package-db-sqlite/scripts/health.ts"),
       },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/.env.example",
-        contents: template("./package-db-postgres/.env.example"),
-      },
+      envExample(
+        "DATABASE_URL",
+        "Connection URL for the local Postgres service.",
+        "postgres://stack_effect:stack_effect@localhost:5432/stack_effect",
+      ),
+      envExample(
+        "DATABASE_MAX_CONNECTIONS",
+        "Maximum connections in the database pool.",
+        "10",
+      ),
+      envExample(
+        "POSTGRES_PORT",
+        "Published port of the local Postgres service.",
+        "5432",
+      ),
+      envExample(
+        "COMPOSE_PROJECT_NAME",
+        "Use a distinct Compose project name for each local database.",
+      ),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/docker-compose.yml",
@@ -824,7 +843,7 @@ export const packageModules = defineModules(import.meta.url, [
         field: "scripts",
         name: "db:migrate",
         value:
-          "{{stack:#if runtime=bun}}bun run scripts/migrate.ts{{stack:/if}}{{stack:#if runtime=node}}node --import tsx scripts/migrate.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --allow-env --allow-read --allow-write --allow-net scripts/migrate.ts{{stack:/if}}",
+          "{{stack:#if runtime=bun}}bun run scripts/migrate.ts{{stack:/if}}{{stack:#if runtime=node}}node --env-file-if-exists=.env --import tsx scripts/migrate.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --env-file=.env --allow-env --allow-read --allow-write --allow-net scripts/migrate.ts{{stack:/if}}",
       },
       {
         _tag: "pkg-json-entry",
@@ -832,7 +851,7 @@ export const packageModules = defineModules(import.meta.url, [
         field: "scripts",
         name: "db:health",
         value:
-          "{{stack:#if runtime=bun}}bun run scripts/health.ts{{stack:/if}}{{stack:#if runtime=node}}node --import tsx scripts/health.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --allow-env --allow-read --allow-write --allow-net scripts/health.ts{{stack:/if}}",
+          "{{stack:#if runtime=bun}}bun run scripts/health.ts{{stack:/if}}{{stack:#if runtime=node}}node --env-file-if-exists=.env --import tsx scripts/health.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --env-file=.env --allow-env --allow-read --allow-write --allow-net scripts/health.ts{{stack:/if}}",
       },
     ],
     nextSteps: [

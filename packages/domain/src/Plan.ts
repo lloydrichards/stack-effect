@@ -2,6 +2,7 @@ import { Order, Schema } from "effect";
 import { Blueprint } from "./Blueprint";
 import {
   ContributionCondition,
+  EnvExampleEntry,
   MarkdownGuideLink,
   MarkdownSection,
   RequiredCall,
@@ -246,6 +247,10 @@ export const CompositionOperation = Schema.Union([
   TypeScriptCompositionOperation,
   MarkdownSectionOperation,
   MarkdownIndexOperation,
+  Schema.TaggedStruct("env-example", {
+    fileType: Schema.tag("dotenv"),
+    ...EnvExampleEntry.fields,
+  }),
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 /** A {@link CompositionOperation} edits the contents of a planned file. */
@@ -648,7 +653,7 @@ const workspaceTargetTable = (
     : [
         "| Workspace | Responsibility |",
         "| --- | --- |",
-        ...targets.map(({ targetPath, description }) => {
+        ...targets.map(({ targetPath, description, hasEnvExample }) => {
           const label = targetPath
             .replace(/[[\]|]/g, "\\$&")
             .replaceAll("\n", " ");
@@ -662,7 +667,11 @@ const workspaceTargetTable = (
             )
             .join("/");
 
-          return `| [${label}](${href}) | ${description.replaceAll("|", "\\|").replaceAll("\n", " ")} |`;
+          const example = hasEnvExample
+            ? ` · [environment example](${href}/.env.example)`
+            : "";
+
+          return `| [${label}](${href})${example} | ${description.replaceAll("|", "\\|").replaceAll("\n", " ")} |`;
         }),
       ].join("\n");
 };
@@ -754,6 +763,7 @@ export class ContributionTokenContext extends Schema.Class<
         identity: TargetIdentity,
         targetPath: RepositoryPath,
         description: Schema.String,
+        hasEnvExample: Schema.optionalKey(Schema.Boolean),
       }),
     ),
   ),

@@ -20,6 +20,12 @@ Shared compiler configuration lives in `packages/config-typescript`. Workspace R
 
 Run `{{stack:runCommand}} check` from the workspace root. See the [project guides](.docs/README.md) for workspace commands and instructions for selected features.
 
+## Environment setup
+
+Open the environment example for the app or database package you want to run. From its directory, copy `.env.example` to `.env` if you don't already have one. Uncomment the settings you need and fill in credentials locally. After adding a module, copy its new settings into your existing `.env`. Commit the example so teammates can use it.
+
+To list the current examples, including targets added after initial setup, run `git ls-files --cached --others --exclude-standard -- ':(glob)**/.env.example'` from the root. A browser app's `VITE_*` values are public.
+
 ## Initial scaffold recipe
 
 From a separate parent directory, create a new `{{stack:projectName}}` directory:

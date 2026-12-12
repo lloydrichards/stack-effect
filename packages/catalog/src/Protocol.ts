@@ -24,6 +24,7 @@ import {
 
 const contributionTags = [
   "file",
+  "env-example",
   "markdown-section",
   "markdown-index",
   "pkg-json-entry",
@@ -104,6 +105,7 @@ const contributionStrings = (
       previousContents === undefined
         ? [path, contents]
         : [path, contents, previousContents],
+    "env-example": ({ path, value, comment }) => [path, value, comment],
     "markdown-section": ({ path, contents }) => [path, contents],
     "markdown-index": ({ path, contents }) => [path, contents],
     "pkg-json-entry": ({ path, name, value }) => [path, name, value],

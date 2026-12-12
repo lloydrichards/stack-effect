@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
@@ -83,13 +83,20 @@ export const slackBot = defineModules(import.meta.url, [
       },
     ],
     contributions: [
-      ...["src/webhooks/slack.ts", "slack-app.yml", ".env.slack.example"].map(
-        (path) => ({
-          _tag: "file" as const,
-          path: `{{stack:targetPath}}/${path}`,
-          contents: template(`./server-slack-bot/${path}`),
-        }),
+      envExample(
+        "SLACK_BOT_ENABLED",
+        "Enable after configuring the Slack app credentials.",
+        "false",
       ),
+      envExample("SLACK_APP_ID", "Slack app ID."),
+      envExample("SLACK_TEAM_ID", "Slack workspace ID."),
+      envExample("SLACK_BOT_TOKEN", "Slack bot user OAuth token."),
+      envExample("SLACK_SIGNING_SECRET", "Slack signing secret."),
+      ...["src/webhooks/slack.ts", "slack-app.yml"].map((path) => ({
+        _tag: "file" as const,
+        path: `{{stack:targetPath}}/${path}`,
+        contents: template(`./server-slack-bot/${path}`),
+      })),
       ...["effect", "@effect/chat-slack"].map((name) => ({
         _tag: "pkg-json-entry" as const,
         path: "{{stack:targetPath}}/package.json",

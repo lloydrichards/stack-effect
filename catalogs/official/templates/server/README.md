@@ -12,6 +12,8 @@ The server listens at `http://localhost:9000`.
 
 ## Configuration
 
+Copy [.env.example](.env.example) to `.env` in this directory and edit the settings your modules use. The development commands load it at startup.
+
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `9000` | HTTP port |

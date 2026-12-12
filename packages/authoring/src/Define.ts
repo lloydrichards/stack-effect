@@ -39,6 +39,16 @@ export type CatalogInput = {
   readonly modules: ReadonlyArray<DefinitionGroup<ModuleInput>>;
 };
 
+/** Document a local configuration key. Omit the value for a commented placeholder. */
+export const envExample = (name: string, comment: string, value?: string) => ({
+  _tag: "env-example" as const,
+  path: "{{stack:targetPath}}/.env.example",
+  name,
+  comment,
+  value: value ?? "",
+  commented: value === undefined,
+});
+
 /** Group modules under their source file; pass `import.meta.url`. */
 export const defineModules = (
   source: URL | string,

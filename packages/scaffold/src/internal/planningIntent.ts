@@ -41,6 +41,12 @@ const PlanningIntentMarkdownSection = Schema.TaggedStruct("markdownSection", {
   operation: CompositionOperation.cases["markdown-section"],
 });
 
+const PlanningIntentEnvEntry = Schema.TaggedStruct("envExample", {
+  path: RepositoryPath,
+  contributor: Contributor,
+  operation: CompositionOperation.cases["env-example"],
+});
+
 const PlanningIntentMarkdownIndex = Schema.TaggedStruct("markdownIndex", {
   path: RepositoryPath,
   contributor: Contributor,
@@ -114,6 +120,7 @@ type PlanningIntentJsxSlotEntry = typeof PlanningIntentJsxSlotEntry.Type;
 
 const PlanningIntentEntry = Schema.Union([
   PlanningIntentAuthoritativeEntry,
+  PlanningIntentEnvEntry,
   PlanningIntentMarkdownIndex,
   PlanningIntentMarkdownSection,
   PlanningIntentPackageJsonEntry,
@@ -131,6 +138,17 @@ const toPlanningIntentEntry = (
   contributor: Contributor,
 ): PlanningIntentEntry =>
   Contribution.match(contribution, {
+    "env-example": ({ name, value, comment, commented }) =>
+      PlanningIntentEntry.cases.envExample.make({
+        path,
+        contributor,
+        operation: CompositionOperation.cases["env-example"].make({
+          name,
+          value,
+          comment,
+          commented,
+        }),
+      }),
     "markdown-index": (index) =>
       PlanningIntentEntry.cases.markdownIndex.make({
         path,
@@ -255,6 +273,7 @@ const groupPlanningIntentEntries = (
 
 type PlanningIntentFamily =
   | "authoritative"
+  | "envExample"
   | "markdownIndex"
   | "markdownSections"
   | "packageJson"
@@ -286,6 +305,7 @@ const COMPOSITE_FAMILIES: ReadonlyArray<{
 
 const FAMILY_OF_ENTRY = {
   authoritative: "authoritative",
+  envExample: "envExample",
   markdownIndex: "markdownIndex",
   markdownSection: "markdownSections",
   packageJsonEntry: "packageJson",
@@ -418,7 +438,7 @@ const markdownPath = Effect.fnUntraced(function* ({
     }),
   );
 
-  return PlanningIntentPath.cases.markdownSections.make({
+  return PlanningIntentPath.cases.editableText.make({
     path,
     seed: guideSeed(title),
     operations,
@@ -557,7 +577,7 @@ const markdownIndexPath = Effect.fnUntraced(function* (
       message: `Markdown index ${path} must reference distinct guides other than itself.`,
     });
 
-  return PlanningIntentPath.cases.markdownSections.make({
+  return PlanningIntentPath.cases.editableText.make({
     path,
     seed: index.contents,
     contributors: [contributor],
@@ -583,6 +603,44 @@ const derivePlanningIntentPath = Effect.fnUntraced(function* (
   const pathEntries = { path, groups: groupPlanningIntentEntries(entries) };
 
   switch (family) {
+    case "envExample": {
+      const grouped = Map.groupBy(
+        entries.filter(PlanningIntentEntry.guards.envExample),
+        ({ operation }) => operation.name,
+      );
+
+      const operations = yield* Effect.forEach(
+        [...grouped.keys()].sort(Order.String),
+        Effect.fnUntraced(function* (name) {
+          const matching = grouped.get(name) ?? [];
+          const first = matching[0];
+
+          if (
+            !first ||
+            matching.some(
+              ({ operation }) =>
+                operation.value !== first.operation.value ||
+                operation.commented !== first.operation.commented,
+            )
+          )
+            return yield* new PlanError({
+              message: `Conflicting environment examples for ${name} in ${path}.`,
+            });
+
+          return first.operation;
+        }),
+      );
+
+      return PlanningIntentPath.cases.editableText.make({
+        path,
+        seed: "",
+        operations,
+        contributors: sortedContributors(
+          entries.map(({ contributor }) => contributor),
+        ),
+      });
+    }
+
     case "markdownIndex":
       return yield* markdownIndexPath(entries, installedPaths);
     case "markdownSections":
@@ -678,19 +736,32 @@ export const collectEntries = Effect.fnUntraced(function* (
     ),
   ].flat();
 
-  return yield* Effect.forEach(contributions, ({ contribution, contributor }) =>
-    Schema.decodeEffect(RepositoryPath)(contribution.path).pipe(
-      Effect.map((path) =>
-        toPlanningIntentEntry(contribution, path, contributor),
-      ),
-      Effect.mapError(
-        (cause) =>
+  return yield* Effect.forEach(
+    contributions,
+    ({ contribution, contributor }) => {
+      if (
+        Contribution.guards["env-example"](contribution) &&
+        contribution.path.split("/").at(-1) !== ".env.example"
+      )
+        return Effect.fail(
           new PlanError({
-            message: `Invalid contribution path ${contribution.path}`,
-            cause,
+            message: `Environment examples must target .env.example: ${contribution.path}`,
           }),
-      ),
-    ),
+        );
+
+      return Schema.decodeEffect(RepositoryPath)(contribution.path).pipe(
+        Effect.map((path) =>
+          toPlanningIntentEntry(contribution, path, contributor),
+        ),
+        Effect.mapError(
+          (cause) =>
+            new PlanError({
+              message: `Invalid contribution path ${contribution.path}`,
+              cause,
+            }),
+        ),
+      );
+    },
   );
 });
 
@@ -750,6 +821,7 @@ export const compile = Effect.fnUntraced(function* (
     group.some(
       PlanningIntentEntry.isAnyOf([
         "authoritative",
+        "envExample",
         "markdownSection",
         "markdownIndex",
       ]),

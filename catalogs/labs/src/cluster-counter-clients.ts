@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
 import { labsGuideSection } from "./workspaceGuides";
 
@@ -73,6 +73,11 @@ export const counterClients = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "client-react" }],
     dependencies,
     contributions: [
+      envExample(
+        "VITE_SERVER_URL",
+        "Public base URL of the API server.",
+        "http://localhost:9000",
+      ),
       ...browserContributions,
       ...reactFormContributions,
       {
@@ -103,6 +108,11 @@ export const counterClients = defineModules(import.meta.url, [
     supportedOn: [{ _tag: "kind", kind: "client-foldkit" }],
     dependencies,
     contributions: [
+      envExample(
+        "VITE_SERVER_URL",
+        "Public base URL of the API server.",
+        "http://localhost:9000",
+      ),
       ...browserContributions,
       {
         _tag: "file",

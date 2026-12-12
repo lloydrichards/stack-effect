@@ -6,6 +6,71 @@ import { CLI } from "./harness";
 
 layer(CLI.layer)("generated Slack integration", (it) => {
   it.effect(
+    "adds Slack settings once to the selected server's edited example",
+    () =>
+      Effect.gen(function* () {
+        const cli = yield* CLI;
+        const fs = yield* FileSystem.FileSystem;
+        const root = `${cli.workdir}/env`;
+        const example = `${root}/apps/api/.env.example`;
+        const sibling = `${root}/apps/support/.env.example`;
+        yield* cli.run(
+          "create",
+          "env",
+          ...labsCatalogArgs.filter((arg) => arg !== "--trust"),
+          "--root",
+          cli.workdir,
+          "--target",
+          "server/api:server-http-api",
+          "--target",
+          "server/support:server-http-api",
+          "--yes",
+          "--no-git",
+        );
+        yield* cli.expectExitCode(0);
+        assert.include(
+          yield* fs.readFileString(`${root}/README.md`),
+          "(apps/api/.env.example)",
+        );
+        const original = yield* fs.readFileString(sibling);
+        assert.include(original, "HELLO_RATE_LIMIT=0");
+
+        const edited =
+          original.replace("PORT=9000", "PORT=19137") + "# team settings\n";
+
+        yield* fs.writeFileString(example, edited);
+        yield* fs.writeFileString(`${root}/apps/api/.env`, "PORT=19137\n");
+
+        const addSlack = cli.run(
+          "add",
+          "--root",
+          root,
+          "--target",
+          "server/api:server-slack-bot",
+          "--yes",
+        );
+
+        yield* addSlack;
+        yield* cli.expectExitCode(0);
+        const expanded = yield* fs.readFileString(example);
+        assert.isTrue(expanded.startsWith(edited));
+        assert.include(expanded, "SLACK_BOT_ENABLED=false");
+        assert.lengthOf(
+          expanded.match(/^# SLACK_SIGNING_SECRET=$/gmu) ?? [],
+          1,
+        );
+        yield* addSlack;
+        yield* cli.expectExitCode(0);
+        assert.strictEqual(yield* fs.readFileString(example), expanded);
+        assert.strictEqual(yield* fs.readFileString(sibling), original);
+        assert.strictEqual(
+          yield* fs.readFileString(`${root}/apps/api/.env`),
+          "PORT=19137\n",
+        );
+      }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect(
     "extends an edited webhook guide when another server adds providers",
     () =>
       Effect.gen(function* () {
@@ -106,7 +171,7 @@ layer(CLI.layer)("generated Slack integration", (it) => {
             "app_mention",
           );
           yield* project.expectFileContaining(
-            `${server}/.env.slack.example`,
+            `${server}/.env.example`,
             "SLACK_SIGNING_SECRET",
           );
           yield* project.expectFileNotExists("apps/server-api/package.json");

@@ -5,6 +5,7 @@ import {
   type TypeScriptCompositionOperation,
 } from "@repo/domain/Plan";
 import { Effect } from "effect";
+import { composeEnvExample } from "./envComposition";
 import { composeJson } from "./jsonComposition";
 import { composeIndex, composeMarkdown } from "./markdownComposition";
 import { composeTypeScript } from "./typeScriptComposition";
@@ -38,6 +39,12 @@ export const compose: (
     if (operations.length === 0) {
       return contents;
     }
+
+    const env = operations.filter(
+      CompositionOperation.isAnyOf(["env-example"]),
+    );
+
+    if (env.length > 0) return yield* composeEnvExample(path, contents, env);
 
     const index = operations.find(
       CompositionOperation.isAnyOf(["markdown-index"]),
