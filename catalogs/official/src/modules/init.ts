@@ -117,7 +117,7 @@ const localGrafanaModule: ModuleInput = {
     },
   ],
   nextSteps: [
-    "Start Local Grafana with `docker compose -f compose.telemetry.yaml up -d --wait` and open http://127.0.0.1:3300/explore.",
+    'From the workspace root, run `docker compose -p "${PWD##*/}-telemetry" -f compose.telemetry.yaml up -d --wait` in Bash and open http://127.0.0.1:3300/explore. Use the same project name for shutdown.',
     "Connect an application to the OTLP/HTTP receiver at http://127.0.0.1:4318. See https://stack-effect.lloydrichards.dev/getting-started#inspect-local-telemetry",
   ],
 };
