@@ -231,14 +231,16 @@ The two endpoints describe the HTTP API groups listed in the server's `src/api/D
 
 ## Inspect local telemetry
 
-Local Grafana adds one editable file, `compose.telemetry.yaml`, to the workspace root. It runs Grafana and an OTLP/HTTP receiver for development. Select **Local Grafana** under **Repository and DX** in Recipe Builder, or use the first command below to add it to an existing workspace. Start the container from the workspace root with Docker Compose.
+Local Grafana adds one editable file, `compose.telemetry.yaml`, to the workspace root. It runs Grafana and an OTLP/HTTP receiver for development. Select **Local Grafana** under **Repository and DX** in Recipe Builder, or use the first command below to add it to an existing workspace. Run the commands from the workspace root in Bash. For this guide's `my-app` directory, the `-p` flag gives telemetry its own Compose project, `my-app-telemetry`.
 
 ```bash
 bunx stack-effect@latest add --target workspace/root:workspace-telemetry-lgtm
-docker compose -f compose.telemetry.yaml up -d --wait
+docker compose -p "${PWD##*/}-telemetry" -f compose.telemetry.yaml up -d --wait
 ```
 
-Open [Grafana Explore](http://127.0.0.1:3300/explore). An application running on your host can send OTLP/HTTP to `http://127.0.0.1:4318`. Both ports bind to loopback. If a port is in use, change its host port in the Compose file and update the corresponding URL. For simultaneous checkouts, use distinct ports and Compose project names.
+If the directory name gives an invalid or already-used Compose project name, pass a unique lowercase name with `-p` in both the startup and shutdown commands.
+
+Open [Grafana Explore](http://127.0.0.1:3300/explore). An application running on your host can send OTLP/HTTP to `http://127.0.0.1:4318`. Both ports bind to loopback. If a port is in use, change its host port in the Compose file and update the corresponding URL.
 
 ### Connect a generated server
 
@@ -276,7 +278,7 @@ exceededResponse: () =>
 
 ### Find the rejected request in Grafana
 
-Set the following variables in the terminal that starts the server. The exporter reads them at startup. The signal checkboxes in Recipe Builder control which instrumentation Stack Effect generates.
+Recipe Builder records your signal choices in `stack.effect.json`. For this walkthrough, add the OTLP layer and rejection counter shown above. In the terminal that starts the server, set the exporter variables below to send traces, metrics, and logs to Grafana.
 
 ```bash
 export OTEL_SERVICE_NAME=server-api
@@ -305,6 +307,6 @@ The first request returns 200. The second returns 429 with `Retry-After`. The ex
 
 3. Open the trace, select its `GET` span, and click **Related logs**. If **Loki** shows no lines, extend the end of its time range past the span and run the same query again. The response log can arrive just after the span ends. Look for `Sent HTTP response` with `http_status=429`. Select the `span_id` field to compare it with the span in Tempo.
 
-When finished, run `docker compose -f compose.telemetry.yaml down` from the workspace root. Starting it again reuses the named volume. Adding `-v` to `down` deletes the stored telemetry.
+When finished, run `docker compose -p "${PWD##*/}-telemetry" -f compose.telemetry.yaml down` from the workspace root. Starting the same project again reuses its named volume. Adding `-v` to `down` deletes the stored telemetry.
 
 For production, point the same server layer at your deployment's OTLP/HTTP endpoint and set its service name. If the endpoint requires credentials, supply `OTEL_EXPORTER_OTLP_HEADERS` through the deployment's secret configuration.
