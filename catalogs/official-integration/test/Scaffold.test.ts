@@ -354,6 +354,15 @@ describe("Official catalog scaffolding", () => {
           const root = readme(preview);
           const file = fileAt(preview);
           assert.include(root, "(.docs/README.md)");
+          const agents = readme(preview, "AGENTS.md");
+          assert.include(agents, ".references/effect/LLMS.md");
+          assert.include(agents, "(.docs/README.md)");
+          assert.include(agents, "(.docs/effect-source.md)");
+          assert.include(
+            readme(preview, ".docs/effect-source.md"),
+            'git clone --depth 1 --branch "$tag"',
+          );
+          assert.include(readme(preview, ".gitignore"), "/.references/");
           assert.include(file(".docs/README.md"), "bun run check");
           assert.isUndefined(file(".docs/development/telemetry.md"));
           assert.include(root, "bun install");

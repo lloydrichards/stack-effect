@@ -2,6 +2,9 @@
 node_modules{{stack:#if monorepo=vite-plus}}
 node_modules/.vite/task-cache{{stack:/if}}
 
+# local source checkouts
+/.references/
+
 # build
 dist
 build
