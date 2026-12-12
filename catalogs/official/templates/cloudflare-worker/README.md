@@ -6,5 +6,5 @@ See the [project README]({{stack:projectRoot}}/README.md) for installation and w
 
 `src/Api.ts` defines the worker HTTP layer. Run `{{stack:runCommand}} type-check` from this directory to check TypeScript.
 
-{{stack:#if module=alchemy-worker-deployment}}Use the root infrastructure scripts to preview or deploy this worker. Register the target in `alchemy.run.ts` and configure your Cloudflare credentials before running `{{stack:packageManager}} run infra:plan` or `{{stack:packageManager}} run infra:deploy` from the project root.
+{{stack:#if module=alchemy-worker-deployment}}See the [deployment guide]({{stack:projectRoot}}/.docs/development/deploying.md) to add this Worker to the root stack and check its local URL.
 {{stack:/if}}

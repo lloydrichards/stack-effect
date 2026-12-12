@@ -1019,6 +1019,7 @@ describe("Official catalog scaffolding", () => {
         assert.isFalse(
           result.files.some((file) => file.path === "alchemy.run.ts"),
         );
+        assert.isUndefined(fileAt(result)(".docs/development/deploying.md"));
         assert.notInclude(
           result.files.find((file) => file.path === "package.json")?.contents ??
             "",
@@ -1048,6 +1049,11 @@ describe("Official catalog scaffolding", () => {
 
           assert.include(root, "const Applications = Effect.all({})");
           assert.notInclude(root, "./apps/");
+          const guide = fileAt(result)(".docs/development/deploying.md") ?? "";
+          assert.include(guide, "## Register a website");
+          assert.include(guide, "bun run infra:plan");
+          assert.notInclude(guide, "## Register a Worker");
+          assert.notInclude(guide, "## Check the CAFE website and API");
         }),
       );
     }
@@ -1079,6 +1085,13 @@ describe("Official catalog scaffolding", () => {
             result.files.find((file) => file.path === "apps/app/alchemy.ts")
               ?.contents ?? "",
             "HttpRouter.toHttpEffect",
+          );
+          const guide = fileAt(result)(".docs/development/deploying.md") ?? "";
+          assert.include(guide, "## Register a Worker");
+          assert.notInclude(guide, "## Register a website");
+          assert.include(
+            fileAt(result)("apps/app/README.md") ?? "",
+            "../../.docs/development/deploying.md)",
           );
         }),
     );
@@ -1379,6 +1392,10 @@ describe("Official catalog scaffolding", () => {
             "Website({ VITE_HTTP_API_URL: api.url.as<string>() })",
           );
           assert.include(stack, "return { api: api.url, web: web.url }");
+          const guide = fileAt(result)(".docs/development/deploying.md") ?? "";
+          assert.include(guide, "## Check the CAFE website and API");
+          assert.include(guide, "## Register a website");
+          assert.include(guide, "## Register a Worker");
         }).pipe(Effect.provide(TestLayer)),
     );
 
