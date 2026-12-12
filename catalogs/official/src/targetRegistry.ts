@@ -1,6 +1,6 @@
 import { defineTargets } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
-import { database, telemetry } from "./workspaceGuides";
+import { database, deployment, mcp, telemetry } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));
 
@@ -91,7 +91,7 @@ export const targetGroup = defineTargets(import.meta.url, [
           "[Browse the guides in this checkout](./), or run `rg --files .docs` from the workspace root. Telemetry modules add their instructions to `.docs/development/telemetry.md`.",
           "For installation and package locations, see the [project README](../README.md).",
         ],
-        guides: [database, telemetry],
+        guides: [database, deployment, mcp, telemetry],
       },
       {
         _tag: "file",

@@ -11,6 +11,22 @@ export const database = {
   description: "Run migrations and check your database connection.",
 };
 
+export const deployment = {
+  sectionId: "deployment",
+  path: "development/deploying.md",
+  label: "Deploying",
+  description:
+    "Register Cloudflare resources, preview them locally, and deploy with Alchemy.",
+};
+
+export const mcp = {
+  sectionId: "mcp",
+  path: "development/mcp.md",
+  label: "MCP",
+  description:
+    "Connect chat to an MCP server and try the installed tools, resources, or prompts.",
+};
+
 export const telemetry = {
   sectionId: "telemetry",
   path: "development/telemetry.md",
@@ -19,7 +35,7 @@ export const telemetry = {
     "Inspect traces, metrics, and logs with the tools installed in this project.",
 };
 
-const section = (
+export const workspaceGuideSection = (
   guide: typeof MarkdownGuideLink.Type,
   sectionId: string,
   source: string,
@@ -31,7 +47,7 @@ const section = (
   contents: template(source),
 });
 
-export const localGrafanaSection = section(
+export const localGrafanaSection = workspaceGuideSection(
   telemetry,
   "local-grafana",
   "./workspace-telemetry-lgtm/telemetry.md",
@@ -53,7 +69,7 @@ export const workspaceGuide = (
     supportedOn: [{ _tag: "kind", kind: "workspace" }],
     supportedRuntimes: ["bun", "node", "deno"],
     dependencies: [],
-    contributions: [section(guide, sectionId, source)],
+    contributions: [workspaceGuideSection(guide, sectionId, source)],
     nextSteps: [`Read .docs/${guide.path} in the workspace root.`],
   };
 
