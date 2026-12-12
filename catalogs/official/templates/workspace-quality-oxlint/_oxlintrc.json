@@ -1,3 +1,3 @@
 {
-  "extends": ["./oxlint.rules.json"]
+  "extends": ["./tools/oxlint.rules.json"]
 }

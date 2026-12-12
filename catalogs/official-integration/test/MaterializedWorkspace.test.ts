@@ -620,8 +620,8 @@ describe("Materialized workspaces with the official catalog", () => {
   );
 
   for (const [monorepo, policy] of [
-    ["turbo", "oxlint.rules.json"],
-    ["vite-plus", "oxlint.rules.ts"],
+    ["turbo", "tools/oxlint.rules.json"],
+    ["vite-plus", "tools/oxlint.rules.ts"],
   ] as const) {
     it.effect(`preserves edited ${policy} when adding a target`, () =>
       Effect.gen(function* () {

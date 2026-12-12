@@ -104,6 +104,13 @@ describe("Official catalog scaffolding", () => {
           });
 
           assert.isDefined(fileAt(preview)("packages/db/src/Database.ts"));
+
+          const baseConfig = fileAt(preview)(
+            "packages/config-typescript/base.json",
+          );
+
+          assert.include(baseConfig, '"preferSchemaOverJson": "error"');
+          assert.notInclude(baseConfig, '"warning"');
         }),
     );
 
@@ -248,6 +255,13 @@ describe("Official catalog scaffolding", () => {
           assert.strictEqual(packageJson.scripts["lint:fix"], "oxlint --fix");
           assert.isNotEmpty(packageJson.devDependencies["oxlint"]);
           assert.isNotEmpty(packageJson.devDependencies["oxlint-tsgolint"]);
+
+          const baseConfig = fileAt(preview)(
+            "packages/config-typescript/base.json",
+          );
+
+          assert.include(baseConfig, '"globalJson": "error"');
+          assert.notInclude(baseConfig, '"warning"');
           assert.strictEqual(
             packageJson.scripts["check"],
             "bun run --if-present lint && bun run type-check && bun run --if-present infra:check",
