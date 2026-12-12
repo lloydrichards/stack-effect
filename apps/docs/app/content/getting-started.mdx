@@ -231,7 +231,7 @@ The two endpoints describe the HTTP API groups listed in the server's `src/api/D
 
 ## Inspect local telemetry
 
-Local Grafana adds one editable file, `compose.telemetry.yaml`, to the workspace root. It runs Grafana and an OTLP/HTTP receiver for development. Select **Local Grafana** under **Repository and DX** in Recipe Builder, or use the first command below to add it to an existing workspace. Run the commands from the workspace root in Bash. For this guide's `my-app` directory, the `-p` flag gives telemetry its own Compose project, `my-app-telemetry`.
+Local Grafana adds `compose.telemetry.yaml` to the workspace root and startup instructions to `.docs/development/telemetry.md`. Select **Local Grafana** under **Repository and DX** in Recipe Builder, or use the first command below to add it to an existing workspace. Run the commands from the workspace root in Bash. For this guide's `my-app` directory, the `-p` flag gives telemetry its own Compose project, `my-app-telemetry`.
 
 ```bash
 bunx stack-effect@latest add --target workspace/root:workspace-telemetry-lgtm
@@ -240,7 +240,7 @@ docker compose -p "${PWD##*/}-telemetry" -f compose.telemetry.yaml up -d --wait
 
 If the directory name gives an invalid or already-used Compose project name, pass a unique lowercase name with `-p` in both the startup and shutdown commands.
 
-Open [Grafana Explore](http://127.0.0.1:3300/explore). An application running on your host can send OTLP/HTTP to `http://127.0.0.1:4318`. Both ports bind to loopback. If a port is in use, change its host port in the Compose file and update the corresponding URL.
+Open [Grafana Explore](http://127.0.0.1:3300/explore). An application running on your host can send OTLP/HTTP to `http://127.0.0.1:4318`. Both ports bind to loopback. If a port is in use, change its host port in the Compose file and update the corresponding URL in your telemetry guide.
 
 ### Connect a generated server
 
