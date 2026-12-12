@@ -132,8 +132,10 @@ def investigate(checkout, token, service, binary):
     auth = "Bearer " + token
     status, dashboard = grafana(checkout.url, "/api/dashboards/uid/stack-effect-hello", auth)
     assert status == 200
-    targets = [panel["targets"][0] for panel in dashboard["dashboard"]["panels"]]
-    metric, trace, log = [(t.get("expr") or t["query"]).replace("$service", service) for t in targets]
+    panels = {panel["id"]: panel for panel in dashboard["dashboard"]["panels"]}
+    metric = panels[1]["targets"][0]["expr"].replace("$service", service)
+    trace = panels[2]["targets"][0]["query"].replace("$service", service)
+    log = panels[3]["targets"][0]["expr"].replace("$service", service)
     with mcp(binary, checkout, token) as call:
         samples = until(lambda: call("query_prometheus", datasourceUid="prometheus", expr=metric,
                                      queryType="instant").get("data"))
@@ -170,6 +172,10 @@ def qualify(root, engine, binary):
         grafana_port, otlp_port = port(), port()
         first.up(grafana_port, otlp_port)
         token = first.viewer()
+        dashboard = {"uid": "orders-overview", "title": "Orders overview", "schemaVersion": 39, "panels": []}
+        (project / "observability/lgtm/dashboards/orders.json").write_text(json.dumps(dashboard))
+        added = until(lambda: grafana(first.url, "/api/dashboards/uid/orders-overview", "Bearer " + token)[1])
+        assert added["dashboard"]["title"] == dashboard["title"]
         run_server(project, "bun", first.endpoint, "checkout-one", "forward", headers="")
         trace_id = investigate(first, token, "checkout-one", binary)
         retained = "/api/datasources/proxy/uid/tempo/api/traces/" + trace_id

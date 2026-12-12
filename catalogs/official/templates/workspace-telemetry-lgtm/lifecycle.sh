@@ -85,11 +85,11 @@ if [[ -z $status ]]; then
   id=$("$runtime" create --name "$name" \
     --publish "127.0.0.1:$grafana_port:3000" --publish "127.0.0.1:$otlp_port:4318" \
     --env GF_AUTH_ANONYMOUS_ENABLED=false --env GF_SECURITY_ADMIN_PASSWORD \
+    --volume "$root/observability/lgtm/dashboards:/otel-lgtm/stack-effect-dashboards:ro,Z" \
     --volume "$volume:/data" "$image")
   unset GF_SECURITY_ADMIN_PASSWORD
   # Only this invocation's new container may be removed on failed provisioning.
   trap '"$runtime" rm "$id" >/dev/null 2>&1 || true' EXIT
-  "$runtime" cp "$root/observability/lgtm/hello.json" "$id:/otel-lgtm/stack-effect-hello.json"
   "$runtime" cp "$root/observability/lgtm/dashboards.yaml" "$id:/otel-lgtm/grafana/conf/provisioning/dashboards/stack-effect.yaml"
 fi
 

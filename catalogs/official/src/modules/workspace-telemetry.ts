@@ -23,14 +23,17 @@ export const workspaceTelemetryModules = defineModules(import.meta.url, [
         name: `telemetry:${command}`,
         value: `bash observability/lgtm/lifecycle.sh ${command}`,
       })),
-      ...["lifecycle.sh", "dashboards.yaml", "hello.json", "README.md"].map(
-        (file) => ({
-          _tag: "file" as const,
-          path: `{{stack:targetPath}}/observability/lgtm/${file}`,
-          contents: template(`./workspace-telemetry-lgtm/${file}`),
-          conflictOnModify: true,
-        }),
-      ),
+      ...[
+        "lifecycle.sh",
+        "dashboards.yaml",
+        "dashboards/hello.json",
+        "README.md",
+      ].map((file) => ({
+        _tag: "file" as const,
+        path: `{{stack:targetPath}}/observability/lgtm/${file}`,
+        contents: template(`./workspace-telemetry-lgtm/${file}`),
+        conflictOnModify: true,
+      })),
       {
         _tag: "file",
         path: "{{stack:targetPath}}/.gcx.yaml",
@@ -39,7 +42,7 @@ export const workspaceTelemetryModules = defineModules(import.meta.url, [
       },
     ],
     nextSteps: [
-      "Run `{{stack:runCommand}} telemetry:up` to start local Grafana. Follow observability/lgtm/README.md to investigate a request.",
+      "Run `{{stack:runCommand}} telemetry:up` to start local Grafana. Follow observability/lgtm/README.md to inspect a service and add dashboards.",
     ],
   },
   {

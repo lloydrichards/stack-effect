@@ -6,10 +6,12 @@ Install the native [Grafana MCP v2.7.0 release](https://github.com/grafana/mcp-g
 2. Copy the single `grafana-local` entry from [grafana.example.json](grafana.example.json) into your client's MCP settings, preserving its other servers. Set `GRAFANA_URL` to the local Grafana URL printed by `telemetry:up` or an existing authenticated Grafana instance. The MCP queries Grafana's API; an OTLP collector URL only receives application uploads.
 3. Start the connection from the client and list its tools. The example enables read-only datasource discovery, Prometheus, Tempo and Loki. Keep the Viewer token outside version control, separate from OTLP export headers.
 
-To investigate an instrumented Hello request:
+## Investigate an operation
 
-- Use `query_prometheus` on the Prometheus datasource to find `hello_rate_limit_rejections_total` for your service in the request time window.
-- Use `search_tempo_traces` to find `GET /hello` with status 429 in that window. Retrieve the trace with `get_tempo_trace` and record the HTTP span's trace and span IDs.
-- Use `query_loki_logs` to find `Hello request rate-limited` for that service and both IDs. Keep these request-specific IDs out of metric labels.
+Discover the datasource UIDs for your Grafana instance. Local LGTM provisions `prometheus`, `tempo`, and `loki`.
 
-The local LGTM datasource UIDs are `prometheus`, `tempo`, and `loki`. For another Grafana instance, discover the corresponding datasource UIDs first.
+1. Use `query_prometheus` to inspect the feature's metric for your service and time window.
+2. Use `search_tempo_traces` to find candidate spans for that service and operation. Retrieve a trace with `get_tempo_trace` and select the span that handled the event.
+3. Use `query_loki_logs` to find the event's logs by service and both IDs from that span.
+
+For a worked example, set `HELLO_RATE_LIMIT=1` on a fresh generated HTTP server that exports all three signals. Call `GET /hello` twice within a minute. Look up `hello_rate_limit_rejections_total`, find the `GET /hello` span with HTTP 429, and match `Hello request rate-limited` on its trace and span IDs. This procedure also works with a hosted Grafana instance.

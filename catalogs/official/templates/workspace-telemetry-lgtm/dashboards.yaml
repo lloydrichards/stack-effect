@@ -4,5 +4,6 @@ providers:
     orgId: 1
     folder: Stack Effect
     type: file
+    updateIntervalSeconds: 15
     options:
-      path: /otel-lgtm/stack-effect-hello.json
+      path: /otel-lgtm/stack-effect-dashboards

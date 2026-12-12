@@ -127,7 +127,7 @@ describe("Official catalog scaffolding", () => {
             for (const path of [
               "observability/lgtm/lifecycle.sh",
               "observability/lgtm/dashboards.yaml",
-              "observability/lgtm/hello.json",
+              "observability/lgtm/dashboards/hello.json",
               ".gcx.yaml",
             ]) {
               assert.strictEqual(files(path) !== undefined, local);
