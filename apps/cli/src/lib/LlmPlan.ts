@@ -1,5 +1,6 @@
 import type {
   CompositionOperation,
+  MarkdownIndexOperation,
   PlanConflict,
   PlanOutcome,
 } from "@repo/domain/Plan";
@@ -47,26 +48,59 @@ type LlmPlanOutput = {
   }>;
 };
 
+const markdownBlock = (id: string, contents: string) =>
+  [
+    `<!-- stack-effect:section ${id} -->`,
+    contents.replace(/(?:\r?\n)+$/u, ""),
+    `<!-- stack-effect:end ${id} -->`,
+  ].join("\n\n");
+
+const renderMarkdownIndex = (path: string, index: MarkdownIndexOperation) => {
+  const installed = index.guides.filter((guide) => guide.installed);
+  const absent = index.guides.filter((guide) => !guide.installed);
+
+  const linkBlock = (guide: MarkdownIndexOperation["guides"][number]) =>
+    markdownBlock(
+      guide.sectionId,
+      `- [${guide.label}](${guide.path}) — ${guide.description}`,
+    );
+
+  return [
+    `In \`${path}\`, preserve existing text and line endings. Recognize markers only in standalone, top-level HTML comments. If markers are malformed, report a conflict and stop.`,
+    ...(index.previousParagraphs.length > 0
+      ? [
+          "If the index lacks `<!-- stack-effect:guide -->`, look for any one of the following exact top-level Markdown paragraphs.",
+          ...index.previousParagraphs,
+          "If one matches, append the following text once, after a blank line. If none match, report a conflict and stop.",
+          index.guideSection.trimEnd(),
+        ]
+      : [
+          "If the index has no standalone `<!-- stack-effect:guide -->` marker, leave the file unchanged and report a conflict.",
+        ]),
+    ...(installed.length > 0
+      ? [
+          "Installed guides",
+          "Keep each existing marked section, including edits. Insert missing blocks in section ID order after the guide marker and before any trailing notes. Separate blocks with a blank line.",
+          ...installed.map(linkBlock),
+        ]
+      : []),
+    ...(absent.length > 0
+      ? [
+          "Uninstalled guides",
+          "Skip missing sections. Remove a marked section only if it matches the block exactly. If it was edited, report a conflict and stop.",
+          ...absent.map(linkBlock),
+        ]
+      : []),
+  ].join("\n\n");
+};
+
 const renderOperation = (path: string, op: CompositionOperation): string =>
   Match.value(op).pipe(
-    Match.tag("markdown-index", (o) =>
-      [
-        `In \`${path}\`, preserve existing text and edited entries. Use section markers for these guide links:`,
-        ...o.guides.map((guide) =>
-          guide.installed
-            ? `Keep or add "${guide.sectionId}": - [${guide.label}](${guide.path}) — ${guide.description}`
-            : `Remove "${guide.sectionId}" only if its generated entry is untouched.`,
-        ),
-      ].join("\n"),
-    ),
+    Match.tag("markdown-index", (o) => renderMarkdownIndex(path, o)),
     Match.tag("markdown-section", (o) =>
       [
         `In \`${path}\`, keep the existing section "${o.sectionId}" if present. Otherwise insert the following block in section ID order, preserving all other text:`,
-        `<!-- stack-effect:section ${o.sectionId} -->`,
-        "",
-        o.contents.replace(/(?:\r?\n)+$/u, ""),
-        "",
-        `<!-- stack-effect:end ${o.sectionId} -->`,
+        markdownBlock(o.sectionId, o.contents),
       ].join("\n"),
     ),
     Match.tag("json-pkg-exports", (o) => {
