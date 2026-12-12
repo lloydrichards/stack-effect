@@ -42,6 +42,13 @@ const guideLink = (sectionId: string, label: string, description: string) => ({
   description,
 });
 
+export const testing = {
+  sectionId: "testing",
+  path: "agents/testing.md",
+  label: "Testing",
+  description: "Set up and run Vitest tests in a package.",
+};
+
 export const labsGuides = {
   cluster: guideLink(
     "cluster",
@@ -64,17 +71,6 @@ export const labsGuides = {
     "Record, suspend, and resume a receipt workflow.",
   ),
 };
-
-export const agentInstructionsSection = (
-  sectionId: string,
-  contents: TemplateRef,
-): ContributionInput => ({
-  _tag: "markdown-section",
-  path: "{{stack:targetPath}}/AGENTS.md",
-  title: "Project instructions",
-  sectionId,
-  contents,
-});
 
 export const workspaceGuideSection = (
   guide: typeof MarkdownGuideLink.Type,

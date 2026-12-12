@@ -16,6 +16,8 @@ sources:
     resource: ../../packages/scaffold/test/Catalog.test.ts
   - id: contribution-resolver
     resource: ../../packages/scaffold/src/internal/contributionResolver.ts
+  - id: markdown-composition
+    resource: ../../packages/scaffold/src/internal/markdownComposition.ts
   - id: env-composition
     resource: ../../packages/scaffold/src/internal/envComposition.ts
 generated: { by: codex, at: "2026-12-12T18:15:00+01:00" }
@@ -52,7 +54,7 @@ Use `markdown-section` for tasks that belong on one page. Contributions to a pag
 
 App and package features that share a root guide request its contributions through workspace module dependencies. A second app that requests the same section shares the existing copy. Catalog documents using this operation declare `contribution:markdown-section`.
 
-Use `markdown-index` to link to installed guides. Each entry names a Markdown file relative to the index and has a stable section ID. Plan includes an entry if the file exists in the captured checkout or the selection creates it. An existing guide link keeps its reader's edits. When a guide disappears, the index removes its stock entry. An edited entry for a missing guide requires a conflict decision.
+Use `markdown-index` to link to installed guides. Each entry names a Markdown file relative to the index and has a stable section ID. Plan includes an entry if the file exists in the captured checkout or the selection creates it. New indexes use plain Markdown list entries when their catalog seed has an index heading before the guide marker. Plan and Apply locate that heading and match entries by their link destinations. An existing guide link keeps its reader's edits. When a guide disappears, the index removes its stock entry. An edited entry for a missing guide requires a conflict decision. Existing section markers and seeds without an index heading continue to work. See source `markdown-composition`.
 
 An index can adopt an earlier unmarked page if a top-level paragraph exactly matches one of its declared `previousParagraphs`. Adoption retains the original text and adds the installed links. An unrelated index or damaged markers require a conflict decision. Catalog documents using the index declare `contribution:markdown-index`.
 

@@ -18,7 +18,9 @@ sources:
     resource: ../../catalogs/official/src/targetRegistry.ts
   - id: workspace-modules
     resource: ../../catalogs/official/src/modules/init.ts
-generated: { by: codex, at: "2026-12-12T19:31:28+01:00" }
+  - id: effect-guidance
+    resource: ../../catalogs/official/templates/workspace-agents-md/effect-guidance.md
+generated: { by: codex, at: "2026-12-12T22:01:02+01:00" }
 ---
 
 # Add a catalog module
@@ -122,8 +124,8 @@ Finish the reset, diff, and validation cycle in the authoring workflow. Check th
 
 ## Add workspace-wide agent instructions
 
-The official workspace target requires `workspace-agents-md` for its base instructions. To add a rule when your workspace module is selected, contribute a `markdown-section` to `{{stack:targetPath}}/AGENTS.md` with the title `Project instructions`. Choose a stable section ID so later adds recognize user edits. In the official catalog, use `agentInstructionsSection` as the Vitest module does (source `workspace-modules`).
+The official workspace target requires `workspace-agents-md` for its plain Markdown `AGENTS.md`. The module creates the file when it is missing or empty. If existing instructions differ from the template, `stack-effect add` reports a file conflict and leaves them in place unless the user chooses to replace them.
 
-Keep the root instructions short. Put feature-specific commands and procedures in the installed `.docs/` guide and link to it when needed. If an app or package needs a rule at the root, put the section in an internal workspace module and declare a `required-module` dependency on that module at `workspace/root`.
+Keep the root instructions short. Put feature-specific commands and procedures in the installed `.docs/` guides. For example, the Vitest module adds `.docs/agents/testing.md`, and the project guide index lists it when installed (source `workspace-modules`).
 
-When `stack-effect add` plans a section for an existing `AGENTS.md` without markers, it reports a conflict for the user to resolve. See [Markdown section composition](../domain/contributions.md#share-a-markdown-guide).
+Keep shared Effect API lookup and coding guidance in `.docs/agents/effect-guidance.md`. The root `AGENTS.md` and project guide index link to it. The guide points at the exact Effect release used by the generated package (source `effect-guidance`).

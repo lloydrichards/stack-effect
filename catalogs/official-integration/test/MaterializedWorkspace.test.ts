@@ -211,77 +211,73 @@ const slotted = (app: string | undefined) =>
   /\{\/\* @slot:components \*\/\}([\s\S]*?)<\//.exec(app ?? "")?.[1] ?? "";
 
 describe("Materialized workspaces with the official catalog", () => {
-  it.effect(
-    "keeps edited AGENTS.md instructions when adding and replaying Vitest",
-    () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const readAgents = fs.readFileString(`${root}/AGENTS.md`);
-        yield* apply(yield* planTargets([]));
-        const initial = yield* readAgents;
-        assert.include(initial, "bun run check");
-        assert.notInclude(initial, "<!-- stack-effect:section vitest -->");
+  it.effect("reports an AGENTS.md conflict while adding the Vitest guide", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = "AGENTS.md";
+      const readAgents = fs.readFileString(`${root}/${path}`);
 
-        const edited = initial.replace("bun run check", "bun run team-check");
-        yield* writeFiles({ "AGENTS.md": edited });
+      yield* apply(yield* planTargets([]));
+      const initial = yield* readAgents;
+      assert.include(initial, "bun run check");
+      assert.notInclude(initial, "<!--");
 
-        const planVitest = planTargets([
-          {
-            target: new TargetIdentity({
-              kind: TargetKind.make("workspace"),
-              name: "root",
-            }),
-            modules: [ModuleId.make("workspace-test-vitest")],
-          },
-        ]);
+      const edited = initial.replace("bun run check", "bun run team-check");
+      yield* writeFiles({ [path]: edited });
 
-        const add = yield* planVitest;
+      const add = yield* planTargets([
+        {
+          target: new TargetIdentity({
+            kind: TargetKind.make("workspace"),
+            name: "root",
+          }),
+          modules: [ModuleId.make("workspace-test-vitest")],
+        },
+      ]);
 
-        const decisions = add.conflicts.map(({ path }) => ({
-          path,
-          value: "skip" as const,
-        }));
+      assert.isTrue(add.conflicts.some((conflict) => conflict.path === path));
 
-        const result = yield* apply(add, decisions);
-        assert.isEmpty(result.failed);
-        const combined = yield* readAgents;
-        assert.include(combined, "bun run team-check");
-        assert.include(combined, "<!-- stack-effect:section vitest -->");
+      const result = yield* apply(
+        add,
+        add.conflicts.map((conflict) => ({
+          path: conflict.path,
+          value: "skip",
+        })),
+      );
 
-        const replay = yield* planVitest;
-        assert.strictEqual(
-          replay.outcomes.find(({ path }) => path === "AGENTS.md")
-            ?.classification,
-          "unchanged",
-        );
-        yield* apply(
-          replay,
-          replay.conflicts.map(({ path }) => ({ path, value: "skip" })),
-        );
-        assert.strictEqual(yield* readAgents, combined);
-      }).pipe(Effect.provide(pipeline)),
+      assert.isEmpty(result.failed);
+      assert.strictEqual(yield* readAgents, edited);
+      assert.include(
+        yield* fs.readFileString(`${root}/.docs/agents/testing.md`),
+        '"test": "vitest run"',
+      );
+      assert.include(
+        yield* fs.readFileString(`${root}/.docs/README.md`),
+        "[Testing](agents/testing.md)",
+      );
+    }).pipe(Effect.provide(pipeline)),
   );
 
-  it.effect("requires a decision for the previous unmarked AGENTS.md", () =>
+  it.effect("fills an empty AGENTS.md and reports no change on replay", () =>
     Effect.gen(function* () {
-      const previous =
-        "# Project instructions\n\nSee the [project guides](.docs/README.md) for workspace commands. Before changing a feature, read its guide and the README in the app or package you are changing.\n";
-
-      yield* writeFiles({ "AGENTS.md": previous });
-      const planned = yield* planTargets([]);
-      assert.deepEqual(
-        planned.conflicts.map(({ path }) => path),
-        ["AGENTS.md"],
-      );
-      yield* apply(
-        planned,
-        planned.conflicts.map(({ path }) => ({ path, value: "skip" })),
-      );
-
       const fs = yield* FileSystem.FileSystem;
+      const path = "AGENTS.md";
+
+      yield* writeFiles({ [path]: "" });
+      const planned = yield* planTargets([]);
+
+      assert.isEmpty(planned.conflicts);
+      yield* apply(planned);
+      assert.include(
+        yield* fs.readFileString(`${root}/${path}`),
+        "bun run check",
+      );
+
+      const replay = yield* planTargets([]);
       assert.strictEqual(
-        yield* fs.readFileString(`${root}/AGENTS.md`),
-        previous,
+        replay.outcomes.find((outcome) => outcome.path === path)
+          ?.classification,
+        "unchanged",
       );
     }).pipe(Effect.provide(pipeline)),
   );

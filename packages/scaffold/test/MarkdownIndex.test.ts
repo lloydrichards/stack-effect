@@ -19,8 +19,10 @@ const indexPath = "packages/app/.docs/README.md";
 const guidePath = "packages/app/.docs/development/telemetry.md";
 const previousParagraph = "Use the project guides for your app.";
 
-const seed =
-  "# Project guides\n\n## Installed guides\n\nFind your guide here.\n\n<!-- stack-effect:guide -->\n";
+const plainSeed =
+  "# Project guides\n\n## Installed guides\n\nFind your guide here.\n\n";
+
+const seed = plainSeed + "<!-- stack-effect:guide -->\n";
 
 const link = "- [Telemetry](development/telemetry.md) — Trace a request.";
 
@@ -87,10 +89,10 @@ describe("Markdown index", () => {
         const preview = yield* captured.resolve(decisions);
         assert.strictEqual(
           preview.files.find((file) => file.path === indexPath)?.contents,
-          seed,
+          plainSeed,
         );
         yield* apply(captured.plan, decisions);
-        assert.strictEqual(yield* readFile(indexPath), seed);
+        assert.strictEqual(yield* readFile(indexPath), plainSeed);
       }).pipe(Effect.provide(layer)),
   );
 
@@ -99,7 +101,7 @@ describe("Markdown index", () => {
     () =>
       Effect.gen(function* () {
         const notes = "\n## Next steps\n\nInvestigate retries.\n";
-        yield* writeFiles({ [indexPath]: seed + notes });
+        yield* writeFiles({ [indexPath]: plainSeed + notes });
         const preview = yield* (yield* capture(app("telemetry"))).resolve([]);
         yield* apply(yield* plan(app("telemetry")));
         const actual = yield* readFile(indexPath);
@@ -108,11 +110,12 @@ describe("Markdown index", () => {
           actual,
         );
         assert.include(actual, link);
+        assert.notInclude(actual, "<!-- stack-effect:");
         assert.isTrue(actual.endsWith(notes));
 
         const annotated = actual.replace(
           link,
-          "- [Our traces](development/telemetry.md) — Start with the canary.",
+          "- [Our traces](./development/telemetry.md) — Start with the canary.",
         );
 
         yield* writeFiles({ [indexPath]: annotated });
@@ -154,6 +157,20 @@ describe("Markdown index", () => {
       }).pipe(Effect.provide(layer)),
   );
 
+  it.effect("keeps edits in a previously marked index", () =>
+    Effect.gen(function* () {
+      const old =
+        seed +
+        "\n<!-- stack-effect:section telemetry -->\n\n" +
+        "- [Canary traces](development/telemetry.md) — Our team notes.\n\n" +
+        "<!-- stack-effect:end telemetry -->\n";
+
+      yield* writeFiles({ [indexPath]: old, [guidePath]: "# Telemetry\n" });
+      yield* apply(yield* plan(app()));
+      assert.strictEqual(yield* readFile(indexPath), old);
+    }).pipe(Effect.provide(layer)),
+  );
+
   it.effect(
     "adopts an edited predecessor only when its signature is a top-level paragraph",
     () =>
@@ -171,6 +188,8 @@ describe("Markdown index", () => {
           "## Installed guides\r\n\r\nFind your guide here.",
         );
         assert.include(adopted, link);
+        assert.notInclude(adopted, "<!-- stack-effect:");
+        assert.notInclude(adopted.replaceAll("\r\n", ""), "\n");
         assert.strictEqual(
           yield* readFile(guidePath),
           "Edited telemetry instructions.",

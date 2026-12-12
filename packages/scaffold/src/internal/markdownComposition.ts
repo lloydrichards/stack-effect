@@ -4,7 +4,7 @@ import type {
   MarkdownSectionOperation,
 } from "@repo/domain/Plan";
 import { Effect, Order } from "effect";
-import { Lexer } from "marked";
+import { Lexer, type Token, type Tokens } from "marked";
 
 const GUIDE_MARKER = "<!-- stack-effect:guide -->";
 
@@ -12,7 +12,7 @@ const GUIDE_MARKER = "<!-- stack-effect:guide -->";
 export const guideSeed = (title: string) => `# ${title}\n\n${GUIDE_MARKER}\n`;
 
 type GuideMarkers = {
-  hasGuide: boolean;
+  guideStart: number | undefined;
   openSection: string | undefined;
   positions: Map<string, number>;
 };
@@ -22,10 +22,11 @@ const recordGuideMarker = (
   line: string,
   offset: number,
 ) => {
-  if (!markers.hasGuide) {
-    markers.hasGuide = line === GUIDE_MARKER;
+  if (markers.guideStart === undefined) {
+    if (line !== GUIDE_MARKER) return false;
+    markers.guideStart = offset;
 
-    return markers.hasGuide;
+    return true;
   }
 
   const section =
@@ -51,22 +52,34 @@ const recordGuideMarker = (
   return true;
 };
 
-const sectionPositions = (text: string) => {
+const markdownTokens = (text: string) => {
   // An unclosed literal block would swallow an appended section. Probe that boundary.
   const boundary = "<!-- stack-effect:guide-boundary -->";
   const tokens = Lexer.lex(text + "\n\n" + boundary, { gfm: false });
   const last = tokens.pop();
 
-  if (last?.type !== "html" || last.raw !== boundary) return undefined;
+  return last?.type === "html" && last.raw === boundary ? tokens : undefined;
+};
 
-  // The lexer normalizes line endings. Insert at line starts in the original document.
-  const lineStarts = [
-    0,
-    ...Array.from(text.matchAll(/\r\n|[\r\n]/gu), (m) => m.index + m[0].length),
-  ];
+// The lexer normalizes line endings. Edit at line starts in the original document.
+const lineOffsets = (text: string) => [
+  0,
+  ...Array.from(text.matchAll(/\r\n|[\r\n]/gu), (m) => m.index + m[0].length),
+];
+
+const lineBreaks = (raw: string) => raw.split("\n").length - 1;
+
+const isIndexMarker = (raw: string) =>
+  /^ {0,3}<!--[ \t]*stack-effect:/u.test(raw);
+
+const sectionPositions = (text: string) => {
+  const tokens = markdownTokens(text);
+
+  if (tokens === undefined) return undefined;
+  const lineStarts = lineOffsets(text);
 
   const markers: GuideMarkers = {
-    hasGuide: false,
+    guideStart: undefined,
     openSection: undefined,
     positions: new Map(),
   };
@@ -75,10 +88,7 @@ const sectionPositions = (text: string) => {
   let end = 0;
 
   for (const token of tokens) {
-    if (
-      token.type === "html" &&
-      /^ {0,3}<!--[ \t]*stack-effect:/u.test(token.raw)
-    ) {
+    if (token.type === "html" && isIndexMarker(token.raw)) {
       const offset = lineStarts[line];
 
       if (
@@ -90,11 +100,11 @@ const sectionPositions = (text: string) => {
       end = lineStarts[line + 1] ?? text.length;
     }
 
-    line += token.raw.split("\n").length - 1;
+    line += lineBreaks(token.raw);
   }
 
-  return markers.hasGuide && markers.openSection === undefined
-    ? { sections: markers.positions, end }
+  return markers.guideStart !== undefined && markers.openSection === undefined
+    ? { sections: markers.positions, guideStart: markers.guideStart, end }
     : undefined;
 };
 
@@ -168,6 +178,162 @@ export const composeMarkdown = Effect.fnUntraced(function* (
   return result + text.slice(start);
 });
 
+const guideLink = (guide: MarkdownIndexOperation["guides"][number]) =>
+  `- [${guide.label}](${guide.path}) — ${guide.description}`;
+
+const isList = (token: Token): token is Tokens.List => token.type === "list";
+const isLink = (token: Token): token is Tokens.Link => token.type === "link";
+
+const hasInlineTokens = (
+  token: Token,
+): token is Tokens.Text | Tokens.Paragraph =>
+  token.type === "text" || token.type === "paragraph";
+
+const matchesHeading = (token: Token, heading: string) =>
+  token.type === "heading" && token.raw.trimEnd() === heading;
+
+const withLineNumbers = <T extends { raw: string }>(
+  tokens: ReadonlyArray<T>,
+  start = 0,
+) => {
+  let line = start;
+
+  return tokens.map((token) => {
+    const located = { token, line };
+
+    line += lineBreaks(token.raw);
+
+    return located;
+  });
+};
+
+const linksInList = (list: Tokens.List, line: number) =>
+  withLineNumbers(list.items, line).flatMap(({ token: item, line }) => {
+    const first = item.tokens[0];
+
+    const link =
+      first !== undefined && hasInlineTokens(first)
+        ? first.tokens?.find(isLink)
+        : undefined;
+
+    if (link === undefined) return [];
+    const end = line + lineBreaks(item.raw) + (item.raw.endsWith("\n") ? 0 : 1);
+
+    return [
+      {
+        start: line,
+        end,
+        path: link.href.replace(/^\.\//u, ""),
+        raw: item.raw,
+      },
+    ];
+  });
+
+const composeLinkedIndex = Effect.fnUntraced(function* (
+  path: string,
+  text: string,
+  index: MarkdownIndexOperation,
+  heading: string,
+) {
+  const tokens = markdownTokens(text);
+
+  if (
+    tokens === undefined ||
+    tokens.some((token) => token.type === "html" && isIndexMarker(token.raw))
+  ) {
+    return yield* new ApplyError({
+      message: `Cannot identify the Markdown index in ${path}.`,
+    });
+  }
+
+  const located = withLineNumbers(tokens);
+
+  const sections = located.filter(({ token }) =>
+    matchesHeading(token, heading),
+  );
+
+  const headingLocation = sections[0];
+
+  if (headingLocation === undefined || sections.length !== 1) {
+    return yield* new ApplyError({
+      message: `Cannot identify the Markdown index in ${path}.`,
+    });
+  }
+
+  const nextHeading = located.find(
+    ({ token, line }) =>
+      token.type === "heading" && line > headingLocation.line,
+  );
+
+  const sectionEnd = nextHeading?.line ?? Infinity;
+  const guides = new Map(index.guides.map((guide) => [guide.path, guide]));
+
+  const items = located
+    .filter(({ line }) => line > headingLocation.line && line < sectionEnd)
+    .flatMap(({ token, line }) =>
+      isList(token) ? linksInList(token, line) : [],
+    )
+    .flatMap((link) => {
+      const guide = guides.get(link.path);
+
+      return guide === undefined ? [] : [{ ...link, guide }];
+    });
+
+  const stale = items.filter(({ guide }) => !guide.installed);
+
+  if (
+    stale.some(({ raw, guide }) => raw.replace(/\n$/u, "") !== guideLink(guide))
+  ) {
+    return yield* new ApplyError({
+      message: `The removed guide has an edited index entry in ${path}.`,
+    });
+  }
+
+  const offsets = lineOffsets(text);
+
+  const edits = stale.map(({ start, end }) => ({
+    start: offsets[start] ?? text.length,
+    end: offsets[end] ?? text.length,
+    contents: "",
+  }));
+
+  const seen = new Set(items.map(({ guide }) => guide.path));
+  const guideListEnd = items.at(-1)?.end;
+
+  const missing = index.guides
+    .filter((guide) => guide.installed && !seen.has(guide.path))
+    .sort(bySectionId)
+    .map(guideLink);
+
+  if (missing.length > 0) {
+    const newline = text.includes("\r\n") ? "\r\n" : "\n";
+    const start = offsets[guideListEnd ?? sectionEnd] ?? text.length;
+    const before = text.slice(0, start);
+    let gap = before.endsWith(newline) ? "" : newline;
+
+    if (guideListEnd === undefined && !before.endsWith(newline + newline)) {
+      gap += newline;
+    }
+
+    const after = text.slice(start);
+    const suffix = guideListEnd === undefined && after !== "" ? newline : "";
+
+    edits.push({
+      start,
+      end: start,
+      contents: gap + missing.join(newline) + newline + suffix,
+    });
+  }
+
+  for (const { start, end, contents } of edits.sort(
+    (a, b) => b.start - a.start,
+  )) {
+    text = text.slice(0, start) + contents + text.slice(end);
+  }
+
+  return text;
+});
+
 /** @internal */
 export const composeIndex = Effect.fnUntraced(function* (
   path: string,
@@ -175,10 +341,26 @@ export const composeIndex = Effect.fnUntraced(function* (
   index: MarkdownIndexOperation,
 ) {
   const newline = text.includes("\r\n") ? "\r\n" : "\n";
+  const heading = Lexer.lex(index.guideSection, { gfm: false })[0];
   let positions = sectionPositions(text);
 
   if (positions === undefined) {
-    const recognized = Lexer.lex(text, { gfm: false }).some(
+    const tokens = Lexer.lex(text, { gfm: false });
+
+    const hasHeading =
+      heading?.type === "heading" &&
+      tokens.some((token) => matchesHeading(token, heading.raw.trimEnd()));
+
+    if (hasHeading) {
+      return yield* composeLinkedIndex(
+        path,
+        text,
+        index,
+        heading.raw.trimEnd(),
+      );
+    }
+
+    const recognized = tokens.some(
       (token) =>
         token.type === "paragraph" &&
         index.previousParagraphs.includes(token.raw.trimEnd()),
@@ -198,10 +380,28 @@ export const composeIndex = Effect.fnUntraced(function* (
     });
   }
 
+  if (positions.sections.size === 0 && heading?.type === "heading") {
+    const plain =
+      text.slice(0, positions.guideStart) + text.slice(positions.end);
+
+    if (
+      Lexer.lex(plain, { gfm: false }).some((token) =>
+        matchesHeading(token, heading.raw.trimEnd()),
+      )
+    ) {
+      return yield* composeLinkedIndex(
+        path,
+        plain,
+        index,
+        heading.raw.trimEnd(),
+      );
+    }
+  }
+
   const entries = index.guides.map((guide) => ({
     installed: guide.installed,
     sectionId: guide.sectionId,
-    contents: `- [${guide.label}](${guide.path}) — ${guide.description}`,
+    contents: guideLink(guide),
   }));
 
   // Keep new links above any personal notes following the index's last marker.
