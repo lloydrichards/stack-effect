@@ -613,7 +613,10 @@ export const serverModules = defineModules(import.meta.url, [
         requiredCall: {
           targetVariable: "ServerLayers",
           functionName: "Layer.mergeAll",
-          namedImports: { DevToolsLayer: "./observability/DevTools" },
+          namedImports: {
+            Layer: "effect",
+            DevToolsLayer: "./observability/DevTools",
+          },
           argumentLists: [
             [bunServer],
             [bunServer, "DevToolsLayer"],

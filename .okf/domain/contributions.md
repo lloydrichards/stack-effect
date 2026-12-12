@@ -16,7 +16,9 @@ sources:
     resource: ../../packages/scaffold/test/Catalog.test.ts
   - id: contribution-resolver
     resource: ../../packages/scaffold/src/internal/contributionResolver.ts
-generated: { by: codex, at: "2026-12-09T22:04:27+01:00" }
+  - id: typescript-composition
+    resource: ../../packages/scaffold/src/internal/typeScriptComposition.ts
+generated: { by: codex, at: "2026-12-12T11:49:00+01:00" }
 ---
 
 # Contributions and configuration
@@ -144,3 +146,5 @@ A guarded file contribution can use `existingOnly: true` to inspect an existing 
 Set `afterArgument` on a `ts-call-arg` to append to an outer call whose last argument matches the anchor. A repeated add recognizes the same argument already appended to that anchor. A different tail produces a composition conflict. Catalogs using the anchor declare `contribution:after-argument`. With `allowFollowingArguments: true`, a unique anchor can also be followed by custom arguments. Insert the new argument immediately after the anchor and preserve the arguments that follow. This option requires `afterArgument` and the registry capability `contribution:following-arguments`. For the server exporter the anchor is `Layer.launch` in the outer `main.pipe` call, so a customized tracer can be reviewed before Apply.
 
 A `ts-call-arg` can require a sibling variable to call a named function with one of the declared argument lists. Plan compares the TypeScript expressions structurally. Optional named imports identify bindings that must come from a particular module when the call uses them. Plan checks the sibling in operation order, including imports and arguments added by earlier contributions. If the call differs at that point, Plan reports a required-call conflict and Apply enforces the same guard. Catalogs using `requiredCall` declare `contribution:required-call`. Publish compatible CLI and Recipe Builder readers before promoting such a registry.
+
+A `Layer.mergeAll` guard with `namedImports: { Layer: "effect" }` compares the services the arguments provide. The declared arguments must still occur in order. Additional `Layer.empty` or `Layer.effectDiscard(...)` arguments can occur anywhere, directly or through a local `const` initialized with either expression. Both constructors provide an empty service context. Other additional arguments, including Layers imported from project files, require review. See source `typescript-composition`.

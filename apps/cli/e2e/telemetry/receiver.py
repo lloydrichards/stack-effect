@@ -236,6 +236,19 @@ def assert_instance_walkthrough(selected, service, rejections, signals):
             r for r in logs if "Hello request rate-limited" in str(r.get("body"))
         ]
         assert len(messages) == rejections
+        for record in messages:
+            annotations = {a["key"]: a["value"] for a in record["attributes"]}
+            assert annotations["http.method"]["stringValue"] == "GET"
+            assert annotations["operation"]["stringValue"] == "quota-check"
+        access_attributes = {
+            "http.method": {"stringValue": "GET"},
+            "http.status": {"intValue": "429"},
+        }
+        assert any(
+            {a["key"]: a["value"] for a in r["attributes"]} == access_attributes
+            for r in logs
+            if r.get("body", {}).get("stringValue") == "Sent HTTP response"
+        ), "Expected a sanitized 429 access log"
         if "traces" in selected:
             operation_ids = {(s["traceId"], s["spanId"]) for s in limited}
             assert len(operation_ids) == rejections
@@ -360,6 +373,14 @@ def exercise(root, binary, runtime, selected):
         cwd=REPO,
         check=True,
     )
+    if "logs" in selected:
+        # A feature can add request context to its own event.
+        limiter = project / "apps/api/src/api/HelloRateLimit.ts"
+        source = limiter.read_text()
+        event = 'Effect.logInfo("Hello request rate-limited")'
+        assert source.count(event) == 1
+        annotations = 'Effect.annotateLogs({ "http.method": "GET", operation: "quota-check" })'
+        limiter.write_text(source.replace(event, f"{event}.pipe({annotations})"))
     with collector(binary, root) as upstream:
         with gateway(upstream, "forward") as (endpoint, calls):
             # Exercise the default package identity and an operator override on both runtimes.

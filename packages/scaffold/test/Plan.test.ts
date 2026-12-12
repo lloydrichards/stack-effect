@@ -1110,6 +1110,58 @@ describe("Planner", () => {
         ),
     );
 
+    it.effect(
+      "accepts additional service-free Layers only from the verified Effect binding",
+      () =>
+        Effect.gen(function* () {
+          for (const [bindings, extra, classification] of [
+            ['import { Layer } from "effect";', "Layer.empty", "modify"],
+            ['import { Layer } from "./custom";', "Layer.empty", "conflict"],
+            [
+              'import { Layer as Builtin } from "effect"; const Layer = other;',
+              "Layer.effectDiscard(startup)",
+              "conflict",
+            ],
+            [
+              'import { Layer } from "effect"; import { Services } from "./custom";',
+              "Services",
+              "conflict",
+            ],
+            [
+              'import { Layer } from "effect"; let setup = Layer.effectDiscard(startup); setup = custom;',
+              "setup",
+              "conflict",
+            ],
+          ] as const) {
+            yield* writeFiles({
+              [artifact]: `${bindings}\nconst services = Layer.mergeAll(http, ${extra});\nconst program = Command.withSubcommands([]);\n`,
+            });
+            const planned = yield* plan(app("base"));
+            assert.strictEqual(
+              outcomeAt(planned, artifact).classification,
+              classification,
+            );
+          }
+        }).pipe(
+          Effect.provide(
+            layerFor(
+              [
+                {
+                  ...call,
+                  requiredCall: {
+                    targetVariable: "services",
+                    functionName: "Layer.mergeAll",
+                    namedImports: { Layer: "effect" },
+                    argumentLists: [["http"]],
+                  },
+                },
+              ],
+              [],
+            ),
+          ),
+        ),
+    );
+
     for (const [initial, allowed, expected] of [
       ["http", ["http"], "conflict"],
       ["http", ["http", "custom"], "modify"],

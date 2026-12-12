@@ -96,7 +96,7 @@ describe("telemetry selection", () => {
   );
 
   it.effect(
-    "add preserves a custom server tracer and reports that OTLP needs manual composition",
+    "add preserves a startup Layer and asks for review when a server Layer can replace the tracer",
     () =>
       withNodeServices(
         Effect.gen(function* () {
@@ -119,21 +119,15 @@ describe("telemetry selection", () => {
           const entry = cli.path.join(root, "apps/api/src/index.ts");
           const stock = yield* cli.fs.readFileString(entry);
 
-          const custom = stock
-            .replace(
-              "import { Effect, Layer }",
-              "import { Effect, Layer, Tracer }",
-            )
+          const server = "BunHttpServer.layerConfig(ServerConfig)";
+          assert.include(stock, server);
+
+          const startup = stock
             .replace(
               "const ServerLayers =",
-              "const CustomTracer = Layer.succeed(Tracer.Tracer, Tracer.nativeTracer);\nconst ServerLayers =",
+              'const Startup = Layer.effectDiscard(Effect.logInfo("Server ready"));\nconst ServerLayers =',
             )
-            .replace(
-              "BunHttpServer.layerConfig(ServerConfig)",
-              "BunHttpServer.layerConfig(ServerConfig), CustomTracer",
-            );
-
-          yield* cli.fs.writeFileString(entry, custom);
+            .replace(server, server + ", Startup");
 
           const add = [
             "add",
@@ -144,6 +138,22 @@ describe("telemetry selection", () => {
             "--yes",
           ];
 
+          yield* cli.fs.writeFileString(entry, startup);
+          yield* cli.run(add);
+          const withStartup = yield* cli.fs.readFileString(entry);
+          assert.include(withStartup, server + ", Startup");
+          assert.include(withStartup, "Effect.provide(TelemetryLayer)");
+
+          const custom =
+            'import * as Tracer from "effect/Tracer";\n' +
+            stock
+              .replace(
+                "const ServerLayers =",
+                "const CustomTracer = Layer.succeed(Tracer.Tracer, Tracer.nativeTracer);\nconst ServerLayers =",
+              )
+              .replace(server, server + ", CustomTracer");
+
+          yield* cli.fs.writeFileString(entry, custom);
           const review = yield* cli.run(add);
           assert.include(
             review.stdout.join("\n"),
