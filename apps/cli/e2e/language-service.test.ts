@@ -25,6 +25,10 @@ export const parsed = JSON.parse("{}");
 export const joined = path.join("a", "b");
 `;
 
+const unusedSuppressionContents = `// oxlint-disable-next-line no-var -- Probe for unused lint suppressions.
+export const example = 1;
+`;
+
 const smokeConfigContents = `{
   "extends": "./tsconfig.json",
   "files": ["src/effect-lsp-smoke.ts"]
@@ -92,6 +96,10 @@ export const classify = (value: string) =>
   value === undefined ? "missing" : value;
 `,
             );
+            yield* project.writeFile(
+              "apps/api/src/unused-suppression.ts",
+              unusedSuppressionContents,
+            );
 
             const lint = yield* project.exec("bun", "run", "lint");
             const output = lint.stdout + lint.stderr;
@@ -103,6 +111,10 @@ export const classify = (value: string) =>
             assert.match(
               output,
               /strict-lint-probe\.ts.*typescript\(no-unnecessary-condition\)/,
+            );
+            assert.match(
+              output,
+              /unused-suppression\.ts.*error: Unused oxlint-disable directive/,
             );
           });
         }),
@@ -347,6 +359,10 @@ export const classify = (value: string) =>
               "apps/cli-app/src/effect-lsp-boundary.test.ts",
               testBoundaryContents,
             );
+            yield* project.writeFile(
+              "apps/cli-app/src/unused-suppression.ts",
+              unusedSuppressionContents,
+            );
 
             const lint = yield* project.exec(
               "bun",
@@ -363,6 +379,10 @@ export const classify = (value: string) =>
             );
             assert.match(output, /Error\/effecttsgo\(unstable-api-usage\)/);
             assert.match(output, /Warning\/effecttsgo\(prefer-effect-array\)/);
+            assert.match(
+              output,
+              /unused-suppression\.ts.*Unused oxlint-disable directive.*\[Error\]/,
+            );
             assert.strictEqual(
               output.match(/effecttsgo\(global-date-in-effect\)/g)?.length,
               1,

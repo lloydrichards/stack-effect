@@ -164,8 +164,8 @@ export const SetStatus = Command.define("SetStatus", {
     Effect.orElseSucceed(() =>
       FailedSetStatus({ error: "Failed to set status" }),
     ),
-    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its runtime dependencies.
-    Effect.provide(WsClient.layer),
+{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its runtime dependencies.
+{{stack:/if}}    Effect.provide(WsClient.layer),
   ),
 });
 

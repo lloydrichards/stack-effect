@@ -21,8 +21,8 @@ export const chatStartAtom: AtomType.AtomResultFn<
     const rpc = yield* ChatRpcClient;
     return yield* rpc.client.chat_start();
   }).pipe(
-    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The atom owns the layer for this request.
-    Effect.provide(ChatRpcClient.layer),
+{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The atom owns the layer for this request.
+{{stack:/if}}    Effect.provide(ChatRpcClient.layer),
   ),
 );
 

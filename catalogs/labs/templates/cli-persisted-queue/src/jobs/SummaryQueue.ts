@@ -60,8 +60,8 @@ const WriteDuration = Metric.timer("summary_queue.result_write.duration", {
       ),
 {{stack:/if}}{{stack:#if telemetryEnabled}}    ){{stack:/if}};
   },
-  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This standalone CLI invocation owns the queue and database scope.
-  Effect.provide(QueueLayer),
+{{stack:#if effectOxlint}}  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This standalone CLI invocation owns the queue and database scope.
+{{stack:/if}}  Effect.provide(QueueLayer),
 );
 
 export const consumeSummary = Effect.fn("SummaryQueue.consume")(
@@ -127,6 +127,6 @@ export const consumeSummary = Effect.fn("SummaryQueue.consume")(
         ),
       ){{stack:/if}};
   },
-  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This standalone CLI invocation owns the queue and database scope.
-  Effect.provide(QueueLayer),
+{{stack:#if effectOxlint}}  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This standalone CLI invocation owns the queue and database scope.
+{{stack:/if}}  Effect.provide(QueueLayer),
 );

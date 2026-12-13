@@ -1,8 +1,8 @@
 import { Formatter, Array as Arr, Option, String as Str } from "effect";
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- The docs generator writes its index through the Node filesystem.
-import { rename, rm, writeFile } from "node:fs/promises";
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- The docs generator writes its index through the Node filesystem.
-import { dirname, relative, resolve } from "node:path";
+{{stack:#if effectOxlint}}// oxlint-disable-next-line effecttsgo/node-builtin-import -- The docs generator writes its index through the Node filesystem.
+{{stack:/if}}import { rename, rm, writeFile } from "node:fs/promises";
+{{stack:#if effectOxlint}}// oxlint-disable-next-line effecttsgo/node-builtin-import -- The docs generator writes its index through the Node filesystem.
+{{stack:/if}}import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   Node,

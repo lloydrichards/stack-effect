@@ -304,8 +304,8 @@ export const StartChat = Command.define("StartChat", {
     Effect.orElseSucceed(() =>
       FailedStartChat({ error: "Failed to start chat" }),
     ),
-    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its runtime dependencies.
-    Effect.provide(ChatClient.layer),
+{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its runtime dependencies.
+{{stack:/if}}    Effect.provide(ChatClient.layer),
   ),
 });
 

@@ -20,7 +20,7 @@ export default Cloudflare.Worker(
       ),
     };
   }).pipe(
-    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This script is the application entry point.
-    Effect.provide(WorkerBindings),
+{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This script is the application entry point.
+{{stack:/if}}    Effect.provide(WorkerBindings),
   ),
 );

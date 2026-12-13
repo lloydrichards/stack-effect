@@ -82,7 +82,7 @@ export const makeDatabaseConfig = (
           onSome: (filename) => Effect.succeed(filename),
           onNone: () =>
             resolveRuntimeAsset(moduleUrl, defaultFile).pipe(
-              // oxlint-disable-next-line effecttsgo/strict-effect-provide -- Config resolves its platform services before returning the setting.
+              // {{stack:#if effectOxlint}}oxlint-disable-next-line effecttsgo/strict-effect-provide -- {{stack:/if}}Config resolves its platform services before returning the setting.
               Effect.provide(platform),
             ),
         }),
@@ -117,7 +117,7 @@ export const makeMigrationsDirectoryConfig = (
                 ),
         });
       }).pipe(
-        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- Config resolves its platform services before returning the setting.
+        // {{stack:#if effectOxlint}}oxlint-disable-next-line effecttsgo/strict-effect-provide -- {{stack:/if}}Config resolves its platform services before returning the setting.
         Effect.provide(platform),
       ),
     ),

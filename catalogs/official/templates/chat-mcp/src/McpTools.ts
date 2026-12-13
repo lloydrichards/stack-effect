@@ -35,8 +35,8 @@ export function mergeMcpToolkit<Tools extends Record<string, Tool.Any>>(
   return Effect.succeed({
     tools: { ...local.tools, ...remote.tools },
     handle: (name, params, id, options) =>
-      // oxlint-disable-next-line effecttsgo/prefer-effect-record -- Record.has accepts only string keys for this toolkit.
-      (Object.hasOwn(remote.tools, name) ? remote : local).handle(
+{{stack:#if effectOxlint}}      // oxlint-disable-next-line effecttsgo/prefer-effect-record -- Record.has accepts only string keys for this toolkit.
+{{stack:/if}}      (Object.hasOwn(remote.tools, name) ? remote : local).handle(
         name,
         params,
         id,
