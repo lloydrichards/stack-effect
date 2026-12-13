@@ -2,9 +2,9 @@
 // @effect-diagnostics-next-line nodeBuiltinImport:off
 import { createServer } from "node:http"; // oxlint-disable-line effecttsgo/node-builtin-import -- NodeHttpServer.layerConfig requires the Node server factory.{{stack:/if}}
 import { Api } from "@repo/domain/Api";
-import { Array as Arr, Effect, Layer, String as Str } from "effect";
+import { Array as Arr, Effect, Layer, String as Str{{stack:#if telemetryMetrics}}, Clock, Duration, Exit, Metric, Option{{stack:/if}} } from "effect";
 import { ServerConfig } from "./ServerConfig";
-import { HttpRouter, HttpServer } from "effect/http";
+import { HttpRouter, HttpServer{{stack:#if telemetryMetrics}}, HttpMethod, HttpMiddleware, HttpServerError, HttpServerRequest{{stack:/if}} } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { HealthHandlers } from "./api/Health";
 import { HelloHandlers } from "./api/Hello";
@@ -22,7 +22,48 @@ const AllRouters = Layer.mergeAll(ApiRouter);
 // NOTE: Modules append additional server layers through Layer.mergeAll.
 const ServerLayers = Layer.mergeAll({{stack:#if runtime=bun}}BunHttpServer.layerConfig(ServerConfig){{stack:/if}}{{stack:#if runtime=node}}NodeHttpServer.layerConfig(createServer, ServerConfig){{stack:/if}}{{stack:#if runtime=deno}}DenoHttpServer.layerConfig(ServerConfig){{stack:/if}});
 
-const main = Effect.gen(function* () {
+{{stack:#if telemetryMetrics}}const httpRequests = Metric.counter("http.server.requests", {
+  incremental: true,
+});
+const httpRequestDuration = Metric.timer("http.server.response.duration");
+
+const httpMetrics = HttpMiddleware.make((app) =>
+  Effect.gen(function* () {
+    const { method } = yield* HttpServerRequest.HttpServerRequest;
+    const started = yield* Clock.monotonicTimeNanos;
+
+    return yield* app.pipe(
+      Effect.onExit(
+        Effect.fnUntraced(function* (exit) {
+          const finished = yield* Clock.monotonicTimeNanos;
+          const matched = yield* Effect.serviceOption(HttpRouter.RouteContext);
+          const status = Exit.isSuccess(exit)
+            ? exit.value.status
+            : HttpServerError.causeResponseStripped(exit.cause)[0].status;
+          const attributes = {
+            "http.request.method": HttpMethod.isHttpMethod(method)
+              ? method
+              : "_OTHER",
+            "http.route": Option.isSome(matched)
+              ? matched.value.route.path
+              : "unmatched",
+            "http.response.status_code": String(status),
+          };
+          yield* Metric.update(
+            Metric.withAttributes(httpRequests, attributes),
+            1,
+          );
+          yield* Metric.update(
+            Metric.withAttributes(httpRequestDuration, attributes),
+            Duration.nanos(finished - started),
+          );
+        }),
+      ),
+    );
+  }),
+);
+
+{{stack:/if}}const main = Effect.gen(function* () {
   const config = yield* ServerConfig;
   const allowedOrigins = Arr.map(Str.split(config.allowedOrigins, ","), Str.trim);
 
@@ -42,7 +83,7 @@ const main = Effect.gen(function* () {
     ),
   );
 
-  return HttpRouter.serve(CorsRouters).pipe(
+  return HttpRouter.serve(CorsRouters{{stack:#if telemetryMetrics}}, { middleware: httpMetrics }{{stack:/if}}).pipe(
     HttpServer.withLogAddress,
     Layer.provide(RouterDependencies),
     Layer.provide(ServerLayers),

@@ -1,6 +1,6 @@
 import { EventRpc, RpcApi, TickEvent } from "@repo/domain/Rpc";
-import { type Cause, Effect, Layer, Queue } from "effect";
-import { RpcSerialization, RpcServer } from "effect/rpc";
+import { type Cause, Effect, Layer, Queue{{stack:#if telemetryMetrics}}, Clock, Duration, Exit, Metric{{stack:/if}} } from "effect";
+import { RpcSerialization, RpcServer{{stack:#if telemetryMetrics}}, RpcMiddleware{{stack:/if}} } from "effect/rpc";
 
 const EventRpcHandlers = EventRpc.toLayer({
   tick: Effect.fnUntraced(function* (payload) {
@@ -22,11 +22,51 @@ const EventRpcHandlers = EventRpc.toLayer({
 
 const RpcHandlers = Layer.mergeAll(EventRpcHandlers);
 
-export const EventRpcRoutes = RpcServer.layerHttp({
-  group: RpcApi,
+{{stack:#if telemetryMetrics}}class RpcMetrics extends RpcMiddleware.Service<RpcMetrics>()("RpcMetrics") {}
+
+const rpcOutcome = (exit: Exit.Exit<unknown, unknown>) => {
+  if (Exit.isSuccess(exit)) return "success";
+  if (Exit.hasDies(exit)) return "defect";
+  if (Exit.hasFails(exit)) return "failure";
+  return Exit.hasInterrupts(exit) ? "interrupted" : "failure";
+};
+
+const rpcRequests = Metric.counter("rpc.server.requests", {
+  incremental: true,
+});
+const rpcRequestDuration = Metric.timer("rpc.server.handler.duration");
+const RpcMetricsLayer = Layer.succeed(RpcMetrics)((handler, { rpc }) =>
+  Effect.gen(function* () {
+    const started = yield* Clock.monotonicTimeNanos;
+
+    return yield* handler.pipe(
+      Effect.onExit(
+        Effect.fnUntraced(function* (exit) {
+          const finished = yield* Clock.monotonicTimeNanos;
+          const attributes = {
+            "rpc.method": rpc._tag,
+            outcome: rpcOutcome(exit),
+          };
+          yield* Metric.update(
+            Metric.withAttributes(rpcRequests, attributes),
+            1,
+          );
+          yield* Metric.update(
+            Metric.withAttributes(rpcRequestDuration, attributes),
+            Duration.nanos(finished - started),
+          );
+        }),
+      ),
+    );
+  }),
+);
+
+{{stack:/if}}export const EventRpcRoutes = RpcServer.layerHttp({
+  group: RpcApi{{stack:#if telemetryMetrics}}.middleware(RpcMetrics){{stack:/if}},
   path: "/rpc",
   protocol: "http",
 }).pipe(
   Layer.provide(RpcHandlers),
-  Layer.provide(RpcSerialization.layerNdjson),
+{{stack:#if telemetryMetrics}}  Layer.provide(RpcMetricsLayer),
+{{stack:/if}}  Layer.provide(RpcSerialization.layerNdjson),
 );

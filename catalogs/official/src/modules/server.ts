@@ -60,11 +60,38 @@ const httpDocsEffectApis = workspaceEffectApis(
   ["effect/http-api/HttpApiScalar"],
 );
 
+const rpcMetricsEffectApis = workspaceEffectApis(
+  "server-http-rpc-metrics",
+  "HTTP RPC Metrics Effect APIs",
+  ["effect/rpc/RpcMiddleware#Service"],
+);
+
 export const serverModules = defineModules(import.meta.url, [
   devToolsGuide.module,
-  httpApiEffectApis.module,
+  {
+    ...httpApiEffectApis.module,
+    contributions: [
+      ...httpApiEffectApis.module.contributions,
+      {
+        _tag: "tsconfig-effect-unstable-apis",
+        path: "{{stack:targetPath}}/packages/config-typescript/base.json",
+        when: "telemetryMetrics",
+        modules: [
+          "effect/http/HttpMethod#isHttpMethod",
+          "effect/http/HttpServerError#causeResponseStripped",
+        ],
+      },
+    ],
+  },
   openApiEffectApis.module,
   httpDocsEffectApis.module,
+  {
+    ...rpcMetricsEffectApis.module,
+    contributions: rpcMetricsEffectApis.module.contributions.map((entry) => ({
+      ...entry,
+      when: "telemetryMetrics",
+    })),
+  },
   {
     id: "server-sqlite-dev-permission",
     title: "SQLite FFI Permission (Deno)",
@@ -219,6 +246,7 @@ export const serverModules = defineModules(import.meta.url, [
     description: "RPC streaming server with tick handler",
     supportedOn: [{ _tag: "kind", kind: serverKind }],
     dependencies: [
+      rpcMetricsEffectApis.dependency,
       {
         _tag: "required-module",
         target: domainTarget,
