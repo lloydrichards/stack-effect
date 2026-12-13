@@ -232,6 +232,30 @@ The two endpoints describe the HTTP API groups listed in the server's `src/api/D
 
 ## Inspect local telemetry
 
+### Enable telemetry for the tutorial server
+
+If you followed the tutorial above, open `stack.effect.json` at the workspace root and merge in this property.
+
+```json
+{
+  "telemetry": {
+    "traces": true,
+    "metrics": true,
+    "logs": true
+  }
+}
+```
+
+Re-add **HTTP API Endpoints** to the same server. Review and apply the Plan so Stack Effect regenerates the Hello rate limiter with the selected signals. Run this before editing the server entry point to add the exporter.
+
+```bash
+bunx stack-effect@latest add --target server/:server-http-api
+```
+
+If you are creating a new project, select **Traces**, **Metrics**, and **Logs** in Recipe Builder or pass `--telemetry traces --telemetry metrics --telemetry logs` to `init` before adding the API.
+
+### Start Local Grafana
+
 Local Grafana puts its Compose file and helper in `tools/telemetry/` and adds `telemetry:up` and `telemetry:down` to the root `package.json`. Select **Local Grafana** under **Repository and DX** in Recipe Builder, or add it to an existing workspace with the first command below. Install Bash and Docker Compose, then run the commands from the workspace root.
 
 ```bash
@@ -260,7 +284,7 @@ Change the outer `.pipe(Layer.unwrap, Layer.launch)` on `main` to `.pipe(Layer.u
 
 ### Find the rejected request in Grafana
 
-Select **Traces**, **Metrics**, and **Logs** in Recipe Builder, or use `--telemetry traces --telemetry metrics --telemetry logs` when creating the project. The generated Hello rate limiter records decisions in `hello.rate_limit.decisions`, adds the quota decision to rejected request spans, and logs each rejection. Add the OTLP layer above, then set these variables in the terminal that starts the server.
+The generated Hello rate limiter records decisions in `hello.rate_limit.decisions`, adds the quota decision to rejected request spans, and logs each rejection. After adding the OTLP layer above, set these variables in the terminal that starts the server.
 
 ```bash
 export OTEL_SERVICE_NAME=server-api
