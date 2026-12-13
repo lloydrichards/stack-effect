@@ -78,7 +78,66 @@ export const chatMcpChildren = (kind: AppKind) => [
   },
 ];
 
+const mcpTelemetryWiring = "chat-mcp-telemetry-wiring";
+const mcpObserver = "package-observability-chat-mcp";
+
 export const chatMcpModules = defineModules(import.meta.url, [
+  {
+    id: mcpObserver,
+    title: "MCP Chat Preparation Observer",
+    description:
+      "Shared instrumentation for MCP operations that prepare chat turns",
+    visibility: "internal",
+    supportedRuntimes: ["bun", "node", "deno"],
+    supportedOn: [
+      {
+        _tag: "identity",
+        identity: { kind: "package", name: "observability" },
+      },
+    ],
+    dependencies: [],
+    contributions: [
+      {
+        _tag: "file",
+        path: "{{stack:targetPath}}/src/Mcp.ts",
+        contents: template("./package-observability-chat-mcp/src/Mcp.ts"),
+      },
+      {
+        _tag: "pkg-json-entry",
+        path: "{{stack:targetPath}}/package.json",
+        field: "exports",
+        name: "./Mcp",
+        value: "./src/Mcp.ts",
+      },
+    ],
+  },
+  {
+    id: mcpTelemetryWiring,
+    title: "Chat MCP Observer Dependency",
+    description: "Connects chat MCP operations to the shared observer",
+    visibility: "internal",
+    supportedRuntimes: ["bun", "node", "deno"],
+    supportedOn: [
+      { _tag: "kind", kind: "server" },
+      { _tag: "kind", kind: "cli" },
+    ],
+    dependencies: [
+      {
+        _tag: "required-module",
+        target: { kind: "package", name: "observability" },
+        moduleId: mcpObserver,
+      },
+    ],
+    contributions: [
+      {
+        _tag: "pkg-json-entry",
+        path: "{{stack:targetPath}}/package.json",
+        field: "dependencies",
+        name: "@repo/observability",
+        value: "{{stack:workspaceDependency}}",
+      },
+    ],
+  },
   connectionGuide.module,
   ...Object.values(capabilityGuides).map(({ module }) => module),
   ...Object.values(promptGuides).map(({ module }) => module),
@@ -100,10 +159,16 @@ export const chatMcpModules = defineModules(import.meta.url, [
         description:
           "An app-owned HTTP MCP connection shared by the selected chat capabilities",
         visibility: "public",
-        children: capabilities.map(({ id }) => ({
-          moduleId: `${connection}-${id}`,
-          requirement: "optional" as const,
-        })),
+        children: [
+          ...capabilities.map(({ id }) => ({
+            moduleId: `${connection}-${id}`,
+            requirement: "optional" as const,
+          })),
+          {
+            moduleId: `${connection}-telemetry`,
+            requirement: "optional" as const,
+          },
+        ],
         supportedRuntimes: ["bun", "node", "deno"],
         supportedOn: [{ _tag: "kind", kind }],
         dependencies: [
@@ -130,12 +195,6 @@ export const chatMcpModules = defineModules(import.meta.url, [
             contents: template("./chat-mcp/src/McpClient.ts"),
           },
           {
-            _tag: "file",
-            path: "{{stack:targetPath}}/src/mcp/McpPreparation.ts",
-            contents: template("./chat-mcp/src/McpPreparation.ts"),
-            when: "telemetryEnabled",
-          },
-          {
             _tag: "ts-call-arg" as const,
             path: `{{stack:targetPath}}/src/${runtime}`,
             targetVariable:
@@ -150,6 +209,22 @@ export const chatMcpModules = defineModules(import.meta.url, [
             },
           },
         ],
+      },
+      {
+        id: `${connection}-telemetry`,
+        title: "Chat MCP Telemetry",
+        description: "Record connection and preparation outcomes for Chat MCP",
+        supportedRuntimes: ["bun", "node", "deno"],
+        supportedOn: [{ _tag: "kind", kind }],
+        dependencies: [
+          { _tag: "required-module", target: "self", moduleId: connection },
+          {
+            _tag: "required-module",
+            target: "self",
+            moduleId: mcpTelemetryWiring,
+          },
+        ],
+        contributions: [],
       },
       ...capabilities.map(
         ({ id, title, description, maker, file }): ModuleInput => ({
