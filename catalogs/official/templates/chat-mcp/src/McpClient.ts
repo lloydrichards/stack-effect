@@ -31,7 +31,10 @@ export const McpClientLayer = Layer.unwrap(
       Layer.effectContext(
         Layer.build(client).pipe(
           observeMcpPreparation("connection/initialize", mcpClientFailure),
-{{stack:/if}}{{stack:#if telemetryTraces}}          Effect.withSpan("McpClient.initialize"),
+{{stack:/if}}{{stack:#if telemetryTraces}}          // Keep the server's error text out of the span, then replay the error.
+          Effect.exit,
+          Effect.withSpan("McpClient.initialize"),
+          Effect.flatten,
 {{stack:/if}}{{stack:#if telemetryEnabled}}        ),
       ),
     ){{stack:/if}};

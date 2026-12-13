@@ -19,6 +19,11 @@ import {
   Toolkit,
 } from "effect/ai";
 import { FetchHttpClient, HttpRouter } from "effect/http";
+import {
+  OtlpExporter,
+  OtlpSerialization,
+  OtlpTracer,
+} from "effect/observability";
 import { McpClientLayer } from "./apps/chat/src/mcp/McpClient";
 import { McpPrompts } from "./apps/chat/src/mcp/McpPrompts";
 import { makeMcpResources } from "./apps/chat/src/mcp/McpResources";
@@ -145,6 +150,35 @@ const check = Effect.scoped(
       Effect.provide(fetchLayer),
     );
 
+    const upstreamMessage = "private authentication error from MCP";
+    const traceUrl = "http://localhost/v1/traces";
+    const traceExports: Array<OtlpTracer.TraceData> = [];
+    const deniedFetch = Layer.succeed(
+      FetchHttpClient.Fetch,
+      async (input, init) => {
+        const request = new Request(input, init);
+        if (request.url === traceUrl) {
+          traceExports.push(await request.json());
+          return new Response(null, { status: 200 });
+        }
+        return Response.json(
+          {
+            jsonrpc: "2.0",
+            id: null,
+            error: { code: -32000, message: upstreamMessage },
+          },
+          { status: 401 },
+        );
+      },
+    );
+    const traceLayer = OtlpTracer.layer({
+      url: traceUrl,
+      resource: { serviceName: "mcp-telemetry-fixture" },
+    }).pipe(
+      Layer.provide(OtlpSerialization.layerJson),
+      Layer.provide(FetchHttpClient.layer),
+      Layer.provide(deniedFetch),
+    );
     const denied = yield* McpClient.McpClient.pipe(
       Effect.provide(McpClientLayer),
       Effect.provide(
@@ -152,14 +186,32 @@ const check = Effect.scoped(
           ConfigProvider.fromUnknown({ MCP_SERVER_URL: url }),
         ),
       ),
-      Effect.provide(
-        Layer.succeed(FetchHttpClient.Fetch, () =>
-          Promise.resolve(new Response(null, { status: 401 })),
-        ),
-      ),
+      Effect.provide(deniedFetch),
       Effect.flip,
+      Effect.tap(() =>
+        OtlpExporter.Flusher.pipe(Effect.flatMap((exporter) => exporter.flush)),
+      ),
+      Effect.provide(traceLayer),
     );
     assert.equal(denied.reason._tag, "HttpError");
+    assert.equal(denied.reason.status, 401);
+    assert.equal(denied.reason.description, upstreamMessage);
+
+    const handshakeSpan = traceExports
+      .flatMap(({ resourceSpans }) => resourceSpans)
+      .flatMap(({ scopeSpans }) => scopeSpans)
+      .flatMap(({ spans }) => spans)
+      .find(({ name }) => name === "McpClient.initialize");
+    assert(handshakeSpan);
+    assert.deepEqual(
+      handshakeSpan.attributes.find(
+        ({ key }) => key === "mcp.chat.connection/initialize.outcome",
+      )?.value,
+      { stringValue: "access-denied" },
+    );
+    assert.equal(handshakeSpan.status.message, undefined);
+    assert(!handshakeSpan.events.some(({ name }) => name === "exception"));
+    assert(!JSON.stringify(traceExports).includes(upstreamMessage));
 
     yield* Effect.gen(function* () {
       const ai = yield* AiChatService;
