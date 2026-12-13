@@ -3,6 +3,7 @@ import {
   type ChatMessage,
   ChatResponse,
   ChatStreamPart,
+  MessageSegment,
   type ToolCall,
 } from "@repo/domain/Chat";
 {{stack:#if module=client-react-chat-telemetry}}import { observeChatStream } from "@repo/observability/Chat";
@@ -32,63 +33,56 @@ export const accumulateChatResponse = (
       const lastSegment = currentSegments[currentSegments.length - 1];
 
       if (lastSegment?._tag === "text") {
-        return {
-          _tag: "streaming",
+        return ChatResponse.cases.streaming.make({
           segments: [
             ...currentSegments.slice(0, -1),
-            {
-              _tag: "text",
+            MessageSegment.cases.text.make({
               content: lastSegment.content + part.delta,
               isComplete: true,
-            },
+            }),
           ],
           reasoning: state._tag === "streaming" ? state.reasoning : undefined,
-        };
+        });
       }
 
-      return {
-        _tag: "streaming",
+      return ChatResponse.cases.streaming.make({
         segments: [
           ...currentSegments,
-          {
-            _tag: "text",
+          MessageSegment.cases.text.make({
             content: part.delta,
             isComplete: true,
-          },
+          }),
         ],
         reasoning: state._tag === "streaming" ? state.reasoning : undefined,
-      };
+      });
     },
 
     reasoning: (part): ChatResponse => {
       const currentSegments = state._tag === "initial" ? [] : state.segments;
-      return {
-        _tag: "streaming",
+      return ChatResponse.cases.streaming.make({
         segments: currentSegments,
         reasoning:
           (state._tag === "streaming" ? (state.reasoning ?? "") : "") +
           part.delta,
-      };
+      });
     },
 
     "tool-start": (part): ChatResponse => {
       const currentSegments = state._tag === "initial" ? [] : state.segments;
-      return {
-        _tag: "streaming",
+      return ChatResponse.cases.streaming.make({
         segments: [
           ...currentSegments,
-          {
-            _tag: "tool-call",
+          MessageSegment.cases["tool-call"].make({
             tool: {
               id: part.id,
               name: part.name,
               status: "running",
               ...(part.input === undefined ? {} : { input: part.input }),
             },
-          },
+          }),
         ],
         reasoning: state._tag === "streaming" ? state.reasoning : undefined,
-      };
+      });
     },
 
     "tool-success": (part): ChatResponse =>
@@ -107,25 +101,23 @@ export const accumulateChatResponse = (
 
     finish: (part): ChatResponse => {
       const segments = state._tag === "streaming" ? state.segments : [];
-      return {
-        _tag: "complete",
+      return ChatResponse.cases.complete.make({
         segments,
         usage: part.usage,
         finishReason: part.reason,
-      };
+      });
     },
 
     error: (part): ChatResponse => {
       const segments = state._tag === "streaming" ? state.segments : [];
-      return {
-        _tag: "error",
+      return ChatResponse.cases.error.make({
         segments,
         error: {
           message: part.message,
           recoverable: part.recoverable,
           reason: part.reason,
         },
-      };
+      });
     },
   });
 

@@ -1,16 +1,17 @@
 import type { ChatMessage } from "@repo/domain/Chat";
 import type { ChatTurnOptions } from "@repo/domain/ChatTurnOptions";
-import { Effect } from "effect";
+import { Data, Effect } from "effect";
 import type { Command } from "effect/cli";
 
-export type ChatCommandAction =
-  | { readonly _tag: "handled" }
-  | {
-      readonly _tag: "chat";
-      readonly turnOptions?: ChatTurnOptions;
-      readonly inputMessages?: ReadonlyArray<ChatMessage>;
-      readonly providesInput?: boolean;
-    };
+export type ChatCommandAction = Data.TaggedEnum<{
+  handled: {};
+  chat: {
+    turnOptions?: ChatTurnOptions;
+    inputMessages?: ReadonlyArray<ChatMessage>;
+    providesInput?: boolean;
+  };
+}>;
+export const ChatCommandAction = Data.taggedEnum<ChatCommandAction>();
 
 export type ChatCommandConfiguration<
   Config extends Command.Command.Config,
@@ -25,5 +26,5 @@ export type ChatCommandConfiguration<
 
 export const defaultChatCommandConfiguration: ChatCommandConfiguration<{}> = {
   flags: {},
-  resolve: () => Effect.succeed({ _tag: "chat" }),
+  resolve: () => Effect.succeed(ChatCommandAction.chat({})),
 };

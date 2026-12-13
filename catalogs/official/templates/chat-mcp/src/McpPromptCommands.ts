@@ -1,7 +1,10 @@
 import { Console, Effect } from "effect";
 import type { Command } from "effect/cli";
 import { McpPrompts } from "./McpPrompts";
-import type { ChatCommandConfiguration } from "../chat/ChatCommand";
+import {
+  ChatCommandAction,
+  type ChatCommandConfiguration,
+} from "../chat/ChatCommand";
 import {
   encodePromptList,
   mcpPromptOptions,
@@ -23,7 +26,7 @@ export const withMcpPromptCommands = <Config extends Command.Command.Config, R>(
     if (options.mcp.listPrompts) {
       const prompts = yield* McpPrompts;
       yield* Console.log(yield* encodePromptList(yield* prompts.list));
-      return { _tag: "handled" };
+      return ChatCommandAction.handled();
     }
     const action = yield* base.resolve(options.base, mode);
     if (action._tag === "handled" || selection === undefined) return action;
