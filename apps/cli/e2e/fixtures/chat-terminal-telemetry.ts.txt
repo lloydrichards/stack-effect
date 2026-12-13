@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { ChatStepLimit, ChatStreamPart } from "@repo/domain/Chat";
+import { ConfigProvider, Effect, Queue, Stream, Tracer } from "effect";
+import { TerminalChatDriver } from "./apps/terminal/src/chat/ChatDriver";
+import {
+  startTerminalChatTurn,
+  TerminalChatEvent,
+} from "./apps/terminal/src/chat/TerminalChat";
+
+const initial = {
+  input: "question",
+  cursor: 0,
+  messages: [],
+  activeTurn: null,
+  error: null,
+};
+
+const outcomes: unknown[] = [];
+const tracer = Tracer.make({
+  span(options) {
+    return new (class extends Tracer.NativeSpan {
+      override end(...args: Parameters<Tracer.NativeSpan["end"]>) {
+        if (this.name === "TerminalChat.turn") {
+          outcomes.push(this.attributes.get("cli.chat.outcome"));
+        }
+        super.end(...args);
+      }
+    })(options);
+  },
+});
+
+const runTurn = (streamTurn: TerminalChatDriver["Service"]["streamTurn"]) =>
+  Effect.gen(function* () {
+    const queue = yield* Queue.unbounded<TerminalChatEvent>();
+    yield* startTerminalChatTurn(streamTurn, "instructions", queue, initial);
+
+    const parts: ChatStreamPart[] = [];
+    while (true) {
+      const next = yield* Queue.take(queue);
+      if (next._tag !== "StreamPart") return { parts, end: next._tag };
+      parts.push(next.part);
+    }
+  }).pipe(Effect.scoped);
+
+const run = Effect.gen(function* () {
+  const driver = yield* TerminalChatDriver;
+  const missingKey = yield* runTurn(driver.streamTurn);
+  assert.equal(missingKey.end, "TurnComplete");
+  assert.deepEqual(missingKey.parts.map((part) => part._tag), ["error"]);
+  assert.deepEqual(outcomes, ["reported_error"]);
+
+  const success = yield* runTurn(() =>
+    Stream.succeed(ChatStreamPart.cases.finish.make({ reason: "stop" })),
+  );
+  assert.equal(success.end, "TurnComplete");
+  assert.deepEqual(outcomes, ["reported_error", "success"]);
+
+  yield* runTurn(() =>
+    Stream.succeed(ChatStreamPart.cases.finish.make({ reason: ChatStepLimit.reason })),
+  );
+  yield* runTurn(() => Stream.die("fixture defect"));
+  assert.deepEqual(outcomes, [
+    "reported_error",
+    "success",
+    "reported_error",
+    "failure",
+  ]);
+});
+
+await Effect.runPromise(
+  run.pipe(
+    Effect.provide(TerminalChatDriver.layer),
+    Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),
+    Effect.withTracer(tracer),
+  ),
+);
