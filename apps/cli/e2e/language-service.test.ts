@@ -67,6 +67,30 @@ export type Variant = Extract<Command, { _tag: "create" }> | Extract<Command, { 
 export type Built = Data.TaggedEnum<{ create: { title: string }; delete: { id: string } }>;
 `;
 
+const boundaryLintProbe = `import { makeSessionAi } from "./ChatSessions";
+
+export type Unparsed = unknown;
+export const inspect = (input: unknown): unknown => typeof input;
+export const dictionary: Record<string, unknown> = {};
+export const widen = () => {
+  const port: unknown = 3000;
+  return port as number;
+};
+export const options = (debug: boolean) => ({ ...(debug ? { debug } : {}) });
+`;
+
+const boundaryLintDiagnostics = [
+  "anti-slop-effect(no-service-constructor-imports)",
+  "anti-slop(no-conditional-empty-object-spread)",
+  "anti-slop(no-known-value-widening)",
+  "anti-slop(no-runtime-typeof)",
+  "anti-slop(no-unknown-parameters)",
+  "anti-slop(no-unknown-returns)",
+  "anti-slop(no-unknown-type-aliases)",
+  "anti-slop(no-unsafe-dictionary-type)",
+  "anti-slop(require-safety-comment-for-type-assertion)",
+] as const;
+
 const smokeConfigContents = `{
   "extends": "./tsconfig.json",
   "files": ["src/effect-lsp-smoke.ts"]
@@ -187,6 +211,24 @@ export const classify = (value: string) =>
               /anti-slop-effect\(no-manual-tag-comparison\)/,
             );
             assert.match(probeOutput, /anti-slop\(require-readable-spacing\)/);
+
+            yield* project.writeFile(
+              "boundary-lint-probe.ts",
+              boundaryLintProbe,
+            );
+
+            const boundaryProbe = yield* project.exec(
+              ...generatedCatalogLint,
+              "boundary-lint-probe.ts",
+            );
+
+            const boundaryOutput = boundaryProbe.stdout + boundaryProbe.stderr;
+
+            assert.strictEqual(boundaryProbe.exitCode, 1, boundaryOutput);
+
+            for (const diagnostic of boundaryLintDiagnostics) {
+              assert.include(boundaryOutput, diagnostic);
+            }
 
             const catalogLint = yield* project.exec(
               ...generatedCatalogLint,
