@@ -130,6 +130,12 @@ export const chatMcpModules = defineModules(import.meta.url, [
             contents: template("./chat-mcp/src/McpClient.ts"),
           },
           {
+            _tag: "file",
+            path: "{{stack:targetPath}}/src/mcp/McpPreparation.ts",
+            contents: template("./chat-mcp/src/McpPreparation.ts"),
+            when: "telemetryEnabled",
+          },
+          {
             _tag: "ts-call-arg" as const,
             path: `{{stack:targetPath}}/src/${runtime}`,
             targetVariable:

@@ -6,6 +6,8 @@ import {
   Effect,
   FileSystem,
   Layer,
+{{stack:#if telemetryMetrics}}  Metric,
+{{stack:/if}}
   Option,
   Schema,
 } from "effect";
@@ -34,6 +36,13 @@ const GetWorkshopSchedule = Tool.make("get_workshop_schedule", {
 
 const ScheduleToolkit = Toolkit.make(GetWorkshopSchedule);
 
+{{stack:#if telemetryMetrics}}const workshopElicitation = Metric.counter("mcp.workshop.elicitation", {
+  incremental: true,
+});
+const recordElicitation = (outcome: "requested" | "accepted" | "declined" | "malformed") =>
+  Metric.update(Metric.withAttributes(workshopElicitation, { outcome }), 1);
+
+{{stack:/if}}
 const ScheduleHandlers = ScheduleToolkit.toLayer(
   ScheduleToolkit.of({
     get_workshop_schedule: Effect.fn("WorkshopTools.schedule")(function* () {
@@ -41,6 +50,8 @@ const ScheduleHandlers = ScheduleToolkit.toLayer(
       const answer = inputResponses?.["time_zone"];
 
       if (answer === undefined) {
+{{stack:#if telemetryMetrics}}        yield* recordElicitation("requested");
+{{stack:/if}}
         return yield* Effect.fail(
           new McpSchema.InputRequired({
             inputRequests: {
@@ -66,6 +77,8 @@ const ScheduleHandlers = ScheduleToolkit.toLayer(
       const response = yield* Schema.decodeUnknownEffect(
         McpSchema.ElicitResult,
       )(answer).pipe(
+{{stack:#if telemetryMetrics}}        Effect.tapError(() => recordElicitation("malformed")),
+{{stack:/if}}
         Effect.mapError(
           () =>
             new McpSchema.InvalidParams({
@@ -74,12 +87,17 @@ const ScheduleHandlers = ScheduleToolkit.toLayer(
         ),
       );
 
-      if (response.action !== "accept")
+      if (response.action !== "accept") {
+{{stack:#if telemetryMetrics}}        yield* recordElicitation("declined");
+{{stack:/if}}
         return "Workshop schedule request canceled.";
+      }
 
       const { timeZone } = yield* Schema.decodeUnknownEffect(TimeZoneAnswer)(
         response.content,
       ).pipe(
+{{stack:#if telemetryMetrics}}        Effect.tapError(() => recordElicitation("malformed")),
+{{stack:/if}}
         Effect.mapError(
           () =>
             new McpSchema.InvalidParams({
@@ -88,7 +106,8 @@ const ScheduleHandlers = ScheduleToolkit.toLayer(
         ),
       );
 
-      const entries = Arr.map(agenda, ({ title, startsAt }) => {
+{{stack:#if telemetryMetrics}}      yield* recordElicitation("accepted");
+{{stack:/if}}      const entries = Arr.map(agenda, ({ title, startsAt }) => {
         const start = DateTime.format(startsAt, {
           locale: "en-US",
           timeZone,

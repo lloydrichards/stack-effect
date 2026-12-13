@@ -4,6 +4,8 @@ import { createServer } from "node:http"; // oxlint-disable-line effecttsgo/node
 import { Array as Arr, Config, Effect, Layer, Option, Schema, String as Str } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import { HttpRouter, HttpServer } from "effect/http";
+{{stack:#if telemetryMetrics}}import { McpOperationMetrics } from "./observability/McpOperationMetrics";
+{{stack:/if}}
 
 export const McpServerConfig = Config.all({
   port: Config.Number("MCP_PORT").pipe(Config.withDefault(9009)),
@@ -39,7 +41,7 @@ const main = Effect.gen(function* () {
     ],
     allowedOrigins,
     maxSessions: Option.getOrUndefined(config.maxSessions),
-    registrations: McpCapabilities,
+    registrations: McpCapabilities{{stack:#if telemetryMetrics}}.pipe(Layer.provide(McpOperationMetrics)){{stack:/if}},
   }).pipe(
     HttpRouter.serve,
     HttpServer.withLogAddress,

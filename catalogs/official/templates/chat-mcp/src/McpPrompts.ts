@@ -17,6 +17,15 @@ import {
 } from "effect";
 import { McpClient, type McpClientError } from "effect/ai";
 import { McpClientLayer } from "./McpClient";
+{{stack:#if telemetryEnabled}}import { mcpClientFailure, observeMcpPreparation } from "./McpPreparation";
+
+const promptFailure = (error: unknown) => {
+  if (Schema.is(McpPromptSelectionError)(error) || Schema.isSchemaError(error))
+    return "invalid-input";
+  if (Schema.is(UnsupportedMcpContent)(error)) return "unsupported-content";
+  return mcpClientFailure(error);
+};
+{{stack:/if}}
 
 export class McpPrompts extends Context.Service<
   McpPrompts,
@@ -46,7 +55,8 @@ export class McpPrompts extends Context.Service<
           Effect.flatMap(
             Schema.decodeUnknownEffect(Schema.Array(McpPromptDescriptor)),
           ),
-          Effect.withSpan("McpPrompts.list"),
+{{stack:#if telemetryEnabled}}          observeMcpPreparation("prompts/list", promptFailure),
+{{stack:/if}}          Effect.withSpan("McpPrompts.list"),
         );
       const render = Effect.fn("McpPrompts.render")(function* (
         input: McpPromptSelection,
@@ -93,7 +103,7 @@ export class McpPrompts extends Context.Service<
             content: message.content.text,
           });
         });
-      });
+      }{{stack:#if telemetryEnabled}}, observeMcpPreparation("prompts/render", promptFailure){{stack:/if}});
       return McpPrompts.of({ list, render });
     }),
   ).pipe(Layer.provide(McpClientLayer));
