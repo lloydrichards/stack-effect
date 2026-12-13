@@ -13,6 +13,7 @@ import {
   FiberMap,
   HashMap,
   Layer,
+  {{stack:#if telemetryEnabled}}Match,{{stack:/if}}
   {{stack:#if telemetryMetrics}}Metric,{{stack:/if}}
   Option,
   PubSub,
@@ -43,9 +44,10 @@ const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
   if (Exit.isSuccess(exit)) return "accepted";
   const error = Cause.findErrorOption(exit.cause);
   if (Option.isSome(error)) {
-    return error.value._tag === "ChatNotFound"
-      ? "chat_not_found"
-      : "generation_in_progress";
+    return Match.valueTags(error.value, {
+      ChatNotFound: () => "chat_not_found",
+      GenerationInProgress: () => "generation_in_progress",
+    });
   }
   return Cause.hasInterruptsOnly(exit.cause) ? "interrupted" : "failed";
 };
@@ -99,7 +101,26 @@ const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
 {{stack:#if telemetryMetrics}}            const started = yield* Clock.monotonicTimeNanos;
 {{stack:/if}}            const reservation = yield* Scope.make();
 
-            yield* Effect.gen(function* () {
+{{stack:#if telemetryEnabled}}            const recordHandoffOutcome = Effect.fnUntraced(function* (
+              exit: Exit.Exit<unknown, ChatNotFound | GenerationInProgress>,
+            ) {
+              const outcome = handoffOutcome(exit);
+{{stack:/if}}{{stack:#if telemetryMetrics}}              const ended = yield* Clock.monotonicTimeNanos;
+              yield* Metric.update(
+                Metric.withAttributes(HandoffDuration, { outcome }),
+                Duration.nanos(ended - started),
+              );
+{{stack:/if}}{{stack:#if telemetryTraces}}              yield* Effect.annotateCurrentSpan({
+                "chat.managed.handoff.outcome": outcome,
+              });
+{{stack:/if}}{{stack:#if telemetryLogs}}              if (outcome === "failed") {
+                yield* Effect.logWarning("Managed chat handoff failed").pipe(
+                  Effect.annotateLogs({ outcome }),
+                );
+              }
+{{stack:/if}}{{stack:#if telemetryEnabled}}            });
+
+{{stack:/if}}            yield* Effect.gen(function* () {
               const ai = yield* sessions
                 .reserveScoped(chatId)
                 .pipe(Scope.provide(reservation));
@@ -139,24 +160,7 @@ const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
               Effect.onError((cause) =>
                 Scope.close(reservation, Exit.failCause(cause)),
               ),
-{{stack:#if telemetryEnabled}}              Effect.onExit((exit) =>
-                Effect.gen(function* () {
-                  const outcome = handoffOutcome(exit);
-{{stack:/if}}{{stack:#if telemetryMetrics}}                  const ended = yield* Clock.monotonicTimeNanos;
-                  yield* Metric.update(
-                    Metric.withAttributes(HandoffDuration, { outcome }),
-                    Duration.nanos(ended - started),
-                  );
-{{stack:/if}}{{stack:#if telemetryTraces}}                  yield* Effect.annotateCurrentSpan({
-                    "chat.managed.handoff.outcome": outcome,
-                  });
-{{stack:/if}}{{stack:#if telemetryLogs}}                  if (outcome === "failed") {
-                    yield* Effect.logWarning(
-                      "Managed chat handoff failed",
-                    ).pipe(Effect.annotateLogs({ outcome }));
-                  }
-{{stack:/if}}{{stack:#if telemetryEnabled}}                }),
-              ),
+{{stack:#if telemetryEnabled}}              Effect.onExit(recordHandoffOutcome),
 {{stack:/if}}            );
           },
           // Complete the reservation handoff even if the sending request is interrupted.

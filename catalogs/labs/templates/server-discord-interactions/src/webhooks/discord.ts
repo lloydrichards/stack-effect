@@ -6,6 +6,7 @@ import {
   Layer,
   {{stack:#if telemetryMetrics}}Metric,{{stack:/if}}
   Option,
+  {{stack:#if telemetryEnabled}}Predicate,{{stack:/if}}
   Schema,
 } from "effect";
 import { SecureRandom, Signature } from "effect/crypto";
@@ -51,7 +52,7 @@ const respond = (outcome: keyof typeof errorStatus | "pong") =>
 {{stack:#if telemetryEnabled}}const observeBodyReadFailure = ({
   reason,
 }: Effect.Error<HttpServerRequest.HttpServerRequest["arrayBuffer"]>) =>
-  reason._tag === "RequestParseError" && reason.reason === "BodyTooLarge"
+  Predicate.isTagged(reason, "RequestParseError") && reason.reason === "BodyTooLarge"
     ? Effect.asVoid(respond("body_too_large"))
     : Effect.void;
 
