@@ -1,5 +1,5 @@
 import { CounterHistory, type CounterState } from "@repo/domain/Counter";
-import { Schema } from "effect";
+import { Array as Arr, Schema } from "effect";
 import { counterBaseUrl } from "./counter-client";
 
 const key = `stack-effect:cluster-counter-history:${encodeURIComponent(counterBaseUrl)}`;
@@ -24,8 +24,8 @@ export const upsertCounter = (
   rows: CounterHistory,
   result: CounterState,
 ): CounterHistory =>
-  rows.some((row) => row.id === result.id)
-    ? rows.map((row) => (row.id === result.id ? result : row))
+  Arr.some(rows, (row) => row.id === result.id)
+    ? Arr.map(rows, (row) => (row.id === result.id ? result : row))
     : [...rows, result];
 
 export const saveCounter = (result: CounterState) => {

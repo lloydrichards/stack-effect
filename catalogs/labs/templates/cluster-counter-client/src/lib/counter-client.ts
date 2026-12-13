@@ -18,7 +18,8 @@ export const { baseUrl: counterBaseUrl } = Effect.runSync(
 
 const makeCounterClient = HttpApiClient.make(CounterApi, { baseUrl: counterBaseUrl }).pipe(
   Effect.provideService(HttpClient.TracerPropagationEnabled, false),
-  Effect.provide(FetchHttpClient.layer),
+{{stack:#if effectOxlint}}  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The fetch layer uses the request context and acquires no scoped resources.
+{{stack:/if}}  Effect.provide(FetchHttpClient.layer),
 );
 
 export const incrementCounter = Effect.fn("CounterClient.increment")(function* (

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "dev": "vite build --watch",
+    "dev": "vite build --watch --no-emptyOutDir",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {

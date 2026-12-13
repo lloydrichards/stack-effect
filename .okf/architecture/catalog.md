@@ -61,6 +61,8 @@ sources:
     title: Official catalog scaffolding integration tests
   - id: mcp-ui-target
     resource: ../../catalogs/labs/src/mcp-app.ts
+  - id: workspace-monorepo-dev
+    resource: ../../catalogs/official/src/modules/init.ts
   - id: mcp-ui-counter
     resource: ../../catalogs/labs/src/counter-mcp-app.ts
   - id: mcp-ui-selection
@@ -69,7 +71,7 @@ sources:
     resource: ../../catalogs/official/src/modules/server.ts
   - id: module-choices
     resource: ../../apps/docs/app/components/recipe-builder/module-choices.ts
-generated: { by: codex, at: "2026-12-10T23:59:05+01:00" }
+generated: { by: codex, at: "2026-12-13T17:56:05+01:00" }
 ---
 
 # Catalog architecture
@@ -148,6 +150,8 @@ Official Tool Publishing keeps static tools on Effect toolkit registrations in `
 The Labs `mcp-ui` target requires one `mcp-ui-renderer` provider. React, Lit, and Foldkit each export a built `mcp-app.html` from the UI package. The UI's `mcp-ui-connect` module requires the page-serving module on its associated MCP server. A recipe can bind the UI's `server` role to a named server.
 
 The server's page-serving module follows the incoming connections through its many-target `view` role. It adds a package dependency and a page layer for each connected UI. Each layer serves its own `ui://stack-effect/<package>` resource. The [connected target contract](../domain/catalog-definitions.md#connected-target-dependencies) defines how Blueprint validates these connections. [^mcp-ui-target]
+
+The root `dev` command builds the connected UIs before starting the MCP server. Vite+ builds the MCP UI packages and their dependencies before launching the parallel dev tasks. Turborepo and Nx use the MCP server's package dependencies to order its `dev` task after the UI builds. Each UI watcher preserves its build output directory so the server can keep serving the page during rebuilds. [^workspace-monorepo-dev] [^mcp-ui-target]
 
 An optional feature can use a single-target role on the same server. The Cluster Counter tool refers to one UI's resource, so two Counter UIs need separate MCP servers. The Counter feature reuses the UI connection's `server` binding. Recipe Builder checks the loaded declarations before sharing or splitting servers. Its old share-link migration moves a server-side UI binding to the UI's `server` role. See sources `mcp-ui-counter` and `mcp-ui-selection`.
 

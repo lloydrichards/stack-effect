@@ -1,4 +1,5 @@
 import {
+  Array as Arr,
   Effect,
   Match as M,
   Option,
@@ -6,7 +7,7 @@ import {
   Stream,
 } from "effect";
 import {
-  Command,
+  {{stack:#if noModule=mcp-ui-foldkit-counter}}type {{stack:/if}}Command,
   ManagedResource,
   type Runtime,
   Subscription,
@@ -168,7 +169,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Document => {
           Connecting: () => note(h, "Connecting to the host."),
           // A view module renders its own tool's call, so the readout covers the rest.
           Connected: ({ toolCall }) =>
-            views.some((view) => view !== h.empty)
+            Arr.some(views, (view) => view !== h.empty)
               ? h.empty
               : toolCallView(h, toolCall),
           Unavailable: () =>

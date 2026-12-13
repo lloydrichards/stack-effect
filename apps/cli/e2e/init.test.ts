@@ -1,8 +1,12 @@
+import { NodeServices } from "@effect/platform-node";
 import { assert, describe, layer } from "@effect/vitest";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
-import { Effect, Schema } from "effect";
+import { Effect, FileSystem, Schema } from "effect";
 import { labsCatalogArgs } from "./fixtures/labs-source";
 import { CLI } from "./harness";
+
+const vitePlusDev =
+  'vp run --filter "mcp-ui*..." --filter "!./" build && vp run --filter "*" --filter "!./" --parallel --no-cache dev';
 
 /**
  * Acceptance tests for `stack-effect init`.
@@ -171,6 +175,56 @@ describe("init", () => {
       }),
     );
 
+    for (const monorepo of ["vite-plus", "turbo", "nx"]) {
+      it.effect(
+        `starts a shared MCP server from clean UI builds with ${monorepo}`,
+        () =>
+          Effect.gen(function* () {
+            const cli = yield* CLI;
+            const fs = yield* FileSystem.FileSystem;
+            const name = `mcp-ui-${monorepo}`;
+            yield* cli.run(
+              "create",
+              name,
+              ...labsCatalogArgs,
+              "--runtime",
+              "bun",
+              "--monorepo",
+              monorepo,
+              "--target",
+              "mcp-ui/dashboard:mcp-ui-lit,mcp-ui-lit-counter",
+              "--target",
+              "mcp-ui/reports:mcp-ui-foldkit",
+              "--root",
+              cli.workdir,
+              "--yes",
+              "--no-git",
+            );
+            yield* cli.expectExitCode(0);
+
+            const fixture = yield* fs.readFileString(
+              new URL("./fixtures/mcp-ui-dev.ts.txt", import.meta.url).pathname,
+            );
+
+            yield* cli.withinProject(name, function* (project) {
+              yield* project.expectFileNotExists(
+                "apps/dashboard/dist/mcp-app.html",
+              );
+              yield* project.expectFileNotExists(
+                "apps/reports/dist/mcp-app.html",
+              );
+              yield* project.writeFile("mcp-ui-dev.ts", fixture);
+              yield* project.expectCommandSucceeds(
+                "read both generated MCP UI pages during dev",
+                "bun",
+                "mcp-ui-dev.ts",
+                monorepo,
+              );
+            });
+          }).pipe(Effect.provide(NodeServices.layer)),
+      );
+    }
+
     it.effect("serves each Counter UI from its own server", () =>
       Effect.gen(function* () {
         const cli = yield* CLI;
@@ -329,7 +383,7 @@ describe("init", () => {
           yield* cli.expectJsonFile(
             "my-app/package.json",
             "scripts.dev",
-            "vp run -r --parallel --no-cache dev",
+            vitePlusDev,
           );
           yield* cli.expectJsonFile(
             "my-app/package.json",
@@ -356,7 +410,7 @@ describe("init", () => {
           );
           yield* cli.expectFileContaining(
             "my-app/package.json",
-            /"type-check": "vp run -r type-check"[\s\S]*"build": "vp run -r build"[\s\S]*"dev": "vp run -r --parallel --no-cache dev"[\s\S]*"clean": "vp cache clean[^\n]+"[\s\S]*"format":[\s\S]*"lint":[\s\S]*"test": "vp run -r test"/,
+            /"type-check": "vp run -r type-check"[\s\S]*"build": "vp run -r build"[\s\S]*"dev":[^\n]+[\s\S]*"clean": "vp cache clean[^\n]+"[\s\S]*"format":[\s\S]*"lint":[\s\S]*"test": "vp run -r test"/,
           );
 
           yield* cli.withinProject("my-app", function* (project) {
@@ -971,7 +1025,7 @@ describe("init", () => {
           yield* cli.expectJsonFile(
             "vite-plus-app/package.json",
             "scripts.dev",
-            "vp run -r --parallel --no-cache dev",
+            vitePlusDev,
           );
           yield* cli.expectJsonFile(
             "vite-plus-app/package.json",

@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+
+const hostname = "127.0.0.1";
+const reservePort = () =>
+  Bun.serve({ hostname, port: 0, fetch: () => new Response() });
+const mcp = reservePort();
+const api = reservePort();
+const apiPort = api.port;
+const url = new URL(`http://${hostname}:${mcp.port}/mcp`);
+mcp.stop(true);
+api.stop(true);
+
+const runnerOptions = Bun.argv[2] === "turbo" ? ["--env-mode=loose"] : [];
+const dev = Bun.spawn(["bun", "run", "dev", ...runnerOptions], {
+  detached: true,
+  env: {
+    ...process.env,
+    HOST: hostname,
+    PORT: String(apiPort),
+    MCP_HOST: hostname,
+    MCP_PORT: url.port,
+    COUNTER_API_URL: `http://${hostname}:${apiPort}`,
+    NX_TUI: "false",
+    TURBO_UI: "stream",
+  },
+  stdout: "inherit",
+  stderr: "inherit",
+});
+
+const waitFor = async (description: string, check: () => Promise<boolean>) => {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    assert.equal(dev.exitCode, null, "Workspace dev exited");
+    if (await check()) return;
+    await Bun.sleep(100);
+  }
+  assert.fail(description);
+};
+
+const client = new Client({ name: "mcp-ui-dev-test", version: "0.0.0" });
+const readPage = async (name: string) => {
+  const uri = `ui://stack-effect/mcp-ui-${name}`;
+  const { contents: [page] } = await client.readResource({ uri });
+  assert.equal(page?.mimeType, "text/html;profile=mcp-app");
+  assert.ok(page && "text" in page);
+  return page.text;
+};
+
+try {
+  await waitFor("The generated MCP server did not start", () =>
+    fetch(url, { signal: AbortSignal.timeout(300) }).then(
+      () => true,
+      () => false,
+    ),
+  );
+  await client.connect(new StreamableHTTPClientTransport(url));
+  for (const page of ["dashboard", "reports"]) {
+    assert.ok((await readPage(page)).includes(`<title>${page}</title>`));
+  }
+
+  const report = Bun.file("apps/reports/mcp-app.html");
+  const updatedTitle = "updated reports";
+  await Bun.write(
+    report,
+    (await report.text()).replace("<title>reports</title>", `<title>${updatedTitle}</title>`),
+  );
+  await waitFor("The watcher did not update the served Foldkit page", async () =>
+    (await readPage("reports")).includes(`<title>${updatedTitle}</title>`),
+  );
+} finally {
+  try {
+    process.kill(-dev.pid, "SIGTERM");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+  }
+  await dev.exited;
+  await client.close();
+}

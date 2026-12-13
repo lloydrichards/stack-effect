@@ -1,5 +1,5 @@
 import type { CounterHistory, CounterState } from "@repo/domain/Counter";
-import { Cause, Effect, Exit, Option } from "effect";
+import { Array as Arr, Cause, Effect, Exit, Option } from "effect";
 import { AsyncResult, AtomRegistry } from "effect/reactivity";
 import { html, LitElement } from "lit";
 import { AtomController, registry } from "../lib/atom-controller";
@@ -128,7 +128,8 @@ class CounterForm extends LitElement {
                   </tr>
                 </thead>
                 <tbody>
-                  ${this.counters.map(
+                  ${Arr.map(
+                    this.counters,
                     (counter) =>
                       html`<tr class="border-t border-border">
                         <th

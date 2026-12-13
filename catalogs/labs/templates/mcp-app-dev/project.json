@@ -1,0 +1,7 @@
+{
+  "targets": {
+    "dev": {
+      "dependsOn": ["{{stack:#if module=server-mcp-app-view}}^{{stack:/if}}build"]
+    }
+  }
+}

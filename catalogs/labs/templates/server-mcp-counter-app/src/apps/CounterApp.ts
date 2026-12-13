@@ -34,11 +34,8 @@ const CounterHandlers = CounterToolkit.toLayer(
             ),
           ),
     });
-  }).pipe(
-    Effect.provideService(HttpClient.TracerPropagationEnabled, false),
-    Effect.provide(FetchHttpClient.layer),
-  ),
-);
+  }).pipe(Effect.provideService(HttpClient.TracerPropagationEnabled, false)),
+).pipe(Layer.provide(FetchHttpClient.layer));
 
 export const CounterApp = McpServer.toolkit(CounterToolkit).pipe(
   Layer.provide(CounterHandlers),

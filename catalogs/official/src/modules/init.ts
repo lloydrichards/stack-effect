@@ -513,7 +513,9 @@ export const initModules = defineModules(import.meta.url, [
         path: "{{stack:targetPath}}/package.json",
         field: "scripts",
         name: "dev",
-        value: "vp run -r --parallel --no-cache dev",
+        // Keep the recursive root scripts out of both package selections.
+        value:
+          'vp run --filter "mcp-ui*..." --filter "!./" build && vp run --filter "*" --filter "!./" --parallel --no-cache dev',
       },
       {
         _tag: "pkg-json-entry",
