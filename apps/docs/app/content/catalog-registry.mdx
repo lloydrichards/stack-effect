@@ -103,16 +103,15 @@ bunx stack-effect@latest create counter-app --runtime bun --yes \
   --target mcp-ui/reports:mcp-ui-foldkit
 ```
 
-After reviewing the scaffold, install dependencies at the project root. Build each UI before starting the MCP server.
+From the project root, start development. The workspace builds both UIs before starting the shared MCP server and rebuilds the pages as you edit them.
 
 ```bash
 cd counter-app
 bun install
-bun run --cwd apps/dashboard build
-bun run --cwd apps/reports build
+bun run dev
 ```
 
-Start the Cluster counter HTTP server with `bun apps/api/src/index.ts`. In another terminal, start the MCP server with `bun apps/server-mcp/src/index.ts`. Connect an MCP Apps host to `http://localhost:9009/mcp` and call `increment_counter` to open the dashboard. The reports page is available as `ui://stack-effect/mcp-ui-reports`. To open it from a tool call, annotate that tool with `renderedBy("mcp-ui-reports")`.
+Connect an MCP Apps host to `http://localhost:9009/mcp` and call `increment_counter` to open the dashboard. The reports page is available as `ui://stack-effect/mcp-ui-reports`. To open it from a tool call, annotate that tool with `renderedBy("mcp-ui-reports")`.
 
 If you choose **Cluster Counter Form (React)**, run the **Install shadcn MCP UI components** Finalize command for that UI before building. The interactive prompt lets you select it, or you can run the printed command from its listed directory.
 

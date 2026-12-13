@@ -5,7 +5,8 @@ import { keyed } from "lit/directives/keyed.js";
 import { toolCallAtom } from "../lib/atom";
 import { AtomController } from "../lib/atom-controller";
 import { toolView } from "../mcp-app/tool-view";
-import "./counter-form";
+{{stack:#if lint=oxlint}}// oxlint-disable-next-line import/no-unassigned-import -- Registers the counter form custom element.
+{{stack:/if}}import "./counter-form";
 
 class CounterView extends LitElement {
   readonly #call = new AtomController(this, toolCallAtom);

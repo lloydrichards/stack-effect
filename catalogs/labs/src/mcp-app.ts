@@ -9,10 +9,25 @@ const mcpUi = { kind: "mcp-ui", name: "" };
 const renderer = "mcp-ui-renderer";
 
 const nextSteps = [
-  "MCP UI: select a view module such as Cluster Counter Form or register a tool that links to your app. Build `{{stack:targetPath}}`, start its MCP server, and connect an MCP Apps host to `/mcp`.",
+  "MCP UI: select a view module such as Cluster Counter Form or register a tool that links to your app. {{stack:#if monorepo}}Run `{{stack:runCommand}} dev` from the workspace root. {{stack:/if}}To start the MCP server on its own, build `{{stack:targetPath}}` first. Connect an MCP Apps host to `/mcp`.",
 ];
 
 const viewPackage = "{{stack:dependencyPackage=server-mcp-app-view/view}}";
+
+const devTasks = [
+  {
+    _tag: "file",
+    path: "{{stack:#if monorepo=turbo}}{{stack:targetPath}}/turbo.json{{stack:/if}}",
+    contents: template("./mcp-app-dev/turbo.json"),
+    conflictOnModify: true,
+  },
+  {
+    _tag: "file",
+    path: "{{stack:#if monorepo=nx}}{{stack:targetPath}}/project.json{{stack:/if}}",
+    contents: template("./mcp-app-dev/project.json"),
+    conflictOnModify: true,
+  },
+] as const;
 
 export const mcpUiTarget = defineTargets(import.meta.url, [
   {
@@ -79,6 +94,7 @@ export const mcpApp = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      ...devTasks,
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/apps/AppView.ts",
@@ -121,7 +137,7 @@ export const mcpApp = defineModules(import.meta.url, [
         moduleId: "server-mcp-app-view",
       },
     ],
-    contributions: [],
+    contributions: devTasks,
   },
   {
     id: "mcp-ui-react",
