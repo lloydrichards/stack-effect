@@ -1,4 +1,4 @@
-import { Array as Arr, String as Str } from "effect";
+import { Array as Arr, Match, String as Str } from "effect";
 import { useAtom, useAtomSet } from "@effect/atom-react";
 import type {
   ClientId,
@@ -34,39 +34,25 @@ const buildClientListFromEvents = (
   let myClientId: ClientId | null = null;
 
   for (const event of events) {
-    switch (event._tag) {
-      case "connected":
-        myClientId = event.clientId;
-        clients.set(event.clientId, {
-          clientId: event.clientId,
-          status: "online",
-          connectedAt: event.connectedAt,
-        });
-        break;
-
-      case "user_joined":
-        clients.set(event.client.clientId, event.client);
-        break;
-
-      case "status_changed": {
-        const existing = clients.get(event.clientId);
+    Match.valueTags(event, {
+      connected: ({ clientId, connectedAt }) => {
+        myClientId = clientId;
+        clients.set(clientId, { clientId, status: "online", connectedAt });
+      },
+      user_joined: ({ client }) => {
+        clients.set(client.clientId, client);
+      },
+      status_changed: ({ clientId, status }) => {
+        const existing = clients.get(clientId);
 
         if (existing) {
-          clients.set(event.clientId, {
-            ...existing,
-            status: event.status,
-          });
+          clients.set(clientId, { ...existing, status });
         }
-
-        break;
-      }
-
-      case "user_left":
-        clients.delete(event.clientId);
-        break;
-      default:
-        event satisfies never;
-    }
+      },
+      user_left: ({ clientId }) => {
+        clients.delete(clientId);
+      },
+    });
   }
 
   return { clients, myClientId };

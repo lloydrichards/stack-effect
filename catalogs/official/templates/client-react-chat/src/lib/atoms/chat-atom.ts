@@ -7,7 +7,7 @@ import {
   type ToolCall,
 } from "@repo/domain/Chat";
 {{stack:#if module=client-react-chat-telemetry}}import { observeChatStream } from "@repo/observability/Chat";
-{{stack:/if}}import { Array as Arr, Effect, Stream } from "effect";
+{{stack:/if}}import { Array as Arr, Effect, Predicate, Stream } from "effect";
 import type { Atom as AtomType } from "effect/reactivity";
 import { runtime } from "../atom";
 import { ChatRpcClient } from "../chat-rpc-client";
@@ -30,10 +30,17 @@ export const accumulateChatResponse = (
 ): ChatResponse =>
   ChatStreamPart.match(part, {
     text: (part): ChatResponse => {
-      const currentSegments = state._tag === "initial" ? [] : state.segments;
+      const currentSegments = ChatResponse.guards.initial(state)
+        ? []
+        : state.segments;
+
       const lastSegment = currentSegments[currentSegments.length - 1];
 
-      if (lastSegment?._tag === "text") {
+      const reasoning = Predicate.isTagged(state, "streaming")
+        ? state.reasoning
+        : undefined;
+
+      if (MessageSegment.guards.text(lastSegment)) {
         return ChatResponse.cases.streaming.make({
           segments: [
             ...currentSegments.slice(0, -1),
@@ -42,7 +49,7 @@ export const accumulateChatResponse = (
               isComplete: true,
             }),
           ],
-          reasoning: state._tag === "streaming" ? state.reasoning : undefined,
+          reasoning,
         });
       }
 
@@ -54,23 +61,28 @@ export const accumulateChatResponse = (
             isComplete: true,
           }),
         ],
-        reasoning: state._tag === "streaming" ? state.reasoning : undefined,
+        reasoning,
       });
     },
 
     reasoning: (part): ChatResponse => {
-      const currentSegments = state._tag === "initial" ? [] : state.segments;
+      const currentSegments = ChatResponse.guards.initial(state)
+        ? []
+        : state.segments;
 
       return ChatResponse.cases.streaming.make({
         segments: currentSegments,
         reasoning:
-          (state._tag === "streaming" ? (state.reasoning ?? "") : "") +
-          part.delta,
+          (Predicate.isTagged(state, "streaming")
+            ? (state.reasoning ?? "")
+            : "") + part.delta,
       });
     },
 
     "tool-start": (part): ChatResponse => {
-      const currentSegments = state._tag === "initial" ? [] : state.segments;
+      const currentSegments = ChatResponse.guards.initial(state)
+        ? []
+        : state.segments;
 
       return ChatResponse.cases.streaming.make({
         segments: [
@@ -84,7 +96,9 @@ export const accumulateChatResponse = (
             },
           }),
         ],
-        reasoning: state._tag === "streaming" ? state.reasoning : undefined,
+        reasoning: Predicate.isTagged(state, "streaming")
+          ? state.reasoning
+          : undefined,
       });
     },
 
@@ -103,7 +117,9 @@ export const accumulateChatResponse = (
       }),
 
     finish: (part): ChatResponse => {
-      const segments = state._tag === "streaming" ? state.segments : [];
+      const segments = Predicate.isTagged(state, "streaming")
+        ? state.segments
+        : [];
 
       return ChatResponse.cases.complete.make({
         segments,
@@ -113,7 +129,9 @@ export const accumulateChatResponse = (
     },
 
     error: (part): ChatResponse => {
-      const segments = state._tag === "streaming" ? state.segments : [];
+      const segments = Predicate.isTagged(state, "streaming")
+        ? state.segments
+        : [];
 
       return ChatResponse.cases.error.make({
         segments,
@@ -134,12 +152,12 @@ const updateToolResult = (
     result: string;
   },
 ): ChatResponse => {
-  if (state._tag !== "streaming") return state;
+  if (!Predicate.isTagged(state, "streaming")) return state;
 
   return {
     ...state,
     segments: Arr.map(state.segments, (seg) =>
-      seg._tag === "tool-call" && seg.tool.id === update.id
+      MessageSegment.guards["tool-call"](seg) && seg.tool.id === update.id
         ? {
             ...seg,
             tool: {

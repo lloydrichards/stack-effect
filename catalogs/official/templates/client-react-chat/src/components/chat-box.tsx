@@ -5,7 +5,7 @@ import {
   ChatResponse,
   type MessageSegment,
 } from "@repo/domain/Chat";
-import { Equal, Array as Arr, String as Str, Cause } from "effect";
+import { Equal, Array as Arr, String as Str, Cause, Predicate } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import {
   CircleAlertIcon,
@@ -93,13 +93,14 @@ export const ChatBox = () => {
     ChatResponse.cases.initial.make({}),
   );
 
-  const currentSegments =
-    currentResult._tag === "initial" ? EMPTY_SEGMENTS : currentResult.segments;
+  const currentSegments = ChatResponse.guards.initial(currentResult)
+    ? EMPTY_SEGMENTS
+    : currentResult.segments;
 
   const isWaiting = AsyncResult.isWaiting(result);
   const isStarting = AsyncResult.isWaiting(startResult);
   const isFailure = AsyncResult.isFailure(result);
-  const isStreaming = currentResult._tag === "streaming";
+  const isStreaming = Predicate.isTagged(currentResult, "streaming");
   const asyncFailureMessage = isFailure ? Cause.pretty(result.cause) : null;
 
   useEffect(() => {
@@ -136,7 +137,10 @@ export const ChatBox = () => {
   useEffect(() => {
     if (!isFailure) return;
 
-    if (currentResult._tag !== "error" || !currentResult.error.recoverable) {
+    if (
+      !Predicate.isTagged(currentResult, "error") ||
+      !currentResult.error.recoverable
+    ) {
       return;
     }
 
@@ -177,12 +181,12 @@ export const ChatBox = () => {
   };
 
   const displayHistory =
-    currentResult._tag === "streaming" && currentResult.segments.length > 0
+    isStreaming && currentResult.segments.length > 0
       ? [...history, streamingEntry(chatId, currentResult.segments)]
       : history;
 
   const completionSnapshot = useMemo(() => {
-    if (currentResult._tag !== "complete") return null;
+    if (!Predicate.isTagged(currentResult, "complete")) return null;
 
     if (currentResult.segments.length === 0) return null;
 
@@ -293,16 +297,15 @@ export const ChatBox = () => {
                   </MessageScrollerItem>
                 ))}
 
-                {currentResult._tag === "streaming" &&
-                  currentResult.reasoning && (
-                    <Marker>
-                      <MarkerContent className="shimmer">
-                        Reasoning: {currentResult.reasoning}
-                      </MarkerContent>
-                    </Marker>
-                  )}
+                {isStreaming && currentResult.reasoning && (
+                  <Marker>
+                    <MarkerContent className="shimmer">
+                      Reasoning: {currentResult.reasoning}
+                    </MarkerContent>
+                  </Marker>
+                )}
 
-                {currentResult._tag === "error" && (
+                {Predicate.isTagged(currentResult, "error") && (
                   <Bubble variant="destructive" className="max-w-full">
                     <BubbleContent className="flex flex-col gap-2">
                       <p className="font-medium">
@@ -325,15 +328,16 @@ export const ChatBox = () => {
                   </Bubble>
                 )}
 
-                {asyncFailureMessage && currentResult._tag !== "error" && (
-                  <Bubble variant="destructive" className="max-w-full">
-                    <BubbleContent>
-                      <pre className="whitespace-pre-wrap text-xs">
-                        {asyncFailureMessage}
-                      </pre>
-                    </BubbleContent>
-                  </Bubble>
-                )}
+                {asyncFailureMessage &&
+                  !Predicate.isTagged(currentResult, "error") && (
+                    <Bubble variant="destructive" className="max-w-full">
+                      <BubbleContent>
+                        <pre className="whitespace-pre-wrap text-xs">
+                          {asyncFailureMessage}
+                        </pre>
+                      </BubbleContent>
+                    </Bubble>
+                  )}
               </MessageScrollerContent>
             </MessageScrollerViewport>
             <MessageScrollerButton />
@@ -393,7 +397,7 @@ const StatusMarker = ({ label, status }: { label: string; status: Status }) => {
 };
 
 const AssistantSegment = ({ segment }: { segment: MessageSegment }) => {
-  return segment._tag === "text" ? (
+  return Predicate.isTagged(segment, "text") ? (
     <Bubble variant="ghost" className="max-w-full">
       <BubbleContent className="whitespace-pre-wrap">
         {segment.content}
@@ -421,7 +425,7 @@ const historyToMessages = (messages: Array<ChatEntry>) =>
   Arr.map(messages, (msg) => {
     if (msg.role === "assistant" && msg.segments) {
       const textContent = Arr.reduce(msg.segments, "", (content, seg) =>
-        seg._tag === "text" ? content + seg.content : content,
+        Predicate.isTagged(seg, "text") ? content + seg.content : content,
       );
 
       return {

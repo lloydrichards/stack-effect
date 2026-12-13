@@ -97,7 +97,7 @@ export const init = (): readonly [
 ];
 
 const applyChatPart = (model: Model, part: ChatStreamPart): Model => {
-  if (model.chatState._tag !== "Streaming") return model;
+  if (!ChatState.guards.Streaming(model.chatState)) return model;
 
   const { chatId } = model.chatState;
 
@@ -107,7 +107,7 @@ const applyChatPart = (model: Model, part: ChatStreamPart): Model => {
     text: ({ delta }): Model => {
       const last = segments[segments.length - 1];
 
-      if (last?._tag === "text") {
+      if (MessageSegment.guards.text(last)) {
         return evo(model, {
           chatSegments: () => [
             ...segments.slice(0, -1),
@@ -149,7 +149,7 @@ const applyChatPart = (model: Model, part: ChatStreamPart): Model => {
       evo(model, {
         chatSegments: () =>
           Arr.map(segments, (seg) =>
-            seg._tag === "tool-call" && seg.tool.id === id
+            MessageSegment.guards["tool-call"](seg) && seg.tool.id === id
               ? {
                   ...seg,
                   tool: {
@@ -165,7 +165,7 @@ const applyChatPart = (model: Model, part: ChatStreamPart): Model => {
       evo(model, {
         chatSegments: () =>
           Arr.map(segments, (seg) =>
-            seg._tag === "tool-call" && seg.tool.id === id
+            MessageSegment.guards["tool-call"](seg) && seg.tool.id === id
               ? {
                   ...seg,
                   tool: {
@@ -205,10 +205,7 @@ const extractTextFromSegments = (
 ): string =>
   Arr.join(
     Arr.map(
-      Arr.filter(
-        segments,
-        (seg): seg is MessageSegment & { _tag: "text" } => seg._tag === "text",
-      ),
+      Arr.filter(segments, MessageSegment.guards.text),
       (seg) => seg.content,
     ),
     "",
@@ -226,8 +223,7 @@ export const update = (
 
       if (
         trimmed === "" ||
-        model.chatState._tag === "Starting" ||
-        model.chatState._tag === "Streaming"
+        ChatState.isAnyOf(["Starting", "Streaming"])(model.chatState)
       ) {
         return [model, []] as const;
       }
@@ -260,7 +256,7 @@ export const update = (
       ] as const;
     },
     StartedChat: ({ chatId }) =>
-      model.chatState._tag === "Starting"
+      ChatState.guards.Starting(model.chatState)
         ? ([
             evo(model, {
               chatState: () => ChatState.cases.Streaming.make({ chatId }),
@@ -269,7 +265,7 @@ export const update = (
           ] as const)
         : ([model, []] as const),
     FailedStartChat: ({ error }) =>
-      model.chatState._tag === "Starting"
+      ChatState.guards.Starting(model.chatState)
         ? ([
             evo(model, {
               chatState: () =>
@@ -283,7 +279,7 @@ export const update = (
         : ([model, []] as const),
     ReceivedChatPart: ({ part }) => [applyChatPart(model, part), []] as const,
     FailedChatStream: ({ error }) =>
-      model.chatState._tag === "Streaming"
+      ChatState.guards.Streaming(model.chatState)
         ? ([
             evo(model, {
               chatState: () =>
@@ -329,7 +325,7 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
     {
       modelToDependencies: (model) => ({
         turn:
-          model.chatState._tag === "Streaming"
+          ChatState.guards.Streaming(model.chatState)
             ? Option.some({
                 chatId: model.chatState.chatId,
                 messages: Arr.map(model.chatHistory, ({ role, content }) => ({
@@ -357,9 +353,7 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
                     }),
                   ),
                 ),
-                Stream.takeUntil(
-                  (part) => part._tag === "finish" || part._tag === "error",
-                ),
+                Stream.takeUntil(ChatStreamPart.isAnyOf(["finish", "error"])),
                 Stream.map((part) => ReceivedChatPart({ part })),
               );
             }).pipe(
@@ -379,8 +373,8 @@ export const view = <ParentMessage>(
   toParentMessage: (message: Message) => ParentMessage,
   h: HtmlBuilder<ParentMessage>,
 ): Html => {
-  const isStreaming = model.chatState._tag === "Streaming";
-  const isDisabled = isStreaming || model.chatState._tag === "Starting";
+  const isStreaming = ChatState.guards.Streaming(model.chatState);
+  const isDisabled = isStreaming || ChatState.guards.Starting(model.chatState);
 
   return h.div(
     [
@@ -441,7 +435,7 @@ export const view = <ParentMessage>(
                   ),
                 ],
               }),
-              ...(model.chatState._tag === "Error"
+              ...(ChatState.guards.Error(model.chatState)
                 ? [
                     h.span(
                       [
@@ -579,7 +573,7 @@ const streamingSegmentsView = <ParentMessage>(
 ): Array<Html> => {
   if (model.chatSegments.length === 0) return [];
 
-  if (model.chatState._tag !== "Streaming") return [];
+  if (!ChatState.guards.Streaming(model.chatState)) return [];
 
   return [
     h.div(
@@ -594,7 +588,7 @@ const segmentsView = <ParentMessage>(
   segments: ReadonlyArray<MessageSegment>,
 ): Array<Html> =>
   Arr.map(segments, (segment) =>
-    segment._tag === "text"
+    MessageSegment.guards.text(segment)
       ? h.div(
           [h.Class("w-full py-2 text-xs whitespace-pre-wrap")],
           [segment.content],
@@ -682,7 +676,7 @@ const errorView = <ParentMessage>(
   model: Model,
 ): Array<Html> =>
   Option.match(
-    model.chatState._tag === "Error"
+    ChatState.guards.Error(model.chatState)
       ? Option.some(model.chatState.message)
       : Option.none(),
     {
