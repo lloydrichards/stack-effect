@@ -49,7 +49,7 @@ const listSize = Metric.histogram("todo.repository.list_size", {
   if (Exit.hasDies(exit)) return "defect";
   if (Cause.hasInterruptsOnly(exit.cause)) return "interrupted";
   const error = Option.getOrUndefined(Cause.findErrorOption(exit.cause));
-  return error?._tag === "TodoNotFound" ? "not_found" : "persistence_error";
+  return Schema.is(TodoNotFound)(error) ? "not_found" : "persistence_error";
 };
 
 const observeOperation =
