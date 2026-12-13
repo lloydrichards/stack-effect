@@ -3,7 +3,7 @@ import { UnsupportedMcpContent } from "@repo/domain/McpClient";
 import { McpResourceUris } from "@repo/domain/McpResource";
 
 import { Array, Config, Effect, Schema } from "effect";
-import { McpClient } from "effect/ai";
+import { McpClient{{stack:#if telemetryEnabled}}, type McpClientError{{stack:/if}} } from "effect/ai";
 {{stack:#if telemetryEnabled}}import { mcpClientFailure, observeMcpPreparation } from "./McpPreparation";
 {{stack:/if}}
 
@@ -42,8 +42,12 @@ export const makeMcpResources = Effect.gen(function* () {
       const messages = yield* Effect.forEach(uris, readUri);
       return Array.flatten(messages);
     },
-{{stack:#if telemetryEnabled}}    observeMcpPreparation("resources/read", (error) =>
-      Schema.is(UnsupportedMcpContent)(error) ? "unsupported-content" : mcpClientFailure(error),
+{{stack:#if telemetryEnabled}}    observeMcpPreparation(
+      "resources/read",
+      (error: McpClientError.McpClientError | UnsupportedMcpContent) =>
+        Schema.is(UnsupportedMcpContent)(error)
+          ? "unsupported-content"
+          : mcpClientFailure(error),
     ),
 {{stack:/if}}
     Effect.mapError(

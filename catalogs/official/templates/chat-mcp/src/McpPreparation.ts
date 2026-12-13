@@ -1,5 +1,5 @@
-import { Cause, Clock, Duration, Effect, Exit, {{stack:#if telemetryMetrics}}Metric, {{stack:/if}}Option } from "effect";
-import { McpClientError } from "effect/ai";
+import { Cause, Clock, Duration, Effect, Exit, {{stack:#if telemetryMetrics}}Metric, {{stack:/if}}Option, Predicate } from "effect";
+import type { McpClientError } from "effect/ai";
 
 type Step =
   | "connection/configure"
@@ -15,11 +15,9 @@ type Step =
 });
 const preparationDuration = Metric.timer("mcp.chat.preparation.duration");
 
-{{stack:/if}}export const mcpClientFailure = (error: unknown) => {
-  if (!McpClientError.isMcpClientError(error)) return "failed";
-  const reason = error.reason;
+{{stack:/if}}export const mcpClientFailure = ({ reason }: McpClientError.McpClientError) => {
   if (
-    reason._tag === "HttpError" &&
+    Predicate.isTagged(reason, "HttpError") &&
     (reason.status === 401 || reason.status === 403)
   ) {
     return "access-denied";
@@ -28,8 +26,8 @@ const preparationDuration = Metric.timer("mcp.chat.preparation.duration");
 };
 
 export const observeMcpPreparation =
-  (step: Step, classify: (error: unknown) => string) =>
-  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  <E>(step: Step, classify: (error: E) => string) =>
+  <A, Failure extends E, R>(effect: Effect.Effect<A, Failure, R>) =>
     Effect.gen(function* () {
       const started = yield* Clock.monotonicTimeNanos;
       return yield* effect.pipe(
