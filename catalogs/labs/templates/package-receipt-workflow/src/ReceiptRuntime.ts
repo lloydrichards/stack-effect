@@ -4,6 +4,13 @@ import { ClusterWorkflowEngine, SingleRunner } from "effect/cluster";
 import { SqlClient } from "effect/sql";
 import { ReceiptLayer, Receipts } from "./Receipt";
 
+const ReceiptRunnerConfig = Config.all({
+  // Poll storage within the shortest durable retry delay.
+  entityMessagePollInterval: Config.Duration(
+    "ENTITY_MESSAGE_POLL_INTERVAL",
+  ).pipe(Config.withDefault(Duration.seconds(1))),
+});
+
 const SqlReceipts = Layer.effect(
   Receipts,
   Effect.gen(function* () {
@@ -30,16 +37,10 @@ const SqlReceipts = Layer.effect(
 );
 
 const ReceiptRunner = Layer.unwrap(
-  Config.Duration("ENTITY_MESSAGE_POLL_INTERVAL").pipe(
-    // Poll storage within the shortest durable retry delay.
-    Config.withDefault(Duration.seconds(1)),
-    Config.map((entityMessagePollInterval) =>
-      SingleRunner.layer({
-        runnerStorage: "memory",
-        shardingConfig: { entityMessagePollInterval },
-      }),
-    ),
-  ),
+  Effect.gen(function* () {
+    const shardingConfig = yield* ReceiptRunnerConfig;
+    return SingleRunner.layer({ runnerStorage: "memory", shardingConfig });
+  }),
 );
 
 const DurableEngine = ClusterWorkflowEngine.layer.pipe(

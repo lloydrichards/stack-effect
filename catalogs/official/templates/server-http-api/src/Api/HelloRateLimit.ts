@@ -8,10 +8,12 @@ import {
 } from "effect/http";
 import { RateLimiter } from "effect/persistence";
 
-const HelloLimit = Config.schema(
-  Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-  "HELLO_RATE_LIMIT",
-).pipe(Config.withDefault(0));
+const HelloRateLimitConfig = Config.all({
+  limit: Config.schema(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+    "HELLO_RATE_LIMIT",
+  ).pipe(Config.withDefault(0)),
+});
 
 {{stack:#if telemetryMetrics}}const limitDecisions = Metric.counter("hello.rate_limit.decisions", {
   description: "Decisions made by the Hello rate limiter",
@@ -45,7 +47,7 @@ const failed = limitDecisions.pipe(Metric.withAttributes({ outcome: "error" }));
 
 export const HelloRateLimit = Layer.unwrap(
   Effect.gen(function* () {
-    const limit = yield* HelloLimit;
+    const { limit } = yield* HelloRateLimitConfig;
     if (limit === 0) return Layer.empty;
 
     return HttpRouter.middleware(
