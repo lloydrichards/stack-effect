@@ -7,7 +7,6 @@ import {
   Layer,
   Logger,
   Metric,
-  References,
   Schema,
   Tracer,
 } from "effect";
@@ -25,6 +24,7 @@ import { McpPrompts } from "./apps/chat/src/mcp/McpPrompts";
 import { makeMcpResources } from "./apps/chat/src/mcp/McpResources";
 import { readMcpToolkit } from "./apps/chat/src/mcp/McpTools";
 import { McpOperationMetrics } from "./apps/mcp/src/observability/McpOperationMetrics";
+import { WorkshopChecklistSkill } from "./apps/mcp/src/skills/WorkshopChecklistSkill";
 import { WorkshopTools } from "./apps/mcp/src/tools/WorkshopTools";
 
 const FixtureTools = Toolkit.make(
@@ -57,6 +57,7 @@ const registrations = Layer.mergeAll(
     content: Effect.succeed("private resource body"),
   }),
   WorkshopTools,
+  WorkshopChecklistSkill,
 ).pipe(Layer.provide(McpOperationMetrics));
 
 const server = McpServer.layerHttp({
@@ -127,6 +128,10 @@ const check = Effect.scoped(
         requestState: requested.reason.result.requestState,
       });
       assert.match(JSON.stringify(decline.content), /canceled/);
+      const skillFile = yield* client.readResource({
+        uri: "skill://stack-effect/workshop-checklist/references/packing-list.md",
+      });
+      assert.match(JSON.stringify(skillFile.contents), /Total to pack/);
     }).pipe(
       Effect.provide(
         McpClient.layerHttp({
@@ -139,6 +144,22 @@ const check = Effect.scoped(
       ),
       Effect.provide(fetchLayer),
     );
+
+    const denied = yield* McpClient.McpClient.pipe(
+      Effect.provide(McpClientLayer),
+      Effect.provide(
+        ConfigProvider.layer(
+          ConfigProvider.fromUnknown({ MCP_SERVER_URL: url }),
+        ),
+      ),
+      Effect.provide(
+        Layer.succeed(FetchHttpClient.Fetch, () =>
+          Promise.resolve(new Response(null, { status: 401 })),
+        ),
+      ),
+      Effect.flip,
+    );
+    assert.equal(denied.reason._tag, "HttpError");
 
     yield* Effect.gen(function* () {
       const ai = yield* AiChatService;
@@ -197,16 +218,15 @@ const check = Effect.scoped(
       assert.equal(count("mcp.server.operations", labels), expected);
       assert.equal(count("mcp.server.operation.duration", labels), expected);
     }
-    for (const operation of [
-      "prompts/get",
-      "resources/read",
-      "tools/source-list",
-    ]) {
+    for (const operation of ["prompts/get", "tools/source-list"]) {
       assert.equal(
         count("mcp.server.operations", { operation, outcome: "completed" }),
         1,
       );
     }
+    const resources = { operation: "resources/read", outcome: "completed" };
+    assert.equal(count("mcp.server.operations", resources), 2);
+    assert.equal(count("mcp.server.operation.duration", resources), 2);
     for (const step of [
       "tools/discover",
       "tools/merge",
@@ -225,6 +245,12 @@ const check = Effect.scoped(
       }),
       1,
     );
+    const handshake = {
+      step: "connection/initialize",
+      outcome: "access-denied",
+    };
+    assert.equal(count("mcp.chat.preparations", handshake), 1);
+    assert.equal(count("mcp.chat.preparation.duration", handshake), 1);
     for (const outcome of ["requested", "declined"]) {
       assert.equal(count("mcp.workshop.elicitation", { outcome }), 1);
     }
@@ -234,11 +260,20 @@ const check = Effect.scoped(
       "completed",
     );
     const failureLog = logs.find(
-      ({ message }) => message === "MCP chat preparation failed",
+      ({ message, annotations }) =>
+        message === "MCP chat preparation failed" &&
+        annotations.step === "prompts/render",
     );
-    assert.equal(failureLog?.annotations.step, "prompts/render");
+    assert.equal(failureLog?.level, "WARN");
     assert.equal(failureLog?.annotations.outcome, "invalid-input");
     assert.equal(typeof failureLog?.annotations.durationMs, "number");
+    const deniedLog = logs.find(
+      ({ message, annotations }) =>
+        message === "MCP chat preparation failed" &&
+        annotations.step === handshake.step,
+    );
+    assert.equal(deniedLog?.level, "WARN");
+    assert.equal(deniedLog?.annotations.outcome, handshake.outcome);
     assert(
       !JSON.stringify(metrics.map(({ attributes }) => attributes)).includes(
         "private",
@@ -249,9 +284,5 @@ const check = Effect.scoped(
 );
 
 await Effect.runPromise(
-  check.pipe(
-    Effect.withTracer(tracer),
-    Effect.provide(logger),
-    Effect.provideService(References.MinimumLogLevel, "Debug"),
-  ),
+  check.pipe(Effect.withTracer(tracer), Effect.provide(logger)),
 );

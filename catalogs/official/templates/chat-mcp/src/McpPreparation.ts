@@ -3,6 +3,7 @@ import { McpClientError } from "effect/ai";
 
 type Step =
   | "connection/configure"
+  | "connection/initialize"
   | "tools/discover"
   | "tools/merge"
   | "resources/read"
@@ -57,7 +58,7 @@ export const observeMcpPreparation =
               [`mcp.chat.${step}.duration_ms`]: Duration.toMillis(elapsed),
             });
 {{stack:/if}}{{stack:#if telemetryLogs}}            if (outcome !== "completed" && outcome !== "cancelled") {
-              yield* Effect.logDebug("MCP chat preparation failed").pipe(
+              yield* Effect.logWarning("MCP chat preparation failed").pipe(
                 Effect.annotateLogs({
                   step,
                   outcome,
