@@ -80,6 +80,31 @@ describe("generated language services", () => {
             catalogRoot,
           );
           yield* cli.expectExitCode(0);
+
+          yield* cli.withinProject("catalog-built", function* (project) {
+            yield* project.writeFile(
+              "apps/api/src/strict-lint-probe.ts",
+              `import { Schema } from "effect";
+
+export class Unbranded extends Schema.Class<Unbranded>("Unbranded")({ value: Schema.String }) {}
+
+export const classify = (value: string) =>
+  value === undefined ? "missing" : value;
+`,
+            );
+
+            const lint = yield* project.exec("bun", "run", "lint");
+            const output = lint.stdout + lint.stderr;
+            assert.notStrictEqual(lint.exitCode, 0, output);
+            assert.match(
+              output,
+              /strict-lint-probe\.ts.*effecttsgo\(schema-class-missing-brand\)/,
+            );
+            assert.match(
+              output,
+              /strict-lint-probe\.ts.*typescript\(no-unnecessary-condition\)/,
+            );
+          });
         }),
       { timeout: 120_000 },
     );
