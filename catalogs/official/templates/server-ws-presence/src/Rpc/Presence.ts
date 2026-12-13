@@ -6,7 +6,7 @@ import {
 } from "@repo/domain/WebSocket";
 import { ClientGenerator } from "@repo/presence/ClientGenerator";
 import { PresenceService } from "@repo/presence/PresenceService";
-import { Array as Arr, {{stack:#if telemetryMetrics}}Clock, Metric, {{stack:/if}}DateTime, Effect, Layer, Predicate, Queue, Stream } from "effect";
+import { Array as Arr, {{stack:#if telemetryMetrics}}Clock, Duration, Metric, {{stack:/if}}DateTime, Effect, Layer, Predicate, Queue, Stream } from "effect";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 
 {{stack:#if telemetryMetrics}}const activeSubscriptions = Metric.gauge("presence.subscriptions.active");
@@ -87,21 +87,25 @@ const subscriptionQueueHighWater = Metric.histogram("presence.subscription.queue
           "presence.snapshot.clients",
           existingClients.length,
         );
-{{stack:/if}}{{stack:#if telemetryMetrics}}        yield* Effect.acquireRelease(
-          Effect.gen(function* () {
-            const startedAt = yield* Clock.monotonicTimeNanos;
-            yield* Metric.update(opened, 1);
-            yield* Metric.modify(activeSubscriptions, 1);
-            return startedAt;
-          }),
-          (startedAt) => Effect.gen(function* () {
-            const endedAt = yield* Clock.monotonicTimeNanos;
-            yield* Metric.modify(activeSubscriptions, -1);
-            yield* Metric.update(closed, 1);
-            yield* Metric.update(subscriptionLifetime, Number(endedAt - startedAt) / 1_000_000);
-            yield* Metric.update(subscriptionQueueHighWater, highWater);
-          }),
-        );
+{{stack:/if}}{{stack:#if telemetryMetrics}}        const openSubscription = Effect.gen(function* () {
+          const startedAt = yield* Clock.monotonicTimeNanos;
+          yield* Metric.update(opened, 1);
+          yield* Metric.modify(activeSubscriptions, 1);
+          return startedAt;
+        });
+
+        const closeSubscription = Effect.fnUntraced(function* (startedAt: bigint) {
+          const endedAt = yield* Clock.monotonicTimeNanos;
+          yield* Metric.modify(activeSubscriptions, -1);
+          yield* Metric.update(closed, 1);
+          yield* Metric.update(
+            subscriptionLifetime,
+            Duration.toMillis(Duration.nanos(endedAt - startedAt)),
+          );
+          yield* Metric.update(subscriptionQueueHighWater, highWater);
+        });
+
+        yield* Effect.acquireRelease(openSubscription, closeSubscription);
 
 {{stack:/if}}
         return Stream.concat(Stream.fromIterable(snapshot), Stream.fromQueue(queue));
