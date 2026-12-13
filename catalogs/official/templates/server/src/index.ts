@@ -35,7 +35,6 @@ const httpMetrics = HttpMiddleware.make((app) =>
     return yield* app.pipe(
       Effect.onExit(
         Effect.fnUntraced(function* (exit) {
-          const finished = yield* Clock.monotonicTimeNanos;
           const matched = yield* Effect.serviceOption(HttpRouter.RouteContext);
           const status = Exit.isSuccess(exit)
             ? exit.value.status
@@ -49,13 +48,19 @@ const httpMetrics = HttpMiddleware.make((app) =>
               : "unmatched",
             "http.response.status_code": String(status),
           };
-          yield* Metric.update(
-            Metric.withAttributes(httpRequests, attributes),
-            1,
-          );
-          yield* Metric.update(
-            Metric.withAttributes(httpRequestDuration, attributes),
-            Duration.nanos(finished - started),
+          // The request scope waits for streamed response bodies to finish.
+          yield* Effect.addFinalizer(
+            Effect.fnUntraced(function* () {
+              const finished = yield* Clock.monotonicTimeNanos;
+              yield* Metric.update(
+                Metric.withAttributes(httpRequests, attributes),
+                1,
+              );
+              yield* Metric.update(
+                Metric.withAttributes(httpRequestDuration, attributes),
+                Duration.nanos(finished - started),
+              );
+            }),
           );
         }),
       ),

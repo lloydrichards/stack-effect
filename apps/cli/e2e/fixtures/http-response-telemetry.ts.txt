@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:net";
+import { setTimeout } from "node:timers/promises";
+import { RpcApi } from "@repo/domain/Rpc";
+import { Effect, Layer, Metric, Stream } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { RpcClient, RpcSerialization } from "effect/rpc";
+
+const host = "127.0.0.1";
+const probe = createServer();
+await new Promise<void>((resolve) => probe.listen(0, host, resolve));
+const address = probe.address();
+assert(address !== null && typeof address === "object");
+await new Promise<void>((resolve) => probe.close(() => resolve()));
+const url = `http://${host}:${address.port}`;
+
+process.env.HOST = host;
+process.env.PORT = String(address.port);
+await import("./apps/api/src/index.ts");
+
+for (let attempt = 0; ; attempt++) {
+  const health = await fetch(url).catch(() => undefined);
+  if (health?.ok) {
+    await health.text();
+    break;
+  }
+  assert(attempt < 100, "Generated server was not ready");
+  await setTimeout(50);
+}
+
+const missing = await fetch(`${url}/missing-route?secret=omit-query`);
+assert.equal(missing.status, 404);
+await missing.text();
+
+const series = (route: string, status: string) =>
+  Effect.map(Metric.snapshot, (metrics) =>
+    metrics.filter(
+      ({ id, attributes }) =>
+        (id === "http.server.requests" ||
+          id === "http.server.response.duration") &&
+        attributes["http.route"] === route &&
+        attributes["http.response.status_code"] === status,
+    ),
+  );
+
+const protocol = RpcClient.layerProtocolHttp({ url: `${url}/rpc` }).pipe(
+  Layer.provide(RpcSerialization.layerNdjson),
+  Layer.provide(FetchHttpClient.layer),
+);
+
+let during = 0;
+const events = await Effect.runPromise(
+  Effect.gen(function* () {
+    const rpc = yield* RpcClient.make(RpcApi);
+    return yield* rpc.tick({ ticks: 0 }).pipe(
+      Stream.tap((event) =>
+        event._tag === "starting"
+          ? Effect.map(series("/rpc", "200"), (metrics) => {
+              during = metrics.length;
+            })
+          : Effect.void,
+      ),
+      Stream.runCollect,
+    );
+  }).pipe(Effect.scoped, Effect.provide(protocol)),
+);
+assert.deepEqual(
+  events.map((event) => event._tag),
+  ["starting", "end"],
+);
+
+let completed = await Effect.runPromise(series("/rpc", "200"));
+for (let attempt = 0; completed.length !== 2 && attempt < 100; attempt++) {
+  await setTimeout(10);
+  completed = await Effect.runPromise(series("/rpc", "200"));
+}
+
+const requests = completed.find(({ type }) => type === "Counter");
+const duration = completed.find(({ type }) => type === "Histogram");
+const unmatched = await Effect.runPromise(series("unmatched", "404"));
+console.log(
+  JSON.stringify({
+    httpSeriesDuringStream: during,
+    rpcRequests: requests?.state.count,
+    rpcDurationMs: duration?.state.sum,
+    unmatchedSeries: unmatched.length,
+  }),
+);
+assert.equal(during, 0, "Response metrics should wait for the stream to close");
+assert.equal(requests?.state.count, 1);
+assert.equal(duration?.state.count, 1);
+assert(
+  duration.state.sum >= 2_500,
+  "Response duration should include the three-second stream",
+);
+assert.equal(unmatched.length, 2);
+assert(
+  !JSON.stringify(unmatched).includes("omit-query"),
+  "Unmatched route labels omit the URL",
+);
+process.exit(0);
