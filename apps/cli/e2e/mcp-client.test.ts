@@ -15,6 +15,51 @@ const readFixture = Effect.fnUntraced(function* (name: string) {
 describe("MCP Tool Publishing", () => {
   layer(CLI.layer)("generated MCP server", (it) => {
     it.effect(
+      "records tool results and chat preparation outcomes with telemetry enabled",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const name = "mcp-telemetry";
+
+          const created = yield* cli.run(
+            "create",
+            name,
+            "--root",
+            cli.workdir,
+            "--runtime",
+            "bun",
+            "--target",
+            "server-mcp/mcp:mcp-workshop-tools",
+            "--target",
+            "server/chat:server-chat-mcp-tools,server-chat-mcp-resources,server-chat-mcp-prompts",
+            "--telemetry",
+            "metrics",
+            "--telemetry",
+            "traces",
+            "--telemetry",
+            "logs",
+            "--yes",
+            "--no-git",
+          );
+
+          assert.equal(created.exitCode, 0, created.stdout + created.stderr);
+
+          const fixture = yield* readFixture("mcp-telemetry.ts.txt");
+
+          yield* cli.withinProject(name, function* (project) {
+            yield* project.expectTypeCheckPasses();
+            yield* project.writeFile("mcp-telemetry.ts", fixture);
+            yield* project.expectCommandSucceeds(
+              "observe generated MCP server and chat operations",
+              "bun",
+              "mcp-telemetry.ts",
+            );
+          });
+        }),
+      { timeout: 120_000 },
+    );
+
+    it.effect(
       "adds Workshop Tools to an existing MCP server on Effect 4.2",
       () =>
         Effect.gen(function* () {

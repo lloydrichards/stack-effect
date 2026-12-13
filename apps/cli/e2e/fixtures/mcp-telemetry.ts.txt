@@ -1,0 +1,257 @@
+import assert from "node:assert/strict";
+import { AiChatService } from "@repo/ai/AiChatService";
+import {
+  ConfigProvider,
+  Effect,
+  Exit,
+  Layer,
+  Logger,
+  Metric,
+  References,
+  Schema,
+  Tracer,
+} from "effect";
+import {
+  McpClient,
+  McpProtocol,
+  McpSchema,
+  McpServer,
+  Tool,
+  Toolkit,
+} from "effect/ai";
+import { FetchHttpClient, HttpRouter } from "effect/http";
+import { McpClientLayer } from "./apps/chat/src/mcp/McpClient";
+import { McpPrompts } from "./apps/chat/src/mcp/McpPrompts";
+import { makeMcpResources } from "./apps/chat/src/mcp/McpResources";
+import { readMcpToolkit } from "./apps/chat/src/mcp/McpTools";
+import { McpOperationMetrics } from "./apps/mcp/src/observability/McpOperationMetrics";
+import { WorkshopTools } from "./apps/mcp/src/tools/WorkshopTools";
+
+const FixtureTools = Toolkit.make(
+  Tool.make("fixture_check", {
+    parameters: Schema.Struct({ reject: Schema.Boolean }),
+    success: Schema.String,
+    failure: Schema.Literal("declined"),
+    failureMode: "return",
+  }),
+);
+const registrations = Layer.mergeAll(
+  McpServer.toolkit(FixtureTools).pipe(
+    Layer.provide(
+      FixtureTools.toLayer({
+        fixture_check: ({ reject }) =>
+          reject
+            ? Effect.fail("declined" as const)
+            : Effect.succeed("accepted"),
+      }),
+    ),
+  ),
+  McpServer.prompt({
+    name: "fixture_prompt",
+    parameters: { name: Schema.String },
+    content: ({ name }) => Effect.succeed(`Greet ${name}.`),
+  }),
+  McpServer.resource({
+    uri: "fixture://private-resource",
+    name: "Fixture resource",
+    content: Effect.succeed("private resource body"),
+  }),
+  WorkshopTools,
+).pipe(Layer.provide(McpOperationMetrics));
+
+const server = McpServer.layerHttp({
+  name: "MCP telemetry fixture",
+  version: "1.0.0",
+  path: "/mcp",
+  protocols: [McpProtocol.v2026_07_28],
+  registrations,
+});
+
+const spans: Array<Tracer.NativeSpan> = [];
+const tracer = Tracer.make({
+  span(options) {
+    const span = new Tracer.NativeSpan(options);
+    spans.push(span);
+    return span;
+  },
+});
+const logs: Array<ReturnType<typeof Logger.formatStructured.log>> = [];
+const logger = Logger.layer([
+  Logger.make((entry) => logs.push(Logger.formatStructured.log(entry))),
+]);
+
+const check = Effect.scoped(
+  Effect.gen(function* () {
+    const web = yield* Effect.acquireRelease(
+      Effect.sync(() =>
+        HttpRouter.toWebHandler(server, { disableLogger: true }),
+      ),
+      (web) => Effect.promise(() => web.dispose()),
+    );
+    const url = "http://localhost/mcp";
+    const fetchLayer = Layer.succeed(FetchHttpClient.Fetch, (input, init) =>
+      web.handler(new Request(input, init)),
+    );
+
+    yield* Effect.gen(function* () {
+      const client = yield* McpClient.McpClient;
+      const tool = new McpSchema.Tool({
+        name: "fixture_check",
+        inputSchema: { type: "object" },
+      });
+      const success = yield* client.callTool({
+        tool,
+        arguments: { reject: false },
+      });
+      const failure = yield* client.callTool({
+        tool,
+        arguments: { reject: true },
+      });
+      assert.equal(success.isError, false);
+      assert.equal(failure.isError, true);
+      const schedule = new McpSchema.Tool({
+        name: "get_workshop_schedule",
+        inputSchema: { type: "object" },
+      });
+      const requested = yield* client
+        .callTool({ tool: schedule })
+        .pipe(Effect.flip);
+      assert.equal(requested.reason._tag, "InputRequiredError");
+      if (requested.reason._tag !== "InputRequiredError")
+        throw new Error("expected input");
+      const decline = yield* client.callTool({
+        tool: schedule,
+        inputResponses: {
+          time_zone: new McpSchema.ElicitDeclineResult({ action: "decline" }),
+        },
+        requestState: requested.reason.result.requestState,
+      });
+      assert.match(JSON.stringify(decline.content), /canceled/);
+    }).pipe(
+      Effect.provide(
+        McpClient.layerHttp({
+          name: "fixture-client",
+          version: "1.0.0",
+          url,
+          protocol: McpProtocol.v2026_07_28,
+          capabilities: { elicitation: { form: {} } },
+        }).pipe(Layer.provide(FetchHttpClient.layer)),
+      ),
+      Effect.provide(fetchLayer),
+    );
+
+    yield* Effect.gen(function* () {
+      const ai = yield* AiChatService;
+      const readTools = yield* readMcpToolkit;
+      const toolkit = yield* readTools(ai.toolkit);
+      assert("mcp__fixture_check" in toolkit.tools);
+      const readResources = yield* makeMcpResources;
+      assert.equal((yield* readResources()).length, 1);
+      const prompts = yield* McpPrompts;
+      assert(
+        (yield* prompts.list).some(({ name }) => name === "fixture_prompt"),
+      );
+      const unknown = yield* Effect.exit(
+        prompts.render({ name: "private-unknown-prompt" }),
+      );
+      assert(Exit.isFailure(unknown));
+      assert.equal(
+        (yield* prompts.render({
+          name: "fixture_prompt",
+          arguments: { name: "private prompt name" },
+        })).at(0)?.content,
+        "Greet private prompt name.",
+      );
+    }).pipe(
+      Effect.provide([AiChatService.layer, McpClientLayer, McpPrompts.layer]),
+      Effect.provide(
+        ConfigProvider.layer(
+          ConfigProvider.fromUnknown({
+            MCP_SERVER_URL: url,
+            MCP_RESOURCE_URIS: '["fixture://private-resource"]',
+          }),
+        ),
+      ),
+      Effect.provide(fetchLayer),
+    );
+
+    const metrics = yield* Metric.snapshot;
+    const count = (id: string, labels: Record<string, string>) => {
+      const snapshot = metrics.find(
+        (entry) =>
+          entry.id === id &&
+          Object.entries(labels).every(
+            ([key, value]) => entry.attributes[key] === value,
+          ),
+      );
+      assert(snapshot, `missing ${id}: ${JSON.stringify(labels)}`);
+      assert("count" in snapshot.state);
+      return snapshot.state.count;
+    };
+    for (const [outcome, expected] of [
+      ["completed", 2],
+      ["tool_error", 1],
+      ["input_required", 1],
+    ] as const) {
+      const labels = { operation: "tools/call", outcome };
+      assert.equal(count("mcp.server.operations", labels), expected);
+      assert.equal(count("mcp.server.operation.duration", labels), expected);
+    }
+    for (const operation of [
+      "prompts/get",
+      "resources/read",
+      "tools/source-list",
+    ]) {
+      assert.equal(
+        count("mcp.server.operations", { operation, outcome: "completed" }),
+        1,
+      );
+    }
+    for (const step of [
+      "tools/discover",
+      "tools/merge",
+      "prompts/list",
+      "prompts/render",
+      "resources/read",
+    ]) {
+      const labels = { step, outcome: "completed" };
+      assert.equal(count("mcp.chat.preparations", labels), 1);
+      assert.equal(count("mcp.chat.preparation.duration", labels), 1);
+    }
+    assert.equal(
+      count("mcp.chat.preparations", {
+        step: "prompts/render",
+        outcome: "invalid-input",
+      }),
+      1,
+    );
+    for (const outcome of ["requested", "declined"]) {
+      assert.equal(count("mcp.workshop.elicitation", { outcome }), 1);
+    }
+    const discovery = spans.find((span) => span.name === "McpTools.read");
+    assert.equal(
+      discovery?.attributes.get("mcp.chat.tools/discover.outcome"),
+      "completed",
+    );
+    const failureLog = logs.find(
+      ({ message }) => message === "MCP chat preparation failed",
+    );
+    assert.equal(failureLog?.annotations.step, "prompts/render");
+    assert.equal(failureLog?.annotations.outcome, "invalid-input");
+    assert.equal(typeof failureLog?.annotations.durationMs, "number");
+    assert(
+      !JSON.stringify(metrics.map(({ attributes }) => attributes)).includes(
+        "private",
+      ),
+    );
+    console.log("MCP telemetry scenarios passed");
+  }),
+);
+
+await Effect.runPromise(
+  check.pipe(
+    Effect.withTracer(tracer),
+    Effect.provide(logger),
+    Effect.provideService(References.MinimumLogLevel, "Debug"),
+  ),
+);

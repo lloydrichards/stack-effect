@@ -1,6 +1,8 @@
 import { Config, Effect, Layer, Option, Redacted } from "effect";
 import { McpClient, McpProtocol } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
+{{stack:#if telemetryEnabled}}import { observeMcpPreparation } from "./McpPreparation";
+{{stack:/if}}
 
 export const McpClientLayer = Layer.unwrap(
   Effect.gen(function* () {
@@ -26,5 +28,8 @@ export const McpClientLayer = Layer.unwrap(
         }),
       }),
     });
-  }),
+  }){{stack:#if telemetryEnabled}}.pipe(
+    observeMcpPreparation("connection/configure", () => "configuration"),
+{{stack:/if}}{{stack:#if telemetryTraces}}    Effect.withSpan("McpClient.configure"),
+{{stack:/if}}{{stack:#if telemetryEnabled}}  ){{stack:/if}},
 ).pipe(Layer.provide(FetchHttpClient.layer));

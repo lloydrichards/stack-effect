@@ -777,6 +777,14 @@ export const targetGroup = defineTargets(import.meta.url, [
       },
       {
         _tag: "file",
+        path: "{{stack:targetPath}}/src/observability/McpOperationMetrics.ts",
+        contents: template(
+          "./server-mcp/src/observability/McpOperationMetrics.ts",
+        ),
+        when: "telemetryMetrics",
+      },
+      {
+        _tag: "file",
         path: "{{stack:targetPath}}/tsconfig.json",
         contents: template("./server/tsconfig.json"),
         conflictOnModify: true,
