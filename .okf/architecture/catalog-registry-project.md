@@ -19,12 +19,12 @@ sources:
   - id: versioning
     resource: ../../.github/scripts/version-release.sh
   - id: preflight
-    resource: ../../.github/workflows/check-version-pr.yml
+    resource: ../../.github/workflows/check.yml
   - id: deployment
     resource: ../../.github/scripts/registry-release.sh
   - id: escape
     resource: https://github.com/lloydrichards/stack-effect/issues/304
-generated: { by: codex, at: "2026-12-13T17:36:28+01:00" }
+generated: { by: codex, at: "2026-12-13T17:55:44+01:00" }
 ---
 
 # Catalog registry project
@@ -49,7 +49,7 @@ The author catalog declares `requires: ["official"]` and defines no `workspace` 
 
 The registry project depends on `@stack-effect/author` and `stack-effect` with `~` ranges, because pre-1.0 minor versions may break. The `effect` pins equal the author package's `effect` peer. A test in `catalogs/author` enforces the Effect pins. Before deploying, release staging renders the Bun and Node starters from the candidate registry assets and verifies that their dependency ranges admit the release's CLI and author versions and that the Effect pin satisfies the author's peer. The release manifests are the version source for this check. A boundary test allows no other `@repo/` reference than the generated workspace's own `@repo/config-typescript`.
 
-When Changesets prepares the version PR, its version script updates both starter ranges from the bumped manifests and regenerates the CLI reference. The Release workflow dispatches the preflight on the generated branch. The preflight renders and checks the Bun and Node starters and fails if regenerating the CLI reference changes the committed files. See sources `versioning` and `preflight`.
+When Changesets prepares the version PR, its version script updates both starter ranges from the bumped manifests and regenerates the CLI reference. The required `Check` job for pull requests runs the preflight on the repository's `changeset-release/main` branch. It renders and checks the Bun and Node starters and fails if regenerating the CLI reference changes or adds a file. GitHub can hold the workflow for approval when Changesets creates or updates the PR with `GITHUB_TOKEN`. See sources `versioning` and `preflight`.
 
 For a staging failure that needs a source fix, dispatch Release on the corrected `main` commit with its full SHA in `publish_commit`. Release verifies the selected commit and stages it before Changesets publishes the existing versions. A dispatch with an empty input rehearses staging and promotion against the registry assets already in production. See sources `release` and `deployment`.
 

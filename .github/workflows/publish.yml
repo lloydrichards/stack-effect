@@ -15,7 +15,9 @@ concurrency:
   queue: max
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
+  id-token: write
 
 jobs:
   validate:
@@ -37,11 +39,6 @@ jobs:
     name: Release
     needs: validate
     runs-on: ubuntu-latest
-    permissions:
-      actions: write
-      contents: write
-      pull-requests: write
-      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -105,13 +102,6 @@ jobs:
           commit-message: "chore: version packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Start version PR preflight
-        if: steps.changesets.outputs.pr-number != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # Bot-authored PR events may wait for workflow approval. Dispatch on
-        # the version branch so the check runs against the PR head commit.
-        run: gh workflow run check-version-pr.yml --ref changeset-release/main
       - name: Promote staged registry
         if: >-
           steps.staging.outputs.deployment != '' &&
