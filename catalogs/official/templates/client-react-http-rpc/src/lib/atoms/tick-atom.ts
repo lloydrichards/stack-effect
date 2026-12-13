@@ -3,17 +3,13 @@ import { Effect, Match, Stream } from "effect";
 import { runtime } from "../atom";
 import { RpcClient } from "../rpc-client";
 
-export const tickAtom = runtime.fn(({ abort = false }: { abort?: boolean }) =>
-  Stream.unwrap(
-    Effect.gen(function* () {
-      const rpc = yield* RpcClient;
-      return rpc.client.tick({ ticks: 10 });
-    }).pipe(
-{{stack:#if effectOxlint}}      // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The atom owns the layer for this request.
-{{stack:/if}}      Effect.provide(RpcClient.layer),
-      (self) => (abort ? Effect.interrupt : self),
-    ),
+export const tickAtom = runtime.fn(({ abort = false }: { abort?: boolean }) => {
+  if (abort) return Stream.fromEffect(Effect.interrupt);
+
+  return Stream.unwrap(
+    Effect.map(RpcClient, ({ client }) => client.tick({ ticks: 10 })),
   ).pipe(
+    Stream.provide(RpcClient.layer),
     Stream.catchTags({
       RpcClientError: (e) => Stream.die(e),
     }),
@@ -34,5 +30,5 @@ export const tickAtom = runtime.fn(({ abort = false }: { abort?: boolean }) =>
         return [{ acc }, [{ text: acc, event }]];
       },
     ),
-  ),
-);
+  );
+});

@@ -20,10 +20,7 @@ export const chatStartAtom: AtomType.AtomResultFn<
   Effect.gen(function* () {
     const rpc = yield* ChatRpcClient;
     return yield* rpc.client.chat_start();
-  }).pipe(
-{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The atom owns the layer for this request.
-{{stack:/if}}    Effect.provide(ChatRpcClient.layer),
-  ),
+  }),
 );
 
 export const accumulateChatResponse = (
@@ -171,8 +168,7 @@ export const chatAtom: AtomType.AtomResultFn<
     }),
   ).pipe(
 {{stack:#if telemetryEnabled}}    observeChatStream("react"),
-{{stack:/if}}    Stream.provide(ChatRpcClient.layer),
-    Stream.tapError((error) => Effect.logError("Chat stream failed", error)),
+{{stack:/if}}    Stream.tapError((error) => Effect.logError("Chat stream failed", error)),
     Stream.scan(
       () => ChatResponse.cases.initial.make({}),
       accumulateChatResponse,

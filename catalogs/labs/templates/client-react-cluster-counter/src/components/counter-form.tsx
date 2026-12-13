@@ -1,6 +1,6 @@
 import { useAtomSet } from "@effect/atom-react";
 import type { CounterHistory, CounterState } from "@repo/domain/Counter";
-import { Cause, Exit, Option } from "effect";
+import { Array as Arr, Cause, Exit, Option } from "effect";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -122,7 +122,7 @@ const CounterHistoryTable = ({ counters }: { counters: CounterHistory }) => {
             </tr>
           </thead>
           <tbody>
-            {counters.map((counter) => (
+            {Arr.map(counters, (counter) => (
               <tr key={counter.id} className="border-t">
                 <th
                   scope="row"

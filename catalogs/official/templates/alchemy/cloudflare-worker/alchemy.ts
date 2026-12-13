@@ -20,7 +20,7 @@ export default Cloudflare.Worker(
       ),
     };
   }).pipe(
-{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This script is the application entry point.
+{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- Alchemy runs this Worker initializer. Route construction needs the layers contributed to WorkerBindings.
 {{stack:/if}}    Effect.provide(WorkerBindings),
   ),
 );

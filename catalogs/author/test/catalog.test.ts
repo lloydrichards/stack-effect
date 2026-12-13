@@ -1,5 +1,5 @@
 import { NodeServices } from "@effect/platform-node";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, it, layer } from "@effect/vitest";
 import { CatalogDocument } from "@repo/domain/Catalog";
 import { Effect, FileSystem, Path, Schema } from "effect";
 import { exportAuthorCatalog } from "../src/service";
@@ -36,7 +36,7 @@ const PackageJson = Schema.fromJsonString(
   }),
 );
 
-describe("author catalog", () => {
+layer(NodeServices.layer)("author catalog", (it) => {
   it.effect(
     "should publish only its own definitions when it requires official",
     () =>

@@ -1,3 +1,4 @@
+import { NodeServices } from "@effect/platform-node";
 import { assert, it } from "@effect/vitest";
 import { readMarkdownIndexSeed } from "@repo/catalog/Protocol";
 import {
@@ -12,7 +13,10 @@ it.effect(
   "should round-trip the published document with named and self references",
   () =>
     Effect.gen(function* () {
-      const json = yield* exportOfficialCatalog;
+      const json = yield* exportOfficialCatalog.pipe(
+        Effect.provide(NodeServices.layer),
+      );
+
       const codec = Schema.fromJsonString(CatalogDocument);
       const document = yield* Schema.decodeEffect(codec)(json);
       assert.strictEqual(

@@ -64,6 +64,15 @@ export const resolveRuntimeAsset = (
     ),
   );
 
+const provideConfigPlatform = <A>(
+  resolve: Effect.Effect<A, Config.ConfigError, FileSystem.FileSystem | Path.Path>,
+  platform: Layer.Layer<FileSystem.FileSystem | Path.Path>,
+): Effect.Effect<A, Config.ConfigError> =>
+  resolve.pipe(
+    // {{stack:#if effectOxlint}}oxlint-disable-next-line effecttsgo/strict-effect-provide -- {{stack:/if}}Config.mapEffect cannot carry FileSystem or Path requirements. The exported Config values resolve paths with the selected platform before returning plain settings.
+    Effect.provide(platform),
+  );
+
 export const makeDatabaseConfig = (
   moduleUrl: URL,
   targetPath: string,
@@ -80,11 +89,7 @@ export const makeDatabaseConfig = (
       Config.mapEffect((filename) =>
         Option.match(filename, {
           onSome: (filename) => Effect.succeed(filename),
-          onNone: () =>
-            resolveRuntimeAsset(moduleUrl, defaultFile).pipe(
-              // {{stack:#if effectOxlint}}oxlint-disable-next-line effecttsgo/strict-effect-provide -- {{stack:/if}}Config resolves its platform services before returning the setting.
-              Effect.provide(platform),
-            ),
+          onNone: () => provideConfigPlatform(resolveRuntimeAsset(moduleUrl, defaultFile), platform),
         }),
       ),
     ),
@@ -92,33 +97,38 @@ export const makeDatabaseConfig = (
 };
 
 // Explicit migration directories must be absolute; defaults use the project marker.
+export const MigrationsDirectorySetting = Config.String("MIGRATIONS_DIRECTORY").pipe(Config.option);
+
+export const resolveMigrationsDirectory = (
+  moduleUrl: URL,
+  relativeMigrationPath: string,
+  directory: Option.Option<string>,
+): Effect.Effect<string, Config.ConfigError, FileSystem.FileSystem | Path.Path> =>
+  Effect.gen(function* () {
+    const path = yield* Path.Path;
+    return yield* Option.match(directory, {
+      onNone: () => resolveRuntimeAsset(moduleUrl, relativeMigrationPath),
+      onSome: (directory) =>
+        path.isAbsolute(directory)
+          ? Effect.succeed(directory)
+          : Effect.fail(
+              new Config.ConfigError(
+                new ConfigProvider.SourceError({
+                  message:
+                    "MIGRATIONS_DIRECTORY must be an absolute path. Set an absolute path to runtime-loadable migration assets, or omit it to use the project marker default.",
+                }),
+              ),
+            ),
+    });
+  });
+
 export const makeMigrationsDirectoryConfig = (
   moduleUrl: URL,
   relativeMigrationPath: string,
   platform: Layer.Layer<FileSystem.FileSystem | Path.Path>,
 ): Config.Config<string> =>
-  Config.String("MIGRATIONS_DIRECTORY").pipe(
-    Config.option,
+  MigrationsDirectorySetting.pipe(
     Config.mapEffect((directory) =>
-      Effect.gen(function* () {
-        const path = yield* Path.Path;
-        return yield* Option.match(directory, {
-          onNone: () => resolveRuntimeAsset(moduleUrl, relativeMigrationPath),
-          onSome: (directory) =>
-            path.isAbsolute(directory)
-              ? Effect.succeed(directory)
-              : Effect.fail(
-                  new Config.ConfigError(
-                    new ConfigProvider.SourceError({
-                      message:
-                        "MIGRATIONS_DIRECTORY must be an absolute path. Set an absolute path to runtime-loadable migration assets, or omit it to use the project marker default.",
-                    }),
-                  ),
-                ),
-        });
-      }).pipe(
-        // {{stack:#if effectOxlint}}oxlint-disable-next-line effecttsgo/strict-effect-provide -- {{stack:/if}}Config resolves its platform services before returning the setting.
-        Effect.provide(platform),
-      ),
+      provideConfigPlatform(resolveMigrationsDirectory(moduleUrl, relativeMigrationPath, directory), platform),
     ),
   );

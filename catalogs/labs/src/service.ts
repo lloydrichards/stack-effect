@@ -1,4 +1,3 @@
-import { NodeServices } from "@effect/platform-node";
 import { buildCatalog } from "@repo/authoring/Build";
 import { buildOfficialCatalog } from "@repo/catalog-official/service";
 import { Effect } from "effect";
@@ -14,8 +13,7 @@ export const buildLabsCatalog = Effect.gen(function* () {
     official,
     finalizeScripts: "allow",
   });
-  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The catalog build is run as a standalone Node program.
-}).pipe(Effect.provide(NodeServices.layer));
+});
 
 /** The Labs v1 catalog document as published JSON. */
 export const exportLabsCatalog = buildLabsCatalog.pipe(

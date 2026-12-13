@@ -336,15 +336,17 @@ export const makeApplier = Effect.gen(function* () {
       const reportedDirectories =
         cleanup === undefined ? left : [...left, cleanup.path];
 
-      return yield* new PublicationError({
+      const details = {
         changes,
         partialResult,
         unattempted: remaining,
         directories: reportedDirectories,
         message: "Publication stopped.",
-        // oxlint-disable-next-line anti-slop/no-conditional-empty-object-spread -- Only include cleanup details when releasing the publication lock fails.
-        ...(cleanup === undefined ? {} : { cleanup }),
-      });
+      };
+
+      return yield* new PublicationError(
+        cleanup === undefined ? details : { ...details, cleanup },
+      );
     });
 
     const preflight = yield* verify(baseline);

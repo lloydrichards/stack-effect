@@ -1,3 +1,4 @@
+import { NodeServices } from "@effect/platform-node";
 import { assert, it } from "@effect/vitest";
 import { buildLabsCatalog } from "@repo/catalog-labs/service";
 import { officialCatalogLayerWith } from "@repo/catalog-official/service";
@@ -27,7 +28,9 @@ const labsRecipe = Effect.fnUntraced(function* (
 
   assert.isUndefined(original.issue);
 
-  const { document } = yield* buildLabsCatalog;
+  const { document } = yield* buildLabsCatalog.pipe(
+    Effect.provide(NodeServices.layer),
+  );
 
   const projection = yield* Effect.gen(function* () {
     const catalog = yield* CatalogReader;

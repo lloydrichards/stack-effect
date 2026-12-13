@@ -10,6 +10,7 @@ import {
 import { KebabTargetName, ownerKey, type TargetInstance } from "../form";
 import { mcpUiRelationship } from "../mcp-ui-selection";
 import { moduleChoiceGroups } from "../module-choices";
+import { targetDisplayName } from "./state";
 import { TargetCard } from "./target-card";
 import { ActiveTargetConfiguration } from "./target-configuration";
 import { AddTargetPicker } from "./target-options";
@@ -169,12 +170,7 @@ export const TargetWorkspace = ({
         onSelectTarget={selectTarget}
       >
         {sortedTargets.map(({ target, path }) => {
-          const name =
-            target.name ||
-            catalog?.targets.find(({ kind }) => kind === target.kind)
-              // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- A blank catalog name falls back to the target kind.
-              ?.defaultName ||
-            target.kind;
+          const name = targetDisplayName(target, catalog);
 
           const framework = mcpUiRelationship(catalog, target)
             ? moduleChoiceGroups(catalog, target).find(

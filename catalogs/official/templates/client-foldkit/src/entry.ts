@@ -1,6 +1,6 @@
 import { Runtime } from "foldkit";
 import "./styles.css";
-import { init, Model, subscriptions, update, view } from "./main";
+import { init, Model, Resources, subscriptions, update, view } from "./main";
 
 const program = Runtime.makeApplication({
   Model,
@@ -8,6 +8,7 @@ const program = Runtime.makeApplication({
   update,
   view,
   subscriptions,
+  resources: Resources,
   container: document.getElementById("root"),
 });
 

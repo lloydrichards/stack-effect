@@ -33,7 +33,11 @@ const request = Schema.decodeSync(
 )(await Bun.stdin.text());
 
 const sourceUrl = "https://fixture.example.test/registry/v1/catalog.json";
-const document = await Effect.runPromise(exportOfficialCatalog);
+
+const document = await exportOfficialCatalog.pipe(
+  Effect.provide(NodeServices.layer),
+  Effect.runPromise,
+);
 
 // Custom catalogs in the selection are served by the browser test's fixture server.
 const client = Layer.effect(

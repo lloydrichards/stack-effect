@@ -13,7 +13,7 @@ import { Command, Subscription } from "foldkit";
 import type { Html, HtmlBuilder } from "foldkit/html";
 import { taggedStruct as m } from "foldkit/schema";
 import { modifyFields as evo } from "foldkit/struct";
-import { WsClient } from "../services/ws-client";
+import { PresenceClients } from "../services/ws-client";
 
 const PresenceClient = Schema.Struct({
   clientId: Schema.String,
@@ -157,19 +157,18 @@ export const SetStatus = Command.define("SetStatus", {
   messages: [SucceededSetStatus, FailedSetStatus],
   execute: Effect.fnUntraced(
     function* ({ clientId, status }) {
-      const client = yield* WsClient;
+      const client = yield* PresenceClients.client;
       yield* client.setStatus({ clientId, status });
       return SucceededSetStatus();
     },
     Effect.orElseSucceed(() =>
       FailedSetStatus({ error: "Failed to set status" }),
     ),
-{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its runtime dependencies.
-{{stack:/if}}    Effect.provide(WsClient.layer),
+    Effect.scoped,
   ),
 });
 
-export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
+export const subscriptions = Subscription.make<Model, Message, PresenceClients>()((entry) => ({
   presenceStream: entry(
     { isEnabled: Schema.Boolean },
     {
@@ -177,14 +176,13 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
       dependenciesToStream: ({ isEnabled }) =>
         isEnabled
           ? Effect.gen(function* () {
-              const client = yield* WsClient;
+              const client = yield* PresenceClients.client;
 
               return client
                 .subscribe()
                 .pipe(Stream.map((event) => ReceivedPresenceEvent({ event })));
             }).pipe(
               Stream.unwrap,
-              Stream.provide(WsClient.layer),
               Stream.catch(() =>
                 Stream.make(
                   FailedPresenceStream({ error: "Presence stream failed" }),

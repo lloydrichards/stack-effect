@@ -25,7 +25,7 @@ import type {
   Visibility,
 } from "@repo/domain/Catalog";
 import type { RuntimeDefaults, RuntimeName } from "@repo/domain/StackConfig";
-import { Context, type Effect, Layer, type Option } from "effect";
+import { Context, Effect, Layer, type Option } from "effect";
 import * as catalogReader from "./internal/catalogReader";
 import * as internal from "./internal/compose";
 
@@ -167,16 +167,23 @@ export class CatalogReader extends Context.Service<
     readonly toGraph: CatalogGraph;
   }
 >()("@repo/catalog/CatalogReader") {
+  /** Validate the fragments and construct a reader for an already running operation. */
+  static readonly makeFromFragments = (
+    fragments: ReadonlyArray<unknown>,
+    options?: ComposeOptions,
+  ): Effect.Effect<CatalogReader["Service"], CatalogValidationError> =>
+    compose(fragments, options).pipe(
+      Effect.map(catalogReader.makeCatalogReader),
+    );
+
+  /** Supply a reader assembled from the given catalog fragments. */
   static readonly fromFragments = (
     fragments: ReadonlyArray<unknown>,
     options?: ComposeOptions,
   ): Layer.Layer<CatalogReader, CatalogValidationError> =>
-    Layer.effect(CatalogReader, catalogReader.makeCatalogReader).pipe(
-      Layer.provide(
-        Layer.effect(catalogReader.CatalogDefinitions)(
-          compose(fragments, options),
-        ),
-      ),
+    Layer.effect(
+      CatalogReader,
+      CatalogReader.makeFromFragments(fragments, options),
     );
 }
 

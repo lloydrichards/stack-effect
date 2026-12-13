@@ -1,9 +1,13 @@
-import { Formatter, Array as Arr, Option, String as Str } from "effect";
-{{stack:#if effectOxlint}}// oxlint-disable-next-line effecttsgo/node-builtin-import -- The docs generator writes its index through the Node filesystem.
-{{stack:/if}}import { rename, rm, writeFile } from "node:fs/promises";
-{{stack:#if effectOxlint}}// oxlint-disable-next-line effecttsgo/node-builtin-import -- The docs generator writes its index through the Node filesystem.
-{{stack:/if}}import { dirname, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { BunRuntime, BunServices } from "@effect/platform-bun";
+import {
+  Array as Arr,
+  Effect,
+  FileSystem,
+  Formatter,
+  Option,
+  Path,
+  String as Str,
+} from "effect";
 import {
   Node,
   Project,
@@ -11,16 +15,6 @@ import {
   type ExportDeclaration,
   type Symbol,
 } from "ts-morph";
-
-const entryPoints = Arr.map(process.argv.slice(2), (entryPoint) =>
-  resolve(entryPoint),
-);
-
-if (entryPoints.length === 0) {
-  throw new Error(
-    "Pass one or more public TypeScript entry points to bun run docs:api.",
-  );
-}
 
 const moduleStatements = (declaration: Node) => {
   if (Node.isSourceFile(declaration)) return declaration.getStatements();
@@ -44,6 +38,8 @@ const importedBinding = (declaration: Node) => {
       ?.getSymbol();
     return module && { module, name: declaration.getName() };
   }
+
+  return undefined;
 };
 
 function* qualifiedBindings(declaration: Node, aliases: Set<Symbol>) {
@@ -199,52 +195,71 @@ ${project.formatDiagnosticsWithColorAndContext([ambiguity])}`,
   }
 };
 
-const entries = Arr.map([...new Set(entryPoints)], (entryPoint) => {
-  const tsConfigFilePath = ts.findConfigFile(dirname(entryPoint), (file) =>
-    ts.sys.fileExists(file),
-  );
-  const project = new Project({
-    ...(tsConfigFilePath === undefined ? {} : { tsConfigFilePath }),
-    // Keep module resolution, but check ambiguous exports even in declaration files.
-    compilerOptions: { noCheck: false, skipLibCheck: false },
-  });
-  const source = project.addSourceFileAtPath(entryPoint);
-  project.resolveSourceFileDependencies();
+const readExports = (entryPoints: ReadonlyArray<string>, path: Path.Path) =>
+  Arr.map(entryPoints, (entryPoint) => {
+    const tsConfigFilePath = ts.findConfigFile(
+      path.dirname(entryPoint),
+      (file) => ts.sys.fileExists(file),
+    );
+    const project = new Project({
+      ...(tsConfigFilePath === undefined ? {} : { tsConfigFilePath }),
+      // Keep module resolution, but check ambiguous exports even in declaration files.
+      compilerOptions: { noCheck: false, skipLibCheck: false },
+    });
+    const source = project.addSourceFileAtPath(entryPoint);
+    project.resolveSourceFileDependencies();
 
-  const root = source.getSymbol();
-  if (root) validateExports(project, root, entryPoint);
-  const exportedSymbols = source.getExportSymbols();
+    const root = source.getSymbol();
+    if (root) validateExports(project, root, entryPoint);
+    const exportedSymbols = source.getExportSymbols();
 
-  const checker = project.getTypeChecker().compilerObject;
-  return {
-    entryPoint: relative(process.cwd(), source.getFilePath()),
-    members: Arr.map(exportedSymbols, (exported) => {
-      const declaration = exported.getAliasedSymbol() ?? exported;
-      return {
-        name: exported.getName(),
-        summary: Arr.join(
-          Arr.map(
-            declaration.compilerSymbol.getDocumentationComment(checker),
-            (part) => part.text,
+    const checker = project.getTypeChecker().compilerObject;
+    return {
+      entryPoint: path.relative(process.cwd(), source.getFilePath()),
+      members: Arr.map(exportedSymbols, (exported) => {
+        const declaration = exported.getAliasedSymbol() ?? exported;
+        return {
+          name: exported.getName(),
+          summary: Arr.join(
+            Arr.map(
+              declaration.compilerSymbol.getDocumentationComment(checker),
+              (part) => part.text,
+            ),
+            "",
           ),
-          "",
-        ),
-      };
-    }),
-  };
+        };
+      }),
+    };
+  });
+
+const main = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const entryPoints = Arr.map(process.argv.slice(2), (entryPoint) =>
+    path.resolve(entryPoint),
+  );
+
+  if (entryPoints.length === 0) {
+    throw new Error(
+      "Pass one or more public TypeScript entry points to bun run docs:api.",
+    );
+  }
+
+  const entries = readExports(Arr.dedupe(entryPoints), path);
+  const output = yield* path.fromFileUrl(
+    new URL("../app/lib/api-exports.json", import.meta.url),
+  );
+  const temporary = `${output}.${process.pid}.tmp`;
+
+  yield* fs
+    .writeFileString(
+      temporary,
+      `${Formatter.formatJson(entries, { space: 2 })}\n`,
+    )
+    .pipe(
+      Effect.andThen(fs.rename(temporary, output)),
+      Effect.ensuring(fs.remove(temporary, { force: true }).pipe(Effect.orDie)),
+    );
 });
 
-const output = fileURLToPath(
-  new URL("../app/lib/api-exports.json", import.meta.url),
-);
-const temporary = `${output}.${process.pid}.tmp`;
-
-try {
-  await writeFile(
-    temporary,
-    `${Formatter.formatJson(entries, { space: 2 })}\n`,
-  );
-  await rename(temporary, output);
-} finally {
-  await rm(temporary, { force: true });
-}
+main.pipe(Effect.provide(BunServices.layer), BunRuntime.runMain);

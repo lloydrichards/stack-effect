@@ -1,8 +1,13 @@
-import { Match as M, Schema as S } from "effect";
+import { Layer, Match as M, Schema as S } from "effect";
+import { FetchHttpClient } from "effect/http";
 import { Command, type Runtime, Subscription } from "foldkit";
 import type { Document, HtmlBuilder } from "foldkit/html";
 import * as Theme from "./features/theme";
 import { Init, Views } from "./lib/compose";
+
+// NOTE: Modules append additional runtime resources through Layer.mergeAll.
+export const Resources = Layer.mergeAll(FetchHttpClient.layer);
+type Resources = Layer.Success<typeof Resources>;
 
 export const Model = S.Struct({
   theme: Theme.Model,
@@ -16,7 +21,7 @@ export const update = (model: Model, message: Message) =>
   M.value(message).pipe(
     M.withReturnType<{
       model: Model;
-      commands: ReadonlyArray<Command.Command<Message>>;
+      commands: ReadonlyArray<Command.Command<Message, never, Resources>>;
     }>(),
     M.tagsExhaustive({
       GotThemeMessage: ({ message }) => {
@@ -32,13 +37,13 @@ export const update = (model: Model, message: Message) =>
     }),
   );
 
-export const init: Runtime.ApplicationInit<Model, Message> = () =>
-  Init.compose<Model, Message>(
+export const init: Runtime.ApplicationInit<Model, Message, void, Resources> = () =>
+  Init.compose<Model, Message, Resources>(
     S.is(Model),
     Init.child(Theme, "theme", Theme.GotMessage),
   );
 
-export const subscriptions = Subscription.aggregate<Model, Message>()();
+export const subscriptions = Subscription.aggregate<Model, Message, Resources>()();
 
 export const view = (model: Model, h: HtmlBuilder<Message>): Document => {
   return {

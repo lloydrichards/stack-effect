@@ -28,7 +28,11 @@ import {
 import { usePresetTargets } from "../preset-targets";
 import { ProviderChoices } from "../provider-choices";
 import { useRecipeBuilderFormContext } from "../recipe-builder-context";
-import { dependencySourceNames, publicRootModules } from "./state";
+import {
+  dependencySourceNames,
+  publicRootModules,
+  targetDisplayName,
+} from "./state";
 import { buildTargetModuleNodes } from "./target-module-nodes";
 import {
   TargetModuleTree,
@@ -297,10 +301,6 @@ const TargetSettings = (props: TargetSettingsProps) => {
 
   if (!onRenamePresetTarget && targetIndex < 0) return null;
 
-  const defaultName = catalog?.targets.find(
-    ({ kind }) => kind === target.kind,
-  )?.defaultName;
-
   return (
     <details ref={details} className="mt-3 border-t pt-2">
       <DisclosureSummary>Target settings</DisclosureSummary>
@@ -308,8 +308,7 @@ const TargetSettings = (props: TargetSettingsProps) => {
       {targetIndex >= 0 && (
         <TargetRemoval
           target={target}
-          // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- A blank name uses the catalog default or target kind.
-          name={target.name || defaultName || target.kind}
+          name={targetDisplayName(target, catalog)}
           remove={onRemoveTarget}
         />
       )}

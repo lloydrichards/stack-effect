@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { EventRpc, TickEvent } from "@repo/domain/Rpc";
+import { Effect, Layer, Option, Stream } from "effect";
+import { HttpRouter } from "effect/http";
+import { AtomRegistry } from "effect/reactivity";
+import { RpcSerialization, RpcServer } from "effect/rpc";
+import { tickAtom } from "./apps/web/src/lib/atoms/tick-atom";
+
+const routes = RpcServer.layerHttp({
+  group: EventRpc,
+  path: "/rpc",
+  protocol: "http",
+}).pipe(
+  Layer.provide(EventRpc.toLayer({
+    tick: () => Stream.make(
+      TickEvent.cases.starting.make({}),
+      TickEvent.cases.tick.make({}),
+      TickEvent.cases.tick.make({}),
+      TickEvent.cases.end.make({}),
+    ),
+  })),
+  Layer.provide(RpcSerialization.layerNdjson),
+);
+
+const server = HttpRouter.toWebHandler(routes, { disableLogger: true });
+const platformFetch = globalThis.fetch;
+globalThis.fetch = Object.assign(
+  (input: Parameters<typeof fetch>[0], init?: RequestInit) =>
+    server.handler(new Request(input, init)),
+  { preconnect: platformFetch.preconnect },
+);
+
+const registry = AtomRegistry.make();
+const unmount = registry.mount(tickAtom);
+try {
+  registry.set(tickAtom, { abort: false });
+  const end = await AtomRegistry.toStreamResult(registry, tickAtom).pipe(
+    Stream.filter(({ event }) => event._tag === "end"),
+    Stream.runHead,
+    Effect.timeout("5 seconds"),
+    Effect.runPromise,
+  );
+  assert.equal(Option.getOrThrow(end).text, "Start.. End");
+} finally {
+  unmount();
+  registry.dispose();
+  globalThis.fetch = platformFetch;
+  await server.dispose();
+}

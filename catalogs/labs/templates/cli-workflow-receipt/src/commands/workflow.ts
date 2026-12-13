@@ -39,10 +39,5 @@ export const workflow = Command.make(
 
       const confirmed = yield* Receipt.execute({ id });
       yield* Console.log(`Confirmed ${confirmed}`);
-    }).pipe(
-{{stack:#if effectOxlint}}      // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The CLI invocation selects the receipt runtime for this command.
-{{stack:/if}}      Effect.provide(
-        mode === "memory" ? MemoryReceiptLayer : DurableReceiptLayer,
-      ),
-    ),
-).pipe(Command.withDescription("Record and confirm a workflow receipt"));
+    }),
+).pipe(Command.provide(({ mode }) => mode === "memory" ? MemoryReceiptLayer : DurableReceiptLayer), Command.withDescription("Record and confirm a workflow receipt"));

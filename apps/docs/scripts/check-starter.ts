@@ -40,114 +40,123 @@ class StarterCheckError extends Schema.TaggedError<
 const read = (path: string) =>
   Effect.promise(() => file(new URL(path, import.meta.url)).text());
 
-const program = Effect.gen(function* () {
-  const decodeCatalog = Schema.decodeEffect(
-    Schema.fromJsonString(CatalogDocument),
-  );
+const program = Layer.unwrap(
+  Effect.gen(function* () {
+    const decodeCatalog = Schema.decodeEffect(
+      Schema.fromJsonString(CatalogDocument),
+    );
 
-  const [official, authorCatalog, cli, author] = yield* Effect.all([
-    read(`../public${CATALOG_ASSET_PATH}`).pipe(Effect.flatMap(decodeCatalog)),
-    read(`../public${AUTHOR_CATALOG_ASSET_PATH}`).pipe(
-      Effect.flatMap(decodeCatalog),
-    ),
-    read("../../cli/package.json").pipe(
-      Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(Version))),
-    ),
-    read("../../../packages/author/package.json").pipe(
-      Effect.flatMap(
-        Schema.decodeEffect(Schema.fromJsonString(AuthorManifest)),
+    const [official, authorCatalog, cli, author] = yield* Effect.all([
+      read(`../public${CATALOG_ASSET_PATH}`).pipe(
+        Effect.flatMap(decodeCatalog),
       ),
-    ),
-  ]);
+      read(`../public${AUTHOR_CATALOG_ASSET_PATH}`).pipe(
+        Effect.flatMap(decodeCatalog),
+      ),
+      read("../../cli/package.json").pipe(
+        Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(Version))),
+      ),
+      read("../../../packages/author/package.json").pipe(
+        Effect.flatMap(
+          Schema.decodeEffect(Schema.fromJsonString(AuthorManifest)),
+        ),
+      ),
+    ]);
 
-  const previewLayer = RecipePreviewer.layer.pipe(
-    Layer.provide(
-      CatalogReader.fromFragments([official, authorCatalog], {
-        allowFinalizeScripts: true,
-        sources: [
-          { name: "official", requires: official.requires ?? [] },
-          { name: "author", requires: authorCatalog.requires ?? [] },
-        ],
-      }),
-    ),
-    Layer.provide([MemoryFileSystem.layer, Path.layer]),
-    Layer.provide(BrowserCrypto.layer),
-  );
+    const previewLayer = RecipePreviewer.layer.pipe(
+      Layer.provide(
+        CatalogReader.fromFragments([official, authorCatalog], {
+          allowFinalizeScripts: true,
+          sources: [
+            { name: "official", requires: official.requires ?? [] },
+            { name: "author", requires: authorCatalog.requires ?? [] },
+          ],
+        }),
+      ),
+      Layer.provide([MemoryFileSystem.layer, Path.layer]),
+      Layer.provide(BrowserCrypto.layer),
+    );
 
-  yield* Effect.forEach(
-    [{ _tag: "bun" }, { _tag: "node", packageManager: "npm" }] as const,
-    (runtime) =>
-      Effect.gen(function* () {
-        const previewer = yield* RecipePreviewer;
+    const check = Effect.forEach(
+      [{ _tag: "bun" }, { _tag: "node", packageManager: "npm" }] as const,
+      (runtime) =>
+        Effect.gen(function* () {
+          const previewer = yield* RecipePreviewer;
 
-        const { files } = yield* previewer.preview({
-          recipe: {
-            targets: [
-              {
-                target: new TargetIdentity({
-                  kind: TargetKind.make("catalog"),
-                  name: "",
-                }),
-                modules: [],
-              },
-            ],
-          },
-          config: new StackConfig({ name: "registry", runtime }),
-        });
-
-        const manifest = files.find(
-          ({ path }) => path === "apps/catalog-registry/package.json",
-        );
-
-        if (!manifest)
-          return yield* new StarterCheckError({
-            message: `${runtime._tag} starter did not generate apps/catalog-registry/package.json`,
+          const { files } = yield* previewer.preview({
+            recipe: {
+              targets: [
+                {
+                  target: new TargetIdentity({
+                    kind: TargetKind.make("catalog"),
+                    name: "",
+                  }),
+                  modules: [],
+                },
+              ],
+            },
+            config: new StackConfig({ name: "registry", runtime }),
           });
 
-        const { dependencies, devDependencies } = yield* Schema.decodeEffect(
-          Schema.fromJsonString(StarterManifest),
-        )(manifest.contents);
+          const manifest = files.find(
+            ({ path }) => path === "apps/catalog-registry/package.json",
+          );
 
-        const mismatches = [
-          {
-            name: "stack-effect",
-            version: cli.version,
-            range: devDependencies["stack-effect"],
-          },
-          {
-            name: "@stack-effect/author",
-            version: author.version,
-            range: dependencies["@stack-effect/author"],
-          },
-          {
-            name: "effect (author peer)",
-            version: dependencies.effect,
-            range: author.peerDependencies.effect,
-          },
-        ]
-          .values()
-          .filter(({ version, range }) => !semver.satisfies(version, range))
-          .map(
-            ({ name, version, range }) =>
-              `${name}@${version} does not satisfy ${range}`,
-          )
-          .toArray();
+          if (!manifest)
+            return yield* new StarterCheckError({
+              message: `${runtime._tag} starter did not generate apps/catalog-registry/package.json`,
+            });
 
-        if (mismatches.length > 0)
-          return yield* new StarterCheckError({
-            message: `${runtime._tag} catalog starter has incompatible dependencies.\n  ${mismatches.join("\n  ")}`,
-          });
+          const { dependencies, devDependencies } = yield* Schema.decodeEffect(
+            Schema.fromJsonString(StarterManifest),
+          )(manifest.contents);
 
-        yield* Console.log(
-          `PASS  ${runtime._tag} catalog starter matches the release manifests`,
-        );
-        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The verification script owns the lifetime of its preview services.
-      }).pipe(Effect.provide(previewLayer)),
-    { discard: true },
-  );
-});
+          const mismatches = [
+            {
+              name: "stack-effect",
+              version: cli.version,
+              range: devDependencies["stack-effect"],
+            },
+            {
+              name: "@stack-effect/author",
+              version: author.version,
+              range: dependencies["@stack-effect/author"],
+            },
+            {
+              name: "effect (author peer)",
+              version: dependencies.effect,
+              range: author.peerDependencies.effect,
+            },
+          ]
+            .values()
+            .filter(({ version, range }) => !semver.satisfies(version, range))
+            .map(
+              ({ name, version, range }) =>
+                `${name}@${version} does not satisfy ${range}`,
+            )
+            .toArray();
 
-const result = await Effect.runPromise(Effect.result(program));
+          if (mismatches.length > 0)
+            return yield* new StarterCheckError({
+              message: `${runtime._tag} catalog starter has incompatible dependencies.\n  ${mismatches.join("\n  ")}`,
+            });
+
+          yield* Console.log(
+            `PASS  ${runtime._tag} catalog starter matches the release manifests`,
+          );
+        }),
+      { discard: true },
+    );
+
+    return Layer.effectDiscard(check).pipe(Layer.provide(previewLayer));
+  }),
+);
+
+const result = await Layer.build(program).pipe(
+  Effect.scoped,
+  Effect.result,
+  Effect.runPromise,
+);
 
 if (result._tag === "Failure") {
   process.stderr.write(`${result.failure.message}\n`);

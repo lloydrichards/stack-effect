@@ -1,3 +1,4 @@
+import { NodeServices } from "@effect/platform-node";
 import { assert, beforeAll, describe, it } from "@effect/vitest";
 import { CatalogDocument } from "@repo/domain/Catalog";
 import { STACK_CONFIG_SCHEMA_URL } from "@repo/domain/StackConfig";
@@ -23,7 +24,9 @@ const labsExperimentIds: ReadonlyArray<string> = [
 
 describe("catalog registry assets", () => {
   const registryAssets = Effect.runSync(
-    Effect.cached(generateCatalogRegistryAssets()),
+    Effect.cached(
+      generateCatalogRegistryAssets().pipe(Effect.provide(NodeServices.layer)),
+    ),
   );
 
   // Generating all three catalogs reads their templates from disk and can

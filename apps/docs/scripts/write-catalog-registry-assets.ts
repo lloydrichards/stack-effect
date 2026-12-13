@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { NodeServices } from "@effect/platform-node";
 import { Data, Effect, Schema } from "effect";
 import {
   generateCatalogRegistryAssets,
@@ -45,5 +46,5 @@ await Effect.runPromise(
         await writeFile(destination, source);
       }),
     );
-  }),
+  }).pipe(Effect.provide(NodeServices.layer)),
 );

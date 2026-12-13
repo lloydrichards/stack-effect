@@ -13,8 +13,7 @@ export const buildOfficialCatalog = buildCatalog(officialCatalog, {
   catalogId: OFFICIAL_CATALOG_ID,
   root: officialCatalogRoot,
   finalizeScripts: "allow",
-  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The catalog build is run as a standalone Node program.
-}).pipe(Effect.provide(NodeServices.layer));
+});
 
 /** The official v1 catalog document as published JSON. */
 export const exportOfficialCatalog = buildOfficialCatalog.pipe(
@@ -34,7 +33,7 @@ export const officialCatalogLayerWith = (fragments: ReadonlyArray<unknown>) =>
         }),
       ),
     ),
-  );
+  ).pipe(Layer.provide(NodeServices.layer));
 
 export const OfficialCatalogLayer = officialCatalogLayerWith([]);
 

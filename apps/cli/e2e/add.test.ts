@@ -1373,5 +1373,49 @@ await Effect.runPromise(
         }).pipe(Effect.provide(CLI.layer)),
       { timeout: 120_000 },
     );
+
+    it.effect(
+      "keeps the generated React RPC client open until the tick stream ends",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const fs = yield* FileSystem.FileSystem;
+          const name = "rpc-tick-stream";
+
+          const created = yield* cli.run(
+            "create",
+            name,
+            "--root",
+            cli.workdir,
+            "--runtime",
+            "bun",
+            "--target",
+            "client-react/web:client-react-http-rpc",
+            "--yes",
+            "--no-git",
+          );
+
+          assert.strictEqual(
+            created.exitCode,
+            0,
+            created.stdout + created.stderr,
+          );
+
+          const fixture = yield* fs.readFileString(
+            new URL("./fixtures/rpc-tick-stream.ts.txt", import.meta.url)
+              .pathname,
+          );
+
+          yield* cli.withinProject(name, function* (project) {
+            yield* project.writeFile("rpc-tick-stream.ts", fixture);
+            yield* project.expectCommandSucceeds(
+              "stream ticks",
+              "bun",
+              "rpc-tick-stream.ts",
+            );
+          });
+        }).pipe(Effect.provide(NodeServices.layer)),
+      { timeout: 120_000 },
+    );
   });
 });
