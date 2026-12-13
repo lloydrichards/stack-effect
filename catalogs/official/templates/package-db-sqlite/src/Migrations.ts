@@ -2,7 +2,7 @@
 import { SqliteMigrator } from "@effect/sql-sqlite-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeFileSystem, NodePath } from "@effect/platform-node";
 import { SqliteMigrator } from "@effect/sql-sqlite-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoFileSystem, DenoPath } from "@effect/platform-deno";
 import { SqliteMigrator } from "@effect/sql-sqlite-node";{{stack:/if}}
-import { type Config, Effect, Layer{{stack:#if telemetryMetrics}}, Metric{{stack:/if}} } from "effect";
+import { type Config, Effect, Layer{{stack:#if telemetryMetrics}}, Metric{{stack:/if}}{{stack:#if telemetryLogs}}, Predicate{{stack:/if}} } from "effect";
 import { SqliteLayer } from "./Database";
 import { makeMigrationsDirectoryConfig } from "./RuntimePaths";
 
@@ -45,7 +45,7 @@ const appliedMigrations = Metric.counter("db.migrations.applied", {
       Effect.logWarning("Database migrations failed").pipe(
         Effect.annotateLogs({
           engine: "sqlite",
-          reason: error._tag === "MigrationError" ? error.kind : error._tag,
+          reason: Predicate.isTagged(error, "MigrationError") ? error.kind : error._tag,
         }),
       ),
     ),

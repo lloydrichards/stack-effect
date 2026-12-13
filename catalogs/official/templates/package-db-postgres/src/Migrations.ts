@@ -1,6 +1,6 @@
 {{stack:#if runtime=bun}}import { BunServices as PlatformServices } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeServices as PlatformServices } from "@effect/platform-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoServices as PlatformServices } from "@effect/platform-deno";{{stack:/if}}
 import { PgMigrator } from "@effect/sql-pg";
-import { Effect, Layer{{stack:#if telemetryMetrics}}, Metric{{stack:/if}}, Path } from "effect";
+import { Effect, Layer{{stack:#if telemetryMetrics}}, Metric{{stack:/if}}{{stack:#if telemetryLogs}}, Predicate{{stack:/if}}, Path } from "effect";
 import { PostgresLayer } from "./Database";
 
 const MigrationsDirectory = Effect.gen(function* () {
@@ -40,7 +40,7 @@ const appliedMigrations = Metric.counter("db.migrations.applied", {
       Effect.logWarning("Database migrations failed").pipe(
         Effect.annotateLogs({
           engine: "postgresql",
-          reason: error._tag === "MigrationError" ? error.kind : error._tag,
+          reason: Predicate.isTagged(error, "MigrationError") ? error.kind : error._tag,
         }),
       ),
     ),
