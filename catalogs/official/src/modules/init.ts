@@ -234,6 +234,9 @@ export const initModules = defineModules(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/.docs/agents/effect-guidance.md",
         contents: template("./workspace-agents-md/effect-guidance.md"),
+        previousContents: template(
+          "./workspace-agents-md/effect-guidance.before-ignore-instructions.md",
+        ),
         conflictOnModify: true,
       },
     ],
