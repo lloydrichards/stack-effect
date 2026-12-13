@@ -57,7 +57,7 @@ describe("CatalogProtocol", () => {
         const index = {
           _tag: "markdown-index",
           path: ".docs/README.md",
-          contents: "# Guides\n\n<!-- stack-effect:guide -->\n",
+          contents: "# Project docs\n\n## Guides\n",
           guides: [guide],
         } as const;
 

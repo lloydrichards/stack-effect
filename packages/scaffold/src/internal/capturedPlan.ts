@@ -128,7 +128,7 @@ export const capturePlan = Effect.fnUntraced(function* (
 
       const resolved = yield* Effect.forEach(writes, ({ path, contents }) =>
         Effect.gen(function* () {
-          const previous = yield* read(path);
+          const previous = yield* read(path, true);
 
           if (Option.contains(previous, contents)) return Option.none();
           const absolutePath = capturedPath(path);

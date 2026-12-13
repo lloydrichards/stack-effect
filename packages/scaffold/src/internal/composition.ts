@@ -50,14 +50,13 @@ export const compose: (
       CompositionOperation.isAnyOf(["markdown-index"]),
     );
 
-    if (index !== undefined) return yield* composeIndex(path, contents, index);
+    if (index !== undefined) return yield* composeIndex(contents, index);
 
-    const sections = operations.filter(
+    const guide = operations.find(
       CompositionOperation.isAnyOf(["markdown-section"]),
     );
 
-    if (sections.length > 0)
-      return yield* composeMarkdown(path, contents, sections);
+    if (guide !== undefined) return yield* composeMarkdown(contents, guide);
 
     const jsonOps = operations.filter(isJsonOp);
 

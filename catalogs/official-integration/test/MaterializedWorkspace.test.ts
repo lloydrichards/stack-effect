@@ -355,6 +355,7 @@ describe("Materialized workspaces with the official catalog", () => {
       assert.include(withGrafana, "Run a staging request or command");
       assert.include(withGrafana, "## Metrics");
       assert.include(withGrafana, "## Start and stop local Grafana");
+      assert.notInclude(withGrafana, "<!-- stack-effect:");
       assert.notInclude(withGrafana, "## Trace an app with Effect DevTools");
       assert.notInclude(withGrafana, "## Find a deployed Worker trace");
 

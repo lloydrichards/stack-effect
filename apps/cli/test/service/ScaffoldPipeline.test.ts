@@ -131,6 +131,7 @@ const plannerFor = (planned: Plan) =>
     capture: Effect.fn("Planner.capture")(() =>
       Effect.succeed({
         plan: planned,
+        originalContents: () => undefined,
         resolve: () => Effect.succeed({ apply: applyResult, files: [] }),
       }),
     ),
@@ -682,9 +683,7 @@ describe("ScaffoldPipeline", () => {
         );
 
         const conflictPrompt = (yield* TestTerminal.output).find((frame) =>
-          frame.includes(
-            "Conflict at package.json: completeFile (from workspace/root), scripts (from package/app:deno-dev). Override?",
-          ),
+          frame.includes("Replace package.json with the generated file?"),
         );
 
         assert.deepStrictEqual(decisions, [
@@ -699,9 +698,6 @@ describe("ScaffoldPipeline", () => {
     "should show what an override writes before asking about a conflict",
     () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const root = yield* fs.makeTempDirectoryScoped();
-        yield* fs.writeFileString(`${root}/package.json`, '{"name":"app"}\n');
         const resolved: Array<Apply["decisions"]> = [];
 
         yield* Effect.gen(function* () {
@@ -709,7 +705,7 @@ describe("ScaffoldPipeline", () => {
           yield* TestTerminal.inputKey("enter"); // Conflict at package.json: keep default skip
           yield* TestTerminal.inputKey("enter"); // Apply changes
 
-          return yield* runScaffold({ ...request, repositoryRoot: root }, ask);
+          return yield* runScaffold(request, ask);
         }).pipe(
           Effect.provide(
             Layer.merge(
@@ -719,6 +715,7 @@ describe("ScaffoldPipeline", () => {
                   capture: Effect.fn("Planner.capture")(() =>
                     Effect.succeed({
                       plan: conflictPlan,
+                      originalContents: () => '{"name":"app"}\n',
                       resolve: (decisions: Apply["decisions"]) => {
                         resolved.push(decisions);
 
@@ -753,7 +750,7 @@ describe("ScaffoldPipeline", () => {
         );
 
         const conflictPrompt = (yield* TestTerminal.output).find((frame) =>
-          frame.includes("Conflict at package.json"),
+          frame.includes("Replace package.json with the generated file?"),
         );
 
         // The diff previews this path's override alone, before the user decides.
@@ -763,10 +760,7 @@ describe("ScaffoldPipeline", () => {
         assert.include(conflictPrompt, "+++ package.json (override)");
         assert.include(conflictPrompt, '-{"name":"app"}');
         assert.include(conflictPrompt, '+{"name":"app","private":true}');
-      }).pipe(
-        Effect.scoped,
-        Effect.provide([TestConsole.layer, NodeServices.layer, terminalLayer]),
-      ),
+      }).pipe(Effect.provide([TestConsole.layer, terminalLayer])),
   );
 
   it.effect(
@@ -790,6 +784,7 @@ describe("ScaffoldPipeline", () => {
                   capture: Effect.fn("Planner.capture")(() =>
                     Effect.succeed({
                       plan: conflictPlan,
+                      originalContents: () => undefined,
                       resolve: (resolving: Apply["decisions"]) =>
                         resolving.some(({ value }) => value === "override")
                           ? Effect.fail(
@@ -822,7 +817,7 @@ describe("ScaffoldPipeline", () => {
         );
 
         const conflictPrompt = (yield* TestTerminal.output).find((frame) =>
-          frame.includes("Conflict at package.json"),
+          frame.includes("Replace package.json with the generated file?"),
         );
 
         assert.isTrue(Exit.isSuccess(exit));
@@ -849,6 +844,7 @@ describe("ScaffoldPipeline", () => {
               capture: Effect.fn("Planner.capture")(() =>
                 Effect.succeed({
                   plan: conflictPlan,
+                  originalContents: () => undefined,
                   resolve: () => Effect.die("Unexpected override preview"),
                 }),
               ),
@@ -997,6 +993,7 @@ describe("ScaffoldPipeline", () => {
               capture: Effect.fn("Planner.capture")(() =>
                 Effect.succeed({
                   plan,
+                  originalContents: () => undefined,
                   resolve: () => Effect.fail(failure),
                 }),
               ),

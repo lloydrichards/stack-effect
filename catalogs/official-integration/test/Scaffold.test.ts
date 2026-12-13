@@ -449,16 +449,16 @@ describe("Official catalog scaffolding", () => {
           });
 
           const guide = readme(preview, ".docs/development/telemetry.md");
+          const index = readme(preview, ".docs/README.md");
 
           assert.include(guide, "## Export and verify telemetry");
+          assert.notInclude(guide, "<!-- stack-effect:");
           assert.deepEqual(
             guide.match(/OTEL_(?:TRACES|METRICS|LOGS)_EXPORTER/gu),
             [exporter],
           );
-          assert.include(
-            readme(preview, ".docs/README.md"),
-            "[Telemetry](development/telemetry.md)",
-          );
+          assert.include(index, "[Telemetry](development/telemetry.md)");
+          assert.notInclude(index, "<!-- stack-effect:");
           assert.isUndefined(
             fileAt(preview)("tools/telemetry/compose.telemetry.yaml"),
           );

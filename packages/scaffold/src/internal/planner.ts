@@ -258,6 +258,7 @@ export const makePlanner = Effect.gen(function* () {
       initial.entries
         .filter(Predicate.isTagged("file"))
         .map((entry) => entry.path),
+      normalizedContributions.knownMarkdownSections,
     );
 
     const ignorePaths = Arr.dedupe(
@@ -360,7 +361,13 @@ export const makePlanner = Effect.gen(function* () {
       baseline,
     );
 
-    return { plan, baseline, resolve };
+    const originalContents = (path: RepositoryPath) => {
+      const entry = entries.find((entry) => entry.path === path);
+
+      return entry?._tag === "file" ? entry.contents : undefined;
+    };
+
+    return { plan, baseline, originalContents, resolve };
   }, Effect.provideContext(crypto));
 
   return {
@@ -378,10 +385,11 @@ export const makePlanner = Effect.gen(function* () {
     capture: Effect.fn("Planner.capture")(function* (
       input: Parameters<typeof assess>[0],
     ) {
-      const { plan, resolve } = yield* capture(input);
+      const { plan, originalContents, resolve } = yield* capture(input);
 
       return {
         plan,
+        originalContents,
         resolve: (decisions: Apply["decisions"]) =>
           resolve(decisions).pipe(Effect.map(({ preview }) => preview)),
       };
@@ -397,10 +405,14 @@ export const makePlanner = Effect.gen(function* () {
         });
       }
 
-      const { plan, baseline, resolve } = yield* capture(input, identity);
+      const { plan, baseline, originalContents, resolve } = yield* capture(
+        input,
+        identity,
+      );
 
       return {
         plan,
+        originalContents,
         resolve: (decisions: Apply["decisions"]) =>
           resolve(decisions).pipe(
             Effect.map(({ preview, writes, owners }) => {

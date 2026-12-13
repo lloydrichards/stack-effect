@@ -1,4 +1,8 @@
-import { Contribution, RequiredCall } from "@repo/domain/Catalog";
+import {
+  Contribution,
+  MarkdownSection,
+  RequiredCall,
+} from "@repo/domain/Catalog";
 import {
   CompositionOperation,
   Contributor,
@@ -15,12 +19,7 @@ import {
   Schema,
 } from "effect";
 import type { NormalizedContributions } from "./contributionResolver";
-import {
-  guideSeed,
-  indexGuideSection,
-  validIndexSeed,
-  validSection,
-} from "./markdownComposition";
+import { guideSeed, indexHeading, sectionHeading } from "./markdownComposition";
 import { PlanningIntentImport, PlanningIntentPath } from "./planAssessment";
 
 const PlanningIntentAuthoritativeEntry = Schema.TaggedStruct("authoritative", {
@@ -38,7 +37,7 @@ type PlanningIntentAuthoritativeEntry =
 const PlanningIntentMarkdownSection = Schema.TaggedStruct("markdownSection", {
   path: RepositoryPath,
   contributor: Contributor,
-  operation: CompositionOperation.cases["markdown-section"],
+  section: MarkdownSection,
 });
 
 const PlanningIntentEnvEntry = Schema.TaggedStruct("envExample", {
@@ -162,11 +161,7 @@ const toPlanningIntentEntry = (
       PlanningIntentEntry.cases.markdownSection.make({
         path,
         contributor,
-        operation: CompositionOperation.cases["markdown-section"].make({
-          title,
-          sectionId,
-          contents,
-        }),
+        section: { title, sectionId, contents },
       }),
     file: (c) =>
       PlanningIntentEntry.cases.authoritative.make({
@@ -396,14 +391,16 @@ const resolveContents = ({ path, groups }: PathEntries) =>
     `Conflicting authoritative file outcomes for ${path}.`,
   );
 
-const markdownPath = Effect.fnUntraced(function* ({
-  path,
-  groups,
-}: PathEntries) {
+type KnownMarkdownSections = NormalizedContributions["knownMarkdownSections"];
+
+const markdownPath = Effect.fnUntraced(function* (
+  { path, groups }: PathEntries,
+  knownSections: KnownMarkdownSections,
+) {
   const entries = groups.markdownSections;
 
   const title = yield* requireSingleValue(
-    entries.map(({ operation }) => operation.title),
+    entries.map(({ section }) => section.title),
     `Conflicting Markdown guide titles for ${path}.`,
   );
 
@@ -413,38 +410,66 @@ const markdownPath = Effect.fnUntraced(function* ({
     });
   }
 
-  const sections = Map.groupBy(entries, ({ operation }) => operation.sectionId);
+  const grouped = Map.groupBy(entries, ({ section }) => section.sectionId);
 
-  const operations = yield* Effect.forEach(
-    Array.from(sections.keys()).sort(Order.String),
-    Effect.fnUntraced(function* (id) {
-      const [first, ...rest] = sections.get(id) ?? [];
-
+  const sections = yield* Effect.forEach(
+    [...grouped].sort(([a], [b]) => Order.String(a, b)),
+    Effect.fnUntraced(function* ([id, [first, ...rest]]) {
       if (
         !first ||
-        rest.some(
-          ({ operation }) => operation.contents !== first.operation.contents,
-        )
+        rest.some(({ section }) => section.contents !== first.section.contents)
       ) {
         return yield* new PlanError({
           message: `Conflicting Markdown section ${id} for ${path}.`,
         });
       }
 
-      if (!validSection(first.operation)) {
+      const heading = sectionHeading(first.section.contents);
+
+      if (heading === undefined) {
         return yield* new PlanError({
-          message: `Markdown section ${id} for ${path} contains a reserved stack-effect marker or an unclosed code fence.`,
+          message: `Markdown section ${id} for ${path} must start with one top-level ## heading and contain complete Markdown blocks.`,
         });
       }
 
-      return first.operation;
+      return { sectionId: id, heading, contents: first.section.contents };
     }),
   );
+
+  const known = knownSections.flatMap((section) => {
+    const heading =
+      section.title === title ? sectionHeading(section.contents) : undefined;
+
+    return heading === undefined
+      ? []
+      : [{ heading, sectionId: section.sectionId }];
+  });
+
+  const headings = new Map<string, string>();
+
+  for (const { heading, sectionId } of [...sections, ...known]) {
+    const existing = headings.get(heading);
+
+    if (existing !== undefined && existing !== sectionId)
+      return yield* new PlanError({
+        message: `Markdown sections ${existing} and ${sectionId} use the same heading "## ${heading}" in ${path}.`,
+      });
+
+    headings.set(heading, sectionId);
+  }
 
   return PlanningIntentPath.cases.editableText.make({
     path,
     seed: guideSeed(title),
-    operations,
+    operations: [
+      CompositionOperation.cases["markdown-section"].make({
+        title,
+        headings: [...headings]
+          .sort(([a], [b]) => Order.String(a, b))
+          .map(([heading, sectionId]) => ({ heading, sectionId })),
+        sections,
+      }),
+    ],
     contributors: sortedContributors(
       entries.map(({ contributor }) => contributor),
     ),
@@ -563,9 +588,11 @@ const markdownIndexPath = Effect.fnUntraced(function* (
 
   const { index, contributor } = first;
 
-  if (!path.endsWith(".md") || !validIndexSeed(index.contents))
+  const heading = indexHeading(index.contents);
+
+  if (!path.endsWith(".md") || heading === undefined)
     return yield* new PlanError({
-      message: `Expected a Markdown (.md) index with a standalone guide marker in ${path}.`,
+      message: `Expected a Markdown (.md) index with a unique final ## heading in ${path}.`,
     });
 
   const ids = index.guides.map((guide) => guide.sectionId);
@@ -586,8 +613,7 @@ const markdownIndexPath = Effect.fnUntraced(function* (
     contributors: [contributor],
     operations: [
       CompositionOperation.cases["markdown-index"].make({
-        previousParagraphs: index.previousParagraphs ?? [],
-        guideSection: indexGuideSection(index.contents),
+        heading,
         guides: index.guides.map((guide) => ({
           ...guide,
           installed: installedPaths.has(indexedPath(path, guide.path)),
@@ -600,6 +626,7 @@ const markdownIndexPath = Effect.fnUntraced(function* (
 const derivePlanningIntentPath = Effect.fnUntraced(function* (
   entries: Arr.NonEmptyReadonlyArray<PlanningIntentEntry>,
   installedPaths: ReadonlySet<string>,
+  knownSections: KnownMarkdownSections,
 ): Effect.fn.Return<PlanningIntentPath, PlanError> {
   const { path } = entries[0];
   const family = yield* derivePlanningIntentFamily(entries, path);
@@ -652,7 +679,7 @@ const derivePlanningIntentPath = Effect.fnUntraced(function* (
     case "markdownIndex":
       return yield* markdownIndexPath(entries, installedPaths);
     case "markdownSections":
-      return yield* markdownPath(pathEntries);
+      return yield* markdownPath(pathEntries, knownSections);
     case "authoritative": {
       const contents = yield* resolveContents(pathEntries);
 
@@ -778,6 +805,7 @@ export const compile = Effect.fnUntraced(function* (
   entries: ReadonlyArray<PlanningIntentEntry>,
   missingPaths: ReadonlySet<RepositoryPath>,
   existingFiles: ReadonlyArray<RepositoryPath>,
+  knownSections: KnownMarkdownSections,
 ): Effect.fn.Return<ReadonlyArray<PlanningIntentPath>, PlanError> {
   const byPath = Arr.groupBy(
     entries.filter(
@@ -839,8 +867,13 @@ export const compile = Effect.fnUntraced(function* (
   );
 
   const installedPaths = new Set([...existingFiles, ...createdPaths]);
+  const sectionsByPath = Map.groupBy(knownSections, ({ path }) => path);
 
   return yield* Effect.forEach(Object.values(byPath), (group) =>
-    derivePlanningIntentPath(group, installedPaths),
+    derivePlanningIntentPath(
+      group,
+      installedPaths,
+      sectionsByPath.get(group[0].path) ?? [],
+    ),
   );
 });

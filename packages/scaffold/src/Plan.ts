@@ -6,7 +6,12 @@ import type { CatalogReader } from "@repo/catalog/Catalog";
 import type { Apply, ApplyError, MaterializedApply } from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
 import type { CatalogNotFound } from "@repo/domain/Catalog";
-import type { CaptureDrift, Plan, PlanError } from "@repo/domain/Plan";
+import type {
+  CaptureDrift,
+  Plan,
+  PlanError,
+  RepositoryPath,
+} from "@repo/domain/Plan";
 import type { StackConfig } from "@repo/domain/StackConfig";
 import {
   Context,
@@ -27,6 +32,8 @@ export { ContributionResolver };
 /** A Plan and its invocation-local VFS snapshot for resolving conflict decisions. */
 type CapturedPlan = {
   readonly plan: Plan;
+  /** Reads the original file from the capture used to resolve the Plan. */
+  readonly originalContents: (path: RepositoryPath) => string | undefined;
   /** Materializes changes on a fresh overlay of the captured state. */
   readonly resolve: (
     decisions: Apply["decisions"],
@@ -36,6 +43,8 @@ type CapturedPlan = {
 /** A captured checkout whose resolved changes can be published to disk. */
 export type CapturedPublication = {
   readonly plan: Plan;
+  /** Reads the original file from the capture used to prepare publication. */
+  readonly originalContents: (path: RepositoryPath) => string | undefined;
   /** Resolves the overlay and prepares the guarded write batch for publication. */
   readonly resolve: (decisions: Apply["decisions"]) => Effect.Effect<
     {

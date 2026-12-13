@@ -9,32 +9,54 @@ const lineStyles = {
 
 // Marks the carriage return of a CRLF line, which would otherwise render like an LF line.
 const CARRIAGE_RETURN = "␍";
+const BYTE_ORDER_MARK = "⟨BOM⟩";
 const NO_NEWLINE = "\\ No newline at end of file";
 
 // Mirrors `diff -u`: a hunk header counts lines from 1, and an empty side keeps its 0-based start.
 const hunkRange = (start: number, count: number) =>
   count === 0 ? `${start},0` : `${start + 1},${count}`;
 
-// Splits by code point so a wrapped row never cuts a surrogate pair.
-const chunksOf = (text: string, size: number) => {
-  const characters = Array.from(text);
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-  return characters.length === 0
-    ? [""]
-    : Array.from({ length: Math.ceil(characters.length / size) }, (_, i) =>
-        characters.slice(i * size, (i + 1) * size).join(""),
-      );
+const chunksOf = function* (text: string, size: number) {
+  let chunk = "";
+  let columns = 0;
+
+  for (const { segment } of graphemes.segment(text)) {
+    const width = Box.char(segment).cols;
+
+    if (columns > 0 && columns + width > size) {
+      yield chunk;
+      chunk = "";
+      columns = 0;
+    }
+
+    chunk += segment;
+    columns += width;
+  }
+
+  yield chunk;
 };
 
 // The prompt clips rows wider than its viewport, so a long line wraps onto prefixed continuation rows.
 const diffRows = ({ _tag, text }: TextDiff.HunkLine, width: number) => {
   const { prefix, style } = lineStyles[_tag];
   const crlf = text.endsWith("\r\n");
-  const body = text.replace(/\r?\n$/, "");
+  const original = text.replace(/\r?\n$/, "").replace(/\r/gu, CARRIAGE_RETURN);
 
-  const chunks = chunksOf(
-    crlf ? `${body}${CARRIAGE_RETURN}` : body,
-    Math.max(width - prefix.length, 1),
+  const body =
+    _tag === "Equal"
+      ? original
+      : original
+          .replace(/^\uFEFF/u, BYTE_ORDER_MARK)
+          .replace(/\t/gu, "⇥")
+          .replace(/ +$/u, (spaces) => "␠".repeat(spaces.length));
+
+  const chunks = Array.from(
+    chunksOf(
+      crlf ? `${body}${CARRIAGE_RETURN}` : body,
+      Math.max(width - prefix.length, 1),
+    ),
   );
 
   const rows = chunks.map((chunk, i) =>

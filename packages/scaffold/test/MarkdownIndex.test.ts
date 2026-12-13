@@ -17,12 +17,9 @@ import {
 
 const indexPath = "packages/app/.docs/README.md";
 const guidePath = "packages/app/.docs/development/telemetry.md";
-const previousParagraph = "Use the project guides for your app.";
 
 const plainSeed =
   "# Project guides\n\n## Installed guides\n\nFind your guide here.\n\n";
-
-const seed = plainSeed + "<!-- stack-effect:guide -->\n";
 
 const link = "- [Telemetry](development/telemetry.md) — Trace a request.";
 
@@ -35,8 +32,7 @@ const layer = pipelineLayer(
             {
               _tag: "markdown-index",
               path: "{{stack:targetPath}}/.docs/README.md",
-              contents: seed,
-              previousParagraphs: [previousParagraph],
+              contents: plainSeed,
               guides: [
                 {
                   sectionId: "telemetry",
@@ -157,50 +153,36 @@ describe("Markdown index", () => {
       }).pipe(Effect.provide(layer)),
   );
 
-  it.effect("keeps edits in a previously marked index", () =>
-    Effect.gen(function* () {
-      const old =
-        seed +
-        "\n<!-- stack-effect:section telemetry -->\n\n" +
-        "- [Canary traces](development/telemetry.md) — Our team notes.\n\n" +
-        "<!-- stack-effect:end telemetry -->\n";
-
-      yield* writeFiles({ [indexPath]: old, [guidePath]: "# Telemetry\n" });
-      yield* apply(yield* plan(app()));
-      assert.strictEqual(yield* readFile(indexPath), old);
-    }).pipe(Effect.provide(layer)),
-  );
-
-  it.effect(
-    "adopts an edited predecessor only when its signature is a top-level paragraph",
-    () =>
+  for (const [name, contents] of [
+    ["missing heading", "# Our guide index\n"],
+    ["duplicate heading", plainSeed + "## Installed guides\n"],
+    ["previous format", plainSeed + "<!-- stack-effect:guide -->\n"],
+  ] as const) {
+    it.effect("requires a decision for an index with " + name, () =>
       Effect.gen(function* () {
-        const old = `# Our notes\r\n\r\n${previousParagraph}\r\n\r\nOur command.\r\n`;
         yield* writeFiles({
-          [indexPath]: old,
-          [guidePath]: "Edited telemetry instructions.",
+          [indexPath]: contents,
+          [guidePath]: "# Telemetry\n",
         });
-        yield* apply(yield* plan(app()));
-        const adopted = yield* readFile(indexPath);
-        assert.isTrue(adopted.startsWith(old));
-        assert.include(
-          adopted,
-          "## Installed guides\r\n\r\nFind your guide here.",
-        );
-        assert.include(adopted, link);
-        assert.notInclude(adopted, "<!-- stack-effect:");
-        assert.notInclude(adopted.replaceAll("\r\n", ""), "\n");
-        assert.strictEqual(
-          yield* readFile(guidePath),
-          "Edited telemetry instructions.",
-        );
-        yield* writeFiles({
-          [indexPath]: `# A different index\n\n\`\`\`md\n${previousParagraph}\n\`\`\`\n`,
-        });
+        const captured = yield* capture(app());
         assert.deepStrictEqual(
-          (yield* plan(app())).conflicts.map((item) => String(item.path)),
+          captured.plan.conflicts.map(({ path }) => String(path)),
           [indexPath],
         );
+        yield* apply(captured.plan, decideAll(captured.plan, "skip"));
+        assert.strictEqual(yield* readFile(indexPath), contents);
+
+        const override = decideAll(captured.plan, "override");
+        const preview = yield* captured.resolve(override);
+        yield* apply(captured.plan, override);
+        const updated = yield* readFile(indexPath);
+        assert.strictEqual(
+          preview.files.find(({ path }) => path === indexPath)?.contents,
+          updated,
+        );
+        assert.include(updated, link);
+        assert.notInclude(updated, "<!-- stack-effect:");
       }).pipe(Effect.provide(layer)),
-  );
+    );
+  }
 });

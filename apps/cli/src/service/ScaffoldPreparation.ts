@@ -39,7 +39,7 @@ export const prepareCapturedScaffold = Effect.fn("prepareCapturedScaffold")(
   function* (request: ScaffoldInput) {
     const planner = yield* Planner;
 
-    const { plan, resolve } = yield* planner
+    const { plan, originalContents, resolve } = yield* planner
       .capture(request)
       .pipe(
         Effect.catchTag(
@@ -50,6 +50,6 @@ export const prepareCapturedScaffold = Effect.fn("prepareCapturedScaffold")(
 
     const scripts = yield* prepareFinalize(request, plan);
 
-    return { plan, scripts, preview: resolve };
+    return { plan, scripts, originalContents, preview: resolve };
   },
 );

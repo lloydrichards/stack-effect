@@ -52,7 +52,7 @@ describe("add", () => {
 
           const edited = query.replace(
             "## Query the local catalog",
-            "## Our product catalog",
+            "## Query the local catalog\n\nUse our product catalog.",
           );
 
           const handbook = (yield* fs.readFileString(index)).replace(
@@ -81,9 +81,10 @@ describe("add", () => {
           yield* cli.run(...targets);
           yield* cli.expectExitCode(0);
           const expanded = yield* fs.readFileString(guide);
-          assert.include(expanded, "## Our product catalog");
+          assert.include(expanded, "Use our product catalog.");
+          assert.notInclude(expanded, "<!-- stack-effect:");
           assert.lengthOf(
-            expanded.match(/stack-effect:section graphql-query /gu) ?? [],
+            expanded.match(/^## Query the local catalog$/gmu) ?? [],
             1,
           );
           assert.include(expanded, "GET /upstream-items/:id");

@@ -47,7 +47,27 @@ const ModuleContribution = Schema.Struct({
 export type NormalizedContributions = {
   readonly targets: ReadonlyArray<typeof TargetContribution.Type>;
   readonly modules: ReadonlyArray<typeof ModuleContribution.Type>;
+  readonly knownMarkdownSections: ReadonlyArray<
+    (typeof Contribution.cases)["markdown-section"]["Type"]
+  >;
 };
+
+const resolveKnownMarkdownSections = (
+  definitions: ReadonlyArray<Pick<ModuleDefinition, "contributions">>,
+  context: ContributionTokenContext,
+  markdownPaths: ReadonlySet<string>,
+): NormalizedContributions["knownMarkdownSections"] =>
+  definitions.flatMap(({ contributions }) =>
+    contributions
+      .filter(Contribution.guards["markdown-section"])
+      .flatMap((section) => {
+        const path = context.resolve(section.path);
+
+        return markdownPaths.has(path)
+          ? [{ ...section, path, contents: context.resolve(section.contents) }]
+          : [];
+      }),
+  );
 
 const resolveContributionTokens = (
   contributions: ReadonlyArray<Contribution>,
@@ -547,16 +567,47 @@ const makeContributionResolver = Effect.gen(function* () {
       hasEnvExample: examples.has(`${target.targetPath}/.env.example`),
     }));
 
-    return {
-      targets: resolvedTargets.map(({ source, resolved }) =>
-        source.node.identity.kind === "workspace"
-          ? resolveTarget({
-              ...source,
-              context: contextFor(source, indexedTargets),
-            })
-          : resolved,
+    const targetContributions = resolvedTargets.map(({ source, resolved }) =>
+      source.node.identity.kind === "workspace"
+        ? resolveTarget({
+            ...source,
+            context: contextFor(source, indexedTargets),
+          })
+        : resolved,
+    );
+
+    const markdownPaths = new Set(
+      [...targetContributions, ...moduleContributions].flatMap(
+        ({ contributions }) =>
+          contributions
+            .filter(Contribution.guards["markdown-section"])
+            .map(({ path }) => path),
       ),
+    );
+
+    const knownMarkdownSections =
+      markdownPaths.size === 0
+        ? []
+        : yield* Effect.forEach(
+            targetContexts,
+            Effect.fnUntraced(function* ({ node, definition, context }) {
+              const supported = yield* catalog.getSupportedModules(
+                node.identity.kind,
+              );
+
+              // Recognize sections from other selections, including contributions behind a flag.
+              return resolveKnownMarkdownSections(
+                [definition, ...supported],
+                context,
+                markdownPaths,
+              );
+            }),
+          );
+
+    return {
+      targets: targetContributions,
       modules: moduleContributions,
+      knownMarkdownSections: knownMarkdownSections.flat(),
     };
   });
 

@@ -363,7 +363,10 @@ const formatConflictLine = (conflict: PlanConflict) =>
   Box.text(
     Match.value(conflict).pipe(
       Match.tags({
-        completeFile: () => "override replaces the entire file",
+        completeFile: ({ reason }) =>
+          reason === undefined
+            ? "override replaces the entire file"
+            : `${reason} Override replaces the entire file.`,
         dependencies: (c) =>
           `dependency conflict: ${c.section}.${describeDependencyConflict(c)}`,
         exports: (c) => `merge: exports ${c.name}`,

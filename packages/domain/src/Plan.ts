@@ -224,7 +224,20 @@ export type TypeScriptCompositionOperation =
 
 const MarkdownSectionOperation = Schema.TaggedStruct("markdown-section", {
   fileType: Schema.tag("markdown"),
-  ...MarkdownSection.fields,
+  title: MarkdownSection.fields.title,
+  headings: Schema.Array(
+    Schema.Struct({
+      sectionId: MarkdownSection.fields.sectionId,
+      heading: Schema.NonEmptyString,
+    }),
+  ),
+  sections: Schema.Array(
+    Schema.Struct({
+      sectionId: MarkdownSection.fields.sectionId,
+      heading: Schema.NonEmptyString,
+      contents: MarkdownSection.fields.contents,
+    }),
+  ),
 });
 
 /** A planned insertion of one identified section into a shared Markdown page. */
@@ -232,8 +245,7 @@ export type MarkdownSectionOperation = typeof MarkdownSectionOperation.Type;
 
 const MarkdownIndexOperation = Schema.TaggedStruct("markdown-index", {
   fileType: Schema.tag("markdown"),
-  previousParagraphs: Schema.Array(Schema.String),
-  guideSection: Schema.String,
+  heading: Schema.NonEmptyString,
   guides: Schema.Array(
     Schema.Struct({ ...MarkdownGuideLink.fields, installed: Schema.Boolean }),
   ),
@@ -345,6 +357,7 @@ export const PlanConflict = Schema.TaggedUnion({
   completeFile: {
     path: RepositoryPath,
     contributors: Contributors,
+    reason: Schema.optionalKey(Schema.NonEmptyString),
   },
   compositionTargetNotFound: {
     path: RepositoryPath,
