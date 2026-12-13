@@ -2,6 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { compose } from "@repo/catalog/Catalog";
 import {
   decodeDocument,
+  readMarkdownIndexSeed,
   TEMPLATE_SYNTAX_CAPABILITY,
   validateCapabilities,
   V1_INTERPRETER_CAPABILITIES,
@@ -9,6 +10,7 @@ import {
 import {
   CatalogCapabilityError,
   CatalogDocument,
+  Contribution,
   DependencyRole,
   ModuleCapability,
   ModuleId,
@@ -88,6 +90,47 @@ describe("CatalogProtocol", () => {
         );
 
         assert.include(invalid.message, '["path"]');
+      }),
+  );
+
+  it.effect(
+    "accepts the published v1 guide index fields at the catalog boundary",
+    () =>
+      Effect.gen(function* () {
+        const original = yield* decodedTestCatalog;
+
+        const contents =
+          "# Project docs\n\n## Guides\n\n<!-- stack-effect:guide -->\n\n## Notes\n";
+
+        const decoded = yield* decodeDocument(
+          withModuleContribution(original, [
+            {
+              _tag: "markdown-index",
+              path: ".docs/README.md",
+              contents,
+              previousParagraphs: ["See the project notes."],
+              guides: [],
+            },
+          ]),
+        );
+
+        const index = decoded.modules
+          .flatMap(({ contributions }) => contributions)
+          .find(Contribution.guards["markdown-index"]);
+
+        assert.deepStrictEqual(readMarkdownIndexSeed(index?.contents ?? ""), {
+          heading: "Guides",
+          contents: "# Project docs\n\n## Guides\n\n## Notes\n",
+        });
+        assert.deepStrictEqual(
+          readMarkdownIndexSeed(
+            "# Project docs\n\n<!-- stack-effect:guide -->\n",
+          ),
+          {
+            heading: "Guides",
+            contents: "# Project docs\n\n## Guides\n",
+          },
+        );
       }),
   );
 

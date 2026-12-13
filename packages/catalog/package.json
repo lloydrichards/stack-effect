@@ -16,7 +16,8 @@
   },
   "dependencies": {
     "@repo/domain": "workspace:*",
-    "effect": "4.2.0"
+    "effect": "4.2.0",
+    "marked": "16.4.2"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.0",

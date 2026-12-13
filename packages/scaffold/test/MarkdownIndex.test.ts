@@ -19,7 +19,7 @@ const indexPath = "packages/app/.docs/README.md";
 const guidePath = "packages/app/.docs/development/telemetry.md";
 
 const plainSeed =
-  "# Project guides\n\n## Installed guides\n\nFind your guide here.\n\n";
+  "# Project guides\n\n## Installed guides\n\nFind your guide here.\n";
 
 const link = "- [Telemetry](development/telemetry.md) — Trace a request.";
 
@@ -32,7 +32,8 @@ const layer = pipelineLayer(
             {
               _tag: "markdown-index",
               path: "{{stack:targetPath}}/.docs/README.md",
-              contents: plainSeed,
+              contents: plainSeed + "\n<!-- stack-effect:guide -->\n",
+              previousParagraphs: ["See the project notes."],
               guides: [
                 {
                   sectionId: "telemetry",

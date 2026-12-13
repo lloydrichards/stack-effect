@@ -416,6 +416,8 @@ export const Contribution = Schema.TaggedUnion({
     forEach,
     when,
     contents: Schema.String,
+    /** Accepted on v1 catalog documents published before heading-based composition. */
+    previousParagraphs: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
     guides: Schema.Array(MarkdownGuideLink),
   },
 

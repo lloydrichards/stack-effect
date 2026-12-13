@@ -7,7 +7,12 @@ import { Effect, Order } from "effect";
 import { Lexer, type Token, type Tokens } from "marked";
 
 /** @internal */
-export const guideSeed = (title: string) => `# ${title}\n\n`;
+export const guideSeed = (title: string) => {
+  // A closing sequence keeps a literal run of hashes in the title.
+  const closing = /(?:^|[ \t])#+$/u.test(title) ? " #" : "";
+
+  return `# ${title}${closing}\n\n`;
+};
 
 const isHeading = (token: Token): token is Tokens.Heading =>
   token.type === "heading";
@@ -97,22 +102,6 @@ export const sectionHeading = (contents: string) => {
 };
 
 /** @internal */
-export const indexHeading = (contents: string) => {
-  const tokens = markdownTokens(contents);
-
-  if (tokens === undefined || hasLegacyMarkers(tokens)) return undefined;
-
-  const headings = tokens.filter(isSectionHeading);
-  const last = headings.at(-1);
-
-  return last !== undefined &&
-    last.text !== "" &&
-    headings.filter(({ text }) => text === last.text).length === 1
-    ? last.text
-    : undefined;
-};
-
-/** @internal */
 export const composeMarkdown = Effect.fnUntraced(function* (
   text: string,
   guide: MarkdownSectionOperation,
@@ -129,7 +118,7 @@ export const composeMarkdown = Effect.fnUntraced(function* (
     titles.length !== 1
   )
     return yield* new ApplyError({
-      message: `Expected the guide to begin with one "# ${guide.title}" heading.`,
+      message: `Expected the guide to begin with one "${guideSeed(guide.title).trimEnd()}" heading.`,
     });
 
   const offsets = lineOffsets(text);

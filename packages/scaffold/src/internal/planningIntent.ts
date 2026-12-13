@@ -1,3 +1,4 @@
+import { readMarkdownIndexSeed } from "@repo/catalog/Protocol";
 import {
   Contribution,
   MarkdownSection,
@@ -19,7 +20,7 @@ import {
   Schema,
 } from "effect";
 import type { NormalizedContributions } from "./contributionResolver";
-import { guideSeed, indexHeading, sectionHeading } from "./markdownComposition";
+import { guideSeed, sectionHeading } from "./markdownComposition";
 import { PlanningIntentImport, PlanningIntentPath } from "./planAssessment";
 
 const PlanningIntentAuthoritativeEntry = Schema.TaggedStruct("authoritative", {
@@ -588,9 +589,9 @@ const markdownIndexPath = Effect.fnUntraced(function* (
 
   const { index, contributor } = first;
 
-  const heading = indexHeading(index.contents);
+  const seed = readMarkdownIndexSeed(index.contents);
 
-  if (!path.endsWith(".md") || heading === undefined)
+  if (!path.endsWith(".md") || seed === undefined)
     return yield* new PlanError({
       message: `Expected a Markdown (.md) index with a unique final ## heading in ${path}.`,
     });
@@ -609,11 +610,11 @@ const markdownIndexPath = Effect.fnUntraced(function* (
 
   return PlanningIntentPath.cases.editableText.make({
     path,
-    seed: index.contents,
+    seed: seed.contents,
     contributors: [contributor],
     operations: [
       CompositionOperation.cases["markdown-index"].make({
-        heading,
+        heading: seed.heading,
         guides: index.guides.map((guide) => ({
           ...guide,
           installed: installedPaths.has(indexedPath(path, guide.path)),

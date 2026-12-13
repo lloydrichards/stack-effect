@@ -52,6 +52,7 @@ const pipeline = pipelineLayer(
           "## Local\n\nStart {{stack:targetName}}.",
         ),
         section("inspector", "inspector", "## Inspector\n\nInspect the app."),
+        section("issue", "issue", "## Check the issue\n", "Issue #"),
         section("different-body", "local", "## Different"),
         section("different-title", "other", "## Other", "Other guide"),
         section("open-fence", "example", "## Example\n\n~~~sh\necho hi"),
@@ -66,6 +67,30 @@ const pipeline = pipelineLayer(
 );
 
 describe("Markdown sections", () => {
+  it.effect("writes and recognizes a title ending in a literal hash", () =>
+    Effect.gen(function* () {
+      yield* writeFiles({});
+
+      const captured = yield* capture(app("issue"));
+      const preview = yield* captured.resolve([]);
+
+      assert.deepStrictEqual((yield* apply(captured.plan)).failed, []);
+
+      const contents = yield* readFile(path);
+      assert.strictEqual(contents, "# Issue # #\n\n## Check the issue\n");
+      assert.strictEqual(
+        preview.files.find((file) => file.path === path)?.contents,
+        contents,
+      );
+
+      const replay = yield* plan(app("issue"));
+      assert.strictEqual(
+        replay.outcomes.find((file) => file.path === path)?.classification,
+        "unchanged",
+      );
+    }).pipe(Effect.provide(pipeline)),
+  );
+
   it.effect(
     "produces the same guide for a fresh selection and an incremental add in either order",
     () =>

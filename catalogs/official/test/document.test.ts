@@ -1,5 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { CatalogDocument, TargetIdentity } from "@repo/domain/Catalog";
+import { readMarkdownIndexSeed } from "@repo/catalog/Protocol";
+import {
+  CatalogDocument,
+  Contribution,
+  TargetIdentity,
+} from "@repo/domain/Catalog";
 import { Effect, Schema } from "effect";
 import { exportOfficialCatalog } from "../src/service";
 
@@ -14,6 +19,18 @@ it.effect(
         yield* Schema.encodeEffect(codec)(document),
         json.trim(),
       );
+
+      const index = document.targets
+        .flatMap(({ contributions }) => contributions)
+        .find(Contribution.guards["markdown-index"]);
+
+      assert.isDefined(index);
+      assert.match(index.contents, /\n<!-- stack-effect:guide -->\n$/u);
+      const seed = readMarkdownIndexSeed(index.contents);
+
+      assert.isDefined(seed);
+      assert.strictEqual(seed.heading, "Guides");
+      assert.notInclude(seed.contents, "<!-- stack-effect:");
 
       const references = document.modules.flatMap((module) => [
         ...module.dependencies.map((dependency) =>
