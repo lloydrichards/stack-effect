@@ -8,8 +8,10 @@ import {
   Cause,
   Data,
   Effect,
-  Match,
-  Number,
+{{stack:#if telemetryMetrics}}  Exit,
+{{stack:/if}}  Match,
+{{stack:#if telemetryMetrics}}  Metric,
+{{stack:/if}}  Number,
   Option,
   Queue,
   Schema,
@@ -303,7 +305,18 @@ const completeTurn = (state: TerminalChatState): TerminalChatState => {
   };
 };
 
-export const startTerminalChatTurn = (
+{{stack:#if telemetryMetrics}}const terminalTurns = Metric.counter("cli.chat.turns", { incremental: true });
+const terminalTurnDuration = Metric.timer("cli.chat.turn.duration");
+
+const terminalTurnOutcome = (
+  exit: Exit.Exit<unknown, unknown>,
+  reportedError: boolean,
+) => {
+  if (Exit.isSuccess(exit)) return reportedError ? "reported_error" : "success";
+  return Cause.hasInterruptsOnly(exit.cause) ? "interrupted" : "failure";
+};
+
+{{stack:/if}}export const startTerminalChatTurn = (
   streamTurn: TerminalChatStreamTurn,
   systemPrompt: string,
   events: Queue.Queue<TerminalChatEvent>,
@@ -314,7 +327,7 @@ export const startTerminalChatTurn = (
   inputMessages: ReadonlyArray<ChatMessage> = [],
 ) => {
   const nextMessages = [...state.messages, ...submitted, ...inputMessages];
-  return streamTurn(
+  const stream = streamTurn(
     [
       { role: "system", content: systemPrompt },
       ...state.messages,
@@ -322,14 +335,27 @@ export const startTerminalChatTurn = (
     ],
     {},
     inputMessages,
-  ).pipe(
-    Stream.runForEach((part) =>
-      Queue.offer(events, TerminalChatEvent.cases.StreamPart.make({ part })),
-    ),
+  );
+  return {{stack:#if telemetryMetrics}}Effect.suspend(() => {
+    let reportedError = false;
+    return {{stack:/if}}stream.pipe(
+    Stream.runForEach((part) => {
+{{stack:#if telemetryMetrics}}      if (part._tag === "error" || (part._tag === "finish" && part.reason === ChatStepLimit.reason)) {
+        reportedError = true;
+      }
+{{stack:/if}}      return Queue.offer(events, TerminalChatEvent.cases.StreamPart.make({ part }));
+    }),
     Effect.andThen(
       Queue.offer(events, TerminalChatEvent.cases.TurnComplete.make({})),
     ),
-    Effect.catchCause((cause) =>
+{{stack:#if telemetryMetrics}}    Effect.onExit((exit) => Metric.update(Metric.withAttributes(terminalTurns, {
+      outcome: terminalTurnOutcome(exit, reportedError),
+    }), 1)),
+    Effect.trackDuration(terminalTurnDuration),
+    );
+  }).pipe(
+{{stack:/if}}{{stack:#if telemetryTraces}}    Effect.withSpan("TerminalChat.turn"),
+{{stack:/if}}    Effect.catchCause((cause) =>
       Queue.offer(
         events,
         TerminalChatEvent.cases.TurnFailed.make({
