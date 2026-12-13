@@ -91,21 +91,22 @@ export const consumeSummary = Effect.fn("SummaryQueue.consume")(
             wordCount: String.split(job.text, /\s+/u).length,
           };
 {{stack:#if telemetryMetrics}}          const writeStarted = yield* Clock.monotonicTimeNanos;
+          const recordWriteDuration = Effect.fnUntraced(function* <E>(
+            exit: Exit.Exit<unknown, E>,
+          ) {
+            const writeEnded = yield* Clock.monotonicTimeNanos;
+            yield* Metric.update(
+              Metric.withAttributes(WriteDuration, {
+                attempt,
+                outcome: outcomeOf(exit),
+              }),
+              Duration.nanos(writeEnded - writeStarted),
+            );
+          });
 {{stack:/if}}          yield* sql`INSERT INTO text_summary_results (job_id, word_count)
           VALUES (${result.jobId}, ${result.wordCount})
           ON CONFLICT (job_id) DO UPDATE SET word_count = excluded.word_count`{{stack:#if telemetryEnabled}}.pipe(
-{{stack:/if}}{{stack:#if telemetryMetrics}}            Effect.onExit(
-              Effect.fnUntraced(function* (exit) {
-                const writeEnded = yield* Clock.monotonicTimeNanos;
-                yield* Metric.update(
-                  Metric.withAttributes(WriteDuration, {
-                    attempt,
-                    outcome: outcomeOf(exit),
-                  }),
-                  Duration.nanos(writeEnded - writeStarted),
-                );
-              }),
-            ),
+{{stack:/if}}{{stack:#if telemetryMetrics}}            Effect.onExit(recordWriteDuration),
 {{stack:/if}}{{stack:#if telemetryTraces}}            Effect.onExit((exit) =>
               Effect.annotateCurrentSpan({
                 "summary_queue.result_write.outcome": outcomeOf(exit),
