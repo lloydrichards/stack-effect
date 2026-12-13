@@ -478,6 +478,98 @@ describe("Materialized workspaces with the official catalog", () => {
     }).pipe(Effect.provide(pipeline)),
   );
 
+  for (const [kind, name] of [
+    ["server", "api"],
+    ["cli", "terminal"],
+  ] as const) {
+    it.effect(
+      `preserves ${kind} Chat MCP capabilities and telemetry across adds`,
+      () =>
+        Effect.gen(function* () {
+          const project = new StackConfig({
+            name: config.name,
+            runtime: config.runtime,
+            monorepo: config.monorepo,
+            telemetry: { traces: true, metrics: true, logs: true },
+          });
+
+          const add = Effect.fnUntraced(function* (
+            ...features: ReadonlyArray<string>
+          ) {
+            const planned = yield* planTargets(
+              [
+                {
+                  target: new TargetIdentity({
+                    kind: TargetKind.make(kind),
+                    name,
+                  }),
+                  modules: features.map((feature) =>
+                    ModuleId.make(`${kind}-chat-mcp-${feature}`),
+                  ),
+                },
+              ],
+              project,
+            );
+
+            const result = yield* apply(
+              planned,
+              planned.conflicts.map(({ path }) => ({ path, value: "skip" })),
+            );
+
+            assert.isEmpty(result.failed);
+
+            return yield* readTree;
+          });
+
+          const options = "packages/domain/src/ChatTurnOptions.ts";
+          const mcp = `apps/${name}/src/mcp`;
+          const binding = `${mcp}/McpPreparation.ts`;
+          const sharedObserver = "packages/observability/src/Mcp.ts";
+
+          const initial = yield* add("tools", "prompts");
+          assert.include(
+            initial.get(options),
+            "prompt: Schema.optional(McpPromptSelection)",
+          );
+          assert.include(
+            initial.get(`${mcp}/McpTools.ts`),
+            'from "./McpPreparation"',
+          );
+          assert.include(
+            initial.get(`${mcp}/McpPrompts.ts`),
+            'from "./McpPreparation"',
+          );
+          assert.notInclude(initial.get(binding), "@repo/observability/Mcp");
+          assert.isFalse(initial.has(sharedObserver));
+
+          const enabled = yield* add("telemetry");
+          assert.include(
+            enabled.get(binding),
+            'from "@repo/observability/Mcp"',
+          );
+          assert.isTrue(enabled.has(sharedObserver));
+          assert.isFalse(enabled.has(`${mcp}/McpResources.ts`));
+          assert.strictEqual(
+            enabled.get(`${mcp}/McpTools.ts`),
+            initial.get(`${mcp}/McpTools.ts`),
+          );
+          assert.strictEqual(enabled.get(options), initial.get(options));
+
+          const expanded = yield* add("resources");
+          assert.include(
+            expanded.get(`${mcp}/McpResources.ts`),
+            'from "./McpPreparation"',
+          );
+          assert.include(
+            expanded.get(`${mcp}/McpClient.ts`),
+            'from "./McpPreparation"',
+          );
+          assert.strictEqual(expanded.get(binding), enabled.get(binding));
+          assert.strictEqual(expanded.get(options), initial.get(options));
+        }).pipe(Effect.provide(pipeline)),
+    );
+  }
+
   const telemetrySelections = [
     { name: "no signals", metrics: false, traces: false, logs: false },
     { name: "metrics only", metrics: true, traces: false, logs: false },

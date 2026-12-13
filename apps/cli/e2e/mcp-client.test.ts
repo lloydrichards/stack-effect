@@ -51,7 +51,7 @@ describe("MCP Tool Publishing", () => {
           yield* cli.withinProject(name, function* (project) {
             yield* project.expectTypeCheckPasses();
             yield* project.expectFileContaining(
-              "apps/cli-app/src/mcp/McpClient.ts",
+              "apps/cli-app/src/mcp/McpPreparation.ts",
               "@repo/observability/Mcp",
             );
             yield* project.expectFileExists(

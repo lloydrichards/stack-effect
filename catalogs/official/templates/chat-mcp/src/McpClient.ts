@@ -1,8 +1,7 @@
 import { Config, Effect, Layer, Option, Record, Redacted } from "effect";
 import { McpClient, McpProtocol } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
-{{stack:#if module=chat-mcp-telemetry-wiring}}import { mcpClientFailure, observeMcpPreparation } from "@repo/observability/Mcp";
-{{stack:/if}}
+import { observeMcpClient, observeMcpPreparation } from "./McpPreparation";
 
 const McpProtocols = {
   [McpProtocol.v2025_11_25.protocolVersion]: McpProtocol.v2025_11_25,
@@ -36,14 +35,8 @@ export const McpClientLayer = Layer.unwrap(
           authorization: `Bearer ${Redacted.value(token)}`,
         }),
       }),
-    }){{stack:#if module=chat-mcp-telemetry-wiring}}.pipe((client) =>
-      Layer.effectContext(
-        Layer.build(client).pipe(
-          observeMcpPreparation("connection/initialize", mcpClientFailure),
-        ),
-      ),
-    ){{stack:/if}};
-  }){{stack:#if module=chat-mcp-telemetry-wiring}}.pipe(
+    }).pipe(observeMcpClient);
+  }).pipe(
     observeMcpPreparation("connection/configure", () => "configuration"),
-  ){{stack:/if}},
+  ),
 ).pipe(Layer.provide(FetchHttpClient.layer));
