@@ -14,3 +14,16 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
       - run: bun run check
+      - name: Check version PR starter and CLI reference
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.head_ref == 'changeset-release/main' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          bun run --cwd apps/docs assets:generate
+          bun run --cwd apps/docs check:starter
+          changes=$(git status --short --untracked-files=all -- apps/docs/app/content/reference/cli)
+          if [[ -n "$changes" ]]; then
+            printf '%s\n' "$changes"
+            exit 1
+          fi
