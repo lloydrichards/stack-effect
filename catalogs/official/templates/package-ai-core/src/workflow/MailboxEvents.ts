@@ -383,10 +383,10 @@ export const observeChatToolkit = <Tools extends Record<string, Tool.Any>>(
       let outcome: "completed" | "failed" | "cancelled" = "cancelled";
 
       const observeEvent = Effect.fnUntraced(function* (part: ChatStreamPart) {
-        if (part._tag === "finish") outcome = "completed";
-        if (part._tag === "error") outcome = "failed";
+        if (ChatStreamPart.guards.finish(part)) outcome = "completed";
+        if (ChatStreamPart.guards.error(part)) outcome = "failed";
         if (
-          part._tag !== "text" ||
+          !ChatStreamPart.guards.text(part) ||
           part.delta.length === 0 ||
           firstText !== undefined
         )
