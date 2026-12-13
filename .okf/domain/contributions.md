@@ -62,7 +62,7 @@ Adding a package export preserves other subpaths blocked with `null`. Replacing 
 
 ## Share a Markdown guide
 
-Use `markdown-section` for tasks that belong on one page. Contributions to a page share its path and title. Each section has a stable `sectionId`. Its Markdown `contents` start with one unique `##` heading. Deeper headings may appear in the section body. Plan and Apply recognize the page title and the section headings from the loaded catalog, including sections from other selections. Missing sections are inserted in ID order. Existing section text keeps the reader's edits. An unrecognized title, unrecognized or duplicate section heading, or incomplete Markdown block requires a conflict decision.
+Use `markdown-section` for tasks that belong on one page. Contributions to a page share its path and title. Each section has a stable `sectionId`. Its Markdown `contents` start with one unique `##` heading. Deeper headings may appear in the section body. Plan and Apply recognize the page title and section headings from the loaded catalog, including sections contributed by target kinds outside the current selection. Plan resolves these definitions using the catalog's target defaults and matches them to the resolved guide path and title. Missing sections are inserted in ID order. Existing section text keeps the reader's edits. An unrecognized title, unrecognized or duplicate section heading, or incomplete Markdown block requires a conflict decision.
 
 App and package features that share a root guide request its contributions through workspace module dependencies. A second app that requests the same section shares the existing copy. Catalog documents using this operation declare `contribution:markdown-section`.
 
