@@ -1,4 +1,4 @@
-import type { ChatStreamPart } from "@repo/domain/Chat";
+import { ChatStreamPart } from "@repo/domain/Chat";
 import {
   Cause,
   Clock,
@@ -27,10 +27,10 @@ const firstTextDuration = Metric.timer("browser.chat.stream.first_text");
         let reachedEnd = false;
 
         const observePart = Effect.fnUntraced(function* (part: ChatStreamPart) {
-          if (part._tag === "finish") terminal ??= "completed";
-          if (part._tag === "error") terminal ??= "application_error";
+          if (ChatStreamPart.guards.finish(part)) terminal ??= "completed";
+          if (ChatStreamPart.guards.error(part)) terminal ??= "application_error";
           if (
-            part._tag === "text" &&
+            ChatStreamPart.guards.text(part) &&
             part.delta.length > 0 &&
             firstText === undefined
           ) {
