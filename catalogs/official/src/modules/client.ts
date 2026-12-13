@@ -274,17 +274,6 @@ export const clientModules = defineModules(import.meta.url, [
           namedImports: ["ChatRpcClient"],
         },
       },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/lib/atom.ts",
-        targetVariable: "RuntimeLayer",
-        functionName: "Layer.mergeAll",
-        argument: "ChatRpcClient.layer",
-        import: {
-          moduleSpecifier: "./chat-rpc-client",
-          namedImports: ["ChatRpcClient"],
-        },
-      },
       { ...browserChatSource("client-react"), createOnly: true },
       {
         _tag: "file",
