@@ -4,9 +4,13 @@ import {
   type ClientStatus,
   WebSocketEvent,
 } from "@repo/domain/WebSocket";
-import { Context, DateTime, Effect, Layer, PubSub, Stream } from "effect";
+import { Context, DateTime, Effect, Layer, {{stack:#if telemetryMetrics}}Metric, {{stack:/if}}PubSub, Stream } from "effect";
 
-export class PresenceService extends Context.Service<
+{{stack:#if telemetryMetrics}}const unknownClientUpdates = Metric.counter("presence.status.unknown_client", {
+  incremental: true,
+});
+
+{{stack:/if}}export class PresenceService extends Context.Service<
   PresenceService,
   {
     readonly addClient: (
@@ -76,7 +80,9 @@ export class PresenceService extends Context.Service<
               changedAt,
             }),
           );
-        }
+        }{{stack:#if telemetryMetrics}} else {
+          yield* Metric.update(unknownClientUpdates, 1);
+        }{{stack:/if}}
       });
 
       const getClients = () => Array.from(clientsMap.values());
