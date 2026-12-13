@@ -1,6 +1,6 @@
 import { CounterHistory, CounterState } from "@repo/domain/Counter";
 import { Array as Arr, Effect, Match, Schema } from "effect";
-import type { HttpClient } from "effect/http";
+import { FetchHttpClient } from "effect/http";
 import { Command } from "foldkit";
 import type { Html, HtmlBuilder } from "foldkit/html";
 import { taggedStruct as message } from "foldkit/schema";
@@ -38,10 +38,12 @@ const Increment = Command.define("IncrementCounter", {
         onSuccess: (result) => Incremented({ result }),
         onFailure: (failure) => Failed({ error: counterError(failure) }),
       }),
+{{stack:#if effectOxlint}}      // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its fetch client.
+{{stack:/if}}      Effect.provide(FetchHttpClient.layer),
     ),
 });
 
-type Update = readonly [Model, ReadonlyArray<Command.Command<Message, never, HttpClient.HttpClient>>];
+type Update = readonly [Model, ReadonlyArray<Command.Command<Message>>];
 
 export const init = (): Update => [
   { id: "", pending: false, status: "", counters: loadCounters() },

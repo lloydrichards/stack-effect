@@ -31,7 +31,7 @@ sources:
   - id: source-13
     resource: ../../packages/scaffold/src/internal/planAssessment.ts
   - id: source-14
-    resource: ../../catalogs/official/templates/client-foldkit/src/entry.ts
+    resource: ../../catalogs/official/templates/client-foldkit-chat/src/features/chat.ts
   - id: source-15
     resource: ../../catalogs/official/templates/client-react-http-rpc/src/lib/atoms/tick-atom.ts
 generated: { by: codex, at: "2026-12-13T20:39:00+01:00" }
@@ -56,7 +56,7 @@ The Official Todo HTTP API with SQLite is the reference slice. Generate it with 
 
 - Use a named `Context.Service` class with a static `.layer`. Declare the caller-facing shape for reusable services. Infer private service shapes where that keeps the code clearer. Qualify new service IDs by owning package, for example `@repo/db/TodoRepository`. Keep existing IDs stable, including the reference's `"TodoRepository"`.
 - Resolve reusable service dependencies when constructing its Layer. Supply platform Layers in the app. Use `Layer.provide` for implementation dependencies and `Layer.provideMerge` when downstream consumers also need the dependency. Give standalone Layers PascalCase role names, such as `TodoHandlers` and `TodoRoutes`. Add `Layer` where the role needs clarification.
-- Supply shared browser services through the React atom runtime or Foldkit application resources. If a stream owns a scoped client, attach its Layer to the stream so the client stays open through consumption and closes on completion or interruption (sources 14 and 15).
+- Supply shared React services through the atom runtime. Foldkit features provide their Layers at command and subscription boundaries so `add` works with existing application wiring. Attach a scoped client Layer to the stream so the client stays open through consumption and closes on completion or interruption (sources 14 and 15).
 - Use `Schema.Struct` with a derived type for ordinary records, branded schemas for IDs, and `Schema.Opaque` when the whole record requires a distinct construction boundary. Use tagged errors for expected failures. Translate infrastructure failures in the service and assign HTTP statuses in the HTTP contract.
 - Resolve shared services when building handler groups. Resolve request-specific services inside the handler. Keep HttpApi's default HTTP 400 for schema rejection. Use typed validation middleware when clients need a stable error body. For manual decoding in another HTTP adapter, handle validation failure next to the decode.
 - Declare feature configuration at module scope and read it when building the feature Layer. Give shared settings one owner. The server entry point and upstream GraphQL route reuse the same port config, while the route owns its optional upstream URL.
