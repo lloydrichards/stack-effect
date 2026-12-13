@@ -93,6 +93,6 @@ const httpMetrics = HttpMiddleware.make((app) =>
     Layer.provide(RouterDependencies),
     Layer.provide(ServerLayers),
   );
-}).pipe(Layer.unwrap, Layer.launch);
+}).pipe(Layer.unwrap, Layer.launch{{stack:#if telemetryMetrics}}, Metric.enableRuntimeMetrics{{stack:/if}});
 
 {{stack:#if runtime=bun}}BunRuntime{{stack:/if}}{{stack:#if runtime=node}}NodeRuntime{{stack:/if}}{{stack:#if runtime=deno}}DenoRuntime{{stack:/if}}.runMain(main);

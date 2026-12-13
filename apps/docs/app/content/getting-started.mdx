@@ -280,7 +280,7 @@ const Telemetry = Otlp.layerFromConfig().pipe(
 );
 ```
 
-Change the outer `.pipe(Layer.unwrap, Layer.launch)` on `main` to `.pipe(Layer.unwrap, Layer.provide(Telemetry), Layer.launch)`. If you use the generated strict Effect lint rules, add `effect/observability/Otlp#layerFromConfig` and `effect/observability/OtlpSerialization#layerProtobuf` to `allowedUnstableApis` in `packages/config-typescript/base.json`.
+In `main`'s outer `.pipe`, insert `Layer.provide(Telemetry)` immediately before `Layer.launch`. If you use the generated strict Effect lint rules, add `effect/observability/Otlp#layerFromConfig` and `effect/observability/OtlpSerialization#layerProtobuf` to `allowedUnstableApis` in `packages/config-typescript/base.json`.
 
 ### Find the rejected request in Grafana
 
