@@ -14,6 +14,90 @@ import { CLI } from "./harness";
 describe("add", () => {
   layer(CLI.layer)("layer", (it) => {
     it.effect(
+      "upgrades the previous stock Vite+ dev script when adding a second MCP UI",
+      () =>
+        Effect.gen(function* () {
+          const cli = yield* CLI;
+          const fs = yield* FileSystem.FileSystem;
+          const name = "mcp-ui-upgrade";
+          const root = `${cli.workdir}/${name}`;
+          const manifestPath = `${root}/package.json`;
+
+          yield* cli.run(
+            "create",
+            name,
+            ...labsCatalogArgs,
+            "--root",
+            cli.workdir,
+            "--runtime",
+            "bun",
+            "--monorepo",
+            "vite-plus",
+            "--target",
+            "mcp-ui/dashboard:mcp-ui-lit",
+            "--yes",
+            "--no-git",
+          );
+          yield* cli.expectExitCode(0);
+
+          const decodeManifest = Schema.decodeUnknownEffect(
+            Schema.fromJsonString(
+              Schema.Struct({
+                scripts: Schema.Struct({ dev: Schema.String }),
+                workspaces: Schema.Array(Schema.String),
+              }),
+            ),
+          );
+
+          const encodeScript = Schema.encodeEffect(
+            Schema.fromJsonString(Schema.String),
+          );
+
+          const contents = yield* fs.readFileString(manifestPath);
+          const current = yield* decodeManifest(contents);
+          const originalScript = yield* encodeScript(current.scripts.dev);
+
+          const writeDev = (script: string) =>
+            encodeScript(script).pipe(
+              Effect.flatMap((encoded) =>
+                fs.writeFileString(
+                  manifestPath,
+                  contents.replace(originalScript, encoded),
+                ),
+              ),
+            );
+
+          const previous = "vp run -r --parallel --no-cache dev";
+
+          const addReports = [
+            "add",
+            "--root",
+            root,
+            "--target",
+            "mcp-ui/reports:mcp-ui-foldkit",
+            "--yes",
+            "--trust",
+          ];
+
+          yield* writeDev(`${previous} --filter server-mcp`);
+          const preview = yield* cli.run(...addReports, "--dry-run");
+          yield* cli.expectExitCode(0);
+          assert.include(preview.stdout, "merge: scripts dev");
+
+          yield* writeDev(previous);
+          yield* cli.run(...addReports);
+          yield* cli.expectExitCode(0);
+
+          const upgraded = yield* decodeManifest(
+            yield* fs.readFileString(manifestPath),
+          );
+
+          assert.equal(upgraded.scripts.dev, current.scripts.dev);
+          assert.include(upgraded.workspaces, "apps/reports");
+        }).pipe(Effect.provide(NodeServices.layer)),
+    );
+
+    it.effect(
       "extends an edited GraphQL guide using the saved Labs catalog",
       () =>
         Effect.gen(function* () {

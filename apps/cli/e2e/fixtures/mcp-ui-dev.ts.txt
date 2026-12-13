@@ -24,11 +24,23 @@ const dev = Bun.spawn(["bun", "run", "dev", ...runnerOptions], {
     NX_TUI: "false",
     TURBO_UI: "stream",
   },
-  stdout: "inherit",
+  stdout: "pipe",
   stderr: "inherit",
 });
 
-const waitFor = async (description: string, check: () => Promise<boolean>) => {
+let output = "";
+const collectOutput = async () => {
+  for await (const chunk of dev.stdout.pipeThrough(new TextDecoderStream())) {
+    output += chunk;
+    process.stdout.write(chunk);
+  }
+};
+const collectedOutput = collectOutput();
+
+const waitFor = async (
+  description: string,
+  check: () => boolean | Promise<boolean>,
+) => {
   for (let attempt = 0; attempt < 200; attempt++) {
     assert.equal(dev.exitCode, null, "Workspace dev exited");
     if (await check()) return;
@@ -58,6 +70,11 @@ try {
     assert.ok((await readPage(page)).includes(`<title>${page}</title>`));
   }
 
+  // The trailing period distinguishes Vite's watch build completion message.
+  await waitFor("Timed out waiting for the two initial Vite watch builds", () =>
+    (output.match(/built in \d+ms\./gu)?.length ?? 0) >= 2,
+  );
+
   const report = Bun.file("apps/reports/mcp-app.html");
   const updatedTitle = "updated reports";
   await Bun.write(
@@ -74,5 +91,6 @@ try {
     if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
   }
   await dev.exited;
+  await collectedOutput;
   await client.close();
 }
