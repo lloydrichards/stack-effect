@@ -14,6 +14,7 @@ import {
   Project,
   ts,
   type ExportDeclaration,
+  type ProjectOptions,
   type Symbol,
 } from "ts-morph";
 
@@ -229,11 +230,15 @@ const readExports = (entryPoints: ReadonlyArray<string>, path: Path.Path) =>
       (file) => ts.sys.fileExists(file),
     );
 
-    const project = new Project({
-      ...(tsConfigFilePath === undefined ? {} : { tsConfigFilePath }),
+    const options: ProjectOptions = {
       // Keep module resolution, but check ambiguous exports even in declaration files.
       compilerOptions: { noCheck: false, skipLibCheck: false },
-    });
+    };
+
+    if (tsConfigFilePath !== undefined)
+      options.tsConfigFilePath = tsConfigFilePath;
+
+    const project = new Project(options);
 
     const source = project.addSourceFileAtPath(entryPoint);
     project.resolveSourceFileDependencies();

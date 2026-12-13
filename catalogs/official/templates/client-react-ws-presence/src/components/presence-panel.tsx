@@ -24,12 +24,14 @@ const CONNECTION_BADGE = {
   disconnected: "border-destructive/40 bg-destructive/10 text-destructive",
 } satisfies Record<Connection, string>;
 
-const buildClientListFromEvents = (
-  events: ReadonlyArray<WebSocketEvent>,
-): {
+type PresenceSnapshot = {
   clients: Map<ClientId, ClientInfo>;
   myClientId: ClientId | null;
-} => {
+};
+
+const buildClientListFromEvents = (
+  events: ReadonlyArray<WebSocketEvent>,
+): PresenceSnapshot => {
   const clients = new Map<ClientId, ClientInfo>();
   let myClientId: ClientId | null = null;
 
@@ -66,10 +68,7 @@ export const PresencePanel = ({ className }: { className?: string }) => {
     startSubscription();
   }, [startSubscription]);
 
-  const events = AsyncResult.getOrElse(
-    eventsResult,
-    () => [] as ReadonlyArray<WebSocketEvent>,
-  );
+  const events = AsyncResult.getOrElse(eventsResult, Arr.empty<WebSocketEvent>);
 
   const { clients: clientMap, myClientId } = useMemo(
     () => buildClientListFromEvents(events),

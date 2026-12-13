@@ -2,8 +2,9 @@ import { ChatMessage, ChatPreparationError } from "@repo/domain/Chat";
 import { UnsupportedMcpContent } from "@repo/domain/McpClient";
 import { McpResourceUris } from "@repo/domain/McpResource";
 
-import { Array, Config, Effect, Schema } from "effect";
+import { Array, Config, Context, Effect, Layer, Schema } from "effect";
 import { McpClient, type McpClientError } from "effect/ai";
+import { McpClientLayer } from "./McpClient";
 import { mcpClientFailure, observeMcpPreparation } from "./McpPreparation";
 
 const McpResourcesConfig = Config.all({
@@ -40,12 +41,11 @@ export const makeMcpResources = Effect.gen(function* () {
       ),
     );
 
-  return Effect.fn("McpResources.prepare")(
-    function* () {
-      const messages = yield* Effect.forEach(uris, readUri);
+  const read = Effect.gen(function* () {
+    const messages = yield* Effect.forEach(uris, readUri);
 
-      return Array.flatten(messages);
-    },
+    return Array.flatten(messages);
+  }).pipe(
     observeMcpPreparation(
       "resources/read",
       (error: McpClientError.McpClientError | UnsupportedMcpContent) =>
@@ -53,7 +53,6 @@ export const makeMcpResources = Effect.gen(function* () {
           ? "unsupported-content"
           : mcpClientFailure(error),
     ),
-
     Effect.mapError(
       (error) =>
         new ChatPreparationError({
@@ -66,5 +65,22 @@ export const makeMcpResources = Effect.gen(function* () {
           },
         }),
     ),
+    Effect.withSpan("McpResources.prepare"),
   );
+
+  return McpResources.of({ read });
 });
+
+export class McpResources extends Context.Service<
+  McpResources,
+  {
+    readonly read: Effect.Effect<
+      ReadonlyArray<ChatMessage>,
+      ChatPreparationError
+    >;
+  }
+>()("McpResources") {
+  static readonly layer = Layer.effect(McpResources, loadResources).pipe(
+    Layer.provide(McpClientLayer),
+  );
+}

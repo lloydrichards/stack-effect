@@ -71,7 +71,9 @@ export const chatPrompt = (
   );
 };
 
-const failureReason = (failure: unknown): ChatFailure | undefined => {
+const failureReason = <E>(cause: Cause.Cause<E>): ChatFailure | undefined => {
+  const failure = Option.getOrUndefined(Cause.findErrorOption(cause));
+
   if (Schema.is(ChatPreparationError)(failure)) return failure.reason;
 
   if (failure instanceof Error) {
@@ -85,9 +87,7 @@ export const chatErrorPart = Effect.fn("AiChatService.chatErrorPart")(
   function* <E>(cause: Cause.Cause<E>) {
     if (Cause.hasInterruptsOnly(cause)) return yield* Effect.interrupt;
 
-    const reason = failureReason(
-      Option.getOrUndefined(Cause.findErrorOption(cause)),
-    );
+    const reason = failureReason(cause);
 
     yield* Effect.logError("Chat generation failed", cause){{stack:#if telemetryLogs}}.pipe(
       Effect.annotateLogs({ failureCode: reason?.code ?? "unknown" }),

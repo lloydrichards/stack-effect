@@ -46,12 +46,14 @@ const toolDuration = Metric.timer("ai.chat.tool.duration");
   Schema.fromJsonString(Schema.Unknown, { space: 2 }),
 );
 
-const displayValue = (value: unknown) =>
-  typeof value === "string"
-    ? value
-    : Option.getOrElse(encodeDisplayValue(value), () =>
-        Inspectable.toStringUnknown(value, 2),
-      );
+const displayValue = Match.type<unknown>().pipe(
+  Match.when(Match.string, (value) => value),
+  Match.orElse((value) =>
+    Option.getOrElse(encodeDisplayValue(value), () =>
+      Inspectable.toStringUnknown(value, 2),
+    ),
+  ),
+);
 
 class ChatStreamError extends Schema.TaggedError<
   ChatStreamError,
@@ -121,6 +123,8 @@ const recordPart = (
         const input =
           params === undefined ? "" : Str.trim(displayValue(params));
 
+        const tool = { id, name };
+
         return [
           {
             ...current,
@@ -128,11 +132,9 @@ const recordPart = (
             sawToolCall: true,
           },
           [
-            ChatStreamPart.cases["tool-start"].make({
-              id,
-              name,
-              ...(input ? { input } : {}),
-            }),
+            ChatStreamPart.cases["tool-start"].make(
+              input ? { ...tool, input } : tool,
+            ),
           ],
         ];
       },
@@ -215,7 +217,12 @@ const finishChat = (
     });
   }
 
-  const reason = Match.value(finishReason).pipe(
+  const finish = (reason: string): Transition => [
+    state,
+    [ChatStreamPart.cases.finish.make({ reason, usage })],
+  ];
+
+  return Match.value(finishReason).pipe(
     Match.when(
       "error",
       () => new ChatStreamError({ message: "The model reported an error." }),
@@ -234,7 +241,7 @@ const finishChat = (
         });
       }
 
-      return rounds < maxSteps ? MissingFinish : ChatStepLimit.reason;
+      return rounds < maxSteps ? MissingFinish : finish(ChatStepLimit.reason);
     }),
     Match.when(undefined, () => MissingFinish),
     Match.whenOr(
@@ -243,14 +250,10 @@ const finishChat = (
       "content-filter",
       "other",
       "unknown",
-      (reason) => reason,
+      finish,
     ),
     Match.exhaustive,
   );
-
-  return typeof reason === "string"
-    ? [state, [ChatStreamPart.cases.finish.make({ reason, usage })]]
-    : reason;
 };
 
 // Appending a marker limits finalization to normal upstream completion.

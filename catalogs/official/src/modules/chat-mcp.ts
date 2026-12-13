@@ -57,7 +57,7 @@ const capabilities = [
     id: "resources",
     title: "Remote Resources (MCP)",
     description: "Add selected remote text resources to the chat context",
-    maker: "makeMcpResources",
+    maker: "McpResources",
     file: "McpResources.ts",
   },
   {
@@ -326,15 +326,16 @@ export const chatMcpModules = defineModules(import.meta.url, [
                     value:
                       id === "prompts"
                         ? "yield* turn.prompt(options.prompt)"
-                        : "yield* turn.resources()",
+                        : "yield* turn.resources.read",
                     import: {
                       moduleSpecifier: `../mcp/${file.replace(".ts", "")}`,
                       namedImports: [maker],
                     },
                   },
                 ]),
-            ...(id === "prompts"
-              ? [
+            ...(id === "tools"
+              ? []
+              : [
                   {
                     _tag: "ts-call-arg" as const,
                     path: `{{stack:targetPath}}/src/${runtime}`,
@@ -343,12 +344,20 @@ export const chatMcpModules = defineModules(import.meta.url, [
                         ? "ChatRuntimeDependencies"
                         : "TerminalChatDependencies",
                     functionName: "Layer.mergeAll",
-                    argument: "McpPrompts.layer",
+                    argument:
+                      id === "resources"
+                        ? "McpResources.layer"
+                        : "McpPrompts.layer",
                     import: {
-                      moduleSpecifier: `../mcp/McpPrompts`,
-                      namedImports: ["McpPrompts"],
+                      moduleSpecifier: `../mcp/${file.replace(".ts", "")}`,
+                      namedImports: [
+                        id === "resources" ? "McpResources" : "McpPrompts",
+                      ],
                     },
                   },
+                ]),
+            ...(id === "prompts"
+              ? [
                   {
                     _tag: "ts-call-arg" as const,
                     path: `{{stack:targetPath}}/src/${runtime}`,

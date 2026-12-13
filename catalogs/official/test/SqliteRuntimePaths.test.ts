@@ -2,8 +2,8 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { ConfigProvider, Effect, FileSystem, Path } from "effect";
 import {
-  makeDatabaseConfig,
-  makeMigrationsDirectoryConfig,
+  databaseFileConfig,
+  migrationsDirectoryConfig,
   resolveRuntimeAsset,
 } from "../templates/package-db-sqlite/src/RuntimePaths";
 
@@ -30,7 +30,7 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
         const url = yield* path.toFileUrl(path.join(directory, "Database.ts"));
         const provider = ConfigProvider.fromUnknown({});
         assert.deepStrictEqual(
-          yield* makeDatabaseConfig(
+          yield* databaseFileConfig(
             url,
             "packages/storage/db",
             NodeServices.layer,
@@ -47,7 +47,7 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
         );
 
         assert.deepStrictEqual(
-          yield* makeDatabaseConfig(
+          yield* databaseFileConfig(
             defaultUrl,
             "packages/db",
             NodeServices.layer,
@@ -55,7 +55,7 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
           { filename: path.join(project, "data/app.sqlite") },
         );
         assert.strictEqual(
-          yield* makeMigrationsDirectoryConfig(
+          yield* migrationsDirectoryConfig(
             url,
             "packages/storage/db/src/migrations",
             NodeServices.layer,
@@ -84,7 +84,7 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
           ":memory:",
         ]) {
           assert.deepStrictEqual(
-            yield* makeDatabaseConfig(
+            yield* databaseFileConfig(
               url,
               "packages/storage/db",
               NodeServices.layer,
@@ -93,7 +93,7 @@ layer(NodeServices.layer)("SQLite runtime assets", (it) => {
           );
         }
 
-        const config = makeMigrationsDirectoryConfig(
+        const config = migrationsDirectoryConfig(
           url,
           "migrations",
           NodeServices.layer,

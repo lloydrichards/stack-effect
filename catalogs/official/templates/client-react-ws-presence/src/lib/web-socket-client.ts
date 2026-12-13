@@ -30,8 +30,7 @@ export const presenceSubscriptionAtom: Atom.AtomResultFn<
   Effect.gen(function* () {
     const client = yield* WebSocketClient;
 
-    // biome-ignore lint/suspicious/noConfusingVoidType: RPC with no payload requires void argument
-    return client("subscribe", undefined as void);
+    return client("subscribe", undefined);
   }).pipe(
     Effect.map((stream) =>
       stream.pipe(

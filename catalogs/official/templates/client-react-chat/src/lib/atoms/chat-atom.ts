@@ -84,16 +84,18 @@ export const accumulateChatResponse = (
         ? []
         : state.segments;
 
+      const tool = {
+        id: part.id,
+        name: part.name,
+        status: "running",
+      } satisfies ToolCall;
+
       return ChatResponse.cases.streaming.make({
         segments: [
           ...currentSegments,
           MessageSegment.cases["tool-call"].make({
-            tool: {
-              id: part.id,
-              name: part.name,
-              status: "running",
-              ...(part.input === undefined ? {} : { input: part.input }),
-            },
+            tool:
+              part.input === undefined ? tool : { ...tool, input: part.input },
           }),
         ],
         reasoning: Predicate.isTagged(state, "streaming")
