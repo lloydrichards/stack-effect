@@ -247,6 +247,10 @@ const ChatLayout = (state: TerminalChatState, width: number) =>
     Box.left,
   );
 
+const isReportedError = (part: ChatStreamPart) =>
+  ChatStreamPart.guards.error(part) ||
+  (ChatStreamPart.guards.finish(part) && part.reason === ChatStepLimit.reason);
+
 const processStreamPart = (
   state: TerminalChatState,
   part: ChatStreamPart,
@@ -267,7 +271,7 @@ const processStreamPart = (
         status: null,
       },
     })),
-    Match.when({ _tag: "finish", reason: ChatStepLimit.reason }, () => ({
+    Match.when(isReportedError, () => ({
       ...state,
       error: ChatStepLimit.message,
     })),
@@ -340,13 +344,12 @@ const terminalTurnOutcome = (
     let reportedError = false;
     return {{stack:/if}}stream.pipe(
     Stream.runForEach((part) => {
-{{stack:#if telemetryMetrics}}      if (part._tag === "error" || (part._tag === "finish" && part.reason === ChatStepLimit.reason)) {
+{{stack:#if telemetryMetrics}}      if (isReportedError(part)) {
         reportedError = true;
       }
 {{stack:/if}}      return Queue.offer(events, TerminalChatEvent.cases.StreamPart.make({ part })){{stack:#if telemetryTraces}}.pipe(
         Effect.tap(() =>
-          part._tag === "error" ||
-          (part._tag === "finish" && part.reason === ChatStepLimit.reason)
+          isReportedError(part)
             ? Effect.annotateCurrentSpan("cli.chat.outcome", "reported_error")
             : Effect.void,
         ),
