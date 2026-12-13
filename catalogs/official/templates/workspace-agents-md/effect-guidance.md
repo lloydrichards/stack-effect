@@ -6,7 +6,9 @@ Read this guide before changing Effect code. Work from the version used by the a
 
 Use the exact `effect` version resolved for the app or package you are changing. Check its `package.json` for an exact pin or its lockfile for the resolved version. For a dependency upgrade, use the target version.
 
-From the workspace root, replace `<version>` below with that version. Check that the root `.gitignore` includes `/.references/` before cloning.
+If `/.references/` is missing from the root `.gitignore`, add that line before cloning.
+
+From the workspace root, replace `<version>` below with the exact Effect version.
 
 ```sh
 tag='effect@<version>'
