@@ -7,6 +7,7 @@ import {
   {{stack:#if telemetryEnabled}}Cause, Exit, Option,{{stack:/if}}
   {{stack:#if telemetryMetrics}}Clock, Duration, Metric,{{stack:/if}}
   Effect,
+  Predicate,
   Schema,
 } from "effect";
 import { GraphQL, GraphQLClient, GraphQLGroup } from "effect/graphql";
@@ -73,7 +74,7 @@ const FindItem = GraphQL.query("FindItem", {
           const { reason } = error;
 
           const missingItem =
-            reason._tag === "ResponseError" &&
+            Predicate.isTagged(reason, "ResponseError") &&
             reason.errors.length === 1 &&
             reason.errors[0].extensions?.["code"] === "ITEM_NOT_FOUND";
 
@@ -91,7 +92,7 @@ const FindItem = GraphQL.query("FindItem", {
     },
 {{stack:#if telemetryEnabled}}    (lookup) =>
       observeLookup(lookup, (error) =>
-        error._tag === "UpstreamItemNotFound" ? "not_found" : error.reason._tag,
+        Schema.is(UpstreamItemNotFound)(error) ? "not_found" : error.reason._tag,
       ),
 {{stack:/if}}  );
 });
