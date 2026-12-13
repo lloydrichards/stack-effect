@@ -17,6 +17,7 @@ on:
       - "catalogs/**"
       - "packages/authoring/**"
       - "packages/author/**"
+      - "tools/oxlint/**"
   pull_request:
     branches:
       - main
@@ -32,6 +33,7 @@ on:
       - "catalogs/**"
       - "packages/authoring/**"
       - "packages/author/**"
+      - "tools/oxlint/**"
 
 jobs:
   shards:

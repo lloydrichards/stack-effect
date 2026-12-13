@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { assert, describe, layer } from "@effect/vitest";
 import { Effect } from "effect";
 import { CLI } from "./harness";
@@ -31,6 +32,38 @@ export const example = 1;
 
 const unusedSuppressionError =
   /unused-suppression\.ts.*Unused oxlint-disable directive.*\[Error\]/;
+
+const quotedFile = (relativePath: string) =>
+  "'" +
+  fileURLToPath(new URL(relativePath, import.meta.url)).replaceAll(
+    "'",
+    "'\\''",
+  ) +
+  "'";
+
+const generatedCatalogLint = [
+  quotedFile("../../../node_modules/.bin/oxlint"),
+  "--config",
+  quotedFile("../../../tools/oxlint/generated-catalog.json"),
+  "--disable-nested-config",
+  "--ignore-pattern",
+  "'**/*.test.*'",
+  "--ignore-pattern",
+  "'**/*.spec.*'",
+  "--format=unix",
+] as const;
+
+const taggedLintProbe = `import { Data, Match } from "effect";
+
+export type Command =
+  | { readonly _tag: "create"; title: string }
+  | ({ readonly "_tag": "delete" } & { id: string });
+
+export const command: Command = { _tag: "create", title: "First" };
+export const pattern = Match.when({ _tag: "create" }, () => "created");
+export type Variant = Extract<Command, { _tag: "create" }> | Extract<Command, { _tag: "delete" }>;
+export type Built = Data.TaggedEnum<{ create: { title: string }; delete: { id: string } }>;
+`;
 
 const smokeConfigContents = `{
   "extends": "./tsconfig.json",
@@ -122,6 +155,42 @@ export const classify = (value: string) =>
               /strict-lint-probe\.ts.*typescript\(no-unnecessary-condition\)/,
             );
             assert.match(output, unusedSuppressionError);
+
+            yield* project.writeFile("tagged-lint-probe.ts", taggedLintProbe);
+
+            const probe = yield* project.exec(
+              ...generatedCatalogLint,
+              "tagged-lint-probe.ts",
+            );
+
+            const probeOutput = probe.stdout + probe.stderr;
+
+            assert.strictEqual(probe.exitCode, 1, probeOutput);
+            assert.strictEqual(
+              probeOutput.match(
+                /anti-slop-effect\(no-manual-tagged-construction\)/g,
+              )?.length,
+              1,
+              probeOutput,
+            );
+            assert.strictEqual(
+              probeOutput.match(/anti-slop-effect\(no-manual-tagged-union\)/g)
+                ?.length,
+              1,
+              probeOutput,
+            );
+
+            const catalogLint = yield* project.exec(
+              ...generatedCatalogLint,
+              "apps",
+              "packages",
+            );
+
+            assert.strictEqual(
+              catalogLint.exitCode,
+              0,
+              catalogLint.stdout + catalogLint.stderr,
+            );
           });
         }),
       { timeout: 120_000 },

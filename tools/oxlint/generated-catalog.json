@@ -1,0 +1,16 @@
+{
+  "plugins": [],
+  "categories": {
+    "correctness": "off"
+  },
+  "jsPlugins": [
+    {
+      "name": "anti-slop-effect",
+      "specifier": "./anti-slop/effect/index.ts"
+    }
+  ],
+  "rules": {
+    "anti-slop-effect/no-manual-tagged-construction": "error",
+    "anti-slop-effect/no-manual-tagged-union": "error"
+  }
+}
