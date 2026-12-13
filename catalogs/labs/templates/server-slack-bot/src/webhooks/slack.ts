@@ -1,11 +1,25 @@
 import * as SlackChat from "@effect/chat-slack/SlackChat";
 import * as Bot from "@repo/chat-bot/Bot";
-import { Config, Effect, Layer, Schema } from "effect";
+import {
+  {{stack:#if telemetryEnabled}}Cause, Exit,{{stack:/if}}
+  {{stack:#if telemetryMetrics}}Clock, Metric,{{stack:/if}}
+  Config,
+  Duration,
+  Effect,
+  Layer,
+  Schema,
+} from "effect";
 import { Chat, ChatHandler, ChatMessage } from "effect/chat";
 import { Mac, SecureRandom } from "effect/crypto";
 import { FetchHttpClient } from "effect/http";
 
-const MentionReplies = ChatHandler.layer(
+const SlackWebhookDeadline = Duration.millis(2_500);
+{{stack:#if telemetryMetrics}}const SlackReplyDuration = Metric.timer("slack.reply.duration", {
+  description: "Time spent handling an admitted Slack mention",
+  boundaries: [10, 50, 100, 250, 500, 1_000, 2_000, 2_500, 3_000],
+});
+
+{{stack:/if}}const MentionReplies = ChatHandler.layer(
   Effect.fn("SlackBot.reply")(function* (event) {
     if (
       event._tag !== "MessageCreated" ||
@@ -16,11 +30,43 @@ const MentionReplies = ChatHandler.layer(
     }
 
     const chat = yield* Chat.Chat;
-    yield* chat.startThread(event.thread, event.message.id).pipe(
-      Effect.flatMap((thread) => Bot.reply(thread, event.message)),
-      Effect.tapError((error) =>
+{{stack:#if telemetryEnabled}}    let stage: "start_thread" | "post_reply" = "start_thread";
+{{stack:/if}}{{stack:#if telemetryMetrics}}    const start = yield* Clock.monotonicTimeNanos;
+{{stack:/if}}    yield* chat.startThread(event.thread, event.message.id).pipe(
+{{stack:#if noTelemetry}}      Effect.flatMap((thread) => Bot.reply(thread, event.message)),
+{{stack:/if}}{{stack:#if telemetryEnabled}}      Effect.flatMap((thread) => {
+        stage = "post_reply";
+        return Bot.reply(thread, event.message);
+      }),
+      Effect.onExit((exit) =>
+        Effect.gen(function* () {
+          let outcome = "replied";
+          if (Exit.isFailure(exit)) {
+            outcome = Cause.hasInterruptsOnly(exit.cause)
+              ? "interrupted"
+              : "failed";
+          }
+{{stack:/if}}{{stack:#if telemetryMetrics}}          const end = yield* Clock.monotonicTimeNanos;
+          yield* Metric.update(
+            Metric.withAttributes(SlackReplyDuration, { stage, outcome }),
+            Duration.nanos(end - start),
+          );
+{{stack:/if}}{{stack:#if telemetryTraces}}          yield* Effect.annotateCurrentSpan({
+            "slack.reply.stage": stage,
+            "slack.reply.outcome": outcome,
+            "slack.webhook.deadline_ms":
+              Duration.toMillis(SlackWebhookDeadline),
+          });
+{{stack:/if}}{{stack:#if telemetryLogs}}          if (outcome === "interrupted") {
+            yield* Effect.logWarning("Slack reply interrupted").pipe(
+              Effect.annotateLogs({ stage }),
+            );
+          }
+{{stack:/if}}{{stack:#if telemetryEnabled}}        }),
+      ),
+{{stack:/if}}      Effect.tapError((error) =>
         Effect.logWarning("Slack reply failed").pipe(
-          Effect.annotateLogs({ reason: error.reason._tag }),
+          Effect.annotateLogs({ reason: error.reason._tag{{stack:#if telemetryLogs}}, stage{{stack:/if}} }),
         ),
       ),
       Effect.mapError(() => new ChatHandler.NotAccepted()),
@@ -42,7 +88,11 @@ export const SlackBotRoutes = Layer.unwrap(
       botToken: Config.schema(secret, "SLACK_BOT_TOKEN"),
       signingSecret: Config.schema(secret, "SLACK_SIGNING_SECRET"),
     });
-    return SlackChat.layerWebhook({ ...options, path: "/webhooks/slack" }).pipe(
+    return SlackChat.layerWebhook({
+      ...options,
+      path: "/webhooks/slack",
+      deadline: SlackWebhookDeadline,
+    }).pipe(
       Layer.provide(MentionReplies),
       Layer.provide(SlackChat.layer(options)),
       Layer.provide(Chat.layer),

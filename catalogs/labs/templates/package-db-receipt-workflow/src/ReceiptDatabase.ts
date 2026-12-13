@@ -1,4 +1,4 @@
-{{stack:#if module=package-db-sqlite}}import { Config, ConfigProvider, Effect, Layer, Option } from "effect";
+import { Config, ConfigProvider, Effect, Layer, Option, String } from "effect";
 import { DatabaseConfig, SqliteLayer } from "./Database";
 
 const ReceiptDatabaseConfig = Config.all({
@@ -6,9 +6,12 @@ const ReceiptDatabaseConfig = Config.all({
 });
 
 const defaultReceiptDatabase = DatabaseConfig.pipe(
-  Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),
+  Effect.provideService(
+    ConfigProvider.ConfigProvider,
+    ConfigProvider.fromUnknown({}),
+  ),
   Effect.map(({ filename }) =>
-    filename.replace(/app\.sqlite$/, "receipt-workflow.sqlite"),
+    String.replace(filename, /app\.sqlite$/, "receipt-workflow.sqlite"),
   ),
   Effect.mapError(
     (cause) =>
@@ -37,5 +40,3 @@ export const ReceiptDatabaseLayer = Layer.fresh(SqliteLayer).pipe(
     ConfigProvider.layerAdd(workflowDatabaseProvider, { asPrimary: true }),
   ),
 );
-{{stack:/if}}{{stack:#if noModule=package-db-sqlite}}export { PostgresLayer as ReceiptDatabaseLayer } from "./Database";
-{{stack:/if}}

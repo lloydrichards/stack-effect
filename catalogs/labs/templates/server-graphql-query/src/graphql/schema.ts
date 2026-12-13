@@ -1,5 +1,5 @@
 import { CatalogItemId } from "@repo/domain/CatalogItem";
-import { Cause, Effect, Schema } from "effect";
+import { Cause, type Context, Effect, Schema } from "effect";
 import {
   GraphQLError,
   GraphQLID,
@@ -20,10 +20,15 @@ const Item = new GraphQLObjectType({
 
 const isCatalogItemId = Schema.is(CatalogItemId);
 
+type GraphQLContext = {
+  readonly context: Context.Context<never>;
+  readonly signal: AbortSignal;
+};
+
 const resolveItem = (
   lookup: typeof CatalogItems.Service.lookup,
   id: string,
-  signal: AbortSignal,
+  { context, signal }: GraphQLContext,
 ) => {
   if (!isCatalogItemId(id)) {
     throw new GraphQLError("Expected a non-empty item ID", {
@@ -53,19 +58,19 @@ const resolveItem = (
     ),
   );
 
-  return Effect.runPromise(result, { signal });
+  return Effect.runPromiseWith(context)(result, { signal });
 };
 
 export const makeSchema = ({ lookup }: typeof CatalogItems.Service) =>
   new GraphQLSchema({
-    query: new GraphQLObjectType<unknown, AbortSignal>({
+    query: new GraphQLObjectType<unknown, GraphQLContext>({
       name: "Query",
       fields: {
         item: {
           type: Item,
           args: { id: { type: new GraphQLNonNull(GraphQLID) } },
-          resolve: (_source, { id }: { id: string }, signal) =>
-            resolveItem(lookup, id, signal),
+          resolve: (_source, { id }: { id: string }, context) =>
+            resolveItem(lookup, id, context),
         },
       },
     }),
