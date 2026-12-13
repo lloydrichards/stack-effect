@@ -6,7 +6,6 @@ import { HttpRouter } from "effect/http";
 import { Atom, AtomRegistry } from "effect/reactivity";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import { subscriptions } from "./apps/foldkit/src/features/chat";
-import { Resources } from "./apps/foldkit/src/main";
 import { chatAtom } from "./apps/react/src/lib/atoms/chat-atom";
 
 const cases = [
@@ -215,7 +214,7 @@ const observeFoldkit = async (scenario: Scenario) => {
   const parts = await Effect.runPromise(
     Stream.runCollect(observed).pipe(
       Effect.withTracer(tracer),
-      Effect.provide([logger, Resources]),
+      Effect.provide(logger),
     ),
   );
   if (scenario === "fetch_rejection") {

@@ -59,6 +59,7 @@ export const V1_INTERPRETER_CAPABILITIES: ReadonlyArray<string> = [
   "contribution:for-each",
   "contribution:when",
   "contribution:existing-only",
+  "contribution:create-only",
   "contribution:env-example-group",
   "contribution:previous-contents",
   "contribution:after-argument",
@@ -347,6 +348,9 @@ export const contributionOptionCapabilities = (
       : []),
     ...(Predicate.isTagged(contribution, "file") && contribution.existingOnly
       ? ["contribution:existing-only"]
+      : []),
+    ...(Predicate.isTagged(contribution, "file") && contribution.createOnly
+      ? ["contribution:create-only"]
       : []),
     ...(contribution.when === undefined
       ? []

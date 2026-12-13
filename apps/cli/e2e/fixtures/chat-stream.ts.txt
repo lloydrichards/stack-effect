@@ -10,7 +10,6 @@ import {
   init, StartedChat, SubmittedChatMessage, subscriptions, update,
   UpdatedChatInput, type Model,
 } from "./apps/app/src/features/chat";
-import { Resources } from "./apps/app/src/main";
 import { ChatId, type ChatStreamPart } from "@repo/domain/Chat";
 
 // Serve the supplied chat parts over the same RPC transport used by the generated client.
@@ -34,7 +33,6 @@ const receive = (parts: ReadonlyArray<ChatStreamPart>) => Effect.scoped(Effect.g
   return yield* subscription.dependenciesToStream(subscription.modelToDependencies(model)).pipe(
     Stream.runFold((): Model => model,
       (state, message) => update(state, message)[0]),
-    Effect.provide(Resources),
     Effect.provideService(FetchHttpClient.Fetch, (input, init) => web.handler(new Request(input, init))),
   );
 }));

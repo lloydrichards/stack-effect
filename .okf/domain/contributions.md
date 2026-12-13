@@ -50,6 +50,8 @@ In code:
 
 - `Contribution`
 
+A `file` contribution with `createOnly: true` seeds a missing file. An ordinary file contribution for the same path takes precedence. TypeScript composition can use the seed on creation and retains the existing file as its input on subsequent adds. Catalogs using this option declare `contribution:create-only`. See sources `source-1` and `protocol`.
+
 ## Share a Markdown guide
 
 Use `markdown-section` for tasks that belong on one page. Contributions to a page share its path and title. Each section has a stable `sectionId`. Its Markdown `contents` start with one unique `##` heading. Deeper headings may appear in the section body. Plan and Apply recognize the page title and the section headings from the loaded catalog, including sections from other selections. Missing sections are inserted in ID order. Existing section text keeps the reader's edits. An unrecognized title, unrecognized or duplicate section heading, or incomplete Markdown block requires a conflict decision.
