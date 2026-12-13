@@ -31,6 +31,7 @@ const GitHubIssueWebhookConfig = Config.all({
 {{stack:/if}}const deliveryStatus = {
   auth_rejected: 401,
   invalid_payload: 400,
+  body_too_large: 413,
   ignored_event: 204,
   ignored_action: 204,
   label_requested: 204,
@@ -55,7 +56,14 @@ const respond = (outcome: keyof typeof deliveryStatus) =>
 {{stack:/if}}    Effect.as(HttpServerResponse.empty({ status: deliveryStatus[outcome] })),
   );
 
-export const GitHubIssueWebhook = HttpRouter.use((router) =>
+{{stack:#if telemetryEnabled}}const observeBodyReadFailure = ({
+  reason,
+}: Effect.Error<HttpServerRequest.HttpServerRequest["arrayBuffer"]>) =>
+  reason._tag === "RequestParseError" && reason.reason === "BodyTooLarge"
+    ? Effect.asVoid(respond("body_too_large"))
+    : Effect.void;
+
+{{stack:/if}}export const GitHubIssueWebhook = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const mac = yield* Mac.Mac;
     const labels = yield* GitHubLabels;
@@ -84,7 +92,8 @@ export const GitHubIssueWebhook = HttpRouter.use((router) =>
             HttpServerRequest.MaxBodySize,
             ByteSize.kibibytes(256),
           ),
-        );
+{{stack:#if telemetryEnabled}}          Effect.tapError(observeBodyReadFailure),
+{{stack:/if}}        );
 
         if (!(yield* mac.verify(key, signed.value, new Uint8Array(raw)))) {
           return yield* respond("auth_rejected");

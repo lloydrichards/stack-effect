@@ -23,7 +23,13 @@ const DiscordConfig = Config.all({
   incremental: true,
 });
 
-{{stack:/if}}const respond = (outcome: "auth_rejected" | "invalid_ping" | "pong") =>
+{{stack:/if}}const errorStatus = {
+  auth_rejected: 401,
+  invalid_ping: 400,
+  body_too_large: 413,
+};
+
+const respond = (outcome: keyof typeof errorStatus | "pong") =>
   Effect.void.pipe(
 {{stack:#if telemetryMetrics}}    Effect.andThen(
       Metric.update(Metric.withAttributes(DiscordDeliveries, { outcome }), 1),
@@ -36,13 +42,20 @@ const DiscordConfig = Config.all({
         ? HttpServerResponse.json(DiscordPong.make({ type: 1 }))
         : Effect.succeed(
             HttpServerResponse.empty({
-              status: outcome === "auth_rejected" ? 401 : 400,
+              status: errorStatus[outcome],
             }),
           ),
     ),
   );
 
-export const DiscordInteractions = HttpRouter.use((router) =>
+{{stack:#if telemetryEnabled}}const observeBodyReadFailure = ({
+  reason,
+}: Effect.Error<HttpServerRequest.HttpServerRequest["arrayBuffer"]>) =>
+  reason._tag === "RequestParseError" && reason.reason === "BodyTooLarge"
+    ? Effect.asVoid(respond("body_too_large"))
+    : Effect.void;
+
+{{stack:/if}}export const DiscordInteractions = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const signature = yield* Signature.Signature;
     const { publicKey } = yield* DiscordConfig;
@@ -72,7 +85,8 @@ export const DiscordInteractions = HttpRouter.use((router) =>
             HttpServerRequest.MaxBodySize,
             ByteSize.kibibytes(4),
           ),
-        );
+{{stack:#if telemetryEnabled}}          Effect.tapError(observeBodyReadFailure),
+{{stack:/if}}        );
         const prefix = new TextEncoder().encode(timestamp);
         const data = new Uint8Array(prefix.length + raw.byteLength);
         data.set(prefix);
