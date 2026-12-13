@@ -1,6 +1,7 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun";
 import {
   Array as Arr,
+  Data,
   Effect,
   FileSystem,
   Formatter,
@@ -263,6 +264,10 @@ const readExports = (entryPoints: ReadonlyArray<string>, path: Path.Path) =>
     };
   });
 
+class MissingEntryPoints extends Data.TaggedError("MissingEntryPoints")<{
+  readonly message: string;
+}> {}
+
 const main = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -272,11 +277,10 @@ const main = Effect.gen(function* () {
   );
 
   if (entryPoints.length === 0) {
-    return yield* Effect.fail(
-      new Error(
+    return yield* new MissingEntryPoints({
+      message:
         "Pass one or more public TypeScript entry points to bun run docs:api.",
-      ),
-    );
+    });
   }
 
   const entries = readExports(Arr.dedupe(entryPoints), path);
