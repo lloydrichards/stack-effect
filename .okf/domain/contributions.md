@@ -28,7 +28,7 @@ sources:
     resource: ../../catalogs/official/src/modules/browser-presence-telemetry.ts
   - id: chat-mcp-telemetry
     resource: ../../catalogs/official/src/modules/chat-mcp.ts
-generated: { by: codex, at: "2026-12-13T21:27:06+01:00" }
+generated: { by: codex, at: "2026-12-13T22:16:19+01:00" }
 ---
 
 # Contributions and configuration
@@ -57,6 +57,8 @@ In code:
 - `Contribution`
 
 A `file` contribution with `createOnly: true` seeds a missing file. An ordinary file contribution for the same path takes precedence. TypeScript composition can use the seed on creation and retains the existing file as its input on subsequent adds. Catalogs using this option declare `contribution:create-only`. See sources `source-1` and `protocol`.
+
+Adding a package export preserves other subpaths blocked with `null`. Replacing a `null` on the requested subpath requires a conflict decision.
 
 ## Share a Markdown guide
 
@@ -167,11 +169,11 @@ Flags describe extra instrumentation at generation time. Operational logs and na
 
 In the Official catalog, any enabled signal adds the shared export and verification instructions to `.docs/development/telemetry.md` and links the guide from the project index. Each selected signal contributes its own section. Local Grafana, Effect DevTools, and Worker Tracing contribute their own setup instructions when selected. Adding a section preserves existing guide text. See source `official-workspace`.
 
-Select **Browser Chat Telemetry** under AI Chat for each browser app that should observe chat streams. The add-on uses `@repo/observability/Chat` from a shared package and supplies its own client label. The observer records a named span. The metrics and logs flags include their respective additional signals. Workspace signal selection alone leaves browser chat unchanged. See source `browser-chat-telemetry`.
+Select **Browser Chat Telemetry** under AI Chat for each browser app that should observe chat streams. The add-on uses `@repo/observability/Chat` from a shared package and supplies its own client label. The observer records a named span. The metrics and logs flags include their respective additional signals. An AI Chat add preserves the existing chat source. Select Browser Chat Telemetry to install or refresh its observer. See source `browser-chat-telemetry`.
 
-Select **WebSocket Presence Telemetry** per browser target to use the shared `@repo/observability/Presence` hooks. Metrics count socket open retries and ping timeouts. Logs add the ping timeout warning. Each app supplies its own socket and RPC layers. See source `browser-presence-telemetry`.
+Select **WebSocket Presence Telemetry** per browser target to use the shared `@repo/observability/Presence` hooks. Metrics count socket open retries and ping timeouts. Logs add the ping timeout warning. Each app supplies its own socket and RPC layers. A WebSocket Presence add preserves the installed socket source. Select its telemetry add-on to install or refresh the hooks. See source `browser-presence-telemetry`.
 
-Select **Chat MCP Telemetry** under Chat MCP Connection on a server or CLI to use `@repo/observability/Mcp`. The observer records MCP preparation outcomes using the selected workspace signals. Its initialization span keeps remote error details out of the trace. Each app owns its connection layer, credentials, and a local observer binding shared by its MCP capabilities. Adding telemetry switches that binding to the shared package, and adding a capability later keeps the existing binding. See source `chat-mcp-telemetry`.
+Select **Chat MCP Telemetry** under Chat MCP Connection on a server or CLI to use `@repo/observability/Mcp`. The observer records MCP preparation outcomes using the selected workspace signals. Its initialization span keeps remote error details out of the trace. Each app owns its connection layer, credentials, and a local observer binding shared by its MCP capabilities. Adding telemetry switches that binding to the shared package, and adding a capability later preserves the existing connection and binding, including those generated before the shared package. See source `chat-mcp-telemetry`.
 
 ## Migrate a known composition point
 

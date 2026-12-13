@@ -1,5 +1,7 @@
 import { defineModules, envExample } from "@repo/authoring/Define";
 import { templates } from "@repo/authoring/Template";
+import { browserChatSource } from "./browser-chat-telemetry";
+import { browserPresenceSource } from "./browser-presence-telemetry";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 
@@ -314,13 +316,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
           "./client-foldkit-ws-presence/src/features/presence.ts",
         ),
       },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/services/ws-client.ts",
-        contents: template(
-          "./client-foldkit-ws-presence/src/services/ws-client.ts",
-        ),
-      },
+      { ...browserPresenceSource("client-foldkit"), createOnly: true },
       {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",
@@ -430,11 +426,7 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
     ],
     contributions: [
       foldkitSubscriptionDependency,
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/features/chat.ts",
-        contents: template("./client-foldkit-chat/src/features/chat.ts"),
-      },
+      { ...browserChatSource("client-foldkit"), createOnly: true },
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/services/chat-client.ts",

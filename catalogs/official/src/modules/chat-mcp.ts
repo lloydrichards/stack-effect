@@ -81,6 +81,12 @@ export const chatMcpChildren = (kind: AppKind) => [
 const mcpTelemetryWiring = "chat-mcp-telemetry-wiring";
 const mcpObserver = "package-observability-chat-mcp";
 
+const mcpClientSource = {
+  _tag: "file" as const,
+  path: "{{stack:targetPath}}/src/mcp/McpClient.ts",
+  contents: template("./chat-mcp/src/McpClient.ts"),
+};
+
 export const chatMcpModules = defineModules(import.meta.url, [
   {
     id: mcpObserver,
@@ -189,11 +195,7 @@ export const chatMcpModules = defineModules(import.meta.url, [
             group: "MCP",
             value: "2026-07-28",
           }),
-          {
-            _tag: "file",
-            path: "{{stack:targetPath}}/src/mcp/McpClient.ts",
-            contents: template("./chat-mcp/src/McpClient.ts"),
-          },
+          { ...mcpClientSource, createOnly: true },
           {
             _tag: "file",
             path: "{{stack:targetPath}}/src/mcp/McpPreparation.ts",
@@ -231,6 +233,7 @@ export const chatMcpModules = defineModules(import.meta.url, [
           },
         ],
         contributions: [
+          mcpClientSource,
           {
             _tag: "file",
             path: "{{stack:targetPath}}/src/mcp/McpPreparation.ts",

@@ -3,6 +3,22 @@ import { templates } from "@repo/authoring/Template";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 const observabilityTarget = { kind: "package", name: "observability" };
+
+const sourcePaths = {
+  "client-react": "src/lib/web-socket-client.ts",
+  "client-foldkit": "src/services/ws-client.ts",
+};
+
+export const browserPresenceSource = (kind: keyof typeof sourcePaths) => {
+  const path = sourcePaths[kind];
+
+  return {
+    _tag: "file" as const,
+    path: `{{stack:targetPath}}/${path}`,
+    contents: template(`./${kind}-ws-presence/${path}`),
+  };
+};
+
 const hooksModule = "package-observability-presence";
 
 export const browserPresenceTelemetryModules = defineModules(import.meta.url, [
@@ -29,7 +45,7 @@ export const browserPresenceTelemetryModules = defineModules(import.meta.url, [
       },
     ],
   },
-  ...["client-react", "client-foldkit"].map((kind): ModuleInput => ({
+  ...(["client-react", "client-foldkit"] as const).map((kind): ModuleInput => ({
     id: `${kind}-ws-presence-telemetry`,
     title: "WebSocket Presence Telemetry",
     description:
@@ -49,6 +65,7 @@ export const browserPresenceTelemetryModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      browserPresenceSource(kind),
       {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",

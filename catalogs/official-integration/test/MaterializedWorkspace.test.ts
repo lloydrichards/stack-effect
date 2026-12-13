@@ -282,66 +282,126 @@ describe("Materialized workspaces with the official catalog", () => {
     }).pipe(Effect.provide(pipeline)),
   );
 
-  it.effect("adds the shared browser chat observer only when requested", () =>
-    Effect.gen(function* () {
-      const project = new StackConfig({
-        name: config.name,
-        runtime: config.runtime,
-        telemetry: { metrics: true },
-      });
+  it.effect(
+    "composes per-app telemetry across separate adds and preserves it on replay",
+    () =>
+      Effect.gen(function* () {
+        const project = new StackConfig({
+          name: config.name,
+          runtime: config.runtime,
+          telemetry: { metrics: true },
+        });
 
-      const reactChat = web("client-react-chat");
+        const foldkit = (...modules: ReadonlyArray<string>) => ({
+          target: new TargetIdentity({
+            kind: TargetKind.make("client-foldkit"),
+            name: "foldkit",
+          }),
+          modules: modules.map((module) => ModuleId.make(module)),
+        });
 
-      const foldkitChat = {
-        target: new TargetIdentity({
-          kind: TargetKind.make("client-foldkit"),
-          name: "foldkit",
-        }),
-        modules: [ModuleId.make("client-foldkit-chat")],
-      };
+        const add = Effect.fnUntraced(function* (
+          targets: RecipeSpec["targets"],
+        ) {
+          const planned = yield* planTargets(targets, project);
+          assert.isFalse(
+            planned.conflicts.some(
+              ({ path }) => path === "packages/observability/package.json",
+            ),
+          );
 
-      const reactSource = "apps/web/src/lib/atoms/chat-atom.ts";
-      const foldkitSource = "apps/foldkit/src/features/chat.ts";
-      const observer = "packages/observability/src/Chat.ts";
+          const result = yield* apply(
+            planned,
+            planned.conflicts.map(({ path }) => ({ path, value: "skip" })),
+          );
 
-      yield* apply(yield* planTargets([reactChat, foldkitChat], project));
-      const plain = yield* readTree;
-      assert.isFalse(plain.has(observer));
-      assert.notInclude(plain.get(reactSource), "@repo/observability/Chat");
-      assert.notInclude(plain.get(foldkitSource), "@repo/observability/Chat");
+          assert.isEmpty(result.failed);
 
-      const add = yield* planTargets(
-        [web("client-react-chat-telemetry")],
-        project,
-      );
+          return yield* readTree;
+        });
 
-      const result = yield* apply(
-        add,
-        add.conflicts.map(({ path }) => ({ path, value: "skip" })),
-      );
+        const react = web("client-react-chat", "client-react-ws-presence");
 
-      assert.isEmpty(result.failed);
-      const instrumented = yield* readTree;
-      assert.include(instrumented.get(reactSource), "@repo/observability/Chat");
-      assert.include(
-        instrumented.get("apps/web/package.json"),
-        '"@repo/observability": "workspace:*"',
-      );
-      assert.strictEqual(
-        instrumented.get(foldkitSource),
-        plain.get(foldkitSource),
-      );
-      assert.include(
-        instrumented.get("packages/observability/package.json"),
-        '"./Chat": "./src/Chat.ts"',
-      );
-      assert.include(
-        instrumented.get(observer),
-        'Metric.counter("browser.chat.streams"',
-      );
-      assert.notMatch(instrumented.get(observer), /react|foldkit/);
-      assert.notInclude(instrumented.get(observer), "Effect.logWarning");
-    }).pipe(Effect.provide(pipeline)),
+        const folded = foldkit(
+          "client-foldkit-chat",
+          "client-foldkit-ws-presence",
+        );
+
+        const chatSources = [
+          "apps/web/src/lib/atoms/chat-atom.ts",
+          "apps/foldkit/src/features/chat.ts",
+        ];
+
+        const presenceSources = [
+          "apps/web/src/lib/web-socket-client.ts",
+          "apps/foldkit/src/services/ws-client.ts",
+        ];
+
+        const reactChat = "apps/web/src/lib/atoms/chat-atom.ts";
+        const foldkitChat = "apps/foldkit/src/features/chat.ts";
+        const observer = "packages/observability/src/Chat.ts";
+
+        const plain = yield* add([react, folded]);
+        assert.isFalse(plain.has(observer));
+
+        for (const path of [...chatSources, ...presenceSources]) {
+          assert.notInclude(plain.get(path), "@repo/observability");
+        }
+
+        const chatOnly = yield* add([web("client-react-chat-telemetry")]);
+        assert.include(chatOnly.get(reactChat), "@repo/observability/Chat");
+        assert.strictEqual(chatOnly.get(foldkitChat), plain.get(foldkitChat));
+        assert.include(
+          chatOnly.get(observer),
+          'Metric.counter("browser.chat.streams"',
+        );
+        assert.notMatch(chatOnly.get(observer), /react|foldkit/);
+        assert.notInclude(chatOnly.get(observer), "Effect.logWarning");
+
+        const browserTelemetry = yield* add([
+          web("client-react-ws-presence-telemetry"),
+          foldkit(
+            "client-foldkit-chat-telemetry",
+            "client-foldkit-ws-presence-telemetry",
+          ),
+        ]);
+
+        for (const path of chatSources) {
+          assert.include(
+            browserTelemetry.get(path),
+            "@repo/observability/Chat",
+          );
+        }
+
+        for (const path of presenceSources) {
+          assert.include(
+            browserTelemetry.get(path),
+            "@repo/observability/Presence",
+          );
+        }
+
+        yield* add([
+          {
+            target: new TargetIdentity({
+              kind: TargetKind.make("server"),
+              name: "api",
+            }),
+            modules: [ModuleId.make("server-chat-mcp-telemetry")],
+          },
+        ]);
+
+        const replay = yield* add([react, folded]);
+
+        for (const path of [...chatSources, ...presenceSources]) {
+          assert.strictEqual(replay.get(path), browserTelemetry.get(path));
+        }
+
+        const manifest = replay.get("packages/observability/package.json");
+        assert.include(manifest, '"./internal/*": null');
+        assert.include(manifest, '"./Chat": "./src/Chat.ts"');
+        assert.include(manifest, '"./Presence": "./src/Presence.ts"');
+        assert.include(manifest, '"./Mcp": "./src/Mcp.ts"');
+      }).pipe(Effect.provide(pipeline)),
   );
 
   it.effect("adds Local Grafana to an edited telemetry guide", () =>
@@ -566,6 +626,50 @@ describe("Materialized workspaces with the official catalog", () => {
           );
           assert.strictEqual(expanded.get(binding), enabled.get(binding));
           assert.strictEqual(expanded.get(options), initial.get(options));
+
+          // Older clients used the preparation observer directly when building the connection.
+          const fs = yield* FileSystem.FileSystem;
+          const client = `${mcp}/McpClient.ts`;
+          const installedClient = yield* fs.readFileString(`${root}/${client}`);
+
+          const legacyClient = installedClient
+            .replace(
+              "observeMcpClient, observeMcpPreparation",
+              "mcpClientFailure, observeMcpPreparation",
+            )
+            .replace(
+              ".pipe(observeMcpClient)",
+              '.pipe((client) => Layer.effectContext(Layer.build(client).pipe(observeMcpPreparation("connection/initialize", mcpClientFailure))))',
+            );
+
+          const installedBinding = initial.get(binding) ?? "";
+
+          const legacyBinding = installedBinding.replace(
+            "export const observeMcpClient = identity;\n",
+            "",
+          );
+
+          assert.notInclude(legacyClient, "observeMcpClient");
+          assert.notInclude(legacyBinding, "observeMcpClient");
+
+          yield* writeFiles({
+            [client]: legacyClient,
+            [binding]: legacyBinding,
+          });
+          const legacy = yield* add("resources");
+          assert.strictEqual(legacy.get(client), legacyClient);
+          assert.strictEqual(legacy.get(binding), legacyBinding);
+          assert.include(
+            legacy.get(`${mcp}/McpResources.ts`),
+            'from "./McpPreparation"',
+          );
+
+          const upgraded = yield* add("telemetry");
+          assert.include(upgraded.get(client), "observeMcpClient");
+          assert.include(
+            upgraded.get(binding),
+            'from "@repo/observability/Mcp"',
+          );
         }).pipe(Effect.provide(pipeline)),
     );
   }
