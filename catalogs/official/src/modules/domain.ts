@@ -364,6 +364,7 @@ export const domainModules = defineModules(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/src/ChatTurnOptions.ts",
         contents: template("./domain-chat-contracts/src/ChatTurnOptions.ts"),
+        createOnly: true,
       },
       {
         _tag: "pkg-json-entry",

@@ -195,6 +195,12 @@ export const chatMcpModules = defineModules(import.meta.url, [
             contents: template("./chat-mcp/src/McpClient.ts"),
           },
           {
+            _tag: "file",
+            path: "{{stack:targetPath}}/src/mcp/McpPreparation.ts",
+            contents: template("./chat-mcp/src/McpPreparation.ts"),
+            createOnly: true,
+          },
+          {
             _tag: "ts-call-arg" as const,
             path: `{{stack:targetPath}}/src/${runtime}`,
             targetVariable:
@@ -224,7 +230,13 @@ export const chatMcpModules = defineModules(import.meta.url, [
             moduleId: mcpTelemetryWiring,
           },
         ],
-        contributions: [],
+        contributions: [
+          {
+            _tag: "file",
+            path: "{{stack:targetPath}}/src/mcp/McpPreparation.ts",
+            contents: template("./chat-mcp/src/McpPreparation.observed.ts"),
+          },
+        ],
       },
       ...capabilities.map(
         ({ id, title, description, maker, file }): ModuleInput => ({

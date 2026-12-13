@@ -5,11 +5,12 @@
   Duration,
   Effect,
   Exit,
+  Layer,
 {{stack:/if}}{{stack:#if telemetryMetrics}}  Metric,
 {{stack:/if}}{{stack:#if telemetryEnabled}}  Option,
   Predicate,
 } from "effect";
-{{stack:/if}}{{stack:#if noTelemetry}}import { type Effect, Predicate } from "effect";
+{{stack:/if}}{{stack:#if noTelemetry}}import { type Effect, Function, Predicate } from "effect";
 {{stack:/if}}
 import type { McpClientError } from "effect/ai";
 
@@ -96,3 +97,15 @@ export const observeMcpPreparation =
 {{stack:/if}}{{stack:#if telemetryEnabled}}    return observed;
 {{stack:/if}}{{stack:#if noTelemetry}}    return effect;
 {{stack:/if}}  };
+
+/** Observes the MCP connection as its layer initializes. */
+{{stack:#if telemetryEnabled}}export const observeMcpClient = <A, R>(
+  client: Layer.Layer<A, McpClientError.McpClientError, R>,
+) =>
+  Layer.effectContext(
+    Layer.build(client).pipe(
+      observeMcpPreparation("connection/initialize", mcpClientFailure),
+    ),
+  );
+{{stack:/if}}{{stack:#if noTelemetry}}export const observeMcpClient = Function.identity;
+{{stack:/if}}

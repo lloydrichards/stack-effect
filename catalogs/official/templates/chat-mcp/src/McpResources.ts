@@ -3,9 +3,8 @@ import { UnsupportedMcpContent } from "@repo/domain/McpClient";
 import { McpResourceUris } from "@repo/domain/McpResource";
 
 import { Array, Config, Effect, Schema } from "effect";
-import { McpClient{{stack:#if module=chat-mcp-telemetry-wiring}}, type McpClientError{{stack:/if}} } from "effect/ai";
-{{stack:#if module=chat-mcp-telemetry-wiring}}import { mcpClientFailure, observeMcpPreparation } from "@repo/observability/Mcp";
-{{stack:/if}}
+import { McpClient, type McpClientError } from "effect/ai";
+import { mcpClientFailure, observeMcpPreparation } from "./McpPreparation";
 
 const McpResourcesConfig = Config.all({
   uris: Config.schema(
@@ -46,14 +45,14 @@ export const makeMcpResources = Effect.gen(function* () {
       const messages = yield* Effect.forEach(uris, readUri);
       return Array.flatten(messages);
     },
-{{stack:#if module=chat-mcp-telemetry-wiring}}    observeMcpPreparation(
+    observeMcpPreparation(
       "resources/read",
       (error: McpClientError.McpClientError | UnsupportedMcpContent) =>
         Schema.is(UnsupportedMcpContent)(error)
           ? "unsupported-content"
           : mcpClientFailure(error),
     ),
-{{stack:/if}}
+
     Effect.mapError(
       (error) =>
         new ChatPreparationError({
