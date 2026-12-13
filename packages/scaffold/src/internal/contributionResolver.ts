@@ -5,7 +5,8 @@ import {
   Contribution,
   ModuleId,
   type ModuleDefinition,
-  type TargetIdentity,
+  type TargetDefinition,
+  TargetIdentity,
   TargetKey,
 } from "@repo/domain/Catalog";
 import {
@@ -68,6 +69,25 @@ const resolveKnownMarkdownSections = (
           : [];
       }),
   );
+
+const defaultMarkdownContext = (
+  definition: TargetDefinition,
+  config: StackConfig,
+) => {
+  const { kind, defaultName, placement } = definition;
+  const packageName = defaultName?.trim() ? defaultName : kind;
+
+  const identity = new TargetIdentity({
+    kind,
+    name: kind === "package" ? packageName : "",
+  });
+
+  return new ContributionTokenContext({
+    identity: identity.withDefaultName(defaultName),
+    targetPath: identity.toPath(defaultName, placement),
+    config,
+  });
+};
 
 const resolveContributionTokens = (
   contributions: ReadonlyArray<Contribution>,
@@ -585,21 +605,34 @@ const makeContributionResolver = Effect.gen(function* () {
       ),
     );
 
+    const contextsByKind = Map.groupBy(
+      targetContexts,
+      ({ definition }) => definition.kind,
+    );
+
     const knownMarkdownSections =
       markdownPaths.size === 0
         ? []
         : yield* Effect.forEach(
-            targetContexts,
-            Effect.fnUntraced(function* ({ node, definition, context }) {
-              const supported = yield* catalog.getSupportedModules(
-                node.identity.kind,
-              );
+            catalog.getTargetKinds(),
+            Effect.fnUntraced(function* (kind) {
+              const selected = contextsByKind.get(kind);
 
-              // Recognize sections from other selections, including contributions behind a flag.
-              return resolveKnownMarkdownSections(
-                [definition, ...supported],
-                context,
-                markdownPaths,
+              const definition =
+                selected?.[0]?.definition ?? (yield* catalog.getTarget(kind));
+
+              const supported = yield* catalog.getSupportedModules(kind);
+
+              const contexts = selected?.map(({ context }) => context) ?? [
+                defaultMarkdownContext(definition, config),
+              ];
+
+              return contexts.flatMap((context) =>
+                resolveKnownMarkdownSections(
+                  [definition, ...supported],
+                  context,
+                  markdownPaths,
+                ),
               );
             }),
           );

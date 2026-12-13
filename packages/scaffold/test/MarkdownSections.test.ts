@@ -12,11 +12,14 @@ import {
   plan,
   readFile,
   repositoryRoot,
+  selected,
+  selection,
   target,
   writeFiles,
 } from "./fixtures/scaffold";
 
 const path = "packages/app/.docs/telemetry.md";
+const sharedPath = ".docs/telemetry.md";
 
 const section = (
   name: string,
@@ -39,7 +42,7 @@ const section = (
 const pipeline = pipelineLayer(
   CatalogReader.fromFragments([
     {
-      targets: [target("package")],
+      targets: [target("package"), target("server")],
       modules: [
         section(
           "collector",
@@ -52,6 +55,28 @@ const pipeline = pipelineLayer(
           "## Local\n\nStart {{stack:targetName}}.",
         ),
         section("inspector", "inspector", "## Inspector\n\nInspect the app."),
+        module("package-telemetry", "package", {
+          contributions: [
+            {
+              _tag: "markdown-section",
+              path: sharedPath,
+              title: "Telemetry",
+              sectionId: "library",
+              contents: "## {{stack:targetKind}} setup\n\nStart the collector.",
+            },
+          ],
+        }),
+        module("server-telemetry", "server", {
+          contributions: [
+            {
+              _tag: "markdown-section",
+              path: sharedPath,
+              title: "Telemetry",
+              sectionId: "server",
+              contents: "## Server setup\n\nExport telemetry.",
+            },
+          ],
+        }),
         section("issue", "issue", "## Check the issue\n", "Issue #"),
         section("different-body", "local", "## Different"),
         section("different-title", "other", "## Other", "Other guide"),
@@ -129,6 +154,38 @@ describe("Markdown sections", () => {
           assert.strictEqual(yield* readFile(path, root), expected);
         }
       }).pipe(Effect.provide(pipeline)),
+  );
+
+  it.effect("preserves a shared guide section from another target kind", () =>
+    Effect.gen(function* () {
+      yield* writeFiles({});
+      yield* apply(yield* plan(app("package-telemetry")));
+
+      const edited = (yield* readFile(sharedPath)).replace(
+        "Start the collector.",
+        "Start the staging collector.",
+      );
+
+      yield* writeFiles({ [sharedPath]: edited });
+
+      const server = selection(selected("server", "api", "server-telemetry"));
+      const addition = yield* capture(server);
+      assert.isEmpty(addition.plan.conflicts);
+
+      const preview = yield* addition.resolve([]);
+      const expected = edited + "\n## Server setup\n\nExport telemetry.\n";
+
+      assert.strictEqual(
+        preview.files.find((file) => file.path === sharedPath)?.contents,
+        expected,
+      );
+      yield* apply(addition.plan);
+      assert.strictEqual(yield* readFile(sharedPath), expected);
+      assert.deepStrictEqual(
+        (yield* apply(yield* plan(server))).skipped,
+        paths(sharedPath),
+      );
+    }).pipe(Effect.provide(pipeline)),
   );
 
   it.effect(
