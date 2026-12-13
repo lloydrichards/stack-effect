@@ -316,17 +316,6 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
         ),
       },
       {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/main.ts",
-        targetVariable: "Resources",
-        functionName: "Layer.mergeAll",
-        argument: "PresenceClients.layer",
-        import: {
-          moduleSpecifier: "./services/ws-client",
-          namedImports: ["PresenceClients"],
-        },
-      },
-      {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",
         field: "dependencies",
@@ -441,17 +430,6 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/src/services/chat-client.ts",
         contents: template("./client-foldkit-chat/src/services/chat-client.ts"),
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/main.ts",
-        targetVariable: "Resources",
-        functionName: "Layer.mergeAll",
-        argument: "ChatClient.layer",
-        import: {
-          moduleSpecifier: "./services/chat-client",
-          namedImports: ["ChatClient"],
-        },
       },
       {
         _tag: "file",

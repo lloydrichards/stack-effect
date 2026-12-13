@@ -1,6 +1,6 @@
 import { ApiResponse } from "@repo/domain/Api";
 import { Formatter, Effect, Match, Schema } from "effect";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { Command } from "foldkit";
 import type { Html, HtmlBuilder } from "foldkit/html";
 import { taggedStruct as m, taggedStruct as ts } from "foldkit/schema";
@@ -80,6 +80,8 @@ export const FetchHello = Command.define("FetchHello", {
       FailedFetchHello({ error: "Failed to fetch API" }),
     ),
     Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its runtime dependencies.
+{{stack:/if}}    Effect.provide(FetchHttpClient.layer),
   ),
 });
 

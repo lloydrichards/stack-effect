@@ -1,6 +1,6 @@
 import { BrowserSocket } from "@effect/platform-browser";
 import { WebSocketRpc } from "@repo/domain/WebSocket";
-import { Context, Effect, Layer, RcRef{{stack:#if telemetryMetrics}}, Metric{{stack:/if}} } from "effect";
+import { Context, Layer{{stack:#if telemetryLogsOrMetrics}}, Effect{{stack:/if}}{{stack:#if telemetryMetrics}}, Metric{{stack:/if}} } from "effect";
 import {
   RpcClient as EffectRpcClient,
   type RpcClientError,
@@ -32,28 +32,11 @@ const WsProtocolLayer = EffectRpcClient.layerProtocolSocket({
   Layer.provide(RpcSerialization.layerNdjson),
 );
 
-class WsClient extends Context.Service<WsClient, WsRpcClient>()(
+export class WsClient extends Context.Service<WsClient, WsRpcClient>()(
   "WsClient",
 ) {
   static readonly layer = Layer.effect(
     WsClient,
     EffectRpcClient.make(WebSocketRpc),
   ).pipe(Layer.provide(WsProtocolLayer));
-}
-
-// Hold one connection while the presence subscription or a status command uses it.
-export class PresenceClients extends Context.Service<
-  PresenceClients,
-  RcRef.RcRef<WsRpcClient>
->()("PresenceClients") {
-  static readonly layer = Layer.effect(
-    PresenceClients,
-    RcRef.make({
-      acquire: Layer.build(WsClient.layer).pipe(
-        Effect.map((context) => Context.get(context, WsClient)),
-      ),
-    }),
-  );
-
-  static readonly client = PresenceClients.use(RcRef.get);
 }

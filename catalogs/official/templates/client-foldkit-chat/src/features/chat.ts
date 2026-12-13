@@ -213,7 +213,7 @@ const extractTextFromSegments = (
 export const update = (
   model: Model,
   message: Message,
-): readonly [Model, ReadonlyArray<Command.Command<Message, never, ChatClient>>] => {
+): readonly [Model, ReadonlyArray<Command.Command<Message>>] => {
   return Match.valueTags(message, {
     UpdatedChatInput: ({ value }) =>
       [evo(model, { chatInput: () => value }), []] as const,
@@ -304,10 +304,12 @@ export const StartChat = Command.define("StartChat", {
     Effect.orElseSucceed(() =>
       FailedStartChat({ error: "Failed to start chat" }),
     ),
+{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its runtime dependencies.
+{{stack:/if}}    Effect.provide(ChatClient.layer),
   ),
 });
 
-export const subscriptions = Subscription.make<Model, Message, ChatClient>()((entry) => ({
+export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
   chatStream: entry(
     {
       turn: Schema.Option(
@@ -355,6 +357,7 @@ export const subscriptions = Subscription.make<Model, Message, ChatClient>()((en
               );
             }).pipe(
               Stream.unwrap,
+              Stream.provide(ChatClient.layer),
               Stream.catch(() =>
                 Stream.make(FailedChatStream({ error: "Chat stream failed" })),
               ),
