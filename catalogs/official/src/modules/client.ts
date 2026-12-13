@@ -254,6 +254,12 @@ export const clientModules = defineModules(import.meta.url, [
       },
       {
         _tag: "file",
+        path: "{{stack:targetPath}}/src/lib/ChatTelemetry.ts",
+        contents: template("./client-react-chat/src/lib/ChatTelemetry.ts"),
+        when: "telemetryEnabled",
+      },
+      {
+        _tag: "file",
         path: "{{stack:targetPath}}/src/components/chat-box.tsx",
         contents: template("./client-react-chat/src/components/chat-box.tsx"),
       },

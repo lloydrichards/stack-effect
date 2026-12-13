@@ -433,6 +433,12 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
       },
       {
         _tag: "file",
+        path: "{{stack:targetPath}}/src/services/ChatTelemetry.ts",
+        contents: template("./client-react-chat/src/lib/ChatTelemetry.ts"),
+        when: "telemetryEnabled",
+      },
+      {
+        _tag: "file",
         path: "{{stack:targetPath}}/src/services/rpc-client.ts",
         contents: template(
           "./client-foldkit-http-rpc/src/services/rpc-client.ts",
