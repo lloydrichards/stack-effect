@@ -390,6 +390,8 @@ export const Contribution = Schema.TaggedUnion({
     conflictOnModify: Schema.optional(Schema.Boolean),
     /** Only contribute to a path already present in the captured checkout. */
     existingOnly: Schema.optionalKey(Schema.Boolean),
+    /** Seed a missing file unless another file contribution supplies its contents. */
+    createOnly: Schema.optionalKey(Schema.Boolean),
   },
 
   "env-example": {

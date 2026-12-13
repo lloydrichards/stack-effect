@@ -125,6 +125,7 @@ const resolveContributionTokens = (
             }),
             conflictOnModify: c.conflictOnModify,
             ...("existingOnly" in c && { existingOnly: c.existingOnly }),
+            ...("createOnly" in c && { createOnly: c.createOnly }),
           }),
         ];
       },

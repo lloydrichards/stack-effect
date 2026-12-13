@@ -30,6 +30,7 @@ const PlanningIntentAuthoritativeEntry = Schema.TaggedStruct("authoritative", {
   conflictOnModify: Schema.Boolean,
   previousContents: Schema.optional(Schema.String),
   existingOnly: Schema.Boolean,
+  createOnly: Schema.Boolean,
 });
 
 type PlanningIntentAuthoritativeEntry =
@@ -173,6 +174,7 @@ const toPlanningIntentEntry = (
           (c.conflictOnModify ?? false) || c.previousContents !== undefined,
         previousContents: c.previousContents,
         existingOnly: c.existingOnly ?? false,
+        createOnly: c.createOnly ?? false,
       }),
     "pkg-json-entry": (c) =>
       PlanningIntentEntry.cases.packageJsonEntry.make({
@@ -808,15 +810,26 @@ export const compile = Effect.fnUntraced(function* (
   existingFiles: ReadonlyArray<RepositoryPath>,
   knownSections: KnownMarkdownSections,
 ): Effect.fn.Return<ReadonlyArray<PlanningIntentPath>, PlanError> {
-  const byPath = Arr.groupBy(
-    entries.filter(
-      (entry) =>
-        !(
-          PlanningIntentEntry.guards.authoritative(entry) &&
-          entry.existingOnly &&
-          missingPaths.has(entry.path)
-        ),
+  const fileOverrides = new Set(
+    entries.flatMap((entry) =>
+      PlanningIntentEntry.guards.authoritative(entry) &&
+      !entry.createOnly &&
+      !entry.existingOnly
+        ? [entry.path]
+        : [],
     ),
+  );
+
+  const byPath = Arr.groupBy(
+    entries.filter((entry) => {
+      if (!PlanningIntentEntry.guards.authoritative(entry)) return true;
+
+      const isMissing = missingPaths.has(entry.path);
+
+      if (entry.existingOnly && isMissing) return false;
+
+      return !entry.createOnly || (isMissing && !fileOverrides.has(entry.path));
+    }),
     (entry) => entry.path,
   );
 

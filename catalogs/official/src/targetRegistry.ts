@@ -279,6 +279,7 @@ export const targetGroup = defineTargets(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/src/lib/atom.ts",
         contents: template("./client-react/src/lib/atom.ts"),
+        createOnly: true,
       },
       {
         _tag: "file",
