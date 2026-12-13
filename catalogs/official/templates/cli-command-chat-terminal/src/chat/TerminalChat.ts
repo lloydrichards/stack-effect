@@ -343,7 +343,14 @@ const terminalTurnOutcome = (
 {{stack:#if telemetryMetrics}}      if (part._tag === "error" || (part._tag === "finish" && part.reason === ChatStepLimit.reason)) {
         reportedError = true;
       }
-{{stack:/if}}      return Queue.offer(events, TerminalChatEvent.cases.StreamPart.make({ part }));
+{{stack:/if}}      return Queue.offer(events, TerminalChatEvent.cases.StreamPart.make({ part })){{stack:#if telemetryTraces}}.pipe(
+        Effect.tap(() =>
+          part._tag === "error" ||
+          (part._tag === "finish" && part.reason === ChatStepLimit.reason)
+            ? Effect.annotateCurrentSpan("cli.chat.outcome", "reported_error")
+            : Effect.void,
+        ),
+      ){{stack:/if}};
     }),
     Effect.andThen(
       Queue.offer(events, TerminalChatEvent.cases.TurnComplete.make({})),
@@ -354,7 +361,15 @@ const terminalTurnOutcome = (
     Effect.trackDuration(terminalTurnDuration),
     );
   }).pipe(
-{{stack:/if}}{{stack:#if telemetryTraces}}    Effect.withSpan("TerminalChat.turn"),
+{{stack:/if}}{{stack:#if telemetryTraces}}    Effect.onError((cause) =>
+      Effect.annotateCurrentSpan(
+        "cli.chat.outcome",
+        Cause.hasInterruptsOnly(cause) ? "interrupted" : "failure",
+      ),
+    ),
+    Effect.withSpan("TerminalChat.turn", {
+      attributes: { "cli.chat.outcome": "success" },
+    }),
 {{stack:/if}}    Effect.catchCause((cause) =>
       Queue.offer(
         events,
