@@ -14,7 +14,7 @@ const McpResourcesConfig = Config.all({
   ),
 });
 
-export const makeMcpResources = Effect.gen(function* () {
+const loadResources = Effect.gen(function* () {
   const client = yield* McpClient.McpClient;
   const { uris } = yield* McpResourcesConfig;
 
