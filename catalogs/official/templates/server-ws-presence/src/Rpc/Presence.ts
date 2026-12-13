@@ -6,19 +6,46 @@ import {
 } from "@repo/domain/WebSocket";
 import { ClientGenerator } from "@repo/presence/ClientGenerator";
 import { PresenceService } from "@repo/presence/PresenceService";
-import { Array as Arr, DateTime, Effect, Layer, Predicate, Queue, Stream } from "effect";
+import { Array as Arr, {{stack:#if telemetryMetrics}}Clock, Metric, {{stack:/if}}DateTime, Effect, Layer, Predicate, Queue, Stream } from "effect";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 
-const PresenceRpcHandlers = WebSocketRpc.toLayer(
+{{stack:#if telemetryMetrics}}const activeSubscriptions = Metric.gauge("presence.subscriptions.active");
+const subscriptionEvents = Metric.counter("presence.subscription.events", {
+  incremental: true,
+});
+const opened = subscriptionEvents.pipe(Metric.withAttributes({ event: "opened" }));
+const closed = subscriptionEvents.pipe(Metric.withAttributes({ event: "closed" }));
+const subscriptionLifetime = Metric.histogram("presence.subscription.duration_ms", {
+  boundaries: [100, 500, 1_000, 10_000, 60_000, 300_000, 1_800_000, 3_600_000],
+});
+const subscriptionQueueHighWater = Metric.histogram("presence.subscription.queue_high_water", {
+  boundaries: [0, 1, 10, 50, 100, 500, 1_000, 5_000, 10_000],
+});
+
+{{stack:/if}}const PresenceRpcHandlers = WebSocketRpc.toLayer(
   Effect.gen(function* () {
     const presence = yield* PresenceService;
     const gen = yield* ClientGenerator;
 
     return WebSocketRpc.of({
-      subscribe: Effect.fnUntraced(function* () {
+      subscribe: Effect.{{stack:#if telemetryTraces}}fn("Presence.subscribe"){{stack:/if}}{{stack:#if noTelemetryTraces}}fnUntraced{{stack:/if}}(function* () {
         const clientId = yield* gen.generateClientId;
         const connectedAt = yield* DateTime.now;
         const queue = yield* Queue.unbounded<WebSocketEvent>();
+{{stack:#if telemetryMetrics}}        let highWater = 0;
+{{stack:/if}}{{stack:#if telemetryLogs}}        let reportedBacklog = false;
+{{stack:/if}}{{stack:#if telemetryLogsOrMetrics}}        const observeQueue = Effect.suspend(() => {
+          const pending = Queue.sizeUnsafe(queue);
+{{stack:/if}}{{stack:#if telemetryMetrics}}          highWater = Math.max(highWater, pending);
+{{stack:/if}}{{stack:#if telemetryLogs}}          if (pending >= 1_000 && !reportedBacklog) {
+            reportedBacklog = true;
+            return Effect.logWarning("Presence subscription has an event backlog").pipe(
+              Effect.annotateLogs({ pending }),
+            );
+          }
+{{stack:/if}}{{stack:#if telemetryLogsOrMetrics}}          return Effect.void;
+        });
+{{stack:/if}}
 
         yield* Effect.forkScoped(
           presence.subscribe.pipe(
@@ -28,7 +55,7 @@ const PresenceRpcHandlers = WebSocketRpc.toLayer(
                 !Predicate.isTagged(event, "user_joined") ||
                 event.client.clientId !== clientId,
             ),
-            Stream.runForEach((event) => Queue.offer(queue, event)),
+            Stream.runForEach((event) => Queue.offer(queue, event){{stack:#if telemetryLogsOrMetrics}}.pipe(Effect.tap(observeQueue)){{stack:/if}}),
             Effect.ensuring(
               Effect.andThen(
                 presence.removeClient(clientId),
@@ -52,6 +79,28 @@ const PresenceRpcHandlers = WebSocketRpc.toLayer(
           ),
         ]);
 
+{{stack:#if telemetryLogsOrMetrics}}        yield* observeQueue;
+{{stack:/if}}{{stack:#if telemetryTraces}}        yield* Effect.annotateCurrentSpan(
+          "presence.snapshot.clients",
+          existingClients.length,
+        );
+{{stack:/if}}{{stack:#if telemetryMetrics}}        yield* Effect.acquireRelease(
+          Effect.gen(function* () {
+            const startedAt = yield* Clock.monotonicTimeNanos;
+            yield* Metric.update(opened, 1);
+            yield* Metric.modify(activeSubscriptions, 1);
+            return startedAt;
+          }),
+          (startedAt) => Effect.gen(function* () {
+            const endedAt = yield* Clock.monotonicTimeNanos;
+            yield* Metric.modify(activeSubscriptions, -1);
+            yield* Metric.update(closed, 1);
+            yield* Metric.update(subscriptionLifetime, Number(endedAt - startedAt) / 1_000_000);
+            yield* Metric.update(subscriptionQueueHighWater, highWater);
+          }),
+        );
+
+{{stack:/if}}
         return queue;
       }),
 
