@@ -32,38 +32,37 @@ const SlackWebhookDeadline = Duration.millis(2_500);
     const chat = yield* Chat.Chat;
 {{stack:#if telemetryEnabled}}    let stage: "start_thread" | "post_reply" = "start_thread";
 {{stack:/if}}{{stack:#if telemetryMetrics}}    const start = yield* Clock.monotonicTimeNanos;
+{{stack:/if}}{{stack:#if telemetryEnabled}}    const recordReplyOutcome = Effect.fnUntraced(function* (
+      exit: Exit.Exit<void, Effect.Error<ReturnType<typeof Bot.reply>>>,
+    ) {
+      let outcome = "replied";
+      if (Exit.isFailure(exit)) {
+        outcome = Cause.hasInterruptsOnly(exit.cause) ? "interrupted" : "failed";
+      }
+{{stack:/if}}{{stack:#if telemetryMetrics}}      const end = yield* Clock.monotonicTimeNanos;
+      yield* Metric.update(
+        Metric.withAttributes(SlackReplyDuration, { stage, outcome }),
+        Duration.nanos(end - start),
+      );
+{{stack:/if}}{{stack:#if telemetryTraces}}      yield* Effect.annotateCurrentSpan({
+        "slack.reply.stage": stage,
+        "slack.reply.outcome": outcome,
+        "slack.webhook.deadline_ms": Duration.toMillis(SlackWebhookDeadline),
+      });
+{{stack:/if}}{{stack:#if telemetryLogs}}      if (outcome === "interrupted") {
+        yield* Effect.logWarning("Slack reply interrupted").pipe(
+          Effect.annotateLogs({ stage }),
+        );
+      }
+{{stack:/if}}{{stack:#if telemetryEnabled}}    });
+
 {{stack:/if}}    yield* chat.startThread(event.thread, event.message.id).pipe(
 {{stack:#if noTelemetry}}      Effect.flatMap((thread) => Bot.reply(thread, event.message)),
 {{stack:/if}}{{stack:#if telemetryEnabled}}      Effect.flatMap((thread) => {
         stage = "post_reply";
         return Bot.reply(thread, event.message);
       }),
-      Effect.onExit((exit) =>
-        Effect.gen(function* () {
-          let outcome = "replied";
-          if (Exit.isFailure(exit)) {
-            outcome = Cause.hasInterruptsOnly(exit.cause)
-              ? "interrupted"
-              : "failed";
-          }
-{{stack:/if}}{{stack:#if telemetryMetrics}}          const end = yield* Clock.monotonicTimeNanos;
-          yield* Metric.update(
-            Metric.withAttributes(SlackReplyDuration, { stage, outcome }),
-            Duration.nanos(end - start),
-          );
-{{stack:/if}}{{stack:#if telemetryTraces}}          yield* Effect.annotateCurrentSpan({
-            "slack.reply.stage": stage,
-            "slack.reply.outcome": outcome,
-            "slack.webhook.deadline_ms":
-              Duration.toMillis(SlackWebhookDeadline),
-          });
-{{stack:/if}}{{stack:#if telemetryLogs}}          if (outcome === "interrupted") {
-            yield* Effect.logWarning("Slack reply interrupted").pipe(
-              Effect.annotateLogs({ stage }),
-            );
-          }
-{{stack:/if}}{{stack:#if telemetryEnabled}}        }),
-      ),
+      Effect.onExit(recordReplyOutcome),
 {{stack:/if}}      Effect.tapError((error) =>
         Effect.logWarning("Slack reply failed").pipe(
           Effect.annotateLogs({ reason: error.reason._tag{{stack:#if telemetryLogs}}, stage{{stack:/if}} }),
