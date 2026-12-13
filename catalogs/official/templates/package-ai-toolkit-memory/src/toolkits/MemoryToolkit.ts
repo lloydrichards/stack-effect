@@ -2,6 +2,8 @@ import {
   Array as Arr,
   Effect,
   HashMap,
+{{stack:#if telemetryMetrics}}  Metric,
+{{stack:/if}}
   Option,
   Ref,
   Schema,
@@ -9,6 +11,11 @@ import {
 } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 
+{{stack:#if telemetryMetrics}}const memoryReads = Metric.counter("ai.chat.memory.reads", {
+  incremental: true,
+});
+
+{{stack:/if}}
 const MemoryKeysJson = Schema.fromJsonString(Schema.Array(Schema.String));
 
 const memorySetTool = Tool.make("memory_set", {
@@ -79,6 +86,15 @@ export const MemoryToolkitHandlers = MemoryToolkit.toLayer(
       memory_get: (params) =>
         Ref.get(store).pipe(
           Effect.map((map) => HashMap.get(map, params.key)),
+{{stack:#if telemetryMetrics}}          Effect.tap((entry) =>
+            Metric.update(
+              Metric.withAttributes(memoryReads, {
+                outcome: Option.isSome(entry) ? "hit" : "miss",
+              }),
+              1,
+            ),
+          ),
+{{stack:/if}}
           Effect.flatMap(
             Option.match({
               onNone: () =>
