@@ -28,7 +28,9 @@ const promptFailure = (
 ) => {
   if (Schema.is(McpPromptSelectionError)(error) || Schema.isSchemaError(error))
     return "invalid-input";
+
   if (Schema.is(UnsupportedMcpContent)(error)) return "unsupported-content";
+
   return mcpClientFailure(error);
 };
 
@@ -69,6 +71,7 @@ export class McpPrompts extends Context.Service<
         input: McpPromptSelection,
       ) {
         const selection = yield* Schema.decodeEffect(McpPromptSelection)(input);
+
         const prompts = yield* client.listPrompts();
 
         const prompt = Option.getOrUndefined(

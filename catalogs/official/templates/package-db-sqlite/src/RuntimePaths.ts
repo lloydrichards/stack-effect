@@ -109,6 +109,7 @@ export const resolveMigrationsDirectory = (
 ): Effect.Effect<string, Config.ConfigError, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* () {
     const path = yield* Path.Path;
+
     return yield* Option.match(directory, {
       onNone: () => resolveRuntimeAsset(moduleUrl, relativeMigrationPath),
       onSome: (directory) =>

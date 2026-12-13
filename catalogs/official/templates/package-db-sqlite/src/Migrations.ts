@@ -17,6 +17,7 @@ export const MigrationsDirectoryConfig = makeMigrationsDirectoryConfig(new URL(i
 export const MigrationsLayer = Layer.effectDiscard(
   Effect.gen(function* () {
     const configuredDirectory = yield* MigrationsDirectorySetting;
+
     const directory = yield* resolveMigrationsDirectory(
       new URL(import.meta.url),
       migrationsPath,

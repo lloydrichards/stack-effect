@@ -11,6 +11,7 @@ const AnthropicConfig = Config.all({
 const AnthropicClientLayer = Layer.unwrap(
   Effect.gen(function* () {
     const config = yield* AnthropicConfig;
+
     return AnthropicClient.layer(config);
   }),
 ).pipe(Layer.provide(FetchHttpClient.layer));

@@ -36,6 +36,7 @@ export const mcpClientFailure = ({ reason }: McpClientError.McpClientError) => {
   ) {
     return "access-denied";
   }
+
   return reason._tag;
 };
 
