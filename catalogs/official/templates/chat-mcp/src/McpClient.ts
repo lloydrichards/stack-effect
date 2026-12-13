@@ -1,7 +1,7 @@
 import { Config, Effect, Layer, Option, Record, Redacted } from "effect";
 import { McpClient, McpProtocol } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
-{{stack:#if telemetryEnabled}}import { mcpClientFailure, observeMcpPreparation } from "./McpPreparation";
+{{stack:#if module=chat-mcp-telemetry-wiring}}import { mcpClientFailure, observeMcpPreparation } from "@repo/observability/Mcp";
 {{stack:/if}}
 
 const McpProtocols = {
@@ -36,19 +36,14 @@ export const McpClientLayer = Layer.unwrap(
           authorization: `Bearer ${Redacted.value(token)}`,
         }),
       }),
-    }){{stack:#if telemetryEnabled}}.pipe((client) =>
+    }){{stack:#if module=chat-mcp-telemetry-wiring}}.pipe((client) =>
       Layer.effectContext(
         Layer.build(client).pipe(
           observeMcpPreparation("connection/initialize", mcpClientFailure),
-{{stack:/if}}{{stack:#if telemetryTraces}}          // Keep the server's error text out of the span, then replay the error.
-          Effect.exit,
-          Effect.withSpan("McpClient.initialize"),
-          Effect.flatten,
-{{stack:/if}}{{stack:#if telemetryEnabled}}        ),
+        ),
       ),
     ){{stack:/if}};
-  }){{stack:#if telemetryEnabled}}.pipe(
+  }){{stack:#if module=chat-mcp-telemetry-wiring}}.pipe(
     observeMcpPreparation("connection/configure", () => "configuration"),
-{{stack:/if}}{{stack:#if telemetryTraces}}    Effect.withSpan("McpClient.configure"),
-{{stack:/if}}{{stack:#if telemetryEnabled}}  ){{stack:/if}},
+  ){{stack:/if}},
 ).pipe(Layer.provide(FetchHttpClient.layer));

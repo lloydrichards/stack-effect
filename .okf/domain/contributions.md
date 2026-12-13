@@ -26,7 +26,9 @@ sources:
     resource: ../../catalogs/official/src/modules/browser-chat-telemetry.ts
   - id: browser-presence-telemetry
     resource: ../../catalogs/official/src/modules/browser-presence-telemetry.ts
-generated: { by: codex, at: "2026-12-13T20:46:00+01:00" }
+  - id: chat-mcp-telemetry
+    resource: ../../catalogs/official/src/modules/chat-mcp.ts
+generated: { by: codex, at: "2026-12-13T20:52:00+01:00" }
 ---
 
 # Contributions and configuration
@@ -168,6 +170,8 @@ In the Official catalog, any enabled signal adds the shared export and verificat
 Select **Browser Chat Telemetry** under AI Chat for each browser app that should observe chat streams. The add-on uses `@repo/observability/Chat` from a shared package and supplies its own client label. The observer records a named span. The metrics and logs flags include their respective additional signals. Workspace signal selection alone leaves browser chat unchanged. See source `browser-chat-telemetry`.
 
 Select **WebSocket Presence Telemetry** per browser target to use the shared `@repo/observability/Presence` hooks. Metrics count socket open retries and ping timeouts. Logs add the ping timeout warning. Each app supplies its own socket and RPC layers. See source `browser-presence-telemetry`.
+
+Select **Chat MCP Telemetry** under Chat MCP Connection on a server or CLI to use `@repo/observability/Mcp`. The observer records MCP preparation outcomes using the selected workspace signals. Its initialization span keeps remote error details out of the trace. Each app owns its connection layer and credentials. See source `chat-mcp-telemetry`.
 
 ## Migrate a known composition point
 

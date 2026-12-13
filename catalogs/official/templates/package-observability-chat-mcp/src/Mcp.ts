@@ -1,4 +1,16 @@
-import { Cause, Clock, Duration, Effect, Exit, {{stack:#if telemetryMetrics}}Metric, {{stack:/if}}Option, Predicate } from "effect";
+/** Observability for MCP operations used to prepare a chat turn. */
+{{stack:#if telemetryEnabled}}import {
+  Cause,
+  Clock,
+  Duration,
+  Effect,
+  Exit,
+{{stack:/if}}{{stack:#if telemetryMetrics}}  Metric,
+{{stack:/if}}{{stack:#if telemetryEnabled}}  Option,
+  Predicate,
+} from "effect";
+{{stack:/if}}{{stack:#if noTelemetry}}import { type Effect, Predicate } from "effect";
+{{stack:/if}}
 import type { McpClientError } from "effect/ai";
 
 type Step =
@@ -15,7 +27,8 @@ type Step =
 });
 const preparationDuration = Metric.timer("mcp.chat.preparation.duration");
 
-{{stack:/if}}export const mcpClientFailure = ({ reason }: McpClientError.McpClientError) => {
+{{stack:/if}}/** Classifies access failures without recording the remote error text. */
+export const mcpClientFailure = ({ reason }: McpClientError.McpClientError) => {
   if (
     Predicate.isTagged(reason, "HttpError") &&
     (reason.status === 401 || reason.status === 403)
@@ -25,10 +38,11 @@ const preparationDuration = Metric.timer("mcp.chat.preparation.duration");
   return reason._tag;
 };
 
+/** Records the outcome and elapsed time while preserving the operation's result. */
 export const observeMcpPreparation =
-  <E>(step: Step, classify: (error: E) => string) =>
-  <A, Failure extends E, R>(effect: Effect.Effect<A, Failure, R>) =>
-    Effect.gen(function* () {
+  <E>({{stack:#if noTelemetry}}_{{stack:/if}}step: Step, {{stack:#if noTelemetry}}_{{stack:/if}}classify: (error: E) => string) =>
+  <A, Failure extends E, R>(effect: Effect.Effect<A, Failure, R>) => {
+{{stack:#if telemetryEnabled}}    const observed = Effect.gen(function* () {
       const started = yield* Clock.monotonicTimeNanos;
       return yield* effect.pipe(
         Effect.onExit(
@@ -43,7 +57,7 @@ export const observeMcpPreparation =
             }
             const finished = yield* Clock.monotonicTimeNanos;
             const elapsed = Duration.nanos(finished - started);
-{{stack:#if telemetryMetrics}}            yield* Metric.update(
+{{stack:/if}}{{stack:#if telemetryMetrics}}            yield* Metric.update(
               Metric.withAttributes(preparations, { step, outcome }),
               1,
             );
@@ -64,7 +78,21 @@ export const observeMcpPreparation =
                 }),
               );
             }
-{{stack:/if}}          }),
+{{stack:/if}}{{stack:#if telemetryEnabled}}          }),
         ),
       );
     });
+{{stack:/if}}{{stack:#if telemetryTraces}}    if (step === "connection/initialize") {
+      // End the span with a successful Exit value before replaying the remote error.
+      return observed.pipe(
+        Effect.exit,
+        Effect.withSpan("McpClient.initialize"),
+        Effect.flatten,
+      );
+    }
+    if (step === "connection/configure") {
+      return observed.pipe(Effect.withSpan("McpClient.configure"));
+    }
+{{stack:/if}}{{stack:#if telemetryEnabled}}    return observed;
+{{stack:/if}}{{stack:#if noTelemetry}}    return effect;
+{{stack:/if}}  };

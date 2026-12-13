@@ -17,7 +17,7 @@ import {
 } from "effect";
 import { McpClient, type McpClientError } from "effect/ai";
 import { McpClientLayer } from "./McpClient";
-{{stack:#if telemetryEnabled}}import { mcpClientFailure, observeMcpPreparation } from "./McpPreparation";
+{{stack:#if module=chat-mcp-telemetry-wiring}}import { mcpClientFailure, observeMcpPreparation } from "@repo/observability/Mcp";
 
 const promptFailure = (
   error:
@@ -61,7 +61,7 @@ export class McpPrompts extends Context.Service<
           Effect.flatMap(
             Schema.decodeUnknownEffect(Schema.Array(McpPromptDescriptor)),
           ),
-{{stack:#if telemetryEnabled}}          observeMcpPreparation("prompts/list", promptFailure),
+{{stack:#if module=chat-mcp-telemetry-wiring}}          observeMcpPreparation("prompts/list", promptFailure),
 {{stack:/if}}          Effect.withSpan("McpPrompts.list"),
         );
       const render = Effect.fn("McpPrompts.render")(function* (
@@ -109,7 +109,7 @@ export class McpPrompts extends Context.Service<
             content: message.content.text,
           });
         });
-      }{{stack:#if telemetryEnabled}}, observeMcpPreparation("prompts/render", promptFailure){{stack:/if}});
+      }{{stack:#if module=chat-mcp-telemetry-wiring}}, observeMcpPreparation("prompts/render", promptFailure){{stack:/if}});
       return McpPrompts.of({ list, render });
     }),
   ).pipe(Layer.provide(McpClientLayer));

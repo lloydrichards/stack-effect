@@ -31,7 +31,9 @@ describe("MCP Tool Publishing", () => {
             "--target",
             "server-mcp/mcp:mcp-workshop-tools,mcp-skill-workshop-checklist",
             "--target",
-            "server/chat:server-chat-mcp-tools,server-chat-mcp-resources,server-chat-mcp-prompts",
+            "server/chat:server-chat-mcp-tools,server-chat-mcp-resources,server-chat-mcp-prompts,server-chat-mcp-telemetry",
+            "--target",
+            "cli/:cli-chat-mcp-tools,cli-chat-mcp-resources,cli-chat-mcp-prompts,cli-chat-mcp-telemetry",
             "--telemetry",
             "metrics",
             "--telemetry",
@@ -48,6 +50,13 @@ describe("MCP Tool Publishing", () => {
 
           yield* cli.withinProject(name, function* (project) {
             yield* project.expectTypeCheckPasses();
+            yield* project.expectFileContaining(
+              "apps/cli-app/src/mcp/McpClient.ts",
+              "@repo/observability/Mcp",
+            );
+            yield* project.expectFileExists(
+              "packages/observability/src/Mcp.ts",
+            );
             yield* project.writeFile("mcp-telemetry.ts", fixture);
             yield* project.expectCommandSucceeds(
               "observe generated MCP server and chat operations",

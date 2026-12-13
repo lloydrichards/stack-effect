@@ -2,7 +2,7 @@ import { ChatPreparationError } from "@repo/domain/Chat";
 
 import { Array as Arr, Option, Record as Rec, Effect } from "effect";
 import { McpClient, type Tool, type Toolkit } from "effect/ai";
-{{stack:#if telemetryEnabled}}import { mcpClientFailure, observeMcpPreparation } from "./McpPreparation";
+{{stack:#if module=chat-mcp-telemetry-wiring}}import { mcpClientFailure, observeMcpPreparation } from "@repo/observability/Mcp";
 {{stack:/if}}
 
 export function mergeMcpToolkit<
@@ -51,7 +51,7 @@ export const readMcpToolkit = Effect.gen(function* () {
     Tools extends Record<string, Tool.Any>,
   >(local: Toolkit.WithHandler<Tools>) {
     const remote = yield* McpClient.toolkit(client, "mcp__").pipe(
-{{stack:#if telemetryEnabled}}      observeMcpPreparation("tools/discover", mcpClientFailure),
+{{stack:#if module=chat-mcp-telemetry-wiring}}      observeMcpPreparation("tools/discover", mcpClientFailure),
 {{stack:/if}}
       Effect.mapError(
         (error) =>
@@ -64,7 +64,7 @@ export const readMcpToolkit = Effect.gen(function* () {
           }),
       ),
     );
-    return yield* mergeMcpToolkit(local, remote){{stack:#if telemetryEnabled}}.pipe(
+    return yield* mergeMcpToolkit(local, remote){{stack:#if module=chat-mcp-telemetry-wiring}}.pipe(
       observeMcpPreparation("tools/merge", () => "tool-conflict"),
     ){{stack:/if}};
   });
