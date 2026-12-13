@@ -1,5 +1,14 @@
 # @stack-effect/docs
 
+## 0.10.1
+
+### Patch Changes
+
+- c828245: The getting-started OTLP example cancels stalled HTTP attempts after 10 seconds so telemetry exports can recover.
+- c6e8569: Publish the Official and Labs catalog telemetry updates and document how to enable the signals in an existing Hello server.
+  
+  Upgrade the previous stock workspace `.gitignore` to exclude local Effect source checkouts, and refresh the setup and catalog authoring guides.
+
 ## 0.10.0
 
 ### Minor Changes
