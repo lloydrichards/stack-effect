@@ -7,9 +7,11 @@ export const ThemeToggle = () => {
 
   useLayoutEffect(() => {
     const storedTheme = localStorage.getItem("theme");
+
     const prefersDark = window.matchMedia(
       "(prefers-color-scheme: dark)",
     ).matches;
+
     const shouldUseDark = storedTheme ? storedTheme === "dark" : prefersDark;
 
     document.documentElement.classList.toggle("dark", shouldUseDark);
@@ -22,6 +24,7 @@ export const ThemeToggle = () => {
     document.documentElement.classList.toggle("dark", nextIsDark);
     localStorage.setItem("theme", nextIsDark ? "dark" : "light");
   };
+
   return (
     <Card className="absolute right-4 top-4" size="sm">
       <CardContent className="gap-2 flex items-center justify-between">

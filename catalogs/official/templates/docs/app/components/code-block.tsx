@@ -9,6 +9,7 @@ export const CodeBlock = ({
   ...props
 }: ComponentProps<"pre">) => {
   const code = useRef<HTMLPreElement>(null);
+
   const [status, setStatus] = useState<"Copy" | "Copied" | "Copy failed">(
     "Copy",
   );

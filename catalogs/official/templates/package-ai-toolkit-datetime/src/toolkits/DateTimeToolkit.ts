@@ -27,6 +27,7 @@ export const DateTimeToolkitHandlers = DateTimeToolkit.toLayer(
     get_current_datetime: Effect.fnUntraced(function* (params) {
       const tz = params.timezone || "UTC";
       const now = yield* DateTime.now;
+
       const zoned = yield* Effect.fromOption(
         DateTime.setZoneNamed(now, tz),
       ).pipe(

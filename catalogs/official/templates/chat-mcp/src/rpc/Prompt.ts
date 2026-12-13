@@ -3,9 +3,11 @@ import { McpPromptError } from "@repo/domain/McpPrompt";
 import { Effect, Layer } from "effect";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import { McpPrompts } from "../mcp/McpPrompts";
+
 const PromptHandlers = McpPromptRpc.toLayer(
   Effect.gen(function* () {
     const prompts = yield* McpPrompts;
+
     return McpPromptRpc.of({
       prompts_list: () =>
         prompts.list.pipe(
@@ -16,6 +18,7 @@ const PromptHandlers = McpPromptRpc.toLayer(
     });
   }),
 );
+
 export const PromptRpcRoutes = RpcServer.layerHttp({
   group: McpPromptRpc,
   path: "/chat-prompts-rpc",

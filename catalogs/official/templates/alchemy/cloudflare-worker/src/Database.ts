@@ -40,10 +40,13 @@ const healthCheckDuration = Metric.timer("d1.health.duration");
 {{stack:/if}}/** Reads the row the first migration writes, so a response proves the migration ran. */
 export const checkDatabaseHealth = Effect.gen(function* () {
   const sql = yield* SqlClient;
+
   const rows = yield* sql<{ checked_at: string }>`
     SELECT checked_at FROM db_health WHERE id = 1
   `;
+
   const row = rows[0];
+
   return { ok: row !== undefined, checkedAt: row?.checked_at ?? null };
 }){{stack:#if telemetryEnabled}}.pipe(
   Effect.tap(({ ok }) =>
@@ -63,7 +66,9 @@ export const DatabaseRoutes = Layer.unwrap(
         migrations: `${targetPath}/migrations`,
       },
     );
+
     const sql = yield* SQL.D1(yield* Cloudflare.D1.QueryDatabase(database));
+
     const DatabaseHandlers = HttpApiBuilder.group(
       DatabaseApi,
       "database",
@@ -75,6 +80,7 @@ export const DatabaseRoutes = Layer.unwrap(
           ),
         ),
     );
+
     return HttpApiBuilder.layer(DatabaseApi).pipe(
       Layer.provide(DatabaseHandlers),
     );

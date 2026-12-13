@@ -43,6 +43,7 @@ export const makeMcpResources = Effect.gen(function* () {
   return Effect.fn("McpResources.prepare")(
     function* () {
       const messages = yield* Effect.forEach(uris, readUri);
+
       return Array.flatten(messages);
     },
     observeMcpPreparation(

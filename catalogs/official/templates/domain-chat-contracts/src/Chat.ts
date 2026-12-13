@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
+
 export type ChatId = typeof ChatId.Type;
 
 export const ChatFailure = Schema.Struct({
@@ -13,6 +14,7 @@ export const ChatFailure = Schema.Struct({
   message: Schema.String,
   source: Schema.optional(Schema.String),
 });
+
 export type ChatFailure = typeof ChatFailure.Type;
 
 export class ChatPreparationError extends Schema.TaggedError<ChatPreparationError, { readonly brand: unique symbol }>()(

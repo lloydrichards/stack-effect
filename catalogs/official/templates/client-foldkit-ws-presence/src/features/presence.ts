@@ -27,19 +27,24 @@ export const Model = Schema.Struct({
   myClientId: Schema.Option(ClientId),
   myStatus: Schema.String,
 });
+
 export type Model = typeof Model.Type;
 
 export const ClickedConnectPresence = m("ClickedConnectPresence");
 export const ClickedDisconnectPresence = m("ClickedDisconnectPresence");
+
 export const ReceivedPresenceEvent = m("ReceivedPresenceEvent", {
   event: WebSocketEvent,
 });
+
 export const FailedPresenceStream = m("FailedPresenceStream", {
   error: Schema.String,
 });
+
 export const ClickedSetStatus = m("ClickedSetStatus", {
   status: ClientStatus,
 });
+
 export const SucceededSetStatus = m("SucceededSetStatus");
 export const FailedSetStatus = m("FailedSetStatus", { error: Schema.String });
 
@@ -52,6 +57,7 @@ export const Message = Schema.Union([
   SucceededSetStatus,
   FailedSetStatus,
 ]);
+
 export type Message = typeof Message.Type;
 
 export const GotMessage = m("GotPresenceMessage", { message: Message });
@@ -159,6 +165,7 @@ export const SetStatus = Command.define("SetStatus", {
     function* ({ clientId, status }) {
       const client = yield* WsClient;
       yield* client.setStatus({ clientId, status });
+
       return SucceededSetStatus();
     },
     Effect.orElseSucceed(() =>

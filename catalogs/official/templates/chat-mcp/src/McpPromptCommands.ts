@@ -23,13 +23,18 @@ export const withMcpPromptCommands = <Config extends Command.Command.Config, R>(
   flags: { base: base.flags, mcp: mcpPromptOptions },
   resolve: Effect.fnUntraced(function* (options, mode) {
     const selection = yield* promptSelection(options.mcp);
+
     if (options.mcp.listPrompts) {
       const prompts = yield* McpPrompts;
       yield* Console.log(yield* encodePromptList(yield* prompts.list));
+
       return ChatCommandAction.handled();
     }
+
     const action = yield* base.resolve(options.base, mode);
+
     if (action._tag === "handled" || selection === undefined) return action;
+
     if (mode === "ask") {
       return {
         ...action,
@@ -37,8 +42,10 @@ export const withMcpPromptCommands = <Config extends Command.Command.Config, R>(
         providesInput: true,
       };
     }
+
     const prompts = yield* McpPrompts;
     const messages = yield* prompts.render(selection);
+
     return {
       ...action,
       inputMessages: [...(action.inputMessages ?? []), ...messages],

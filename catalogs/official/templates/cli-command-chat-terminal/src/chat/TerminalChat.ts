@@ -84,6 +84,7 @@ const getTerminalInput = (input: {
   event?: Terminal.UserInput;
 }): Option.Option<Terminal.UserInput> => {
   const value = input.input ?? input.event;
+
   return value ? Option.some(value) : Option.none();
 };
 
@@ -189,6 +190,7 @@ const TextInput = (state: TerminalChatState, width: number) => {
   const before = String.slice(state.input, 0, cursor);
   const cursorChar = state.input[cursor] ?? " ";
   const after = String.slice(state.input, cursor + 1);
+
   const prompt = Box.text("> ").pipe(
     Box.annotate(state.error === null ? Ansi.cyan : Ansi.red),
   );
@@ -299,6 +301,7 @@ const processStreamPart = (
 
 const completeTurn = (state: TerminalChatState): TerminalChatState => {
   const content = String.trim(state.activeTurn?.assistantText ?? "");
+
   return {
     ...state,
     messages:
@@ -331,6 +334,7 @@ const terminalTurnOutcome = (
   inputMessages: ReadonlyArray<ChatMessage> = [],
 ) => {
   const nextMessages = [...state.messages, ...submitted, ...inputMessages];
+
   const stream = streamTurn(
     [
       { role: "system", content: systemPrompt },
@@ -340,6 +344,7 @@ const terminalTurnOutcome = (
     {},
     inputMessages,
   );
+
   return {{stack:#if telemetryMetrics}}Effect.suspend(() => {
     let reportedError = false;
     return {{stack:/if}}stream.pipe(
@@ -406,8 +411,11 @@ const handleSubmit = (
 
   if (input === "/exit")
     return Effect.succeed(Action.Submit({ value: void 0 }));
+
   if (isStreaming(state)) return Effect.succeed(Action.Beep());
+
   if (String.isEmpty(input)) return Effect.succeed(Action.Beep());
+
   if (input === "/clear") return next({ ...state, messages: [], error: null });
 
   return Effect.gen(function* () {
@@ -417,6 +425,7 @@ const handleSubmit = (
       events,
       state,
     );
+
     return Action.NextFrame({ state: nextState });
   });
 };
@@ -553,6 +562,7 @@ export const TerminalChat = Effect.fnUntraced(
       activeTurn: null,
       error: null,
     };
+
     const initialState =
       initialInputMessages.length === 0
         ? emptyState
@@ -564,6 +574,7 @@ export const TerminalChat = Effect.fnUntraced(
             [],
             initialInputMessages,
           );
+
     return yield* Prompt.Custom<TerminalChatState, void, TerminalChatEvent>(
       initialState,
       Queue.asDequeue(events),
@@ -574,6 +585,7 @@ export const TerminalChat = Effect.fnUntraced(
         ) {
           const terminal = yield* Terminal.Terminal;
           const columns = yield* terminal.columns;
+
           const innerWidth =
             Number.clamp(columns > 0 ? columns : FALLBACK_WIDTH, {
               minimum: 32,
@@ -587,10 +599,13 @@ export const TerminalChat = Effect.fnUntraced(
               ChatLayout(nextState, innerWidth),
             default: () => ChatLayout(state, innerWidth),
           });
+
           const clear = hasRendered
             ? Box.combine(Cmd.cursorRestorePosition, Cmd.eraseDown)
             : Box.combine(Cmd.cursorSavePosition, Cmd.cursorHide);
+
           hasRendered = true;
+
           const cursor =
             action._tag === "Submit"
               ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))

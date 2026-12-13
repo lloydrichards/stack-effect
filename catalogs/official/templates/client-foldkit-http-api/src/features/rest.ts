@@ -22,17 +22,21 @@ export const ApiAsyncResult = Schema.Union([
   ApiSuccess,
   ApiFailure,
 ]);
+
 export type ApiAsyncResult = typeof ApiAsyncResult.Type;
 
 export const Model = Schema.Struct({
   api: ApiAsyncResult,
 });
+
 export type Model = typeof Model.Type;
 
 export const ClickedFetchHello = m("ClickedFetchHello");
+
 export const SucceededFetchHello = m("SucceededFetchHello", {
   data: ApiResponse,
 });
+
 export const FailedFetchHello = m("FailedFetchHello", { error: Schema.String });
 
 export const Message = Schema.Union([
@@ -40,6 +44,7 @@ export const Message = Schema.Union([
   SucceededFetchHello,
   FailedFetchHello,
 ]);
+
 export type Message = typeof Message.Type;
 
 export const GotMessage = m("GotRestMessage", { message: Message });
@@ -74,6 +79,7 @@ export const FetchHello = Command.define("FetchHello", {
 
       const json = yield* response.json;
       const data = yield* Schema.decodeUnknownEffect(ApiResponse)(json);
+
       return SucceededFetchHello({ data });
     },
     Effect.orElseSucceed(() =>

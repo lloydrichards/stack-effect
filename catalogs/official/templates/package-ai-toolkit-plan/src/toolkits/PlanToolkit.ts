@@ -17,6 +17,7 @@ const PlanStep = Schema.Struct({
   content: Schema.String,
   status: PlanStatus,
 });
+
 type PlanStep = typeof PlanStep.Type;
 
 const StepIndex = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
@@ -30,6 +31,7 @@ const PlanResponse = Schema.Struct({
     }),
   ),
 });
+
 type PlanResponse = typeof PlanResponse.Type;
 
 const planCreateTool = Tool.make("plan_create", {
@@ -95,6 +97,7 @@ export const PlanToolkitHandlers = PlanToolkit.toLayer(
         );
 
         yield* SynchronizedRef.set(planRef, steps);
+
         return formatPlan(steps);
       }),
 
@@ -113,6 +116,7 @@ export const PlanToolkitHandlers = PlanToolkit.toLayer(
               ),
             ){{stack:/if}};
           }
+
           if (stepIndex >= steps.length) {
             return Effect.fail(
               `Invalid step index ${stepIndex}. Plan has ${steps.length} steps (0-${steps.length - 1}).`,
@@ -128,12 +132,16 @@ export const PlanToolkitHandlers = PlanToolkit.toLayer(
               ),
             ){{stack:/if}};
           }
+
           const updated = Arr.map(steps, (step, index): PlanStep => {
             if (index === stepIndex) return { ...step, status };
+
             if (status === "in_progress" && step.status === "in_progress")
               return { ...step, status: "completed" };
+
             return step;
           });
+
           return Effect.succeed([formatPlan(updated), updated] as const);
         }),
 

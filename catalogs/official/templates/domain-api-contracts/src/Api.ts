@@ -8,6 +8,7 @@ import {
 export const ApiResponse = Schema.Struct({
   message: Schema.String,
 });
+
 export type ApiResponse = typeof ApiResponse.Type;
 
 export class HealthGroup extends HttpApiGroup.make("health").add(

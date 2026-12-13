@@ -50,12 +50,14 @@ const buildClientListFromEvents = (
 
       case "status_changed": {
         const existing = clients.get(event.clientId);
+
         if (existing) {
           clients.set(event.clientId, {
             ...existing,
             status: event.status,
           });
         }
+
         break;
       }
 
@@ -94,6 +96,7 @@ export const PresencePanel = ({ className }: { className?: string }) => {
     if (!myClientId) {
       return;
     }
+
     setStatus({
       payload: { clientId: myClientId, status },
     });
@@ -109,6 +112,7 @@ export const PresencePanel = ({ className }: { className?: string }) => {
         return "bg-destructive";
       default:
         status satisfies never;
+
         return "bg-muted-foreground";
     }
   };
@@ -118,6 +122,7 @@ export const PresencePanel = ({ className }: { className?: string }) => {
     onFailure: (): Connection => "disconnected",
     onSuccess: (): Connection => (myClientId ? "connected" : "connecting"),
   });
+
   const isConnected = connection === "connected";
 
   return (

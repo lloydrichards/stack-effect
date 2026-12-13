@@ -19,6 +19,7 @@ const makeChatCommand = <Config extends Command.Command.Config, R>(
   Command.make("chat", { flags: configuration.flags }, ({ flags }) =>
     Effect.gen(function* () {
       const action = yield* configuration.resolve(flags, "chat");
+
       if (action._tag === "handled") return;
       const driver = yield* TerminalChatDriver;
       yield* TerminalChat(

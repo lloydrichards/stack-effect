@@ -16,11 +16,14 @@ import { Context, Effect, Layer, Stream } from "effect";
 import { ChatSessions, makeSessionAi } from "./ChatSessions";
 
 const ChatRuntimeDependencies = Layer.mergeAll(Layer.empty);
+
 const ChatTurnOptionKeys = chatTurnOptionKeys();
+
 const makeChatRuntime = Effect.gen(function* () {
   const turn = yield* Effect.all({
     sessions: ChatSessions,
   });
+
   const generate = (
     messages: ReadonlyArray<ChatMessage>,
     options: ChatTurnOptions = {},
@@ -30,7 +33,9 @@ const makeChatRuntime = Effect.gen(function* () {
       Effect.gen(function* () {
         yield* validateChatTurnOptions(options, ChatTurnOptionKeys);
         const ai = sessionAi ?? (yield* makeSessionAi);
+
         const prompt = chatPrompt(messages, {});
+
         return ai.stream({ prompt });
       }),
     ).pipe(
@@ -38,6 +43,7 @@ const makeChatRuntime = Effect.gen(function* () {
 {{stack:#if telemetryEnabled}}      observeChatTurn,
 {{stack:/if}}      Stream.catchCause((cause) => Stream.fromEffect(chatErrorPart(cause))),
     );
+
   return ChatRuntime.of({
     start: turn.sessions.start,
     generate,
@@ -49,6 +55,7 @@ const makeChatRuntime = Effect.gen(function* () {
       Stream.unwrap(
         Effect.gen(function* () {
           const ai = yield* turn.sessions.reserveScoped(chatId);
+
           return generate(messages, options, ai);
         }),
       ),

@@ -15,7 +15,9 @@ const domainTarget = {
 const updateCaseValue = (namespace: string, modelField: string) =>
   `({ message }) => {
   const [nextChild, cmds] = ${namespace}.update(model.${modelField}, message);
+
   const commands = Command.mapMessages(cmds, (message) => ${namespace}.GotMessage({ message }));
+
   return { model: { ...model, ${modelField}: nextChild }, commands };
 }`;
 

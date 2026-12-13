@@ -23,8 +23,10 @@ const statusMessage = (
   cancelled: boolean,
 ) => {
   if (cancelled) return "Validation cancelled.";
+
   if (AsyncResult.isFailure(result)) return "Validation failed.";
   const event = AsyncResult.getOrElse(result, () => undefined);
+
   return event
     ? describeEvent(event)
     : "Run validation to see progress from the worker.";

@@ -11,6 +11,7 @@ export type ChatCommandAction = Data.TaggedEnum<{
     providesInput?: boolean;
   };
 }>;
+
 export const ChatCommandAction = Data.taggedEnum<ChatCommandAction>();
 
 export type ChatCommandConfiguration<

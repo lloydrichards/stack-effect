@@ -22,6 +22,7 @@ export const MigrationsLayer = Layer.effectDiscard(
       migrationsPath,
       configuredDirectory,
     );
+
     return yield* SqliteMigrator.run({
       loader: SqliteMigrator.fromFileSystem(directory),
     });

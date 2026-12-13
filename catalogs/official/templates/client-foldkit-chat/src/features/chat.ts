@@ -35,6 +35,7 @@ const ChatState = Schema.TaggedUnion({
   Complete: { chatId: ChatId },
   Error: { chatId: Schema.Option(ChatId), message: Schema.String },
 });
+
 type ChatState = typeof ChatState.Type;
 
 const sessionId = Match.typeTags<ChatState>()({
@@ -53,15 +54,18 @@ export const Model = Schema.Struct({
   chatReasoning: Schema.Option(Schema.String),
   reachedStepLimit: Schema.Boolean,
 });
+
 export type Model = typeof Model.Type;
 
 export const UpdatedChatInput = m("UpdatedChatInput", { value: Schema.String });
 export const SubmittedChatMessage = m("SubmittedChatMessage");
 export const StartedChat = m("StartedChat", { chatId: ChatId });
 export const FailedStartChat = m("FailedStartChat", { error: Schema.String });
+
 export const ReceivedChatPart = m("ReceivedChatPart", {
   part: ChatStreamPart,
 });
+
 export const FailedChatStream = m("FailedChatStream", { error: Schema.String });
 
 export const Message = Schema.Union([
@@ -72,6 +76,7 @@ export const Message = Schema.Union([
   ReceivedChatPart,
   FailedChatStream,
 ]);
+
 export type Message = typeof Message.Type;
 
 export const GotMessage = m("GotChatMessage", { message: Message });
@@ -101,6 +106,7 @@ const applyChatPart = (model: Model, part: ChatStreamPart): Model => {
   return ChatStreamPart.match(part, {
     text: ({ delta }): Model => {
       const last = segments[segments.length - 1];
+
       if (last?._tag === "text") {
         return evo(model, {
           chatSegments: () => [
@@ -112,6 +118,7 @@ const applyChatPart = (model: Model, part: ChatStreamPart): Model => {
           ],
         });
       }
+
       return evo(model, {
         chatSegments: () => [
           ...segments,
@@ -216,6 +223,7 @@ export const update = (
       [evo(model, { chatInput: () => value }), []] as const,
     SubmittedChatMessage: () => {
       const trimmed = Str.trim(model.chatInput);
+
       if (
         trimmed === "" ||
         model.chatState._tag === "Starting" ||
@@ -225,6 +233,7 @@ export const update = (
       }
 
       const chatId = sessionId(model.chatState);
+
       const nextHistory = [
         ...model.chatHistory,
         ChatHistoryEntry.make({
@@ -233,6 +242,7 @@ export const update = (
           segments: Option.none(),
         }),
       ];
+
       return [
         evo(model, {
           chatInput: () => "",
@@ -511,6 +521,7 @@ const emptyStateView = <ParentMessage>(
   model: Model,
 ): Array<Html> => {
   if (model.chatHistory.length > 0 || model.chatSegments.length > 0) return [];
+
   return [
     h.div(
       [
@@ -567,7 +578,9 @@ const streamingSegmentsView = <ParentMessage>(
   model: Model,
 ): Array<Html> => {
   if (model.chatSegments.length === 0) return [];
+
   if (model.chatState._tag !== "Streaming") return [];
+
   return [
     h.div(
       [h.Class("flex w-full flex-col gap-2 items-start")],

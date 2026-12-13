@@ -23,6 +23,7 @@ const agenda = [
     startsAt: DateTime.makeUnsafe("2027-01-20T14:30:00Z"),
   },
 ];
+
 const timeZones = ["UTC", "Europe/Zurich", "America/New_York"] as const;
 const TimeZoneAnswer = Schema.Struct({ timeZone: Schema.Literals(timeZones) });
 
@@ -126,6 +127,7 @@ const ScheduleHandlers = ScheduleToolkit.toLayer(
 const validateHandoutArguments = Schema.decodeUnknownEffect(
   Schema.Record(Schema.String, Schema.Never),
 );
+
 const HandoutTool = new McpSchema.Tool({
   name: "get_workshop_handout",
   description: "Read the current workshop handout.",
@@ -136,6 +138,7 @@ const HandoutTool = new McpSchema.Tool({
 export const WorkshopTools = Layer.unwrap(
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
+
     const readHandout = fs.readFileString("workshop/handout.md").pipe(
       Effect.asSome,
       Effect.catchReason("PlatformError", "NotFound", () => Effect.succeedNone),

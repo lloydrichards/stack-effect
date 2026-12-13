@@ -18,8 +18,10 @@ import {
 
 const moduleStatements = (declaration: Node) => {
   if (Node.isSourceFile(declaration)) return declaration.getStatements();
+
   if (!Node.isModuleDeclaration(declaration)) return [];
   const body = declaration.getBody();
+
   return Node.isModuleBlock(body) ? body.getStatements() : [];
 };
 
@@ -29,13 +31,16 @@ const importedBinding = (declaration: Node) => {
       .getImportDeclaration()
       .getModuleSpecifier()
       .getSymbol();
+
     return module && { module, name: declaration.getName() };
   }
+
   if (Node.isExportSpecifier(declaration)) {
     const module = declaration
       .getExportDeclaration()
       .getModuleSpecifier()
       ?.getSymbol();
+
     return module && { module, name: declaration.getName() };
   }
 
@@ -45,10 +50,12 @@ const importedBinding = (declaration: Node) => {
 function* qualifiedBindings(declaration: Node, aliases: Set<Symbol>) {
   if (!Node.isImportEqualsDeclaration(declaration)) return;
   let reference = declaration.getModuleReference();
+
   while (Node.isQualifiedName(reference)) {
     const name = reference.getRight().getText();
     reference = reference.getLeft();
     const qualifier = reference.getSymbol();
+
     if (!qualifier) continue;
     aliases.add(qualifier);
     const module = qualifier.getAliasedSymbol() ?? qualifier;
@@ -59,17 +66,23 @@ function* qualifiedBindings(declaration: Node, aliases: Set<Symbol>) {
 const publicImports = (exported: Symbol) => {
   const imports: Array<{ module: Symbol; name: string }> = [];
   const aliases = new Set([exported]);
+
   for (const alias of aliases) {
     if (!alias.isAlias()) continue;
+
     for (const declaration of alias.getDeclarations()) {
       for (const binding of qualifiedBindings(declaration, aliases))
         imports.push(binding);
       const imported = importedBinding(declaration);
+
       if (imported) imports.push(imported);
     }
+
     const next = alias.getImmediatelyAliasedSymbol();
+
     if (next) aliases.add(next);
   }
+
   return imports;
 };
 
@@ -78,9 +91,11 @@ const recordStarExports = (
   namedImports: Map<ExportDeclaration, Set<string>>,
 ) => {
   const sources = new Set([module]);
+
   for (const source of sources) {
     if (source.compilerSymbol.exports?.has(ts.escapeLeadingUnderscores(name)))
       continue;
+
     for (const statement of Arr.flatMap(
       source.getDeclarations(),
       moduleStatements,
@@ -92,11 +107,13 @@ const recordStarExports = (
         continue;
       const specifier = statement.getModuleSpecifier();
       const target = specifier?.getSymbol();
+
       if (!target) {
         throw new Error(
           `Cannot resolve re-export ${specifier?.getLiteralValue()} from ${statement.getSourceFile().getFilePath()}.`,
         );
       }
+
       sources.add(target);
       const names = namedImports.get(statement) ?? new Set<string>();
       names.add(name);
@@ -122,9 +139,11 @@ const validateExports = (
     )) {
       if (!Node.isExportDeclaration(statement)) continue;
       const specifier = statement.getModuleSpecifier();
+
       if (!specifier) continue;
 
       const target = specifier.getSymbol();
+
       if (!target) {
         throw new Error(
           `Cannot resolve re-export ${specifier.getLiteralValue()} from ${statement.getSourceFile().getFilePath()}.`,
@@ -139,11 +158,13 @@ const validateExports = (
       const resolved = exported.isAlias()
         ? exported.getAliasedSymbol()
         : exported;
+
       if (!resolved?.getDeclarations().length) {
         throw new Error(
           `Cannot resolve exported alias ${exported.getName()} from ${entryPoint}.`,
         );
       }
+
       if (resolved.getFlags() & ts.SymbolFlags.Module) modules.add(resolved);
 
       for (const imported of publicImports(exported))
@@ -158,11 +179,14 @@ const validateExports = (
       if (diagnostic.getCode() !== 2308) return false;
       const file = diagnostic.getSourceFile();
       const start = diagnostic.getStart();
+
       const message = ts.flattenDiagnosticMessageText(
         diagnostic.compilerObject.messageText,
         "\n",
       );
+
       const declarations = new Set(reExports);
+
       for (const [declaration, names] of namedImports) {
         if (
           Arr.some([...names], (name) =>
@@ -175,6 +199,7 @@ const validateExports = (
           declarations.add(declaration);
         }
       }
+
       return (
         start !== undefined &&
         Arr.some(
@@ -187,6 +212,7 @@ const validateExports = (
       );
     }),
   );
+
   if (ambiguity) {
     throw new Error(
       `Cannot generate exports for ${entryPoint}.
@@ -201,19 +227,23 @@ const readExports = (entryPoints: ReadonlyArray<string>, path: Path.Path) =>
       path.dirname(entryPoint),
       (file) => ts.sys.fileExists(file),
     );
+
     const project = new Project({
       ...(tsConfigFilePath === undefined ? {} : { tsConfigFilePath }),
       // Keep module resolution, but check ambiguous exports even in declaration files.
       compilerOptions: { noCheck: false, skipLibCheck: false },
     });
+
     const source = project.addSourceFileAtPath(entryPoint);
     project.resolveSourceFileDependencies();
 
     const root = source.getSymbol();
+
     if (root) validateExports(project, root, entryPoint);
     const exportedSymbols = source.getExportSymbols();
 
     const checker = project.getTypeChecker().compilerObject;
+
     return {
       entryPoint: path.relative(process.cwd(), source.getFilePath()),
       members: Arr.map(exportedSymbols, (exported) => {

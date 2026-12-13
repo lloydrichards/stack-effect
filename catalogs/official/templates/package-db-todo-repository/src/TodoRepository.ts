@@ -125,6 +125,7 @@ export class TodoRepository extends Context.Service<
         const rows = yield* run(
           sql`SELECT id, title, completed FROM todos ORDER BY id`,
         );
+
         return yield* decodeTodos(rows);
       }).pipe(Effect.withSpan("TodoRepository.list"){{stack:#if telemetryMetrics}}, Effect.trackSuccesses(listSize, (rows) => rows.length), observeOperation("list"){{stack:/if}}{{stack:#if telemetryLogs}}, Effect.annotateLogs({ operation: "list" }){{stack:/if}});
 
@@ -132,10 +133,13 @@ export class TodoRepository extends Context.Service<
         const rows = yield* run(
           sql`SELECT id, title, completed FROM todos WHERE id = ${id}`,
         );
+
         const row = rows[0];
+
         if (row === undefined) {
           return yield* new TodoNotFound({ id });
         }
+
         return yield* decodeTodo(row);
       }{{stack:#if telemetryMetrics}}, observeOperation("get"){{stack:/if}}{{stack:#if telemetryLogs}}, Effect.annotateLogs({ operation: "get" }){{stack:/if}});
 
@@ -143,12 +147,15 @@ export class TodoRepository extends Context.Service<
         input: CreateTodoInput,
       ) {
         const id = yield* generateId;
+
         const rows = yield* run(sql`
           INSERT INTO todos (id, title, completed)
           VALUES (${id}, ${input.title}, 0)
           RETURNING id, title, completed
         `);
+
         const row = rows[0];
+
         if (row === undefined) {
 {{stack:#if telemetryMetrics}}          yield* recordPersistenceFailure("empty_insert");
 {{stack:/if}}{{stack:#if telemetryLogs}}          yield* Effect.logError("Todo insert did not return a row").pipe(
@@ -158,6 +165,7 @@ export class TodoRepository extends Context.Service<
             message: "Creating a todo did not return the created row",
           });
         }
+
         return yield* decodeTodo(row);
       }{{stack:#if telemetryMetrics}}, observeOperation("create"){{stack:/if}}{{stack:#if telemetryLogs}}, Effect.annotateLogs({ operation: "create" }){{stack:/if}});
 
@@ -166,16 +174,20 @@ export class TodoRepository extends Context.Service<
         input: UpdateTodoInput,
       ) {
         const completed = input.completed ? 1 : 0;
+
         const rows = yield* run(sql`
           UPDATE todos
           SET title = ${input.title}, completed = ${completed}
           WHERE id = ${id}
           RETURNING id, title, completed
         `);
+
         const row = rows[0];
+
         if (row === undefined) {
           return yield* new TodoNotFound({ id });
         }
+
         return yield* decodeTodo(row);
       }{{stack:#if telemetryMetrics}}, observeOperation("update"){{stack:/if}}{{stack:#if telemetryLogs}}, Effect.annotateLogs({ operation: "update" }){{stack:/if}});
 
@@ -185,10 +197,13 @@ export class TodoRepository extends Context.Service<
           WHERE id = ${id}
           RETURNING id, title, completed
         `);
+
         const row = rows[0];
+
         if (row === undefined) {
           return yield* new TodoNotFound({ id });
         }
+
         return yield* decodeTodo(row);
       }{{stack:#if telemetryMetrics}}, observeOperation("delete"){{stack:/if}}{{stack:#if telemetryLogs}}, Effect.annotateLogs({ operation: "delete" }){{stack:/if}});
 

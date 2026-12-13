@@ -48,6 +48,7 @@ export const rehypeToc = () => (tree: Root) => {
       h("nav", { ariaLabel: "On this page" }, h("ul", links)),
     ],
   );
+
   const desktopOutline = h(
     "nav.docs-outline",
     {

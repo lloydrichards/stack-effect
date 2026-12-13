@@ -52,6 +52,7 @@ const rejectedReservations = Metric.counter(
       const sessions = yield* Ref.make<HashMap.HashMap<ChatId, ChatSession>>(
         HashMap.empty(),
       );
+
       const appContext = yield* Effect.context<Scope.Scope>();
       const crypto = yield* SecureRandom.SecureRandom;
 {{stack:#if telemetryMetrics}}      yield* Metric.modify(residentSessions, 0);
@@ -116,6 +117,7 @@ const rejectedReservations = Metric.counter(
         }).pipe(Effect.withSpan("ChatSessions.start")),
         ensure: Effect.fn("ChatSessions.ensure")(function* (chatId) {
           const current = yield* Ref.get(sessions);
+
           if (!HashMap.has(current, chatId)) {
             return yield* new ChatNotFound({ chatId });
           }

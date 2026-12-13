@@ -54,6 +54,7 @@ export class McpPrompts extends Context.Service<
     McpPrompts,
     Effect.gen(function* () {
       const client = yield* McpClient.McpClient;
+
       const list = client
         .listPrompts()
         .pipe(
@@ -63,28 +64,34 @@ export class McpPrompts extends Context.Service<
           observeMcpPreparation("prompts/list", promptFailure),
           Effect.withSpan("McpPrompts.list"),
         );
+
       const render = Effect.fn("McpPrompts.render")(function* (
         input: McpPromptSelection,
       ) {
         const selection = yield* Schema.decodeEffect(McpPromptSelection)(input);
         const prompts = yield* client.listPrompts();
+
         const prompt = Option.getOrUndefined(
           Arr.findFirst(prompts, (prompt) => prompt.name === selection.name),
         );
+
         if (prompt === undefined)
           return yield* new McpPromptSelectionError({
             message: `MCP prompt "${selection.name}" was not found`,
           });
         const args = selection.arguments ?? {};
         const declared = prompt.arguments ?? [];
+
         const missing = Arr.filter(
           declared,
           (arg) => arg.required === true && !Rec.has(args, arg.name),
         );
+
         const unknown = Arr.filter(
           Rec.keys(args),
           (name) => !Arr.some(declared, (arg) => arg.name === name),
         );
+
         if (missing.length > 0 || unknown.length > 0)
           return yield* new McpPromptSelectionError({
             message: `Invalid arguments for MCP prompt "${selection.name}": missing [${Arr.join(
@@ -93,6 +100,7 @@ export class McpPrompts extends Context.Service<
             )}], unknown [${Arr.join(unknown, ", ")}]`,
           });
         const result = yield* client.getPrompt({ prompt, arguments: args });
+
         return yield* Effect.forEach(result.messages, (message) => {
           if (message.content.type !== "text")
             return Effect.fail(
@@ -103,12 +111,14 @@ export class McpPrompts extends Context.Service<
                 message: `MCP prompt ${selection.name} contains unsupported ${message.content.type} content`,
               }),
             );
+
           return Effect.succeed({
             role: message.role,
             content: message.content.text,
           });
         });
       }, observeMcpPreparation("prompts/render", promptFailure));
+
       return McpPrompts.of({ list, render });
     }),
   ).pipe(Layer.provide(McpClientLayer));
@@ -117,16 +127,20 @@ export class McpPrompts extends Context.Service<
 const preparationCode = (error: unknown): ChatFailure["code"] => {
   if (Schema.is(McpPromptSelectionError)(error) || Schema.isSchemaError(error))
     return "invalid-input";
+
   if (Schema.is(UnsupportedMcpContent)(error)) return "unsupported-content";
+
   return "remote-failure";
 };
 
 export const readMcpPrompt = Effect.gen(function* () {
   const prompts = yield* McpPrompts;
+
   return Effect.fn("McpPrompts.prepareTurn")(function* (
     selection?: McpPromptSelection,
   ) {
     if (selection === undefined) return [];
+
     return yield* prompts.render(selection).pipe(
       Effect.mapError(
         (error) =>

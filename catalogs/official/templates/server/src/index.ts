@@ -17,6 +17,7 @@ const ApiRouter = HttpApiBuilder.layer(Api).pipe(
 
 // NOTE: Modules append additional routers through Layer.mergeAll.
 const RouterDependencies = Layer.mergeAll(Layer.empty);
+
 const AllRouters = Layer.mergeAll(ApiRouter);
 
 // NOTE: Modules append additional server layers through Layer.mergeAll.
@@ -70,6 +71,7 @@ const httpMetrics = HttpMiddleware.make((app) =>
 
 {{stack:/if}}const main = Effect.gen(function* () {
   const config = yield* ServerConfig;
+
   const allowedOrigins = Arr.map(Str.split(config.allowedOrigins, ","), Str.trim);
 
   yield* Effect.logInfo("CORS allowed origins").pipe(

@@ -27,6 +27,7 @@ export const tickAtom = runtime.fn(({ abort = false }: { abort?: boolean }) => {
           tick: () => `${state.acc}.`,
           end: () => `${state.acc} End`,
         });
+
         return [{ acc }, [{ text: acc, event }]];
       },
     ),

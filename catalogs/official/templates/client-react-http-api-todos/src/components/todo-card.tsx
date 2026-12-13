@@ -27,8 +27,11 @@ const toListState = (state: {
   count: number;
 }): ListState => {
   if (!state.hasLoaded && state.isWaiting) return "loading";
+
   if (!state.hasLoaded && state.isFailure) return "failed";
+
   if (state.count === 0) return "empty";
+
   return "ready";
 };
 
@@ -40,10 +43,13 @@ export const TodoCard = () => {
   const value = AsyncResult.value(list);
   const hasLoaded = Option.isSome(value);
   const todos = Option.getOrElse(value, () => []);
+
   const isLoadingList =
     AsyncResult.isInitial(list) || AsyncResult.isWaiting(list);
+
   const isWaiting = isLoadingList || AsyncResult.isWaiting(mutation);
   const isListFailure = AsyncResult.isFailure(list);
+
   const listState = toListState({
     hasLoaded,
     isWaiting: isLoadingList,
@@ -64,6 +70,7 @@ export const TodoCard = () => {
   const handleCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextTitle = Str.trim(title);
+
     if (nextTitle.length === 0 || isWaiting) return;
     execute(TodoMutation.create({ title: nextTitle }));
   };
