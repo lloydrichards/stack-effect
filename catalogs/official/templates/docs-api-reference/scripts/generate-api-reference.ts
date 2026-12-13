@@ -248,6 +248,7 @@ const readExports = (entryPoints: ReadonlyArray<string>, path: Path.Path) =>
       entryPoint: path.relative(process.cwd(), source.getFilePath()),
       members: Arr.map(exportedSymbols, (exported) => {
         const declaration = exported.getAliasedSymbol() ?? exported;
+
         return {
           name: exported.getName(),
           summary: Arr.join(
@@ -265,20 +266,25 @@ const readExports = (entryPoints: ReadonlyArray<string>, path: Path.Path) =>
 const main = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+
   const entryPoints = Arr.map(process.argv.slice(2), (entryPoint) =>
     path.resolve(entryPoint),
   );
 
   if (entryPoints.length === 0) {
-    throw new Error(
-      "Pass one or more public TypeScript entry points to bun run docs:api.",
+    return yield* Effect.fail(
+      new Error(
+        "Pass one or more public TypeScript entry points to bun run docs:api.",
+      ),
     );
   }
 
   const entries = readExports(Arr.dedupe(entryPoints), path);
+
   const output = yield* path.fromFileUrl(
     new URL("../app/lib/api-exports.json", import.meta.url),
   );
+
   const temporary = `${output}.${process.pid}.tmp`;
 
   yield* fs

@@ -31,16 +31,20 @@ export const observeChatStream =
     Stream.unwrap(
       Effect.gen(function* () {
         const started = yield* Clock.monotonicTimeNanos;
+
         const span = yield* Effect.makeSpanScoped("ChatBrowser.stream", {
           attributes: { "browser.chat.client": client },
         });
+
         let outcome: Outcome | undefined;
         let firstText: Duration.Duration | undefined;
 
         const observePart = Effect.fnUntraced(function* (part: ChatStreamPart) {
           if (ChatStreamPart.guards.finish(part)) outcome ??= "completed";
+
           if (ChatStreamPart.guards.error(part))
             outcome ??= "application_error";
+
           if (
             firstText === undefined &&
             ChatStreamPart.guards.text(part) &&
@@ -55,6 +59,7 @@ export const observeChatStream =
         const record = Effect.gen(function* () {
           const result = outcome ?? "cancelled";
           span.attribute("browser.chat.outcome", result);
+
           if (firstText !== undefined) {
             span.attribute(
               "browser.chat.first_text_ms",
