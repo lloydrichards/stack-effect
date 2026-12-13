@@ -7,7 +7,8 @@
 {{stack:/if}}
   "version": "0.0.0",
   "type": "module",
-  "scripts": {},
+{{stack:#if module=package-observability-browser-chat}}  "exports": { "./internal/*": null },
+{{stack:/if}}  "scripts": {},
   "dependencies": {
 {{stack:#if noModule=package-library}}    "effect": "4.2.0"{{stack:/if}}
   },

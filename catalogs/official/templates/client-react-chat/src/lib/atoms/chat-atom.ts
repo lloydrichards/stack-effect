@@ -5,11 +5,10 @@ import {
   ChatStreamPart,
   type ToolCall,
 } from "@repo/domain/Chat";
-import { Array as Arr, Effect, Stream } from "effect";
+{{stack:#if module=client-react-chat-telemetry}}import { observeChatStream } from "@repo/observability/Chat";
+{{stack:/if}}import { Array as Arr, Effect, Stream } from "effect";
 import type { Atom as AtomType } from "effect/reactivity";
 import { runtime } from "../atom";
-{{stack:#if telemetryEnabled}}import { observeChatStream } from "../ChatTelemetry";
-{{stack:/if}}
 import { ChatRpcClient } from "../chat-rpc-client";
 
 export const chatStartAtom: AtomType.AtomResultFn<
@@ -167,7 +166,7 @@ export const chatAtom: AtomType.AtomResultFn<
       return rpc.client.chat_ask({ chatId, messages });
     }),
   ).pipe(
-{{stack:#if telemetryEnabled}}    observeChatStream("react"),
+{{stack:#if module=client-react-chat-telemetry}}    observeChatStream("react"),
 {{stack:/if}}    Stream.tapError((error) => Effect.logError("Chat stream failed", error)),
     Stream.scan(
       () => ChatResponse.cases.initial.make({}),

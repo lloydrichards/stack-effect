@@ -21,9 +21,11 @@ layer(CLI.layer)("generated AI chat", (it) => {
           "--runtime",
           "bun",
           "--target",
-          "client-react/react:client-react-chat",
+          "client-react/react:client-react-chat-telemetry",
           "--target",
-          "client-foldkit/foldkit:client-foldkit-chat",
+          "client-foldkit/foldkit:client-foldkit-chat-telemetry",
+          "--target",
+          "server/:server-chat-rpc",
           "--telemetry",
           "metrics",
           "--telemetry",
@@ -42,6 +44,8 @@ layer(CLI.layer)("generated AI chat", (it) => {
         );
 
         yield* cli.withinProject(name, function* (project) {
+          yield* project.expectFileExists("apps/server-api/src/rpc/Chat.ts");
+          yield* project.expectLintPasses();
           yield* project.expectTypeCheckPasses();
           yield* project.writeFile("browser-chat-telemetry.ts", fixture);
           yield* project.expectCommandSucceeds(
