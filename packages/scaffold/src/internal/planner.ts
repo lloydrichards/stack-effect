@@ -192,6 +192,7 @@ export const makePlanner = Effect.gen(function* () {
       blueprint,
       config,
       locations,
+      owners,
     );
 
     const entries = yield* PlanningIntent.collectEntries(
