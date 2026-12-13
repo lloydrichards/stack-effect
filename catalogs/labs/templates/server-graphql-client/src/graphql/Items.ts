@@ -29,8 +29,8 @@ const FindItem = GraphQL.query("FindItem", {
 ) =>
 {{stack:/if}}{{stack:#if telemetryMetrics}}  Effect.flatMap(Clock.monotonicTimeNanos, (started) =>
 {{stack:/if}}{{stack:#if telemetryEnabled}}    lookup.pipe(
-      Effect.onExit((exit) =>
-        Effect.gen(function* () {
+      Effect.onExit(
+        Effect.fnUntraced(function* (exit: Exit.Exit<A, E>) {
           let outcome = "found";
           if (Exit.isFailure(exit)) {
             const error = Cause.findErrorOption(exit.cause);
