@@ -131,8 +131,8 @@ const makeAskCommand = <Config extends Command.Command.Config, R>(
 {{stack:#if telemetryMetrics}}        Effect.onExit((exit) => Metric.update(Metric.withAttributes(askInvocations, { outcome: askOutcome(exit, reportedError) }), 1)),
         Effect.trackDuration(askDuration),
 {{stack:/if}}{{stack:#if telemetryTraces}}        Effect.withSpan("AskCommand.run"),
-{{stack:/if}}        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The CLI command owns the layer for this invocation.
-        Effect.provide(ChatCommandDependencies),
+{{stack:/if}}{{stack:#if effectOxlint}}        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The CLI command owns the layer for this invocation.
+{{stack:/if}}        Effect.provide(ChatCommandDependencies),
       ){{stack:#if telemetryMetrics}};
       }){{stack:/if}},
   ).pipe(Command.withDescription("Ask the assistant a single question"));

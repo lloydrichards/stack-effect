@@ -11,8 +11,8 @@ export const rehypeToc = () => (tree: Root) => {
 
   // Use the IDs from rehype-slug so duplicate headings get distinct links.
   visit(tree, "element", (heading, index, parent) => {
-    // oxlint-disable-next-line effecttsgo/prefer-effect-record -- HAST properties allow undefined values, and the presence of this key marks a footnote.
-    if (Object.hasOwn(heading.properties, "dataFootnotes")) return SKIP;
+{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/prefer-effect-record -- HAST properties allow undefined values, and the presence of this key marks a footnote.
+{{stack:/if}}    if (Object.hasOwn(heading.properties, "dataFootnotes")) return SKIP;
 
     const id = heading.properties.id;
 

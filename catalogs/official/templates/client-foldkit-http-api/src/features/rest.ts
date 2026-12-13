@@ -80,8 +80,8 @@ export const FetchHello = Command.define("FetchHello", {
       FailedFetchHello({ error: "Failed to fetch API" }),
     ),
     Effect.provideService(HttpClient.TracerPropagationEnabled, false),
-    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its runtime dependencies.
-    Effect.provide(FetchHttpClient.layer),
+{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The Foldkit command owns its runtime dependencies.
+{{stack:/if}}    Effect.provide(FetchHttpClient.layer),
   ),
 });
 

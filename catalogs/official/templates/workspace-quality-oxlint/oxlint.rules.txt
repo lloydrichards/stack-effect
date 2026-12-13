@@ -9,7 +9,8 @@ export default defineConfig({{stack:/if}}{
     "../node_modules/@effect/tsgo/oxlint-presets/strict.json"
   ],
   {{stack:/if}}"options": {
-    "denyWarnings": true
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
   },
   "rules": {
     {{stack:#if effectOxlint}}// Keep Effect runtimes at entry points and declare service dependencies in Layers.

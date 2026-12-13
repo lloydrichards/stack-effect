@@ -16,7 +16,7 @@ export const helloAtom = runtime.fn(() =>
     });
     return yield* client.hello.get();
   }).pipe(
-    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The atom owns the layer for this request.
-    Effect.provide(FetchHttpClient.layer),
+{{stack:#if effectOxlint}}    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The atom owns the layer for this request.
+{{stack:/if}}    Effect.provide(FetchHttpClient.layer),
   ),
 );

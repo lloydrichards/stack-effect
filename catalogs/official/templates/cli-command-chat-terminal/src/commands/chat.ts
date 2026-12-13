@@ -27,8 +27,8 @@ const makeChatCommand = <Config extends Command.Command.Config, R>(
         action.inputMessages ?? [],
       );
     }).pipe(
-      // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The CLI command owns the layer for this invocation.
-      Effect.provide(ChatCommandDependencies),
+{{stack:#if effectOxlint}}      // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The CLI command owns the layer for this invocation.
+{{stack:/if}}      Effect.provide(ChatCommandDependencies),
     ),
   ).pipe(Command.withDescription("Open an interactive terminal chat"));
 
