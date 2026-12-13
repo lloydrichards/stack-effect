@@ -207,7 +207,10 @@ layer(CLI.layer)("generated Slack integration", (it) => {
         yield* fs.writeFileString(legacy, "# Support team setup\n");
         yield* fs.writeFileString(
           guide,
-          slack.replace("## Reply to a Slack mention", "## Reply in #support"),
+          slack.replace(
+            "## Reply to a Slack mention",
+            "## Reply to a Slack mention\n\nSend the test mention in #support.",
+          ),
         );
 
         yield* cli.run(
@@ -221,7 +224,7 @@ layer(CLI.layer)("generated Slack integration", (it) => {
         );
         yield* cli.expectExitCode(0);
         const expanded = yield* fs.readFileString(guide);
-        assert.include(expanded, "## Reply in #support");
+        assert.include(expanded, "Send the test mention in #support.");
         assert.include(expanded, "bun run fixture:discord");
         assert.include(expanded, "bun run fixture:github");
         assert.strictEqual(
