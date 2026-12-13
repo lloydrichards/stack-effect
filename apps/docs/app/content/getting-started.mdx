@@ -258,28 +258,9 @@ const Telemetry = Otlp.layerFromConfig().pipe(
 
 Change the outer `.pipe(Layer.unwrap, Layer.launch)` on `main` to `.pipe(Layer.unwrap, Layer.provide(Telemetry), Layer.launch)`. If you use the generated strict Effect lint rules, add `effect/observability/Otlp#layerFromConfig` and `effect/observability/OtlpSerialization#layerProtobuf` to `allowedUnstableApis` in `packages/config-typescript/base.json`.
 
-### Count rejected requests
-
-To try metrics alongside traces and logs, add a counter in the server's `src/api/HelloRateLimit.ts`. Add `Metric` to its existing import from `effect` and define the counter at module scope.
-
-```ts
-const rejections = Metric.counter("hello.rate_limit.rejections", {
-  incremental: true,
-});
-```
-
-In the same file, add this option to the existing `HttpMiddleware.rateLimit({ ... })` call. The middleware adds the rate-limit headers to the 429 response.
-
-```ts
-exceededResponse: () =>
-  Metric.update(rejections, 1).pipe(
-    Effect.as(HttpServerResponse.empty({ status: 429 })),
-  ),
-```
-
 ### Find the rejected request in Grafana
 
-Recipe Builder records your signal choices in `stack.effect.json`. For this walkthrough, add the OTLP layer and rejection counter shown above. In the terminal that starts the server, set the exporter variables below to send traces, metrics, and logs to Grafana.
+Select **Traces**, **Metrics**, and **Logs** in Recipe Builder, or use `--telemetry traces --telemetry metrics --telemetry logs` when creating the project. The generated Hello rate limiter records decisions in `hello.rate_limit.decisions`, adds the quota decision to rejected request spans, and logs each rejection. Add the OTLP layer above, then set these variables in the terminal that starts the server.
 
 ```bash
 export OTEL_SERVICE_NAME=server-api
@@ -299,14 +280,14 @@ curl -i http://127.0.0.1:9000/hello
 
 The first request returns 200. The second returns 429 with `Retry-After`. The exporter sends metrics every 10 seconds by default. Give it one interval, then select **Last 15 minutes** in Explore.
 
-1. Select **Prometheus**, switch to **Code**, and run `hello_rate_limit_rejections_total{service_name="server-api"}`. After the first rejection, the counter reads `1`.
+1. Select **Prometheus**, switch to **Code**, and run `hello_rate_limit_decisions_total{service_name="server-api",outcome="rejected"}`. After the first rejection, the counter reads `1`.
 2. Select **Tempo** and run this TraceQL query to find the rejected request.
 
    ```text
    { resource.service.name = "server-api" && span.http.route = "/hello" && span.http.response.status_code = 429 }
    ```
 
-3. Open the trace, select its `GET` span, and click **Related logs**. If **Loki** shows no lines, extend the end of its time range past the span and run the same query again. The response log can arrive just after the span ends. Look for `Sent HTTP response` with `http_status=429`. Select the `span_id` field to compare it with the span in Tempo.
+3. Open the trace, select its `GET` span, and find the `hello.rate_limit.outcome` attribute. Click **Related logs** and look for `Hello request rate-limited`. Select the `span_id` field to compare it with the span in Tempo. If **Loki** shows no lines, extend the end of its time range past the span and run the same query again.
 
 When finished, run `bun run telemetry:down` from the workspace root. The named volume keeps the telemetry for the next run.
 

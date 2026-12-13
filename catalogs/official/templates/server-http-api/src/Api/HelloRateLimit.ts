@@ -1,5 +1,5 @@
 import { HelloGroup } from "@repo/domain/Api";
-import { Config, Effect, Layer, Schema } from "effect";
+import { Config, Effect, Layer, {{stack:#if telemetryMetrics}}Metric, {{stack:/if}}Schema } from "effect";
 import {
   HttpMiddleware,
   HttpRouter,
@@ -13,6 +13,36 @@ const HelloLimit = Config.schema(
   "HELLO_RATE_LIMIT",
 ).pipe(Config.withDefault(0));
 
+{{stack:#if telemetryMetrics}}const limitDecisions = Metric.counter("hello.rate_limit.decisions", {
+  description: "Decisions made by the Hello rate limiter",
+  incremental: true,
+});
+const allowed = limitDecisions.pipe(
+  Metric.withAttributes({ outcome: "allowed" }),
+);
+const rejected = limitDecisions.pipe(
+  Metric.withAttributes({ outcome: "rejected" }),
+);
+const failed = limitDecisions.pipe(Metric.withAttributes({ outcome: "error" }));
+
+{{stack:/if}}{{stack:#if telemetryEnabled}}const quotaExceeded = Effect.gen(function* () {
+  {{stack:/if}}{{stack:#if telemetryMetrics}}yield* Metric.update(rejected, 1);
+  {{stack:/if}}{{stack:#if telemetryTraces}}yield* Effect.annotateCurrentSpan("hello.rate_limit.outcome", "rejected");
+  {{stack:/if}}{{stack:#if telemetryLogs}}yield* Effect.logInfo("Hello request rate-limited").pipe(
+    Effect.annotateLogs({ "hello.rate_limit.outcome": "rejected" }),
+  );
+  {{stack:/if}}{{stack:#if telemetryEnabled}}return HttpServerResponse.empty({ status: 429 });
+});
+
+{{stack:/if}}const handleLimiterError = Effect.fnUntraced(function* (
+  error: RateLimiter.RateLimiterError,
+) {
+  {{stack:#if telemetryMetrics}}yield* Metric.update(failed, 1);
+  {{stack:/if}}{{stack:#if telemetryTraces}}yield* Effect.annotateCurrentSpan("hello.rate_limit.outcome", "error");
+  {{stack:/if}}yield* Effect.logError("Hello rate limiter failed", error);
+  return HttpServerResponse.empty({ status: 503 });
+});
+
 export const HelloRateLimit = Layer.unwrap(
   Effect.gen(function* () {
     const limit = yield* HelloLimit;
@@ -25,7 +55,8 @@ export const HelloRateLimit = Layer.unwrap(
           limiter,
           limit,
           window: "1 minute",
-          key: () => "hello",
+          key: () => "hello",{{stack:#if telemetryEnabled}}
+          exceededResponse: () => quotaExceeded,{{stack:/if}}
         });
 
         return (app) =>
@@ -39,12 +70,8 @@ export const HelloRateLimit = Layer.unwrap(
               return yield* app;
             }
 
-            return yield* limitHello(app).pipe(
-              Effect.catchTag("RateLimiterError", (error) =>
-                Effect.logError("Hello rate limiter failed", error).pipe(
-                  Effect.as(HttpServerResponse.empty({ status: 503 })),
-                ),
-              ),
+            return yield* limitHello({{stack:#if telemetryMetrics}}Effect.andThen(Metric.update(allowed, 1), {{stack:/if}}app{{stack:#if telemetryMetrics}}){{stack:/if}}).pipe(
+              Effect.catchTag("RateLimiterError", handleLimiterError),
             );
           });
       }),
