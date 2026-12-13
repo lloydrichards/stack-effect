@@ -8,6 +8,7 @@ import {
   String as Str,
 {{stack:#if telemetryEnabled}}  Cause,
   Clock,
+  Context,
   Duration,
 {{stack:/if}}  Effect,
 {{stack:#if telemetryEnabled}}  Exit,
@@ -18,7 +19,7 @@ import {
   Schema,
   Stream,
 } from "effect";
-import type { Response } from "effect/ai";
+import type { Response{{stack:#if telemetryMetrics}}, Tool, Toolkit{{stack:/if}} } from "effect/ai";
 
 {{stack:#if telemetryMetrics}}const turns = Metric.counter("ai.chat.turns", { incremental: true });
 const turnDuration = Metric.timer("ai.chat.turn.duration");
@@ -269,107 +270,149 @@ export const chatEvents = <E, R>(
     return next;
   });
 
-{{stack:#if noTelemetry}}  return parts.pipe(
+  return parts.pipe(
+{{stack:#if telemetryEnabled}}    Stream.tap(observeModelPart),
+{{stack:/if}}
     Stream.concat(Stream.succeed(EndOfResponse)),
     Stream.mapAccumEffect(() => initialState, transition),
   );
-{{stack:/if}}{{stack:#if telemetryEnabled}}  const toEvents = (source: Stream.Stream<Response.AnyPart, E, R>) =>
-    source.pipe(
-      Stream.concat(Stream.succeed(EndOfResponse)),
-      Stream.mapAccumEffect(() => initialState, transition),
-    );
+};
 
-  return Stream.unwrap(
+{{stack:#if telemetryEnabled}}const CurrentChatTurn = Context.Reference<
+  { rounds: number{{stack:/if}}{{stack:#if telemetryMetrics}}; providerFinishes: number{{stack:/if}}{{stack:#if telemetryEnabled}} } | undefined
+>(
+  "@repo/ai/CurrentChatTurn",
+  { defaultValue: () => undefined },
+);
+
+const observeModelPart = Effect.fnUntraced(function* (part: Response.AnyPart) {
+  if (part.type !== "finish") return;
+
+  const turn = yield* CurrentChatTurn;
+  if (turn !== undefined) {
+{{stack:/if}}{{stack:#if telemetryMetrics}}    if (turn.providerFinishes > 0) {
+      turn.providerFinishes -= 1;
+      return;
+    }
+{{stack:/if}}{{stack:#if telemetryEnabled}}    turn.rounds += 1;
+  }
+{{stack:/if}}{{stack:#if telemetryMetrics}}  yield* recordRoundUsage(part.usage.inputTokens.total, part.usage.outputTokens.total);
+{{stack:/if}}{{stack:#if telemetryEnabled}}});
+
+{{stack:/if}}{{stack:#if telemetryMetrics}}const recordRoundUsage = Effect.fnUntraced(function* (
+  input: number | undefined,
+  output: number | undefined,
+) {
+  yield* Metric.update(modelRounds, 1);
+  if (input !== undefined) yield* Metric.update(inputTokens, input);
+  if (output !== undefined) yield* Metric.update(outputTokens, output);
+  if (input === undefined || output === undefined) {
+    yield* Metric.update(missingUsage, 1);
+  }
+}, Effect.uninterruptible);
+
+export const observeProviderRound = Effect.fnUntraced(function* (
+  input: number,
+  output: number,
+) {
+  const turn = yield* CurrentChatTurn;
+  if (turn === undefined) return;
+
+  // Effect can wait for the toolkit before forwarding the provider's finish.
+  turn.providerFinishes += 1;
+  turn.rounds += 1;
+  yield* recordRoundUsage(input, output);
+}, Effect.uninterruptible);
+
+type ToolOutcome = "completed" | "failed" | "unfinished";
+
+const toolFailure = <E>(cause: Cause.Cause<E>): ToolOutcome =>
+  Cause.hasInterruptsOnly(cause) ? "unfinished" : "failed";
+
+const recordTool = Effect.fnUntraced(function* (
+  started: bigint,
+  outcome: ToolOutcome,
+) {
+  const now = yield* Clock.monotonicTimeNanos;
+  const attributes = { outcome };
+  yield* Metric.update(Metric.withAttributes(toolCalls, attributes), 1);
+  yield* Metric.update(
+    Metric.withAttributes(toolDuration, attributes),
+    Duration.nanos(now - started),
+  );
+});
+
+export const observeChatToolkit = <Tools extends Record<string, Tool.Any>>(
+  toolkit: Toolkit.WithHandler<Tools>,
+): Toolkit.WithHandler<Tools> => ({
+  tools: toolkit.tools,
+  handle: Effect.fnUntraced(function* (...args) {
+    const started = yield* Clock.monotonicTimeNanos;
+    const source = yield* toolkit
+      .handle(...args)
+      .pipe(
+        Effect.tapCause((cause) => recordTool(started, toolFailure(cause))),
+      );
+    let outcome: ToolOutcome = "unfinished";
+
+    return source.pipe(
+      Stream.tap((part) =>
+        Effect.sync(() => {
+          if (!part.preliminary)
+            outcome = part.isFailure ? "failed" : "completed";
+        }),
+      ),
+      Stream.onExit((exit) =>
+        recordTool(
+          started,
+          Exit.isFailure(exit) ? toolFailure(exit.cause) : outcome,
+        ),
+      ),
+    );
+  }),
+});
+
+{{stack:/if}}{{stack:#if telemetryEnabled}}const observeTurn = <E, R>(source: Stream.Stream<ChatStreamPart, E, R>) =>
+  Stream.unwrap(
     Effect.gen(function* () {
-      const started = yield* Clock.currentTimeNanos;
+      const started = yield* Clock.monotonicTimeNanos;
 {{stack:/if}}{{stack:#if telemetryTraces}}      // The finalizer can run outside the span context on downstream cancellation.
       const span = yield* Effect.option(Effect.currentSpan);
-{{stack:/if}}{{stack:#if telemetryEnabled}}      let rounds = 0;
+{{stack:/if}}{{stack:#if telemetryEnabled}}      const turn = { rounds: 0{{stack:/if}}{{stack:#if telemetryMetrics}}, providerFinishes: 0{{stack:/if}}{{stack:#if telemetryEnabled}} };
       let firstText: Duration.Duration | undefined;
-      let finished = false;
-{{stack:/if}}{{stack:#if telemetryMetrics}}      const pendingTools = new Map<string, bigint>();
-{{stack:/if}}{{stack:#if telemetryEnabled}}
-      const countRound = (part: Response.AnyPart) =>
-        Effect.sync(() => {
-          if (part.type === "finish") rounds += 1;
-        });
+      let outcome: "completed" | "failed" | "cancelled" = "cancelled";
 
-{{stack:/if}}{{stack:#if telemetryMetrics}}      const observeModelPart = Effect.fnUntraced(function* (
-        part: Response.AnyPart,
-      ) {
-        if (part.type === "finish") {
-          yield* Metric.update(modelRounds, 1);
-          const input = part.usage.inputTokens.total;
-          const output = part.usage.outputTokens.total;
-          if (input !== undefined) yield* Metric.update(inputTokens, input);
-          if (output !== undefined) yield* Metric.update(outputTokens, output);
-          if (input === undefined || output === undefined) {
-            yield* Metric.update(missingUsage, 1);
-          }
-        }
-        if (part.type === "tool-call") {
-          pendingTools.set(part.id, yield* Clock.currentTimeNanos);
-        }
-        if (part.type === "tool-result" && !part.preliminary) {
-          const toolStart = pendingTools.get(part.id);
-          if (toolStart === undefined) return;
-          pendingTools.delete(part.id);
-          const outcome = part.isFailure ? "failed" : "completed";
-          yield* Metric.update(
-            Metric.withAttributes(toolCalls, { outcome }),
-            1,
-          );
-          const now = yield* Clock.currentTimeNanos;
-          yield* Metric.update(
-            Metric.withAttributes(toolDuration, { outcome }),
-            Duration.nanos(now - toolStart),
-          );
-        }
-      });
-
-{{stack:/if}}{{stack:#if telemetryEnabled}}
       const observeEvent = Effect.fnUntraced(function* (part: ChatStreamPart) {
-        if (part._tag === "finish") finished = true;
+        if (part._tag === "finish") outcome = "completed";
+        if (part._tag === "error") outcome = "failed";
         if (
           part._tag !== "text" ||
           part.delta.length === 0 ||
           firstText !== undefined
         )
           return;
-        const now = yield* Clock.currentTimeNanos;
+        const now = yield* Clock.monotonicTimeNanos;
         firstText = Duration.nanos(now - started);
 {{stack:/if}}{{stack:#if telemetryMetrics}}        yield* Metric.update(firstTextDuration, firstText);
 {{stack:/if}}{{stack:#if telemetryEnabled}}      });
 
       const observeExit = Effect.fnUntraced(function* (
-        exit: Exit.Exit<unknown, E | ChatStreamError>,
+        exit: Exit.Exit<unknown, E>,
       ) {
-        let outcome: "completed" | "failed" | "cancelled" = "cancelled";
-        if (finished) {
-          outcome = "completed";
-        } else if (
-          Exit.isFailure(exit) &&
-          !Cause.hasInterruptsOnly(exit.cause)
-        ) {
+        if (Exit.isFailure(exit) && !Cause.hasInterruptsOnly(exit.cause)) {
           outcome = "failed";
         }
-{{stack:/if}}{{stack:#if telemetryLogsOrMetrics}}        const now = yield* Clock.currentTimeNanos;
+{{stack:/if}}{{stack:#if telemetryLogsOrMetrics}}        const now = yield* Clock.monotonicTimeNanos;
         const elapsed = Duration.nanos(now - started);
 {{stack:/if}}{{stack:#if telemetryMetrics}}        yield* Metric.update(Metric.withAttributes(turns, { outcome }), 1);
-        yield* Metric.update(roundsPerTurn, rounds);
+        yield* Metric.update(roundsPerTurn, turn.rounds);
         yield* Metric.update(
           Metric.withAttributes(turnDuration, { outcome }),
           elapsed,
         );
-        if (pendingTools.size > 0) {
-          yield* Metric.update(
-            Metric.withAttributes(toolCalls, { outcome: "unfinished" }),
-            pendingTools.size,
-          );
-        }
 {{stack:/if}}{{stack:#if telemetryTraces}}        if (Option.isSome(span)) {
           span.value.attribute("ai.chat.outcome", outcome);
-          span.value.attribute("ai.chat.model.rounds", rounds);
+          span.value.attribute("ai.chat.model.rounds", turn.rounds);
           if (firstText !== undefined) {
             span.value.attribute(
               "ai.chat.first_text_ms",
@@ -382,19 +425,28 @@ export const chatEvents = <E, R>(
             Effect.annotateLogs({
               outcome,
               durationMs: Duration.toMillis(elapsed),
-              modelRounds: rounds,
+              modelRounds: turn.rounds,
               textStarted: firstText !== undefined,
             }),
           );
         }
 {{stack:/if}}{{stack:#if telemetryEnabled}}      });
 
-      return toEvents(
-        parts.pipe(Stream.tap(countRound){{stack:/if}}{{stack:#if telemetryMetrics}}, Stream.tap(observeModelPart){{stack:/if}}{{stack:#if telemetryEnabled}}),
-      ).pipe(
+      return source.pipe(
         Stream.tap(observeEvent),
         Stream.onExit(observeExit),
+        Stream.provideService(CurrentChatTurn, turn),
       );
     }),
+  ).pipe(Stream.withSpan("AiChatService.generation"));
+
+export const observeChatTurn = <E, R>(
+  source: Stream.Stream<ChatStreamPart, E, R>,
+) =>
+  Stream.unwrap(
+    Effect.map(CurrentChatTurn, (turn) =>
+      // App entry points observe preparation as well as generation.
+      turn === undefined ? observeTurn(source) : source,
+    ),
   );
-{{stack:/if}}};
+{{stack:/if}}

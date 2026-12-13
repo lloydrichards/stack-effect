@@ -2,7 +2,8 @@ import {
   type AiChatService,
   chatPrompt,
   chatErrorPart,
-} from "@repo/ai/AiChatService";
+{{stack:#if telemetryEnabled}}  observeChatTurn,
+{{stack:/if}}} from "@repo/ai/AiChatService";
 import { FastModelLayer } from "@repo/ai/LanguageModel";
 import type { ChatId, ChatMessage, ChatStreamPart } from "@repo/domain/Chat";
 import type { ChatNotFound, GenerationInProgress } from "@repo/domain/ChatRpc";
@@ -34,7 +35,8 @@ const makeChatRuntime = Effect.gen(function* () {
       }),
     ).pipe(
       Stream.provide(FastModelLayer),
-      Stream.catchCause((cause) => Stream.fromEffect(chatErrorPart(cause))),
+{{stack:#if telemetryEnabled}}      observeChatTurn,
+{{stack:/if}}      Stream.catchCause((cause) => Stream.fromEffect(chatErrorPart(cause))),
     );
   return ChatRuntime.of({
     start: turn.sessions.start,
