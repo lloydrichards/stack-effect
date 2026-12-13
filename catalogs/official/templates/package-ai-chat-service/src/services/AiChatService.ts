@@ -77,10 +77,12 @@ const failureReason = (failure: unknown): ChatFailure | undefined => {
 export const chatErrorPart = Effect.fn("AiChatService.chatErrorPart")(
   function* <E>(cause: Cause.Cause<E>) {
     if (Cause.hasInterruptsOnly(cause)) return yield* Effect.interrupt;
-    yield* Effect.logError("Chat generation failed", cause);
     const reason = failureReason(
       Option.getOrUndefined(Cause.findErrorOption(cause)),
     );
+    yield* Effect.logError("Chat generation failed", cause){{stack:#if telemetryLogs}}.pipe(
+      Effect.annotateLogs({ failureCode: reason?.code ?? "unknown" }),
+    ){{stack:/if}};
     return ChatStreamPart.cases.error.make({
       message: reason?.message ?? "Chat generation failed",
       recoverable: reason?.code === "invalid-input",

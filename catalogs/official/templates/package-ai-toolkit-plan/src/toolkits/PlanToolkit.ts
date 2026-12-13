@@ -1,6 +1,11 @@
-import { Array as Arr, Effect, SynchronizedRef, Schema, String } from "effect";
+import { Array as Arr, Effect, {{stack:#if telemetryMetrics}}Metric, {{stack:/if}}SynchronizedRef, Schema, String } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 
+{{stack:#if telemetryMetrics}}const planUnavailable = Metric.counter("ai.chat.plan.unavailable", {
+  incremental: true,
+});
+
+{{stack:/if}}
 const PlanStatus = Schema.Literals([
   "pending",
   "in_progress",
@@ -95,12 +100,34 @@ export const PlanToolkitHandlers = PlanToolkit.toLayer(
 
       plan_update: ({ stepIndex, status }) =>
         SynchronizedRef.modifyEffect(planRef, (steps) => {
-          if (Arr.isArrayEmpty(steps))
-            return Effect.fail("No plan exists. Use plan_create first.");
-          if (stepIndex >= steps.length)
+          if (Arr.isArrayEmpty(steps)) {
+            return Effect.fail("No plan exists. Use plan_create first."){{stack:#if telemetryMetrics}}.pipe(
+              Effect.tapError(() =>
+                Metric.update(
+                  Metric.withAttributes(planUnavailable, {
+                    operation: "update",
+                    reason: "no_plan",
+                  }),
+                  1,
+                ),
+              ),
+            ){{stack:/if}};
+          }
+          if (stepIndex >= steps.length) {
             return Effect.fail(
               `Invalid step index ${stepIndex}. Plan has ${steps.length} steps (0-${steps.length - 1}).`,
-            );
+            ){{stack:#if telemetryMetrics}}.pipe(
+              Effect.tapError(() =>
+                Metric.update(
+                  Metric.withAttributes(planUnavailable, {
+                    operation: "update",
+                    reason: "invalid_step",
+                  }),
+                  1,
+                ),
+              ),
+            ){{stack:/if}};
+          }
           const updated = Arr.map(steps, (step, index): PlanStep => {
             if (index === stepIndex) return { ...step, status };
             if (status === "in_progress" && step.status === "in_progress")
@@ -112,6 +139,18 @@ export const PlanToolkitHandlers = PlanToolkit.toLayer(
 
       plan_get: () =>
         SynchronizedRef.get(planRef).pipe(
+{{stack:#if telemetryMetrics}}          Effect.tap((steps) =>
+            Arr.isArrayEmpty(steps)
+              ? Metric.update(
+                  Metric.withAttributes(planUnavailable, {
+                    operation: "get",
+                    reason: "no_plan",
+                  }),
+                  1,
+                )
+              : Effect.void,
+          ),
+{{stack:/if}}
           Effect.map((steps) =>
             Arr.isArrayEmpty(steps)
               ? { message: "No plan exists. Use plan_create to create one." }

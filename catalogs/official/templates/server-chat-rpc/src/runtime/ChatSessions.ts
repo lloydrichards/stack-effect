@@ -8,7 +8,8 @@ import {
   Effect,
   HashMap,
   Layer,
-  Option,
+{{stack:#if telemetryMetrics}}  Metric,
+{{stack:/if}}  Option,
   Ref,
   type Scope,
 } from "effect";
@@ -22,7 +23,16 @@ type ChatSession = {
   ai: AiChatService["Service"];
 };
 
-export class ChatSessions extends Context.Service<
+{{stack:#if telemetryMetrics}}const residentSessions = Metric.gauge("ai.chat.sessions.resident");
+const activeGenerations = Metric.gauge("ai.chat.sessions.active_generations");
+const rejectedReservations = Metric.counter(
+  "ai.chat.sessions.rejected_reservations",
+  {
+    incremental: true,
+  },
+);
+
+{{stack:/if}}export class ChatSessions extends Context.Service<
   ChatSessions,
   {
     readonly start: Effect.Effect<{ readonly chatId: ChatId }>;
@@ -44,7 +54,14 @@ export class ChatSessions extends Context.Service<
       );
       const appContext = yield* Effect.context<Scope.Scope>();
       const crypto = yield* SecureRandom.SecureRandom;
-
+{{stack:#if telemetryMetrics}}      yield* Metric.modify(residentSessions, 0);
+      yield* Metric.modify(activeGenerations, 0);
+      yield* Effect.addFinalizer(() =>
+        Effect.flatMap(Ref.get(sessions), (current) =>
+          Metric.modify(residentSessions, -HashMap.size(current)),
+        ),
+      );
+{{stack:/if}}
       const reserve = (chatId: ChatId) =>
         Ref.modify(
           sessions,
@@ -90,7 +107,10 @@ export class ChatSessions extends Context.Service<
           const chatId = ChatId.make(yield* crypto.uuidV4().pipe(Effect.orDie));
           const ai = yield* Effect.setContext(makeSessionAi, appContext);
           const session: ChatSession = { active: false, ai };
-          yield* Ref.update(sessions, HashMap.set(chatId, session));
+          yield* Ref.update(sessions, HashMap.set(chatId, session)){{stack:#if telemetryMetrics}}.pipe(
+            Effect.tap(() => Metric.modify(residentSessions, 1)),
+            Effect.uninterruptible,
+          ){{stack:/if}};
 
           return { chatId };
         }).pipe(Effect.withSpan("ChatSessions.start")),
@@ -101,7 +121,23 @@ export class ChatSessions extends Context.Service<
           }
         }),
         reserveScoped: Effect.fn("ChatSessions.reserveScoped")((chatId) =>
-          Effect.acquireRelease(reserve(chatId), () => release(chatId)),
+          Effect.acquireRelease(
+            reserve(chatId){{stack:#if telemetryMetrics}}.pipe(
+              Effect.tap(() => Metric.modify(activeGenerations, 1)),
+              Effect.tapError((error) =>
+                Metric.update(
+                  Metric.withAttributes(rejectedReservations, {
+                    reason: error._tag,
+                  }),
+                  1,
+                ),
+              ),
+            ){{stack:/if}},
+            () =>
+              release(chatId){{stack:#if telemetryMetrics}}.pipe(
+                Effect.tap(() => Metric.modify(activeGenerations, -1)),
+              ){{stack:/if}},
+          ),
         ),
       });
     }),

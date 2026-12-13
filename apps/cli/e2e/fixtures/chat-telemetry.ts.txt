@@ -1,0 +1,243 @@
+import assert from "node:assert/strict";
+import { AiChatService } from "@repo/ai/AiChatService";
+import { ChatId } from "@repo/domain/Chat";
+import {
+  Effect,
+  Exit,
+  Logger,
+  Metric,
+  type Schema,
+  Stream,
+  Tracer,
+} from "effect";
+import { LanguageModel, type Response } from "effect/ai";
+import { ChatSessions } from "./apps/chat/src/runtime/ChatSessions";
+
+const spans: Array<Tracer.NativeSpan> = [];
+const logs: Array<ReturnType<typeof Logger.formatStructured.log>> = [];
+const logger = Logger.layer([
+  Logger.make((entry) => logs.push(Logger.formatStructured.log(entry))),
+]);
+const outcomesAtEnd: unknown[] = [];
+const tracer = Tracer.make({
+  span(options) {
+    const span = new (class extends Tracer.NativeSpan {
+      override end(...args: Parameters<Tracer.NativeSpan["end"]>) {
+        if (this.name === "AiChatService.generation")
+          outcomesAtEnd.push(this.attributes.get("ai.chat.outcome"));
+        return super.end(...args);
+      }
+    })(options);
+    spans.push(span);
+    return span;
+  },
+});
+const finish = (
+  reason: Response.FinishReason,
+  input?: number,
+  output?: number,
+): Response.FinishPartEncoded => ({
+  type: "finish",
+  reason,
+  usage: { inputTokens: { total: input }, outputTokens: { total: output } },
+});
+
+const streamWith = (
+  rounds: ReadonlyArray<ReadonlyArray<Response.StreamPartEncoded>>,
+  take?: number,
+) => {
+  let round = 0;
+  return Effect.gen(function* () {
+    const ai = yield* AiChatService;
+    const output = ai.stream({ prompt: "synthetic prompt" });
+    return yield* Stream.runCollect(
+      take === undefined ? output : Stream.take(output, take),
+    );
+  }).pipe(
+    Effect.provide(AiChatService.layer),
+    Effect.provideServiceEffect(
+      LanguageModel.LanguageModel,
+      LanguageModel.make({
+        generateText: () => Effect.succeed([]),
+        streamText: () => Stream.fromIterable(rounds[round++] ?? []),
+      }),
+    ),
+  );
+};
+
+const acceptance = Effect.gen(function* () {
+  const complete = yield* streamWith([
+    [
+      {
+        type: "tool-call",
+        id: "fixture-tool-id",
+        name: "think",
+        params: { thought: "private fixture" },
+      },
+      finish("tool-calls", 5, 7),
+    ],
+    [
+      { type: "text-delta", id: "two", delta: "visible" },
+      finish("stop", 11, 13),
+    ],
+  ]);
+  assert.equal(complete.at(-1)?._tag, "finish");
+  assert.equal(
+    complete.filter((event) => event._tag === "tool-success").length,
+    1,
+  );
+  const failed = yield* streamWith([[finish("error")]]);
+  assert.equal(failed.at(-1)?._tag, "error");
+  const cancelled = yield* streamWith(
+    [
+      [
+        { type: "text-delta", id: "one", delta: "visible" },
+        finish("stop", 17, 19),
+      ],
+    ],
+    1,
+  );
+  assert.deepEqual(
+    cancelled.map((event) => event._tag),
+    ["text"],
+  );
+
+  const runningMetrics = yield* Effect.gen(function* () {
+    const sessions = yield* ChatSessions;
+    const { chatId } = yield* sessions.start;
+    const missing = yield* Effect.exit(
+      Effect.scoped(sessions.reserveScoped(ChatId.make("missing-session"))),
+    );
+    assert(Exit.isFailure(missing));
+    return yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* sessions.reserveScoped(chatId);
+        const duplicate = yield* Effect.exit(sessions.reserveScoped(chatId));
+        assert(Exit.isFailure(duplicate));
+        return yield* Metric.snapshot;
+      }),
+    );
+  }).pipe(Effect.provide(ChatSessions.layer));
+
+  yield* Effect.gen(function* () {
+    const { toolkit } = yield* AiChatService;
+    const call = (name: keyof typeof toolkit.tools, params: Schema.Json) =>
+      toolkit.handle(name, params).pipe(Effect.flatMap(Stream.runCollect));
+
+    assert.equal(
+      (yield* call("memory_get", { key: "private key" })).at(-1)?.isFailure,
+      true,
+    );
+    yield* call("memory_set", { key: "private key", value: "private value" });
+    assert.equal(
+      (yield* call("memory_get", { key: "private key" })).at(-1)?.isFailure,
+      false,
+    );
+    yield* call("plan_get", {});
+    assert.equal(
+      (yield* call("plan_update", { stepIndex: 0, status: "completed" })).at(-1)
+        ?.isFailure,
+      true,
+    );
+    yield* call("plan_create", { steps: ["private step"] });
+    assert.equal(
+      (yield* call("plan_update", { stepIndex: 1, status: "completed" })).at(-1)
+        ?.isFailure,
+      true,
+    );
+  }).pipe(Effect.provide(AiChatService.layer));
+
+  const metrics = yield* Metric.snapshot;
+  const metric = (
+    id: string,
+    attributes: Record<string, string> = {},
+    snapshot = metrics,
+  ) => {
+    const result = snapshot.find(
+      (entry) =>
+        entry.id === id &&
+        Object.entries(attributes).every(
+          ([key, value]) => entry.attributes[key] === value,
+        ),
+    );
+    assert(result, `missing metric ${id} ${JSON.stringify(attributes)}`);
+    return result.state;
+  };
+  const count = (id: string, labels?: Record<string, string>) => {
+    const state = metric(id, labels);
+    assert("count" in state);
+    return state.count;
+  };
+  for (const outcome of ["completed", "failed", "cancelled"]) {
+    assert.equal(count("ai.chat.turns", { outcome }), 1);
+    assert.equal(count("ai.chat.turn.duration", { outcome }), 1);
+  }
+  for (const [id, expected] of [
+    ["ai.chat.turn.first_text", 2],
+    ["ai.chat.model.rounds", 3],
+    ["ai.chat.model.rounds_per_turn", 3],
+    ["ai.chat.model.usage_missing", 1],
+    ["ai.chat.model.input_tokens", 16],
+    ["ai.chat.model.output_tokens", 20],
+  ] as const) {
+    assert.equal(count(id), expected);
+  }
+  for (const outcome of ["hit", "miss"]) {
+    assert.equal(count("ai.chat.memory.reads", { outcome }), 1);
+  }
+  for (const [operation, reason] of [
+    ["get", "no_plan"],
+    ["update", "no_plan"],
+    ["update", "invalid_step"],
+  ]) {
+    assert.equal(count("ai.chat.plan.unavailable", { operation, reason }), 1);
+  }
+  assert.equal(count("ai.chat.tool.calls", { outcome: "completed" }), 1);
+  assert.equal(count("ai.chat.tool.duration", { outcome: "completed" }), 1);
+  for (const id of [
+    "ai.chat.sessions.resident",
+    "ai.chat.sessions.active_generations",
+  ]) {
+    assert.equal(
+      (metric(id, {}, runningMetrics) as Metric.GaugeState<number>).value,
+      1,
+    );
+    assert.equal((metric(id) as Metric.GaugeState<number>).value, 0);
+  }
+  for (const reason of ["ChatNotFound", "GenerationInProgress"]) {
+    assert.equal(
+      count("ai.chat.sessions.rejected_reservations", { reason }),
+      1,
+    );
+  }
+  const generationSpans = spans.filter(
+    (span) => span.name === "AiChatService.generation",
+  );
+  assert.deepEqual(
+    generationSpans.map((span) => span.attributes.get("ai.chat.outcome")),
+    ["completed", "failed", "cancelled"],
+  );
+  assert.deepEqual(outcomesAtEnd, ["completed", "failed", "cancelled"]);
+  assert.deepEqual(
+    generationSpans.map((span) => span.attributes.get("ai.chat.model.rounds")),
+    [2, 1, 0],
+  );
+  assert.equal(
+    generationSpans.filter((span) =>
+      span.attributes.has("ai.chat.first_text_ms"),
+    ).length,
+    2,
+  );
+  assert.equal(
+    logs.find((entry) => entry.level === "ERROR")?.annotations.failureCode,
+    "remote-failure",
+  );
+});
+
+await Effect.runPromise(
+  acceptance.pipe(
+    Effect.provideService(Metric.MetricRegistry, new Map()),
+    Effect.withTracer(tracer),
+    Effect.provide(logger),
+  ),
+);
