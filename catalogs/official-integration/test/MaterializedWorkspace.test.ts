@@ -415,6 +415,69 @@ describe("Materialized workspaces with the official catalog", () => {
     }).pipe(Effect.provide(pipeline)),
   );
 
+  const telemetrySelections = [
+    { name: "no signals", metrics: false, traces: false, logs: false },
+    { name: "metrics only", metrics: true, traces: false, logs: false },
+    { name: "traces only", metrics: false, traces: true, logs: false },
+    { name: "logs only", metrics: false, traces: false, logs: true },
+    { name: "all signals", metrics: true, traces: true, logs: true },
+  ];
+
+  for (const { name, ...telemetry } of telemetrySelections) {
+    it.effect(`generates Hello rate-limit instrumentation with ${name}`, () =>
+      Effect.gen(function* () {
+        const project = new StackConfig({
+          name: config.name,
+          runtime: config.runtime,
+          monorepo: config.monorepo,
+          telemetry,
+        });
+
+        const targets = [
+          {
+            target: new TargetIdentity({
+              kind: TargetKind.make("server"),
+              name: "api",
+            }),
+            modules: [ModuleId.make("server-http-api")],
+          },
+          {
+            target: new TargetIdentity({
+              kind: TargetKind.make("cloudflare-worker"),
+              name: "edge",
+            }),
+            modules: [ModuleId.make("cloudflare-worker-http")],
+          },
+        ];
+
+        const result = yield* apply(yield* planTargets(targets, project));
+        assert.isEmpty(result.failed);
+        const fs = yield* FileSystem.FileSystem;
+
+        const server = yield* fs.readFileString(
+          `${root}/apps/api/src/api/HelloRateLimit.ts`,
+        );
+
+        const worker = yield* fs.readFileString(
+          `${root}/apps/edge/src/HelloRateLimit.ts`,
+        );
+
+        assert.equal(worker, server);
+
+        assert.deepEqual(
+          {
+            metrics: server.includes("hello.rate_limit.decisions"),
+            traces: server.includes("Effect.annotateCurrentSpan"),
+            logs: server.includes("Hello request rate-limited"),
+          },
+          telemetry,
+        );
+
+        assert.include(server, "Hello rate limiter failed");
+      }).pipe(Effect.provide(pipeline)),
+    );
+  }
+
   it.effect("merges the selected modules' Effect API entries across adds", () =>
     Effect.gen(function* () {
       const path = "packages/config-typescript/base.json";

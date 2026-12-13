@@ -3,6 +3,8 @@ import { execFile, execFileSync } from "node:child_process";
 import { Schema } from "effect";
 import type { Plugin } from "vite";
 
+const FIXTURE_PROCESS_MAX_BUFFER = 32 * 1024 * 1024;
+
 const FixtureDocuments = Schema.fromJsonString(
   Schema.Struct({
     official: Schema.String,
@@ -38,6 +40,7 @@ export const registryFixtureServer = (): Plugin => ({
     const documents = Schema.decodeSync(FixtureDocuments)(
       execFileSync("bun", ["-e", exportDocuments], {
         cwd: process.cwd(),
+        maxBuffer: FIXTURE_PROCESS_MAX_BUFFER,
       }).toString(),
     );
 
@@ -55,7 +58,7 @@ export const registryFixtureServer = (): Plugin => ({
           const child = execFile(
             "bun",
             ["run", "../cli/test/fixtures/registry-parity.ts"],
-            { cwd: process.cwd(), maxBuffer: 32 * 1024 * 1024 },
+            { cwd: process.cwd(), maxBuffer: FIXTURE_PROCESS_MAX_BUFFER },
             (error, stdout, stderr) => {
               if (error !== null) {
                 response.statusCode = 500;
