@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/e2e-cli.yml"
       - "apps/cli/**"
+      - "apps/docs/app/content/getting-started.mdx"
       - "packages/catalog/**"
       - "packages/domain/**"
       - "packages/scaffold/**"
@@ -22,6 +23,7 @@ on:
     paths:
       - ".github/workflows/e2e-cli.yml"
       - "apps/cli/**"
+      - "apps/docs/app/content/getting-started.mdx"
       - "packages/catalog/**"
       - "packages/domain/**"
       - "packages/scaffold/**"
@@ -108,7 +110,7 @@ jobs:
         run: |
           nix develop --command bash -lc '
             cd apps/cli
-            bun run test:e2e e2e/hello-rate-limit.test.ts e2e/http-response-telemetry.test.ts --reporter=verbose
+            bun run test:e2e e2e/hello-rate-limit.test.ts e2e/http-response-telemetry.test.ts e2e/otlp-export.test.ts --reporter=verbose
           '
 
   e2e:

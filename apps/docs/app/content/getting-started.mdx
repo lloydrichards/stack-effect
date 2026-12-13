@@ -272,15 +272,23 @@ Open [Grafana Explore](http://127.0.0.1:3300/explore). An application running on
 The Bun and Node servers already create HTTP request spans and log responses. To export them, add the following to the server's `src/index.ts`. Merge the HTTP import with the existing one and define `Telemetry` above `main`.
 
 ```ts
-import { FetchHttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient } from "effect/http";
 import { Otlp, OtlpSerialization } from "effect/observability";
 
 const Telemetry = Otlp.layerFromConfig().pipe(
+  Layer.updateService(HttpClient.HttpClient, (client) =>
+    client.pipe(
+      HttpClient.tap((response) => Effect.ignore(response.arrayBuffer)),
+      HttpClient.timeout("10 seconds"),
+    ),
+  ),
   Layer.provide([OtlpSerialization.layerProtobuf, FetchHttpClient.layer]),
 );
 ```
 
 In `main`'s outer `.pipe`, insert `Layer.provide(Telemetry)` immediately before `Layer.launch`. If you use the generated strict Effect lint rules, add `effect/observability/Otlp#layerFromConfig` and `effect/observability/OtlpSerialization#layerProtobuf` to `allowedUnstableApis` in `packages/config-typescript/base.json`.
+
+Each OTLP request attempt has 10 seconds to receive the full collector response. If the deadline expires, the client cancels the request and Effect can retry. With the settings below, Effect gives the exporter up to three seconds to flush during shutdown.
 
 ### Find the rejected request in Grafana
 
