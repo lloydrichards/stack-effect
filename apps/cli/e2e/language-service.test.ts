@@ -210,7 +210,10 @@ export const classify = (value: string) =>
               probeOutput,
               /anti-slop-effect\(no-manual-tag-comparison\)/,
             );
-            assert.match(probeOutput, /anti-slop\(require-readable-spacing\)/);
+            assert.match(
+              probeOutput,
+              /\[Error\/anti-slop\(require-readable-spacing\)\]/,
+            );
 
             yield* project.writeFile(
               "boundary-lint-probe.ts",
