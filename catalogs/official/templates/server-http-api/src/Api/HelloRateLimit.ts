@@ -42,17 +42,20 @@ const failed = limitDecisions.pipe(Metric.withAttributes({ outcome: "error" }));
   {{stack:#if telemetryMetrics}}yield* Metric.update(failed, 1);
   {{stack:/if}}{{stack:#if telemetryTraces}}yield* Effect.annotateCurrentSpan("hello.rate_limit.outcome", "error");
   {{stack:/if}}yield* Effect.logError("Hello rate limiter failed", error);
+
   return HttpServerResponse.empty({ status: 503 });
 });
 
 export const HelloRateLimit = Layer.unwrap(
   Effect.gen(function* () {
     const { limit } = yield* HelloRateLimitConfig;
+
     if (limit === 0) return Layer.empty;
 
     return HttpRouter.middleware(
       Effect.gen(function* () {
         const limiter = yield* RateLimiter.RateLimiter;
+
         const limitHello = HttpMiddleware.rateLimit({
           limiter,
           limit,
@@ -65,6 +68,7 @@ export const HelloRateLimit = Layer.unwrap(
           Effect.gen(function* () {
             const { method } = yield* HttpServerRequest.HttpServerRequest;
             const { route } = yield* HttpRouter.RouteContext;
+
             if (
               method !== "GET" ||
               route.path !== HelloGroup.endpoints.get.path

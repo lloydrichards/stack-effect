@@ -7,9 +7,11 @@ import { Init, Views } from "./lib/compose";
 export const Model = S.Struct({
   theme: Theme.Model,
 });
+
 export type Model = typeof Model.Type;
 
 export const Message = S.Union([Theme.GotMessage]);
+
 export type Message = typeof Message.Type;
 
 export const update = (model: Model, message: Message) =>
@@ -21,9 +23,11 @@ export const update = (model: Model, message: Message) =>
     M.tagsExhaustive({
       GotThemeMessage: ({ message }) => {
         const [nextChild, cmds] = Theme.update(model.theme, message);
+
         const mappedCommands = Command.mapMessages(cmds, (message) =>
           Theme.GotMessage({ message }),
         );
+
         return {
           model: { ...model, theme: nextChild },
           commands: mappedCommands,

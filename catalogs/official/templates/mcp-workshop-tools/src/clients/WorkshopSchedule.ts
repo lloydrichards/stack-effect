@@ -37,6 +37,7 @@ const main = Effect.gen(function* () {
   const [timeZone] = yield* stdio.args;
   const server = yield* McpClient.McpClient;
   const tools = yield* server.listTools();
+
   const tool = Option.getOrUndefined(
     Arr.findFirst(tools, ({ name }) => name === "get_workshop_schedule"),
   );
@@ -65,6 +66,7 @@ const main = Effect.gen(function* () {
         const form = yield* Schema.decodeUnknownEffect(
           McpSchema.ElicitRequestFormParams,
         )(request.params);
+
         yield* Console.log(form.message);
 
         const answer =

@@ -21,6 +21,7 @@ export function mergeMcpToolkit<Tools extends Record<string, Tool.Any>>(
   const duplicate = Option.getOrUndefined(
     Arr.findFirst(Rec.keys(remote.tools), (name) => Rec.has(local.tools, name)),
   );
+
   if (duplicate !== undefined)
     return Effect.fail(
       new ChatPreparationError({
@@ -31,6 +32,7 @@ export function mergeMcpToolkit<Tools extends Record<string, Tool.Any>>(
         },
       }),
     );
+
   return Effect.succeed({
     tools: { ...local.tools, ...remote.tools },
     handle: (name, params, id, options) =>
@@ -46,6 +48,7 @@ export function mergeMcpToolkit<Tools extends Record<string, Tool.Any>>(
 
 export const readMcpToolkit = Effect.gen(function* () {
   const client = yield* McpClient.McpClient;
+
   return Effect.fn("McpTools.read")(function* <
     Tools extends Record<string, Tool.Any>,
   >(local: Toolkit.WithHandler<Tools>) {
@@ -63,6 +66,7 @@ export const readMcpToolkit = Effect.gen(function* () {
           }),
       ),
     );
+
     return yield* mergeMcpToolkit(local, remote).pipe(
       observeMcpPreparation("tools/merge", () => "tool-conflict"),
     );

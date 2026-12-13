@@ -13,6 +13,7 @@ export const helloAtom = runtime.fn(() =>
     const client = yield* HttpApiClient.make(Api, {
       baseUrl: SERVER_URL,
     });
+
     return yield* client.hello.get();
   }),
 );

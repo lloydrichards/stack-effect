@@ -14,11 +14,14 @@ import {
 import { Context, Effect, Layer, Stream } from "effect";
 
 const TerminalChatDependencies = Layer.mergeAll(AiChatService.layer);
+
 const ChatTurnOptionKeys = chatTurnOptionKeys();
+
 const makeGenerate = Effect.gen(function* () {
   const turn = yield* Effect.all({
     ai: AiChatService,
   });
+
   return (
     messages: ReadonlyArray<ChatMessage>,
     options: ChatTurnOptions = {},
@@ -27,9 +30,11 @@ const makeGenerate = Effect.gen(function* () {
     Stream.unwrap(
       Effect.gen(function* () {
         yield* validateChatTurnOptions(options, ChatTurnOptionKeys);
+
         const prompt = chatPrompt(messages, {
           input: inputMessages,
         });
+
         return turn.ai.stream({ prompt });
       }),
     ).pipe(

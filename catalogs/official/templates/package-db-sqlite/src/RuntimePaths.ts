@@ -27,8 +27,10 @@ export const resolveRuntimeAsset = (
       directory: string,
     ): Effect.fn.Return<string, ConfigProvider.SourceError | PlatformError> {
       const marker = path.join(directory, "stack.effect.json");
+
       if (yield* fs.exists(marker)) {
         const info = yield* fs.stat(marker);
+
         if (info.type !== "File") {
           return yield* new ConfigProvider.SourceError({
             message: `Project marker is not a file: ${marker}`,
@@ -39,6 +41,7 @@ export const resolveRuntimeAsset = (
       }
 
       const parent = path.dirname(directory);
+
       if (parent === directory) {
         return yield* new ConfigProvider.SourceError({
           message: "No ancestor stack.effect.json file was found.",

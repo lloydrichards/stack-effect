@@ -19,6 +19,7 @@ export const chatStartAtom: AtomType.AtomResultFn<
 > = runtime.fn(() =>
   Effect.gen(function* () {
     const rpc = yield* ChatRpcClient;
+
     return yield* rpc.client.chat_start();
   }),
 );
@@ -59,6 +60,7 @@ export const accumulateChatResponse = (
 
     reasoning: (part): ChatResponse => {
       const currentSegments = state._tag === "initial" ? [] : state.segments;
+
       return ChatResponse.cases.streaming.make({
         segments: currentSegments,
         reasoning:
@@ -69,6 +71,7 @@ export const accumulateChatResponse = (
 
     "tool-start": (part): ChatResponse => {
       const currentSegments = state._tag === "initial" ? [] : state.segments;
+
       return ChatResponse.cases.streaming.make({
         segments: [
           ...currentSegments,
@@ -101,6 +104,7 @@ export const accumulateChatResponse = (
 
     finish: (part): ChatResponse => {
       const segments = state._tag === "streaming" ? state.segments : [];
+
       return ChatResponse.cases.complete.make({
         segments,
         usage: part.usage,
@@ -110,6 +114,7 @@ export const accumulateChatResponse = (
 
     error: (part): ChatResponse => {
       const segments = state._tag === "streaming" ? state.segments : [];
+
       return ChatResponse.cases.error.make({
         segments,
         error: {
@@ -130,6 +135,7 @@ const updateToolResult = (
   },
 ): ChatResponse => {
   if (state._tag !== "streaming") return state;
+
   return {
     ...state,
     segments: Arr.map(state.segments, (seg) =>
@@ -155,6 +161,7 @@ export const chatAtom: AtomType.AtomResultFn<
   return Stream.unwrap(
     Effect.gen(function* () {
       const rpc = yield* ChatRpcClient;
+
       return rpc.client.chat_ask({ chatId, messages });
     }),
   ).pipe(

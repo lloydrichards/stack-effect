@@ -67,20 +67,25 @@ export const ChatBox = () => {
   const [chatId, setChatId] = useState<ChatId | null>(null);
   const [input, setInput] = useState("");
   const [history, setHistory] = useState<Array<ChatEntry>>([]);
+
   const lastSentMessagesRef = useRef<
     Array<{
       role: "user" | "assistant" | "system";
       content: string;
     }>
   >([]);
+
   const pendingMessagesRef = useRef<typeof lastSentMessagesRef.current | null>(
     null,
   );
+
   const readinessAttemptRef = useRef(0);
 
   const entryIdRef = useRef(0);
+
   const nextEntryId = () => {
     entryIdRef.current += 1;
+
     return `chat-entry-${entryIdRef.current}`;
   };
 
@@ -99,9 +104,11 @@ export const ChatBox = () => {
 
   useEffect(() => {
     const started = AsyncResult.getOrElse(startResult, () => null);
+
     if (!started) return;
     setChatId(started.chatId);
     const pending = pendingMessagesRef.current;
+
     if (!pending) return;
     pendingMessagesRef.current = null;
     runChat({ chatId: started.chatId, messages: pending });
@@ -115,28 +122,37 @@ export const ChatBox = () => {
   ) => {
     lastSentMessagesRef.current = messages;
     readinessAttemptRef.current = 0;
+
     if (chatId) {
       runChat({ chatId, messages });
+
       return;
     }
+
     pendingMessagesRef.current = messages;
     startChat();
   };
 
   useEffect(() => {
     if (!isFailure) return;
+
     if (currentResult._tag !== "error" || !currentResult.error.recoverable) {
       return;
     }
+
     if (lastSentMessagesRef.current.length === 0) return;
+
     if (readinessAttemptRef.current >= 3) return;
 
     readinessAttemptRef.current += 1;
+
     const timeoutId = window.setTimeout(() => {
       if (chatId) {
         runChat({ chatId, messages: lastSentMessagesRef.current });
+
         return;
       }
+
       pendingMessagesRef.current = lastSentMessagesRef.current;
       startChat();
     }, 600 * readinessAttemptRef.current);
@@ -146,11 +162,13 @@ export const ChatBox = () => {
 
   const handleSend = () => {
     if (!Str.trim(input)) return;
+
     const userMsg: ChatEntry = {
       id: nextEntryId(),
       role: "user",
       message: input,
     };
+
     setHistory((prev) => [...prev, userMsg]);
     setInput("");
 
@@ -165,7 +183,9 @@ export const ChatBox = () => {
 
   const completionSnapshot = useMemo(() => {
     if (currentResult._tag !== "complete") return null;
+
     if (currentResult.segments.length === 0) return null;
+
     return {
       segments: currentResult.segments,
       usage: currentResult.usage,
@@ -177,6 +197,7 @@ export const ChatBox = () => {
 
   useEffect(() => {
     if (!completionSnapshot) return;
+
     if (Equal.equals(lastCompletionRef.current, completionSnapshot)) return;
     lastCompletionRef.current = completionSnapshot;
     setHistory((prev) => [
@@ -402,11 +423,13 @@ const historyToMessages = (messages: Array<ChatEntry>) =>
       const textContent = Arr.reduce(msg.segments, "", (content, seg) =>
         seg._tag === "text" ? content + seg.content : content,
       );
+
       return {
         role: msg.role,
         content: textContent || msg.message,
       };
     }
+
     return {
       role: msg.role,
       content: msg.message,

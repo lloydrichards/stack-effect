@@ -2,6 +2,7 @@ import { ChatPreparationError } from "./Chat";
 import { Array as Arr, Record as Rec, Effect, Schema } from "effect";
 
 export const ChatTurnOptions = Schema.Struct({});
+
 export type ChatTurnOptions = typeof ChatTurnOptions.Type;
 
 export const chatTurnOptionKeys = (
@@ -21,10 +22,12 @@ export const validateChatTurnOptions = Effect.fnUntraced(
     const decoded = yield* Schema.decodeEffect(ChatTurnOptions, {
       onExcessProperty: "error",
     })(options);
+
     const unsupported = Arr.filter(
       Rec.keys<string, unknown>(decoded),
       (key) => !Arr.some(supported, (name) => name === key),
     );
+
     if (unsupported.length > 0)
       return yield* new UnsupportedChatTurnOption({
         message: `Unsupported chat options: ${Arr.join(unsupported, ", ")}`,

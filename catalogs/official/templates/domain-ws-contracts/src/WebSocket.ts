@@ -2,9 +2,11 @@ import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 export const ClientId = Schema.String.pipe(Schema.brand("ClientId"));
+
 export type ClientId = typeof ClientId.Type;
 
 export const ClientStatus = Schema.Literals(["online", "away", "busy"]);
+
 export type ClientStatus = typeof ClientStatus.Type;
 
 export const ClientInfo = Schema.Struct({
@@ -12,6 +14,7 @@ export const ClientInfo = Schema.Struct({
   status: ClientStatus,
   connectedAt: Schema.DateTimeUtcFromMillis,
 });
+
 export type ClientInfo = typeof ClientInfo.Type;
 
 export const WebSocketEvent = Schema.TaggedUnion({
@@ -33,6 +36,7 @@ export const WebSocketEvent = Schema.TaggedUnion({
     disconnectedAt: Schema.DateTimeUtcFromMillis,
   },
 });
+
 export type WebSocketEvent = typeof WebSocketEvent.Type;
 
 export class WebSocketRpc extends RpcGroup.make(

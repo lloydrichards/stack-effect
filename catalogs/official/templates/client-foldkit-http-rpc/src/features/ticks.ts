@@ -11,6 +11,7 @@ export const Model = Schema.Struct({
   tickProgress: Schema.String,
   tickCount: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
+
 export type Model = typeof Model.Type;
 
 export const ClickedStartTicks = m("ClickedStartTicks");
@@ -24,6 +25,7 @@ export const Message = Schema.Union([
   ReceivedTick,
   FailedTickStream,
 ]);
+
 export type Message = typeof Message.Type;
 
 export const GotMessage = m("GotTicksMessage", { message: Message });

@@ -5,17 +5,20 @@ import { taggedStruct as m } from "foldkit/schema";
 import { modifyFields as evo } from "foldkit/struct";
 
 const Theme = Schema.Literals(["Light", "Dark"]);
+
 export type Theme = typeof Theme.Type;
 
 export const Model = Schema.Struct({
   theme: Theme,
 });
+
 export type Model = typeof Model.Type;
 
 export const ClickedToggleTheme = m("ClickedToggleTheme");
 export const CompletedSaveTheme = m("CompletedSaveTheme");
 
 export const Message = Schema.Union([ClickedToggleTheme, CompletedSaveTheme]);
+
 export type Message = typeof Message.Type;
 
 export const GotMessage = m("GotThemeMessage", { message: Message });
@@ -26,6 +29,7 @@ export const init = (): readonly [
 ] => {
   const storedTheme = localStorage.getItem("theme");
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+
   const theme: Theme =
     storedTheme === "dark" || (!storedTheme && prefersDark) ? "Dark" : "Light";
 
@@ -36,6 +40,7 @@ export const update = (model: Model, message: Message) =>
   Match.valueTags(message, {
     ClickedToggleTheme: () => {
       const next: Theme = model.theme === "Dark" ? "Light" : "Dark";
+
       return [
         evo(model, { theme: () => next }),
         [ApplyTheme({ theme: next }), SaveTheme({ theme: next })],
@@ -52,6 +57,7 @@ export const SaveTheme = Command.define("SaveTheme", {
   execute: ({ theme }) =>
     Effect.sync(() => {
       localStorage.setItem("theme", theme === "Dark" ? "dark" : "light");
+
       return CompletedSaveTheme();
     }),
 });
@@ -62,6 +68,7 @@ export const ApplyTheme = Command.define("ApplyTheme", {
   execute: ({ theme }) =>
     Effect.sync(() => {
       document.documentElement.classList.toggle("dark", resolveTheme(theme));
+
       return CompletedSaveTheme();
     }),
 });

@@ -107,12 +107,15 @@ const makeAskCommand = <Config extends Command.Command.Config, R>(
         };
         return {{stack:/if}}Effect.gen(function* () {
         const action = yield* configuration.resolve(flags, "ask");
+
         if (action._tag === "handled") return;
+
         if (Option.isNone(message) && !action.providesInput) {
           return yield* new ChatCommandInputError({
             message: "Provide a message or select an input source",
           });
         }
+
         const driver = yield* TerminalChatDriver;
         yield* driver
           .streamTurn(

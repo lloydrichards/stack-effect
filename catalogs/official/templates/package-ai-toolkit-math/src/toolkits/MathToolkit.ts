@@ -46,14 +46,17 @@ class ArithmeticParser {
   parse() {
     const value = this.parseExpression();
     this.skipWhitespace();
+
     if (this.position !== this.input.length) {
       throw new Error("Unexpected token at position " + (this.position + 1));
     }
+
     return value;
   }
 
   private parseExpression(): number {
     let value = this.parseTerm();
+
     while (true) {
       if (this.consume("+")) value += this.parseTerm();
       else if (this.consume("-")) value -= this.parseTerm();
@@ -63,6 +66,7 @@ class ArithmeticParser {
 
   private parseTerm(): number {
     let value = this.parseUnary();
+
     while (true) {
       if (this.consume("*", "**")) value *= this.parseUnary();
       else if (this.consume("/")) value /= this.parseUnary();
@@ -73,43 +77,55 @@ class ArithmeticParser {
 
   private parsePower(): number {
     const base = this.parsePrimary();
+
     return this.consume("**") ? base ** this.parseUnary() : base;
   }
 
   private parseUnary(): number {
     if (this.consume("+")) return this.parseUnary();
+
     if (this.consume("-")) return -this.parseUnary();
+
     return this.parsePower();
   }
 
   private parsePrimary(): number {
     if (this.consume("(")) {
       const value = this.parseExpression();
+
       if (!this.consume(")")) throw new Error("Missing closing parenthesis");
+
       return value;
     }
 
     this.skipWhitespace();
+
     const match = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i.exec(
       String.slice(this.input, this.position),
     );
+
     if (match === null) {
       throw new Error("Expected a number at position " + (this.position + 1));
     }
+
     this.position += match[0].length;
+
     return Number(match[0]);
   }
 
   private consume(token: string, excludedPrefix?: string) {
     this.skipWhitespace();
+
     if (
       excludedPrefix &&
       String.startsWith(this.input, excludedPrefix, this.position)
     ) {
       return false;
     }
+
     if (!String.startsWith(this.input, token, this.position)) return false;
     this.position += token.length;
+
     return true;
   }
 
@@ -143,6 +159,7 @@ export const MathToolkitHandlers = MathToolkit.toLayer(
         normalize(params.expression),
         params.expression,
       );
+
       return result.toString();
     }),
   }),

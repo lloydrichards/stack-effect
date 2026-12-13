@@ -26,6 +26,7 @@ const McpCapabilities = Layer.mergeAll(Layer.empty).pipe(
 
 const main = Effect.gen(function* () {
   const config = yield* McpServerConfig;
+
   const allowedOrigins = Arr.map(Str.split(config.allowedOrigins, ","), Str.trim);
 
   yield* Effect.logInfo("Starting MCP server at /mcp");

@@ -6,6 +6,7 @@ export const TickEvent = Schema.TaggedUnion({
   tick: {},
   end: {},
 });
+
 export type TickEvent = typeof TickEvent.Type;
 
 export class EventRpc extends RpcGroup.make(

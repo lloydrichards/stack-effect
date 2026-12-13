@@ -142,6 +142,7 @@ const recordPart = (
         const pending = new Set(current.pending);
         pending.delete(id);
         const display = displayValue(result);
+
         const event = isFailure
           ? ChatStreamPart.cases["tool-failure"].make({
               id,
@@ -166,6 +167,7 @@ const recordPart = (
         const inputTokens = part.usage.inputTokens.total;
         const outputTokens = part.usage.outputTokens.total;
         const { usage } = current;
+
         const nextUsage =
           usage !== undefined &&
           inputTokens !== undefined &&
@@ -200,6 +202,7 @@ const finishChat = (
   maxSteps: number,
 ): Transition | ChatStreamError => {
   const { approval, pending, finishReason, sawToolCall, rounds, usage } = state;
+
   if (approval !== undefined) {
     return new ChatStreamError({
       message: `Tool call ${approval} requires approval, which this chat does not support.`,
@@ -265,6 +268,7 @@ export const chatEvents = <E, R>(
       part === EndOfResponse
         ? finishChat(state, maxSteps)
         : recordPart(state, part);
+
     if ("_tag" in next) return yield* next;
 
     return next;

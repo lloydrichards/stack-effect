@@ -29,6 +29,7 @@ export const presenceSubscriptionAtom: Atom.AtomResultFn<
 > = WebSocketClient.runtime.fn(() =>
   Effect.gen(function* () {
     const client = yield* WebSocketClient;
+
     // biome-ignore lint/suspicious/noConfusingVoidType: RPC with no payload requires void argument
     return client("subscribe", undefined as void);
   }).pipe(
@@ -39,6 +40,7 @@ export const presenceSubscriptionAtom: Atom.AtomResultFn<
           () => [],
           (acc, event) => {
             const updated = [...acc, event];
+
             return updated.length > 100 ? updated.slice(-100) : updated;
           },
         ),

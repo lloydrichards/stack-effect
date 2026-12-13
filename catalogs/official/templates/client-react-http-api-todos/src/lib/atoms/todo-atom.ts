@@ -24,6 +24,7 @@ export type TodoMutation = Data.TaggedEnum<{
   update: { id: TodoId; title: string; completed: boolean };
   delete: { id: TodoId };
 }>;
+
 export const TodoMutation = Data.taggedEnum<TodoMutation>();
 
 export const todoMutationAtom = TodoClient.runtime.fn((command: TodoMutation) =>

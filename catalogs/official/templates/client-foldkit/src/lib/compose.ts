@@ -16,9 +16,11 @@ export const Init = {
     toParentMessage: (input: { message: Message }) => ParentMessage,
   ) => {
     const [model, cmds] = mod.init();
+
     const commands = Command.mapMessages(cmds, (message) =>
       toParentMessage({ message }),
     );
+
     return { key, model, commands };
   },
 
@@ -34,9 +36,11 @@ export const Init = {
       child.key,
       child.model,
     ]);
+
     if (!isModel(model))
       throw new Error("Child models do not match the root Model schema");
     const commands = Arr.flatMap(children, (child) => child.commands);
+
     return { model, commands };
   },
 };

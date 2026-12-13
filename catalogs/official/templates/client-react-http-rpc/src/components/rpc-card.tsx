@@ -11,6 +11,7 @@ export const RpcCard = () => {
   const handleSearch = () => {
     search({ abort: false });
   };
+
   return (
     <div className="flex h-full flex-col gap-4">
       <Card>

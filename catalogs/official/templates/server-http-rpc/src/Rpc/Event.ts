@@ -9,13 +9,16 @@ const EventRpcHandlers = EventRpc.toLayer({
       Effect.gen(function* () {
         yield* Queue.offer(queue, TickEvent.cases.starting.make({}));
         yield* Effect.sleep("3 seconds");
+
         for (let i = 0; i < payload.ticks; i++) {
           yield* Effect.sleep("1 second");
           yield* Queue.offer(queue, TickEvent.cases.tick.make({}));
         }
+
         yield* Queue.offer(queue, TickEvent.cases.end.make({}));
       }).pipe(Effect.ensuring(Queue.end(queue))),
     );
+
     return queue;
   }),
 });

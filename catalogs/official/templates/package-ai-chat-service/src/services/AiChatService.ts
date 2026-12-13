@@ -51,6 +51,7 @@ export const chatPrompt = (
 ): Prompt.Prompt => {
   const index =
     messages.at(-1)?.role === "user" ? messages.length - 1 : messages.length;
+
   return Prompt.fromMessages(
     Arr.map(
       [
@@ -72,21 +73,26 @@ export const chatPrompt = (
 
 const failureReason = (failure: unknown): ChatFailure | undefined => {
   if (Schema.is(ChatPreparationError)(failure)) return failure.reason;
+
   if (failure instanceof Error) {
     return { code: "remote-failure", message: failure.message };
   }
+
   return undefined;
 };
 
 export const chatErrorPart = Effect.fn("AiChatService.chatErrorPart")(
   function* <E>(cause: Cause.Cause<E>) {
     if (Cause.hasInterruptsOnly(cause)) return yield* Effect.interrupt;
+
     const reason = failureReason(
       Option.getOrUndefined(Cause.findErrorOption(cause)),
     );
+
     yield* Effect.logError("Chat generation failed", cause){{stack:#if telemetryLogs}}.pipe(
       Effect.annotateLogs({ failureCode: reason?.code ?? "unknown" }),
     ){{stack:/if}};
+
     return ChatStreamPart.cases.error.make({
       message: reason?.message ?? "Chat generation failed",
       recoverable: reason?.code === "invalid-input",
@@ -110,6 +116,7 @@ const streamWithToolkit = <Tools extends Record<string, Tool.Any>>(
     Effect.gen(function* () {
       const session = yield* Chat.empty;
       const prompt = Prompt.concat(defaultPrompt, input);
+
       return chatEvents(
         session.streamText({ prompt, toolkit{{stack:#if telemetryMetrics}}: observeChatToolkit(toolkit){{stack:/if}}, maxSteps: MAX_STEPS }),
         MAX_STEPS,
@@ -123,6 +130,7 @@ const streamWithToolkit = <Tools extends Record<string, Tool.Any>>(
   );
 
 type ChatTools = Record<string, Tool.Any>;
+
 type ChatRequirements<Tools extends ChatTools> =
   | LanguageModel.LanguageModel
   | LanguageModel.ExtractServices<{
@@ -173,8 +181,10 @@ export class AiChatService extends Context.Service<
           Effect.ensuring(Queue.end(queue)),
           Effect.forkChild({ startImmediately: true }),
         );
+
         return queue;
       });
+
       return AiChatService.of({ stream, chat, toolkit: localToolkit });
     }),
   ).pipe(Layer.provide(ChatToolkitHandlers));

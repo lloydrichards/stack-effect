@@ -7,6 +7,7 @@ export const ThemeToggle = () => {
 
   useEffect(() => {
     const system = window.matchMedia("(prefers-color-scheme: dark)");
+
     const syncTheme = () => {
       const theme = document.documentElement.dataset["theme"];
       setDark(theme ? theme === "dark" : system.matches);
@@ -14,6 +15,7 @@ export const ThemeToggle = () => {
 
     syncTheme();
     system.addEventListener("change", syncTheme);
+
     return () => system.removeEventListener("change", syncTheme);
   }, []);
 
@@ -22,6 +24,7 @@ export const ThemeToggle = () => {
     setDark(next);
     const theme = next ? "dark" : "light";
     document.documentElement.dataset["theme"] = theme;
+
     try {
       localStorage.setItem("docs-theme", theme);
     } catch {
