@@ -401,6 +401,9 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
     title: "AI Chat",
     description: "AI chat UI with streaming and tool calls for Foldkit",
     supportedOn: [{ _tag: "kind", kind: foldkitKind }],
+    children: [
+      { moduleId: "client-foldkit-chat-telemetry", requirement: "optional" },
+    ],
     dependencies: [
       {
         _tag: "required-module",
@@ -430,12 +433,6 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/src/services/chat-client.ts",
         contents: template("./client-foldkit-chat/src/services/chat-client.ts"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/services/ChatTelemetry.ts",
-        contents: template("./client-react-chat/src/lib/ChatTelemetry.ts"),
-        when: "telemetryEnabled",
       },
       {
         _tag: "file",

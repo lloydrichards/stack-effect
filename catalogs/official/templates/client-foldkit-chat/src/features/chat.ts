@@ -6,7 +6,8 @@ import {
   MessageSegment,
   type ToolCall,
 } from "@repo/domain/Chat";
-import {
+{{stack:#if module=client-foldkit-chat-telemetry}}import { observeChatStream } from "@repo/observability/Chat";
+{{stack:/if}}import {
   Array as Arr,
   String as Str,
   Effect,
@@ -20,8 +21,6 @@ import type { Html, HtmlBuilder } from "foldkit/html";
 import { taggedStruct as m } from "foldkit/schema";
 import { modifyFields as evo } from "foldkit/struct";
 import { ChatClient } from "../services/chat-client";
-{{stack:#if telemetryEnabled}}import { observeChatStream } from "../services/ChatTelemetry";
-{{stack:/if}}
 
 const ChatHistoryEntry = Schema.Struct({
   role: Schema.Literals(["user", "assistant", "system"]),
@@ -340,7 +339,7 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
               const client = yield* ChatClient;
 
               return client.chat_ask({ chatId, messages }).pipe(
-{{stack:#if telemetryEnabled}}                observeChatStream("foldkit"),
+{{stack:#if module=client-foldkit-chat-telemetry}}                observeChatStream("foldkit"),
 {{stack:/if}}                Stream.concat(
                   Stream.make(
                     ChatStreamPart.cases.error.make({

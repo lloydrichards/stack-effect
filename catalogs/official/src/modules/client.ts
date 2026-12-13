@@ -231,6 +231,9 @@ export const clientModules = defineModules(import.meta.url, [
     title: "AI Chat",
     description: "AI chat UI with streaming, tool calls, and state machine",
     supportedOn: [{ _tag: "kind", kind: clientReactKind }],
+    children: [
+      { moduleId: "client-react-chat-telemetry", requirement: "optional" },
+    ],
     dependencies: [
       {
         _tag: "required-module",
@@ -273,12 +276,6 @@ export const clientModules = defineModules(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/src/lib/atoms/chat-atom.ts",
         contents: template("./client-react-chat/src/lib/atoms/chat-atom.ts"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/lib/ChatTelemetry.ts",
-        contents: template("./client-react-chat/src/lib/ChatTelemetry.ts"),
-        when: "telemetryEnabled",
       },
       {
         _tag: "file",

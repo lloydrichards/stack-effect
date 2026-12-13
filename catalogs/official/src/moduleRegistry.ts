@@ -1,4 +1,5 @@
 import { alchemyModules } from "./modules/alchemy";
+import { browserChatTelemetryModules } from "./modules/browser-chat-telemetry";
 import { chatMcpModules } from "./modules/chat-mcp";
 import { cliModules } from "./modules/cli";
 import { clientModules } from "./modules/client";
@@ -24,6 +25,7 @@ export const moduleGroups = [
   chatMcpModules,
   clientModules,
   clientFoldkitModules,
+  browserChatTelemetryModules,
   workerHttpClientModules,
   alchemyModules,
   packageModules,

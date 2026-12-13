@@ -282,6 +282,68 @@ describe("Materialized workspaces with the official catalog", () => {
     }).pipe(Effect.provide(pipeline)),
   );
 
+  it.effect("adds the shared browser chat observer only when requested", () =>
+    Effect.gen(function* () {
+      const project = new StackConfig({
+        name: config.name,
+        runtime: config.runtime,
+        telemetry: { metrics: true },
+      });
+
+      const reactChat = web("client-react-chat");
+
+      const foldkitChat = {
+        target: new TargetIdentity({
+          kind: TargetKind.make("client-foldkit"),
+          name: "foldkit",
+        }),
+        modules: [ModuleId.make("client-foldkit-chat")],
+      };
+
+      const reactSource = "apps/web/src/lib/atoms/chat-atom.ts";
+      const foldkitSource = "apps/foldkit/src/features/chat.ts";
+      const observer = "packages/observability/src/Chat.ts";
+
+      yield* apply(yield* planTargets([reactChat, foldkitChat], project));
+      const plain = yield* readTree;
+      assert.isFalse(plain.has(observer));
+      assert.notInclude(plain.get(reactSource), "@repo/observability/Chat");
+      assert.notInclude(plain.get(foldkitSource), "@repo/observability/Chat");
+
+      const add = yield* planTargets(
+        [web("client-react-chat-telemetry")],
+        project,
+      );
+
+      const result = yield* apply(
+        add,
+        add.conflicts.map(({ path }) => ({ path, value: "skip" })),
+      );
+
+      assert.isEmpty(result.failed);
+      const instrumented = yield* readTree;
+      assert.include(instrumented.get(reactSource), "@repo/observability/Chat");
+      assert.include(
+        instrumented.get("apps/web/package.json"),
+        '"@repo/observability": "workspace:*"',
+      );
+      assert.strictEqual(
+        instrumented.get(foldkitSource),
+        plain.get(foldkitSource),
+      );
+      assert.include(
+        instrumented.get("packages/observability/package.json"),
+        '"./Chat": "./src/Chat.ts"',
+      );
+      assert.include(
+        instrumented.get(observer),
+        'Metric.counter("browser.chat.streams"',
+      );
+      assert.notMatch(instrumented.get(observer), /react|foldkit/);
+      assert.notInclude(instrumented.get(observer), "Effect.logWarning");
+    }).pipe(Effect.provide(pipeline)),
+  );
+
   it.effect("adds Local Grafana to an edited telemetry guide", () =>
     Effect.gen(function* () {
       const path = "tools/telemetry/compose.telemetry.yaml";
