@@ -72,14 +72,17 @@ const subscriptionQueueHighWater = Metric.histogram("presence.subscription.queue
           ClientInfo.make({ clientId, status: "online", connectedAt }),
         );
 
-        yield* Queue.offerAll(queue, [
+        const snapshot = [
           WebSocketEvent.cases.connected.make({ clientId, connectedAt }),
           ...Arr.map(existingClients, (client) =>
             WebSocketEvent.cases.user_joined.make({ client }),
           ),
-        ]);
+        ];
 
-{{stack:#if telemetryLogsOrMetrics}}        yield* observeQueue;
+{{stack:#if telemetryMetrics}}        highWater = Math.max(
+          highWater,
+          snapshot.length + Queue.sizeUnsafe(queue),
+        );
 {{stack:/if}}{{stack:#if telemetryTraces}}        yield* Effect.annotateCurrentSpan(
           "presence.snapshot.clients",
           existingClients.length,
@@ -101,8 +104,8 @@ const subscriptionQueueHighWater = Metric.histogram("presence.subscription.queue
         );
 
 {{stack:/if}}
-        return queue;
-      }),
+        return Stream.concat(Stream.fromIterable(snapshot), Stream.fromQueue(queue));
+      }, Stream.unwrap),
 
       setStatus: ({ clientId, status }) => presence.setStatus(clientId, status),
 
