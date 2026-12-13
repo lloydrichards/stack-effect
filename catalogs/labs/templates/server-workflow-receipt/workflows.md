@@ -19,6 +19,8 @@ For a fresh ID, the workflow records the receipt and waits five seconds. Repeat 
 
 To check recovery, submit a fresh receipt and restart the server while it is pending. Keep the same database and poll the original execution ID. Submitting the same receipt ID again rejoins the stored execution.
 
+Receipt outcome metrics and logs are best effort. If the process exits after emitting a confirmation or failure and before saving the activity result, a restart can emit the same outcome again. Use the workflow's stored status to check whether a receipt completed.
+
 {{stack:#if runtime=deno}}### Run a compiled Deno server with SQLite
 
 Set `WORKFLOW_DATABASE_FILE` to an absolute writable path outside the executable before you start it.
