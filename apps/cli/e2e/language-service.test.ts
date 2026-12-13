@@ -29,6 +29,9 @@ const unusedSuppressionContents = `// oxlint-disable-next-line no-var -- Probe f
 export const example = 1;
 `;
 
+const unusedSuppressionError =
+  /unused-suppression\.ts.*Unused oxlint-disable directive.*\[Error\]/;
+
 const smokeConfigContents = `{
   "extends": "./tsconfig.json",
   "files": ["src/effect-lsp-smoke.ts"]
@@ -101,7 +104,13 @@ export const classify = (value: string) =>
               unusedSuppressionContents,
             );
 
-            const lint = yield* project.exec("bun", "run", "lint");
+            const lint = yield* project.exec(
+              "bun",
+              "run",
+              "lint",
+              "--format=unix",
+            );
+
             const output = lint.stdout + lint.stderr;
             assert.notStrictEqual(lint.exitCode, 0, output);
             assert.match(
@@ -112,10 +121,7 @@ export const classify = (value: string) =>
               output,
               /strict-lint-probe\.ts.*typescript\(no-unnecessary-condition\)/,
             );
-            assert.match(
-              output,
-              /unused-suppression\.ts.*error: Unused oxlint-disable directive/,
-            );
+            assert.match(output, unusedSuppressionError);
           });
         }),
       { timeout: 120_000 },
@@ -379,10 +385,7 @@ export const classify = (value: string) =>
             );
             assert.match(output, /Error\/effecttsgo\(unstable-api-usage\)/);
             assert.match(output, /Warning\/effecttsgo\(prefer-effect-array\)/);
-            assert.match(
-              output,
-              /unused-suppression\.ts.*Unused oxlint-disable directive.*\[Error\]/,
-            );
+            assert.match(output, unusedSuppressionError);
             assert.strictEqual(
               output.match(/effecttsgo\(global-date-in-effect\)/g)?.length,
               1,
