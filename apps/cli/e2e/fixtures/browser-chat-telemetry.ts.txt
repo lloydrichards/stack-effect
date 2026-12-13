@@ -12,10 +12,16 @@ const cases = [
   "completed",
   "application_error",
   "early_eof",
-  "transport_error",
+  "fetch_rejection",
+  "body_interruption",
   "cancelled",
 ] as const;
-type Outcome = (typeof cases)[number];
+type Scenario = (typeof cases)[number];
+const outcomeFor = (scenario: Scenario) =>
+  scenario === "fetch_rejection" || scenario === "body_interruption"
+    ? "transport_error"
+    : scenario;
+type Outcome = ReturnType<typeof outcomeFor>;
 const text = ChatStreamPart.cases.text.make({
   delta: "private assistant text",
 });
@@ -48,7 +54,7 @@ const server = RpcServer.layerHttp({
           }
           if (chatId === "application_error")
             return Stream.make(text, appError);
-          if (chatId === "cancelled" || chatId === "transport_error")
+          if (chatId === "cancelled" || chatId === "body_interruption")
             return Stream.concat(Stream.make(text), Stream.never);
           return Stream.make(text);
         },
@@ -59,12 +65,14 @@ const server = RpcServer.layerHttp({
 );
 const web = HttpRouter.toWebHandler(server, { disableLogger: true });
 const originalFetch = globalThis.fetch;
-let transportFailure = false;
+let activeScenario: Scenario | undefined;
 let failTransport: (() => void) | undefined;
 globalThis.fetch = Object.assign(
   async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    if (activeScenario === "fetch_rejection")
+      throw new Error("fixture transport unavailable");
     const response = await web.handler(new Request(input, init));
-    if (!transportFailure) return response;
+    if (activeScenario !== "body_interruption") return response;
     assert(response.body);
     const reader = response.body.getReader();
     let failed = false;
@@ -113,7 +121,7 @@ const metricCount = async (
   return metric && "count" in metric.state ? metric.state.count : 0;
 };
 
-const observeReact = async (outcome: Outcome) => {
+const observeReact = async (scenario: Scenario) => {
   const registry = AtomRegistry.make();
   let sawText = false;
   let sawError = false;
@@ -127,20 +135,23 @@ const observeReact = async (outcome: Outcome) => {
     if (value.value._tag === "error") sawError = true;
   });
   try {
-    registry.set(chatAtom, { chatId: ChatId.make(outcome), messages: [] });
-    if (outcome === "cancelled" || outcome === "transport_error") {
+    registry.set(chatAtom, { chatId: ChatId.make(scenario), messages: [] });
+    if (scenario === "cancelled" || scenario === "body_interruption") {
       await waitFor(() => sawText);
-      if (outcome === "transport_error") {
+      if (scenario === "body_interruption") {
         assert(failTransport);
         failTransport();
         await waitFor(() => sawError);
       }
+    } else if (scenario === "fetch_rejection") {
+      await waitFor(() => sawError);
+      assert(!sawText);
     } else
       await waitFor(
         async () =>
-          (await metricCount("react", outcome, "browser.chat.streams")) === 1,
+          (await metricCount("react", scenario, "browser.chat.streams")) === 1,
       );
-    if (outcome === "early_eof") assert(sawText);
+    if (scenario === "early_eof") assert(sawText);
   } finally {
     unmount();
     registry.dispose();
@@ -178,12 +189,12 @@ const logger = Logger.layer([
 ]);
 Atom.runtime.addGlobalLayer(logger);
 
-const observeFoldkit = async (outcome: Outcome) => {
+const observeFoldkit = async (scenario: Scenario) => {
   const stream = subscriptions.chatStream.dependenciesToStream({
-    turn: Option.some({ chatId: ChatId.make(outcome), messages: [] }),
+    turn: Option.some({ chatId: ChatId.make(scenario), messages: [] }),
   });
   const observed =
-    outcome === "transport_error"
+    scenario === "body_interruption"
       ? stream.pipe(
           Stream.tap((event) =>
             Effect.sync(() => {
@@ -197,7 +208,7 @@ const observeFoldkit = async (outcome: Outcome) => {
             }),
           ),
         )
-      : outcome === "cancelled"
+      : scenario === "cancelled"
         ? Stream.take(stream, 1)
         : stream;
   const parts = await Effect.runPromise(
@@ -206,13 +217,19 @@ const observeFoldkit = async (outcome: Outcome) => {
       Effect.provide(logger),
     ),
   );
-  if (outcome === "transport_error") {
+  if (scenario === "fetch_rejection") {
+    assert.deepEqual(
+      parts.map(({ _tag }) => _tag),
+      ["FailedChatStream"],
+    );
+  }
+  if (scenario === "body_interruption") {
     const first = parts.at(0);
     const last = parts.at(-1);
     assert(first?._tag === "ReceivedChatPart" && first.part._tag === "text");
     assert.equal(last?._tag, "FailedChatStream");
   }
-  if (outcome === "early_eof") {
+  if (scenario === "early_eof") {
     const last = parts.at(-1);
     assert(last?._tag === "ReceivedChatPart" && last.part._tag === "error");
     assert.equal(
@@ -226,25 +243,28 @@ try {
     ["react", observeReact],
     ["foldkit", observeFoldkit],
   ] as const) {
-    for (const outcome of cases) {
-      transportFailure = outcome === "transport_error";
+    for (const scenario of cases) {
+      activeScenario = scenario;
       failTransport = undefined;
-      await observe(outcome);
+      const outcome = outcomeFor(scenario);
+      const streamCount = scenario === "body_interruption" ? 2 : 1;
+      await observe(scenario);
       await waitFor(
         async () =>
-          (await metricCount(client, outcome, "browser.chat.streams")) === 1,
+          (await metricCount(client, outcome, "browser.chat.streams")) ===
+          streamCount,
       );
       assert.equal(
         await metricCount(client, outcome, "browser.chat.stream.duration"),
-        1,
+        streamCount,
       );
       assert.equal(
         await metricCount(client, outcome, "browser.chat.stream.first_text"),
-        1,
+        scenario === "fetch_rejection" ? 0 : 1,
       );
     }
   }
-  assert.deepEqual(foldkitTraceOutcomes, [...cases]);
+  assert.deepEqual(foldkitTraceOutcomes, cases.map(outcomeFor));
   assert.deepEqual(failureLogs, [
     { client: "react", outcome: "application_error", level: "WARN" },
     { client: "react", outcome: "early_eof", level: "WARN" },
