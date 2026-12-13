@@ -4,7 +4,7 @@ import type {
   PlanConflict,
   PlanOutcome,
 } from "@repo/domain/Plan";
-import { Array, Match, pipe } from "effect";
+import { Array, Match, Order, pipe } from "effect";
 import { contributorNames } from "../components/ScaffoldTree";
 
 /**
@@ -48,47 +48,26 @@ type LlmPlanOutput = {
   }>;
 };
 
-const markdownBlock = (id: string, contents: string) =>
-  [
-    `<!-- stack-effect:section ${id} -->`,
-    contents.replace(/(?:\r?\n)+$/u, ""),
-    `<!-- stack-effect:end ${id} -->`,
-  ].join("\n\n");
-
 const renderMarkdownIndex = (path: string, index: MarkdownIndexOperation) => {
   const installed = index.guides.filter((guide) => guide.installed);
   const absent = index.guides.filter((guide) => !guide.installed);
 
-  const linkBlock = (guide: MarkdownIndexOperation["guides"][number]) =>
-    markdownBlock(
-      guide.sectionId,
-      `- [${guide.label}](${guide.path}) — ${guide.description}`,
-    );
+  const link = (guide: MarkdownIndexOperation["guides"][number]) =>
+    `- [${guide.label}](${guide.path}) — ${guide.description}`;
 
   return [
-    `In \`${path}\`, preserve existing text and line endings. Recognize markers only in standalone, top-level HTML comments. If markers are malformed, report a conflict and stop.`,
-    ...(index.previousParagraphs.length > 0
-      ? [
-          "If the index lacks `<!-- stack-effect:guide -->`, look for any one of the following exact top-level Markdown paragraphs.",
-          ...index.previousParagraphs,
-          "If one matches, append the following text once, after a blank line. If none match, report a conflict and stop.",
-          index.guideSection.trimEnd(),
-        ]
-      : [
-          "If the index has no standalone `<!-- stack-effect:guide -->` marker, leave the file unchanged and report a conflict.",
-        ]),
+    `In \`${path}\`, find exactly one top-level heading named "## ${index.heading}". Report a file conflict if the heading is missing or ambiguous.`,
+    "Match guide entries by their link destinations. Keep existing labels, descriptions, unrelated text, and line endings.",
     ...(installed.length > 0
       ? [
-          "Installed guides",
-          "Keep each existing marked section, including edits. Insert missing blocks in section ID order after the guide marker and before any trailing notes. Separate blocks with a blank line.",
-          ...installed.map(linkBlock),
+          "Append these links to the guide list if missing.",
+          ...installed.map(link),
         ]
       : []),
     ...(absent.length > 0
       ? [
-          "Uninstalled guides",
-          "Skip missing sections. Remove a marked section only if it matches the block exactly. If it was edited, report a conflict and stop.",
-          ...absent.map(linkBlock),
+          "Remove these links only when they match the generated entry exactly. Report a file conflict if a link was edited.",
+          ...absent.map(link),
         ]
       : []),
   ].join("\n\n");
@@ -102,12 +81,18 @@ const renderOperation = (path: string, op: CompositionOperation): string =>
         `In \`${path}\`, append these lines only if ${entry.name} has no active or commented assignment. Preserve all existing text and line endings:\n# ${entry.comment}\n${entry.commented ? "# " : ""}${entry.name}=${entry.value}`,
     ),
     Match.tag("markdown-index", (o) => renderMarkdownIndex(path, o)),
-    Match.tag("markdown-section", (o) =>
-      [
-        `In \`${path}\`, keep the existing section "${o.sectionId}" if present. Otherwise insert the following block in section ID order, preserving all other text:`,
-        markdownBlock(o.sectionId, o.contents),
-      ].join("\n"),
-    ),
+    Match.tag("markdown-section", (guide) => {
+      const headings = guide.headings
+        .toSorted((a, b) => Order.String(a.sectionId, b.sectionId))
+        .map(({ heading }) => `"## ${heading}"`);
+
+      return [
+        `In \`${path}\`, look for the page title "# ${guide.title}" and recognize sections by top-level ## headings. Report a file conflict if the title is missing or a section heading is unknown or ambiguous.`,
+        `The section order is ${headings.join(", ")}.`,
+        "Keep existing sections, prose, and line endings. Insert only missing sections at their position using the following Markdown.",
+        ...guide.sections.map(({ contents }) => contents.trimEnd()),
+      ].join("\n\n");
+    }),
     Match.tag("json-pkg-exports", (o) => {
       const entries = o.entries
         .map((e) => `  "${e.name}": "${e.value}"`)
@@ -186,7 +171,9 @@ const describeConflict = (
     Match.tag("completeFile", (c) => ({
       path: c.path,
       kind: "file-exists",
-      description: `File ${c.path} already exists; review and merge manually`,
+      description:
+        c.reason ??
+        `Review the existing file at ${c.path} before replacing it.`,
     })),
     Match.tag("compositionTargetNotFound", (c) => ({
       path: c.path,

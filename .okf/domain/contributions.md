@@ -52,13 +52,13 @@ In code:
 
 ## Share a Markdown guide
 
-Use `markdown-section` for tasks that belong on one page. Contributions to a page share its path and title. Each section has a stable `sectionId` and Markdown `contents`. The generated page and sections carry HTML comment markers. On a later add, an existing ID keeps its contents, including edits to the heading. Missing sections are inserted in ID order. An unrecognized existing page or ambiguous markers require a conflict decision for the path.
+Use `markdown-section` for tasks that belong on one page. Contributions to a page share its path and title. Each section has a stable `sectionId`. Its Markdown `contents` start with one unique `##` heading. Deeper headings may appear in the section body. Plan and Apply recognize the page title and the section headings from the loaded catalog, including sections from other selections. Missing sections are inserted in ID order. Existing section text keeps the reader's edits. An unrecognized title, unrecognized or duplicate section heading, or incomplete Markdown block requires a conflict decision.
 
 App and package features that share a root guide request its contributions through workspace module dependencies. A second app that requests the same section shares the existing copy. Catalog documents using this operation declare `contribution:markdown-section`.
 
-Use `markdown-index` to link to installed guides. Each entry names a Markdown file relative to the index and has a stable section ID. Plan includes an entry if the file exists in the captured checkout or the selection creates it. New indexes use plain Markdown list entries when their catalog seed has an index heading before the guide marker. Plan and Apply locate that heading and match entries by their link destinations. An existing guide link keeps its reader's edits. When a guide disappears, the index removes its stock entry. An edited entry for a missing guide requires a conflict decision. Existing section markers and seeds without an index heading continue to work. See source `markdown-composition`.
+Use `markdown-index` to link to installed guides. Each entry names a Markdown file relative to the index and has a stable section ID. Plan includes an entry if the file exists in the captured checkout or the selection creates it. Plan and Apply locate the seed's final `##` heading and match list entries by their link destinations. An existing guide link keeps its reader's edits. When a guide disappears, the index removes its stock entry. An edited entry for a missing guide or a missing or ambiguous index heading requires a conflict decision. Catalog documents using the index declare `contribution:markdown-index`.
 
-An index can adopt an earlier unmarked page if a top-level paragraph exactly matches one of its declared `previousParagraphs`. Adoption retains the original text and adds the installed links. An unrelated index or damaged markers require a conflict decision. Catalog documents using the index declare `contribution:markdown-index`.
+Guides and indexes are plain Markdown. Opening an earlier comment-marked file for composition produces a complete-file conflict. Skip preserves the file. Override writes the guide or index generated for the current selection. See source `markdown-composition`.
 
 ## Contribute unstable Effect APIs
 

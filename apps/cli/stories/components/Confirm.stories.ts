@@ -3,10 +3,7 @@ import { Confirm } from "@repo/tui";
 import { Box } from "effect-boxes";
 import preview from "../../.storybook/preview";
 import { ConflictDiff } from "../../src/components/ConflictDiff";
-import {
-  formatPlan,
-  fromContributors,
-} from "../../src/components/ScaffoldTree";
+import { formatPlan } from "../../src/components/ScaffoldTree";
 import { fileOverride, fileOverridePlan } from "../fixtures/http-api";
 
 const changes = Box.vcat(
@@ -44,7 +41,7 @@ export const Reinitialize = meta.story({
 
 export const ReviewFileOverride = meta.story({
   args: {
-    message: `Conflict at ${fileOverride.path}: ${fileOverridePlan.conflicts.map((conflict) => `${conflict._tag}${fromContributors(conflict)}`).join(", ")}. Override?`,
+    message: `Replace ${fileOverride.path} with the generated file?`,
     initial: false,
   },
   render: (args) => {
@@ -68,7 +65,7 @@ export const SkipFileOverride = ReviewFileOverride.extend({
     const terminal = await terminalFor(context);
     await terminal.expectText("DocumentedApi.ts");
     await terminal.press("{Enter}");
-    await terminal.expectText(/✔[^?]*Override\?\s*No/);
+    await terminal.expectText(/✔[^?]*with the generated file\?\s*No/);
   },
 });
 

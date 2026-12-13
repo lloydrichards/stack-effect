@@ -18,13 +18,11 @@ import {
   Array as Arr,
   Console,
   Effect,
-  FileSystem,
-  Option,
-  Path,
   Predicate,
   Result,
   Schema,
   Stream,
+  Terminal,
 } from "effect";
 import { Ansi, Box } from "effect-boxes";
 import { ConflictDiff } from "../components/ConflictDiff";
@@ -93,6 +91,7 @@ type PreparedScaffold = Effect.Success<ReturnType<typeof prepareScaffold>>;
 
 /** A prepared write that can materialize any set of decisions in memory before Apply. */
 type PreparedWrite = PreparedScaffold & {
+  readonly originalContents: CapturedPublication["originalContents"];
   readonly preview: (
     decisions: Apply["decisions"],
   ) => Effect.Effect<MaterializedApply, ApplyError>;
@@ -173,12 +172,9 @@ const decideConflict = Effect.fnUntraced(function* <E, R>(
     prompt.confirm,
     Effect.flatMap(prompt.overrideDiff(path), (diff) =>
       Confirm({
-        message: `Conflict at ${path}: ${conflicts
-          .map(
-            (conflict) =>
-              `${conflict._tag}${ScaffoldTree.fromContributors(conflict)}`,
-          )
-          .join(", ")}. Override?`,
+        message: conflicts.some(PlanConflict.guards.completeFile)
+          ? `Replace ${path} with the generated file?`
+          : `Override the conflict in ${path}?`,
         children: Box.vsep([diff, prompt.planBox], 1, Box.left),
         initial: false,
       }),
@@ -426,6 +422,7 @@ const prepareAddPublication = Effect.fnUntraced(function* (
     plan: captured.plan,
     scripts,
     captured,
+    originalContents: captured.originalContents,
     preview: (decisions: Apply["decisions"]) =>
       captured.resolve(decisions).pipe(Effect.map(({ preview }) => preview)),
   };
@@ -463,17 +460,25 @@ const writeScaffold = Effect.fnUntraced(function* (
   mode: WriteMode,
 ) {
   const applier = yield* Applier;
-  const fs = yield* FileSystem.FileSystem;
-  const paths = yield* Path.Path;
   const { plan } = prepared;
   const planBox = planBoxOf(plan);
   const groups = conflictGroupsFrom(plan);
 
   // Matches the width the Confirm prompt clips its children to.
-  // oxlint-disable-next-line typescript/no-unnecessary-condition -- Redirected stdout has no columns, despite the Node stream type.
-  const promptWidth = (process.stdout.columns ?? 80) - 10;
+  const terminal = yield* Terminal.Terminal;
+  const promptWidth = Math.max(((yield* terminal.columns) || 80) - 10, 2);
 
-  // Materializes this path's override alone, so the diff shows exactly what answering yes writes.
+  const diffFor = (
+    path: ConflictGroup["path"],
+    files: MaterializedApply["files"],
+  ) =>
+    ConflictDiff({
+      path,
+      current: prepared.originalContents(path),
+      overridden: files.find((file) => file.path === path)?.contents,
+      width: promptWidth,
+    });
+
   const overrideDiff = Effect.fnUntraced(function* (
     path: ConflictGroup["path"],
   ) {
@@ -498,24 +503,7 @@ const writeScaffold = Effect.fnUntraced(function* (
       ).pipe(Box.annotate(Ansi.dim));
     }
 
-    const current = yield* fs
-      .readFileString(paths.join(request.repositoryRoot, path))
-      .pipe(
-        Effect.asSome,
-        Effect.catchReason(
-          "PlatformError",
-          "NotFound",
-          () => Effect.succeedNone,
-        ),
-      );
-
-    return ConflictDiff({
-      path,
-      current: Option.getOrUndefined(current),
-      overridden: preview.success.files.find((file) => file.path === path)
-        ?.contents,
-      width: promptWidth,
-    });
+    return diffFor(path, preview.success.files);
   });
 
   const decisions = yield* Effect.forEach(groups, (group) =>
@@ -529,14 +517,27 @@ const writeScaffold = Effect.fnUntraced(function* (
   const confirmation =
     resolved === undefined
       ? planBox
-      : Box.text(
+      : Box.vsep(
           [
-            ...resolved.preview.apply.created.map((path) => `Create ${path}`),
-            ...resolved.preview.apply.modified.map((path) => `Modify ${path}`),
             ...decisions
-              .filter(({ value }) => value === "skip")
-              .map(({ path }) => `Skip ${path}`),
-          ].join("\n") || "No file changes",
+              .filter(({ value }) => value === "override")
+              .map(({ path }) => diffFor(path, resolved.preview.files)),
+            Box.text(
+              [
+                ...resolved.preview.apply.created.map(
+                  (path) => `Create ${path}`,
+                ),
+                ...resolved.preview.apply.modified.map(
+                  (path) => `Modify ${path}`,
+                ),
+                ...decisions
+                  .filter(({ value }) => value === "skip")
+                  .map(({ path }) => `Skip ${path}`),
+              ].join("\n") || "No file changes",
+            ),
+          ],
+          1,
+          Box.left,
         );
 
   const proceed = yield* askOr(

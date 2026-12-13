@@ -52,6 +52,7 @@ const pipeline = pipelineLayer(
           "## Local\n\nStart {{stack:targetName}}.",
         ),
         section("inspector", "inspector", "## Inspector\n\nInspect the app."),
+        section("issue", "issue", "## Check the issue\n", "Issue #"),
         section("different-body", "local", "## Different"),
         section("different-title", "other", "## Other", "Other guide"),
         section("open-fence", "example", "## Example\n\n~~~sh\necho hi"),
@@ -66,6 +67,30 @@ const pipeline = pipelineLayer(
 );
 
 describe("Markdown sections", () => {
+  it.effect("writes and recognizes a title ending in a literal hash", () =>
+    Effect.gen(function* () {
+      yield* writeFiles({});
+
+      const captured = yield* capture(app("issue"));
+      const preview = yield* captured.resolve([]);
+
+      assert.deepStrictEqual((yield* apply(captured.plan)).failed, []);
+
+      const contents = yield* readFile(path);
+      assert.strictEqual(contents, "# Issue # #\n\n## Check the issue\n");
+      assert.strictEqual(
+        preview.files.find((file) => file.path === path)?.contents,
+        contents,
+      );
+
+      const replay = yield* plan(app("issue"));
+      assert.strictEqual(
+        replay.outcomes.find((file) => file.path === path)?.classification,
+        "unchanged",
+      );
+    }).pipe(Effect.provide(pipeline)),
+  );
+
   it.effect(
     "produces the same guide for a fresh selection and an incremental add in either order",
     () =>
@@ -82,6 +107,7 @@ describe("Markdown sections", () => {
 
         assert.isString(expected);
         assert.include(expected, "Start app.");
+        assert.notInclude(expected, "<!-- stack-effect:");
         assert.lengthOf(expected?.match(/## Local\n/gu) ?? [], 1);
 
         for (const [first, second] of [
@@ -113,21 +139,12 @@ describe("Markdown sections", () => {
         yield* apply(yield* plan(app("collector")));
 
         const edited =
+          "\uFEFF" +
           (yield* readFile(path))
-            .replace(
-              "# Telemetry\n\n<!-- stack-effect:guide -->",
-              "\uFEFF<!-- stack-effect:guide -->\n\n# My guide",
-            )
-            .replace(
-              "## Local\n\nStart app.",
-              "## My local setup\n\nStep changed.",
-            )
-            .replace(
-              "<!-- stack-effect:section local -->",
-              "Notes from the team.\n\n<!-- stack-effect:section local -->",
-            )
+            .replace("## Local", "Notes from the team.\n\n## Local")
+            .replace("Start app.", "Step changed.")
             .replace(/\n/gu, "\r\n") +
-          "\r\n````md\r\n<!-- stack-effect:section inspector -->\r\n````\r\n\r\n    <!-- stack-effect:section inspector -->";
+          "\r\n~~~~md\r\n## Inspector\r\n~~~~\r\n\r\n    ## Inspector";
 
         yield* writeFiles({ [path]: edited });
 
@@ -144,10 +161,7 @@ describe("Markdown sections", () => {
         assert.strictEqual(preview.files[0]?.contents, updated);
         assert.include(updated, "## Inspector\r\n\r\nInspect the app.");
         assert.strictEqual(
-          updated.replace(
-            /<!-- stack-effect:section inspector -->\r\n[\s\S]*?<!-- stack-effect:end inspector -->\r\n\r\n/u,
-            "",
-          ),
+          updated.replace(/## Inspector\r\n\r\nInspect the app\.\r\n\r\n/u, ""),
           edited,
         );
         const replay = yield* plan(app("collector", "inspector"));
@@ -178,7 +192,7 @@ describe("Markdown sections", () => {
           "",
           '<pre class="example">',
           "```",
-          "<!-- stack-effect:section local -->",
+          "## Local",
           "</pre>",
         ].join("\n");
 
@@ -201,25 +215,35 @@ describe("Markdown sections", () => {
   for (const [name, contents] of [
     ["unmanaged", "# Existing project notes\n"],
     ["empty", ""],
-    ["unclosed HTML block", "<!-- stack-effect:guide -->\n\n<pre>\nnotes"],
-    ["unclosed code fence", "<!-- stack-effect:guide -->\n\n~~~text\nnotes"],
+    ["renamed heading", "# Telemetry\n\n## Our local collector\n"],
+    ["duplicate heading", "# Telemetry\n\n## Local\n\n## Local\n"],
+    ["unclosed HTML block", "# Telemetry\n\n<pre>\nnotes"],
+    ["unclosed code fence", "# Telemetry\n\n~~~text\nnotes"],
     [
-      "damaged",
-      "<!-- stack-effect:guide -->\n<!-- stack-effect:section local -->\n## Local",
+      "previous format",
+      "# Telemetry\n\n<!-- stack-effect:guide -->\n\n## Local",
     ],
   ] as const) {
     it.effect(`requires a decision before replacing a ${name} guide`, () =>
       Effect.gen(function* () {
         yield* writeFiles({ [path]: contents });
-        const planned = yield* plan(app("collector", "inspector"));
+        const captured = yield* capture(app("collector", "inspector"));
+        const planned = captured.plan;
         assert.deepStrictEqual(
           planned.conflicts.map(({ path }) => path),
           [path],
         );
         yield* apply(planned, decideAll(planned, "skip"));
         assert.strictEqual(yield* readFile(path), contents);
-        yield* apply(planned, decideAll(planned, "override"));
-        assert.include(yield* readFile(path), "## Inspector");
+        const override = decideAll(planned, "override");
+        const preview = yield* captured.resolve(override);
+        yield* apply(planned, override);
+        const updated = yield* readFile(path);
+        assert.strictEqual(
+          preview.files.find((file) => file.path === path)?.contents,
+          updated,
+        );
+        assert.include(updated, "## Inspector");
       }).pipe(Effect.provide(pipeline)),
     );
   }

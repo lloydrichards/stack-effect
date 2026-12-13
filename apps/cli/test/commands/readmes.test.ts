@@ -1,5 +1,7 @@
+import { stripVTControlCharacters } from "node:util";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, FileSystem, Schema } from "effect";
+import { TestTerminal } from "effect/testing";
 import {
   catalogSourcesFixture,
   withNodeServices,
@@ -86,7 +88,7 @@ describe("generated README CLI contract", () => {
   );
 
   it.effect(
-    "preserves an edited telemetry project when a manual index upgrade is followed by adding databases",
+    "adds guides from a plain Markdown plan and preserves edited guide prose",
     () =>
       withNodeServices(
         Effect.gen(function* () {
@@ -121,18 +123,14 @@ describe("generated README CLI contract", () => {
 
           assert.include(grafana, "4330/explore");
 
-          // The telemetry pilot shipped this index without section markers.
-          const oldIndex =
-            [
-              "# Team handbook",
-              "[Browse the guides in this checkout](./), or run `rg --files .docs` from the workspace root. Telemetry modules add their instructions to `.docs/development/telemetry.md`.",
-              "You can edit guide headings and text. Keep the HTML comments around each section so `stack-effect add` recognizes your edits when it adds another section.",
-              "For installation and package locations, see the [project README](../README.md).",
-              "## Commands",
-              "Run `bun run check:team` before a release.",
-            ].join("\n\n") + "\n";
+          const teamNotes = "Run the team checks before a release.";
 
-          yield* fs.writeFileString(index, oldIndex);
+          const teamIndex = (yield* fs.readFileString(index)).replace(
+            "## Commands",
+            "## Commands\n\n" + teamNotes,
+          );
+
+          yield* fs.writeFileString(index, teamIndex);
           yield* fs.writeFileString(telemetry, grafana);
 
           const planIndex = Effect.gen(function* () {
@@ -163,65 +161,37 @@ describe("generated README CLI contract", () => {
           const planned = yield* planIndex;
           assert.strictEqual(planned.classification, "modify");
           const instructions = planned.instructions.join("\n");
-          assert.include(
-            instructions,
-            "For installation and package locations, see the [project README](../README.md).",
-          );
-
-          const heading = instructions.match(
-            /^## Guides\n[\s\S]*?^<!-- stack-effect:guide -->$/mu,
-          )?.[0];
-
-          assert.isDefined(heading);
-
-          // Copy the Markdown the default plan gives an agent before running add.
-          const [insertions = ""] =
-            instructions.split(/^Uninstalled guides$/mu);
-
-          const blocks = Array.from(
-            insertions.matchAll(
-              /^<!-- stack-effect:section ([\w-]+) -->\n[\s\S]*?^<!-- stack-effect:end \1 -->$/gmu,
-            ),
-            ([block]) => block,
-          );
-
-          const manual =
-            [oldIndex.trimEnd(), heading, ...blocks].join("\n\n") + "\n";
-
-          assert.deepEqual(topicLinks(manual), ["database.md", "telemetry.md"]);
-          yield* fs.writeFileString(index, manual);
-          assert.strictEqual((yield* planIndex).classification, "unchanged");
+          assert.include(instructions, "## Guides");
+          assert.include(instructions, "[Database](development/database.md)");
+          assert.notInclude(instructions, "stack-effect:");
 
           yield* run([...add, "package-db/primary:package-db-sqlite"]);
-          const upgraded = yield* fs.readFileString(index);
-          assert.strictEqual(upgraded, manual);
-          assert.sameMembers(topicLinks(upgraded), [
+          const expandedIndex = yield* fs.readFileString(index);
+          assert.sameMembers(topicLinks(expandedIndex), [
             "database.md",
             "telemetry.md",
           ]);
-          assert.include(upgraded, "# Team handbook");
-          assert.include(
-            upgraded,
-            "Run `bun run check:team` before a release.",
-          );
+          assert.include(expandedIndex, teamNotes);
+          assert.notInclude(expandedIndex, "<!-- stack-effect:");
+          assert.strictEqual((yield* planIndex).classification, "unchanged");
           assert.strictEqual(yield* fs.readFileString(telemetry), grafana);
 
           const sqlite = yield* fs.readFileString(database);
           assert.match(sqlite, /^## .*SQLite/imu);
           assert.notMatch(sqlite, /^## .*(?:Postgres|D1)/imu);
 
-          const teamIndex = upgraded.replace(
+          const editedIndex = expandedIndex.replace(
             "[Database](",
             "[Our database runbook](",
           );
 
           const edited = sqlite.replace(
-            /^## .*SQLite.*$/imu,
-            "## Our SQLite handbook",
+            "## Migrate and check SQLite",
+            "## Migrate and check SQLite\n\nFollow our database runbook.",
           );
 
-          assert.include(teamIndex, "[Our database runbook](");
-          yield* fs.writeFileString(index, teamIndex);
+          assert.include(editedIndex, "[Our database runbook](");
+          yield* fs.writeFileString(index, editedIndex);
           yield* fs.writeFileString(database, edited);
 
           const both = [
@@ -233,18 +203,95 @@ describe("generated README CLI contract", () => {
 
           yield* run(both);
           const expanded = yield* fs.readFileString(database);
-          assert.include(expanded, "## Our SQLite handbook");
+          assert.include(expanded, "Follow our database runbook.");
+          assert.notInclude(expanded, "<!-- stack-effect:");
           assert.lengthOf(expanded.match(/^## .*SQLite/gimu) ?? [], 1);
           assert.lengthOf(expanded.match(/^## .*Postgres/gimu) ?? [], 1);
-          assert.strictEqual(yield* fs.readFileString(index), teamIndex);
+          assert.strictEqual(yield* fs.readFileString(index), editedIndex);
           assert.strictEqual(yield* fs.readFileString(telemetry), grafana);
 
           yield* run(both);
           assert.strictEqual(yield* fs.readFileString(database), expanded);
-          assert.strictEqual(yield* fs.readFileString(index), teamIndex);
+          assert.strictEqual(yield* fs.readFileString(index), editedIndex);
           assert.strictEqual(yield* fs.readFileString(telemetry), grafana);
         }),
       ),
     30_000,
+  );
+
+  it.effect("shows the guide replacement before add writes an override", () =>
+    withNodeServices(
+      Effect.gen(function* () {
+        const { run, directory, fs } = yield* catalogSourcesFixture;
+        const root = directory + "/guide-conflict";
+        const index = root + "/.docs/README.md";
+
+        yield* run([
+          "init",
+          "guide-conflict",
+          "--root",
+          directory,
+          "--yes",
+          "--no-git",
+        ]);
+        const initial = yield* fs.readFileString(index);
+        const edited = "# Team index\n\nTeam-only note.\n";
+        yield* fs.writeFileString(index, edited);
+
+        const { terminalOutput } = yield* run(
+          [
+            "add",
+            "--root",
+            root,
+            "--target",
+            "package-db/primary:package-db-sqlite",
+          ],
+          {
+            input: Effect.gen(function* () {
+              yield* Effect.forEach(
+                Array.from({ length: 28 }),
+                () => TestTerminal.inputKey("down"),
+                { discard: true },
+              );
+              yield* TestTerminal.inputKey("tab"); // Select override.
+              yield* TestTerminal.inputKey("enter");
+              yield* TestTerminal.inputKey("enter"); // Skip the root README conflict.
+              yield* TestTerminal.inputKey("enter"); // Apply the reviewed changes.
+              yield* TestTerminal.inputKey("enter");
+            }),
+          },
+        );
+
+        const transcript = stripVTControlCharacters(terminalOutput.join("\n"));
+        const applyPrompt = transcript.indexOf("Apply changes?");
+
+        assert.isAbove(applyPrompt, 0);
+
+        const review = transcript.slice(0, applyPrompt);
+
+        assert.include(
+          review,
+          "Replace .docs/README.md with the generated file?",
+        );
+        assert.include(review, "-# Team index");
+        assert.include(review, "-Team-only note.");
+        assert.include(review, "+# Project guides");
+        assert.include(review, "+- [Database](development/database.md)");
+        assert.include(
+          transcript.slice(applyPrompt),
+          "+++ .docs/README.md (override)",
+        );
+
+        const resolved = yield* fs.readFileString(index);
+
+        assert.strictEqual(
+          resolved,
+          initial.replace(
+            "- [Testing]",
+            "- [Database](development/database.md) — Run migrations and check your database connection.\n- [Testing]",
+          ),
+        );
+      }),
+    ),
   );
 });

@@ -22,6 +22,11 @@ import {
   supportedOnTargetKind,
 } from "./internal/definitionTargets";
 
+export {
+  readMarkdownIndexSeed,
+  withV1MarkdownIndexMarkers,
+} from "./internal/markdownIndex";
+
 const contributionTags = [
   "file",
   "env-example",

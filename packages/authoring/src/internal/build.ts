@@ -8,6 +8,7 @@ import {
   definitionTemplateStrings,
   V1_INTERPRETER_CAPABILITIES,
   validateCapabilities,
+  withV1MarkdownIndexMarkers,
 } from "@repo/catalog/Protocol";
 import {
   CatalogDocument,
@@ -541,7 +542,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
     ...configurationCapabilities(authored),
   ]);
 
-  const document: CatalogDocument = {
+  const document = withV1MarkdownIndexMarkers({
     formatVersion: 1,
     catalogId,
     requiredCapabilities: V1_INTERPRETER_CAPABILITIES.filter((capability) =>
@@ -594,7 +595,7 @@ export const buildCatalog = Effect.fnUntraced(function* (
     modules: composed.modules.filter((module) =>
       ownedBy(composed.origins?.modules, module.id),
     ),
-  };
+  });
 
   yield* validateCapabilities(document).pipe(
     Effect.catchTag("CatalogCapabilityError", (error) =>

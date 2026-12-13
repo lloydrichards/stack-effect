@@ -107,11 +107,32 @@ describe("ConflictDiff", () => {
     );
   });
 
+  it("wraps wide characters by terminal columns", () => {
+    expect(
+      render({
+        path: "a.md",
+        current: "本".repeat(18) + "before\n",
+        overridden: "本".repeat(18) + "after\n",
+        width: 32,
+      }),
+    ).toContain(`-${"本".repeat(15)}\n-${"本".repeat(3)}before`);
+  });
+
   it("shows a carriage return that an override removes", () => {
     expect(render({ path: "a.ts", current: "x\r\n", overridden: "x\n" })).toBe(
       ["--- a.ts", "+++ a.ts (override)", "@@ -1,1 +1,1 @@", "-x␍", "+x"].join(
         "\n",
       ),
     );
+  });
+
+  it("shows changes to a byte order mark, tabs, and trailing spaces", () => {
+    expect(
+      render({
+        path: "a.md",
+        current: "\uFEFF\tTitle \n",
+        overridden: "  Title\n",
+      }),
+    ).toContain("-⟨BOM⟩⇥Title␠\n+  Title");
   });
 });

@@ -94,11 +94,6 @@ export const targetGroup = defineTargets(import.meta.url, [
         _tag: "markdown-index",
         path: "{{stack:targetPath}}/.docs/README.md",
         contents: template("./workspace/project-guides.md"),
-        previousParagraphs: [
-          "You can edit guide headings and text. Keep the HTML comments around each section so `stack-effect add` recognizes your edits when it adds another section.",
-          "[Browse the guides in this checkout](./), or run `rg --files .docs` from the workspace root. Telemetry modules add their instructions to `.docs/development/telemetry.md`.",
-          "For installation and package locations, see the [project README](../README.md).",
-        ],
         guides: [
           database,
           deployment,

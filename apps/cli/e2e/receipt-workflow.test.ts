@@ -86,7 +86,7 @@ layer(CLI.layer)("generated receipt workflow", (it) => {
           guide,
           initial.replace(
             "## Submit a receipt through the API",
-            "## Our receipt API",
+            "## Submit a receipt through the API\n\nUse a staging receipt for this check.",
           ),
         );
         yield* project.writeFile(
@@ -114,8 +114,7 @@ layer(CLI.layer)("generated receipt workflow", (it) => {
           .readFileString(`${project.dir}/${guide}`)
           .pipe(Effect.orDie);
 
-        assert.include(result, "## Our receipt API");
-        assert.notInclude(result, "## Submit a receipt through the API");
+        assert.include(result, "Use a staging receipt for this check.");
         assert.include(
           result,
           "deno task workflow:run workflow durable-demo --mode resume",

@@ -330,7 +330,7 @@ export const RequiredCall = Schema.Struct({
 
 export type RequiredCall = typeof RequiredCall.Type;
 
-/** A Markdown page title and one section, identified independently of its editable heading. */
+/** A Markdown page title and one section whose first heading identifies it in the guide. */
 export const MarkdownSection = Schema.Struct({
   title: Schema.NonEmptyString.check(
     Schema.isTrimmed(),
@@ -416,6 +416,7 @@ export const Contribution = Schema.TaggedUnion({
     forEach,
     when,
     contents: Schema.String,
+    /** Accepted on v1 catalog documents published before heading-based composition. */
     previousParagraphs: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
     guides: Schema.Array(MarkdownGuideLink),
   },

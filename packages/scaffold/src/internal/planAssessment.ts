@@ -816,6 +816,7 @@ export const assess = Effect.fnUntraced(function* ({
             planConflict.completeFile(
               planningPath.path,
               planningPath.contributors,
+              replay.failure.message,
             ),
           ],
         });
@@ -1110,7 +1111,14 @@ const planConflict = {
   completeFile: (
     path: RepositoryPath,
     contributors: ReadonlyArray<Contributor>,
-  ) => PlanConflict.cases.completeFile.make({ path, contributors }),
+    reason?: string,
+  ) => {
+    const fields = { path, contributors };
+
+    return PlanConflict.cases.completeFile.make(
+      reason ? { ...fields, reason } : fields,
+    );
+  },
   exports: (
     path: RepositoryPath,
     {

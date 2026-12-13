@@ -73,7 +73,7 @@ The CLI rejects required dependency conflicts before Apply in interactive and au
 
 `Applier` prepares skip, authoritative-write, or composed-write actions. The pure `Composition` module routes JSON, TypeScript, and Markdown operations to their respective composers. `AtomicWriter` enforces create, modify, or override expectations at each path. These internals should not become caller-owned policy.
 
-The CLI renders the Blueprint, Plan, and a diff of the proposed content when it asks how to resolve a file conflict. `@repo/scaffold` returns the underlying data. RecipeResolver resolves recipe inputs; RecipePreviewer produces the builder preview. Consult the package exports for the current public service boundary.
+The CLI renders the Blueprint, Plan, and a diff of the proposed content when it asks how to resolve a file conflict. Both sides of the diff come from the captured Plan. A complete-file conflict offers to replace the entire file, and Plan includes the Markdown composition error when one caused the conflict. RecipeResolver resolves recipe inputs. RecipePreviewer produces the builder preview.
 
 For terminal UI review, the CLI workspace runs its own Storybook with the Effect Boxes framework. Stories feed fixture data into CLI renderers and prompts so reviewers can inspect output and exercise keyboard input without running the scaffold operation.
 
