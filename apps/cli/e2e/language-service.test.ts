@@ -62,6 +62,7 @@ export type Command =
 export const command: Command = { _tag: "create", title: "First" };
 export const pattern = Match.when({ _tag: "create" }, () => "created");
 export type Variant = Extract<Command, { _tag: "create" }> | Extract<Command, { _tag: "delete" }>;
+
 export type Built = Data.TaggedEnum<{ create: { title: string }; delete: { id: string } }>;
 `;
 
@@ -179,6 +180,8 @@ export const classify = (value: string) =>
               1,
               probeOutput,
             );
+
+            assert.match(probeOutput, /anti-slop\(require-readable-spacing\)/);
 
             const catalogLint = yield* project.exec(
               ...generatedCatalogLint,
