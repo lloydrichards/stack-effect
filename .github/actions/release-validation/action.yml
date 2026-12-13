@@ -1,0 +1,15 @@
+name: Validate the release
+description: Install dependencies, check, test, and build the repository.
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup
+    - run: bun run check
+      shell: bash
+    - run: bun run --cwd apps/docs playwright install --with-deps chromium
+      shell: bash
+    - run: bun run test
+      shell: bash
+    - run: bun run build
+      shell: bash

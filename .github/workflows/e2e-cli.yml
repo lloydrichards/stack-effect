@@ -36,7 +36,7 @@ on:
 jobs:
   shards:
     name: "CLI E2E (${{ matrix.group }})"
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.group == 'generated projects' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
