@@ -3,6 +3,8 @@ import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "../dependencies";
 import { workspaceEffectApis } from "../workspaceEffectApis";
 import { reactDevToolsGuide } from "../workspaceGuides";
+import { browserChatSource } from "./browser-chat-telemetry";
+import { browserPresenceSource } from "./browser-presence-telemetry";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 
@@ -273,10 +275,17 @@ export const clientModules = defineModules(import.meta.url, [
         },
       },
       {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/lib/atoms/chat-atom.ts",
-        contents: template("./client-react-chat/src/lib/atoms/chat-atom.ts"),
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/src/lib/atom.ts",
+        targetVariable: "RuntimeLayer",
+        functionName: "Layer.mergeAll",
+        argument: "ChatRpcClient.layer",
+        import: {
+          moduleSpecifier: "./chat-rpc-client",
+          namedImports: ["ChatRpcClient"],
+        },
       },
+      { ...browserChatSource("client-react"), createOnly: true },
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/components/chat-box.tsx",
@@ -352,13 +361,7 @@ export const clientModules = defineModules(import.meta.url, [
         group: "Client",
         value: "ws://localhost:9000/ws",
       }),
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/lib/web-socket-client.ts",
-        contents: template(
-          "./client-react-ws-presence/src/lib/web-socket-client.ts",
-        ),
-      },
+      { ...browserPresenceSource("client-react"), createOnly: true },
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/components/presence-panel.tsx",

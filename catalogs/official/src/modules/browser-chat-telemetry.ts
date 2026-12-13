@@ -3,6 +3,22 @@ import { templates } from "@repo/authoring/Template";
 
 const template = templates(new URL("../../templates/", import.meta.url));
 const observabilityTarget = { kind: "package", name: "observability" };
+
+const sourcePaths = {
+  "client-react": "src/lib/atoms/chat-atom.ts",
+  "client-foldkit": "src/features/chat.ts",
+};
+
+export const browserChatSource = (kind: keyof typeof sourcePaths) => {
+  const path = sourcePaths[kind];
+
+  return {
+    _tag: "file" as const,
+    path: `{{stack:targetPath}}/${path}`,
+    contents: template(`./${kind}-chat/${path}`),
+  };
+};
+
 const observerModule = "package-observability-browser-chat";
 
 export const browserChatTelemetryModules = defineModules(import.meta.url, [
@@ -42,7 +58,7 @@ export const browserChatTelemetryModules = defineModules(import.meta.url, [
       },
     ],
   },
-  ...["client-react", "client-foldkit"].map((kind): ModuleInput => ({
+  ...(["client-react", "client-foldkit"] as const).map((kind): ModuleInput => ({
     id: `${kind}-chat-telemetry`,
     title: "Browser Chat Telemetry",
     description: "Record stream outcomes and time to first text for AI Chat",
@@ -57,6 +73,7 @@ export const browserChatTelemetryModules = defineModules(import.meta.url, [
       },
     ],
     contributions: [
+      browserChatSource(kind),
       {
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",

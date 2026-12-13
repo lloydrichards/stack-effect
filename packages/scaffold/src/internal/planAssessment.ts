@@ -210,7 +210,7 @@ type PathAssessment = {
   conflicts: ReadonlyArray<PlanConflict>;
 };
 
-type FlatStringRecordAssessment = {
+type ManifestEntriesAssessment = {
   conflicts: ReadonlyArray<PlanConflict>;
   hasChanges: boolean;
 };
@@ -1202,7 +1202,7 @@ const assessPackageJsonEntries = ({
 }: {
   packageJson: PackageManifest;
   intent: PlanningIntentPackageJsonPath;
-}): FlatStringRecordAssessment => {
+}): ManifestEntriesAssessment => {
   const { path } = intent;
 
   const dependenciesBySection = Arr.groupBy(
@@ -1210,10 +1210,11 @@ const assessPackageJsonEntries = ({
     (plannedDependency) => plannedDependency.section,
   );
 
-  const exportAssessment = assessFlatStringRecordEntries(
+  const exportAssessment = assessManifestEntries(
     packageJson.exports,
     intent.exports,
     (plannedExport) => planConflict.exports(path, plannedExport),
+    { allowNull: true },
   );
 
   const dependencyAssessments = DEPENDENCY_SECTIONS.flatMap((section) => {
@@ -1222,7 +1223,7 @@ const assessPackageJsonEntries = ({
     return sectionDependencies === undefined
       ? []
       : [
-          assessFlatStringRecordEntries(
+          assessManifestEntries(
             packageJson[section],
             sectionDependencies,
             (plannedDependency, currentVersion) =>
@@ -1235,11 +1236,11 @@ const assessPackageJsonEntries = ({
         ];
   });
 
-  const scriptAssessment = assessFlatStringRecordEntries(
+  const scriptAssessment = assessManifestEntries(
     packageJson.scripts,
     intent.scripts,
     (script) => planConflict.scripts(path, script),
-    (script) => previousGeneratedScript(path, script),
+    { previousValue: (script) => previousGeneratedScript(path, script) },
   );
 
   return {
@@ -1255,16 +1256,24 @@ const assessPackageJsonEntries = ({
   };
 };
 
-const assessFlatStringRecordEntries = <
-  Entry extends { name: string; value: string },
->(
+const assessManifestEntries = <Entry extends { name: string; value: string }>(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Validate an existing manifest section here so malformed values receive the right conflict.
   existingValue: unknown,
   requiredEntries: ReadonlyArray<Entry>,
   toConflict: (entry: Entry, existingEntry?: string) => PlanConflict,
-  previousValue?: (entry: Entry) => string | undefined,
-): FlatStringRecordAssessment => {
-  if (existingValue !== undefined && !isFlatStringRecord(existingValue)) {
+  options?: {
+    readonly allowNull?: true;
+    readonly previousValue?: (entry: Entry) => string | undefined;
+  },
+): ManifestEntriesAssessment => {
+  if (
+    existingValue !== undefined &&
+    (!Predicate.isReadonlyObject(existingValue) ||
+      Object.values(existingValue).some(
+        (entry) =>
+          !Predicate.isString(entry) && !(options?.allowNull && entry === null),
+      ))
+  ) {
     return {
       conflicts: requiredEntries.map((entry) => toConflict(entry)),
       hasChanges: false,
@@ -1288,9 +1297,14 @@ const assessFlatStringRecordEntries = <
     const existingEntry = existingEntryOf(entry);
 
     return existingEntry === undefined ||
-      existingEntry === previousValue?.(entry)
+      existingEntry === options?.previousValue?.(entry)
       ? []
-      : [toConflict(entry, existingEntry)];
+      : [
+          toConflict(
+            entry,
+            Predicate.isString(existingEntry) ? existingEntry : undefined,
+          ),
+        ];
   });
 
   return {
