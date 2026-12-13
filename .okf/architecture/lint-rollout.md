@@ -30,7 +30,7 @@ sources:
 `bun run check` checks formatting, runs Oxlint and Fallow, then type-checks every workspace with a type-check task. Oxlint warnings and errors both fail the check. Use `bunx oxlint packages/scaffold/src` to check a smaller scope with the same config.
 
 
-The required PR `Check` job and the Release validation job use the same action on Ubuntu 24.04. The action runs `bun run check`, installs Chromium and its system dependencies, runs the full repository test suite, and builds the repository. Release runs that validation again on `main` before versioning or publishing. Version PRs also check the catalog starter and generated CLI reference.
+The required PR `Check` job and the Release validation job use the same action on Ubuntu 24.04. The action runs `bun run check`, installs Playwright’s Chromium build, runs the full repository test suite, and builds the repository. Release runs that validation again on `main` before versioning or publishing. Browser jobs rely on the Chromium system libraries in the Ubuntu 24.04 runner image. Version PRs also check the catalog starter and generated CLI reference.
 
 The Codex post-edit hook runs the same Oxlint configuration on the JavaScript and TypeScript files touched by a patch. The full check covers cross-file changes, formatting, Fallow, and types before review.
 
