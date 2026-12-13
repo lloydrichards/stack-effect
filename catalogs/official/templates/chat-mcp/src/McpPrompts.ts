@@ -19,7 +19,13 @@ import { McpClient, type McpClientError } from "effect/ai";
 import { McpClientLayer } from "./McpClient";
 {{stack:#if telemetryEnabled}}import { mcpClientFailure, observeMcpPreparation } from "./McpPreparation";
 
-const promptFailure = (error: unknown) => {
+const promptFailure = (
+  error:
+    | McpClientError.McpClientError
+    | Schema.SchemaError
+    | McpPromptSelectionError
+    | UnsupportedMcpContent,
+) => {
   if (Schema.is(McpPromptSelectionError)(error) || Schema.isSchemaError(error))
     return "invalid-input";
   if (Schema.is(UnsupportedMcpContent)(error)) return "unsupported-content";
