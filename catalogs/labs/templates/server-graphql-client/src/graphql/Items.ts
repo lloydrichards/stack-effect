@@ -23,46 +23,45 @@ const FindItem = GraphQL.query("FindItem", {
   description: "Time to look up an upstream GraphQL item",
 });
 
-{{stack:/if}}{{stack:#if telemetryEnabled}}const observeLookup = <A, E, R>(
+{{stack:/if}}{{stack:#if telemetryEnabled}}const observeLookup = Effect.fnUntraced(function* <A, E, R>(
   lookup: Effect.Effect<A, E, R>,
   classifyError: (error: E) => string,
-) =>
-{{stack:/if}}{{stack:#if telemetryMetrics}}  Effect.flatMap(Clock.monotonicTimeNanos, (started) =>
-{{stack:/if}}{{stack:#if telemetryEnabled}}    lookup.pipe(
-      Effect.onExit(
-        Effect.fnUntraced(function* (exit: Exit.Exit<A, E>) {
-          let outcome = "found";
-          if (Exit.isFailure(exit)) {
-            const error = Cause.findErrorOption(exit.cause);
-            if (Option.isSome(error)) {
-              outcome = classifyError(error.value);
-            } else {
-              outcome = Cause.hasInterruptsOnly(exit.cause)
-                ? "interrupted"
-                : "defect";
-            }
-          }
-{{stack:/if}}{{stack:#if telemetryMetrics}}          const ended = yield* Clock.monotonicTimeNanos;
-          yield* Metric.update(
-            Metric.withAttributes(FindItemDuration, { outcome }),
-            Duration.nanos(ended - started),
-          );
-{{stack:/if}}{{stack:#if telemetryTraces}}          yield* Effect.annotateCurrentSpan({
-            "graphql.upstream.outcome": outcome,
-          });
-{{stack:/if}}{{stack:#if telemetryLogs}}          if (
-            outcome !== "found" &&
-            outcome !== "not_found" &&
-            outcome !== "interrupted"
-          ) {
-            yield* Effect.logWarning("Upstream GraphQL lookup failed").pipe(
-              Effect.annotateLogs({ outcome }),
-            );
-          }
-{{stack:/if}}{{stack:#if telemetryEnabled}}        }),
-      ),
-    )
-{{stack:/if}}{{stack:#if telemetryMetrics}}  ){{stack:/if}}{{stack:#if telemetryEnabled}};
+) {
+{{stack:/if}}{{stack:#if telemetryMetrics}}  const started = yield* Clock.monotonicTimeNanos;
+{{stack:/if}}{{stack:#if telemetryEnabled}}  const recordLookupOutcome = Effect.fnUntraced(function* (
+    exit: Exit.Exit<A, E>,
+  ) {
+    let outcome = "found";
+    if (Exit.isFailure(exit)) {
+      const error = Cause.findErrorOption(exit.cause);
+      if (Option.isSome(error)) {
+        outcome = classifyError(error.value);
+      } else {
+        outcome = Cause.hasInterruptsOnly(exit.cause)
+          ? "interrupted"
+          : "defect";
+      }
+    }
+{{stack:/if}}{{stack:#if telemetryMetrics}}    const ended = yield* Clock.monotonicTimeNanos;
+    yield* Metric.update(
+      Metric.withAttributes(FindItemDuration, { outcome }),
+      Duration.nanos(ended - started),
+    );
+{{stack:/if}}{{stack:#if telemetryTraces}}    yield* Effect.annotateCurrentSpan({
+      "graphql.upstream.outcome": outcome,
+    });
+{{stack:/if}}{{stack:#if telemetryLogs}}    if (
+      outcome !== "found" &&
+      outcome !== "not_found" &&
+      outcome !== "interrupted"
+    ) {
+      yield* Effect.logWarning("Upstream GraphQL lookup failed").pipe(
+        Effect.annotateLogs({ outcome }),
+      );
+    }
+{{stack:/if}}{{stack:#if telemetryEnabled}}  });
+  return yield* lookup.pipe(Effect.onExit(recordLookupOutcome));
+});
 
 {{stack:/if}}export const makeItemLookup = Effect.gen(function* () {
   const client = yield* GraphQLClient.make(GraphQLGroup.make(FindItem));
