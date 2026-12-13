@@ -1,6 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as SQL from "@alchemy.run/cloudflare/D1/SQL";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer{{stack:#if telemetryMetrics}}, Metric{{stack:/if}}, Schema } from "effect";
 import {
   HttpApi,
   HttpApiBuilder,
@@ -22,7 +22,22 @@ const DatabaseApi = HttpApi.make("DatabaseApi").add(
   ),
 );
 
-/** Reads the row the first migration writes, so a response proves the migration ran. */
+{{stack:#if telemetryMetrics}}const healthChecks = Metric.counter("d1.health.checks", { incremental: true });
+const healthCheckDuration = Metric.timer("d1.health.duration");
+
+{{stack:/if}}{{stack:#if telemetryEnabled}}const recordHealthOutcome = Effect.fnUntraced(function* (
+  outcome: "healthy" | "missing_migration_row" | "query_error",
+) {
+{{stack:/if}}{{stack:#if telemetryMetrics}}  yield* Metric.update(Metric.withAttributes(healthChecks, { outcome }), 1);
+{{stack:/if}}{{stack:#if telemetryTraces}}  yield* Effect.annotateCurrentSpan({ "db.health.outcome": outcome });
+{{stack:/if}}{{stack:#if telemetryLogs}}  if (outcome === "query_error") {
+    yield* Effect.logWarning("D1 health check query failed").pipe(
+      Effect.annotateLogs({ outcome }),
+    );
+  }
+{{stack:/if}}{{stack:#if telemetryEnabled}}});
+
+{{stack:/if}}/** Reads the row the first migration writes, so a response proves the migration ran. */
 export const checkDatabaseHealth = Effect.gen(function* () {
   const sql = yield* SqlClient;
   const rows = yield* sql<{ checked_at: string }>`
@@ -30,7 +45,14 @@ export const checkDatabaseHealth = Effect.gen(function* () {
   `;
   const row = rows[0];
   return { ok: row !== undefined, checkedAt: row?.checked_at ?? null };
-});
+}){{stack:#if telemetryEnabled}}.pipe(
+  Effect.tap(({ ok }) =>
+    recordHealthOutcome(ok ? "healthy" : "missing_migration_row"),
+  ),
+  Effect.tapError(() => recordHealthOutcome("query_error")),
+{{stack:/if}}{{stack:#if telemetryMetrics}}  Effect.trackDuration(healthCheckDuration),
+{{stack:/if}}{{stack:#if telemetryTraces}}  Effect.withSpan("D1.checkDatabaseHealth"),
+{{stack:/if}}{{stack:#if telemetryEnabled}}){{stack:/if}};
 
 // Alchemy applies the SQL files in this directory, in order, when the Worker deploys.
 export const DatabaseRoutes = Layer.unwrap(
