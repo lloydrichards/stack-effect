@@ -1447,7 +1447,10 @@ describe("Planner", () => {
               name: "@repo/app",
               private: true,
               dependencies: { existing: "^1.0.0" },
-              exports: { "./existing": "./src/existing.ts" },
+              exports: {
+                "./existing": "./src/existing.ts",
+                "./internal/*": null,
+              },
             }),
           });
           const planned = yield* plan(app("base"));
@@ -1469,6 +1472,7 @@ describe("Planner", () => {
             exports: {
               "./api": "./src/api.ts",
               "./existing": "./src/existing.ts",
+              "./internal/*": null,
             },
             dependencies: { effect: "^4.0.0", existing: "^1.0.0" },
             devDependencies: { vitest: "^5.0.0" },
@@ -1546,6 +1550,11 @@ describe("Planner", () => {
             requiredVersion: "^4.0.0",
           },
         ],
+      },
+      {
+        name: "an export is explicitly blocked with null",
+        existing: '{"name":"@repo/app","exports":{"./api":null}}',
+        conflicts: [{ _tag: "exports", name: "./api" }],
       },
       {
         name: "an export section contains a non-string sibling",
