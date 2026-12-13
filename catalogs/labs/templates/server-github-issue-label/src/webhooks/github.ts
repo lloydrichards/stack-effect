@@ -6,6 +6,7 @@ import {
   Layer,
   {{stack:#if telemetryMetrics}}Metric,{{stack:/if}}
   Option,
+  {{stack:#if telemetryEnabled}}Predicate,{{stack:/if}}
   Redacted,
   Schema,
   String,
@@ -59,7 +60,7 @@ const respond = (outcome: keyof typeof deliveryStatus) =>
 {{stack:#if telemetryEnabled}}const observeBodyReadFailure = ({
   reason,
 }: Effect.Error<HttpServerRequest.HttpServerRequest["arrayBuffer"]>) =>
-  reason._tag === "RequestParseError" && reason.reason === "BodyTooLarge"
+  Predicate.isTagged(reason, "RequestParseError") && reason.reason === "BodyTooLarge"
     ? Effect.asVoid(respond("body_too_large"))
     : Effect.void;
 
