@@ -279,7 +279,7 @@ export const chatEvents = <E, R>(
 };
 
 {{stack:#if telemetryEnabled}}const CurrentChatTurn = Context.Reference<
-  { rounds: number{{stack:/if}}{{stack:#if telemetryMetrics}}; providerFinishes: number{{stack:/if}}{{stack:#if telemetryEnabled}} } | undefined
+  { rounds: number; providerFinishes: number } | undefined
 >(
   "@repo/ai/CurrentChatTurn",
   { defaultValue: () => undefined },
@@ -290,11 +290,11 @@ const observeModelPart = Effect.fnUntraced(function* (part: Response.AnyPart) {
 
   const turn = yield* CurrentChatTurn;
   if (turn !== undefined) {
-{{stack:/if}}{{stack:#if telemetryMetrics}}    if (turn.providerFinishes > 0) {
+    if (turn.providerFinishes > 0) {
       turn.providerFinishes -= 1;
       return;
     }
-{{stack:/if}}{{stack:#if telemetryEnabled}}    turn.rounds += 1;
+    turn.rounds += 1;
   }
 {{stack:/if}}{{stack:#if telemetryMetrics}}  yield* recordRoundUsage(part.usage.inputTokens.total, part.usage.outputTokens.total);
 {{stack:/if}}{{stack:#if telemetryEnabled}}});
@@ -311,20 +311,20 @@ const observeModelPart = Effect.fnUntraced(function* (part: Response.AnyPart) {
   }
 }, Effect.uninterruptible);
 
-export const observeProviderRound = Effect.fnUntraced(function* (
+{{stack:/if}}{{stack:#if telemetryEnabled}}export const observeProviderRound = Effect.fnUntraced(function* ({{stack:/if}}{{stack:#if telemetryMetrics}}
   input: number,
   output: number,
-) {
+{{stack:/if}}{{stack:#if telemetryEnabled}}) {
   const turn = yield* CurrentChatTurn;
   if (turn === undefined) return;
 
   // Effect can wait for the toolkit before forwarding the provider's finish.
   turn.providerFinishes += 1;
   turn.rounds += 1;
-  yield* recordRoundUsage(input, output);
-}, Effect.uninterruptible);
+{{stack:/if}}{{stack:#if telemetryMetrics}}  yield* recordRoundUsage(input, output);
+{{stack:/if}}{{stack:#if telemetryEnabled}}}, Effect.uninterruptible);
 
-type ToolOutcome = "completed" | "failed" | "unfinished";
+{{stack:/if}}{{stack:#if telemetryMetrics}}type ToolOutcome = "completed" | "failed" | "unfinished";
 
 const toolFailure = <E>(cause: Cause.Cause<E>): ToolOutcome =>
   Cause.hasInterruptsOnly(cause) ? "unfinished" : "failed";
@@ -378,7 +378,7 @@ export const observeChatToolkit = <Tools extends Record<string, Tool.Any>>(
       const started = yield* Clock.monotonicTimeNanos;
 {{stack:/if}}{{stack:#if telemetryTraces}}      // The finalizer can run outside the span context on downstream cancellation.
       const span = yield* Effect.option(Effect.currentSpan);
-{{stack:/if}}{{stack:#if telemetryEnabled}}      const turn = { rounds: 0{{stack:/if}}{{stack:#if telemetryMetrics}}, providerFinishes: 0{{stack:/if}}{{stack:#if telemetryEnabled}} };
+{{stack:/if}}{{stack:#if telemetryEnabled}}      const turn = { rounds: 0, providerFinishes: 0 };
       let firstText: Duration.Duration | undefined;
       let outcome: "completed" | "failed" | "cancelled" = "cancelled";
 

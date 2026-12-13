@@ -22,6 +22,7 @@ import { ChatRuntime } from "./apps/chat/src/runtime/ChatRuntime";
 import { ChatSessions } from "./apps/chat/src/runtime/ChatSessions";
 
 const spans: Array<Tracer.NativeSpan> = [];
+const tracesOnly = process.argv.includes("--traces-only");
 const logs: Array<ReturnType<typeof Logger.formatStructured.log>> = [];
 const logger = Logger.layer([
   Logger.make((entry) => logs.push(Logger.formatStructured.log(entry))),
@@ -242,14 +243,6 @@ const acceptance = Effect.gen(function* () {
   );
 });
 
-await Effect.runPromise(
-  acceptance.pipe(
-    Effect.provideService(Metric.MetricRegistry, new Map()),
-    Effect.withTracer(tracer),
-    Effect.provide(logger),
-  ),
-);
-
 const preparationFailure = Effect.gen(function* () {
   const runtime = yield* ChatRuntime;
   const { chatId } = yield* runtime.start;
@@ -266,16 +259,6 @@ const preparationFailure = Effect.gen(function* () {
   assert.equal(turns[0]?.type === "Counter" && turns[0].state.count, 1);
   assert.equal(outcomesAtEnd.at(-1), "failed");
 });
-
-await Effect.runPromise(
-  preparationFailure.pipe(
-    Effect.provide(ChatRuntime.layer.pipe(Layer.provide(ChatSessions.layer))),
-    Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),
-    Effect.provideService(Metric.MetricRegistry, new Map()),
-    Effect.withTracer(tracer),
-    Effect.provide(logger),
-  ),
-);
 
 const PreviewToolkit = Toolkit.make(
   Tool.make("fixture", { success: Schema.String }),
@@ -347,18 +330,61 @@ const toolTiming = Effect.gen(function* () {
   assert.equal(duration?.type === "Histogram" && duration.state.sum, 100);
 });
 
-await Effect.runPromise(
-  toolTiming.pipe(
-    Effect.provide(AiChatService.layer),
-    Effect.provideService(Metric.MetricRegistry, new Map()),
-    Effect.withTracer(tracer),
-    Effect.provide(logger),
-  ),
-);
+if (!tracesOnly) {
+  await Effect.runPromise(
+    acceptance.pipe(
+      Effect.provideService(Metric.MetricRegistry, new Map()),
+      Effect.withTracer(tracer),
+      Effect.provide(logger),
+    ),
+  );
+  await Effect.runPromise(
+    preparationFailure.pipe(
+      Effect.provide(ChatRuntime.layer.pipe(Layer.provide(ChatSessions.layer))),
+      Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),
+      Effect.provideService(Metric.MetricRegistry, new Map()),
+      Effect.withTracer(tracer),
+      Effect.provide(logger),
+    ),
+  );
+  await Effect.runPromise(
+    toolTiming.pipe(
+      Effect.provide(AiChatService.layer),
+      Effect.provideService(Metric.MetricRegistry, new Map()),
+      Effect.withTracer(tracer),
+      Effect.provide(logger),
+    ),
+  );
+}
 
 const providerUsage = (cancel: boolean) =>
   Effect.gen(function* () {
     const handlerStarted = yield* Deferred.make<void>();
+    const providerFinished = yield* Deferred.make<void>();
+    const observedTurns: Array<{ outcome: unknown; rounds: unknown }> = [];
+    const providerTracer = Tracer.make({
+      span(options) {
+        return new (class extends Tracer.NativeSpan {
+          override attribute(key: string, value: unknown) {
+            super.attribute(key, value);
+            // Anthropic's finish annotation runs before Effect awaits the toolkit.
+            if (key === "gen_ai.usage.cache_write.input_tokens") {
+              Effect.runSync(Deferred.succeed(providerFinished, undefined));
+            }
+          }
+
+          override end(...args: Parameters<Tracer.NativeSpan["end"]>) {
+            if (this.name === "AiChatService.generation") {
+              observedTurns.push({
+                outcome: this.attributes.get("ai.chat.outcome"),
+                rounds: this.attributes.get("ai.chat.model.rounds"),
+              });
+            }
+            super.end(...args);
+          }
+        })(options);
+      },
+    });
     let requests = 0;
     const mockFetch = Object.assign(
       async () => {
@@ -434,6 +460,7 @@ const providerUsage = (cancel: boolean) =>
     }).pipe(
       Effect.provide(FastModelLayer),
       Effect.provideService(FetchHttpClient.Fetch, mockFetch),
+      Effect.withTracer(providerTracer),
       Effect.provide(
         PreviewToolkit.toLayer({
           fixture: () =>
@@ -447,9 +474,7 @@ const providerUsage = (cancel: boolean) =>
 
     yield* Deferred.await(handlerStarted);
     if (cancel) {
-      yield* metricCount("ai.chat.model.rounds").pipe(
-        Effect.repeat({ until: (count) => count === 1 }),
-      );
+      yield* Deferred.await(providerFinished);
       yield* Fiber.interrupt(chat);
     } else {
       const events = yield* Fiber.join(chat);
@@ -457,13 +482,19 @@ const providerUsage = (cancel: boolean) =>
     }
 
     const rounds = cancel ? 1 : 2;
+    const outcome = cancel ? "cancelled" : "completed";
+    assert.deepEqual(observedTurns, [{ outcome, rounds }]);
+    if (tracesOnly) {
+      const snapshot = yield* Metric.snapshot;
+      assert.equal(snapshot.some((entry) => entry.id.startsWith("ai.chat.")), false);
+      return;
+    }
+
     assert.equal(yield* metricCount("ai.chat.model.rounds"), rounds);
     assert.equal(yield* metricCount("ai.chat.model.input_tokens"), 10 * rounds);
     assert.equal(yield* metricCount("ai.chat.model.output_tokens"), 20 * rounds);
     assert.equal(
-      yield* metricCount("ai.chat.turns", {
-        outcome: cancel ? "cancelled" : "completed",
-      }),
+      yield* metricCount("ai.chat.turns", { outcome }),
       1,
     );
   }).pipe(

@@ -54,6 +54,49 @@ layer(CLI.layer)("generated AI chat", (it) => {
   );
 
   it.effect(
+    "counts completed provider rounds in traces-only chat when a tool is cancelled",
+    () =>
+      Effect.gen(function* () {
+        const cli = yield* CLI;
+        const fs = yield* FileSystem.FileSystem;
+        const name = "chat-traces-only";
+
+        const created = yield* cli.run(
+          "create",
+          name,
+          "--root",
+          cli.workdir,
+          "--runtime",
+          "bun",
+          "--target",
+          "server/chat:server-chat-rpc",
+          "--telemetry",
+          "traces",
+          "--yes",
+          "--no-git",
+        );
+
+        assert.equal(created.exitCode, 0, created.stdout + created.stderr);
+
+        const fixture = yield* fs.readFileString(
+          new URL("./fixtures/chat-telemetry.ts.txt", import.meta.url).pathname,
+        );
+
+        yield* cli.withinProject(name, function* (project) {
+          yield* project.expectTypeCheckPasses();
+          yield* project.writeFile("chat-telemetry.ts", fixture);
+          yield* project.expectCommandSucceeds(
+            "observe the completed provider round on the cancelled span",
+            "bun",
+            "chat-telemetry.ts",
+            "--traces-only",
+          );
+        });
+      }).pipe(Effect.provide(NodeServices.layer)),
+    { timeout: 120_000 },
+  );
+
+  it.effect(
     "should report the round limit in ask and Foldkit when a model keeps calling tools",
     () =>
       Effect.gen(function* () {
