@@ -77,7 +77,7 @@ const firstTextDuration = Metric.timer("browser.chat.stream.first_text");
             }
           }
 {{stack:/if}}{{stack:#if telemetryLogs}}          if (outcome === "early_eof" || outcome === "application_error") {
-            yield* Effect.logDebug("Browser chat ended before completion").pipe(
+            yield* Effect.logWarning("Browser chat ended before completion").pipe(
               Effect.annotateLogs({
                 client,
                 outcome,

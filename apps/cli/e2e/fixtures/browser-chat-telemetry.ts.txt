@@ -1,18 +1,9 @@
 import assert from "node:assert/strict";
 import { ChatId, ChatStreamPart } from "@repo/domain/Chat";
 import { ChatRpc } from "@repo/domain/ChatRpc";
-import {
-  Effect,
-  Layer,
-  Logger,
-  Metric,
-  Option,
-  References,
-  Stream,
-  Tracer,
-} from "effect";
+import { Effect, Layer, Logger, Metric, Option, Stream, Tracer } from "effect";
 import { HttpRouter } from "effect/http";
-import { AtomRegistry } from "effect/reactivity";
+import { Atom, AtomRegistry } from "effect/reactivity";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import { subscriptions } from "./apps/foldkit/src/features/chat";
 import { chatAtom } from "./apps/react/src/lib/atoms/chat-atom";
@@ -57,7 +48,7 @@ const server = RpcServer.layerHttp({
           }
           if (chatId === "application_error")
             return Stream.make(text, appError);
-          if (chatId === "cancelled")
+          if (chatId === "cancelled" || chatId === "transport_error")
             return Stream.concat(Stream.make(text), Stream.never);
           return Stream.make(text);
         },
@@ -69,10 +60,32 @@ const server = RpcServer.layerHttp({
 const web = HttpRouter.toWebHandler(server, { disableLogger: true });
 const originalFetch = globalThis.fetch;
 let transportFailure = false;
+let failTransport: (() => void) | undefined;
 globalThis.fetch = Object.assign(
   async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
-    if (transportFailure) throw new Error("fixture transport unavailable");
-    return web.handler(new Request(input, init));
+    const response = await web.handler(new Request(input, init));
+    if (!transportFailure) return response;
+    assert(response.body);
+    const reader = response.body.getReader();
+    let failed = false;
+
+    const body = new ReadableStream({
+      start(controller) {
+        failTransport = () => {
+          failed = true;
+          controller.error(new Error("fixture transport interrupted"));
+          void reader.cancel();
+        };
+      },
+      async pull(controller) {
+        const next = await reader.read();
+        if (failed) return;
+        if (next.done) controller.close();
+        else controller.enqueue(next.value);
+      },
+      cancel: (reason) => reader.cancel(reason),
+    });
+    return new Response(body, response);
   },
   { preconnect: originalFetch.preconnect },
 );
@@ -103,17 +116,26 @@ const metricCount = async (
 const observeReact = async (outcome: Outcome) => {
   const registry = AtomRegistry.make();
   let sawText = false;
+  let sawError = false;
   const unmount = registry.subscribe(chatAtom, (value) => {
-    if (value._tag === "Success" && value.value._tag === "streaming") {
+    if (value._tag !== "Success") return;
+    if (value.value._tag === "streaming") {
       sawText = value.value.segments.some(
         (segment) => segment._tag === "text" && segment.content.length > 0,
       );
     }
+    if (value.value._tag === "error") sawError = true;
   });
   try {
     registry.set(chatAtom, { chatId: ChatId.make(outcome), messages: [] });
-    if (outcome === "cancelled") await waitFor(() => sawText);
-    else
+    if (outcome === "cancelled" || outcome === "transport_error") {
+      await waitFor(() => sawText);
+      if (outcome === "transport_error") {
+        assert(failTransport);
+        failTransport();
+        await waitFor(() => sawError);
+      }
+    } else
       await waitFor(
         async () =>
           (await metricCount("react", outcome, "browser.chat.streams")) === 1,
@@ -140,29 +162,56 @@ const tracer = Tracer.make({
     })(options);
   },
 });
-const debugOutcomes: Array<unknown> = [];
+const failureLogs: Array<{ client: unknown; outcome: unknown; level: string }> =
+  [];
 const logger = Logger.layer([
   Logger.make((options) => {
     const log = Logger.formatStructured.log(options);
     if (log.message === "Browser chat ended before completion") {
-      debugOutcomes.push(log.annotations.outcome);
+      failureLogs.push({
+        client: log.annotations.client,
+        outcome: log.annotations.outcome,
+        level: log.level,
+      });
     }
   }),
 ]);
+Atom.runtime.addGlobalLayer(logger);
 
 const observeFoldkit = async (outcome: Outcome) => {
   const stream = subscriptions.chatStream.dependenciesToStream({
     turn: Option.some({ chatId: ChatId.make(outcome), messages: [] }),
   });
+  const observed =
+    outcome === "transport_error"
+      ? stream.pipe(
+          Stream.tap((event) =>
+            Effect.sync(() => {
+              if (
+                event._tag === "ReceivedChatPart" &&
+                event.part._tag === "text"
+              ) {
+                assert(failTransport);
+                failTransport();
+              }
+            }),
+          ),
+        )
+      : outcome === "cancelled"
+        ? Stream.take(stream, 1)
+        : stream;
   const parts = await Effect.runPromise(
-    Stream.runCollect(
-      outcome === "cancelled" ? Stream.take(stream, 1) : stream,
-    ).pipe(
+    Stream.runCollect(observed).pipe(
       Effect.withTracer(tracer),
       Effect.provide(logger),
-      Effect.provideService(References.MinimumLogLevel, "Debug"),
     ),
   );
+  if (outcome === "transport_error") {
+    const first = parts.at(0);
+    const last = parts.at(-1);
+    assert(first?._tag === "ReceivedChatPart" && first.part._tag === "text");
+    assert.equal(last?._tag, "FailedChatStream");
+  }
   if (outcome === "early_eof") {
     const last = parts.at(-1);
     assert(last?._tag === "ReceivedChatPart" && last.part._tag === "error");
@@ -179,6 +228,7 @@ try {
   ] as const) {
     for (const outcome of cases) {
       transportFailure = outcome === "transport_error";
+      failTransport = undefined;
       await observe(outcome);
       await waitFor(
         async () =>
@@ -190,12 +240,17 @@ try {
       );
       assert.equal(
         await metricCount(client, outcome, "browser.chat.stream.first_text"),
-        transportFailure ? 0 : 1,
+        1,
       );
     }
   }
   assert.deepEqual(foldkitTraceOutcomes, [...cases]);
-  assert.deepEqual(debugOutcomes, ["application_error", "early_eof"]);
+  assert.deepEqual(failureLogs, [
+    { client: "react", outcome: "application_error", level: "WARN" },
+    { client: "react", outcome: "early_eof", level: "WARN" },
+    { client: "foldkit", outcome: "application_error", level: "WARN" },
+    { client: "foldkit", outcome: "early_eof", level: "WARN" },
+  ]);
   const attributes = (await Effect.runPromise(Metric.snapshot)).map(
     (entry) => entry.attributes,
   );
