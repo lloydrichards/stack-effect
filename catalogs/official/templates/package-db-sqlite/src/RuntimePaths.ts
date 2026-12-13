@@ -76,7 +76,7 @@ const provideConfigPlatform = <A>(
     Effect.provide(platform),
   );
 
-export const makeDatabaseConfig = (
+export const databaseFileConfig = (
   moduleUrl: URL,
   targetPath: string,
   platform: Layer.Layer<FileSystem.FileSystem | Path.Path>,
@@ -126,7 +126,7 @@ export const resolveMigrationsDirectory = (
     });
   });
 
-export const makeMigrationsDirectoryConfig = (
+export const migrationsDirectoryConfig = (
   moduleUrl: URL,
   relativeMigrationPath: string,
   platform: Layer.Layer<FileSystem.FileSystem | Path.Path>,

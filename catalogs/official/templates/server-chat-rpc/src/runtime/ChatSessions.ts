@@ -14,7 +14,7 @@ import {
   type Scope,
 } from "effect";
 
-export const makeSessionAi = Layer.build(Layer.fresh(AiChatService.layer)).pipe(
+const openSessionAi = Layer.build(Layer.fresh(AiChatService.layer)).pipe(
   Effect.map(Context.get(AiChatService)),
 );
 
@@ -35,6 +35,11 @@ const rejectedReservations = Metric.counter(
 {{stack:/if}}export class ChatSessions extends Context.Service<
   ChatSessions,
   {
+    readonly openScoped: Effect.Effect<
+      AiChatService["Service"],
+      never,
+      Scope.Scope
+    >;
     readonly start: Effect.Effect<{ readonly chatId: ChatId }>;
     readonly ensure: (chatId: ChatId) => Effect.Effect<void, ChatNotFound>;
     readonly reserveScoped: (
@@ -104,9 +109,10 @@ const rejectedReservations = Metric.counter(
         );
 
       return ChatSessions.of({
+        openScoped: openSessionAi,
         start: Effect.gen(function* () {
           const chatId = ChatId.make(yield* crypto.uuidV4().pipe(Effect.orDie));
-          const ai = yield* Effect.setContext(makeSessionAi, appContext);
+          const ai = yield* Effect.setContext(openSessionAi, appContext);
           const session: ChatSession = { active: false, ai };
           yield* Ref.update(sessions, HashMap.set(chatId, session)){{stack:#if telemetryMetrics}}.pipe(
             Effect.tap(() => Metric.modify(residentSessions, 1)),

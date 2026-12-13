@@ -13,7 +13,7 @@ import {
   chatTurnOptionKeys,
 } from "@repo/domain/ChatTurnOptions";
 import { Context, Effect, Layer, Stream } from "effect";
-import { ChatSessions, makeSessionAi } from "./ChatSessions";
+import { ChatSessions } from "./ChatSessions";
 
 const ChatRuntimeDependencies = Layer.mergeAll(Layer.empty);
 
@@ -32,7 +32,7 @@ const makeChatRuntime = Effect.gen(function* () {
     Stream.unwrap(
       Effect.gen(function* () {
         yield* validateChatTurnOptions(options, ChatTurnOptionKeys);
-        const ai = sessionAi ?? (yield* makeSessionAi);
+        const ai = sessionAi ?? (yield* turn.sessions.openScoped);
 
         const prompt = chatPrompt(messages, {});
 

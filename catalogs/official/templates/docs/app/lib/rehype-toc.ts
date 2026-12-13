@@ -1,4 +1,4 @@
-import { Array as Arr } from "effect";
+import { Array as Arr, Predicate } from "effect";
 import type { Element, Root } from "hast";
 import { toString } from "hast-util-to-string";
 import { h } from "hastscript";
@@ -18,7 +18,7 @@ export const rehypeToc = () => (tree: Root) => {
 
     if (
       !/^h[1-6]$/.test(heading.tagName) ||
-      typeof id !== "string" ||
+      !Predicate.isString(id) ||
       index === undefined ||
       !parent
     ) {

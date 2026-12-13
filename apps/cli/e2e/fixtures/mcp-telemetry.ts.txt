@@ -26,7 +26,7 @@ import {
 } from "effect/observability";
 import { McpClientLayer } from "./apps/chat/src/mcp/McpClient";
 import { McpPrompts } from "./apps/chat/src/mcp/McpPrompts";
-import { makeMcpResources } from "./apps/chat/src/mcp/McpResources";
+import { McpResources } from "./apps/chat/src/mcp/McpResources";
 import { readMcpToolkit } from "./apps/chat/src/mcp/McpTools";
 import { McpOperationMetrics } from "./apps/mcp/src/observability/McpOperationMetrics";
 import { WorkshopChecklistSkill } from "./apps/mcp/src/skills/WorkshopChecklistSkill";
@@ -218,8 +218,8 @@ const check = Effect.scoped(
       const readTools = yield* readMcpToolkit;
       const toolkit = yield* readTools(ai.toolkit);
       assert("mcp__fixture_check" in toolkit.tools);
-      const readResources = yield* makeMcpResources;
-      assert.equal((yield* readResources()).length, 1);
+      const resources = yield* McpResources;
+      assert.equal((yield* resources.read).length, 1);
       const prompts = yield* McpPrompts;
       assert(
         (yield* prompts.list).some(({ name }) => name === "fixture_prompt"),
@@ -236,7 +236,12 @@ const check = Effect.scoped(
         "Greet private prompt name.",
       );
     }).pipe(
-      Effect.provide([AiChatService.layer, McpClientLayer, McpPrompts.layer]),
+      Effect.provide([
+        AiChatService.layer,
+        McpClientLayer,
+        McpPrompts.layer,
+        McpResources.layer,
+      ]),
       Effect.provide(
         ConfigProvider.layer(
           ConfigProvider.fromUnknown({

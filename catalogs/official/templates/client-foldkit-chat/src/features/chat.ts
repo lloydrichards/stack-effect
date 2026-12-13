@@ -131,20 +131,18 @@ const applyChatPart = (model: Model, part: ChatStreamPart): Model => {
         chatReasoning: (previous) =>
           Option.some(Option.getOrElse(previous, () => "") + delta),
       }),
-    "tool-start": ({ id, name, input }): Model =>
-      evo(model, {
+    "tool-start": ({ id, name, input }): Model => {
+      const tool = { id, name, status: "running" } satisfies ToolCall;
+
+      return evo(model, {
         chatSegments: () => [
           ...segments,
           MessageSegment.cases["tool-call"].make({
-            tool: {
-              id,
-              name,
-              status: "running",
-              ...(input === undefined ? {} : { input }),
-            },
+            tool: input === undefined ? tool : { ...tool, input },
           }),
         ],
-      }),
+      });
+    },
     "tool-success": ({ id, output }): Model =>
       evo(model, {
         chatSegments: () =>

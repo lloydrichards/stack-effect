@@ -11,6 +11,7 @@ import {
   CircleAlertIcon,
   CircleCheckIcon,
   LoaderCircleIcon,
+  type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
@@ -375,7 +376,7 @@ const STATUS_ICON = {
   active: CircleCheckIcon,
   error: CircleAlertIcon,
   pending: LoaderCircleIcon,
-} satisfies Record<Status, unknown>;
+} satisfies Record<Status, LucideIcon>;
 
 const STATUS_ICON_CLASS = {
   active: undefined,

@@ -4,9 +4,9 @@ import { SqliteClient } from "@effect/sql-sqlite-bun";{{stack:/if}}{{stack:#if r
 import { SqliteClient } from "@effect/sql-sqlite-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoFileSystem, DenoPath } from "@effect/platform-deno";
 import { SqliteClient } from "@effect/sql-sqlite-node";{{stack:/if}}
 import { Effect, FileSystem, Layer, Path, String } from "effect";
-import { makeDatabaseConfig } from "./RuntimePaths";
+import { databaseFileConfig } from "./RuntimePaths";
 
-export const DatabaseConfig = makeDatabaseConfig(
+export const DatabaseConfig = databaseFileConfig(
   new URL(import.meta.url),
   {{stack:targetPathJson}},
   Layer.mergeAll({{stack:#if runtime=bun}}BunFileSystem.layer, BunPath.layer{{stack:/if}}{{stack:#if runtime=node}}NodeFileSystem.layer, NodePath.layer{{stack:/if}}{{stack:#if runtime=deno}}DenoFileSystem.layer, DenoPath.layer{{stack:/if}}),

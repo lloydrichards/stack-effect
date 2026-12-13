@@ -34,6 +34,12 @@ const promptFailure = (
   return mcpClientFailure(error);
 };
 
+type McpPromptRenderError =
+  | McpClientError.McpClientError
+  | Schema.SchemaError
+  | McpPromptSelectionError
+  | UnsupportedMcpContent;
+
 export class McpPrompts extends Context.Service<
   McpPrompts,
   {
@@ -43,13 +49,7 @@ export class McpPrompts extends Context.Service<
     >;
     readonly render: (
       input: McpPromptSelection,
-    ) => Effect.Effect<
-      ReadonlyArray<McpPromptMessage>,
-      | McpClientError.McpClientError
-      | Schema.SchemaError
-      | McpPromptSelectionError
-      | UnsupportedMcpContent
-    >;
+    ) => Effect.Effect<ReadonlyArray<McpPromptMessage>, McpPromptRenderError>;
   }
 >()("McpPrompts") {
   static readonly layer = Layer.effect(
@@ -127,7 +127,7 @@ export class McpPrompts extends Context.Service<
   ).pipe(Layer.provide(McpClientLayer));
 }
 
-const preparationCode = (error: unknown): ChatFailure["code"] => {
+const preparationCode = (error: McpPromptRenderError): ChatFailure["code"] => {
   if (Schema.is(McpPromptSelectionError)(error) || Schema.isSchemaError(error))
     return "invalid-input";
 

@@ -7,7 +7,7 @@ import {
   TodoPersistenceError,
   type UpdateTodoInput,
 } from "@repo/domain/Todo";
-import { Context, Effect, Layer, Schema{{stack:#if telemetryMetrics}}, Cause, Clock, Duration, Exit, Metric, Option{{stack:/if}} } from "effect";
+import { Context, Effect, flow, Layer, Schema{{stack:#if telemetryMetrics}}, Cause, Clock, Duration, Exit, Metric, Option{{stack:/if}} } from "effect";
 import { SqlClient } from "effect/sql/SqlClient";
 
 const TodoRow = Todo.mapFields((fields) => ({
@@ -77,14 +77,12 @@ const observeOperation =
       );
     });{{stack:/if}}
 
-const decodeTodo = (row: unknown) =>
-  Schema.decodeUnknownEffect(TodoRow)(row).pipe(
+const decodeTodo = flow(Schema.decodeUnknownEffect(TodoRow), (decoded) =>
+  decoded.pipe(
     Effect.tapError((cause) => logPersistenceCause(cause{{stack:#if telemetryLogsOrMetrics}}, "row_decode"{{stack:/if}})),
     Effect.mapError(() => PersistenceError),
-  );
-
-const decodeTodos = (rows: ReadonlyArray<unknown>) =>
-  Effect.forEach(rows, decodeTodo);
+  ),
+);
 
 export class TodoRepository extends Context.Service<
   TodoRepository,
@@ -126,7 +124,7 @@ export class TodoRepository extends Context.Service<
           sql`SELECT id, title, completed FROM todos ORDER BY id`,
         );
 
-        return yield* decodeTodos(rows);
+        return yield* Effect.forEach(rows, (row) => decodeTodo(row));
       }).pipe(Effect.withSpan("TodoRepository.list"){{stack:#if telemetryMetrics}}, Effect.trackSuccesses(listSize, (rows) => rows.length), observeOperation("list"){{stack:/if}}{{stack:#if telemetryLogs}}, Effect.annotateLogs({ operation: "list" }){{stack:/if}});
 
       const get = Effect.fn("TodoRepository.get")(function* (id: TodoId) {
