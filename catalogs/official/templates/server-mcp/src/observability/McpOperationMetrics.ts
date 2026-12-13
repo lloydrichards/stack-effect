@@ -55,6 +55,10 @@ const observe = Effect.fnUntraced(function* <A, E, R>(
   );
 });
 
+const ResourceReadMetrics = McpServer.middleware((effect, { method }) =>
+  method === "resources/read" ? observe(method, effect) : effect,
+).layerGlobal;
+
 export const McpOperationMetrics = Layer.effect(
   McpServer.McpServer,
   Effect.gen(function* () {
@@ -71,17 +75,6 @@ export const McpOperationMetrics = Layer.effect(
         list: observe("tools/source-list", source.list),
         call: (name, payload) =>
           observe("tools/call", source.call(name, payload)),
-      });
-    const addResource: Server["addResource"] = (resource) =>
-      server.addResource({
-        ...resource,
-        handle: observe("resources/read", resource.handle),
-      });
-    const addResourceTemplate: Server["addResourceTemplate"] = (template) =>
-      server.addResourceTemplate({
-        ...template,
-        handle: (uri, params) =>
-          observe("resources/read", template.handle(uri, params)),
       });
     const addPrompt: Server["addPrompt"] = (prompt) =>
       server.addPrompt({
@@ -106,9 +99,7 @@ export const McpOperationMetrics = Layer.effect(
       },
       addTool,
       addToolSource,
-      addResource,
-      addResourceTemplate,
       addPrompt,
     });
   }),
-);
+).pipe(Layer.provide(ResourceReadMetrics));

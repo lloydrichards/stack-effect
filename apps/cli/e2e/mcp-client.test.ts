@@ -29,7 +29,7 @@ describe("MCP Tool Publishing", () => {
             "--runtime",
             "bun",
             "--target",
-            "server-mcp/mcp:mcp-workshop-tools",
+            "server-mcp/mcp:mcp-workshop-tools,mcp-skill-workshop-checklist",
             "--target",
             "server/chat:server-chat-mcp-tools,server-chat-mcp-resources,server-chat-mcp-prompts",
             "--telemetry",
