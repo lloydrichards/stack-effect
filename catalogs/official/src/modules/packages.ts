@@ -19,6 +19,13 @@ const postgresGuide = workspaceGuide(
   "./package-db-postgres/database.md",
 );
 
+const migrationTelemetry = {
+  _tag: "file",
+  path: "{{stack:targetPath}}/src/internal/MigrationTelemetry.ts",
+  contents: template("./package-db-sqlite/src/internal/MigrationTelemetry.ts"),
+  when: "telemetryEnabled",
+} as const;
+
 export const packageModules = defineModules(import.meta.url, [
   sqliteGuide.module,
   postgresGuide.module,
@@ -617,6 +624,7 @@ export const packageModules = defineModules(import.meta.url, [
         path: "{{stack:targetPath}}/src/Migrations.ts",
         contents: template("./package-db-sqlite/src/Migrations.ts"),
       },
+      migrationTelemetry,
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/HealthCheck.ts",
@@ -739,6 +747,7 @@ export const packageModules = defineModules(import.meta.url, [
         path: "{{stack:targetPath}}/src/Migrations.ts",
         contents: template("./package-db-postgres/src/Migrations.ts"),
       },
+      migrationTelemetry,
       {
         _tag: "file",
         path: "{{stack:targetPath}}/src/HealthCheck.ts",

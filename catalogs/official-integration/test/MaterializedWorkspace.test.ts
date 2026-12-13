@@ -541,6 +541,65 @@ describe("Materialized workspaces with the official catalog", () => {
     );
   }
 
+  for (const { name, ...telemetry } of telemetrySelections) {
+    it.effect(`shares database migration instrumentation with ${name}`, () =>
+      Effect.gen(function* () {
+        const project = new StackConfig({
+          name: config.name,
+          runtime: config.runtime,
+          telemetry,
+        });
+
+        const providers = [
+          { name: "sqlite", engine: "sqlite" },
+          { name: "postgres", engine: "postgresql" },
+        ];
+
+        const targets = providers.map(({ name }) => ({
+          target: new TargetIdentity({
+            kind: TargetKind.make("package-db"),
+            name,
+          }),
+          modules: [ModuleId.make(`package-db-${name}`)],
+        }));
+
+        const result = yield* apply(yield* planTargets(targets, project));
+        assert.isEmpty(result.failed);
+
+        const tree = yield* readTree;
+
+        const observer = tree.get(
+          "packages/sqlite/src/internal/MigrationTelemetry.ts",
+        );
+
+        const enabled = Object.values(telemetry).some(Boolean);
+        assert.equal(observer !== undefined, enabled);
+        assert.equal(
+          tree.get("packages/postgres/src/internal/MigrationTelemetry.ts"),
+          observer,
+        );
+
+        for (const { name, engine } of providers) {
+          const migrations = tree.get(`packages/${name}/src/Migrations.ts`);
+          assert.isDefined(migrations);
+          assert.equal(
+            migrations.includes(`observeMigrations("${engine}")`),
+            enabled,
+          );
+        }
+
+        assert.deepEqual(
+          {
+            metrics: observer?.includes("db.migrations.duration") ?? false,
+            traces: observer?.includes("Effect.withSpan") ?? false,
+            logs: observer?.includes("Database migrations failed") ?? false,
+          },
+          telemetry,
+        );
+      }).pipe(Effect.provide(pipeline)),
+    );
+  }
+
   it.effect("merges the selected modules' Effect API entries across adds", () =>
     Effect.gen(function* () {
       const path = "packages/config-typescript/base.json";
