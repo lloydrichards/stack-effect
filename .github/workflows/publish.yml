@@ -23,17 +23,10 @@ jobs:
   validate:
     name: Validate
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: "1.4.2"
-      - run: bun install --frozen-lockfile
-      - run: bun run check
-      - run: bun run --cwd apps/docs playwright install --with-deps chromium
-      - run: bun run test
-      - run: bun run build
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/release-validation
 
   release:
     name: Release

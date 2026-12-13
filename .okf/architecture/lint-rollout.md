@@ -12,6 +12,8 @@ sources:
   - resource: https://github.com/Effect-TS/effect-days-2026-workshop/blob/cb92574cd03a7605c05388e777ee29f29ee77714/tsconfig.base.json
   - resource: ../../package.json
   - resource: ../../.github/workflows/check.yml
+  - resource: ../../.github/workflows/publish.yml
+  - resource: ../../.github/actions/release-validation/action.yml
   - resource: ../../.agents/TASTE.md
   - resource: ../../apps/docs/AGENTS.md
   - resource: ../../apps/docs/STORYBOOK.md
@@ -25,7 +27,10 @@ sources:
 
 ## Run lint
 
-`bun run check` checks formatting, runs Oxlint and Fallow, then type-checks every workspace with a type-check task. Pull requests and release validation run the same command. Oxlint warnings and errors both fail the check. Use `bunx oxlint packages/scaffold/src` to check a smaller scope with the same config.
+`bun run check` checks formatting, runs Oxlint and Fallow, then type-checks every workspace with a type-check task. Oxlint warnings and errors both fail the check. Use `bunx oxlint packages/scaffold/src` to check a smaller scope with the same config.
+
+
+The required PR `Check` job and the Release validation job use the same action on Ubuntu 24.04. The action runs `bun run check`, installs Chromium and its system dependencies, runs the full repository test suite, and builds the repository. Release runs that validation again on `main` before versioning or publishing. Version PRs also check the catalog starter and generated CLI reference.
 
 The Codex post-edit hook runs the same Oxlint configuration on the JavaScript and TypeScript files touched by a patch. The full check covers cross-file changes, formatting, Fallow, and types before review.
 

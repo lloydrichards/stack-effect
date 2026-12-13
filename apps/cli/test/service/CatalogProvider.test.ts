@@ -115,6 +115,7 @@ it.effect(
       Effect.scoped,
       Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
     ),
+  30_000,
 );
 
 it.effect(

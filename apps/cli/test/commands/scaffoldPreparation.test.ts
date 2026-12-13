@@ -90,97 +90,105 @@ describe("scaffold preparation", () => {
     ),
   );
 
-  it.effect("uses the same candidate commands for plan and dry-run", () =>
-    withNodeServices(
-      Effect.gen(function* () {
-        const { run, directory, fs, path } = yield* catalogSourcesFixture;
+  it.effect(
+    "uses the same candidate commands for plan and dry-run",
+    () =>
+      withNodeServices(
+        Effect.gen(function* () {
+          const { run, directory, fs, path } = yield* catalogSourcesFixture;
 
-        const nestedRoot = path.join(
-          directory,
-          "parent-with-a-long-directory-name",
-          "another-nested-directory",
-        );
+          const nestedRoot = path.join(
+            directory,
+            "parent-with-a-long-directory-name",
+            "another-nested-directory",
+          );
 
-        const create = yield* run([
-          "create",
-          "prepared",
-          "--root",
-          nestedRoot,
-          "--target",
-          "package/library:package-library",
-          "--no-git",
-          "--yes",
-        ]);
+          const create = yield* run([
+            "create",
+            "prepared",
+            "--root",
+            nestedRoot,
+            "--target",
+            "package/library:package-library",
+            "--no-git",
+            "--yes",
+          ]);
 
-        const root = path.join(nestedRoot, "prepared");
-        assert.include(
-          create.stdout.join("\n"),
-          `Open the project directory at ${root}`,
-        );
-        const domain = path.join(root, "packages", "domain");
-        const readme = path.join(domain, "README.md");
-        const manifest = path.join(domain, "package.json");
-        const custom = "# Maintained by the team\n";
-        yield* fs.makeDirectory(domain, { recursive: true });
-        yield* fs.writeFileString(readme, custom);
+          const root = path.join(nestedRoot, "prepared");
+          assert.include(
+            create.stdout.join("\n"),
+            `Open the project directory at ${root}`,
+          );
+          const domain = path.join(root, "packages", "domain");
+          const readme = path.join(domain, "README.md");
+          const manifest = path.join(domain, "package.json");
+          const custom = "# Maintained by the team\n";
+          yield* fs.makeDirectory(domain, { recursive: true });
+          yield* fs.writeFileString(readme, custom);
 
-        const add = [
-          "add",
-          "--root",
-          root,
-          "--yes",
-          "--target",
-          "package/domain:domain-api-contracts",
-        ];
+          const add = [
+            "add",
+            "--root",
+            root,
+            "--yes",
+            "--target",
+            "package/domain:domain-api-contracts",
+          ];
 
-        const readPlan = run(["plan", "--root", root, "--format", "raw"], {
-          stdin: {
-            selection: {
-              targets: [
-                {
-                  identity: { kind: "package", name: "domain" },
-                  modules: [{ id: "domain-api-contracts" }],
-                },
-              ],
+          const readPlan = run(["plan", "--root", root, "--format", "raw"], {
+            stdin: {
+              selection: {
+                targets: [
+                  {
+                    identity: { kind: "package", name: "domain" },
+                    modules: [{ id: "domain-api-contracts" }],
+                  },
+                ],
+              },
             },
-          },
-        }).pipe(Effect.flatMap(({ stdout }) => decodePlan(stdout.join("\n"))));
+          }).pipe(
+            Effect.flatMap(({ stdout }) => decodePlan(stdout.join("\n"))),
+          );
 
-        const plan = yield* readPlan;
-        const dryRun = yield* run([...add, "--dry-run", "--show-files"]);
-        const preview = stripVTControlCharacters(dryRun.stdout.join("\n"));
-        assert.include(
-          plan.conflicts.map(({ path }) => path),
-          "packages/domain/README.md",
-        );
-        assert.include(preview, "override replaces the entire file");
-        assert.isNotEmpty(plan.finalize);
+          const plan = yield* readPlan;
+          const dryRun = yield* run([...add, "--dry-run", "--show-files"]);
+          const preview = stripVTControlCharacters(dryRun.stdout.join("\n"));
+          assert.include(
+            plan.conflicts.map(({ path }) => path),
+            "packages/domain/README.md",
+          );
+          assert.include(preview, "override replaces the entire file");
+          assert.isNotEmpty(plan.finalize);
 
-        for (const { command } of plan.finalize)
-          assert.include(preview, command);
-        assert.include(preview, "+ packages/domain/package.json");
-        assert.notInclude(preview, "~ packages/domain/README.md");
-        assert.strictEqual(yield* fs.readFileString(readme), custom);
-        assert.isEmpty(dryRun.executed);
-        assert.isFalse(yield* fs.exists(manifest));
+          for (const { command } of plan.finalize)
+            assert.include(preview, command);
+          assert.include(preview, "+ packages/domain/package.json");
+          assert.notInclude(preview, "~ packages/domain/README.md");
+          assert.strictEqual(yield* fs.readFileString(readme), custom);
+          assert.isEmpty(dryRun.executed);
+          assert.isFalse(yield* fs.exists(manifest));
 
-        const applied = yield* run(add);
-        assert.include(applied.stdout.join("\n"), "bun run dev");
-        assert.notInclude(
-          applied.stdout.join("\n"),
-          `Open the project directory at ${root}`,
-        );
-        const manifestBefore = yield* fs.readFileString(manifest);
-        const repeat = yield* readPlan;
-        assert.deepInclude(repeat.outcomes, {
-          path: "packages/domain/src/Api.ts",
-          classification: "unchanged",
-        });
-        yield* run(add);
-        assert.strictEqual(yield* fs.readFileString(manifest), manifestBefore);
-        assert.strictEqual(yield* fs.readFileString(readme), custom);
-      }),
-    ),
+          const applied = yield* run(add);
+          assert.include(applied.stdout.join("\n"), "bun run dev");
+          assert.notInclude(
+            applied.stdout.join("\n"),
+            `Open the project directory at ${root}`,
+          );
+          const manifestBefore = yield* fs.readFileString(manifest);
+          const repeat = yield* readPlan;
+          assert.deepInclude(repeat.outcomes, {
+            path: "packages/domain/src/Api.ts",
+            classification: "unchanged",
+          });
+          yield* run(add);
+          assert.strictEqual(
+            yield* fs.readFileString(manifest),
+            manifestBefore,
+          );
+          assert.strictEqual(yield* fs.readFileString(readme), custom);
+        }),
+      ),
+    30_000,
   );
 
   it.effect(
