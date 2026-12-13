@@ -221,13 +221,18 @@ const generatedDenoTask =
   /^deno (?:(?:run (?:--watch )?(?:--env-file=\.env )?)|compile )--allow-env --allow-net --allow-read --allow-write(?: --output dist\/[\w.-]+)? src\/index\.ts$/;
 
 // Only exact commands shipped by the previous catalog can be upgraded without a decision.
-const previousEnvScript = ({
-  name,
-  value,
-}: {
-  name: string;
-  value: string;
-}) => {
+const previousGeneratedScript = (
+  path: RepositoryPath,
+  { name, value }: { name: string; value: string },
+) => {
+  if (
+    path === "package.json" &&
+    name === "dev" &&
+    value ===
+      'vp run --filter "mcp-ui*..." --filter "!./" build && vp run --filter "*" --filter "!./" --parallel --no-cache dev'
+  )
+    return "vp run -r --parallel --no-cache dev";
+
   if (name === "db:migrate" || name === "db:health") {
     const file = `scripts/${name.slice(3)}.ts`;
 
@@ -1234,7 +1239,7 @@ const assessPackageJsonEntries = ({
     packageJson.scripts,
     intent.scripts,
     (script) => planConflict.scripts(path, script),
-    previousEnvScript,
+    (script) => previousGeneratedScript(path, script),
   );
 
   return {

@@ -214,11 +214,17 @@ describe("init", () => {
                 "apps/reports/dist/mcp-app.html",
               );
               yield* project.writeFile("mcp-ui-dev.ts", fixture);
-              yield* project.expectCommandSucceeds(
-                "read both generated MCP UI pages during dev",
+
+              const result = yield* project.exec(
                 "bun",
                 "mcp-ui-dev.ts",
                 monorepo,
+              );
+
+              assert.equal(
+                result.exitCode,
+                0,
+                `${result.stdout.slice(-1500)}\n${result.stderr.slice(-1500)}`,
               );
             });
           }).pipe(Effect.provide(NodeServices.layer)),

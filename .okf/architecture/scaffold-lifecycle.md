@@ -7,6 +7,8 @@ sources:
   - id: plan
     resource: ../../packages/scaffold/src/Plan.ts
     title: Plan construction
+  - id: plan-assessment
+    resource: ../../packages/scaffold/src/internal/planAssessment.ts
   - id: apply
     resource: ../../packages/scaffold/src/Apply.ts
     title: Apply preparation and execution
@@ -42,7 +44,7 @@ sources:
     resource: ../../packages/scaffold/src/Plan.ts
   - id: readme-contract
     resource: ../../packages/scaffold/test/Apply.test.ts
-generated: { by: codex, at: "2026-12-12T17:15:00+01:00" }
+generated: { by: codex, at: "2026-12-13T18:40:15+01:00" }
 ---
 
 # Scaffold lifecycle
@@ -68,6 +70,8 @@ The CLI uses one preparation operation to build the Plan and derive candidate Fi
 `Planner` resolves contributions, compiles planning intent by path with `PlanningIntent`, loads relevant repository state, and classifies outcomes with the pure `PlanAssessment` module. Outcomes are complete contents or base contents plus composition operations. Classifications are create, modify, unchanged, or conflict. An existing composed file is unchanged when composing it onto its current contents reproduces them. Plan reports missing TypeScript call, object, and JSX composition anchors as conflicts. A separate composition failure can remain a modify outcome for Apply to report. Plan compares text after removing one leading byte order mark. Markdown section insertion preserves that mark in preview and on disk. A conflicted path can have multiple diagnostics but receives one ApplyDecision. Guarded file replacements report a complete-file conflict. Dependency conflicts record the required declaration and the existing declaration when it is a version or range. Existing URL and file declarations stay out of the diagnostic.
 
 When a new target uses the Effect release pinned by the workspace seed, Plan checks the existing package manifests for older exact Effect pins and checks the shared platform override used by the package manager. For npm, Plan also checks the seed's scoped overrides for dependencies of the new target. A mismatch fails planning with the manifest edits needed before retrying.
+
+Plan recognizes the previous stock Vite+ root `dev` script by its exact command. Apply can upgrade that script in the same manifest write that registers new workspaces. A customized `dev` script still requires a conflict decision. [^plan-assessment]
 
 The CLI rejects required dependency conflicts before Apply in interactive and automatic modes. Other conflicted paths retain explicit override or skip decisions. This policy stays in `ScaffoldPipeline`; Plan remains policy-free.
 
