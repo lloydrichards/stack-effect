@@ -1,30 +1,30 @@
 import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic";
-import { Config, {{stack:#if telemetryMetrics}}Effect, {{stack:/if}}Layer{{stack:#if telemetryMetrics}}, Stream{{stack:/if}} } from "effect";
+import { Config, {{stack:#if telemetryEnabled}}Effect, {{stack:/if}}Layer{{stack:#if telemetryEnabled}}, Stream{{stack:/if}} } from "effect";
 import { FetchHttpClient } from "effect/http";
-{{stack:#if telemetryMetrics}}import { observeProviderRound } from "./workflow/MailboxEvents";
+{{stack:#if telemetryEnabled}}import { observeProviderRound } from "./workflow/MailboxEvents";
 {{stack:/if}}
 
 const AnthropicClientLayer = AnthropicClient.layerConfig({
   apiKey: Config.Redacted("ANTHROPIC_API_KEY"),
 }).pipe(Layer.provide(FetchHttpClient.layer));
 
-{{stack:#if telemetryMetrics}}const ObservedAnthropicClientLayer = Layer.effect(
+{{stack:#if telemetryEnabled}}const ObservedAnthropicClientLayer = Layer.effect(
   AnthropicClient.AnthropicClient,
   Effect.map(AnthropicClient.AnthropicClient, (client) => ({
     ...client,
     createMessageStream: (options) =>
       client.createMessageStream(options).pipe(
         Effect.map(([response, events]) => {
-          let input = 0;
+{{stack:/if}}{{stack:#if telemetryMetrics}}          let input = 0;
           let cacheRead = 0;
           let cacheWrite = 0;
           let output = 0;
 
-          return [
+{{stack:/if}}{{stack:#if telemetryEnabled}}          return [
             response,
             events.pipe(
               Stream.tap((event) => {
-                if (event.type === "message_start") {
+{{stack:/if}}{{stack:#if telemetryMetrics}}                if (event.type === "message_start") {
                   input = event.message.usage.input_tokens;
                   cacheRead = event.message.usage.cache_read_input_tokens ?? 0;
                   cacheWrite = event.message.usage.cache_creation_input_tokens ?? 0;
@@ -35,8 +35,8 @@ const AnthropicClientLayer = AnthropicClient.layerConfig({
                   cacheWrite = event.usage.cache_creation_input_tokens ?? cacheWrite;
                   output = event.usage.output_tokens;
                 }
-                return event.type === "message_stop"
-                  ? observeProviderRound(input + cacheRead + cacheWrite, output)
+{{stack:/if}}{{stack:#if telemetryEnabled}}                return event.type === "message_stop"
+                  ? observeProviderRound({{stack:/if}}{{stack:#if telemetryMetrics}}input + cacheRead + cacheWrite, output{{stack:/if}}{{stack:#if telemetryEnabled}})
                   : Effect.void;
               }),
             ),
@@ -48,8 +48,8 @@ const AnthropicClientLayer = AnthropicClient.layerConfig({
 
 {{stack:/if}}export const SmartModelLayer = AnthropicLanguageModel.model(
   "claude-sonnet-4-5",
-).pipe(Layer.provide({{stack:#if telemetryMetrics}}Observed{{stack:/if}}AnthropicClientLayer));
+).pipe(Layer.provide({{stack:#if telemetryEnabled}}Observed{{stack:/if}}AnthropicClientLayer));
 
 export const FastModelLayer = AnthropicLanguageModel.model(
   "claude-haiku-4-5",
-).pipe(Layer.provide({{stack:#if telemetryMetrics}}Observed{{stack:/if}}AnthropicClientLayer));
+).pipe(Layer.provide({{stack:#if telemetryEnabled}}Observed{{stack:/if}}AnthropicClientLayer));
