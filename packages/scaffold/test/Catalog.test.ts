@@ -1,4 +1,5 @@
 import { BrowserCrypto } from "@effect/platform-browser";
+import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { exportOfficialCatalog } from "@repo/catalog-official/service";
 import {
@@ -391,7 +392,9 @@ describe("CatalogLoader", () => {
     "should load the complete official export when it passes strict wire validation",
     () =>
       Effect.gen(function* () {
-        const official = yield* exportOfficialCatalog;
+        const official = yield* exportOfficialCatalog.pipe(
+          Effect.provide(NodeServices.layer),
+        );
 
         const loaded = yield* loadOne.pipe(
           Effect.provide(

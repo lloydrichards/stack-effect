@@ -19,6 +19,20 @@ import {
 
 type Owner = SupportConfiguration["owner"];
 
+/** Display the typed name, then the catalog default, then the target kind. */
+export const targetDisplayName = (
+  { name, kind }: Pick<TargetInstance, "name" | "kind">,
+  catalog: RecipeBuilderCatalog | undefined,
+): string => {
+  if (name.length > 0) return name;
+
+  const defaultName = catalog?.targets.find(
+    (target) => target.kind === kind,
+  )?.defaultName;
+
+  return defaultName === "" ? kind : (defaultName ?? kind);
+};
+
 const moduleKey = (owner: Owner, moduleId: string) =>
   `${ownerKey(owner)}#${moduleId}`;
 

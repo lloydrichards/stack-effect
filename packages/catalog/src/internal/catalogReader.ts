@@ -1,7 +1,6 @@
 import type {
   CatalogEdge,
   CatalogGraph,
-  CatalogFragment,
   ModuleCapability,
   ModuleCategory,
   ModuleDefinition,
@@ -15,18 +14,11 @@ import {
   ModuleDependency,
   TargetIdentity,
 } from "@repo/domain/Catalog";
-import {
-  Array as Arr,
-  Context,
-  Effect,
-  Graph,
-  Option,
-  Predicate,
-} from "effect";
+import { Array as Arr, Effect, Graph, Option, Predicate } from "effect";
 import type {
   BuilderCatalog,
   BuilderCatalogModule,
-  CatalogOrigins,
+  ComposedCatalog,
 } from "../Catalog";
 import { dependencyTarget, supportedOnTargetKind } from "./definitionTargets";
 
@@ -51,18 +43,11 @@ const edge = (
 ) => ({ from, to, kind });
 
 /** @internal */
-export const CatalogDefinitions = Context.Service<
-  CatalogFragment & { readonly origins?: CatalogOrigins | undefined }
->("@repo/catalog/CatalogDefinitions");
-
-/** @internal */
-export const makeCatalogReader = Effect.gen(function* () {
-  const {
-    targets: targetRegistry,
-    modules: moduleRegistry,
-    origins,
-  } = yield* CatalogDefinitions;
-
+export const makeCatalogReader = ({
+  targets: targetRegistry,
+  modules: moduleRegistry,
+  origins,
+}: ComposedCatalog) => {
   const targetIndex = new Map(targetRegistry.map((t) => [t.kind, t]));
   const moduleIndex = new Map(moduleRegistry.map((m) => [m.id, m]));
 
@@ -444,4 +429,4 @@ export const makeCatalogReader = Effect.gen(function* () {
     toCatalogTree,
     toGraph,
   };
-});
+};

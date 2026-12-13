@@ -483,20 +483,16 @@ export const make = Effect.fnUntraced(function* (
       .filter(Result.isSuccess)
       .map((result) => result.success);
 
-    const catalog = yield* CatalogReader.pipe(
-      // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The loaded documents determine the reader Layer for this catalog operation.
-      Effect.provide(
-        CatalogReader.fromFragments(
-          loaded.map(({ document }) => document),
-          {
-            allowFinalizeScripts: true,
-            sources: loaded.map(({ document, source }) => ({
-              name: source.name,
-              requires: document.requires ?? [],
-            })),
-          },
-        ),
-      ),
+    const catalog = yield* CatalogReader.makeFromFragments(
+      loaded.map(({ document }) => document),
+      {
+        allowFinalizeScripts: true,
+        sources: loaded.map(({ document, source }) => ({
+          name: source.name,
+          requires: document.requires ?? [],
+        })),
+      },
+    ).pipe(
       Effect.mapError(
         (error: CatalogValidationError) =>
           new CatalogCompositionError({

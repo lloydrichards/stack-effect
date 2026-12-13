@@ -14,11 +14,13 @@ const FixtureDocuments = Schema.fromJsonString(
 );
 
 const exportDocuments = [
+  "import { NodeServices } from '@effect/platform-node';",
   "import { exportLabsCatalog } from '@repo/catalog-labs/service';",
   "import { exportOfficialCatalog } from '@repo/catalog-official/service';",
   "import { Effect } from 'effect';",
   "import { customCatalogDocuments, revisedCustomCatalogDocuments } from './test/fixtures/custom-catalogs.ts';",
-  "process.stdout.write(JSON.stringify({ official: await Effect.runPromise(exportOfficialCatalog), custom: { ...customCatalogDocuments, labs: await Effect.runPromise(exportLabsCatalog) }, revised: revisedCustomCatalogDocuments }));",
+  "const run = (catalog) => catalog.pipe(Effect.provide(NodeServices.layer), Effect.runPromise);",
+  "process.stdout.write(JSON.stringify({ official: await run(exportOfficialCatalog), custom: { ...customCatalogDocuments, labs: await run(exportLabsCatalog) }, revised: revisedCustomCatalogDocuments }));",
 ].join(" ");
 
 type RegistryMode = "current" | "outage" | "revised";

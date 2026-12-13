@@ -80,6 +80,17 @@ export const counterClients = defineModules(import.meta.url, [
       ...browserContributions,
       ...reactFormContributions,
       {
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/src/lib/atom.ts",
+        targetVariable: "RuntimeLayer",
+        functionName: "Layer.mergeAll",
+        argument: "FetchHttpClient.layer",
+        import: {
+          moduleSpecifier: "effect/http",
+          namedImports: ["FetchHttpClient"],
+        },
+      },
+      {
         _tag: "file",
         path: "{{stack:targetPath}}/src/lib/atoms/counter-atom.ts",
         contents: template(

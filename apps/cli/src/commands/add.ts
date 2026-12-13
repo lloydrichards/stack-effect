@@ -883,7 +883,7 @@ export const add = Command.make(
             bindings,
           );
         }).pipe(
-          // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The command selects its catalog services after reading project configuration.
+          // oxlint-disable-next-line effecttsgo/strict-effect-provide -- Each CaptureDrift retry must select and build catalog services from the same config snapshot it just reread.
           Effect.provide(
             commandServicesLayer(
               selectionFromProject(flags.catalog, Effect.succeedSome(config)),

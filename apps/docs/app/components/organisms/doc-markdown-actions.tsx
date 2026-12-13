@@ -14,30 +14,30 @@ export const DocMarkdownActions = ({ href }: { readonly href: string }) => {
 
   const copyMarkdown = () => {
     setRequestStatus("loading");
-    void Effect.runPromise(
-      Effect.gen(function* () {
-        const response = yield* HttpClient.get(
-          new URL(href, window.location.href).href,
-        );
+    void Effect.gen(function* () {
+      const response = yield* HttpClient.get(
+        new URL(href, window.location.href).href,
+      );
 
-        if (
-          response.status < 200 ||
-          response.status >= 300 ||
-          !response.headers["content-type"]?.startsWith("text/markdown")
-        )
-          return false;
-        const text = yield* response.text;
+      if (
+        response.status < 200 ||
+        response.status >= 300 ||
+        !response.headers["content-type"]?.startsWith("text/markdown")
+      )
+        return false;
+      const text = yield* response.text;
 
-        return yield* Effect.tryPromise({
-          try: () => copy(text),
-          catch: () => "Clipboard access failed",
-        });
-      }).pipe(
-        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The copy action runs its own HTTP request from the click handler.
-        Effect.provide(FetchHttpClient.layer),
+      return yield* Effect.tryPromise({
+        try: () => copy(text),
+        catch: () => "Clipboard access failed",
+      });
+    })
+      .pipe(
         Effect.orElseSucceed(() => false),
-      ),
-    ).then((copied) => setRequestStatus(copied ? "idle" : "error"));
+        Effect.provide(FetchHttpClient.layer),
+        Effect.runPromise,
+      )
+      .then((copied) => setRequestStatus(copied ? "idle" : "error"));
   };
 
   const message =

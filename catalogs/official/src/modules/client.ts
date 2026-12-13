@@ -54,6 +54,17 @@ export const clientModules = defineModules(import.meta.url, [
         comment: "Defaults to VITE_SERVER_URL.",
       }),
       {
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/src/lib/atom.ts",
+        targetVariable: "RuntimeLayer",
+        functionName: "Layer.mergeAll",
+        argument: "FetchHttpClient.layer",
+        import: {
+          moduleSpecifier: "effect/http",
+          namedImports: ["FetchHttpClient"],
+        },
+      },
+      {
         _tag: "file",
         path: "{{stack:targetPath}}/src/lib/atoms/hello-atom.ts",
         contents: template(
@@ -246,6 +257,17 @@ export const clientModules = defineModules(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/src/lib/chat-rpc-client.ts",
         contents: template("./client-react-chat/src/lib/chat-rpc-client.ts"),
+      },
+      {
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/src/lib/atom.ts",
+        targetVariable: "RuntimeLayer",
+        functionName: "Layer.mergeAll",
+        argument: "ChatRpcClient.layer",
+        import: {
+          moduleSpecifier: "./chat-rpc-client",
+          namedImports: ["ChatRpcClient"],
+        },
       },
       {
         _tag: "file",

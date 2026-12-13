@@ -194,7 +194,7 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
 
             return yield* previews.preview(input);
           }).pipe(
-            // oxlint-disable-next-line effecttsgo/strict-effect-provide -- Each preview request supplies its catalog and in-memory filesystem.
+            // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This RPC handler binds the requested session's catalog and gives this preview an isolated in-memory filesystem.
             Effect.provide(
               RecipePreviewer.layer.pipe(
                 Layer.provide(Layer.succeed(CatalogReader, catalog)),

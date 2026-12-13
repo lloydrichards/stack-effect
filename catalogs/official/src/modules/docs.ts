@@ -126,6 +126,13 @@ export const docsModules = defineModules(import.meta.url, [
         _tag: "pkg-json-entry",
         path: "{{stack:targetPath}}/package.json",
         field: "devDependencies",
+        name: "@effect/platform-bun",
+        value: EFFECT_VERSION,
+      },
+      {
+        _tag: "pkg-json-entry",
+        path: "{{stack:targetPath}}/package.json",
+        field: "devDependencies",
         name: "ts-morph",
         value: "^28.0.0",
       },

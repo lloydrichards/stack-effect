@@ -1,5 +1,6 @@
 import { CounterHistory, CounterState } from "@repo/domain/Counter";
-import { Effect, Match, Schema } from "effect";
+import { Array as Arr, Effect, Match, Schema } from "effect";
+import type { HttpClient } from "effect/http";
 import { Command } from "foldkit";
 import type { Html, HtmlBuilder } from "foldkit/html";
 import { taggedStruct as message } from "foldkit/schema";
@@ -40,7 +41,7 @@ const Increment = Command.define("IncrementCounter", {
     ),
 });
 
-type Update = readonly [Model, ReadonlyArray<Command.Command<Message>>];
+type Update = readonly [Model, ReadonlyArray<Command.Command<Message, never, HttpClient.HttpClient>>];
 
 export const init = (): Update => [
   { id: "", pending: false, status: "", counters: loadCounters() },
@@ -162,7 +163,7 @@ const counterHistory = <ParentMessage>(
               ),
               h.tbody(
                 [],
-                counters.map((counter) =>
+                Arr.map(counters, (counter) =>
                   h.keyed("tr")(
                     counter.id,
                     [h.Class("border-t")],

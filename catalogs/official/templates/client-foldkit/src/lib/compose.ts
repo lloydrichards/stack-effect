@@ -8,9 +8,9 @@ import type { Html } from "foldkit/html";
  */
 
 export const Init = {
-  child: <Model, Message, ParentMessage>(
+  child: <Model, Message, ParentMessage, Resources>(
     mod: {
-      init: () => readonly [Model, ReadonlyArray<Command.Command<Message>>];
+      init: () => readonly [Model, ReadonlyArray<Command.Command<Message, never, Resources>>];
     },
     key: string,
     toParentMessage: (input: { message: Message }) => ParentMessage,
@@ -22,12 +22,12 @@ export const Init = {
     return { key, model, commands };
   },
 
-  compose: <ParentModel, ParentMessage>(
+  compose: <ParentModel, ParentMessage, Resources = never>(
     isModel: (input: unknown) => input is ParentModel,
     ...children: ReadonlyArray<{
       key: string;
       model: unknown;
-      commands: ReadonlyArray<Command.Command<ParentMessage>>;
+      commands: ReadonlyArray<Command.Command<ParentMessage, never, Resources>>;
     }>
   ) => {
     const model = Record.fromIterableWith(children, (child) => [

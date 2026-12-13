@@ -1,3 +1,4 @@
+import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { buildOfficialCatalog } from "@repo/catalog-official/service";
 import {
@@ -10,7 +11,11 @@ import {
 import { Effect, Schema } from "effect";
 
 // Registry invariants are checked on the built document, as consumers see it.
-const { document } = await Effect.runPromise(buildOfficialCatalog);
+const { document } = await buildOfficialCatalog.pipe(
+  Effect.provide(NodeServices.layer),
+  Effect.runPromise,
+);
+
 const moduleRegistry = document.modules;
 const targetRegistry = document.targets;
 
