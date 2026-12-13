@@ -7,7 +7,7 @@ runs:
     - uses: ./.github/actions/setup
     - run: bun run check
       shell: bash
-    - run: bun run --cwd apps/docs playwright install --with-deps chromium
+    - run: bun run --cwd apps/docs playwright install chromium
       shell: bash
     - run: bun run test
       shell: bash
