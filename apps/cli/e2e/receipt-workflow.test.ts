@@ -5,6 +5,40 @@ import { labsCatalogArgs, labsFixtureUrl } from "./fixtures/labs-source";
 import { CLI } from "./harness";
 
 layer(CLI.layer)("generated receipt workflow", (it) => {
+  it.effect(
+    "type-checks the receipt API with the Postgres database provider",
+    () =>
+      Effect.gen(function* () {
+        const cli = yield* CLI;
+        const name = "receipt-postgres";
+
+        const created = yield* cli.run(
+          "create",
+          name,
+          ...labsCatalogArgs,
+          "--root",
+          cli.workdir,
+          "--target",
+          "server/api:server-workflow-receipt",
+          "--target",
+          "package-db/db:package-db-postgres",
+          "--yes",
+          "--no-git",
+        );
+
+        assert.equal(created.exitCode, 0, created.stdout + created.stderr);
+
+        yield* cli.withinProject(name, function* (project) {
+          yield* project.expectTypeCheckPasses();
+          yield* project.expectFileContaining(
+            ".docs/development/workflows.md",
+            "Receipt outcome metrics and logs are best effort.",
+          );
+        });
+      }).pipe(Effect.provide(NodeServices.layer)),
+    { timeout: 120_000 },
+  );
+
   it.effect("adds receipt instructions to an edited workspace guide", () =>
     Effect.gen(function* () {
       const cli = yield* CLI;

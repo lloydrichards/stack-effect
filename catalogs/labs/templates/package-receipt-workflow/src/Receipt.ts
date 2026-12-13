@@ -27,7 +27,7 @@ export const Receipt = Workflow.make("Receipt", {
   incremental: true,
 });
 const ReceiptWorkflowOutcomes = Metric.counter("receipt.workflow.outcomes", {
-  description: "Receipt workflows that reached a terminal business outcome",
+  description: "Best-effort count of terminal receipt outcomes",
   incremental: true,
 });
 
@@ -107,7 +107,7 @@ const ReceiptWorkflowOutcomes = Metric.counter("receipt.workflow.outcomes", {
           inMemoryThreshold: 0,
         });
 
-{{stack:#if telemetryEnabled}}        // The workflow may replay after the durable wait. The engine memoizes this activity.
+{{stack:#if telemetryEnabled}}        // Replay can emit the outcome again if the process exits before the activity result is saved.
         yield* recordOutcome();
 {{stack:/if}}        return id;
       }),
