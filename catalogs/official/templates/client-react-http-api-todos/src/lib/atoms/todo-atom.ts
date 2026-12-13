@@ -1,6 +1,6 @@
 import type { TodoId } from "@repo/domain/Todo";
 import { TodoApi } from "@repo/domain/TodoApi";
-import { Effect, Match } from "effect";
+import { Data, Effect, Match } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { AtomHttpApi, Reactivity } from "effect/reactivity";
 
@@ -19,15 +19,12 @@ export const todoListAtom = TodoClient.query("todos", "list", {
   timeToLive: "1 minute",
 });
 
-type TodoMutation =
-  | { readonly _tag: "create"; readonly title: string }
-  | {
-      readonly _tag: "update";
-      readonly id: TodoId;
-      readonly title: string;
-      readonly completed: boolean;
-    }
-  | { readonly _tag: "delete"; readonly id: TodoId };
+export type TodoMutation = Data.TaggedEnum<{
+  create: { title: string };
+  update: { id: TodoId; title: string; completed: boolean };
+  delete: { id: TodoId };
+}>;
+export const TodoMutation = Data.taggedEnum<TodoMutation>();
 
 export const todoMutationAtom = TodoClient.runtime.fn((command: TodoMutation) =>
   Effect.gen(function* () {

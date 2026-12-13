@@ -3,7 +3,11 @@ import { Array as Arr, String as Str, Option } from "effect";
 import { Check, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { AsyncResult } from "effect/reactivity";
-import { todoListAtom, todoMutationAtom } from "@/lib/atoms/todo-atom";
+import {
+  TodoMutation,
+  todoListAtom,
+  todoMutationAtom,
+} from "@/lib/atoms/todo-atom";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -61,7 +65,7 @@ export const TodoCard = () => {
     event.preventDefault();
     const nextTitle = Str.trim(title);
     if (nextTitle.length === 0 || isWaiting) return;
-    execute({ _tag: "create", title: nextTitle });
+    execute(TodoMutation.create({ title: nextTitle }));
   };
 
   return (
@@ -152,12 +156,13 @@ export const TodoCard = () => {
                     data-completed={todo.completed}
                     disabled={isWaiting}
                     onClick={() =>
-                      execute({
-                        _tag: "update",
-                        id: todo.id,
-                        title: todo.title,
-                        completed: !todo.completed,
-                      })
+                      execute(
+                        TodoMutation.update({
+                          id: todo.id,
+                          title: todo.title,
+                          completed: !todo.completed,
+                        }),
+                      )
                     }
                     type="button"
                   >
@@ -174,7 +179,9 @@ export const TodoCard = () => {
                     aria-label={`Delete ${todo.title}`}
                     className="opacity-60 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
                     disabled={isWaiting}
-                    onClick={() => execute({ _tag: "delete", id: todo.id })}
+                    onClick={() =>
+                      execute(TodoMutation.delete({ id: todo.id }))
+                    }
                     size="icon-sm"
                     type="button"
                     variant="ghost"

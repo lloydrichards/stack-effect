@@ -105,18 +105,17 @@ const applyChatPart = (model: Model, part: ChatStreamPart): Model => {
         return evo(model, {
           chatSegments: () => [
             ...segments.slice(0, -1),
-            {
-              _tag: "text",
+            MessageSegment.cases.text.make({
               content: last.content + delta,
               isComplete: true,
-            },
+            }),
           ],
         });
       }
       return evo(model, {
         chatSegments: () => [
           ...segments,
-          { _tag: "text", content: delta, isComplete: true },
+          MessageSegment.cases.text.make({ content: delta, isComplete: true }),
         ],
       });
     },
@@ -129,15 +128,14 @@ const applyChatPart = (model: Model, part: ChatStreamPart): Model => {
       evo(model, {
         chatSegments: () => [
           ...segments,
-          {
-            _tag: "tool-call",
+          MessageSegment.cases["tool-call"].make({
             tool: {
               id,
               name,
               status: "running",
               ...(input === undefined ? {} : { input }),
             },
-          },
+          }),
         ],
       }),
     "tool-success": ({ id, output }): Model =>
