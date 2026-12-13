@@ -8,6 +8,8 @@ import {
 import { Array as Arr, Effect, Stream } from "effect";
 import type { Atom as AtomType } from "effect/reactivity";
 import { runtime } from "../atom";
+{{stack:#if telemetryEnabled}}import { observeChatStream } from "../ChatTelemetry";
+{{stack:/if}}
 import { ChatRpcClient } from "../chat-rpc-client";
 
 export const chatStartAtom: AtomType.AtomResultFn<
@@ -168,7 +170,8 @@ export const chatAtom: AtomType.AtomResultFn<
       return rpc.client.chat_ask({ chatId, messages });
     }),
   ).pipe(
-    Stream.provide(ChatRpcClient.layer),
+{{stack:#if telemetryEnabled}}    observeChatStream("react"),
+{{stack:/if}}    Stream.provide(ChatRpcClient.layer),
     Stream.tapError((error) => Effect.logError("Chat stream failed", error)),
     Stream.scan(
       () => ChatResponse.cases.initial.make({}),

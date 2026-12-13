@@ -6,6 +6,55 @@ import { CLI } from "./harness";
 
 layer(CLI.layer)("generated AI chat", (it) => {
   it.effect(
+    "records the stream outcomes seen by the React and Foldkit browser clients",
+    () =>
+      Effect.gen(function* () {
+        const cli = yield* CLI;
+        const fs = yield* FileSystem.FileSystem;
+        const name = "browser-chat-telemetry";
+
+        const created = yield* cli.run(
+          "create",
+          name,
+          "--root",
+          cli.workdir,
+          "--runtime",
+          "bun",
+          "--target",
+          "client-react/react:client-react-chat",
+          "--target",
+          "client-foldkit/foldkit:client-foldkit-chat",
+          "--telemetry",
+          "metrics",
+          "--telemetry",
+          "traces",
+          "--telemetry",
+          "logs",
+          "--yes",
+          "--no-git",
+        );
+
+        assert.equal(created.exitCode, 0, created.stdout + created.stderr);
+
+        const fixture = yield* fs.readFileString(
+          new URL("./fixtures/browser-chat-telemetry.ts.txt", import.meta.url)
+            .pathname,
+        );
+
+        yield* cli.withinProject(name, function* (project) {
+          yield* project.expectTypeCheckPasses();
+          yield* project.writeFile("browser-chat-telemetry.ts", fixture);
+          yield* project.expectCommandSucceeds(
+            "observe generated browser chat streams",
+            "bun",
+            "browser-chat-telemetry.ts",
+          );
+        });
+      }).pipe(Effect.provide(NodeServices.layer)),
+    { timeout: 120_000 },
+  );
+
+  it.effect(
     "records turn outcomes, model usage, tool results, and chat capacity",
     () =>
       Effect.gen(function* () {

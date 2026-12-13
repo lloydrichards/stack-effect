@@ -1,0 +1,207 @@
+import assert from "node:assert/strict";
+import { ChatId, ChatStreamPart } from "@repo/domain/Chat";
+import { ChatRpc } from "@repo/domain/ChatRpc";
+import {
+  Effect,
+  Layer,
+  Logger,
+  Metric,
+  Option,
+  References,
+  Stream,
+  Tracer,
+} from "effect";
+import { HttpRouter } from "effect/http";
+import { AtomRegistry } from "effect/reactivity";
+import { RpcSerialization, RpcServer } from "effect/rpc";
+import { subscriptions } from "./apps/foldkit/src/features/chat";
+import { chatAtom } from "./apps/react/src/lib/atoms/chat-atom";
+
+const cases = [
+  "completed",
+  "application_error",
+  "early_eof",
+  "transport_error",
+  "cancelled",
+] as const;
+type Outcome = (typeof cases)[number];
+const text = ChatStreamPart.cases.text.make({
+  delta: "private assistant text",
+});
+const finish = ChatStreamPart.cases.finish.make({ reason: "stop" });
+const appError = ChatStreamPart.cases.error.make({
+  message: "private application detail",
+  recoverable: false,
+});
+
+const server = RpcServer.layerHttp({
+  group: ChatRpc,
+  path: "/chat-rpc",
+  protocol: "http",
+}).pipe(
+  Layer.provide(
+    ChatRpc.toLayer(
+      ChatRpc.of({
+        chat_start: () => Effect.succeed({ chatId: ChatId.make("test-chat") }),
+        chat_ask: ({ chatId }) => {
+          if (chatId === "completed") {
+            return Stream.make(
+              ChatStreamPart.cases.reasoning.make({
+                delta: "private reasoning",
+              }),
+              ChatStreamPart.cases.text.make({ delta: "" }),
+              text,
+              text,
+              finish,
+            );
+          }
+          if (chatId === "application_error")
+            return Stream.make(text, appError);
+          if (chatId === "cancelled")
+            return Stream.concat(Stream.make(text), Stream.never);
+          return Stream.make(text);
+        },
+      }),
+    ),
+  ),
+  Layer.provide(RpcSerialization.layerNdjson),
+);
+const web = HttpRouter.toWebHandler(server, { disableLogger: true });
+const originalFetch = globalThis.fetch;
+let transportFailure = false;
+globalThis.fetch = Object.assign(
+  async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    if (transportFailure) throw new Error("fixture transport unavailable");
+    return web.handler(new Request(input, init));
+  },
+  { preconnect: originalFetch.preconnect },
+);
+
+const waitFor = async (check: () => boolean | Promise<boolean>) => {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (await check()) return;
+    await Bun.sleep(5);
+  }
+  assert.fail("expected observation did not arrive");
+};
+
+const metricCount = async (
+  client: "react" | "foldkit",
+  outcome: Outcome,
+  id: string,
+) => {
+  const metrics = await Effect.runPromise(Metric.snapshot);
+  const metric = metrics.find(
+    (metric) =>
+      metric.id === id &&
+      metric.attributes.client === client &&
+      metric.attributes.outcome === outcome,
+  );
+  return metric && "count" in metric.state ? metric.state.count : 0;
+};
+
+const observeReact = async (outcome: Outcome) => {
+  const registry = AtomRegistry.make();
+  let sawText = false;
+  const unmount = registry.subscribe(chatAtom, (value) => {
+    if (value._tag === "Success" && value.value._tag === "streaming") {
+      sawText = value.value.segments.some(
+        (segment) => segment._tag === "text" && segment.content.length > 0,
+      );
+    }
+  });
+  try {
+    registry.set(chatAtom, { chatId: ChatId.make(outcome), messages: [] });
+    if (outcome === "cancelled") await waitFor(() => sawText);
+    else
+      await waitFor(
+        async () =>
+          (await metricCount("react", outcome, "browser.chat.streams")) === 1,
+      );
+    if (outcome === "early_eof") assert(sawText);
+  } finally {
+    unmount();
+    registry.dispose();
+  }
+};
+
+const foldkitTraceOutcomes: Array<unknown> = [];
+const tracer = Tracer.make({
+  span(options) {
+    return new (class extends Tracer.NativeSpan {
+      override end(...args: Parameters<Tracer.NativeSpan["end"]>) {
+        if (this.name === "ChatBrowser.stream") {
+          foldkitTraceOutcomes.push(
+            this.attributes.get("browser.chat.outcome"),
+          );
+        }
+        return super.end(...args);
+      }
+    })(options);
+  },
+});
+const debugOutcomes: Array<unknown> = [];
+const logger = Logger.layer([
+  Logger.make((options) => {
+    const log = Logger.formatStructured.log(options);
+    if (log.message === "Browser chat ended before completion") {
+      debugOutcomes.push(log.annotations.outcome);
+    }
+  }),
+]);
+
+const observeFoldkit = async (outcome: Outcome) => {
+  const stream = subscriptions.chatStream.dependenciesToStream({
+    turn: Option.some({ chatId: ChatId.make(outcome), messages: [] }),
+  });
+  const parts = await Effect.runPromise(
+    Stream.runCollect(
+      outcome === "cancelled" ? Stream.take(stream, 1) : stream,
+    ).pipe(
+      Effect.withTracer(tracer),
+      Effect.provide(logger),
+      Effect.provideService(References.MinimumLogLevel, "Debug"),
+    ),
+  );
+  if (outcome === "early_eof") {
+    const last = parts.at(-1);
+    assert(last?._tag === "ReceivedChatPart" && last.part._tag === "error");
+    assert.equal(
+      last.part.message,
+      "Chat stream ended before the assistant finished.",
+    );
+  }
+};
+try {
+  for (const [client, observe] of [
+    ["react", observeReact],
+    ["foldkit", observeFoldkit],
+  ] as const) {
+    for (const outcome of cases) {
+      transportFailure = outcome === "transport_error";
+      await observe(outcome);
+      await waitFor(
+        async () =>
+          (await metricCount(client, outcome, "browser.chat.streams")) === 1,
+      );
+      assert.equal(
+        await metricCount(client, outcome, "browser.chat.stream.duration"),
+        1,
+      );
+      assert.equal(
+        await metricCount(client, outcome, "browser.chat.stream.first_text"),
+        transportFailure ? 0 : 1,
+      );
+    }
+  }
+  assert.deepEqual(foldkitTraceOutcomes, [...cases]);
+  assert.deepEqual(debugOutcomes, ["application_error", "early_eof"]);
+  const attributes = (await Effect.runPromise(Metric.snapshot)).map(
+    (entry) => entry.attributes,
+  );
+  assert(!JSON.stringify(attributes).includes("private"));
+  console.log("Browser chat telemetry scenarios passed");
+} finally {
+  globalThis.fetch = originalFetch;
+  await web.dispose();
+}
