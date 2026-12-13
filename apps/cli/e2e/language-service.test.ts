@@ -60,6 +60,7 @@ export type Command =
   | ({ readonly "_tag": "delete" } & { id: string });
 
 export const command: Command = { _tag: "create", title: "First" };
+export const isCreate = command._tag === "create";
 export const pattern = Match.when({ _tag: "create" }, () => "created");
 export type Variant = Extract<Command, { _tag: "create" }> | Extract<Command, { _tag: "delete" }>;
 
@@ -181,6 +182,10 @@ export const classify = (value: string) =>
               probeOutput,
             );
 
+            assert.match(
+              probeOutput,
+              /anti-slop-effect\(no-manual-tag-comparison\)/,
+            );
             assert.match(probeOutput, /anti-slop\(require-readable-spacing\)/);
 
             const catalogLint = yield* project.exec(
