@@ -4,12 +4,16 @@ import type { ChatNotFound, GenerationInProgress } from "@repo/domain/ChatRpc";
 import type { ChatTurnOptions } from "@repo/domain/ChatTurnOptions";
 import {
   Array as Arr,
+  {{stack:#if telemetryEnabled}}Cause,{{stack:/if}}
+  {{stack:#if telemetryMetrics}}Clock,{{stack:/if}}
   Context,
+  {{stack:#if telemetryMetrics}}Duration,{{stack:/if}}
   Effect,
   Exit,
   FiberMap,
   HashMap,
   Layer,
+  {{stack:#if telemetryMetrics}}Metric,{{stack:/if}}
   Option,
   PubSub,
   Ref,
@@ -22,7 +26,31 @@ import { ChatSessions } from "./ChatSessions";
 
 type LiveEvent = readonly [ChatId, ChatWatchEvent];
 
-export class ChatManagedRuntime extends Context.Service<
+{{stack:#if telemetryMetrics}}const ActiveWatchers = Metric.gauge("ai.chat.managed.watchers.active", {
+  description: "Open managed-chat watch streams",
+});
+const ReplaySize = Metric.histogram("ai.chat.managed.replay.events", {
+  description: "Events replayed when opening a managed-chat watch stream",
+  boundaries: [0, 1, 10, 100, 1_000, 10_000],
+});
+const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
+  description: "Time to hand a managed-chat send to the generation fiber",
+});
+
+{{stack:/if}}{{stack:#if telemetryEnabled}}const handoffOutcome = (
+  exit: Exit.Exit<unknown, ChatNotFound | GenerationInProgress>,
+) => {
+  if (Exit.isSuccess(exit)) return "accepted";
+  const error = Cause.findErrorOption(exit.cause);
+  if (Option.isSome(error)) {
+    return error.value._tag === "ChatNotFound"
+      ? "chat_not_found"
+      : "generation_in_progress";
+  }
+  return Cause.hasInterruptsOnly(exit.cause) ? "interrupted" : "failed";
+};
+
+{{stack:/if}}export class ChatManagedRuntime extends Context.Service<
   ChatManagedRuntime,
   {
     readonly send: (input: {
@@ -68,7 +96,8 @@ export class ChatManagedRuntime extends Context.Service<
       return ChatManagedRuntime.of({
         send: Effect.fn("ChatManagedRuntime.send")(
           function* ({ chatId, message, options }) {
-            const reservation = yield* Scope.make();
+{{stack:#if telemetryMetrics}}            const started = yield* Clock.monotonicTimeNanos;
+{{stack:/if}}            const reservation = yield* Scope.make();
 
             yield* Effect.gen(function* () {
               const ai = yield* sessions
@@ -110,7 +139,25 @@ export class ChatManagedRuntime extends Context.Service<
               Effect.onError((cause) =>
                 Scope.close(reservation, Exit.failCause(cause)),
               ),
-            );
+{{stack:#if telemetryEnabled}}              Effect.onExit((exit) =>
+                Effect.gen(function* () {
+                  const outcome = handoffOutcome(exit);
+{{stack:/if}}{{stack:#if telemetryMetrics}}                  const ended = yield* Clock.monotonicTimeNanos;
+                  yield* Metric.update(
+                    Metric.withAttributes(HandoffDuration, { outcome }),
+                    Duration.nanos(ended - started),
+                  );
+{{stack:/if}}{{stack:#if telemetryTraces}}                  yield* Effect.annotateCurrentSpan({
+                    "chat.managed.handoff.outcome": outcome,
+                  });
+{{stack:/if}}{{stack:#if telemetryLogs}}                  if (outcome === "failed") {
+                    yield* Effect.logWarning(
+                      "Managed chat handoff failed",
+                    ).pipe(Effect.annotateLogs({ outcome }));
+                  }
+{{stack:/if}}{{stack:#if telemetryEnabled}}                }),
+              ),
+{{stack:/if}}            );
           },
           // Complete the reservation handoff even if the sending request is interrupted.
           Effect.uninterruptible,
@@ -133,7 +180,15 @@ export class ChatManagedRuntime extends Context.Service<
                   return { replay, subscription };
                 }),
               );
-              const live = Stream.fromSubscription(subscription).pipe(
+{{stack:#if telemetryMetrics}}              yield* Effect.acquireRelease(
+                Metric.modify(ActiveWatchers, 1),
+                () => Metric.modify(ActiveWatchers, -1),
+              );
+              yield* Metric.update(ReplaySize, replay.length);
+{{stack:/if}}{{stack:#if telemetryTraces}}              yield* Effect.annotateCurrentSpan({
+                "chat.managed.replay.events": replay.length,
+              });
+{{stack:/if}}              const live = Stream.fromSubscription(subscription).pipe(
                 Stream.filter(([eventChatId]) => eventChatId === chatId),
                 Stream.map(([, event]) => event),
               );

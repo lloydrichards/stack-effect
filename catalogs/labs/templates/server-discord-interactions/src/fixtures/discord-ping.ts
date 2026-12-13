@@ -1,5 +1,5 @@
 import { generateKeyPairSync, sign } from "node:crypto";
-import { Clock, ConfigProvider, Console, Effect, Layer } from "effect";
+import { Clock, ConfigProvider, Console, Effect, Layer, String as Str } from "effect";
 import { HttpRouter } from "effect/http";
 import { DiscordInteractions } from "../webhooks/discord";
 
@@ -54,6 +54,6 @@ await Effect.runPromise(
     yield* deliver("Tampered PING", ping + " ", ping);
     yield* deliver("Unsupported interaction", '{"type":2}');
     yield* deliver("Malformed JSON", "{");
-    yield* deliver("Oversized PING", ping + " ".repeat(4096));
+    yield* deliver("Oversized PING", ping + Str.repeat(" ", 4096));
   }).pipe(Effect.ensuring(Effect.promise(() => app.dispose()))),
 );

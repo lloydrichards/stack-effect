@@ -1,5 +1,13 @@
 import { DiscordPing, DiscordPong } from "@repo/domain/DiscordInteraction";
-import { ByteSize, Config, Effect, Layer, Option, Schema } from "effect";
+import {
+  ByteSize,
+  Config,
+  Effect,
+  Layer,
+  {{stack:#if telemetryMetrics}}Metric,{{stack:/if}}
+  Option,
+  Schema,
+} from "effect";
 import { SecureRandom, Signature } from "effect/crypto";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
@@ -9,6 +17,30 @@ const decodePing = Schema.decodeEffect(Schema.fromJsonString(DiscordPing));
 const DiscordConfig = Config.all({
   publicKey: Config.String("DISCORD_PUBLIC_KEY"),
 });
+
+{{stack:#if telemetryMetrics}}const DiscordDeliveries = Metric.counter("discord.webhook.deliveries", {
+  description: "Discord interaction webhook outcomes",
+  incremental: true,
+});
+
+{{stack:/if}}const respond = (outcome: "auth_rejected" | "invalid_ping" | "pong") =>
+  Effect.void.pipe(
+{{stack:#if telemetryMetrics}}    Effect.andThen(
+      Metric.update(Metric.withAttributes(DiscordDeliveries, { outcome }), 1),
+    ),
+{{stack:/if}}{{stack:#if telemetryTraces}}    Effect.andThen(
+      Effect.annotateCurrentSpan({ "discord.webhook.outcome": outcome }),
+    ),
+{{stack:/if}}    Effect.andThen(
+      outcome === "pong"
+        ? HttpServerResponse.json(DiscordPong.make({ type: 1 }))
+        : Effect.succeed(
+            HttpServerResponse.empty({
+              status: outcome === "auth_rejected" ? 401 : 400,
+            }),
+          ),
+    ),
+  );
 
 export const DiscordInteractions = HttpRouter.use((router) =>
   Effect.gen(function* () {
@@ -31,7 +63,7 @@ export const DiscordInteractions = HttpRouter.use((router) =>
           !/^\d+$/.test(timestamp) ||
           Option.isNone(signed)
         ) {
-          return HttpServerResponse.empty({ status: 401 });
+          return yield* respond("auth_rejected");
         }
 
         // Bound the raw read before authenticating the delivery.
@@ -47,17 +79,17 @@ export const DiscordInteractions = HttpRouter.use((router) =>
         data.set(new Uint8Array(raw), prefix.length);
 
         if (!(yield* signature.verify(key, signed.value, data))) {
-          return HttpServerResponse.empty({ status: 401 });
+          return yield* respond("auth_rejected");
         }
 
         const ping = yield* decodePing(new TextDecoder().decode(raw)).pipe(
           Effect.option,
         );
         if (Option.isNone(ping)) {
-          return HttpServerResponse.empty({ status: 400 });
+          return yield* respond("invalid_ping");
         }
 
-        return yield* HttpServerResponse.json(DiscordPong.make({ type: 1 }));
+        return yield* respond("pong");
       }),
     );
   }),
