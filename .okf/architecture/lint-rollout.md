@@ -12,12 +12,15 @@ sources:
   - resource: https://github.com/Effect-TS/effect-days-2026-workshop/blob/cb92574cd03a7605c05388e777ee29f29ee77714/tsconfig.base.json
   - resource: ../../package.json
   - resource: ../../.github/workflows/check.yml
+  - resource: ../../.github/workflows/e2e-cli.yml
   - resource: ../../.github/workflows/publish.yml
   - resource: ../../.github/actions/release-validation/action.yml
   - resource: ../../.agents/TASTE.md
   - resource: ../../apps/docs/AGENTS.md
   - resource: ../../apps/docs/STORYBOOK.md
   - resource: ../../tools/oxlint/anti-slop/UPSTREAM.md
+  - resource: ../../tools/oxlint/generated-catalog.json
+  - resource: ../../apps/cli/e2e/language-service.test.ts
   - resource: https://github.com/dmmulroy/anti-slop/tree/63dbb09f73438e550a6991dc6d778f979ffbf183
   - resource: https://github.com/foldkit/foldkit/blob/@foldkit/oxlint-plugin@0.15.1/packages/oxlint-plugin-foldkit/src/rules/keyed-required-for-mapped-rows.ts
   - resource: https://github.com/foldkit/foldkit/blob/@foldkit/oxlint-plugin@0.15.1/packages/oxlint-plugin-foldkit/src/rules/no-impure-call-at-decision-time.ts
@@ -77,7 +80,7 @@ The docs workspace checks visual overrides at call sites for atoms, molecules, a
 
 ## Generated projects
 
-The repository pass excludes catalog templates, authoring template fixtures, and vendored lint plugin source. Validate generated code with its own workspace configuration after materializing a representative recipe. Apply repository rules to generated files when reviewing a candidate rule scope.
+The repository pass excludes catalog templates, authoring template fixtures, and vendored lint plugin source. Validate generated code with its own workspace configuration after materializing a representative recipe. The CLI E2E workflow also runs the repository's tagged-data rules over generated app and package source. Use constructors for tagged values. Define internal unions with `Data.TaggedEnum` or derive them from a Schema. The extra pass excludes test and spec files so decoding tests can supply independent input. It uses a repository-only Oxlint configuration.
 
 Generated projects run lint and workspace type checks with `bun run check`, `npm run check`, `pnpm run check`, or `deno task check`. Standalone Oxlint and Vite+ load the same configuration. Both block warnings and report unused disable directives as errors. The root `.oxlintrc.json` or `oxlint.config.ts` loads the shared rule groups from `tools/`. Keep exceptions scoped to the source files that need them and emit Effect Oxlint suppressions only when the generated project loads the Effect rules. The generated TypeScript 6 and 7 configurations make the enabled Effect diagnostic overrides errors. Adding a workspace preserves a custom root check script. The generated check also runs the Alchemy infrastructure type check when present. TypeScript 7 adds the patched Effect presets and type-aware rules. TypeScript 6 keeps the Effect language-service compiler patch. Deno uses its native linter when no lint tool is selected and permits the extensionless workspace imports that its runtime resolves.
 
