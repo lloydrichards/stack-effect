@@ -13,6 +13,18 @@ import { Chat, ChatHandler, ChatMessage } from "effect/chat";
 import { Mac, SecureRandom } from "effect/crypto";
 import { FetchHttpClient } from "effect/http";
 
+const SlackBotConfig = Config.all({
+  enabled: Config.Boolean("SLACK_BOT_ENABLED").pipe(Config.withDefault(false)),
+});
+
+const SlackSecret = Schema.Redacted(Schema.NonEmptyString);
+const SlackCredentialsConfig = Config.all({
+  appId: Config.NonEmptyString("SLACK_APP_ID"),
+  teamId: Config.NonEmptyString("SLACK_TEAM_ID"),
+  botToken: Config.schema(SlackSecret, "SLACK_BOT_TOKEN"),
+  signingSecret: Config.schema(SlackSecret, "SLACK_SIGNING_SECRET"),
+});
+
 const SlackWebhookDeadline = Duration.millis(2_500);
 {{stack:#if telemetryMetrics}}const SlackReplyDuration = Metric.timer("slack.reply.duration", {
   description: "Time spent handling an admitted Slack mention",
@@ -75,18 +87,10 @@ const SlackWebhookDeadline = Duration.millis(2_500);
 
 export const SlackBotRoutes = Layer.unwrap(
   Effect.gen(function* () {
-    const enabled = yield* Config.Boolean("SLACK_BOT_ENABLED").pipe(
-      Config.withDefault(false),
-    );
+    const { enabled } = yield* SlackBotConfig;
     if (!enabled) return Layer.empty;
 
-    const secret = Schema.Redacted(Schema.NonEmptyString);
-    const options = yield* Config.all({
-      appId: Config.NonEmptyString("SLACK_APP_ID"),
-      teamId: Config.NonEmptyString("SLACK_TEAM_ID"),
-      botToken: Config.schema(secret, "SLACK_BOT_TOKEN"),
-      signingSecret: Config.schema(secret, "SLACK_SIGNING_SECRET"),
-    });
+    const options = yield* SlackCredentialsConfig;
     return SlackChat.layerWebhook({
       ...options,
       path: "/webhooks/slack",

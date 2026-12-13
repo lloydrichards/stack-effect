@@ -7,12 +7,16 @@ import { McpClient{{stack:#if telemetryEnabled}}, type McpClientError{{stack:/if
 {{stack:#if telemetryEnabled}}import { mcpClientFailure, observeMcpPreparation } from "./McpPreparation";
 {{stack:/if}}
 
-export const makeMcpResources = Effect.gen(function* () {
-  const client = yield* McpClient.McpClient;
-  const uris = yield* Config.schema(
+const McpResourcesConfig = Config.all({
+  uris: Config.schema(
     Schema.fromJsonString(McpResourceUris),
     "MCP_RESOURCE_URIS",
-  );
+  ),
+});
+
+export const makeMcpResources = Effect.gen(function* () {
+  const client = yield* McpClient.McpClient;
+  const { uris } = yield* McpResourcesConfig;
 
   const readUri = (uri: string) =>
     client.readResource({ uri }).pipe(

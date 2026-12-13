@@ -12,11 +12,15 @@ import {
 import { McpClient, McpClientError, McpProtocol, McpSchema } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
 
+const WorkshopClientConfig = Config.all({
+  url: Config.String("MCP_URL").pipe(
+    Config.withDefault("http://localhost:9009/mcp"),
+  ),
+});
+
 const client = Layer.unwrap(
   Effect.gen(function* () {
-    const url = yield* Config.String("MCP_URL").pipe(
-      Config.withDefault("http://localhost:9009/mcp"),
-    );
+    const { url } = yield* WorkshopClientConfig;
 
     return McpClient.layerHttp({
       name: "workshop-schedule",

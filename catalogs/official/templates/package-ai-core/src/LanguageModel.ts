@@ -1,12 +1,19 @@
 import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic";
-import { Config, {{stack:#if telemetryEnabled}}Effect, {{stack:/if}}Layer{{stack:#if telemetryEnabled}}, Stream{{stack:/if}} } from "effect";
+import { Config, Effect, Layer{{stack:#if telemetryEnabled}}, Stream{{stack:/if}} } from "effect";
 import { FetchHttpClient } from "effect/http";
 {{stack:#if telemetryEnabled}}import { observeProviderRound } from "./workflow/MailboxEvents";
 {{stack:/if}}
 
-const AnthropicClientLayer = AnthropicClient.layerConfig({
+const AnthropicConfig = Config.all({
   apiKey: Config.Redacted("ANTHROPIC_API_KEY"),
-}).pipe(Layer.provide(FetchHttpClient.layer));
+});
+
+const AnthropicClientLayer = Layer.unwrap(
+  Effect.gen(function* () {
+    const config = yield* AnthropicConfig;
+    return AnthropicClient.layer(config);
+  }),
+).pipe(Layer.provide(FetchHttpClient.layer));
 
 {{stack:#if telemetryEnabled}}const ObservedAnthropicClientLayer = Layer.effect(
   AnthropicClient.AnthropicClient,
