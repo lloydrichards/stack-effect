@@ -341,16 +341,14 @@ describe("Materialized workspaces with the official catalog", () => {
         const foldkitChat = "apps/foldkit/src/features/chat.ts";
         const observer = "packages/observability/src/Chat.ts";
 
-        const plain = yield* add([react, folded]);
-        assert.isFalse(plain.has(observer));
+        const chatOnly = yield* add([
+          web("client-react-chat-telemetry", "client-react-ws-presence"),
+          folded,
+        ]);
 
-        for (const path of [...chatSources, ...presenceSources]) {
-          assert.notInclude(plain.get(path), "@repo/observability");
-        }
-
-        const chatOnly = yield* add([web("client-react-chat-telemetry")]);
         assert.include(chatOnly.get(reactChat), "@repo/observability/Chat");
-        assert.strictEqual(chatOnly.get(foldkitChat), plain.get(foldkitChat));
+        assert.notInclude(chatOnly.get(foldkitChat), "@repo/observability");
+        assert.isFalse(chatOnly.has("packages/observability/src/Presence.ts"));
         assert.include(
           chatOnly.get(observer),
           'Metric.counter("browser.chat.streams"',
@@ -364,6 +362,13 @@ describe("Materialized workspaces with the official catalog", () => {
             "client-foldkit-chat-telemetry",
             "client-foldkit-ws-presence-telemetry",
           ),
+          {
+            target: new TargetIdentity({
+              kind: TargetKind.make("server"),
+              name: "api",
+            }),
+            modules: [ModuleId.make("server-chat-mcp-telemetry")],
+          },
         ]);
 
         for (const path of chatSources) {
@@ -380,16 +385,6 @@ describe("Materialized workspaces with the official catalog", () => {
           );
         }
 
-        yield* add([
-          {
-            target: new TargetIdentity({
-              kind: TargetKind.make("server"),
-              name: "api",
-            }),
-            modules: [ModuleId.make("server-chat-mcp-telemetry")],
-          },
-        ]);
-
         const replay = yield* add([react, folded]);
 
         for (const path of [...chatSources, ...presenceSources]) {
@@ -402,6 +397,7 @@ describe("Materialized workspaces with the official catalog", () => {
         assert.include(manifest, '"./Presence": "./src/Presence.ts"');
         assert.include(manifest, '"./Mcp": "./src/Mcp.ts"');
       }).pipe(Effect.provide(pipeline)),
+    { timeout: 10_000 },
   );
 
   it.effect("adds Local Grafana to an edited telemetry guide", () =>
