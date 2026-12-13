@@ -606,10 +606,9 @@ export const TerminalChat = Effect.fnUntraced(
 
           hasRendered = true;
 
-          const cursor =
-            action._tag === "Submit"
-              ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))
-              : Cmd.cursorHide;
+          const cursor = Action.$is("Submit")(action)
+            ? Box.combine(Cmd.cursorShow, Cmd.cursorNextLine(1))
+            : Cmd.cursorHide;
 
           return yield* Box.renderPretty(
             Box.combine(clear, layout.pipe(Box.combine(cursor))),

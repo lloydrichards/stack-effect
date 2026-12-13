@@ -18,7 +18,10 @@ import {
   String,
 } from "effect";
 import { Argument, Command } from "effect/cli";
-import type { ChatCommandConfiguration as Configuration } from "../chat/ChatCommand";
+import {
+  ChatCommandAction,
+  type ChatCommandConfiguration as Configuration,
+} from "../chat/ChatCommand";
 import {
   ChatCommandConfiguration,
   ChatCommandDependencies,
@@ -108,7 +111,7 @@ const makeAskCommand = <Config extends Command.Command.Config, R>(
         return {{stack:/if}}Effect.gen(function* () {
         const action = yield* configuration.resolve(flags, "ask");
 
-        if (action._tag === "handled") return;
+        if (ChatCommandAction.$is("handled")(action)) return;
 
         if (Option.isNone(message) && !action.providesInput) {
           return yield* new ChatCommandInputError({

@@ -1,6 +1,9 @@
 import { Effect, String } from "effect";
 import { Command } from "effect/cli";
-import type { ChatCommandConfiguration as Configuration } from "../chat/ChatCommand";
+import {
+  ChatCommandAction,
+  type ChatCommandConfiguration as Configuration,
+} from "../chat/ChatCommand";
 import {
   ChatCommandConfiguration,
   ChatCommandDependencies,
@@ -20,7 +23,7 @@ const makeChatCommand = <Config extends Command.Command.Config, R>(
     Effect.gen(function* () {
       const action = yield* configuration.resolve(flags, "chat");
 
-      if (action._tag === "handled") return;
+      if (ChatCommandAction.$is("handled")(action)) return;
       const driver = yield* TerminalChatDriver;
       yield* TerminalChat(
         driver.streamTurn,

@@ -33,7 +33,8 @@ export const withMcpPromptCommands = <Config extends Command.Command.Config, R>(
 
     const action = yield* base.resolve(options.base, mode);
 
-    if (action._tag === "handled" || selection === undefined) return action;
+    if (ChatCommandAction.$is("handled")(action) || selection === undefined)
+      return action;
 
     if (mode === "ask") {
       return {
