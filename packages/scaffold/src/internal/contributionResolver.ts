@@ -3,14 +3,17 @@ import { type Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
 import {
   type CatalogNotFound,
   Contribution,
+  isPackageTargetKind,
   ModuleId,
   type ModuleDefinition,
   type TargetDefinition,
   TargetIdentity,
   TargetKey,
+  TargetName,
 } from "@repo/domain/Catalog";
 import {
   ContributionTokenContext,
+  type PackageOwner,
   PlanError,
   type RepositoryPath,
 } from "@repo/domain/Plan";
@@ -87,6 +90,52 @@ const defaultMarkdownContext = (
     targetPath: identity.toPath(defaultName, placement),
     config,
   });
+};
+
+const decodeTargetName = Schema.decodeUnknownOption(TargetName);
+
+const installedMarkdownContext = (
+  definition: TargetDefinition,
+  owner: PackageOwner,
+  fallback: ContributionTokenContext,
+) => {
+  const { kind, placement } = definition;
+
+  if (kind === "workspace") return [];
+
+  const isPackage = isPackageTargetKind(kind);
+  const root = `${placement?.root ?? (isPackage ? "packages" : "apps")}/`;
+  const prefix = isPackage ? "@repo/" : `${kind}-`;
+
+  if (!owner.path.startsWith(root)) return [];
+
+  const contextFor = (identity: TargetIdentity) =>
+    new ContributionTokenContext({
+      identity,
+      targetPath: owner.path,
+      config: fallback.config,
+    });
+
+  if (fallback.identity.toPackageName() === owner.name) {
+    return [contextFor(fallback.identity)];
+  }
+
+  if (!owner.name.startsWith(prefix)) return [];
+
+  for (const candidate of [
+    owner.path.slice(root.length),
+    owner.name.slice(prefix.length),
+  ]) {
+    const name = decodeTargetName(candidate);
+
+    if (Option.isNone(name) || name.value === "") continue;
+
+    const identity = new TargetIdentity({ kind, name: name.value });
+
+    if (identity.toPackageName() === owner.name) return [contextFor(identity)];
+  }
+
+  return [];
 };
 
 const resolveContributionTokens = (
@@ -377,6 +426,7 @@ const makeContributionResolver = Effect.gen(function* () {
     blueprint: Blueprint,
     config: StackConfig,
     locations?: ReadonlyMap<TargetKey, RepositoryPath>,
+    installedOwners: ReadonlyArray<PackageOwner> = [],
   ) {
     const targets = blueprint.nodes.filter(BlueprintNode.guards.target);
 
@@ -624,8 +674,13 @@ const makeContributionResolver = Effect.gen(function* () {
 
               const supported = yield* catalog.getSupportedModules(kind);
 
-              const contexts = selected?.map(({ context }) => context) ?? [
-                defaultMarkdownContext(definition, config),
+              const fallback = defaultMarkdownContext(definition, config);
+
+              const contexts = [
+                ...(selected?.map(({ context }) => context) ?? [fallback]),
+                ...installedOwners.flatMap((owner) =>
+                  installedMarkdownContext(definition, owner, fallback),
+                ),
               ];
 
               return contexts.flatMap((context) =>
@@ -668,6 +723,7 @@ export class ContributionResolver extends Context.Service<
       blueprint: Blueprint,
       config: StackConfig,
       locations?: ReadonlyMap<TargetKey, RepositoryPath>,
+      installedOwners?: ReadonlyArray<PackageOwner>,
     ) => Effect.Effect<NormalizedContributions, CatalogNotFound | PlanError>;
   }
 >()("@repo/scaffold/ContributionResolver") {

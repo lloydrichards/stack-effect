@@ -62,7 +62,7 @@ const pipeline = pipelineLayer(
               path: sharedPath,
               title: "Telemetry",
               sectionId: "library",
-              contents: "## {{stack:targetKind}} setup\n\nStart the collector.",
+              contents: "## {{stack:targetName}} setup\n\nStart the collector.",
             },
           ],
         }),
@@ -158,7 +158,9 @@ describe("Markdown sections", () => {
 
   it.effect("preserves a shared guide section from another target kind", () =>
     Effect.gen(function* () {
-      yield* writeFiles({});
+      yield* writeFiles({
+        "packages/app/package.json": '{"name":"@repo/app"}\n',
+      });
       yield* apply(yield* plan(app("package-telemetry")));
 
       const edited = (yield* readFile(sharedPath)).replace(
