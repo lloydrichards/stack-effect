@@ -59,6 +59,55 @@ layer(CLI.layer)("generated AI chat", (it) => {
   );
 
   it.effect(
+    "adds metrics-only Presence to a project with browser chat telemetry",
+    () =>
+      Effect.gen(function* () {
+        const cli = yield* CLI;
+        const name = "browser-presence-metrics";
+
+        yield* cli.run(
+          "create",
+          name,
+          "--root",
+          cli.workdir,
+          "--target",
+          "client-react/web:client-react-chat-telemetry",
+          "--telemetry",
+          "metrics",
+          "--yes",
+          "--no-git",
+        );
+        yield* cli.expectExitCode(0);
+
+        yield* cli.run(
+          "add",
+          "--root",
+          `${cli.workdir}/${name}`,
+          "--target",
+          "client-react/web:client-react-ws-presence-telemetry",
+          "--yes",
+        );
+        yield* cli.expectExitCode(0);
+
+        yield* cli.withinProject(name, function* (project) {
+          const manifest = "packages/observability/package.json";
+
+          yield* project.expectFileContaining(manifest, '"./internal/*": null');
+          yield* project.expectFileContaining(
+            manifest,
+            '"./Chat": "./src/Chat.ts"',
+          );
+          yield* project.expectFileContaining(
+            manifest,
+            '"./Presence": "./src/Presence.ts"',
+          );
+          yield* project.expectTypeCheckPasses();
+        });
+      }),
+    { timeout: 120_000 },
+  );
+
+  it.effect(
     "records turn outcomes, model usage, tool results, and chat capacity",
     () =>
       Effect.gen(function* () {
