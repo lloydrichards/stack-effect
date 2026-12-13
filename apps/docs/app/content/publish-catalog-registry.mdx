@@ -152,6 +152,15 @@ For a guide index, put a standalone `<!-- stack-effect:guide -->` comment after 
 
 For environment settings, import `envExample` from `@stack-effect/author` and add entries to the target or module's `contributions`. Use the same `group` for related entries. Set a usable default or use a placeholder such as `envExample("API_TOKEN", { group: "api config", value: "<SECRET-KEY>" })` for a required secret. Omit the value to comment out an optional key. Set `commented: true` to show an optional default without enabling it. Add a `comment` when it explains a format or default.
 
+`envExample` writes `value` verbatim as dotenv syntax. Include quotes in `value` when a URL contains a `#` fragment so the runtime reads the fragment as part of the URL.
+
+```ts
+envExample("HELP_URL", {
+  group: "Help links",
+  value: '"https://example.com/help#setup"',
+});
+```
+
 ### Tokens
 
 Stack Effect replaces directives such as `{{stack:targetPath}}` and `{{stack:packageName}}` in contribution paths and file contents. Use `{{stack:#if runtime=bun}}` and `{{stack:/if}}` to include text conditionally. Plain double braces, including `${{ github.ref }}` and `{{ .Release.Name }}`, pass through as written.

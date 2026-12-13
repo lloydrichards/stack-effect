@@ -94,7 +94,7 @@ Once you approve that shape, Stack Effect compares it with the repository. The P
 ├── apps/server-api
 │   ├── \u001b[32m[+]\u001b[0m package.json
 │   ├── \u001b[32m[+]\u001b[0m src/index.ts
-│   ╰── \u001b[32m[+]\u001b[0m src/Api/Hello.ts
+│   ╰── \u001b[32m[+]\u001b[0m src/api/Hello.ts
 ├── packages/domain
 │   ├── \u001b[33m[~]\u001b[0m package.json
 │   ╰── \u001b[32m[+]\u001b[0m src/Api.ts
@@ -186,7 +186,7 @@ Before wrapping up, open these files to see how that request is assembled:
 
 - `packages/domain/src/Api.ts` defines the API contract shared by client and server.
 - `apps/server-api/src/index.ts` composes and starts the HTTP server.
-- `apps/server-api/src/Api/Hello.ts` implements the response you observed.
+- `apps/server-api/src/api/Hello.ts` implements the response you observed.
 - `apps/client/src/lib/atoms/hello-atom.ts` creates the typed client call.
 - `apps/client/src/app.tsx` is the client composition root that brings the generated UI together.
 
@@ -194,17 +194,15 @@ The domain package owns the contract. The client uses it and the server implemen
 
 ## 7. Verify the repository
 
-From the `my-app` root, run the generated checks:
+From the `my-app` root, run the generated check command.
 
 ```bash
-bun run type-check
-bun run lint
-bun run build
+bun run check
 ```
 
-With TypeScript 7 and Oxlint, lint uses the strict Effect preset. Strict violations fail lint, while style suggestions remain visible as warnings. Configure accepted unstable APIs through `allowedUnstableApis` in `packages/config-typescript/base.json`; keep the API check enabled.
+The command runs lint, type-checks the workspace, and runs infrastructure checks if configured. Oxlint warnings and errors both fail the check. With TypeScript 7 and Oxlint, lint also uses the strict Effect preset. To allow a specific unstable Effect API, add it to `allowedUnstableApis` in `packages/config-typescript/base.json`.
 
-Each command should exit successfully. The default workspace has no tests yet; these commands check its types, lint rules, and production build. You already checked the running application in the browser.
+The check should exit successfully. You already verified the running application in the browser.
 
 You now have the full first pass: scaffold a project, inspect the proposed changes, run the application, and check the result.
 

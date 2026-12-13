@@ -144,6 +144,7 @@ export const targetGroup = defineTargets(import.meta.url, [
         _tag: "file",
         path: "{{stack:targetPath}}/.gitignore",
         contents: template("./workspace/_gitignore"),
+        previousContents: template("./workspace/_gitignore.before-references"),
         conflictOnModify: true,
       },
       {
