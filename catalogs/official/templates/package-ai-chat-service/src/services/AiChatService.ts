@@ -23,7 +23,11 @@ import {
   type Tool,
 } from "effect/ai";
 import { ThinkToolkit, ThinkToolkitHandlers } from "../toolkits/ThinkToolkit";
-import { chatEvents } from "../workflow/MailboxEvents";
+import { chatEvents{{stack:#if telemetryMetrics}}, observeChatToolkit{{stack:/if}}{{stack:#if telemetryEnabled}}, observeChatTurn{{stack:/if}} } from "../workflow/MailboxEvents";
+
+{{stack:#if telemetryEnabled}}export { observeChatTurn };
+
+{{stack:/if}}
 
 const MAX_STEPS = 12;
 
@@ -107,12 +111,14 @@ const streamWithToolkit = <Tools extends Record<string, Tool.Any>>(
       const session = yield* Chat.empty;
       const prompt = Prompt.concat(defaultPrompt, input);
       return chatEvents(
-        session.streamText({ prompt, toolkit, maxSteps: MAX_STEPS }),
+        session.streamText({ prompt, toolkit{{stack:#if telemetryMetrics}}: observeChatToolkit(toolkit){{stack:/if}}, maxSteps: MAX_STEPS }),
         MAX_STEPS,
       );
     }),
   ).pipe(
-    Stream.withSpan("AiChatService.generation"),
+{{stack:#if telemetryEnabled}}    observeChatTurn,
+{{stack:/if}}{{stack:#if noTelemetry}}    Stream.withSpan("AiChatService.generation"),
+{{stack:/if}}
     Stream.catchCause((cause) => Stream.fromEffect(chatErrorPart(cause))),
   );
 
