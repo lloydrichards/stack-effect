@@ -24,7 +24,9 @@ sources:
     resource: ../../catalogs/official/src/targetRegistry.ts
   - id: browser-chat-telemetry
     resource: ../../catalogs/official/src/modules/browser-chat-telemetry.ts
-generated: { by: codex, at: "2026-12-13T20:17:00+01:00" }
+  - id: browser-presence-telemetry
+    resource: ../../catalogs/official/src/modules/browser-presence-telemetry.ts
+generated: { by: codex, at: "2026-12-13T20:46:00+01:00" }
 ---
 
 # Contributions and configuration
@@ -164,6 +166,8 @@ Flags describe extra instrumentation at generation time. Operational logs and na
 In the Official catalog, any enabled signal adds the shared export and verification instructions to `.docs/development/telemetry.md` and links the guide from the project index. Each selected signal contributes its own section. Local Grafana, Effect DevTools, and Worker Tracing contribute their own setup instructions when selected. Adding a section preserves existing guide text. See source `official-workspace`.
 
 Select **Browser Chat Telemetry** under AI Chat for each browser app that should observe chat streams. The add-on uses `@repo/observability/Chat` from a shared package and supplies its own client label. The observer records a named span. The metrics and logs flags include their respective additional signals. Workspace signal selection alone leaves browser chat unchanged. See source `browser-chat-telemetry`.
+
+Select **WebSocket Presence Telemetry** per browser target to use the shared `@repo/observability/Presence` hooks. Metrics count socket open retries and ping timeouts. Logs add the ping timeout warning. Each app supplies its own socket and RPC layers. See source `browser-presence-telemetry`.
 
 ## Migrate a known composition point
 

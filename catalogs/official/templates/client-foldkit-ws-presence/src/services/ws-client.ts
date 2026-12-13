@@ -1,6 +1,7 @@
 import { BrowserSocket } from "@effect/platform-browser";
 import { WebSocketRpc } from "@repo/domain/WebSocket";
-import { Context, Layer{{stack:#if telemetryLogsOrMetrics}}, Effect{{stack:/if}}{{stack:#if telemetryMetrics}}, Metric{{stack:/if}} } from "effect";
+{{stack:#if module=client-foldkit-ws-presence-telemetry}}import { presenceSocketTelemetry } from "@repo/observability/Presence";
+{{stack:/if}}import { Context, Layer } from "effect";
 import {
   RpcClient as EffectRpcClient,
   type RpcClientError,
@@ -9,24 +10,14 @@ import {
 
 const WS_URL = import.meta.env["VITE_WS_URL"] || "ws://localhost:9000/ws";
 
-{{stack:#if telemetryMetrics}}const socketEvents = Metric.counter("presence.websocket.events", {
-  incremental: true,
-});
-const retried = socketEvents.pipe(Metric.withAttributes({ event: "open_retry" }));
-const pingTimedOut = socketEvents.pipe(Metric.withAttributes({ event: "ping_timeout" }));
-
-{{stack:/if}}type WsRpcClient = EffectRpcClient.FromGroup<
+type WsRpcClient = EffectRpcClient.FromGroup<
   typeof WebSocketRpc,
   RpcClientError.RpcClientError
 >;
 
 const WsProtocolLayer = EffectRpcClient.layerProtocolSocket({
   retryTransientErrors: true,
-{{stack:#if telemetryMetrics}}  onTransientError: () => Metric.update(retried, 1),
-{{stack:/if}}{{stack:#if telemetryLogsOrMetrics}}  onPingTimeout: Effect.void.pipe(
-{{stack:/if}}{{stack:#if telemetryMetrics}}    Effect.andThen(Metric.update(pingTimedOut, 1)),
-{{stack:/if}}{{stack:#if telemetryLogs}}    Effect.andThen(Effect.logWarning("Presence WebSocket ping timed out")),
-{{stack:/if}}{{stack:#if telemetryLogsOrMetrics}}  ),
+{{stack:#if module=client-foldkit-ws-presence-telemetry}}  ...presenceSocketTelemetry,
 {{stack:/if}}}).pipe(
   Layer.provide(BrowserSocket.layerWebSocket(WS_URL)),
   Layer.provide(RpcSerialization.layerNdjson),
