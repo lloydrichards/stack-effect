@@ -279,6 +279,69 @@ describe("Official catalog scaffolding", () => {
     modules: modules.map((id) => ModuleId.make(id)),
   });
 
+  layer(TestLayer)("WebSocket Presence Telemetry", (it) => {
+    it.effect("adds shared hooks to the client that opts in", () =>
+      Effect.gen(function* () {
+        const previewer = yield* RecipePreviewer;
+
+        const config = new StackConfig({
+          name: "presence-telemetry",
+          runtime: { _tag: "bun" },
+          telemetry: { metrics: true },
+        });
+
+        const foldkit = target(
+          "client-foldkit",
+          "foldkit",
+          "client-foldkit-ws-presence",
+        );
+
+        const client = "apps/react/src/lib/web-socket-client.ts";
+        const observer = "packages/observability/src/Presence.ts";
+
+        const plain = yield* previewer.preview({
+          config,
+          recipe: {
+            targets: [
+              target("client-react", "react", "client-react-ws-presence"),
+              foldkit,
+            ],
+          },
+        });
+
+        assert.isUndefined(fileAt(plain)(observer));
+        assert.notInclude(fileAt(plain)(client), "presence.websocket.events");
+
+        const enabled = yield* previewer.preview({
+          config,
+          recipe: {
+            targets: [
+              target(
+                "client-react",
+                "react",
+                "client-react-ws-presence-telemetry",
+              ),
+              foldkit,
+            ],
+          },
+        });
+
+        const file = fileAt(enabled);
+        assert.include(file(client), "@repo/observability/Presence");
+        assert.notInclude(
+          file("apps/foldkit/src/services/ws-client.ts"),
+          "presenceSocketTelemetry",
+        );
+        assert.include(
+          file("packages/observability/package.json"),
+          '"./Presence": "./src/Presence.ts"',
+        );
+        assert.include(file(observer), "presence.websocket.events");
+        assert.notInclude(file(observer), "Effect.logWarning");
+      }),
+    );
+  });
+
   describe("generated READMEs", () => {
     const readmeConfig = (runtime: StackConfig["runtime"] = { _tag: "bun" }) =>
       new StackConfig({

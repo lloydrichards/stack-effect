@@ -282,6 +282,12 @@ export const clientFoldkitModules = defineModules(import.meta.url, [
     title: "WebSocket Presence",
     description: "Real-time presence UI with WebSocket RPC for Foldkit",
     supportedOn: [{ _tag: "kind", kind: foldkitKind }],
+    children: [
+      {
+        moduleId: "client-foldkit-ws-presence-telemetry",
+        requirement: "optional",
+      },
+    ],
     dependencies: [
       {
         _tag: "required-module",
