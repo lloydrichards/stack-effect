@@ -4,6 +4,7 @@ import {
   Config,
   Effect,
   Layer,
+  {{stack:#if telemetryMetrics}}Metric,{{stack:/if}}
   Option,
   Redacted,
   Schema,
@@ -22,6 +23,38 @@ const GitHubIssueWebhookConfig = Config.all({
   secret: Config.Redacted("GITHUB_WEBHOOK_SECRET"),
 });
 
+{{stack:#if telemetryMetrics}}const GitHubDeliveries = Metric.counter("github.webhook.deliveries", {
+  description: "Authenticated and rejected GitHub webhook outcomes",
+  incremental: true,
+});
+
+{{stack:/if}}const deliveryStatus = {
+  auth_rejected: 401,
+  invalid_payload: 400,
+  ignored_event: 204,
+  ignored_action: 204,
+  label_requested: 204,
+  label_failed: 502,
+};
+
+const respond = (outcome: keyof typeof deliveryStatus) =>
+  Effect.void.pipe(
+{{stack:#if telemetryMetrics}}    Effect.andThen(
+      Metric.update(Metric.withAttributes(GitHubDeliveries, { outcome }), 1),
+    ),
+{{stack:/if}}{{stack:#if telemetryTraces}}    Effect.andThen(
+      Effect.annotateCurrentSpan({ "github.webhook.outcome": outcome }),
+    ),
+{{stack:/if}}{{stack:#if telemetryLogs}}    Effect.andThen(
+      outcome === "label_failed"
+        ? Effect.logWarning("GitHub issue label request failed").pipe(
+            Effect.annotateLogs({ outcome }),
+          )
+        : Effect.void,
+    ),
+{{stack:/if}}    Effect.as(HttpServerResponse.empty({ status: deliveryStatus[outcome] })),
+  );
+
 export const GitHubIssueWebhook = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const mac = yield* Mac.Mac;
@@ -37,12 +70,12 @@ export const GitHubIssueWebhook = HttpRouter.use((router) =>
       Effect.gen(function* () {
         const header = request.headers["x-hub-signature-256"];
         if (header === undefined || !String.startsWith(header, "sha256=")) {
-          return HttpServerResponse.empty({ status: 401 });
+          return yield* respond("auth_rejected");
         }
 
         const signed = yield* hex(String.slice(header, 7)).pipe(Effect.option);
         if (Option.isNone(signed)) {
-          return HttpServerResponse.empty({ status: 401 });
+          return yield* respond("auth_rejected");
         }
 
         // Bound the raw read before authenticating the delivery.
@@ -54,22 +87,22 @@ export const GitHubIssueWebhook = HttpRouter.use((router) =>
         );
 
         if (!(yield* mac.verify(key, signed.value, new Uint8Array(raw)))) {
-          return HttpServerResponse.empty({ status: 401 });
+          return yield* respond("auth_rejected");
         }
 
         if (request.headers["x-github-event"] !== "issues") {
-          return HttpServerResponse.empty({ status: 204 });
+          return yield* respond("ignored_event");
         }
 
         const event = yield* decodeIssueEvent(
           new TextDecoder().decode(raw),
         ).pipe(Effect.option);
         if (Option.isNone(event)) {
-          return HttpServerResponse.empty({ status: 400 });
+          return yield* respond("invalid_payload");
         }
 
         if (event.value.action !== "opened") {
-          return HttpServerResponse.empty({ status: 204 });
+          return yield* respond("ignored_action");
         }
 
         return yield* labels
@@ -80,9 +113,9 @@ export const GitHubIssueWebhook = HttpRouter.use((router) =>
             }),
           )
           .pipe(
-            Effect.match({
-              onSuccess: () => HttpServerResponse.empty({ status: 204 }),
-              onFailure: () => HttpServerResponse.empty({ status: 502 }),
+            Effect.matchEffect({
+              onSuccess: () => respond("label_requested"),
+              onFailure: () => respond("label_failed"),
             }),
           );
       }),
