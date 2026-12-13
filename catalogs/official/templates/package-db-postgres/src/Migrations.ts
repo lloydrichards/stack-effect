@@ -1,6 +1,6 @@
 {{stack:#if runtime=bun}}import { BunServices as PlatformServices } from "@effect/platform-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeServices as PlatformServices } from "@effect/platform-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoServices as PlatformServices } from "@effect/platform-deno";{{stack:/if}}
 import { PgMigrator } from "@effect/sql-pg";
-import { Effect, Layer, Path } from "effect";
+import { Effect, Layer{{stack:#if telemetryMetrics}}, Metric{{stack:/if}}, Path } from "effect";
 import { PostgresLayer } from "./Database";
 
 const MigrationsDirectory = Effect.gen(function* () {
@@ -9,12 +9,43 @@ const MigrationsDirectory = Effect.gen(function* () {
   return path.join(path.dirname(modulePath), "migrations");
 });
 
-export const MigrationsLayer = Layer.unwrap(
-  Effect.map(MigrationsDirectory, (directory) =>
-    PgMigrator.layer({
+{{stack:#if telemetryMetrics}}const migrationDuration = Metric.timer("db.migrations.duration", {
+  attributes: { engine: "postgresql" },
+});
+const migrationFailures = Metric.counter("db.migrations.failures", {
+  incremental: true,
+  attributes: { engine: "postgresql" },
+});
+const appliedMigrations = Metric.counter("db.migrations.applied", {
+  incremental: true,
+  attributes: { engine: "postgresql" },
+});
+
+{{stack:/if}}export const MigrationsLayer = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const directory = yield* MigrationsDirectory;
+    return yield* PgMigrator.run({
       loader: PgMigrator.fromFileSystem(directory),
-    }),
-  ),
+    });
+  }){{stack:#if telemetryEnabled}}.pipe(
+{{stack:/if}}{{stack:#if telemetryMetrics}}    Effect.trackDuration(migrationDuration),
+    Effect.trackErrors(migrationFailures, () => 1),
+    Effect.trackSuccesses(appliedMigrations, (applied) => applied.length),
+{{stack:/if}}{{stack:#if telemetryLogs}}    Effect.tap((applied) =>
+      Effect.logInfo("Database migrations finished").pipe(
+        Effect.annotateLogs({ engine: "postgresql", applied: applied.length }),
+      ),
+    ),
+    Effect.tapError((error) =>
+      Effect.logWarning("Database migrations failed").pipe(
+        Effect.annotateLogs({
+          engine: "postgresql",
+          reason: error._tag === "MigrationError" ? error.kind : error._tag,
+        }),
+      ),
+    ),
+{{stack:/if}}{{stack:#if telemetryTraces}}    Effect.withSpan("PostgresMigrations.run"),
+{{stack:/if}}{{stack:#if telemetryEnabled}}  ){{stack:/if}},
 ).pipe(Layer.provide(PlatformServices.layer));
 
 export const MigratedDatabaseLayer = MigrationsLayer.pipe(

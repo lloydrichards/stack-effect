@@ -2,7 +2,7 @@
 import { SqliteMigrator } from "@effect/sql-sqlite-bun";{{stack:/if}}{{stack:#if runtime=node}}import { NodeFileSystem, NodePath } from "@effect/platform-node";
 import { SqliteMigrator } from "@effect/sql-sqlite-node";{{stack:/if}}{{stack:#if runtime=deno}}import { DenoFileSystem, DenoPath } from "@effect/platform-deno";
 import { SqliteMigrator } from "@effect/sql-sqlite-node";{{stack:/if}}
-import { type Config, Effect, Layer } from "effect";
+import { type Config, Effect, Layer{{stack:#if telemetryMetrics}}, Metric{{stack:/if}} } from "effect";
 import { SqliteLayer } from "./Database";
 import { makeMigrationsDirectoryConfig } from "./RuntimePaths";
 
@@ -14,13 +14,43 @@ export const MigrationsDirectoryConfig: Config.Config<string> = makeMigrationsDi
   Layer.mergeAll({{stack:#if runtime=bun}}BunFileSystem.layer, BunPath.layer{{stack:/if}}{{stack:#if runtime=node}}NodeFileSystem.layer, NodePath.layer{{stack:/if}}{{stack:#if runtime=deno}}DenoFileSystem.layer, DenoPath.layer{{stack:/if}}),
 );
 
-export const MigrationsLayer = Layer.unwrap(
+{{stack:#if telemetryMetrics}}const migrationDuration = Metric.timer("db.migrations.duration", {
+  attributes: { engine: "sqlite" },
+});
+const migrationFailures = Metric.counter("db.migrations.failures", {
+  incremental: true,
+  attributes: { engine: "sqlite" },
+});
+const appliedMigrations = Metric.counter("db.migrations.applied", {
+  incremental: true,
+  attributes: { engine: "sqlite" },
+});
+
+{{stack:/if}}export const MigrationsLayer = Layer.effectDiscard(
   Effect.gen(function* () {
     const directory = yield* MigrationsDirectoryConfig;
-    return SqliteMigrator.layer({
+    return yield* SqliteMigrator.run({
       loader: SqliteMigrator.fromFileSystem(directory),
     });
-  }),
+  }){{stack:#if telemetryEnabled}}.pipe(
+{{stack:/if}}{{stack:#if telemetryMetrics}}    Effect.trackDuration(migrationDuration),
+    Effect.trackErrors(migrationFailures, () => 1),
+    Effect.trackSuccesses(appliedMigrations, (applied) => applied.length),
+{{stack:/if}}{{stack:#if telemetryLogs}}    Effect.tap((applied) =>
+      Effect.logInfo("Database migrations finished").pipe(
+        Effect.annotateLogs({ engine: "sqlite", applied: applied.length }),
+      ),
+    ),
+    Effect.tapError((error) =>
+      Effect.logWarning("Database migrations failed").pipe(
+        Effect.annotateLogs({
+          engine: "sqlite",
+          reason: error._tag === "MigrationError" ? error.kind : error._tag,
+        }),
+      ),
+    ),
+{{stack:/if}}{{stack:#if telemetryTraces}}    Effect.withSpan("SqliteMigrations.run"),
+{{stack:/if}}{{stack:#if telemetryEnabled}}  ){{stack:/if}},
 ).pipe(Layer.provide({{stack:#if runtime=bun}}[BunFileSystem.layer, BunPath.layer]{{stack:/if}}{{stack:#if runtime=node}}[NodeFileSystem.layer, NodePath.layer]{{stack:/if}}{{stack:#if runtime=deno}}[DenoFileSystem.layer, DenoPath.layer]{{stack:/if}}));
 
 export const MigratedDatabaseLayer = MigrationsLayer.pipe(
