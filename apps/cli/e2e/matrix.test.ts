@@ -182,25 +182,29 @@ const requiredProviderArgs = (
  * For kind-based supportedOn, uses the default name.
  */
 const groupModulesByTarget = (
+  kind: TargetKind,
   modules: ReadonlyArray<{
     id: string;
     supportedOn: ReadonlyArray<
       | { _tag: "kind"; kind: string }
       | { _tag: "identity"; identity: { kind: string; name: string } }
     >;
-    implies?: ReadonlyArray<{ targetKind: string; moduleId: string }>;
   }>,
-): Map<string, ReadonlyArray<string>> => {
-  const groups = new Map<string, Array<string>>();
+) => {
+  const groups = new Map<string, Set<string>>();
 
   for (const mod of modules) {
     for (const s of mod.supportedOn) {
+      if ((s._tag === "identity" ? s.identity.kind : s.kind) !== kind) continue;
+
       const target =
         s._tag === "identity"
           ? `${s.identity.kind}/${s.identity.name}`
           : `${s.kind}/${defaultTargetNames.get(s.kind) ?? s.kind}`;
 
-      groups.set(target, [...(groups.get(target) ?? []), mod.id]);
+      const group = groups.get(target) ?? new Set<string>();
+      group.add(mod.id);
+      groups.set(target, group);
     }
   }
 
@@ -243,7 +247,7 @@ const buildMatrix = Effect.gen(function* () {
 
   for (const kind of catalog.getTargetKinds({ visibility: "public" })) {
     const modules = yield* catalog.getSupportedModules(kind);
-    const grouped = groupModulesByTarget(modules);
+    const grouped = groupModulesByTarget(kind, modules);
 
     for (const [target, moduleIds] of grouped) {
       for (const moduleId of moduleIds) {
@@ -254,7 +258,7 @@ const buildMatrix = Effect.gen(function* () {
         });
       }
 
-      for (const bundle of maximalBundles(moduleIds).filter(
+      for (const bundle of maximalBundles([...moduleIds]).filter(
         (bundle) => bundle.length > 1,
       )) {
         entries.push({
@@ -524,18 +528,19 @@ describe("matrix", () => {
     }),
   );
 
-  const belongsToShard = (index: number) => index % shardCount === shardIndex;
+  const inShard = <A>(entries: ReadonlyArray<A>) =>
+    Array.from(entries.entries()).filter(
+      ([index]) => index % shardCount === shardIndex,
+    );
 
   layer(CLI.layer)("every public module", (it) => {
-    for (const entry of individualModuleEntries.filter((_, index) =>
-      belongsToShard(index),
-    )) {
+    for (const [index, entry] of inShard(individualModuleEntries)) {
       it.effect(
         entry.label,
         () =>
           Effect.gen(function* () {
             const cli = yield* CLI;
-            const name = `matrix-${entry.target.replace("/", "-")}-${entry.modules.join("-")}`;
+            const name = `matrix-module-${index}`;
             const root = `${cli.workdir}/${name}`;
 
             yield* cli.run("init", name, "--yes", "--root", cli.workdir);
@@ -566,15 +571,13 @@ describe("matrix", () => {
   });
 
   layer(CLI.layer)("maximal target bundles", (it) => {
-    for (const entry of maximalTargetEntries.filter((_, index) =>
-      belongsToShard(index),
-    )) {
+    for (const [index, entry] of inShard(maximalTargetEntries)) {
       it.effect(
         entry.label,
         () =>
           Effect.gen(function* () {
             const cli = yield* CLI;
-            const name = `matrix-maximal-${entry.target.replace("/", "-")}`;
+            const name = `matrix-maximal-${index}`;
             const root = `${cli.workdir}/${name}`;
 
             yield* cli.run("init", name, "--yes", "--root", cli.workdir);
@@ -608,21 +611,14 @@ describe("matrix", () => {
   });
 
   layer(CLI.layer)("modules with optional children (maximal)", (it) => {
-    for (const entry of childrenMatrix.filter((_, index) =>
-      belongsToShard(index),
-    )) {
+    for (const [index, entry] of inShard(childrenMatrix)) {
       it.effect(
         entry.label,
         () =>
           Effect.gen(function* () {
             const cli = yield* CLI;
 
-            const sluggedModules = [
-              entry.parentModule,
-              ...entry.optionalChildren.map((c) => c.moduleId),
-            ].join("-");
-
-            const name = `matrix-children-${entry.target.replace("/", "-")}-${sluggedModules}`;
+            const name = `matrix-children-${index}`;
             const root = `${cli.workdir}/${name}`;
 
             yield* cli.run("init", name, "--yes", "--root", cli.workdir);
@@ -662,19 +658,17 @@ describe("matrix", () => {
     }
   });
 
-  const capabilityEntries = capabilityMatrix.filter((_, index) =>
-    belongsToShard(index),
-  );
+  const capabilityEntries = inShard(capabilityMatrix);
 
   if (capabilityEntries.length > 0) {
     layer(CLI.layer)("modules with required capabilities", (it) => {
-      for (const entry of capabilityEntries) {
+      for (const [index, entry] of capabilityEntries) {
         it.effect(
           entry.label,
           () =>
             Effect.gen(function* () {
               const cli = yield* CLI;
-              const name = `matrix-capability-${entry.capability}-${entry.requiringModule}-${entry.providerModule}`;
+              const name = `matrix-capability-${index}`;
               const root = `${cli.workdir}/${name}`;
 
               yield* cli.run("init", name, "--yes", "--root", cli.workdir);
