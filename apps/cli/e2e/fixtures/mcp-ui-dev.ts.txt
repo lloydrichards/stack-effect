@@ -11,7 +11,9 @@ const url = new URL(`http://${hostname}:${mcp.port}/mcp`);
 mcp.stop(true);
 api.stop(true);
 
-const runnerOptions = Bun.argv[2] === "turbo" ? ["--env-mode=loose"] : [];
+const runnerOptions = Bun.argv[2] === "turbo"
+  ? ["--env-mode=loose", "--log-order=stream"]
+  : [];
 const dev = Bun.spawn(["bun", "run", "dev", ...runnerOptions], {
   detached: true,
   env: {
