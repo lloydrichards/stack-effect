@@ -1,0 +1,233 @@
+/**
+ * Describe files and edits to publish. A catalog build embeds source text
+ * and prepares runtime variants. The scaffolder renders project tokens when
+ * it applies the resulting contributions.
+ */
+import {
+  Effect,
+  Function,
+  type FileSystem,
+  type Path,
+  type PlatformError,
+} from "effect";
+import type { BuildRoot } from "./Build";
+import type { ContributionInput } from "./Define";
+import { clause, flag, setting, type Clause } from "./internal/conditions";
+import { brand, type Opaque, type ServicesOf } from "./internal/contract";
+import {
+  EditDescriptor,
+  groupEdits,
+  readSource,
+  type ManifestField,
+  type RuntimeBodies,
+} from "./internal/render";
+
+/** A generated-file body kept in an ordinary file and embedded at build time. */
+export type TemplateRef = {
+  readonly _tag: "TemplateRef";
+  readonly url: string;
+};
+
+/** Recognize a template reference before resolving its URL. */
+export { isTemplateRef } from "./internal/contract";
+
+/**
+ * Resolve template paths against `base` with URL semantics, so a directory
+ * base needs a trailing slash: `templates(new URL("../templates/", import.meta.url))`.
+ * Nothing is read until `buildCatalog` runs.
+ * @deprecated For new catalogs, use `copy` for files or `readText` in a file generator.
+ */
+export const templates =
+  (base: URL | string) =>
+  (path: string): TemplateRef => ({
+    _tag: "TemplateRef",
+    url: new URL(path, base).href,
+  });
+
+/** Project runtimes supported by the v1 scaffolder. */
+export type RuntimeName = "bun" | "node" | "deno";
+
+/** Text that resolves against a project when the scaffolder consumes the document. */
+export type ProjectText = Opaque<"project-text"> & { toString(): string };
+
+/** Literal text or a token resolved in the user’s project. */
+export type Text = string | ProjectText;
+
+/** A contribution with the errors and publisher services of its content Effect. */
+export type GeneratedEdit<E, R> = EditDescriptor<E, R>;
+
+/** A typed v1 contribution or an edit described with an authoring helper. */
+export type Edit<E = never, R = never> =
+  | ContributionInput
+  | GeneratedEdit<E, R>;
+
+/** Ordered edits accepted by a target, module, or contribution group. */
+export type EditList = ReadonlyArray<Edit<unknown, unknown>>;
+
+type ErrorOf<T> = T extends GeneratedEdit<infer E, unknown> ? E : never;
+
+/** A group of edits preserving the errors and services required by its members. */
+export type Grouped<L extends EditList> = ReadonlyArray<
+  Edit<ErrorOf<L[number]>, ServicesOf<L[number]>>
+>;
+
+/** File content prepared for selection by the scaffolder at project creation. */
+export type RuntimeFileBody = Opaque<"runtime-file-body"> & RuntimeBodies;
+
+/** Rendering failures paired with the runtime of each failed variant. */
+export type RuntimeVariantErrors<E> = {
+  readonly _tag: "RuntimeVariantErrors";
+  readonly failures: ReadonlyArray<{
+    readonly runtime: RuntimeName;
+    readonly cause: E;
+  }>;
+};
+
+/** The absolute publisher root and helpers for rendering supported runtime variants. */
+export type FileContext = {
+  readonly root: string;
+  readonly config: {
+    byRuntime(
+      render: (runtime: RuntimeName) => string,
+    ): Effect.Effect<RuntimeFileBody>;
+    byRuntime<E, R>(
+      render: (runtime: RuntimeName) => Effect.Effect<string, E, R>,
+    ): Effect.Effect<
+      RuntimeFileBody,
+      [E] extends [never] ? never : RuntimeVariantErrors<E>,
+      R
+    >;
+  };
+};
+
+/** File text, a content Effect, or a generator using the file’s build context. */
+export type Contents<E, R> =
+  | Text
+  | Effect.Effect<Text | RuntimeFileBody, E, R>
+  | ((ctx: FileContext) => Effect.Effect<Text | RuntimeFileBody, E, R>);
+
+/** Materialize text or run the publisher’s Effect after registration succeeds. */
+export const file = <E = never, R = never>(
+  destination: string,
+  contents: Contents<E, R>,
+): NoInfer<GeneratedEdit<E, R>> =>
+  new EditDescriptor({ destination, contents });
+
+/** Embed catalog-relative UTF-8 text. The scaffolder renders tokens for the selected project. */
+export const copy = (
+  source: string,
+  destination: string,
+  options?: { readonly createOnly?: boolean },
+): GeneratedEdit<never, never> =>
+  new EditDescriptor({ source, destination, ...options });
+
+/** Read a UTF-8 file relative to the catalog root using the provided filesystem. */
+export const readText = (
+  source: string,
+): Effect.Effect<
+  string,
+  PlatformError.PlatformError,
+  BuildRoot | FileSystem.FileSystem | Path.Path
+> => readSource(source).pipe(Effect.map((result) => result.text));
+
+/** Make a destination relative to the selected target in the generated workspace. */
+export const targetPath = (relative: string): string =>
+  `{{stack:targetPath}}/${relative}`;
+
+/** A predicate on the project choices the scaffolder will receive. */
+export type Condition = Opaque<"condition"> & { readonly [clause]: Clause };
+
+/** A scaffold-time value that can be compared with a known project choice. */
+export type Setting<T extends string> = ProjectText & {
+  is(value: T): Condition;
+};
+
+/** Project settings available to conditions and generated text. */
+export const User = {
+  runtime: setting<RuntimeName>("runtime"),
+  packageManager: setting<"bun" | "npm" | "pnpm" | "deno">("packageManager"),
+  typescript: setting<"6" | "7">("typescript"),
+  lint: setting("lint"),
+  format: setting("format"),
+  test: setting("test"),
+  monorepo: setting("monorepo"),
+  telemetry: {
+    metrics: flag("telemetryMetrics"),
+    logs: flag("telemetryLogs"),
+    traces: flag("telemetryTraces"),
+  },
+} as const;
+
+/** Apply a scaffold-time condition to an ordered group of contributions. */
+export function when<const L extends EditList>(
+  condition: Condition,
+  edits: L,
+): Grouped<L>;
+
+export function when(
+  condition: Condition,
+): <const L extends EditList>(edits: L) => Grouped<L>;
+
+export function when(
+  condition: Condition,
+  edits?: EditList,
+): EditList | ((items: EditList) => EditList) {
+  const apply = (items: EditList) => groupEdits(condition[clause], items);
+
+  return edits === undefined ? apply : apply(edits);
+}
+
+/** Operations that add entries to one destination package.json. */
+export type PackageEdits = {
+  export(name: string, value: Text): GeneratedEdit<never, never>;
+  script(name: string, command: Text): GeneratedEdit<never, never>;
+  dependency(name: Text, version: Text): GeneratedEdit<never, never>;
+  devDependency(name: Text, version: Text): GeneratedEdit<never, never>;
+};
+
+/** Select a package.json destination for related exports, scripts, and dependencies. */
+export const packageJson = (destination: string): PackageEdits => {
+  const entry = (
+    field: ManifestField,
+    name: Text,
+    value: Text,
+  ): GeneratedEdit<never, never> =>
+    new EditDescriptor({ destination, field, name, value });
+
+  return {
+    export: (name, value) => entry("exports", name, value),
+    script: (name, command) => entry("scripts", name, command),
+    dependency: (name, version) => entry("dependencies", name, version),
+    devDependency: (name, version) => entry("devDependencies", name, version),
+  };
+};
+
+/** The local package version for the consumer’s package manager. */
+export const workspaceDependency: ProjectText = {
+  [brand]: "project-text",
+  toString: () => "{{stack:workspaceDependency}}",
+};
+
+/** Identify the layer collection to update and the import to add. */
+export type MergeLayerOptions = {
+  readonly into: string;
+  readonly from: string;
+  readonly name: string;
+};
+
+/** Add a layer import and register it in the selected destination. */
+export const mergeLayer: {
+  (path: string, options: MergeLayerOptions): GeneratedEdit<never, never>;
+  (options: MergeLayerOptions): (path: string) => GeneratedEdit<never, never>;
+} = Function.dual(
+  2,
+  (path: string, { into, from, name }: MergeLayerOptions) =>
+    new EditDescriptor<never, never>({
+      _tag: "ts-call-arg",
+      path,
+      targetVariable: into,
+      functionName: "Layer.mergeAll",
+      argument: name,
+      import: { moduleSpecifier: from, namedImports: [name] },
+    }),
+);

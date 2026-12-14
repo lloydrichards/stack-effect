@@ -2,8 +2,8 @@ import {
   defineModules,
   envExample,
   type ModuleInput,
-} from "@repo/authoring/Define";
-import { templates } from "@repo/authoring/Template";
+} from "@stack-effect/author/Define";
+import { templates } from "@stack-effect/author/Template";
 import { mcp, workspaceGuide } from "../workspaceGuides";
 
 const template = templates(new URL("../../templates/", import.meta.url));

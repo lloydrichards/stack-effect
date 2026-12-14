@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@effect/platform-node": "4.2.0",
-    "@repo/authoring": "workspace:*",
+    "@stack-effect/author": "workspace:*",
     "@repo/catalog-official": "workspace:*",
     "effect": "4.2.0"
   },

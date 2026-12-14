@@ -1,5 +1,5 @@
-import { defineModules, envExample } from "@repo/authoring/Define";
-import { templates } from "@repo/authoring/Template";
+import { defineModules, envExample } from "@stack-effect/author/Define";
+import { templates } from "@stack-effect/author/Template";
 import {
   browserContributions,
   reactFormContributions,

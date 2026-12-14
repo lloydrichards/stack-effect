@@ -1,4 +1,4 @@
-import type { CatalogInput } from "@repo/authoring/Define";
+import type { CatalogInput } from "@stack-effect/author/Define";
 import { moduleGroup } from "./modules";
 import { targetGroup } from "./targets";
 

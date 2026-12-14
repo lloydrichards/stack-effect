@@ -1,5 +1,7 @@
 // Function-shape rules from the taste guide that oxlint has no built-in rule for.
 
+import { effectMethod } from "./anti-slop/effect/shared/effect-method.ts";
+
 const isFunction = (node) =>
   node?.type === "ArrowFunctionExpression" ||
   node?.type === "FunctionExpression" ||
@@ -586,10 +588,61 @@ const noCauseMessage = {
   }),
 };
 
+const beforePipe = (node) => {
+  let expression = unwrap(node);
+
+  while (
+    expression?.type === "CallExpression" &&
+    expression.callee.type === "MemberExpression" &&
+    !expression.callee.computed &&
+    expression.callee.property.name === "pipe"
+  ) {
+    expression = unwrap(expression.callee.object);
+  }
+
+  return expression;
+};
+
+// effectFnOpportunity handles named functions. Check anonymous callbacks passed to calls.
+const noEffectGenCallback = {
+  meta: {
+    type: "suggestion",
+    docs: {
+      description:
+        "Use an Effect function for callbacks that only return Effect.gen.",
+    },
+  },
+  create: (context) => ({
+    ArrowFunctionExpression: (node) => {
+      const call = outerParent(node);
+
+      if (
+        node.async ||
+        call?.type !== "CallExpression" ||
+        unwrap(call.callee) === node
+      )
+        return;
+      const body = beforePipe(returnedValue(node.body));
+
+      if (
+        body?.type !== "CallExpression" ||
+        effectMethod(context.sourceCode, body.callee) !== "gen"
+      )
+        return;
+      context.report({
+        node: body.callee,
+        message:
+          "Pass Effect.fnUntraced(function* (...) { ... }) as the callback. Supply whole-Effect transformations as additional arguments.",
+      });
+    },
+  }),
+};
+
 export default {
   meta: { name: "shape" },
   rules: {
     "max-inputs": maxInputs,
+    "no-effect-gen-callback": noEffectGenCallback,
     "no-push-accumulator": noPushAccumulator,
     "no-error-factory": noErrorFactory,
     "error-name": errorNameRule,

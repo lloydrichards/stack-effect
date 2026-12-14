@@ -1,5 +1,5 @@
-import { defineModules, type ModuleInput } from "@repo/authoring/Define";
-import { templates } from "@repo/authoring/Template";
+import { defineModules, type ModuleInput } from "@stack-effect/author/Define";
+import { templates } from "@stack-effect/author/Template";
 import { localGrafanaSection, testing } from "../workspaceGuides";
 
 const template = templates(new URL("../../templates/", import.meta.url));

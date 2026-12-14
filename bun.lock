@@ -26,7 +26,7 @@
     },
     "apps/cli": {
       "name": "stack-effect",
-      "version": "0.27.0",
+      "version": "0.29.0",
       "bin": {
         "stack-effect": "dist/index.js",
       },
@@ -60,7 +60,7 @@
     },
     "apps/docs": {
       "name": "@stack-effect/docs",
-      "version": "0.9.1",
+      "version": "0.10.2",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
         "@effect-vfs/memory": "^0.11.0",
@@ -150,8 +150,8 @@
       "version": "0.0.0",
       "dependencies": {
         "@effect/platform-node": "4.2.0",
-        "@repo/authoring": "workspace:*",
         "@repo/catalog-official": "workspace:*",
+        "@stack-effect/author": "workspace:*",
         "effect": "4.2.0",
       },
       "devDependencies": {
@@ -167,8 +167,8 @@
       "version": "0.0.0",
       "dependencies": {
         "@effect/platform-node": "4.2.0",
-        "@repo/authoring": "workspace:*",
         "@repo/catalog-official": "workspace:*",
+        "@stack-effect/author": "workspace:*",
         "effect": "4.2.0",
       },
       "devDependencies": {
@@ -181,8 +181,8 @@
       "version": "0.0.0",
       "dependencies": {
         "@effect/platform-node": "4.2.0",
-        "@repo/authoring": "workspace:*",
         "@repo/catalog": "workspace:*",
+        "@stack-effect/author": "workspace:*",
         "effect": "4.2.0",
       },
       "devDependencies": {
@@ -211,33 +211,23 @@
     },
     "packages/author": {
       "name": "@stack-effect/author",
-      "version": "0.12.0",
-      "devDependencies": {
-        "@effect/platform-node": "4.2.0",
-        "@repo/authoring": "workspace:*",
-        "@repo/config-typescript": "workspace:*",
-        "@types/node": "^26.6.6",
-        "effect": "4.2.0",
-        "tsdown": "^0.23.7",
-      },
-      "peerDependencies": {
-        "effect": "4.2.0",
-      },
-    },
-    "packages/authoring": {
-      "name": "@repo/authoring",
-      "version": "0.0.0",
+      "version": "0.14.0",
       "dependencies": {
-        "@repo/catalog": "workspace:*",
-        "@repo/domain": "workspace:*",
-        "effect": "4.2.0",
+        "jiti": "2.7.0",
       },
       "devDependencies": {
         "@effect/platform-node": "4.2.0",
         "@effect/vitest": "4.2.0",
+        "@repo/catalog": "workspace:*",
         "@repo/config-typescript": "workspace:*",
+        "@repo/domain": "workspace:*",
         "@types/node": "^26.6.6",
+        "effect": "4.2.0",
+        "tsdown": "^0.23.7",
         "vitest": "^5.1.0",
+      },
+      "peerDependencies": {
+        "effect": "4.2.0",
       },
     },
     "packages/catalog": {
@@ -843,8 +833,6 @@
     "@remix-run/node-fetch-server": ["@remix-run/node-fetch-server@0.14.1", "", {}, "sha512-pKenF5ysIN5lDCnCyvoUxDhKP0tfnGagvGbZh01xxHG6DJXSIXWVC9NpLSDGjxcxd1CKdCOKuZFleXBF3pChIg=="],
 
     "@remix-run/route-pattern": ["@remix-run/route-pattern@0.22.1", "", {}, "sha512-czdGJWh09Lapvcqt7Vb09KlrU2PhRJ8xQaI+AItTuD9aDJ5MAgxnS38lnys6Ll+6RJEqPiaUqTwIQhVLwFvv+w=="],
-
-    "@repo/authoring": ["@repo/authoring@workspace:packages/authoring"],
 
     "@repo/catalog": ["@repo/catalog@workspace:packages/catalog"],
 

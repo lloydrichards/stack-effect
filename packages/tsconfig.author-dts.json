@@ -8,6 +8,6 @@
     // Published declarations stay portable across Node, Bun, and Deno.
     "types": []
   },
-  "include": ["author/src", "authoring/src", "catalog/src", "domain/src"],
+  "include": ["author/src", "catalog/src", "domain/src"],
   "exclude": ["**/*.test.ts", "**/test/**", "**/node_modules/**"]
 }

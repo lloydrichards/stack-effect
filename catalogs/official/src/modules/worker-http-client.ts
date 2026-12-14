@@ -1,4 +1,4 @@
-import { defineModules } from "@repo/authoring/Define";
+import { defineModules } from "@stack-effect/author/Define";
 import { clientModules } from "./client";
 import { clientFoldkitModules } from "./client-foldkit";
 

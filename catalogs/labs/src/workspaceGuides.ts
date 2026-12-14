@@ -1,8 +1,8 @@
-import type { TemplateRef } from "@repo/authoring/Template";
 import {
   labsGuides,
   workspaceGuide,
 } from "@repo/catalog-official/workspace-guides";
+import type { TemplateRef } from "@stack-effect/author/Template";
 
 export const labsGuideSection = (
   topic: keyof typeof labsGuides,

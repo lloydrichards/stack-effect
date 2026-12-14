@@ -1,6 +1,9 @@
-import type { ContributionInput, ModuleInput } from "@repo/authoring/Define";
-import { templates, type TemplateRef } from "@repo/authoring/Template";
 import type { MarkdownGuideLink } from "@repo/domain/Catalog";
+import type {
+  ContributionInput,
+  ModuleInput,
+} from "@stack-effect/author/Define";
+import { templates, type TemplateRef } from "@stack-effect/author/Template";
 
 const template = templates(new URL("../templates/", import.meta.url));
 

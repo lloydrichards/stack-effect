@@ -1,5 +1,5 @@
-import { defineModules, envExample } from "@repo/authoring/Define";
-import { templates } from "@repo/authoring/Template";
+import { defineModules, envExample } from "@stack-effect/author/Define";
+import { templates } from "@stack-effect/author/Template";
 import { workspaceEffectApis } from "../workspaceEffectApis";
 import { devToolsGuide } from "../workspaceGuides";
 import { chatMcpChildren } from "./chat-mcp";

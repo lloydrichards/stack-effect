@@ -1,16 +1,41 @@
 # @stack-effect/author
 
-Author, validate, and build [Stack Effect](https://stack-effect.lloydrichards.dev) catalogs. Define targets and modules in TypeScript, and keep generated file bodies in ordinary template files. The build produces a deterministic v1 catalog document that you can host as static JSON. The `stack-effect` CLI and Recipe Builder can then select it by URL.
+Build a v1 [Stack Effect](https://stack-effect.lloydrichards.dev) catalog from TypeScript. Publish the resulting JSON at a URL that the CLI and Recipe Builder can load.
 
-## Install
+## Build Greeting
 
-```bash
-npm install @stack-effect/author effect@4.2.0 @effect/platform-node@4.2.0
+Greeting copies a TypeScript file into the app that selects the module. The copy preserves the template token `{{stack:projectName}}` until someone scaffolds a project.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { Effect } from "effect"
+import { App, Workspace } from "./src/targets"
+
+const Greeting = Catalog.module("app-greeting", {
+  title: "Greeting",
+  description: "Print a greeting",
+  on: [App],
+  contributions: [
+    Catalog.copy("templates/hello.ts", Catalog.targetPath("src/hello.ts")),
+  ],
+})
+
+export default Catalog.define("my-catalog", {}, Effect.gen(function* () {
+  yield* Workspace
+  yield* App
+  yield* Greeting
+})).pipe(Effect.provide(Catalog.BuildRoot.layer(".")))
 ```
 
-`effect` is a peer dependency pinned to one exact release. Install the exact Effect version declared by the package to keep authoring schemas and platform services compatible. You provide the platform layer, which supplies `FileSystem` and `Path`: `@effect/platform-node`, `-bun`, or `-browser`.
+`on: [App]` lets users select Greeting on an app. Yielding `Greeting` publishes it. The build reads `templates/hello.ts` relative to the entry directory and the scaffolder writes it under the user's selected app.
 
-Pin the shared platform dependency in `package.json` too so it stays aligned with the Effect version used by the author package:
+Use `buildEntry` with the entry path and a platform layer to get the catalog JSON. See the [complete Greeting entry](test/fixtures/greeting/registry.ts) and its [targets](test/fixtures/greeting/src/targets.ts).
+
+## Package and runtime
+
+The workspace tutorial uses the dependencies installed by `bun install` at the repository root. For a separate project, choose an author package release and install its exact Effect peer version. Match the platform package to Effect. This checkout pins `effect` and `@effect/platform-node` to `4.2.0`.
+
+The CLI supplies `FileSystem` and `Path`. If you call `buildEntry` or `buildCatalog` directly, provide your runtime's platform layer. Keep the shared platform package aligned with Effect. For npm or Bun, add this to `package.json`:
 
 ```json
 {
@@ -18,129 +43,26 @@ Pin the shared platform dependency in `package.json` too so it stays aligned wit
 }
 ```
 
-With Bun, use `overrides` or `resolutions`. pnpm reads overrides from `pnpm-workspace.yaml`:
+For pnpm, set the override in `pnpm-workspace.yaml`:
 
 ```yaml
 overrides:
   "@effect/platform-node-shared": "4.2.0"
 ```
 
-## Build a catalog
-
-```ts
-// modules.ts
-import { defineModules } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
-
-const template = templates(new URL("./templates/", import.meta.url));
-
-export const modules = defineModules(import.meta.url, [
-  {
-    id: "acme-api-rest",
-    title: "REST API",
-    description: "Adds a REST entry point",
-    supportedOn: [{ _tag: "kind", kind: "api" }],
-    dependencies: [],
-    contributions: [
-      { _tag: "file", path: "{{stack:targetPath}}/src/rest.ts", contents: template("./rest.ts") },
-    ],
-  },
-]);
-```
-
-```ts
-// templates/rest.ts, embedded byte for byte
-export const rest = "REST entry point";
-```
-
-```ts
-// targets.ts
-import { defineTargets } from "@stack-effect/author/Define";
-
-export const targets = defineTargets(import.meta.url, [
-  {
-    kind: "api",
-    title: "API",
-    description: "An HTTP API application",
-    defaultName: "server",
-    contributions: [],
-  },
-]);
-```
-
-```ts
-// build.ts
-import { NodeServices } from "@effect/platform-node";
-import { buildCatalog } from "@stack-effect/author/Build";
-import { Effect } from "effect";
-import { mkdir, writeFile } from "node:fs/promises";
-import { modules } from "./modules.ts";
-import { targets } from "./targets.ts";
-
-const { json } = await Effect.runPromise(
-  buildCatalog(
-    { targets: [targets], modules: [modules] },
-    { catalogId: "acme", root: new URL("./", import.meta.url) },
-  ).pipe(Effect.provide(NodeServices.layer)),
-);
-await mkdir("dist", { recursive: true });
-await writeFile("dist/catalog.json", json);
-```
-
-A failed build raises `CatalogBuildError`. Each issue names its `code`, the definition, and the source file. When a template is involved, the issue names the template too.
-
-Use `{{stack:targetPath}}` or `{{stack:packageName}}` in templated paths and file contents. Ordinary double-brace text, such as a GitHub Actions expression, passes through unchanged. For an existing catalog, prefix its Stack Effect directives with `stack:` inside the opening braces and rebuild with the matching authoring release.
-
-## Extend the official catalog
-
-A catalog may reference official targets and modules if it declares `requires: ["official"]`. Validation composes your definitions with the official document. The output never embeds official definitions.
-
-```ts
-import { NodeServices } from "@effect/platform-node";
-import { buildCatalog } from "@stack-effect/author/Build";
-import { loadOfficialCatalog } from "@stack-effect/author/Official";
-import { Effect, Layer } from "effect";
-import { FetchHttpClient } from "effect/http";
-import { modules } from "./modules.ts";
-
-const catalog = { targets: [], modules: [modules] };
-const root = new URL("./", import.meta.url);
-
-const program = Effect.gen(function* () {
-  const official = yield* loadOfficialCatalog();
-  return yield* buildCatalog(catalog, { catalogId: "ext", root, requires: ["official"], official });
-}).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, FetchHttpClient.layer)));
-```
-
-Consumers must select the official catalog too, for example `--catalog official --catalog ext=<url>`.
-
 ## API
 
-Each concept is its own subpath. The package root re-exports all of them, so `import { buildCatalog } from "@stack-effect/author"` also works.
+The package root re-exports these subpaths. See the [catalog authoring API](https://stack-effect.lloydrichards.dev/reference/catalog-authoring) for options, types, and error fields.
 
-| Subpath | Export | Purpose |
-| --- | --- | --- |
-| `/Define` | `defineTargets`, `defineModules` | Group definitions under their source file (`import.meta.url`). |
-| `/Define` | `CatalogInput`, `TargetInput`, `ModuleInput`, `ContributionInput`, `DefinitionGroup` | Input types. |
-| `/Template` | `templates` | Point a contribution field at a template file, resolved at build time. |
-| `/Template` | `TemplateRef`, `isTemplateRef` | The template reference type and its guard. |
-| `/Build` | `buildCatalog` | Validate the definitions and return `{ json, document, provenance }`. |
-| `/Build` | `BuildCatalogOptions`, `BuildCatalogResult` | Types of `buildCatalog`'s options and result. |
-| `/Build` | `CatalogBuildError` | Typed build failure. |
-| `/Build` | `CatalogBuildIssue`, `CatalogBuildIssueCode`, `DefinitionProvenance`, `TemplateProvenance` | Schemas for build issues and provenance. |
-| `/Build` | `CatalogDocument`, `CatalogIssueCode`, `CatalogIssueSubject` | The v1 document type, issue codes, and the schema naming an issue's definition. |
-| `/Official` | `loadOfficialCatalog`, `OFFICIAL_CATALOG_URL` | Fetch the official document for `requires: ["official"]`. |
-| `/Official` | `OfficialCatalogUnavailable` | Typed fetch failure. |
+| Subpath | Exports |
+| --- | --- |
+| `@stack-effect/author/Define` | `define`, `target`, `module`, `include`, `requiresTarget`, `requiresModule`, `forEach`. The definition-group helpers are `defineTargets` and `defineModules`. |
+| `@stack-effect/author/Template` | `copy`, `file`, `targetPath`, `readText`, `User`, `when`, `packageJson`, `workspaceDependency`, `mergeLayer`, and the definition-group helper `templates`. |
+| `@stack-effect/author/Build` | `buildEntry`, `BuildRoot`, `EntryDirectory`, `BuildCatalogResult`, `CatalogBuildError`, and the definition-group builder `buildCatalog`. |
+| `@stack-effect/author/Official` | `external("official")`, `loadOfficialCatalog`, `OFFICIAL_CATALOG_URL`, and `OfficialCatalogUnavailable`. |
 
-`buildCatalog` options:
-
-- `catalogId` (required).
-- `root`: the directory that must contain every source and template.
-- `finalizeScripts`: `"reject"` by default, or `"allow"` to publish Finalize scripts. The CLI runs a custom catalog's scripts only with the user's consent.
-- `requires` and `official`, as described above.
+A successful build returns `{ document, json, provenance }`. Deploy `json`. Use `provenance` locally to inspect a definition's source and copied templates. A failed build reports located issues through `CatalogBuildError`.
 
 ## Compatibility
 
-- The package emits catalog `formatVersion: 1` with the v1 interpreter capabilities.
-- It is ESM only and runs on Node 22.18+, Bun, and Deno. CI verifies it on Node 24.
-- While the version is below 1.0, a minor release may change the API. The release notes say when it does.
+The package is ESM. The catalog entry loader supports Node 22.18 or later and Bun. Consumers of the v1 JSON can scaffold projects for Bun, Node, or Deno. While the version is below 1.0, a minor release may change the author API.

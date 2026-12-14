@@ -1,17 +1,17 @@
 ---
 type: Architecture
 title: Catalog authoring package
-description: How @repo/authoring builds v1 catalog documents from TypeScript definitions and template files, and how @stack-effect/author publishes it.
+description: How the author package builds v1 catalogs and exposes its API to repository and npm consumers.
 status: stable
 sources:
   - id: define
-    resource: ../../packages/authoring/src/Define.ts
+    resource: ../../packages/author/src/Define.ts
   - id: template
-    resource: ../../packages/authoring/src/Template.ts
+    resource: ../../packages/author/src/Template.ts
   - id: build
-    resource: ../../packages/authoring/src/Build.ts
+    resource: ../../packages/author/src/Build.ts
   - id: official
-    resource: ../../packages/authoring/src/Official.ts
+    resource: ../../packages/author/src/Official.ts
   - id: package
     resource: ../../packages/author/package.json
   - id: entry
@@ -20,18 +20,35 @@ sources:
     resource: ../../packages/author/tsdown.config.ts
   - id: verify
     resource: ../../packages/author/scripts/verify-package.ts
-generated: { by: claude, at: "2026-09-29T18:00:00+02:00" }
+  - id: tools
+    resource: ../../packages/author/test/fixtures/greeting/tools.ts
+  - id: roles
+    resource: ../../packages/author/test/fixtures/greeting/roles.ts
+  - id: migration
+    resource: ../../packages/author/test/fixtures/greeting/migration.ts
+  - id: registration
+    resource: ../../packages/author/test/Define.test.ts
+  - id: rendering
+    resource: ../../packages/author/test/Template.test.ts
+  - id: contract-review
+    resource: ../../packages/author/test/README.md
+generated: { by: codex, at: "2026-12-14T22:33:02+01:00" }
 ---
 
 # Catalog authoring package
 
-`@repo/authoring` turns TypeScript definitions and template files into a v1 [catalog document](../domain/catalog-sources.md "produces this document"). `catalogs/official` and `catalogs/author` use it, and so do external catalogs through the published `@stack-effect/author` package.
+`@stack-effect/author` turns TypeScript definitions and template files into a v1 [catalog document](../domain/catalog-sources.md "produces this document"). `catalogs/official` and `catalogs/author` use it, and so do external catalogs through the published `@stack-effect/author` package.
 
-Each concept is its own module and `exports` subpath, with no root index: `@repo/authoring/Define`, `Template`, `Build`, and `Official`.
+The public modules are `@stack-effect/author/Build`, `Define`, `Template`, and `Official`. The package root re-exports all four. Repository catalogs use the same package names as external authors.
 
 ## Define definitions and templates
 
 - `defineTargets(import.meta.url, [...])` and `defineModules(import.meta.url, [...])` group definitions in their JSON shape. Each group records its source file, which build errors and provenance name.
+- In a `Catalog.define` entry, `yield* Catalog.include({ targets, modules })` publishes existing groups alongside yielded declarations. Both forms share one ID check before file rendering. The build sorts targets by kind and modules by ID, and retains the original group sources, template provenance and Finalize policy.
+- A yielded declaration that uses `external("official").target(kind)` or `.module(id)` links Official. In a monorepo the publisher can export those references for extensions to import. An entry using legacy groups can link with `requires: ["official"]`. All forms share the `official` document or loader supplied to `Catalog.define`. The build checks duplicate local IDs before loading it, evaluates the loader once per linked build, and leaves it unused for a bare ID alone. An explicit Official reference resolves only in that document.
+- A named target or cross-target module dependency exposes `packageName`. When an edit uses it, the owning module must declare that dependency. The build encodes `{{stack:dependencyPackage=<module>/<role>}}` in the published contribution. The scaffolder resolves it from the recipe binding in both file text and package dependency keys.
+- `Catalog.forEach(clients, client => [...])` publishes a group of edits for a declared many-target role. During scaffolding, each connected client supplies its own `client.identifier` and `client.packageName`. A module can publish several groups side by side. Nesting repetitions fails the build with both role names and the destination. See the [repetition contract](../domain/contributions.md#repeat-a-contribution-for-connected-targets) and source `roles`.
+- A workspace module's `configures` declares a tool setting and value. The build adds the setting to the module's categories. Optional `defaultFor` runtimes must be supported by the module. Two modules can share a category such as `quality` and provide defaults for different settings. Two defaults for the same setting and runtime fail validation. The diagnostic names both modules, the setting, and the runtime. An explicit project choice takes precedence. See source `tools` and [project configuration](../domain/catalog-definitions.md#project-configuration).
 - `templates(base)` returns a `template(path)` function. A contribution field may hold a template reference instead of text. The build embeds the referenced file byte for byte.
 
 ## Build a document
@@ -45,6 +62,14 @@ Each concept is its own module and `exports` subpath, with no root index: `@repo
 
 ## Publish `@stack-effect/author`
 
-`packages/author` publishes the same four modules as subpaths, such as `@stack-effect/author/Build`, plus a root entry that re-exports all of them. The root keeps imports written before the subpaths existed working; it is the only hand-written index the authoring packages keep. tsdown builds one entry per subpath straight from the authoring modules, bundles the private `@repo/*` packages into ESM and type declarations, and keeps every `effect` import external. The package declares `effect` as an exact peer, with no range, so authors supply the one runtime version the code was built against. `verify:package` packs the tarball, or with `--registry` uses the published version, and installs it into a clean project with no links into this repository. It then builds a catalog there.
+`packages/author/src` owns the modules and `packages/author/test` owns their matching suites. tsdown bundles the four source entries and the root into ESM and type declarations, including the private catalog and domain dependencies. Workspace imports resolve to source, preserving domain class identity across packages. Changesets publishes the staged npm package from `packages/author/dist`. The package declares `effect` as an exact peer, with no range, so authors supply the one runtime version the code was built against. `verify:package` packs the tarball, or with `--registry` uses the published version, and installs it into a clean project with no links into this repository. It then builds a catalog there.
 
 The generated catalog registry project depends on this package with a `~` range, and pins `effect` to the same version as the peer.
+
+## Run a programmatic entry
+
+For a programmatic entry, the CLI and `buildEntry` provide `EntryDirectory`, the absolute parent of the selected filename, on each run. The exported Effect provides `BuildRoot.layer(relative)` around its publisher layers. A layer acquired at startup, a copy, and a generated file all see the same catalog directory. Two exports in a cached module may choose different roots. Static callers supply the entry directory when running a composed entry.
+
+The build checks local IDs before loading Official, then checks declaration metadata against the linked catalog before it reads templates or runs file generators. A conflicting workspace default or a dependency on an incompatible target fails at this stage. See the registration tests [^registration]. Once rendering starts, independent file failures appear together, including missing templates from definition groups mixed with Effect-generated files. [^rendering]
+
+The package type-checks the Vite fixture and inference tests against the public API. The contract review guide maps each module to the tests that exercise it.

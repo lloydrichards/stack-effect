@@ -5,29 +5,15 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    },
-    "./Build": {
-      "types": "./dist/Build.d.ts",
-      "import": "./dist/Build.js"
-    },
-    "./Define": {
-      "types": "./dist/Define.d.ts",
-      "import": "./dist/Define.js"
-    },
-    "./Official": {
-      "types": "./dist/Official.d.ts",
-      "import": "./dist/Official.js"
-    },
-    "./Template": {
-      "types": "./dist/Template.d.ts",
-      "import": "./dist/Template.js"
-    },
-    "./package.json": "./package.json"
+    ".": "./src/index.ts",
+    "./Build": "./src/Build.ts",
+    "./Define": "./src/Define.ts",
+    "./Official": "./src/Official.ts",
+    "./Template": "./src/Template.ts",
+    "./package.json": "./package.json",
+    "./internal/*": null
   },
-  "types": "./dist/index.d.ts",
+  "types": "./src/index.ts",
   "files": [
     "dist",
     "README.md",
@@ -50,26 +36,35 @@
     "scaffolding"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "directory": "dist"
   },
   "scripts": {
     "build": "tsdown",
     "type-check": "tsc --noEmit",
     "verify:package": "bun scripts/verify-package.ts",
-    "clean": "git clean -xdf .turbo dist node_modules tsconfig.tsbuildinfo"
+    "test": "vitest run test --exclude '**/.stryker-tmp/**'",
+    "clean": "git clean -xdf .turbo dist node_modules tsconfig.tsbuildinfo",
+    "test:mutation": "stryker run"
   },
   "peerDependencies": {
     "effect": "4.2.0"
   },
   "devDependencies": {
     "@effect/platform-node": "4.2.0",
-    "@repo/authoring": "workspace:*",
+    "@effect/vitest": "4.2.0",
+    "@repo/catalog": "workspace:*",
     "@repo/config-typescript": "workspace:*",
+    "@repo/domain": "workspace:*",
     "@types/node": "^26.6.6",
     "effect": "4.2.0",
-    "tsdown": "^0.23.7"
+    "tsdown": "^0.23.7",
+    "vitest": "^5.1.0"
   },
   "engines": {
     "node": ">=22.18"
+  },
+  "dependencies": {
+    "jiti": "2.7.0"
   }
 }

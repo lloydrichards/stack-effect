@@ -45,7 +45,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Run Tests
-        run: bun run test --filter=stack-effect --filter=@repo/authoring --filter=@repo/catalog-official-integration
+        run: bun run test --filter=stack-effect --filter=@stack-effect/author --filter=@repo/catalog-official-integration
 
       - name: Build
         run: bun run build --filter=stack-effect

@@ -2,7 +2,7 @@
 * text=auto
 
 # Catalog templates and golden documents are embedded byte-for-byte
-packages/authoring/test/fixtures/**/templates/** -text
-packages/authoring/test/fixtures/invalid/** -text
-packages/authoring/test/fixtures/**/golden/** -text
+packages/author/test/fixtures/**/templates/** -text
+packages/author/test/fixtures/invalid/** -text
+packages/author/test/fixtures/**/golden/** -text
 catalogs/**/templates/** -text

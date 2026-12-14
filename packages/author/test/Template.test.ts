@@ -1,0 +1,660 @@
+import { NodeServices } from "@effect/platform-node";
+import { assert, describe, it, layer } from "@effect/vitest";
+import * as Catalog from "@stack-effect/author";
+import { templates } from "@stack-effect/author/Template";
+import { Effect, FileSystem, Path, Predicate, Ref, Schema, pipe } from "effect";
+import { build, root, target } from "./fixtures/catalog";
+
+const templateContents = Effect.fnUntraced(function* (relative: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  return yield* fs.readFileString(path.join(root, "fixtures", relative));
+});
+
+layer(NodeServices.layer)("published contributions", (it) => {
+  it.effect(
+    "reads shared input once and renders default runtimes in build order",
+    Effect.fnUntraced(function* () {
+      const calls = yield* Ref.make<ReadonlyArray<string>>([]);
+
+      const record = (call: string) => Ref.update(calls, (xs) => [...xs, call]);
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "An application",
+        contributions: [
+          Catalog.file(
+            "RUN.md",
+            Effect.fnUntraced(function* (ctx) {
+              yield* record("read");
+
+              const label = yield* Catalog.readText("fixtures/roots/label.txt");
+
+              return yield* ctx.config.byRuntime((runtime) =>
+                record(runtime).pipe(Effect.as(label + runtime)),
+              );
+            }),
+          ),
+        ],
+      });
+
+      const { document } = yield* build(app);
+      assert.deepEqual(yield* Ref.get(calls), ["read", "bun", "node"]);
+      assert.deepEqual(
+        document.targets[0]?.contributions.map((e) => [
+          e.path,
+          e._tag === "file" && e.contents,
+        ]),
+        [
+          ["{{stack:#if runtime=bun}}RUN.md{{stack:/if}}", "outer\nbun"],
+          ["{{stack:#if runtime=node}}RUN.md{{stack:/if}}", "outer\nnode"],
+        ],
+      );
+    }),
+  );
+
+  it.effect(
+    "retains an existing telemetry guard when a runtime guards the file path",
+    Effect.fnUntraced(function* () {
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "Metrics",
+        contributions: Catalog.when(Catalog.User.runtime.is("bun"), [
+          {
+            _tag: "file",
+            path: "metrics.ts",
+            contents: "// metrics",
+            when: "telemetryMetrics",
+          },
+        ]),
+      });
+
+      const { document } = yield* build(app);
+      assert.deepInclude(document.targets[0]?.contributions[0], {
+        path: "{{stack:#if runtime=bun}}metrics.ts{{stack:/if}}",
+        when: "telemetryMetrics",
+      });
+    }),
+  );
+  it.effect(
+    "reports the destination when runtime rendering would nest a v1 path condition",
+    Effect.fnUntraced(function* () {
+      const destination =
+        "{{stack:#if telemetryMetrics}}metrics.ts{{stack:/if}}";
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "Metrics",
+        contributions: [
+          Catalog.file(destination, (ctx) => ctx.config.byRuntime((r) => r)),
+        ],
+      });
+
+      const { issues } = yield* Effect.flip(build(app));
+      assert.deepEqual(issues[0]?.subject, { _tag: "target", kind: "app" });
+      assert.equal(issues[0]?.destination, destination);
+    }),
+  );
+
+  it.effect(
+    "guards a package entry on the consumer's package manager",
+    Effect.fnUntraced(function* () {
+      const npm = Catalog.User.packageManager.is("npm");
+      const pkg = Catalog.packageJson("package.json");
+
+      const { document } = yield* build(
+        Catalog.target({
+          kind: "app",
+          title: "App",
+          description: "An application",
+          contributions: Catalog.when(npm, [
+            pkg.script("dev", "npm run start"),
+          ]),
+        }),
+      );
+
+      assert.deepInclude(document.targets[0]?.contributions[0], {
+        field: "scripts",
+        name: "{{stack:#if packageManager=npm}}dev{{stack:/if}}",
+        value: "npm run start",
+      });
+    }),
+  );
+  it.effect(
+    "guards a template-backed package key without changing its unguarded reuse",
+    Effect.fnUntraced(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const directory = yield* fs.makeTempDirectoryScoped({ directory: root });
+      const key = path.join(directory, "script-name.txt");
+      yield* fs.writeFileString(key, "dev");
+      const ref = yield* path.toFileUrl(key);
+
+      const script = {
+        _tag: "pkg-json-entry",
+        path: "package.json",
+        field: "scripts",
+        name: templates(ref)("./script-name.txt"),
+        value: "bun src/index.ts",
+      } as const;
+
+      const { document, provenance } = yield* build(
+        Catalog.target({
+          kind: "app",
+          title: "App",
+          description: "Manifest entries",
+          contributions: [
+            ...Catalog.when(Catalog.User.runtime.is("bun"), [script]),
+            script,
+          ],
+        }),
+      );
+
+      const entries = document.targets[0]?.contributions;
+      assert.deepEqual(
+        entries?.map(
+          (edit) => Predicate.isTagged(edit, "pkg-json-entry") && edit.name,
+        ),
+        ["{{stack:#if runtime=bun}}dev{{stack:/if}}", "dev"],
+      );
+      assert.deepEqual(
+        provenance[0]?.templates.map((t) => t.template),
+        [path.relative(root, key), path.relative(root, key)],
+      );
+    }),
+  );
+
+  it.effect(
+    "rejects two different whole-edit guards on the same file",
+    Effect.fnUntraced(function* () {
+      const { metrics, logs } = Catalog.User.telemetry;
+
+      const edits = Catalog.when(metrics, [
+        Catalog.file("signals.ts", "export {}"),
+      ]);
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "Telemetry",
+        contributions: Catalog.when(logs, edits),
+      });
+
+      const { issues } = yield* Effect.flip(build(app));
+      assert.deepInclude(issues[0], {
+        subject: { _tag: "target", kind: "app" },
+        destination: "signals.ts",
+      });
+      assert.include(issues[0]?.message, "telemetryMetrics");
+      assert.include(issues[0]?.message, "telemetryLogs");
+    }),
+  );
+
+  it.effect(
+    "adds entries to the selected manifest in author order",
+    Effect.fnUntraced(function* () {
+      const path = Catalog.targetPath("package.json");
+      const pkg = Catalog.packageJson(path);
+
+      const library = Catalog.target({
+        kind: "library",
+        title: "Library",
+        description: "A shared library",
+        contributions: [
+          pkg.export(".", "./dist/index.js"),
+          pkg.script("build", "tsc"),
+          pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+          pkg.devDependency("typescript", "^6.0.0"),
+        ],
+      });
+
+      const { document } = yield* build(library);
+
+      const entries = document.targets[0]?.contributions.map(
+        (edit) =>
+          Predicate.isTagged(edit, "pkg-json-entry") && [
+            edit.path,
+            edit.field,
+            edit.name,
+            edit.value,
+          ],
+      );
+
+      assert.deepEqual(entries, [
+        [path, "exports", ".", "./dist/index.js"],
+        [path, "scripts", "build", "tsc"],
+        [path, "dependencies", "@repo/domain", "{{stack:workspaceDependency}}"],
+        [path, "devDependencies", "typescript", "^6.0.0"],
+      ]);
+    }),
+  );
+
+  it.effect(
+    "publishes Vite's real template and records its source separately from the JSON",
+    Effect.fnUntraced(function* () {
+      const { document, provenance, json } = yield* Catalog.buildEntry(
+        new URL("./fixtures/vite/src/registry.ts", import.meta.url),
+      );
+
+      assert.deepEqual(
+        document.modules.map((m) => m.id),
+        ["config-typescript-vite"],
+      );
+      assert.deepEqual<ReadonlyArray<string> | undefined>(
+        document.targets.find((target) => target.kind === "docs")
+          ?.requiredModules,
+        ["config-typescript-vite"],
+      );
+      const edits = document.modules[0]?.contributions;
+      assert.deepInclude(edits?.[0], {
+        _tag: "file",
+        path: "packages/config-typescript/vite.json",
+        contents: yield* templateContents("vite/presets/vite.json"),
+      });
+      assert.deepInclude(edits?.[2], {
+        _tag: "pkg-json-entry",
+        field: "exports",
+        name: "./vite.json",
+        value: "./vite.json",
+      });
+
+      const source = provenance.find(
+        (p) =>
+          p.subject._tag === "module" &&
+          p.subject.id === "config-typescript-vite",
+      );
+
+      assert.equal(source?.source, "src/Vite.ts");
+      assert.equal(source?.templates[0]?.template, "presets/vite.json");
+
+      const published = yield* Schema.decodeEffect(
+        Schema.fromJsonString(Schema.Json),
+      )(json);
+
+      assert.notProperty(published, "provenance");
+    }),
+  );
+
+  it.effect(
+    "runs only eligible renderers and preserves the order of a guarded group",
+    Effect.fnUntraced(function* () {
+      const calls = yield* Ref.make<ReadonlyArray<string>>([]);
+      const pkg = Catalog.packageJson("package.json");
+      const bun = Catalog.User.runtime.is("bun");
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "App",
+        supportedRuntimes: ["bun", "node"],
+        contributions: [
+          ...Catalog.when(Catalog.User.runtime.is("deno"), [
+            Catalog.copy("missing.ts", "never.ts"),
+          ]),
+          ...Catalog.when(bun, [
+            Catalog.file("RUN.md", (ctx) =>
+              ctx.config.byRuntime((runtime) =>
+                Ref.update(calls, (xs) => [...xs, runtime]).pipe(
+                  Effect.as("Hello {{stack:projectName}}"),
+                ),
+              ),
+            ),
+            pkg.script("dev", "bun src/index.ts"),
+          ]),
+        ],
+      });
+
+      const { document } = yield* build(app);
+      assert.deepEqual(yield* Ref.get(calls), ["bun"]);
+      const edits = document.targets[0]?.contributions;
+      assert.lengthOf(edits ?? [], 2);
+      assert.deepInclude(edits?.[0], {
+        _tag: "file",
+        path: "{{stack:#if runtime=bun}}RUN.md{{stack:/if}}",
+        contents: "Hello {{stack:projectName}}",
+      });
+      assert.deepInclude(edits?.[1], {
+        _tag: "pkg-json-entry",
+        path: "package.json",
+        field: "scripts",
+        name: "{{stack:#if runtime=bun}}dev{{stack:/if}}",
+        value: "bun src/index.ts",
+      });
+    }),
+  );
+
+  it.effect(
+    "reports an unreadable UTF-8 copy with its source and destination",
+    Effect.fnUntraced(function* () {
+      const source = "fixtures/invalid/invalid-utf8.txt";
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "Copies a text template",
+        contributions: [Catalog.copy(source, "README.md")],
+      });
+
+      const error = yield* Effect.flip(build(app));
+      assert.deepInclude(error.issues[0], {
+        subject: { _tag: "target", kind: "app" },
+        template: source,
+        destination: "README.md",
+      });
+      assert.match(error.message, /utf-?8/i);
+    }),
+  );
+
+  it.effect.each(["copy", "readText"] as const)(
+    "%s rejects a symlink to a readable file outside the root",
+    Effect.fnUntraced(function* (reader) {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const dir = yield* fs.makeTempDirectoryScoped({ directory: root });
+      const link = path.join(dir, "linked.txt");
+      yield* fs.symlink(path.resolve(root, "../package.json"), link);
+      const source = path.relative(root, link);
+
+      const edit =
+        reader === "copy"
+          ? Catalog.copy(source, "output.txt")
+          : Catalog.file("output.txt", Catalog.readText(source));
+
+      const error = yield* Effect.flip(
+        build(
+          Catalog.target({
+            kind: "app",
+            title: "App",
+            description: "Link reader",
+            contributions: [edit],
+          }),
+        ),
+      );
+
+      assert.equal(error.issues[0]?.destination, "output.txt");
+      assert.deepEqual(error.issues[0]?.subject, {
+        _tag: "target",
+        kind: "app",
+      });
+      assert.include(error.message.toLowerCase(), "root");
+    }),
+  );
+
+  it.effect.each(["copy", "readText"] as const)(
+    "%s fails when its existing source is outside the catalog root",
+    Effect.fnUntraced(function* (reader) {
+      const source = "../package.json";
+
+      const edit =
+        reader === "copy"
+          ? Catalog.copy(source, "output.json")
+          : Catalog.file("output.json", Catalog.readText(source));
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "App",
+        contributions: [edit],
+      });
+
+      const error = yield* Effect.flip(build(app));
+      assert.equal(error.issues[0]?.destination, "output.json");
+      assert.deepEqual(error.issues[0]?.subject, {
+        _tag: "target",
+        kind: "app",
+      });
+
+      if (reader === "copy") assert.include(error.message, "package.json");
+    }),
+  );
+
+  it.effect(
+    "rejects an unsupported token in the Node variant after rendering valid Bun text",
+    Effect.fnUntraced(function* () {
+      const docs = Catalog.target({
+        kind: "docs",
+        title: "Docs",
+        description: "Documentation",
+        supportedRuntimes: ["bun", "node"],
+        contributions: [
+          Catalog.file("RUN.md", (ctx) =>
+            ctx.config.byRuntime((runtime) =>
+              runtime === "bun" ? "Run with Bun" : "Run {{stack:unknownToken}}",
+            ),
+          ),
+        ],
+      });
+
+      const error = yield* Effect.flip(build(docs));
+
+      const issue = error.issues.find((issue) =>
+        issue.message.includes("unknownToken"),
+      );
+
+      assert.deepInclude(issue, {
+        subject: { _tag: "target", kind: "docs" },
+        code: "unsupported-capability",
+      });
+    }),
+  );
+
+  it.effect(
+    "reports every independent file and runtime failure with its destination",
+    Effect.fnUntraced(function* () {
+      const docs = target("docs");
+
+      const module = Catalog.module("docs-index", {
+        title: "Index",
+        description: "Index",
+        on: [docs],
+        supportedRuntimes: ["deno", "bun", "node"],
+        contributions: [
+          Catalog.file("RUN.md", (ctx) =>
+            ctx.config.byRuntime((runtime) =>
+              runtime === "node"
+                ? Effect.succeed("node")
+                : Effect.fail({ runtime }),
+            ),
+          ),
+          Catalog.copy("missing.md", "README.md"),
+          Catalog.file("index.ts", Effect.fail("schema unavailable")),
+        ],
+      });
+
+      const error = yield* Effect.flip(
+        build(
+          Effect.gen(function* () {
+            yield* docs;
+            yield* module;
+          }),
+        ),
+      );
+
+      assert.deepEqual(
+        error.issues.map((i) => [i.destination, i.runtime]),
+        [
+          ["RUN.md", "bun"],
+          ["RUN.md", "deno"],
+          ["README.md", undefined],
+          ["index.ts", undefined],
+        ],
+      );
+
+      for (const issue of error.issues)
+        assert.deepEqual(issue.subject, { _tag: "module", id: "docs-index" });
+      assert.deepEqual(error.issues[0]?.cause, { runtime: "bun" });
+      assert.deepEqual(error.issues[1]?.cause, { runtime: "deno" });
+      assert.deepEqual(
+        error.issues.map((issue) => issue.code),
+        [
+          "file-generation-failed",
+          "file-generation-failed",
+          "missing-template",
+          "file-generation-failed",
+        ],
+      );
+      assert.equal(error.issues[2]?.template, "missing.md");
+      assert.equal(error.issues[3]?.cause, "schema unavailable");
+    }),
+  );
+
+  it.effect(
+    "reports generated and v1 template failures together in owner and edit order",
+    Effect.fnUntraced(function* () {
+      const docs = target("docs");
+
+      const missing = {
+        _tag: "file",
+        path: "README.md",
+        contents: templates(import.meta.url)("./missing-page.md"),
+      } as const;
+
+      const page = (id: string, destination: string) =>
+        Catalog.module(id, {
+          title: id,
+          description: id,
+          on: [docs],
+          contributions: [
+            Catalog.file(destination, Effect.fail("page unavailable")),
+            missing,
+          ],
+        });
+
+      const catalog = Effect.gen(function* () {
+        yield* docs;
+        yield* Catalog.include({
+          targets: [],
+          modules: [
+            Catalog.defineModules(import.meta.url, [
+              {
+                id: "legacy",
+                title: "Legacy",
+                description: "Legacy docs",
+                supportedOn: [{ _tag: "kind", kind: "docs" }],
+                dependencies: [],
+                contributions: [missing],
+              },
+            ]),
+          ],
+        });
+        yield* page("reference", "api.md");
+        yield* page("guide", "tutorial.md");
+      });
+
+      const { issues } = yield* Effect.flip(build(catalog));
+      assert.deepEqual(
+        issues.map(({ subject, destination }) => [subject, destination]),
+        [
+          [{ _tag: "module", id: "guide" }, "tutorial.md"],
+          [{ _tag: "module", id: "guide" }, "README.md"],
+          [{ _tag: "module", id: "legacy" }, "README.md"],
+          [{ _tag: "module", id: "reference" }, "api.md"],
+          [{ _tag: "module", id: "reference" }, "README.md"],
+        ],
+      );
+    }),
+  );
+
+  it.effect(
+    "keeps a seed file and its TypeScript import together under the metrics setting",
+    Effect.fnUntraced(function* () {
+      const docs = target("docs");
+      const path = Catalog.targetPath("src/index.ts");
+      const layer = { into: "All", from: "./Metrics", name: "Metrics" };
+
+      const source = {
+        _tag: "file",
+        path: "README.md",
+        contents: "Metrics for {{stack:projectName}}.",
+      } as const;
+
+      const files = [
+        source,
+        Catalog.copy("fixtures/greeting/templates/hello.ts", "seed.ts", {
+          createOnly: true,
+        }),
+        pipe(path, Catalog.mergeLayer(layer)),
+      ];
+
+      const module = Catalog.module("metrics", {
+        title: "Metrics",
+        description: "Metrics",
+        on: [docs],
+        contributions: pipe(
+          files,
+          Catalog.when(Catalog.User.telemetry.metrics),
+        ),
+      });
+
+      const { document } = yield* build(
+        Effect.gen(function* () {
+          yield* docs;
+          yield* module;
+        }),
+      );
+
+      const edits = document.modules[0]?.contributions;
+      assert.deepInclude(edits?.[0], { ...source, when: "telemetryMetrics" });
+      assert.deepInclude(edits?.[1], {
+        _tag: "file",
+        createOnly: true,
+        when: "telemetryMetrics",
+        contents: yield* templateContents("greeting/templates/hello.ts"),
+      });
+      assert.deepInclude(edits?.[2], {
+        _tag: "ts-call-arg",
+        path: "{{stack:targetPath}}/src/index.ts",
+        when: "telemetryMetrics",
+        targetVariable: "All",
+        functionName: "Layer.mergeAll",
+        argument: "Metrics",
+        import: { moduleSpecifier: "./Metrics", namedImports: ["Metrics"] },
+      });
+    }),
+  );
+
+  it.effect(
+    "rejects a runtime-guarded import that v1 cannot represent",
+    Effect.fnUntraced(function* () {
+      const unsupported = Catalog.mergeLayer("src/index.ts", {
+        into: "Live",
+        from: "./Metrics",
+        name: "MetricsLive",
+      });
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "App",
+        contributions: Catalog.when(Catalog.User.runtime.is("bun"), [
+          Catalog.file("metrics.ts", "export {}"),
+          unsupported,
+        ]),
+      });
+
+      const error = yield* Effect.flip(build(app));
+      assert.include(error.message, "app");
+      assert.include(error.message, "src/index.ts");
+      assert.include(error.message, "bun");
+    }),
+  );
+});
+
+describe("templates", () => {
+  it("should resolve template paths with URL semantics when the base has or lacks a trailing slash", () => {
+    const base = new URL("file:///catalog/templates/");
+    assert.strictEqual(
+      templates(base)("./app/main.ts").url,
+      "file:///catalog/templates/app/main.ts",
+    );
+    // Without a trailing slash the base names a file, as in module resolution.
+    assert.strictEqual(
+      templates(new URL("file:///catalog/templates"))("./app/main.ts").url,
+      "file:///catalog/app/main.ts",
+    );
+  });
+});

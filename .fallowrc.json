@@ -15,7 +15,7 @@
       "apps/docs/app/components/atoms/table.tsx"
     ]
   },
-  "publicPackages": ["@stack-effect/author", "@repo/authoring"],
+  "publicPackages": ["@stack-effect/author"],
   "ignoreExports": [
     {
       "file": "apps/docs/app/components/atoms/**",

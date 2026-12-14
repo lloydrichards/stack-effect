@@ -1,5 +1,8 @@
-import { type ContributionInput, defineModules } from "@repo/authoring/Define";
-import { templates } from "@repo/authoring/Template";
+import {
+  type ContributionInput,
+  defineModules,
+} from "@stack-effect/author/Define";
+import { templates } from "@stack-effect/author/Template";
 import { EFFECT_VERSION } from "../dependencies";
 import {
   database,

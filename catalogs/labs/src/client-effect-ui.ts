@@ -1,11 +1,11 @@
+import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
+import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 import {
   defineModules,
   defineTargets,
   envExample,
-} from "@repo/authoring/Define";
-import { templates } from "@repo/authoring/Template";
-import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+} from "@stack-effect/author/Define";
+import { templates } from "@stack-effect/author/Template";
 
 const template = templates(new URL("../templates/", import.meta.url));
 const kind = "client-effect-ui";
