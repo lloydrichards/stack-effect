@@ -4,6 +4,7 @@
  * `CatalogReader`.
  */
 import {
+  defaultSupportedRuntimes,
   ModuleCategory,
   TargetIdentity,
   TargetKind,
@@ -190,10 +191,14 @@ export class CatalogReader extends Context.Service<
     );
 }
 
+const supportsRuntime = (module: ModuleDefinition, runtime: RuntimeName) =>
+  (module.supportedRuntimes ?? defaultSupportedRuntimes).includes(runtime);
+
 /** Options whose category and target make them eligible for a workspace setting. */
 export const workspaceToolOptions = (
   catalog: CatalogReader["Service"],
   field: WorkspaceToolSetting,
+  runtime?: RuntimeName,
 ): ReadonlyArray<ModuleDefinition> => {
   const workspace = new TargetIdentity({
     kind: TargetKind.make("workspace"),
@@ -202,8 +207,10 @@ export const workspaceToolOptions = (
 
   return catalog
     .getModules({ category: ModuleCategory.make(field) })
-    .filter((module) =>
-      module.supportedOn.some((rule) => workspace.matches(rule)),
+    .filter(
+      (module) =>
+        (runtime === undefined || supportsRuntime(module, runtime)) &&
+        module.supportedOn.some((rule) => workspace.matches(rule)),
     );
 };
 
@@ -223,7 +230,9 @@ export const workspaceToolDefault = (
   )
     return fallback;
 
-  return options.find(({ configurationDefaults }) =>
-    configurationDefaults?.includes(runtime),
+  return options.find(
+    (module) =>
+      supportsRuntime(module, runtime) &&
+      module.configurationDefaults?.includes(runtime),
   )?.configurationValue;
 };

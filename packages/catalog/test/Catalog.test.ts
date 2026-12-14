@@ -1,5 +1,9 @@
 import { assert, it } from "@effect/vitest";
-import { CatalogReader, compose } from "@repo/catalog/Catalog";
+import {
+  CatalogReader,
+  compose,
+  workspaceToolDefault,
+} from "@repo/catalog/Catalog";
 import {
   type CatalogIssueSubject,
   ModuleCapability,
@@ -52,6 +56,46 @@ it.effect(
 
     for (const part of ["check-code", "lint-strict", "lint", "bun"])
       assert.include(error.message, part);
+  }),
+);
+
+it.effect(
+  "rejects a tool value shared by a legacy module and an explicit alias",
+  Effect.fnUntraced(function* () {
+    const check = { ...extraModule, id: "check", categories: ["lint"] };
+    const alias = { ...check, id: "lint-strict", configurationValue: "check" };
+
+    const error = yield* Effect.flip(
+      compose([{ targets: testCatalog.targets, modules: [check, alias] }]),
+    );
+
+    assert.include(
+      error.message,
+      "Modules check and lint-strict both offer check for lint",
+    );
+  }),
+);
+
+it.effect(
+  "uses a catalog default only on a runtime supported by its module",
+  Effect.fnUntraced(function* () {
+    const tool = {
+      ...extraModule,
+      categories: ["lint"],
+      configurationValue: "check",
+      supportedRuntimes: ["node"],
+      configurationDefaults: ["bun", "node"],
+    };
+
+    const reader = yield* CatalogReader.makeFromFragments([
+      { targets: testCatalog.targets, modules: [tool] },
+    ]);
+
+    assert.isUndefined(workspaceToolDefault(reader, "bun", "lint", "oxlint"));
+    assert.equal(
+      workspaceToolDefault(reader, "node", "lint", "oxlint"),
+      "check",
+    );
   }),
 );
 

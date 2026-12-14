@@ -14,7 +14,10 @@ import {
   catalogIssueLabel,
   duplicates,
 } from "@repo/domain/Catalog";
-import { WorkspaceToolSetting } from "@repo/domain/StackConfig";
+import {
+  WorkspaceToolSetting,
+  toWorkspaceToolValue,
+} from "@repo/domain/StackConfig";
 import { Array as Arr, Effect, Predicate, Schema } from "effect";
 import type { ComposeOptions, FragmentSource } from "../Catalog";
 import { dependencyTarget, supportedOnTargetKind } from "./definitionTargets";
@@ -661,7 +664,6 @@ const projectDatabaseIssues = (
 const isToolSetting = Schema.is(WorkspaceToolSetting);
 
 const isWorkspaceOption = (module: ModuleDefinition) =>
-  module.configurationValue !== undefined &&
   module.supportedOn.some(
     (rule) => supportedOnTargetKind(rule) === "workspace",
   );
@@ -700,12 +702,15 @@ const toolingIssues = (
         ),
       ];
 
-    return module.configurationValue === other.configurationValue
+    const value = module.configurationValue ?? toWorkspaceToolValue(module.id);
+
+    return value ===
+      (other.configurationValue ?? toWorkspaceToolValue(other.id))
       ? [
           issue(
             owner,
             "invalid-shape",
-            `${choices} both offer ${module.configurationValue} for ${settings}`,
+            `${choices} both offer ${value} for ${settings}`,
           ),
         ]
       : [];
