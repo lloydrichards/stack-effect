@@ -14,7 +14,24 @@ stack-effect catalog <subcommand> [flags]
 
 | Command | Description |
 | --- | --- |
+| [`build`](#stack-effect-catalog-build) | Build a catalog entry |
 | [`workspace`](#stack-effect-catalog-workspace) | Manage the generated catalog workspace |
+
+## stack-effect catalog build
+
+Run the catalog entry and write the validated v1 catalog JSON to standard output.
+
+### Usage
+
+```sh
+stack-effect catalog build [flags] <entry>
+```
+
+### Arguments
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `entry` | `string` | Required. |
 
 ## stack-effect catalog workspace
 

@@ -89,6 +89,7 @@ jobs:
             set -e
             cd apps/cli
             bun run test:e2e e2e/init.test.ts --reporter=verbose
+            bun run test:e2e e2e/catalog-build.test.ts --reporter=verbose
             bun run test:e2e e2e/registry-project.test.ts --reporter=verbose
             bun run test:e2e e2e/deno.test.ts --reporter=verbose
           '

@@ -24,6 +24,7 @@ import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { Finalizer } from "@repo/scaffold/Finalize";
 import { ContributionResolver, Planner } from "@repo/scaffold/Plan";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
+import { buildEntry } from "@stack-effect/author/Build";
 import {
   Array as Arr,
   Console,
@@ -39,7 +40,7 @@ import {
   Schema,
   Stream,
 } from "effect";
-import { Command } from "effect/cli";
+import { Argument, Command } from "effect/cli";
 import { ChildProcess } from "effect/process";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 import {
@@ -887,8 +888,24 @@ const workspace = Command.make("workspace").pipe(
   ),
 );
 
+const build = Command.make(
+  "build",
+  {
+    entry: Argument.String("entry"),
+  },
+  ({ entry }) =>
+    buildEntry(entry).pipe(
+      Effect.flatMap((result) => Console.log(result.json.trimEnd())),
+    ),
+).pipe(
+  Command.withShortDescription("Build a catalog entry"),
+  Command.withDescription(
+    "Run the catalog entry and write the validated v1 catalog JSON to standard output.",
+  ),
+);
+
 export const catalog = Command.make("catalog").pipe(
-  Command.withSubcommands([workspace]),
+  Command.withSubcommands([build, workspace]),
   Command.withShortDescription("Maintain the scaffold catalog"),
   Command.withDescription("Catalog maintenance helper commands."),
 );
