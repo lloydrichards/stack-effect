@@ -8,6 +8,7 @@ import Worker from "{{stack:dependencyPackage=workspace-alchemy-cafe/api}}/alche
 const Applications = Effect.gen(function* () {
   const api = yield* Worker;
   const web = yield* Website({ VITE_HTTP_API_URL: api.url.as<string>() });
+
   return { api: api.url, web: web.url };
 });
 {{stack:/if}}{{stack:#if noModule=workspace-alchemy-cafe}}
@@ -21,6 +22,7 @@ export default Alchemy.Stack(
     state: Layer.unwrap(
       Effect.gen(function* () {
         const { dev } = yield* Alchemy.AlchemyContext;
+
         return dev ? Alchemy.localState() : Cloudflare.state();
       }),
     ),

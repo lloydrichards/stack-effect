@@ -7,12 +7,14 @@ import { PostgresLayer } from "./Database";
 const MigrationsDirectory = Effect.gen(function* () {
   const path = yield* Path.Path;
   const modulePath = yield* path.fromFileUrl(new URL(import.meta.url));
+
   return path.join(path.dirname(modulePath), "migrations");
 });
 
 export const MigrationsLayer = Layer.effectDiscard(
   Effect.gen(function* () {
     const directory = yield* MigrationsDirectory;
+
     return yield* PgMigrator.run({
       loader: PgMigrator.fromFileSystem(directory),
     });

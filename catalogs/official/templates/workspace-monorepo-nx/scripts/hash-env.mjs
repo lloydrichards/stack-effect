@@ -10,14 +10,10 @@ const isEnvironmentFile = (name) =>
 
 const readDirectoryIfPresent = (path) =>
   readdir(path, { withFileTypes: true }).catch((error) => {
-    if (
-      error !== null &&
-      typeof error === "object" &&
-      "code" in error &&
-      error.code === "ENOENT"
-    ) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       return [];
     }
+
     throw error;
   });
 
@@ -27,13 +23,18 @@ const discoverProjectRoots = async (directory) => {
     if (error.code === "ENOENT") return undefined;
     throw error;
   });
+
   if (info === undefined) return [];
+
   if (info.isSymbolicLink())
     throw new Error(`Symbolic workspace grouping directory is unsupported: ${directory}`);
+
   if (!info.isDirectory()) return [];
   const entries = await readDirectoryIfPresent(directory);
+
   if (entries.some((entry) => entry.name === "package.json" && entry.isFile()))
     return [directory];
+
   return (
     await Promise.all(
       entries

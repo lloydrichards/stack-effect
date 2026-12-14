@@ -1,4 +1,4 @@
-import { ReceiptExecutionId, type ReceiptStatus } from "@repo/domain/Receipt";
+import { ReceiptExecutionId, ReceiptStatus } from "@repo/domain/Receipt";
 import { ReceiptApi } from "@repo/domain/ReceiptApi";
 import { Receipt } from "@repo/workflow/Receipt";
 import { Effect, Exit, Layer, Match, Option } from "effect";
@@ -26,15 +26,18 @@ const ReceiptHandlers = HttpApiBuilder.group(
           Receipt.poll(params.executionId).pipe(
             Effect.map((result): ReceiptStatus => {
               if (Option.isNone(result)) {
-                return { _tag: "Pending" };
+                return ReceiptStatus.cases.Pending.make({});
               }
 
               return Match.valueTags(result.value, {
-                Suspended: (): ReceiptStatus => ({ _tag: "Pending" }),
+                Suspended: (): ReceiptStatus =>
+                  ReceiptStatus.cases.Pending.make({}),
                 Complete: ({ exit }): ReceiptStatus =>
                   Exit.isSuccess(exit)
-                    ? { _tag: "Confirmed", receiptId: exit.value }
-                    : { _tag: "Failed" },
+                    ? ReceiptStatus.cases.Confirmed.make({
+                        receiptId: exit.value,
+                      })
+                    : ReceiptStatus.cases.Failed.make({}),
               });
             }),
             Effect.provideService(WorkflowEngine.WorkflowEngine, engine),

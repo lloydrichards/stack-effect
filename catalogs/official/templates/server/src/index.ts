@@ -26,6 +26,7 @@ const ServerLayers = Layer.mergeAll({{stack:#if runtime=bun}}BunHttpServer.layer
 {{stack:#if telemetryMetrics}}const httpRequests = Metric.counter("http.server.requests", {
   incremental: true,
 });
+
 const httpRequestDuration = Metric.timer("http.server.response.duration");
 
 const httpMetrics = HttpMiddleware.make((app) =>
@@ -37,9 +38,11 @@ const httpMetrics = HttpMiddleware.make((app) =>
       Effect.onExit(
         Effect.fnUntraced(function* (exit) {
           const matched = yield* Effect.serviceOption(HttpRouter.RouteContext);
+
           const status = Exit.isSuccess(exit)
             ? exit.value.status
             : HttpServerError.causeResponseStripped(exit.cause)[0].status;
+
           const attributes = {
             "http.request.method": HttpMethod.isHttpMethod(method)
               ? method
@@ -49,6 +52,7 @@ const httpMetrics = HttpMiddleware.make((app) =>
               : "unmatched",
             "http.response.status_code": String(status),
           };
+
           // The request scope waits for streamed response bodies to finish.
           yield* Effect.addFinalizer(
             Effect.fnUntraced(function* () {

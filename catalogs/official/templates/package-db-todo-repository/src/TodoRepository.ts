@@ -22,11 +22,14 @@ const PersistenceError = new TodoPersistenceError({
 {{stack:#if telemetryMetrics}}const repositoryCalls = Metric.counter("todo.repository.operations", {
   incremental: true,
 });
+
 const repositoryDuration = Metric.timer("todo.repository.duration");
+
 const persistenceFailures = Metric.counter(
   "todo.repository.persistence_failures",
   { incremental: true },
 );
+
 const listSize = Metric.histogram("todo.repository.list_size", {
   boundaries: [0, 1, 5, 10, 25, 50, 100, 500, 1000],
 });
@@ -46,9 +49,12 @@ const listSize = Metric.histogram("todo.repository.list_size", {
   exit: Exit.Exit<unknown, TodoNotFound | TodoPersistenceError>,
 ) => {
   if (Exit.isSuccess(exit)) return "success";
+
   if (Exit.hasDies(exit)) return "defect";
+
   if (Cause.hasInterruptsOnly(exit.cause)) return "interrupted";
   const error = Option.getOrUndefined(Cause.findErrorOption(exit.cause));
+
   return Schema.is(TodoNotFound)(error) ? "not_found" : "persistence_error";
 };
 
@@ -59,6 +65,7 @@ const observeOperation =
   ) =>
     Effect.gen(function* () {
       const started = yield* Clock.monotonicTimeNanos;
+
       return yield* effect.pipe(
         Effect.onExit(
           Effect.fnUntraced(function* (exit) {
@@ -159,6 +166,7 @@ export class TodoRepository extends Context.Service<
 {{stack:/if}}{{stack:#if telemetryLogs}}          yield* Effect.logError("Todo insert did not return a row").pipe(
             Effect.annotateLogs({ stage: "empty_insert" }),
           );
+
 {{stack:/if}}          return yield* new TodoPersistenceError({
             message: "Creating a todo did not return the created row",
           });

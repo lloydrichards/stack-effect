@@ -19,12 +19,15 @@ const HelloRateLimitConfig = Config.all({
   description: "Decisions made by the Hello rate limiter",
   incremental: true,
 });
+
 const allowed = limitDecisions.pipe(
   Metric.withAttributes({ outcome: "allowed" }),
 );
+
 const rejected = limitDecisions.pipe(
   Metric.withAttributes({ outcome: "rejected" }),
 );
+
 const failed = limitDecisions.pipe(Metric.withAttributes({ outcome: "error" }));
 
 {{stack:/if}}{{stack:#if telemetryEnabled}}const quotaExceeded = Effect.gen(function* () {
@@ -33,6 +36,7 @@ const failed = limitDecisions.pipe(Metric.withAttributes({ outcome: "error" }));
   {{stack:/if}}{{stack:#if telemetryLogs}}yield* Effect.logInfo("Hello request rate-limited").pipe(
     Effect.annotateLogs({ "hello.rate_limit.outcome": "rejected" }),
   );
+
   {{stack:/if}}{{stack:#if telemetryEnabled}}return HttpServerResponse.empty({ status: 429 });
 });
 

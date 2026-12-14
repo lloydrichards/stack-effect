@@ -29,6 +29,7 @@ const program = Effect.gen(function* () {
     Array.drop(process.argv, 2),
     (arg) => arg !== "--",
   );
+
   if (targets.length === 0) return yield* new PreviewError({ message: usage });
 
   const { json } = yield* buildCatalog(catalog, { catalogId, root });
@@ -37,6 +38,7 @@ const program = Effect.gen(function* () {
       HttpServerResponse.text(json, { contentType: "application/json" }),
     ),
   );
+
   const url = yield* HttpServer.addressFormattedWith((address) =>
     Effect.succeed(`${address}/registry/v1/catalog.json`),
   );
@@ -44,10 +46,13 @@ const program = Effect.gen(function* () {
   // A fresh project root and catalog cache, so no saved state is reused.
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+
   const scratch = yield* fs.makeTempDirectoryScoped({
     prefix: "catalog-preview-",
   });
+
   const spawner = yield* ChildProcessSpawner;
+
   const handle = yield* spawner.spawn(
     ChildProcess.make(
       "stack-effect",
@@ -69,6 +74,7 @@ const program = Effect.gen(function* () {
       },
     ),
   );
+
   const [usedCache, exitCode] = yield* Effect.all(
     [
       handle.stderr.pipe(
@@ -84,10 +90,12 @@ const program = Effect.gen(function* () {
     ],
     { concurrency: "unbounded" },
   );
+
   if (usedCache)
     return yield* new PreviewError({
       message: "The preview used a cached catalog instead of this build",
     });
+
   if (exitCode !== 0)
     return yield* new PreviewError({
       message: `stack-effect exited with code ${exitCode}`,

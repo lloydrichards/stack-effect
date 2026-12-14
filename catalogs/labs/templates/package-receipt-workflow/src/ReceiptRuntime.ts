@@ -39,6 +39,7 @@ const SqlReceipts = Layer.effect(
 const ReceiptRunner = Layer.unwrap(
   Effect.gen(function* () {
     const shardingConfig = yield* ReceiptRunnerConfig;
+
     return SingleRunner.layer({ runnerStorage: "memory", shardingConfig });
   }),
 );
