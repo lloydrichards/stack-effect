@@ -1,6 +1,10 @@
-import { fileURLToPath } from "node:url";
 import { assert, describe, layer } from "@effect/vitest";
-import { Effect } from "effect";
+import { Array as Arr, Effect, Record, Result, Schema } from "effect";
+import antiSlopProfile from "../../../tools/oxlint/anti-slop.json";
+import {
+  expectGeneratedCatalogLintPasses,
+  lintGeneratedCatalog,
+} from "./fixtures/generated-catalog-lint";
 import { CLI } from "./harness";
 
 const fixtureContents = `import { Effect, Schema } from "effect";
@@ -33,27 +37,9 @@ export const example = 1;
 const unusedSuppressionError =
   /unused-suppression\.ts.*Unused oxlint-disable directive.*\[Error\]/;
 
-const quotedFile = (relativePath: string) =>
-  "'" +
-  fileURLToPath(new URL(relativePath, import.meta.url)).replaceAll(
-    "'",
-    "'\\''",
-  ) +
-  "'";
-
-const generatedCatalogLint = [
-  quotedFile("../../../node_modules/.bin/oxlint"),
-  "--config",
-  quotedFile("../../../tools/oxlint/generated-catalog.json"),
-  "--disable-nested-config",
-  "--ignore-pattern",
-  "'**/*.test.*'",
-  "--ignore-pattern",
-  "'**/*.spec.*'",
-  "--format=unix",
-] as const;
-
-const taggedLintProbe = `import { Data, Match } from "effect";
+const antiSlopProbe = `import { Data, Effect, Match, Schema } from "effect";
+import { vi } from "vitest";
+import { makeSessionAi } from "./ChatSessions";
 
 export type Command =
   | { readonly _tag: "create"; title: string }
@@ -65,9 +51,6 @@ export const pattern = Match.when({ _tag: "create" }, () => "created");
 export type Variant = Extract<Command, { _tag: "create" }> | Extract<Command, { _tag: "delete" }>;
 
 export type Built = Data.TaggedEnum<{ create: { title: string }; delete: { id: string } }>;
-`;
-
-const boundaryLintProbe = `import { makeSessionAi } from "./ChatSessions";
 
 export type Unparsed = unknown;
 export const inspect = (input: unknown): unknown => typeof input;
@@ -77,19 +60,36 @@ export const widen = () => {
   return port as number;
 };
 export const options = (debug: boolean) => ({ ...(debug ? { debug } : {}) });
+
+export const mapAfterFilter = [0, 1].filter(Boolean).map(String);
+export const input = "sample" as unknown as number;
+export const broadObject = (value: object) => value;
+export const copyOnEachStep = [1].reduce((acc, next) => acc.concat(next), []);
+export const indirectCall = Reflect.apply(String, null, [1]);
+export const indirectGet = Reflect.get({ value: 1 }, "value");
+export const exampleShape = 1;
+vi.mock("./dependency");
+
+const Greeting = Schema.Struct({ greeting: Schema.String });
+export const greet = (input: typeof Greeting.Type) => input.greeting;
+export const nameColor = (value: number) => value === 1 ? "red" : value === 2 ? "blue" : "green";
+export const catchTag = Effect.catch((error) => error._tag === "Missing" ? Effect.void : Effect.fail(error));
+export const unnamed = Effect.fn(function* () {
+  throw new Error("probe");
+});
+
+// oxlint-disable-next-line anti-slop/no-runtime-typeof -- Deliberately unused.
+export const staleSuppression = 1;
+
+// oxlint-disable-next-line effecttsgo/global-json -- Belongs to the generated project's own lint pass.
+export const foreignSuppression = JSON.parse("{}");
 `;
 
-const boundaryLintDiagnostics = [
-  "anti-slop-effect(no-service-constructor-imports)",
-  "anti-slop(no-conditional-empty-object-spread)",
-  "anti-slop(no-known-value-widening)",
-  "anti-slop(no-runtime-typeof)",
-  "anti-slop(no-unknown-parameters)",
-  "anti-slop(no-unknown-returns)",
-  "anti-slop(no-unknown-type-aliases)",
-  "anti-slop(no-unsafe-dictionary-type)",
-  "anti-slop(require-safety-comment-for-type-assertion)",
-] as const;
+const PluginRules = Schema.Struct({
+  default: Schema.Struct({
+    rules: Schema.Record(Schema.String, Schema.Unknown),
+  }),
+});
 
 const smokeConfigContents = `{
   "extends": "./tsconfig.json",
@@ -148,8 +148,10 @@ describe("generated language services", () => {
           yield* cli.expectExitCode(0);
 
           yield* cli.withinProject("catalog-built", function* (project) {
+            yield* expectGeneratedCatalogLintPasses(project);
+
             yield* project.writeFile(
-              "apps/api/src/strict-lint-probe.ts",
+              "apps/server-api/src/strict-lint-probe.ts",
               `import { Schema } from "effect";
 
 export class Unbranded extends Schema.Class<Unbranded>("Unbranded")({ value: Schema.String }) {}
@@ -159,7 +161,7 @@ export const classify = (value: string) =>
 `,
             );
             yield* project.writeFile(
-              "apps/api/src/unused-suppression.ts",
+              "apps/server-api/src/unused-suppression.ts",
               unusedSuppressionContents,
             );
 
@@ -182,67 +184,71 @@ export const classify = (value: string) =>
             );
             assert.match(output, unusedSuppressionError);
 
-            yield* project.writeFile("tagged-lint-probe.ts", taggedLintProbe);
+            yield* project.writeFile("tools/anti-slop-probe.ts", antiSlopProbe);
 
-            const probe = yield* project.exec(
-              ...generatedCatalogLint,
-              "tagged-lint-probe.ts",
+            const diagnostics = yield* lintGeneratedCatalog(project);
+
+            const errorRules = Arr.filterMap(
+              diagnostics,
+              ({ code, severity }) =>
+                code && severity === "error"
+                  ? Result.succeed(code)
+                  : Result.fail(undefined),
             );
 
-            const probeOutput = probe.stdout + probe.stderr;
+            const configuredRules = Record.keys(antiSlopProfile.rules);
 
-            assert.strictEqual(probe.exitCode, 1, probeOutput);
-            assert.strictEqual(
-              probeOutput.match(
-                /anti-slop-effect\(no-manual-tagged-construction\)/g,
-              )?.length,
-              1,
-              probeOutput,
-            );
-            assert.strictEqual(
-              probeOutput.match(/anti-slop-effect\(no-manual-tagged-union\)/g)
-                ?.length,
-              1,
-              probeOutput,
+            const registeredRules = yield* Effect.forEach(
+              antiSlopProfile.jsPlugins,
+              ({ name, specifier }) =>
+                Effect.gen(function* () {
+                  const source = new URL(
+                    `../../../tools/oxlint/${specifier}`,
+                    import.meta.url,
+                  );
+
+                  const module = yield* Effect.promise<unknown>(
+                    () => import(source.href),
+                  );
+
+                  const { default: plugin } = yield* Schema.decodeUnknownEffect(
+                    PluginRules,
+                  )(module).pipe(Effect.orDie);
+
+                  return Arr.map(
+                    Record.keys(plugin.rules),
+                    (rule) => `${name}/${rule}`,
+                  );
+                }),
             );
 
+            assert.sameMembers(configuredRules, Arr.flatten(registeredRules));
+
+            const expectedErrors = Arr.map(
+              configuredRules,
+              (rule) => `${rule.replace("/", "(")})`,
+            );
+
+            assert.sameMembers(Arr.dedupe(errorRules), expectedErrors);
+            assert.lengthOf(
+              Arr.filter(
+                errorRules,
+                (code) =>
+                  code === "anti-slop-effect(no-manual-tagged-construction)" ||
+                  code === "anti-slop-effect(no-manual-tagged-union)",
+              ),
+              2,
+            );
+
+            const unused = Arr.filter(diagnostics, ({ message }) =>
+              message.startsWith("Unused oxlint-disable directive"),
+            );
+
+            assert.lengthOf(unused, 1);
+            assert.equal(unused[0]?.severity, "error");
             assert.match(
-              probeOutput,
-              /anti-slop-effect\(no-manual-tag-comparison\)/,
-            );
-            assert.match(
-              probeOutput,
-              /\[Error\/anti-slop\(require-readable-spacing\)\]/,
-            );
-
-            yield* project.writeFile(
-              "boundary-lint-probe.ts",
-              boundaryLintProbe,
-            );
-
-            const boundaryProbe = yield* project.exec(
-              ...generatedCatalogLint,
-              "boundary-lint-probe.ts",
-            );
-
-            const boundaryOutput = boundaryProbe.stdout + boundaryProbe.stderr;
-
-            assert.strictEqual(boundaryProbe.exitCode, 1, boundaryOutput);
-
-            for (const diagnostic of boundaryLintDiagnostics) {
-              assert.include(boundaryOutput, diagnostic);
-            }
-
-            const catalogLint = yield* project.exec(
-              ...generatedCatalogLint,
-              "apps",
-              "packages",
-            );
-
-            assert.strictEqual(
-              catalogLint.exitCode,
-              0,
-              catalogLint.stdout + catalogLint.stderr,
+              unused[0]?.filename ?? "",
+              /tools\/anti-slop-probe\.ts$/,
             );
           });
         }),

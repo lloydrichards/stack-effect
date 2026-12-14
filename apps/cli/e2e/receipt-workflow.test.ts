@@ -1,12 +1,13 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Effect, FileSystem } from "effect";
+import { expectGeneratedCatalogLintPasses } from "./fixtures/generated-catalog-lint";
 import { labsCatalogArgs, labsFixtureUrl } from "./fixtures/labs-source";
 import { CLI } from "./harness";
 
 layer(CLI.layer)("generated receipt workflow", (it) => {
   it.effect(
-    "type-checks the receipt API with the Postgres database provider",
+    "lints and type-checks the receipt API with Postgres and all telemetry signals",
     () =>
       Effect.gen(function* () {
         const cli = yield* CLI;
@@ -22,6 +23,12 @@ layer(CLI.layer)("generated receipt workflow", (it) => {
           "server/api:server-workflow-receipt",
           "--target",
           "package-db/db:package-db-postgres",
+          "--telemetry",
+          "traces",
+          "--telemetry",
+          "metrics",
+          "--telemetry",
+          "logs",
           "--yes",
           "--no-git",
         );
@@ -29,6 +36,7 @@ layer(CLI.layer)("generated receipt workflow", (it) => {
         assert.equal(created.exitCode, 0, created.stdout + created.stderr);
 
         yield* cli.withinProject(name, function* (project) {
+          yield* expectGeneratedCatalogLintPasses(project);
           yield* project.expectTypeCheckPasses();
           yield* project.expectFileContaining(
             ".docs/development/workflows.md",

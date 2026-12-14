@@ -7,6 +7,7 @@ import { CatalogDocument } from "@repo/domain/Catalog";
 import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 import { HttpServer, HttpServerResponse } from "effect/http";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
+import { expectGeneratedCatalogLintPasses } from "./fixtures/generated-catalog-lint";
 import { CLI, type CommandResult, spawnCommand } from "./harness";
 
 /**
@@ -137,6 +138,8 @@ describe("registry project", () => {
             );
 
             yield* cli.withinProject("reg", function* (project) {
+              yield* expectGeneratedCatalogLintPasses(project);
+
               const read = (file: string) =>
                 fs
                   .readFileString(path.join(cli.workdir, file))
