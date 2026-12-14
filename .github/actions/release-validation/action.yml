@@ -9,7 +9,7 @@ runs:
       shell: bash
     - run: bun run --cwd apps/docs playwright install chromium
       shell: bash
-    - run: bun run test
+    - run: bun run test --concurrency=2 -- --maxWorkers=2
       shell: bash
     - run: bun run build
       shell: bash
