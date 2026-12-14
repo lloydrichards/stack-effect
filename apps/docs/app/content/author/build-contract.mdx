@@ -229,7 +229,7 @@ A failed build raises a `CatalogBuildError` with an `issues` array. Each `Catalo
 | Duplicate declaration | Both declaration sites. |
 | Unreadable copy | Owner, destination, source template, and read error. |
 | Failed generator | `file-generation-failed`, owner, destination, and original cause. Independent files report their errors in the same build. |
-| Failed runtime renderer | One issue per failed runtime. |
+| Failed runtime renderer | One issue per failed runtime, including a renderer that throws. |
 | Invalid entry or missing service | Entry filename and loading or service error. |
 
 Errors from the declarations Effect or the Official loader retain their typed error channels on `define`. The path-based `buildEntry` reports loading and execution failures through `CatalogBuildError`.

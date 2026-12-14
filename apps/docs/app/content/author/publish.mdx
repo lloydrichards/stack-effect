@@ -129,7 +129,7 @@ The entry needs all three yields. For example, `Greeting` refers to `App` in its
 
 ## Validate and build
 
-Build to a temporary file, then move it into the directory you intend to host. A failed build reports its errors on stderr and the previous document stays in place.
+Build to a temporary file, then move it into the directory you intend to host. A failed build reports its errors on stderr and the previous document stays in place. Use `Effect.logInfo` for progress messages. The CLI sends Effect logs to stderr so stdout contains only the catalog JSON.
 
 ```sh
 mkdir -p dist/registry/v1 &&
@@ -188,3 +188,22 @@ In [Recipe Builder](/builder), add the same URL as a catalog source. For this st
 ### Official plus custom
 
 To extend an Official target, [link the Official catalog](/author/modules#references-to-official). Consumers select both sources with `--catalog official --catalog mine=<url>`.
+
+
+### Repeat a contribution for each connected target
+
+Use [`Catalog.forEach` with a many-target role](/author/modules#targets-dependencies-and-connections) to generate one edit per connection.
+
+### Contribute a Vite plugin
+
+React and Foldkit clients expose a shared `plugins` list in `vite.config.ts`. A module can append a plugin with a `ts-call-arg` contribution targeting `Array.of`. For an older client with an inline array, move its existing plugins and options into the list first.
+
+```diff
+- import { defineConfig } from "vite";
++ import { defineConfig, type PluginOption } from "vite";
++ const plugins = Array.of<PluginOption>(react(), tailwindcss());
+
+  export default defineConfig({
+-   plugins: [react(), tailwindcss()],
++   plugins,
+```
