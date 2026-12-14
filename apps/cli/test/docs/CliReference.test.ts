@@ -38,6 +38,7 @@ describe("CLI reference", () => {
         "stack-effect plan",
         "stack-effect schema",
         "stack-effect catalog",
+        "stack-effect catalog build",
         "stack-effect catalog workspace",
         "stack-effect catalog workspace reset",
         "stack-effect catalog workspace diff",
