@@ -9,7 +9,6 @@ import {
   TargetIdentity,
   TargetKind,
   selectsOfficialCatalog,
-  defaultSupportedRuntimes,
 } from "@repo/domain/Catalog";
 import { RecipeResolveOptions } from "@repo/domain/Recipe";
 import {
@@ -91,17 +90,13 @@ const workspaceToolPrompts = (
   ) => {
     const fallback = catalogDefault(field);
 
-    const tools = workspaceToolOptions(catalog, field)
-      .filter((m) =>
-        (m.supportedRuntimes ?? defaultSupportedRuntimes).includes(
-          runtimeChoice,
-        ),
-      )
-      .map((m) => ({
+    const tools = workspaceToolOptions(catalog, field, runtimeChoice).map(
+      (m) => ({
         title: m.title,
         description: m.description,
         value: m.configurationValue ?? toWorkspaceToolValue(m.id),
-      }));
+      }),
+    );
 
     return prompt(
       message,
