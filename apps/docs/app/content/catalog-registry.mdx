@@ -1,6 +1,6 @@
 # Catalog updates and offline use
 
-Stack Effect loads the catalog before a command or Recipe Builder session generates a project. The catalog defines available targets, modules, dependencies, and file contributions. The [official registry](/registry/v1/catalog.json?capability=create-only) serves the current catalog to Recipe Builder and Stack Effect CLI 0.29.0 or later. CLI 0.28.0 continues to load its compatible catalog from the same path without the query.
+Stack Effect loads the catalog before a command or Recipe Builder session generates a project. The catalog defines available targets, modules, dependencies, and file contributions. Recipe Builder and Stack Effect CLI 0.29.0 or later request the [Official catalog with create-only file contributions](/registry/v1/catalog.json?capability=create-only). CLI 0.28.0 uses a [compatible catalog](/registry/v1/catalog.json) generated from the same definitions. If a seed file differs from the generated version, the older CLI offers a conflict decision to preserve your copy.
 
 ## What changes between runs
 

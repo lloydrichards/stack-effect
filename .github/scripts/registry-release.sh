@@ -15,7 +15,7 @@ production_origin=https://stack-effect.lloydrichards.dev
 check_assets() {
   local origin=$1
   shift
-  check_asset "$origin" registry/v1/catalog.json registry/v1/catalog-0.28.json "$@" &&
+  check_asset "$origin" registry/v1/catalog.json registry/v1/catalog-baseline.json "$@" &&
     check_asset "$origin" 'registry/v1/catalog.json?capability=create-only' registry/v1/catalog.json "$@" || return 1
   local asset
   for asset in registry/v1/{labs,author}.json schemas/v1/stack.effect.schema.json; do

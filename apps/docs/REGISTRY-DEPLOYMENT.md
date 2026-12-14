@@ -14,9 +14,9 @@ A failed staging check leaves production and npm untouched. If staging failed be
 
 If publishing succeeds and promotion fails, rerun the release job for that commit. It stages the same source again and checks npm even if Changesets has nothing left to publish. Promotion rejects a candidate that is older than, or unrelated to, the Git commit on the current production deployment. The npm and registry transitions are separate, so installing the new CLI can briefly hit the previous registry.
 
-The docs build generates all three catalog files under `apps/docs/public/registry/v1/` plus the schema under `apps/docs/public/schemas/v1/`. It refuses missing or stale catalog workspace builds. Production switches all four assets and Recipe Builder together.
+The docs build writes the registry assets under `apps/docs/public/registry/v1/` and the schema under `apps/docs/public/schemas/v1/`. It refuses missing or stale catalog workspace builds. Production switches the assets and Recipe Builder together.
 
-The build also copies the CLI 0.28.0 compatibility snapshot from [the previous production Official catalog](scripts/registry/catalog-0.28.json). Production serves that snapshot at `/registry/v1/catalog.json` and the generated Official catalog at `/registry/v1/catalog.json?capability=create-only`. The release gate compares both responses with their corresponding assets before promotion and after it. When rehearsing a rollback, check both URLs.
+The build generates two Official catalog responses from the same definitions. The default `/registry/v1/catalog.json` uses file-conflict guards for create-only seeds and excludes add-ons that require replacing those seeds. The `?capability=create-only` request receives the full catalog. Release validation runs the baseline with the minimum supported CLI, currently 0.28.0, and checks that an add preserves an edited seed. The release gate compares both hosted responses with their build assets before promotion and after it. When rehearsing a rollback, check both URLs.
 
 After a production deployment, check every asset:
 

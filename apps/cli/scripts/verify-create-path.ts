@@ -3,6 +3,7 @@
 // catalog, and select that catalog alone from a second clean project.
 //
 //   bun run --cwd apps/cli verify:create-path [author-url] [--cli <npm spec>]
+//   bun run --cwd apps/cli verify:create-path --baseline <catalog-file> --cli <npm spec>
 //
 // Defaults: the production author.json and stack-effect@latest.
 // @effect-diagnostics nodeBuiltinImport:off
@@ -53,15 +54,44 @@ const describe = (
 ) =>
   catalogs.map(({ name, url }) => (url ? `${name}=${url}` : name)).join(", ");
 
+const savedAuthorSources = (
+  sources: (typeof Config.Type)["catalogs"],
+  url: string,
+) =>
+  sources.length === 2 &&
+  sources[0]?.name === "official" &&
+  sources[1]?.name === "author" &&
+  sources[1].url === url;
+
 const args = process.argv.slice(2);
 const cliAt = args.indexOf("--cli");
 const cliSpec = cliAt === -1 ? "stack-effect@latest" : (args[cliAt + 1] ?? "");
 
+const baselineAt = args.indexOf("--baseline");
+
+const baselinePath =
+  baselineAt === -1 ? undefined : (args[baselineAt + 1] ?? "");
+
 const authorUrl =
   args.find(
     (arg, index) =>
-      !arg.startsWith("--") && (cliAt === -1 || index !== cliAt + 1),
+      !arg.startsWith("--") &&
+      args[index - 1] !== "--cli" &&
+      args[index - 1] !== "--baseline",
   ) ?? AUTHOR_CATALOG_URL;
+
+const serveCatalog = (document: string) =>
+  HttpServer.serveEffect(
+    Effect.succeed(
+      HttpServerResponse.text(document, { contentType: "application/json" }),
+    ),
+  ).pipe(
+    Effect.andThen(
+      HttpServer.addressFormattedWith((address) =>
+        Effect.succeed(`${address}/registry/v1/catalog.json`),
+      ),
+    ),
+  );
 
 const program = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -110,11 +140,55 @@ const program = Effect.gen(function* () {
         });
   }, Effect.scoped);
 
-  const catalogsOf = (project: string) =>
-    fs.readFileString(path.join(root, project, "stack.effect.json")).pipe(
-      Effect.flatMap(Schema.decodeEffect(Config)),
-      Effect.map(({ catalogs }) => catalogs),
+  const verifyBaseline = Effect.fnUntraced(function* (catalogFile: string) {
+    const baseline = yield* fs.readFileString(catalogFile);
+    const url = yield* serveCatalog(baseline);
+    const reactChat = "client-react/web:client-react-chat";
+
+    yield* step(
+      "create a project with the baseline CLI and catalog",
+      root,
+      cli,
+      "create",
+      "baseline",
+      "--root",
+      root,
+      "--catalog",
+      `baseline=${url}`,
+      "--target",
+      reactChat,
+      "--target",
+      "server/chat:server-chat-mcp-prompts",
+      "--yes",
+      "--no-git",
     );
+
+    const project = path.join(root, "baseline");
+    const chat = path.join(project, "apps/web/src/lib/atoms/chat-atom.ts");
+    const original = yield* fs.readFileString(chat);
+    const edited = `${original}\n// Local chat customization.\n`;
+
+    yield* fs.writeFileString(chat, edited);
+    yield* step(
+      "add to the project with the baseline CLI and catalog",
+      project,
+      cli,
+      "add",
+      "--root",
+      project,
+      "--target",
+      reactChat,
+      "--yes",
+    );
+
+    if ((yield* fs.readFileString(chat)) !== edited)
+      return yield* new CreatePathFailed({
+        message:
+          "FAIL  an add with the baseline CLI overwrote the existing chat file",
+      });
+
+    yield* Console.log("PASS  the baseline CLI preserves an edited seed file");
+  });
 
   yield* step(
     `install ${cliSpec}`,
@@ -127,6 +201,15 @@ const program = Effect.gen(function* () {
     "--no-fund",
     cliSpec,
   );
+
+  if (baselinePath !== undefined) return yield* verifyBaseline(baselinePath);
+
+  const catalogsOf = (project: string) =>
+    fs.readFileString(path.join(root, project, "stack.effect.json")).pipe(
+      Effect.flatMap(Schema.decodeEffect(Config)),
+      Effect.map(({ catalogs }) => catalogs),
+    );
+
   yield* step(
     `create a registry project from ${authorUrl}`,
     root,
@@ -146,12 +229,7 @@ const program = Effect.gen(function* () {
   );
   const saved = yield* catalogsOf("reg");
 
-  if (
-    saved.length !== 2 ||
-    saved[0]?.name !== "official" ||
-    saved[1]?.name !== "author" ||
-    saved[1].url !== authorUrl
-  )
+  if (!savedAuthorSources(saved, authorUrl))
     return yield* new CreatePathFailed({
       message: `FAIL  saved sources: ${describe(saved)}`,
     });
@@ -179,15 +257,7 @@ const program = Effect.gen(function* () {
     path.join(registry, "dist/registry/v1/catalog.json"),
   );
 
-  yield* HttpServer.serveEffect(
-    Effect.succeed(
-      HttpServerResponse.text(built, { contentType: "application/json" }),
-    ),
-  );
-
-  const mine = yield* HttpServer.addressFormattedWith((address) =>
-    Effect.succeed(`${address}/registry/v1/catalog.json`),
-  );
+  const mine = yield* serveCatalog(built);
 
   yield* step(
     "create a second project from the standalone catalog alone",

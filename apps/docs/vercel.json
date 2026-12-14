@@ -327,7 +327,7 @@
       "missing": [
         { "type": "query", "key": "capability", "value": "create-only" }
       ],
-      "dest": "/registry/v1/catalog-0.28.json"
+      "dest": "/registry/v1/catalog-baseline.json"
     },
     {
       "src": "/(registry|schemas/v1)/.*",

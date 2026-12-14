@@ -22,6 +22,8 @@ const labsExperimentIds: ReadonlyArray<string> = [
   "server-chat-runtime-managed",
 ];
 
+const baselineAsset = "/registry/v1/catalog-baseline.json";
+
 describe("catalog registry assets", () => {
   const registryAssets = Effect.runSync(
     Effect.cached(
@@ -33,16 +35,16 @@ describe("catalog registry assets", () => {
   // exceed the default test timeout on a busy CI runner.
   beforeAll(() => Effect.asVoid(registryAssets), 30_000);
 
+  const officialIds = {
+    targets: publishedIds.targets,
+    modules: publishedIds.modules.filter(
+      (id) => !labsExperimentIds.includes(id),
+    ),
+  };
+
   it.effect.each([
-    {
-      asset: CATALOG_ASSET_PATH,
-      ids: {
-        targets: publishedIds.targets,
-        modules: publishedIds.modules.filter(
-          (id) => !labsExperimentIds.includes(id),
-        ),
-      },
-    },
+    { asset: CATALOG_ASSET_PATH, ids: officialIds },
+    { asset: baselineAsset, ids: officialIds },
     { asset: AUTHOR_CATALOG_ASSET_PATH, ids: publishedAuthorIds },
   ] as const)(
     "should still publish every previously published identifier when $asset is generated",
@@ -67,7 +69,7 @@ describe("catalog registry assets", () => {
   );
 
   it.effect(
-    "publishes the previous Official catalog alongside the create-only variant",
+    "guards baseline file seeds and reserves replacement add-ons for the create-only variant",
     () =>
       Effect.gen(function* () {
         const assets = yield* registryAssets;
@@ -77,22 +79,46 @@ describe("catalog registry assets", () => {
           { onExcessProperty: "error" },
         );
 
-        const legacy = yield* decode(assets["/registry/v1/catalog-0.28.json"]);
+        const baseline = yield* decode(assets[baselineAsset]);
         const current = yield* decode(assets[CATALOG_ASSET_PATH]);
 
-        assert.strictEqual(legacy.catalogId, current.catalogId);
+        assert.strictEqual(baseline.catalogId, current.catalogId);
         assert.notInclude(
-          legacy.requiredCapabilities,
+          baseline.requiredCapabilities,
           "contribution:create-only",
-        );
-        assert.isFalse(
-          [...legacy.targets, ...legacy.modules].some(({ contributions }) =>
-            contributions.some((contribution) => "createOnly" in contribution),
-          ),
         );
         assert.include(
           current.requiredCapabilities,
           "contribution:create-only",
+        );
+
+        const chat = baseline.modules.find(
+          ({ id }) => id === "client-react-chat",
+        );
+
+        assert.isDefined(chat);
+
+        const seed = chat.contributions.find(({ path }) =>
+          path.endsWith("/src/lib/atoms/chat-atom.ts"),
+        );
+
+        assert.isDefined(seed);
+        assert.propertyVal(seed, "conflictOnModify", true);
+        assert.notProperty(seed, "createOnly");
+        assert.isFalse(
+          baseline.modules.some(
+            ({ id }) => id === "client-react-chat-telemetry",
+          ),
+        );
+        assert.isFalse(
+          (chat.children ?? []).some(
+            ({ moduleId }) => moduleId === "client-react-chat-telemetry",
+          ),
+        );
+        assert.isTrue(
+          current.modules.some(
+            ({ id }) => id === "client-react-chat-telemetry",
+          ),
         );
       }),
   );
