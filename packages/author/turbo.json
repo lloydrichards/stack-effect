@@ -7,7 +7,6 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/tsconfig.author-dts.json",
-        "$TURBO_ROOT$/packages/authoring/src/**",
         "$TURBO_ROOT$/packages/catalog/src/**",
         "$TURBO_ROOT$/packages/domain/src/**"
       ],

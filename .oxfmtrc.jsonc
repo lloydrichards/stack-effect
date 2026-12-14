@@ -23,9 +23,9 @@
     "**/*.html",
     "tools/oxlint/anti-slop/**",
     // Template and golden bytes are embedded verbatim in catalog JSON.
-    "packages/authoring/test/fixtures/**/templates/**",
-    "packages/authoring/test/fixtures/invalid/**",
-    "packages/authoring/test/fixtures/**/golden/**",
+    "packages/author/test/fixtures/**/templates/**",
+    "packages/author/test/fixtures/invalid/**",
+    "packages/author/test/fixtures/**/golden/**",
     "catalogs/**/templates/**",
   ],
 }

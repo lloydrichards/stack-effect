@@ -1,5 +1,5 @@
-import { buildCatalog } from "@repo/authoring/Build";
 import { buildOfficialCatalog } from "@repo/catalog-official/service";
+import { buildCatalog } from "@stack-effect/author/Build";
 import { Effect } from "effect";
 import { LABS_CATALOG_ID, labsCatalog, labsCatalogRoot } from "./index";
 

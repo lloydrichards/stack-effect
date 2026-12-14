@@ -1,5 +1,5 @@
-import { defineModules } from "@repo/authoring/Define";
-import { templates } from "@repo/authoring/Template";
+import { defineModules } from "@stack-effect/author/Define";
+import { templates } from "@stack-effect/author/Template";
 import { httpApiEffectApis } from "./server";
 
 const template = templates(new URL("../../templates/", import.meta.url));

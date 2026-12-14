@@ -189,7 +189,7 @@ Failure cases:
 | `@repo/scaffold` | `CatalogLoader.loadSources` and per-source cache and freshness. Source-labelled Finalize scripts. |
 | `stack-effect` CLI | `--catalog`, saving, and mismatch errors. `CatalogSelection`, custom-only `create`, the `--yes`/`--trust` split, source-grouped prompts, `plan` `sources`, and `graph` provenance. |
 | Recipe Builder | Source selection UI, the `catalog` link parameter, confirmation before fetching a non-official URL, and source and cache visibility. |
-| `@repo/authoring` | `requires: ["official"]`, `finalizeScripts: "allow"`, and validation against the official document. |
+| `@stack-effect/author` | `requires: ["official"]`, `finalizeScripts: "allow"`, and validation against the official document. |
 
 ## Alternatives not selected
 

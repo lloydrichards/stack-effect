@@ -20,7 +20,7 @@ on:
       - "bun.lock"
       - "turbo.json"
       - "catalogs/**"
-      - "packages/authoring/**"
+      - "packages/author/**"
   pull_request:
     branches:
       - main
@@ -39,7 +39,7 @@ on:
       - "bun.lock"
       - "turbo.json"
       - "catalogs/**"
-      - "packages/authoring/**"
+      - "packages/author/**"
 
 jobs:
   test-and-build:

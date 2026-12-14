@@ -1,7 +1,7 @@
 import { NodeServices } from "@effect/platform-node";
-import { buildCatalog } from "@repo/authoring/Build";
 import { CatalogReader } from "@repo/catalog/Catalog";
 import { OFFICIAL_CATALOG_ID } from "@repo/domain/Catalog";
+import { buildCatalog } from "@stack-effect/author/Build";
 import { Effect, Layer } from "effect";
 import { officialCatalog, officialCatalogRoot } from "./index";
 

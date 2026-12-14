@@ -49,7 +49,7 @@ The [coding taste guide](../../TASTE.md#lint-that-enforces-taste) lists the lint
 | --- | --- |
 | Shared schemas or persisted data | [Domain instructions](../../../packages/domain/AGENTS.md), schema readers and writers, and existing stored documents. |
 | Shared scaffold behavior or exports | The [scaffold manifest](../../../packages/scaffold/package.json), CLI consumers, and the Recipe Builder worker. Keep the modules Recipe Builder imports free of server-only dependencies. |
-| Authoring API | The [authoring instructions](../../../packages/authoring/AGENTS.md) and the published `@stack-effect/author` wrapper. Run `bun run --cwd packages/author verify:package` for public API or packaging changes. |
+| Authoring API | The [author package instructions](../../../packages/author/AGENTS.md) for the published `@stack-effect/author` API. Run `bun run --cwd packages/author verify:package` for public API or packaging changes. |
 | Published CLI library entry point | The [CLI manifest](../../../apps/cli/package.json). Run `bun run --cwd apps/cli verify:library` for changes to the library exports or their packaging. |
 
 Use the [test design skill](../stack-effect-testing/SKILL.md) to check caller behavior and type guarantees. Record durable changes to contracts or ownership in the relevant OKF concept.

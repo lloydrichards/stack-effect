@@ -4,6 +4,7 @@ sources:
   - resource: ../../.codex/config.toml
   - resource: ../../.codex/lint-edit.mjs
   - resource: ../../.oxlintrc.json
+  - resource: ../../tools/oxlint/shape.mjs
   - resource: ../../packages/config-typescript/base.json
   - resource: ../../catalogs/official/templates/workspace/packages/config-typescript/base.json
   - resource: ../../catalogs/official/templates/workspace-quality-oxlint/oxlint.rules.txt
@@ -76,6 +77,10 @@ CLI and package source, Recipe Builder atoms, and workers reject nested Effect r
 | Tests | Type `vi.fn` with the signature it replaces. Avoid Vitest and Jest module mocking, and explain specific exceptions such as CLI tests replacing command-owned services. Await `expect.poll` and give cases with different expected outcomes their own tests. |
 
 The service-constructor import rule protects the configured implementation modules by path. Their owning Layer modules may import or re-export them. Callers use the service or Layer from its owner.
+
+The author package’s source (including internal modules) and tests use the workshop’s Effect strict preset in Oxlint. The native Effect language server reads explicit severities for those same rules from the shared TypeScript configuration. Both allow unstable and experimental Effect APIs in this scope. The source and tests share the type-aware checks for unsafe values and Effect service requirements. Both also check traced functions, nested generators, and throws inside Effect generators. The editor and CI also check those files for global JSON operations, floating Effects in Vitest, unnecessary generators, and incorrect returns inside generators. The author override takes precedence over the general test exemptions. All author source modules follow the source complexity and exported schema-signature rules. Tests keep the public-import and module-mocking checks, including fixtures that contain TypeScript examples. Negative type cases use `@ts-expect-error` with an explanation. Raw template files remain fixture data.
+
+In the author package and its CLI catalog-build acceptance suite, pass `Effect.fnUntraced(function* () { … })` directly to `it.effect` and other callback consumers. Put table-row parameters on the generator and pass whole-Effect transformations as further arguments to `fnUntraced`. Oxlint checks inline arrow callbacks in the editor and CI. The Effect language service checks named functions with `effectFnOpportunity`.
 
 The docs workspace checks visual overrides at call sites for atoms, molecules, and organisms. Shared components own their theme-token colors and internal structure. Callers compose them with layout classes and named variants. The direct color check applies to Recipe Builder and its stories. Extend that scope as other feature areas move their visual treatments to shared components.
 

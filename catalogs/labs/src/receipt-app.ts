@@ -1,6 +1,6 @@
-import { defineModules, envExample } from "@repo/authoring/Define";
-import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { defineModules, envExample } from "@stack-effect/author/Define";
+import { templates } from "@stack-effect/author/Template";
 import { receiptPollInterval } from "./receipt-workflow";
 import { labsGuideSection } from "./workspaceGuides";
 

@@ -1,7 +1,7 @@
-import { defineModules, envExample } from "@repo/authoring/Define";
-import { templates } from "@repo/authoring/Template";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { defineModules, envExample } from "@stack-effect/author/Define";
+import { templates } from "@stack-effect/author/Template";
 import { labsGuideSection } from "./workspaceGuides";
 
 const template = templates(new URL("../templates/", import.meta.url));

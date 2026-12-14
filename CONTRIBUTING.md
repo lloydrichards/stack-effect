@@ -183,7 +183,7 @@ npm can configure a trusted publisher only for a package that already exists. So
 
    ```bash
    npm login
-   cd packages/author && npm publish --access public
+   cd packages/author && npm publish ./dist --access public
    ```
 
 4. Configure the trusted publisher. Your npm account must have two-factor authentication enabled; the command asks for it:

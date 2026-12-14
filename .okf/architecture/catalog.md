@@ -84,7 +84,7 @@ generated: { by: codex, at: "2026-12-13T17:56:05+01:00" }
 
 `@repo/catalog` does no network or cache work. `CatalogLoader` in `@repo/scaffold` fetches documents and hands them to composition, as described in [catalog loading](catalog-loading.md "provides the composed catalog"). The [distribution decision](catalog-distribution.md "sets delivery and freshness policy") and the [source selection decision](catalog-source-selection.md "sets rules for composing sources") set the policy it follows. The [catalog definitions contract](../domain/catalog-definitions.md "defines the entities") defines targets, modules, and children.
 
-The official target and module definitions live in `catalogs/official` and are built with `@repo/authoring`, like any external catalog. `catalogs/official/src/service.ts` builds the official document, with `catalogId` `stack-effect-official` and `finalizeScripts: "allow"`, for repository tooling and tests.
+The official target and module definitions live in `catalogs/official` and are built with `@stack-effect/author`, like any external catalog. `catalogs/official/src/service.ts` builds the official document, with `catalogId` `stack-effect-official` and `finalizeScripts: "allow"`, for repository tooling and tests.
 
 ## Source organization
 

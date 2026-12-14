@@ -1,4 +1,4 @@
-import type { ModuleInput } from "@repo/authoring/Define";
+import type { ModuleInput } from "@stack-effect/author/Define";
 
 /** Define the workspace module that owns a feature's Effect allow-list entries. */
 export const workspaceEffectApis = (

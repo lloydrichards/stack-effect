@@ -190,6 +190,21 @@
   },
   "overrides": [
     {
+      "files": ["packages/author/src/**", "packages/author/test/**"],
+      "rules": {
+        "effecttsgo/unstable-api-usage": "off",
+        "effecttsgo/experimental-api-usage": "off",
+        "typescript/ban-ts-comment": [
+          "error",
+          {
+            "ts-expect-error": "allow-with-description",
+            "ts-ignore": true,
+            "ts-nocheck": true
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/test/**", "**/e2e/**", "**/*.test.ts", "**/*.test.tsx"],
       "rules": {
         "effecttsgo/strict-effect-provide": "off"
@@ -239,6 +254,7 @@
     {
       "files": [
         "packages/*/src/**",
+        "packages/author/test/**",
         "apps/cli/src/**",
         "apps/docs/app/atom/**",
         "apps/docs/app/workers/**"
@@ -264,6 +280,7 @@
     },
     {
       "files": [
+        "packages/author/src/**/*.ts",
         "packages/domain/src/**",
         "packages/scaffold/src/**",
         "packages/catalog/src/**",
@@ -285,7 +302,11 @@
       }
     },
     {
-      "files": ["packages/scaffold/src/**"],
+      "files": [
+        "packages/scaffold/src/**",
+        "packages/author/src/**/*.ts",
+        "packages/author/test/**"
+      ],
       "rules": {
         "effecttsgo/nested-effect-gen-yield": "error",
         "anti-slop-effect/require-named-effect-fn": "error",
@@ -301,7 +322,7 @@
       }
     },
     {
-      "files": ["packages/authoring/src/**/*.ts"],
+      "files": ["packages/author/src/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -398,6 +419,24 @@
       "plugins": ["vitest"]
     },
     {
+      "files": [
+        "packages/author/**/*.ts",
+        "apps/cli/e2e/catalog-build.test.ts"
+      ],
+      "rules": { "shape/no-effect-gen-callback": "error" }
+    },
+    {
+      "files": ["packages/author/src/**/*.ts", "packages/author/test/**/*.ts"],
+      "rules": {
+        "effecttsgo/effect-fn-opportunity": "error",
+        "effecttsgo/floating-effect-in-vitest": "error",
+        "effecttsgo/global-json": "error",
+        "effecttsgo/global-json-in-effect": "error",
+        "effecttsgo/missing-return-yield-star": "error",
+        "effecttsgo/return-effect-in-gen": "error"
+      }
+    },
+    {
       "files": ["apps/docs/app/**", "apps/docs/stories/**"],
       "rules": {
         "shadcn/no-restyle": [
@@ -473,7 +512,11 @@
       }
     },
     {
-      "files": ["packages/domain/src/**", "packages/scaffold/src/*.ts"],
+      "files": [
+        "packages/domain/src/**",
+        "packages/scaffold/src/*.ts",
+        "packages/author/src/**/*.ts"
+      ],
       "rules": {
         "anti-slop-effect/no-inline-schema-type-in-exports": "error"
       }
@@ -553,7 +596,7 @@
     ".agents/**",
     ".claude/**",
     ".codex/**",
-    "packages/authoring/test/fixtures/**/templates/**",
+    "packages/author/test/fixtures/**/templates/**",
     "catalogs/**/templates/**",
     "tools/oxlint/anti-slop/**"
   ],

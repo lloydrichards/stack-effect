@@ -1,6 +1,6 @@
-import { defineModules, type CatalogInput } from "@repo/authoring/Define";
-import { templates } from "@repo/authoring/Template";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { defineModules, type CatalogInput } from "@stack-effect/author/Define";
+import { templates } from "@stack-effect/author/Template";
 import { effectUiModules, effectUiTarget } from "./client-effect-ui";
 import { clusterCounter } from "./cluster-counter";
 import { counterClients } from "./cluster-counter-clients";

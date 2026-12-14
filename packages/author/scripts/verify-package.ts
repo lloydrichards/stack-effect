@@ -148,10 +148,7 @@ const program = Effect.gen(function* () {
   const path = yield* Path.Path;
   const packageDir = path.join(import.meta.dirname, "..");
 
-  const fixtureDir = path.join(
-    packageDir,
-    "../authoring/test/fixtures/standalone",
-  );
+  const fixtureDir = path.join(packageDir, "test/fixtures/standalone");
 
   const { name } = yield* Schema.decodeEffect(Manifest)(
     yield* fs.readFileString(path.join(packageDir, "package.json")),
@@ -172,7 +169,7 @@ const program = Effect.gen(function* () {
       "npm",
       [
         "pack",
-        version === undefined ? "." : `${name}@${version}`,
+        version === undefined ? "./dist" : `${name}@${version}`,
         "--json",
         "--pack-destination",
         project,
@@ -233,14 +230,16 @@ const program = Effect.gen(function* () {
     file.endsWith(".ts"),
   );
 
-  yield* Effect.forEach(sources, (file) =>
-    Effect.gen(function* () {
+  yield* Effect.forEach(
+    sources,
+    Effect.fnUntraced(function* (file) {
       const source = path.join(catalogDir, file);
       yield* fs.writeFileString(
         source,
-        (yield* fs.readFileString(source))
-          .replaceAll('"@repo/authoring/', `"${name}/`)
-          .replace(/from "\.\/(\w+)"/g, 'from "./$1.ts"'),
+        (yield* fs.readFileString(source)).replace(
+          /from "\.\/(\w+)"/g,
+          'from "./$1.ts"',
+        ),
       );
     }),
   );
@@ -283,6 +282,35 @@ const program = Effect.gen(function* () {
 
   yield* run("npm", ["install", "--no-audit", "--no-fund"], project);
   yield* run("npx", ["tsc", "-p", "."], project);
+
+  if (version === undefined) {
+    const examples = path.join(packageDir, "test/fixtures/declarations");
+    yield* fs.copyFile(
+      path.join(examples, "feature.ts"),
+      path.join(project, "feature.ts"),
+    );
+    yield* writeJson("emit.json", {
+      extends: "./tsconfig.json",
+      compilerOptions: {
+        noEmit: false,
+        declaration: true,
+        emitDeclarationOnly: true,
+        outDir: "emitted",
+      },
+      include: ["feature.ts"],
+    });
+    yield* run("npx", ["tsc", "-p", "emit.json"], project);
+    yield* fs.copyFile(
+      path.join(examples, "consumer.ts"),
+      path.join(project, "emitted/consumer.ts"),
+    );
+    yield* writeJson("consumer.json", {
+      extends: "./tsconfig.json",
+      include: ["emitted/consumer.ts"],
+    });
+    yield* run("npx", ["tsc", "-p", "consumer.json"], project);
+  }
+
   const output = yield* run("node", ["build.ts"], project);
   yield* Console.log(`${name}@${packed.version}: ${output.trim()}`);
 });

@@ -1,5 +1,5 @@
-import { defineTargets, envExample } from "@repo/authoring/Define";
-import { templates } from "@repo/authoring/Template";
+import { defineTargets, envExample } from "@stack-effect/author/Define";
+import { templates } from "@stack-effect/author/Template";
 import {
   database,
   deployment,

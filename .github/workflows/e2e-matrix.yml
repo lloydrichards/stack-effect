@@ -14,7 +14,7 @@ on:
       - "flake.lock"
       - "flake.nix"
       - "catalogs/**"
-      - "packages/authoring/**"
+      - "packages/author/**"
   pull_request:
     branches:
       - main
@@ -27,7 +27,7 @@ on:
       - "flake.lock"
       - "flake.nix"
       - "catalogs/**"
-      - "packages/authoring/**"
+      - "packages/author/**"
 
 jobs:
   shards:
