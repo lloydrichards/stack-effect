@@ -25,14 +25,15 @@ check_assets() {
 }
 
 retry() {
-  local attempts=$1 delay=$2 description=$3
-  shift 3
+  local attempts=$1 delay=$2 max_delay=$3 description=$4
+  shift 4
   local attempt
   for ((attempt = 1; attempt <= attempts; attempt++)); do
     if "$@"; then return 0; fi
     if ((attempt < attempts)); then
       echo "$description failed (attempt $attempt/$attempts). Retrying in ${delay}s." >&2
       sleep "$delay"
+      delay=$((delay * 2 < max_delay ? delay * 2 : max_delay))
     fi
   done
   echo "$description failed after $attempts attempts." >&2
@@ -117,7 +118,7 @@ case "$1" in
       name=$(jq -er .name "$manifest")
       version=$(jq -er .version "$manifest")
       # npm can cache an early tarball miss for five minutes.
-      retry 25 15 "npm availability for $name@$version" check_npm_package "$name" "$version"
+      retry 25 15 60 "npm availability for $name@$version" check_npm_package "$name" "$version"
     done
     # A manual rehearsal can only promote the registry already being served.
     if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${RELEASE_PUBLISH:-}" != true ]]; then
@@ -125,7 +126,7 @@ case "$1" in
     fi
     check_promotion_order
     vercel promote "$VERCEL_DEPLOYMENT" --scope "$VERCEL_ORG_ID" --yes --timeout 5m
-    retry 12 10 "Production registry verification" check_production_registry
+    retry 12 10 10 "Production registry verification" check_production_registry
     ;;
   *) exit 2 ;;
 esac
