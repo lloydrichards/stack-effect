@@ -85,7 +85,10 @@ describe("registry project", () => {
             yield* fs.makeDirectory(tarballs).pipe(Effect.orDie);
 
             /** Build a workspace package and pack it outside the checkout. */
-            const pack = Effect.fnUntraced(function* (workspace: string) {
+            const pack = Effect.fnUntraced(function* (
+              workspace: string,
+              publishDirectory = ".",
+            ) {
               const cwd = path.join(repositoryRoot, workspace);
 
               const exec = (...args: ReadonlyArray<string>) =>
@@ -98,6 +101,7 @@ describe("registry project", () => {
               const { stdout } = yield* exec(
                 "npm",
                 "pack",
+                publishDirectory,
                 "--json",
                 "--pack-destination",
                 tarballs,
@@ -112,7 +116,7 @@ describe("registry project", () => {
               return path.join(tarballs, packed.filename);
             });
 
-            const author = yield* pack("packages/author");
+            const author = yield* pack("packages/author", "./dist");
             const stackEffect = yield* pack("apps/cli");
 
             yield* cli
