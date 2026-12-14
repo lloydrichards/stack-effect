@@ -26,6 +26,7 @@ export const Receipt = Workflow.make("Receipt", {
   description: "Receipt write activity executions",
   incremental: true,
 });
+
 const ReceiptWorkflowOutcomes = Metric.counter("receipt.workflow.outcomes", {
   description: "Best-effort count of terminal receipt outcomes",
   incremental: true,
@@ -33,6 +34,7 @@ const ReceiptWorkflowOutcomes = Metric.counter("receipt.workflow.outcomes", {
 
 {{stack:/if}}{{stack:#if telemetryEnabled}}const recordOutcome = (error?: ReceiptWriteError) => {
   const outcome = error === undefined ? "confirmed" : "write_failed";
+
   return Activity.make({
     name: "RecordReceiptOutcome",
     execute: Effect.void.pipe(
@@ -109,6 +111,7 @@ const ReceiptWorkflowOutcomes = Metric.counter("receipt.workflow.outcomes", {
 
 {{stack:#if telemetryEnabled}}        // Replay can emit the outcome again if the process exits before the activity result is saved.
         yield* recordOutcome();
+
 {{stack:/if}}        return id;
       }),
     );

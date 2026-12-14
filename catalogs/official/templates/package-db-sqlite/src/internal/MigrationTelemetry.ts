@@ -10,10 +10,12 @@ export const observeMigrations = (engine: "sqlite" | "postgresql") => {
 {{stack:#if telemetryMetrics}}  const migrationDuration = Metric.timer("db.migrations.duration", {
     attributes: { engine },
   });
+
   const migrationFailures = Metric.counter("db.migrations.failures", {
     incremental: true,
     attributes: { engine },
   });
+
   const appliedMigrations = Metric.counter("db.migrations.applied", {
     incremental: true,
     attributes: { engine },

@@ -16,6 +16,7 @@ if (!Object.getOwnPropertyDescriptor(DatabaseSync.prototype, "enableLoadExtensio
     configurable: true,
     value(this: DatabaseSync, path: string) {
       if (!enabled.has(this)) throw new Error("SQLite extension loading is disabled");
+
       return loadExtension.call(this, path);
     },
   });

@@ -18,6 +18,7 @@ export const DatabaseConfig = Config.all({
 {{stack:#if telemetryMetrics}}const poolConnections = Metric.gauge("postgres.pool.connections", {
   attributes: { "db.pool.name": "{{stack:packageName}}" },
 });
+
 const pendingRequests = Metric.gauge("postgres.pool.pending_requests", {
   attributes: { "db.pool.name": "{{stack:packageName}}" },
 });
@@ -25,6 +26,7 @@ const pendingRequests = Metric.gauge("postgres.pool.pending_requests", {
 const PostgresPoolMetrics = Layer.effectDiscard(
   Effect.gen(function* () {
     const client = yield* PgClient.PgClient;
+
     const sample = Effect.gen(function* () {
       const stats = yield* client.poolStats;
       yield* Effect.forEach(
@@ -51,6 +53,7 @@ const PostgresPoolMetrics = Layer.effectDiscard(
 {{stack:/if}}export const PostgresLayer = Layer.unwrap(
   Effect.gen(function* () {
     const config = yield* DatabaseConfig;
+
     return PgClient.layer({
       ...config,
       transformQueryNames: String.camelToSnake,
