@@ -134,18 +134,21 @@ it.effect(
 );
 
 it.effect(
-  "reports an invalid entry on stderr and writes no partial catalog to stdout",
+  "keeps publisher logs and build failures on stderr",
   Effect.fnUntraced(
     function* () {
       const fs = yield* FileSystem.FileSystem;
-      const cwd = yield* fs.makeTempDirectoryScoped();
+      const { project } = yield* fixtureProject("greeting");
       yield* fs.writeFileString(
-        cwd + "/invalid.ts",
-        'export default "not a catalog"',
+        project + "/invalid.ts",
+        [
+          'import { Effect } from "effect"',
+          'export default Effect.logInfo("Rendering Greeting").pipe(Effect.andThen(Effect.fail("Invalid greeting")))',
+        ].join("\n"),
       );
 
       const result = yield* run(
-        cwd,
+        project,
         "node",
         binary,
         "catalog",
@@ -155,6 +158,8 @@ it.effect(
 
       assert.notEqual(result.code, 0);
       assert.equal(result.stdout, "");
+      assert.include(result.stderr, "Rendering Greeting");
+      assert.include(result.stderr, "Invalid greeting");
       assert.include(result.stderr, "invalid.ts");
     },
     Effect.scoped,

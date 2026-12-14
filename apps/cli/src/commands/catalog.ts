@@ -31,6 +31,7 @@ import {
   DateTime,
   Effect,
   FileSystem,
+  Logger,
   Option,
   Order,
   Path,
@@ -895,6 +896,7 @@ const build = Command.make(
   },
   ({ entry }) =>
     buildEntry(entry).pipe(
+      Effect.provideService(Logger.LogToStderr, true),
       Effect.flatMap((result) => Console.log(result.json.trimEnd())),
     ),
 ).pipe(
