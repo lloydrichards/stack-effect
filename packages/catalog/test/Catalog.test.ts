@@ -22,6 +22,40 @@ const extraModule: ModuleDefinition = {
 };
 
 it.effect(
+  "reports both owners of a workspace default across composed fragments",
+  Effect.fnUntraced(function* () {
+    const first = {
+      ...extraModule,
+      id: "check-code",
+      categories: ["lint", "quality"],
+      configurationValue: "check",
+      configurationDefaults: ["bun"],
+    };
+
+    const second = {
+      ...extraModule,
+      id: "lint-strict",
+      supportedOn: [
+        { _tag: "identity", identity: { kind: "workspace", name: "" } },
+      ],
+      categories: ["lint", "style"],
+      configurationValue: "strict",
+      configurationDefaults: ["bun"],
+    };
+
+    const error = yield* Effect.flip(
+      compose([
+        { targets: testCatalog.targets, modules: [first] },
+        { targets: [], modules: [second] },
+      ]),
+    );
+
+    for (const part of ["check-code", "lint-strict", "lint", "bun"])
+      assert.include(error.message, part);
+  }),
+);
+
+it.effect(
   "projects the same support for both spellings of the default app",
   () => {
     const kind = TargetKind.make("server");

@@ -225,6 +225,18 @@ export const StackConfigDefaults: Context.Reference<StackConfig> =
       }),
   });
 
+/** Workspace settings whose options and runtime defaults come from catalog modules. */
+export const WorkspaceToolSetting = Schema.Literals([
+  "typescript",
+  "monorepo",
+  "lint",
+  "format",
+  "test",
+] satisfies ReadonlyArray<keyof RuntimeDefaults>);
+
+/** The project setting selected by a workspace tool module. */
+export type WorkspaceToolSetting = typeof WorkspaceToolSetting.Type;
+
 export type RuntimeDefaults = {
   readonly typescript?: "6" | "7" | undefined;
   readonly monorepo?: string | undefined;

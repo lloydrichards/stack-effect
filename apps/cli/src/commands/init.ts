@@ -1,10 +1,15 @@
-import { CatalogReader } from "@repo/catalog/Catalog";
+import {
+  CatalogReader,
+  workspaceToolDefault,
+  workspaceToolOptions,
+} from "@repo/catalog/Catalog";
 import {
   ModuleCategory,
   ModuleId,
   TargetIdentity,
   TargetKind,
   selectsOfficialCatalog,
+  defaultSupportedRuntimes,
 } from "@repo/domain/Catalog";
 import { RecipeResolveOptions } from "@repo/domain/Recipe";
 import {
@@ -19,7 +24,15 @@ import {
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
 import { Confirm, MultiSelect, Select, TextInput } from "@repo/tui";
-import { Console, Effect, Option, Predicate, Schema } from "effect";
+import {
+  Array as Arr,
+  Console,
+  Effect,
+  Option,
+  Order,
+  Predicate,
+  Schema,
+} from "effect";
 import { Ansi, Box } from "effect-boxes";
 import { Command } from "effect/cli";
 import {
@@ -43,27 +56,72 @@ import { CatalogSelection } from "../service/CatalogSelection";
 import { ConfigureService, StackConfig } from "../service/ConfigureService";
 import { runScaffold } from "../service/ScaffoldPipeline";
 
-const optionalSelect = <A extends string>(
-  message: string,
-  choices: ReadonlyArray<{ title: string; value: A }>,
-) =>
-  Effect.map(
-    Select<A | "none">({
-      message,
-      choices: [...choices, { title: "< skip >", value: "none" }],
-    }),
-    (value) => (value === "none" ? Option.none<A>() : Option.some(value)),
-  );
+const workspaceToolPrompts = (
+  catalog: CatalogReader["Service"],
+  legacy: ReturnType<typeof defaultsForRuntime>,
+  runtimeChoice: Runtime["_tag"],
+  confirm: Confirmation,
+) => {
+  const catalogDefault = (field: keyof typeof legacy) =>
+    workspaceToolDefault(catalog, runtimeChoice, field, legacy[field]);
 
-const workspaceChoices = (
-  catalog: typeof CatalogReader.Service,
-  category: ModuleCategory,
-) =>
-  catalog.getModules({ category }).map((m) => ({
-    title: m.title,
-    description: m.description,
-    value: toWorkspaceToolValue(m.id),
-  }));
+  const version = catalogDefault("typescript");
+
+  const defaultVersion =
+    version === "6" || version === "7" ? version : legacy.typescript;
+
+  const prompt = <A extends string | undefined>(
+    message: string,
+    options: ReadonlyArray<{ title: string; description?: string; value: A }>,
+    fallback: A,
+  ) => {
+    const choices = Arr.sort(
+      options,
+      Order.mapInput(Order.Number, (option: { value: A }) =>
+        option.value === fallback ? 0 : 1,
+      ),
+    );
+
+    return askOr(confirm, Select({ message, choices }), fallback);
+  };
+
+  const choose = (
+    field: "monorepo" | "lint" | "format" | "test",
+    message: string,
+  ) => {
+    const fallback = catalogDefault(field);
+
+    const tools = workspaceToolOptions(catalog, field)
+      .filter((m) =>
+        (m.supportedRuntimes ?? defaultSupportedRuntimes).includes(
+          runtimeChoice,
+        ),
+      )
+      .map((m) => ({
+        title: m.title,
+        description: m.description,
+        value: m.configurationValue ?? toWorkspaceToolValue(m.id),
+      }));
+
+    return prompt(
+      message,
+      [...tools, { title: "< skip >", value: undefined }],
+      fallback,
+    );
+  };
+
+  return {
+    choose,
+    typescript: prompt<"6" | "7">(
+      "What TypeScript version will you use?",
+      [
+        { title: "TypeScript 6", value: "6" },
+        { title: "TypeScript 7", value: "7" },
+      ],
+      defaultVersion,
+    ),
+  };
+};
 
 const moduleChoices = (
   catalog: typeof CatalogReader.Service,
@@ -74,26 +132,6 @@ const moduleChoices = (
     description: m.description,
     value: m.id,
   }));
-
-const chooseTool = Effect.fnUntraced(function* (
-  confirm: Confirmation,
-  category: string,
-  message: string,
-  fallback: string | undefined,
-) {
-  const catalog = yield* CatalogReader;
-
-  const choice = yield* askOr(
-    confirm,
-    optionalSelect(
-      message,
-      workspaceChoices(catalog, ModuleCategory.make(category)),
-    ),
-    Option.fromUndefinedOr(fallback),
-  );
-
-  return Option.getOrUndefined(choice);
-});
 
 // The answers shown for confirmation before the project is created.
 const configurationSummary = Effect.fnUntraced(function* (
@@ -257,21 +295,16 @@ export const init = Command.make(
             "bun",
           );
 
-      const runtimeDefaults = defaultsForRuntime(defaults, runtimeChoice);
+      const tools = workspaceToolPrompts(
+        catalog,
+        defaultsForRuntime(defaults, runtimeChoice),
+        runtimeChoice,
+        confirm,
+      );
 
       const typescript = Option.isSome(flags.typescript)
         ? flags.typescript.value
-        : yield* askOr(
-            confirm,
-            Select<"6" | "7">({
-              message: "What TypeScript version will you use?",
-              choices: [
-                { title: "TypeScript 6", value: "6" },
-                { title: "TypeScript 7", value: "7" },
-              ],
-            }),
-            runtimeDefaults.typescript,
-          );
+        : yield* tools.typescript;
 
       const runtime =
         runtimeChoice === "node"
@@ -290,32 +323,24 @@ export const init = Command.make(
             })
           : RUNTIME_BY_PACKAGE_MANAGER[runtimeChoice];
 
-      const monorepo = yield* chooseTool(
-        confirm,
+      const monorepo = yield* tools.choose(
         "monorepo",
         "What monorepo tool will you use?",
-        runtimeDefaults.monorepo,
       );
 
-      const lint = yield* chooseTool(
-        confirm,
+      const lint = yield* tools.choose(
         "lint",
         "What will you use for linting?",
-        runtimeDefaults.lint,
       );
 
-      const format = yield* chooseTool(
-        confirm,
+      const format = yield* tools.choose(
         "format",
         "What will you use for formatting?",
-        runtimeDefaults.format,
       );
 
-      const test = yield* chooseTool(
-        confirm,
+      const test = yield* tools.choose(
         "test",
         "What test framework will you use?",
-        runtimeDefaults.test,
       );
 
       // workspace-devenv-git is an official module; custom-only sets bring their own.

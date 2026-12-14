@@ -24,7 +24,10 @@ import type {
   TargetDefinition,
   Visibility,
 } from "@repo/domain/Catalog";
-import type { RuntimeDefaults, RuntimeName } from "@repo/domain/StackConfig";
+import type {
+  WorkspaceToolSetting,
+  RuntimeName,
+} from "@repo/domain/StackConfig";
 import { Context, Effect, Layer, type Option } from "effect";
 import * as catalogReader from "./internal/catalogReader";
 import * as internal from "./internal/compose";
@@ -187,23 +190,31 @@ export class CatalogReader extends Context.Service<
     );
 }
 
-/** Resolve the default for one workspace tool, with a fallback for older catalogs. */
-export const workspaceToolDefault = (
+/** Options whose category and target make them eligible for a workspace setting. */
+export const workspaceToolOptions = (
   catalog: CatalogReader["Service"],
-  runtime: RuntimeName,
-  field: keyof RuntimeDefaults,
-  fallback: string | undefined,
-): string | undefined => {
+  field: WorkspaceToolSetting,
+): ReadonlyArray<ModuleDefinition> => {
   const workspace = new TargetIdentity({
     kind: TargetKind.make("workspace"),
     name: "",
   });
 
-  const options = catalog
+  return catalog
     .getModules({ category: ModuleCategory.make(field) })
     .filter((module) =>
       module.supportedOn.some((rule) => workspace.matches(rule)),
     );
+};
+
+/** Resolve the default for one workspace tool, with a fallback for older catalogs. */
+export const workspaceToolDefault = (
+  catalog: CatalogReader["Service"],
+  runtime: RuntimeName,
+  field: WorkspaceToolSetting,
+  fallback: string | undefined,
+): string | undefined => {
+  const options = workspaceToolOptions(catalog, field);
 
   if (
     !options.some(

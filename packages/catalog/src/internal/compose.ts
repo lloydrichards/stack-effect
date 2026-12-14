@@ -10,10 +10,11 @@ import {
   ModuleDependency,
   type ModuleDependencyTarget,
   type SupportedOn,
-  TargetKind,
+  type TargetKind,
   catalogIssueLabel,
   duplicates,
 } from "@repo/domain/Catalog";
+import { WorkspaceToolSetting } from "@repo/domain/StackConfig";
 import { Array as Arr, Effect, Predicate, Schema } from "effect";
 import type { ComposeOptions, FragmentSource } from "../Catalog";
 import { dependencyTarget, supportedOnTargetKind } from "./definitionTargets";
@@ -657,40 +658,58 @@ const projectDatabaseIssues = (
   ];
 };
 
+const isToolSetting = Schema.is(WorkspaceToolSetting);
+
+const isWorkspaceOption = (module: ModuleDefinition) =>
+  module.configurationValue !== undefined &&
+  module.supportedOn.some(
+    (rule) => supportedOnTargetKind(rule) === "workspace",
+  );
+
 const toolingIssues = (
   context: Composition,
   owner: Owner,
   module: ModuleDefinition,
 ): ReadonlyArray<CatalogIssue> => {
-  if (
-    !module.configurationValue ||
-    !supportsKind(module, TargetKind.make("workspace"))
-  )
-    return [];
+  if (!isWorkspaceOption(module)) return [];
 
-  const duplicate = context.moduleEntries.find(
-    ({ module: other }) =>
-      other.id < module.id &&
-      other.configurationValue !== undefined &&
-      supportsKind(other, TargetKind.make("workspace")) &&
-      module.categories?.some((category) =>
-        other.categories?.includes(category),
-      ) &&
-      (other.configurationValue === module.configurationValue ||
-        module.configurationDefaults?.some((runtime) =>
-          other.configurationDefaults?.includes(runtime),
-        )),
-  );
+  return context.moduleEntries.flatMap(({ module: other }) => {
+    if (other.id >= module.id || !isWorkspaceOption(other)) return [];
 
-  return duplicate
-    ? [
+    const categories = Arr.intersection(
+      module.categories ?? [],
+      other.categories ?? [],
+    ).filter(isToolSetting);
+
+    if (categories.length === 0) return [];
+
+    const runtimes = Arr.intersection(
+      module.configurationDefaults ?? [],
+      other.configurationDefaults ?? [],
+    );
+
+    const choices = `Modules ${other.id} and ${module.id}`;
+    const settings = categories.join(", ");
+
+    if (runtimes.length)
+      return [
         issue(
           owner,
           "invalid-shape",
-          `Tooling choice ${module.id} overlaps with ${duplicate.module.id} for the same workspace category`,
+          `${choices} both claim the ${settings} default for ${runtimes.join(", ")}`,
         ),
-      ]
-    : [];
+      ];
+
+    return module.configurationValue === other.configurationValue
+      ? [
+          issue(
+            owner,
+            "invalid-shape",
+            `${choices} both offer ${module.configurationValue} for ${settings}`,
+          ),
+        ]
+      : [];
+  });
 };
 
 const moduleIssues = (
