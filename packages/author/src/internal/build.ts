@@ -610,7 +610,19 @@ export const buildCatalog = Effect.fnUntraced(function* (
             .filter((item) =>
               templateCapabilities(item.text).includes(capability),
             )
-            .map((item) => ({ ...issue, template: item.template }));
+            .map((item) => {
+              const destination = stringField(
+                contributionsOf(item.entry)?.[item.contribution],
+                "path",
+              );
+
+              return {
+                ...issue,
+                template: item.template,
+                ...(generatedFailures !== undefined &&
+                  destination !== undefined && { destination }),
+              };
+            });
 
           const inline = entries
             .filter(owned)

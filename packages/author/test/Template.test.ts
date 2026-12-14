@@ -327,10 +327,13 @@ layer(NodeServices.layer)("published contributions", (it) => {
     }),
   );
 
-  it.effect(
-    "reports an unreadable UTF-8 copy with its source and destination",
-    Effect.fnUntraced(function* () {
-      const source = "fixtures/invalid/invalid-utf8.txt";
+  it.effect.each([
+    { file: "invalid-utf8.txt", code: "invalid-template" },
+    { file: "unknown-token.txt", code: "unsupported-capability" },
+  ] as const)(
+    "reports the source and destination of an invalid copy of $file",
+    Effect.fnUntraced(function* ({ file, code }) {
+      const source = "fixtures/invalid/" + file;
 
       const app = Catalog.target({
         kind: "app",
@@ -344,8 +347,8 @@ layer(NodeServices.layer)("published contributions", (it) => {
         subject: { _tag: "target", kind: "app" },
         template: source,
         destination: "README.md",
+        code,
       });
-      assert.match(error.message, /utf-?8/i);
     }),
   );
 
@@ -446,6 +449,7 @@ layer(NodeServices.layer)("published contributions", (it) => {
     "reports every independent file and runtime failure with its destination",
     Effect.fnUntraced(function* () {
       const docs = target("docs");
+      const renderError = new Error("renderer unavailable");
 
       const module = Catalog.module("docs-index", {
         title: "Index",
@@ -454,14 +458,18 @@ layer(NodeServices.layer)("published contributions", (it) => {
         supportedRuntimes: ["deno", "bun", "node"],
         contributions: [
           Catalog.file("RUN.md", (ctx) =>
-            ctx.config.byRuntime((runtime) =>
-              runtime === "node"
+            ctx.config.byRuntime((runtime) => {
+              if (runtime === "deno") throw renderError;
+
+              return runtime === "node"
                 ? Effect.succeed("node")
-                : Effect.fail({ runtime }),
-            ),
+                : Effect.fail({ runtime });
+            }),
           ),
           Catalog.copy("missing.md", "README.md"),
-          Catalog.file("index.ts", Effect.fail("schema unavailable")),
+          Catalog.file("index.ts", () => {
+            throw renderError;
+          }),
         ],
       });
 
@@ -487,7 +495,7 @@ layer(NodeServices.layer)("published contributions", (it) => {
       for (const issue of error.issues)
         assert.deepEqual(issue.subject, { _tag: "module", id: "docs-index" });
       assert.deepEqual(error.issues[0]?.cause, { runtime: "bun" });
-      assert.deepEqual(error.issues[1]?.cause, { runtime: "deno" });
+      assert.strictEqual(error.issues[1]?.cause, renderError);
       assert.deepEqual(
         error.issues.map((issue) => issue.code),
         [
@@ -498,7 +506,7 @@ layer(NodeServices.layer)("published contributions", (it) => {
         ],
       );
       assert.equal(error.issues[2]?.template, "missing.md");
-      assert.equal(error.issues[3]?.cause, "schema unavailable");
+      assert.strictEqual(error.issues[3]?.cause, renderError);
     }),
   );
 

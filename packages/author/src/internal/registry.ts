@@ -19,7 +19,6 @@ import {
   type BuildOptions,
   type BuildCatalogOptions,
   type CatalogBuildIssue,
-  type TemplateProvenance,
 } from "../Build";
 import type {
   ModuleOptions,
@@ -449,7 +448,6 @@ export const publish = Effect.fnUntraced(function* <A, E, R, OE, OR>(
 
   const targets: Array<DefinitionGroup<TargetInput>> = [];
   const modules: Array<DefinitionGroup<ModuleInput>> = [];
-  const templates = new Map<string, ReadonlyArray<TemplateProvenance>>();
 
   for (const entry of entries) {
     const { record, subject } = entry;
@@ -478,7 +476,6 @@ export const publish = Effect.fnUntraced(function* <A, E, R, OE, OR>(
     const key = catalogIssueKey(subject);
 
     if (failures.length) generatedFailures.set(key, failures);
-    templates.set(key, result.templates);
 
     if (entry.kind === "target")
       targets.push({
@@ -494,20 +491,7 @@ export const publish = Effect.fnUntraced(function* <A, E, R, OE, OR>(
 
   const catalog: CatalogInput = { targets, modules };
 
-  const built = yield* buildCatalog(
-    catalog,
-    buildOptions,
-    generatedFailures,
-  ).pipe(Effect.mapError((issues) => new CatalogBuildError({ issues })));
-
-  return {
-    ...built,
-    provenance: built.provenance.map((p) => ({
-      ...p,
-      templates: [
-        ...p.templates,
-        ...(templates.get(catalogIssueKey(p.subject)) ?? []),
-      ].sort((a, b) => a.contribution - b.contribution),
-    })),
-  };
+  return yield* buildCatalog(catalog, buildOptions, generatedFailures).pipe(
+    Effect.mapError((issues) => new CatalogBuildError({ issues })),
+  );
 });

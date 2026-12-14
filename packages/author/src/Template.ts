@@ -4,7 +4,7 @@
  * it applies the resulting contributions.
  */
 import {
-  Effect,
+  type Effect,
   Function,
   type FileSystem,
   type Path,
@@ -128,7 +128,7 @@ export const readText = (
   string,
   PlatformError.PlatformError,
   BuildRoot | FileSystem.FileSystem | Path.Path
-> => readSource(source).pipe(Effect.map((result) => result.text));
+> => readSource(source);
 
 /** Make a destination relative to the selected target in the generated workspace. */
 export const targetPath = (relative: string): string =>
