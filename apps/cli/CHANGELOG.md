@@ -1,5 +1,21 @@
 # stack-effect
 
+## 0.29.0
+
+### Minor Changes
+
+- da7af16: Generated guides and indexes use plain Markdown headings and links. Adding modules preserves existing guide sections, including sections from other target kinds.
+  
+  When `stack-effect add` encounters an older guide or index with HTML comment markers, it shows the proposed diff. Skip the conflict to keep your edits, or override it to replace the file with the generated Markdown for the current selection. The command previews the final changes before writing.
+- 23f8a29: Enable telemetry per target with Browser Chat Telemetry or WebSocket Presence Telemetry in React and Foldkit apps, or Chat MCP Telemetry on servers and CLIs. Adding MCP capabilities later preserves the installed observer and chat prompt schema.
+  
+  The updated Official catalog requires Stack Effect CLI 0.29.0 or later. Upgrade before running catalog-dependent commands against it.
+
+### Patch Changes
+
+- 437fb43: `bun run dev` now builds every connected MCP UI before starting the server. Adding an MCP UI upgrades the previous stock Vite+ `dev` command automatically.
+- ec0dd6b: The generated React RPC demo now displays the final tick, and generated docs projects include the API reference script in type checks.
+
 ## 0.28.0
 
 ### Minor Changes
