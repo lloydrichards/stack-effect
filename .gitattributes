@@ -6,3 +6,4 @@ packages/authoring/test/fixtures/**/templates/** -text
 packages/authoring/test/fixtures/invalid/** -text
 packages/authoring/test/fixtures/**/golden/** -text
 catalogs/**/templates/** -text
+apps/docs/scripts/registry/catalog-0.28.json -text linguist-generated=true

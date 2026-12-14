@@ -3,4 +3,4 @@
 "stack-effect": patch
 ---
 
-Generated React RPC demos now stream through the final tick. Generated docs projects type-check their API reference script.
+The generated React RPC demo now displays the final tick, and generated docs projects include the API reference script in type checks.

@@ -22,11 +22,13 @@ sources:
     resource: ../../packages/scaffold/src/Catalog.ts
   - id: registry-release
     resource: ../../apps/docs/REGISTRY-DEPLOYMENT.md
+  - id: registry-routing
+    resource: ../../apps/docs/vercel.json
   - id: labs
     resource: ../../catalogs/labs/src/service.ts
   - id: qualification
     resource: https://github.com/lloydrichards/stack-effect/issues/275
-generated: { by: codex, at: "2026-12-12T18:15:00+01:00" }
+generated: { by: codex, at: "2026-12-14T10:38:49+01:00" }
 ---
 
 # Catalog distribution and freshness
@@ -51,11 +53,13 @@ The `contribution:tsconfig-effect-unstable-apis` capability lets workspace modul
 
 The official project guides require `contribution:markdown-section` for their content and `contribution:markdown-index` for installed links. The v1 catalog encoder retains the guide marker in index templates so older readers can consume newly published registries. New readers still accept `previousParagraphs` on published v1 definitions and convert marked catalog templates to plain Markdown before planning writes. Existing project files with markers use the normal file conflict flow. See [shared Markdown guides](../domain/contributions.md#share-a-markdown-guide).
 
+The Official catalog uses `contribution:create-only` to seed files without overwriting installed copies. CLI 0.29.0 and Recipe Builder request `/registry/v1/catalog.json?capability=create-only`. The same path without the query serves the production Official catalog snapshot used by CLI 0.28.0. A release checks the two responses against their respective build assets. An interpreter upgrade keeps each variant's validators and cache separate. During an outage, the new client can still use a valid cached unqualified Official catalog and reports it as stale.
+
 Before promoting a registry with guarded contributions, release the compatible CLI and Recipe Builder and rehearse the previous CLI against the candidate. In the issue #587 rehearsal, CLI 0.26.1 rejected the candidate at a module contribution’s `when` field during an unrelated `add`. Users of that release must upgrade the CLI. The server exporter also requires a successful hosted 200/429 walkthrough before its first release.
 
 The docs production deployment is staged by the release workflow. After validating the staged assets and publishing the matching npm packages, CI promotes that deployment to the existing public URLs. See the registry deployment runbook (source `registry-release`) for setup and recovery.
 
-Do not require catalog semver, a historical-content archive, a catalog lockfile, or a downloaded catalog committed to each project. Older `stack.effect.json` files use the official source as an internal default. A content digest identifies loaded bytes and detects cache corruption; it does not authenticate the publisher or promise that those bytes remain downloadable.
+Do not require catalog semver, a catalog lockfile, or a downloaded catalog committed to each project. The compatibility snapshot serves existing interpreters. Older `stack.effect.json` files use the official source as an internal default. A content digest identifies loaded bytes and detects cache corruption; it does not authenticate the publisher or promise that those bytes remain downloadable.
 
 This trades cross-date reproducibility for a simpler publishing and user-update model. The same inputs can produce different output after a template update. Claims of deterministic behavior therefore include the loaded catalog in their inputs.
 

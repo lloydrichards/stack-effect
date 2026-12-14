@@ -1,7 +1,8 @@
 ---
 "stack-effect": minor
 "@stack-effect/docs": patch
-"@stack-effect/author": patch
 ---
 
-Generated guides and indexes use plain Markdown headings and links. Existing comment-marked project files require a file conflict decision. `stack-effect add` shows the proposed override diff and the final changes before writing. Published v1 catalogs remain compatible with older CLI releases.
+Generated guides and indexes use plain Markdown headings and links. Adding modules preserves existing guide sections, including sections from other target kinds.
+
+When `stack-effect add` encounters an older guide or index with HTML comment markers, it shows the proposed diff. Skip the conflict to keep your edits, or override it to replace the file with the generated Markdown for the current selection. The command previews the final changes before writing.

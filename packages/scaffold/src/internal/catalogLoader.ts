@@ -20,6 +20,7 @@ import {
   CatalogLoadError,
   CatalogLoadWarning,
   LoadedCatalogSource,
+  OFFICIAL_CATALOG_CAPABILITY_QUERY,
   CatalogSourceInvalid,
   CatalogSourceUrl,
   CatalogTimedOut,
@@ -71,6 +72,15 @@ const decodeSourceUrl = (sourceUrl: string) =>
         }),
     ),
   );
+
+const unqualifiedOfficialUrl = (officialUrl: string) => {
+  const url = URL.parse(officialUrl);
+
+  if (url?.search !== `?${OFFICIAL_CATALOG_CAPABILITY_QUERY}`) return undefined;
+  url.search = "";
+
+  return url.href;
+};
 
 const persistenceWarning = (entry: CatalogCacheEntry) =>
   CatalogLoadWarning.make({
@@ -216,6 +226,12 @@ export const make = Effect.fnUntraced(function* (
     return { value, entry: { ...entry, bytes } };
   });
 
+  const readUsableCache = (sourceUrl: CatalogSourceUrl) =>
+    readCached(sourceUrl).pipe(
+      Effect.timeout(CATALOG_TIMEOUT_MILLIS),
+      Effect.orElseSucceed(() => undefined),
+    );
+
   const execute = (
     sourceUrl: CatalogSourceUrl,
     validators: CatalogCacheEntry | undefined,
@@ -344,14 +360,14 @@ export const make = Effect.fnUntraced(function* (
 
   // Callers persist a `current` document once they accept it, so a selection
   // that fails to compose never replaces a source's last validated entry.
-  const loadDocument = (sourceUrl: CatalogSourceUrl) =>
+  const loadDocument = (
+    sourceUrl: CatalogSourceUrl,
+    legacyUrl: CatalogSourceUrl | undefined,
+  ) =>
     Effect.gen(function* () {
       const startedAt = yield* Clock.currentTimeMillis;
 
-      const cached = yield* readCached(sourceUrl).pipe(
-        Effect.timeout(CATALOG_TIMEOUT_MILLIS),
-        Effect.orElseSucceed(() => undefined),
-      );
+      const cached = yield* readUsableCache(sourceUrl);
 
       const remaining =
         CATALOG_TIMEOUT_MILLIS - ((yield* Clock.currentTimeMillis) - startedAt);
@@ -375,21 +391,30 @@ export const make = Effect.fnUntraced(function* (
               }),
             );
 
-      if (cached === undefined) return yield* current;
-
       return yield* current.pipe(
-        Effect.catchIf(isTransient, () =>
-          Effect.succeed({
-            value: cached.value,
-            freshness: DocumentFreshness.cached({
-              entry: cached.entry,
-              warning: CatalogLoadWarning.make({
-                kind: "stale",
-                sourceUrl,
-                lastValidatedAt: cached.entry.validatedAt,
-                message: `Using cached catalog from ${sourceUrl}; last validated at ${cached.entry.validatedAt} ms since epoch.`,
+        Effect.catchIf(
+          isTransient,
+          Effect.fnUntraced(function* (issue) {
+            const fallback =
+              cached ??
+              (legacyUrl === undefined
+                ? undefined
+                : yield* readUsableCache(legacyUrl));
+
+            if (fallback === undefined) return yield* issue;
+
+            return {
+              value: fallback.value,
+              freshness: DocumentFreshness.cached({
+                entry: fallback.entry,
+                warning: CatalogLoadWarning.make({
+                  kind: "stale",
+                  sourceUrl: fallback.entry.sourceUrl,
+                  lastValidatedAt: fallback.entry.validatedAt,
+                  message: `Using cached catalog from ${fallback.entry.sourceUrl}; last validated at ${fallback.entry.validatedAt} ms since epoch.`,
+                }),
               }),
-            }),
+            };
           }),
         ),
       );
@@ -417,11 +442,23 @@ export const make = Effect.fnUntraced(function* (
     }).pipe(Effect.map((warning) => describeLoad(freshness, warning)));
 
   const loadSource = Effect.fnUntraced(
-    function* (source: CatalogSource, officialUrl: string) {
+    function* (
+      source: CatalogSource,
+      officialUrl: string,
+      legacyUrl: string | undefined,
+    ) {
       const sourceUrl =
         "url" in source ? source.url : yield* decodeSourceUrl(officialUrl);
 
-      const { value: document, freshness } = yield* loadDocument(sourceUrl);
+      const legacySourceUrl =
+        "url" in source || legacyUrl === undefined
+          ? undefined
+          : yield* decodeSourceUrl(legacyUrl);
+
+      const { value: document, freshness } = yield* loadDocument(
+        sourceUrl,
+        legacySourceUrl,
+      );
 
       const staleWarning = DocumentFreshness.$is("cached")(freshness)
         ? freshness.warning
@@ -456,8 +493,14 @@ export const make = Effect.fnUntraced(function* (
     sources,
     officialUrl,
   }: Parameters<CatalogLoader["Service"]["loadSources"]>[0]) {
+    const legacyUrl = unqualifiedOfficialUrl(officialUrl);
+
     const officialAlias = selectsOfficialCatalog(sources)
-      ? sources.find((source) => "url" in source && source.url === officialUrl)
+      ? sources.find(
+          (source) =>
+            "url" in source &&
+            (source.url === officialUrl || source.url === legacyUrl),
+        )
       : undefined;
 
     if (officialAlias !== undefined)
@@ -470,7 +513,7 @@ export const make = Effect.fnUntraced(function* (
 
     const results = yield* Effect.forEach(
       sources,
-      (source) => Effect.result(loadSource(source, officialUrl)),
+      (source) => Effect.result(loadSource(source, officialUrl, legacyUrl)),
       { concurrency: "unbounded" },
     );
 

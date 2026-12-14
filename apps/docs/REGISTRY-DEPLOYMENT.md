@@ -16,6 +16,8 @@ If publishing succeeds and promotion fails, rerun the release job for that commi
 
 The docs build generates all three catalog files under `apps/docs/public/registry/v1/` plus the schema under `apps/docs/public/schemas/v1/`. It refuses missing or stale catalog workspace builds. Production switches all four assets and Recipe Builder together.
 
+The build also copies the CLI 0.28.0 compatibility snapshot from [the previous production Official catalog](scripts/registry/catalog-0.28.json). Production serves that snapshot at `/registry/v1/catalog.json` and the generated Official catalog at `/registry/v1/catalog.json?capability=create-only`. The release gate compares both responses with their corresponding assets before promotion and after it. When rehearsing a rollback, check both URLs.
+
 After a production deployment, check every asset:
 
 ```bash

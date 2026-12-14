@@ -67,6 +67,37 @@ describe("catalog registry assets", () => {
   );
 
   it.effect(
+    "publishes the previous Official catalog alongside the create-only variant",
+    () =>
+      Effect.gen(function* () {
+        const assets = yield* registryAssets;
+
+        const decode = Schema.decodeEffect(
+          Schema.fromJsonString(CatalogDocument),
+          { onExcessProperty: "error" },
+        );
+
+        const legacy = yield* decode(assets["/registry/v1/catalog-0.28.json"]);
+        const current = yield* decode(assets[CATALOG_ASSET_PATH]);
+
+        assert.strictEqual(legacy.catalogId, current.catalogId);
+        assert.notInclude(
+          legacy.requiredCapabilities,
+          "contribution:create-only",
+        );
+        assert.isFalse(
+          [...legacy.targets, ...legacy.modules].some(({ contributions }) =>
+            contributions.some((contribution) => "createOnly" in contribution),
+          ),
+        );
+        assert.include(
+          current.requiredCapabilities,
+          "contribution:create-only",
+        );
+      }),
+  );
+
+  it.effect(
     "moves the published experiments to Labs without duplicating their IDs",
     () =>
       Effect.gen(function* () {

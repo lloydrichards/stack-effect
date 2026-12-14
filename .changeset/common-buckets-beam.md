@@ -3,4 +3,4 @@
 "stack-effect": patch
 ---
 
-Generated MCP workspaces build every connected UI before starting the server with `bun run dev`. Adding an MCP UI upgrades the previous stock Vite+ `dev` command.
+`bun run dev` now builds every connected MCP UI before starting the server. Adding an MCP UI upgrades the previous stock Vite+ `dev` command automatically.

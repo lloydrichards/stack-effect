@@ -11,9 +11,10 @@ import {
   publishedCatalogUrl,
 } from "@repo/catalog-official/service";
 import { STACK_CONFIG_SCHEMA_URL, StackConfig } from "@repo/domain/StackConfig";
-import { Data, Effect, Option, Schema } from "effect";
+import { Data, Effect, FileSystem, Option, Path, Schema } from "effect";
 
 export const CATALOG_ASSET_PATH = "/registry/v1/catalog.json";
+const LEGACY_OFFICIAL_CATALOG_ASSET_PATH = "/registry/v1/catalog-0.28.json";
 export const AUTHOR_CATALOG_ASSET_PATH = "/registry/v1/author.json";
 export const LABS_CATALOG_ASSET_PATH = "/registry/v1/labs.json";
 export const CONFIG_SCHEMA_ASSET_PATH = "/schemas/v1/stack.effect.schema.json";
@@ -23,6 +24,15 @@ const JsonString = Schema.fromJsonString(Schema.Unknown, { space: 2 });
 export const generateCatalogRegistryAssets = Effect.fn(
   "Docs.generateCatalogRegistryAssets",
 )(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const legacyOfficialCatalog = yield* fs.readFileString(
+    yield* path.fromFileUrl(
+      new URL("./registry/catalog-0.28.json", import.meta.url),
+    ),
+  );
+
   const catalog = yield* exportOfficialCatalog;
   const author = yield* exportAuthorCatalog;
   const labs = yield* exportLabsCatalog;
@@ -41,6 +51,7 @@ export const generateCatalogRegistryAssets = Effect.fn(
 
   return {
     [CATALOG_ASSET_PATH]: catalog,
+    [LEGACY_OFFICIAL_CATALOG_ASSET_PATH]: legacyOfficialCatalog,
     [AUTHOR_CATALOG_ASSET_PATH]: author,
     [LABS_CATALOG_ASSET_PATH]: labs,
     [CONFIG_SCHEMA_ASSET_PATH]: `${encodedSchema}\n`,

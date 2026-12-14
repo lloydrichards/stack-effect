@@ -1,3 +1,4 @@
+import { OFFICIAL_CATALOG_CAPABILITY_QUERY } from "@repo/domain/Catalog";
 import {
   Config,
   Console,
@@ -44,6 +45,7 @@ const program = Effect.gen(function* () {
 
   const results = yield* checkRegistry(origin, [
     CATALOG_ASSET_PATH,
+    `${CATALOG_ASSET_PATH}?${OFFICIAL_CATALOG_CAPABILITY_QUERY}`,
     AUTHOR_CATALOG_ASSET_PATH,
     LABS_CATALOG_ASSET_PATH,
     CONFIG_SCHEMA_ASSET_PATH,

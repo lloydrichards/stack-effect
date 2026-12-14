@@ -322,6 +322,14 @@
       "continue": true
     },
     {
+      "src": "/registry/v1/catalog\\.json",
+      "methods": ["GET", "HEAD"],
+      "missing": [
+        { "type": "query", "key": "capability", "value": "create-only" }
+      ],
+      "dest": "/registry/v1/catalog-0.28.json"
+    },
+    {
       "src": "/(registry|schemas/v1)/.*",
       "methods": ["OPTIONS"],
       "status": 204,
