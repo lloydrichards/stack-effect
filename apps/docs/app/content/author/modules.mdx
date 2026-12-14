@@ -1,0 +1,416 @@
+# Work with catalog modules
+
+Use these examples to copy a Vite preset, guard a group of edits, connect targets, or move existing definition groups into a programmatic entry. For a first catalog, follow [Publish your own catalog](/author/publish). For types and options, see the [Catalog authoring API](/author/build-contract).
+
+## Build a catalog for the Vite preset
+
+This example publishes the Vite preset and three target declarations. It isolates the part of Official that defines the preset. A full standalone scaffold also supplies the workspace and base project files.
+
+```text
+my-catalog/
+  src/registry.ts
+  src/targets.ts
+  src/Vite.ts
+  presets/vite.json
+```
+
+**`src/targets.ts`** declares the kinds of project that need the preset. Using its stable ID here avoids a circular import when the preset imports the targets.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+const frontend = (
+  kind: string,
+  title: string,
+  supportedRuntimes: ReadonlyArray<"bun" | "node" | "deno"> = ["bun", "node", "deno"],
+) =>
+  Catalog.target({
+    kind,
+    title,
+    description: title,
+    supportedRuntimes,
+    requiredModules: ["config-typescript-vite"],
+  })
+
+export const React = frontend("client-react", "React Client")
+export const Foldkit = frontend("client-foldkit", "Foldkit Client")
+export const Docs = frontend("docs", "Documentation Site", ["bun"])
+```
+
+**`src/Vite.ts`** declares the file and the two package exports the preset contributes. `on` accepts the target declarations directly. It tells the scaffolder where the module can be selected.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { Docs, Foldkit, React } from "./targets"
+
+const pkg = Catalog.packageJson("packages/config-typescript/package.json")
+
+export const Vite = Catalog.module("config-typescript-vite", {
+  title: "Vite TypeScript Preset",
+  description: "Vite TypeScript preset for client applications",
+  visibility: "internal",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [React, Foldkit, Docs],
+  contributions: [
+    Catalog.copy("presets/vite.json", "packages/config-typescript/vite.json"),
+    pkg.export("./base.json", "./base.json"),
+    pkg.export("./vite.json", "./vite.json"),
+  ],
+})
+```
+
+**`presets/vite.json`** holds the file body. This example uses a minimal Vite configuration.
+
+```json
+{
+  "extends": "./base.json",
+  "compilerOptions": { "jsx": "react-jsx", "types": ["vite/client"] }
+}
+```
+
+**`src/registry.ts`** chooses which definitions this catalog publishes. Importing `Vite` or referring to `React` in `on` leaves that choice to the entry point.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { Effect } from "effect"
+import { Docs, Foldkit, React } from "./targets"
+import { Vite } from "./Vite"
+
+const publishVite = Effect.gen(function* () {
+  yield* React
+  yield* Foldkit
+  yield* Docs
+  yield* Vite
+})
+
+export default Catalog.define("my-catalog", {}, publishVite).pipe(
+  Effect.provide(Catalog.BuildRoot.layer("..")),
+)
+```
+
+From the directory that contains `my-catalog/`, pass the entry filename to the CLI. Use the `cli` shell variable set in the [Greeting setup](/author/publish#create-the-catalog-project).
+
+```sh
+node "$cli" catalog build my-catalog/src/registry.ts > catalog.json
+```
+
+For a catalog in `/work/my-catalog`, the CLI supplies `/work/my-catalog/src` as `Catalog.EntryDirectory`. The entry’s `BuildRoot.layer("..")` selects `/work/my-catalog`, so the builder reads `presets/vite.json` there and embeds its text. The following `jq` query shows the expected publication order.
+
+```sh
+jq -c '{targets: [.targets[].kind], modules: [.modules[].id]}' catalog.json
+# {"targets":["client-foldkit","client-react","docs"],"modules":["config-typescript-vite"]}
+```
+
+When a user scaffolds the preset, it goes in `packages/config-typescript/vite.json` in their workspace, even if they selected it through a client app.
+
+### Inspect a build from TypeScript
+
+Run `buildEntry` when you need to see which template produced a contribution. From `my-catalog/`, run this script with Bun and the matching `@effect/platform-node` installed.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { NodeServices } from "@effect/platform-node"
+import { Effect } from "effect"
+
+const { provenance } = await Effect.runPromise(
+  Catalog.buildEntry("./src/registry.ts").pipe(Effect.provide(NodeServices.layer)),
+)
+const vite = provenance.find(({ subject }) =>
+  subject._tag === "module" && subject.id === "config-typescript-vite"
+)
+console.log(vite?.source, vite?.templates[0]?.template)
+```
+
+Expect `src/Vite.ts` and `presets/vite.json`. The publisher keeps those paths. Consumers download only the JSON document.
+
+### Add entries to package.json
+
+Choose the manifest once with `Catalog.packageJson`. Vite edits a shared manifest at a fixed workspace path. A library module can use `Catalog.targetPath` to edit whichever library the user selects.
+
+```ts
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"))
+
+const libraryEdits = [
+  pkg.export(".", "./dist/index.js"),
+  pkg.script("build", "tsc -p tsconfig.build.json"),
+  pkg.dependency("effect", "^4.2.0"),
+  pkg.devDependency("typescript", "^6.0.0"),
+]
+```
+
+Spread `...libraryEdits` into the module's contributions. Each call adds one entry to the corresponding `exports`, `scripts`, `dependencies`, or `devDependencies` object in that manifest. The module publishes those edits in array order.
+
+## Files and project settings
+
+| Author expression | During the catalog build | When the user scaffolds |
+| --- | --- | --- |
+| `Catalog.copy(source, destination)` | Read a file under the catalog root. Preserve its UTF-8 text, including template tokens. | Render the tokens with the project settings and plan a file at the destination. |
+| `Catalog.file(destination, contents)` | Embed a string, encode a project value such as `User.runtime` as a token, or run an `Effect<string, E, R>` to produce text. | Render the published text using the project settings. The consumer only needs the JSON. |
+| `Catalog.when(condition, edits)` | Check that v1 can express the condition for every edit, then publish the group. | Evaluate the condition with the user's settings. |
+
+A plain destination starts at the generated workspace root. `Catalog.targetPath("src/main.ts")` places a file under the selected target, such as `apps/api/src/main.ts`. Pass `{ createOnly: true }` as the third argument to `copy` to seed a missing file and preserve an existing one.
+
+### Merge an imported layer
+
+`Catalog.mergeLayer` adds one named import and uses it as an argument to an existing `Layer.mergeAll` call. Set `into` to the variable that holds the call. Write `from` as it should appear in the generated file.
+
+```ts
+// metrics-import.ts
+import * as Catalog from "@stack-effect/author"
+
+export const metricsImports = [
+  Catalog.mergeLayer(Catalog.targetPath("src/main.ts"), {
+    into: "layers",
+    from: "./metrics",
+    name: "Metrics",
+  }),
+]
+```
+
+When the user scaffolds the module, the selected target's `src/main.ts` gains an import and an argument.
+
+```diff
++import { Metrics } from "./metrics"
+-const layers = Layer.mergeAll()
++const layers = Layer.mergeAll(Metrics)
+```
+
+Group the import with a copy so the metrics setting controls both edits. An existing typed contribution array can replace `metricsImports` here.
+
+```ts
+// In the module file
+import * as Catalog from "@stack-effect/author"
+import { metricsImports } from "./metrics-import"
+
+const metricsEdits = Catalog.when(Catalog.User.telemetry.metrics, [
+  Catalog.copy("templates/metrics.ts", Catalog.targetPath("src/metrics.ts")),
+  ...metricsImports,
+])
+```
+
+Spread `...metricsEdits` into the module's contributions. Given `const layers = Layer.mergeAll()` in its `src/main.ts`, enabling metrics adds the file, import, and argument. Disabling metrics skips both edits.
+
+For runtime-specific groups, v1 supports files and package entries. The build rejects a Bun-only group that contains a TypeScript import edit. See [Conditions and plain contribution arrays](/author/build-contract#conditions-and-plain-contribution-arrays).
+
+### Read files during the build
+
+For a plain copy, use `Catalog.copy`. To transform a source file, pass an Effect to `Catalog.file`. `Catalog.readText` reads UTF-8 text relative to the catalog's configured root. In the walkthrough, you can replace the Vite copy with `vitePreset` to trim trailing whitespace and end the file with one newline.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { Effect } from "effect"
+
+const vitePreset = Catalog.file(
+  "packages/config-typescript/vite.json",
+  Catalog.readText("presets/vite.json").pipe(
+    Effect.map(text => text.trimEnd() + "\n"),
+  ),
+)
+```
+
+Direct relative reads through the CLI's `FileSystem` use the process working directory. The CLI also provides `Path`. With `Catalog.readText`, launching the same build from two directories produces identical JSON.
+
+```sh
+node "$cli" catalog build my-catalog/src/registry.ts > from-parent.json
+(cd my-catalog && node "$cli" catalog build src/registry.ts) > from-entry.json
+cmp from-parent.json from-entry.json
+```
+
+If the file body uses your own service, supply its layer around the catalog program. Provide the root last so the service can open files during startup using the same directory as `Catalog.copy`.
+
+```ts
+const catalog = Catalog.define("my-catalog", {}, publishVite).pipe(
+  Effect.provide(SchemaGenerator.layer),
+)
+
+export default catalog.pipe(Effect.provide(Catalog.BuildRoot.layer("..")))
+```
+
+For a file that needs different contents on each runtime, pass an Effect function to `Catalog.file`. Its `ctx.root` is the resolved catalog directory. Its `ctx.config.byRuntime` generates the supported alternatives during publication. See the [complete file generator](/author/publish#generate-the-runtime-file).
+
+Project settings arrive later. `Catalog.file("runtime.txt", Catalog.User.runtime)` embeds `{{stack:runtime}}` in the published text. A Bun project gets a file containing `bun`. A Deno project using the same JSON gets `deno`. A JavaScript `if` or a file-body Effect runs on the publisher's machine before either project exists.
+
+## References to Official
+
+In a monorepo, Official can export references for other catalogs to import. Each reference carries its catalog ID and target kind. This example belongs in Official's public `targets.ts`.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+const official = Catalog.external("official")
+
+export const React = official.target("client-react")
+export const Server = official.target("server")
+export const Package = official.target("package")
+```
+
+Labs can now `import * as Official from "../official/targets"` and write `on: [Official.React]`. A standalone author can write the same external reference directly. Either form on a yielded module emits `requires: ["official"]`. The builder checks that the chosen Official document declares `client-react`. A local declaration cannot satisfy an explicit Official reference. A bare ID such as `"client-react"` can resolve against Official only after another reference or `requires: ["official"]` links it.
+
+Supply one `official` option for the whole build. It accepts a catalog document or an Effect that loads one. In a monorepo, pass the document produced by the local Official build so a PR can introduce a target and use it in Labs. For a standalone build, use a pinned copy. Both reference forms validate against that same document.
+
+This extension seeds a Bun config only on the React target named `web`. Put `templates/bunfig.toml` under the entry directory. Replace the example URL with your immutable Official snapshot.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { loadOfficialCatalog } from "@stack-effect/author/Official"
+import { Effect } from "effect"
+import { FetchHttpClient } from "effect/http"
+
+const pinnedUrl = "https://catalogs.example.org/releases/2026-12-01/official.json"
+const official = loadOfficialCatalog(pinnedUrl).pipe(
+  Effect.provide(FetchHttpClient.layer),
+)
+const web = Catalog.external("official").target("client-react").named("web")
+const BunSeed = Catalog.module("acme-bun-config", {
+  title: "Bun Config",
+  description: "Seed a local Bun configuration",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [web],
+  contributions: Catalog.when(Catalog.User.runtime.is("bun"), [
+    Catalog.copy("templates/bunfig.toml", Catalog.targetPath("bunfig.toml"), { createOnly: true }),
+  ]),
+})
+
+export default Catalog.define("acme", { official }, Effect.gen(function* () {
+  yield* BunSeed
+})).pipe(Effect.provide(Catalog.BuildRoot.layer(".")))
+```
+
+The extension publishes one local module and zero targets. Its pin selects the publisher's validation input. Consumers [select Official alongside the extension](/author/publish#official-plus-custom). The same v1 JSON creates `bunfig.toml` on Bun when the file is missing, and leaves Node and Deno projects untouched.
+
+## Targets, dependencies, and connections
+
+`on: [Official.Package]` allows any target of kind `package`. `on: [Official.Package.named("domain")]` restricts the module to that exact target. Kinds such as `package-ai` and `package-db` have separate definitions. Dependencies describe the other modules and targets a project needs when it selects this module.
+
+| Inside a module's `dependencies` | What the user gets |
+| --- | --- |
+| `Catalog.requiresModule(BaseCli)` | `BaseCli` on the same target. A stable module ID also works here. |
+| `Catalog.requiresModule(SummaryJob, { on: Official.Package.named("domain") })` | `SummaryJob` on the fixed `domain` package. |
+| `Catalog.requiresTarget(Official.Server.named("api"), { role: "backend" })` | The `api` server by default. A recipe can bind `backend` to another server of the same kind. |
+
+Keep a named dependency in a variable if a contribution needs the package the user selects. The requesting module declares the dependency and uses its package name.
+
+```ts
+const backend = Catalog.requiresTarget(Official.Server.named("api"), { role: "backend" })
+
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"))
+
+const backendFields = {
+  dependencies: [backend],
+  contributions: [
+    pkg.dependency(backend.packageName, Catalog.workspaceDependency),
+    Catalog.file(Catalog.targetPath("backend.txt"), backend.packageName),
+    Catalog.file("README.md", `Connect to ${backend.packageName}.`),
+  ],
+}
+```
+
+Spread `...backendFields` into the requesting module. If a Bun project binds `backend` to the server named `billing`, its requesting package gets `"server-billing": "workspace:*"` in `dependencies`. With npm, the same edit produces `"server-billing": "*"`. The generated `backend.txt` and README use the same package name.
+
+The same `role` option on a cross-target `requiresModule` makes its `on` target a rebindable default. Omitting `role` keeps it fixed.
+
+List `backend` in every module that uses `backend.packageName`, including through a shared contribution array. Copied templates with literal v1 role tokens can still use another module's role on the same target. See [Module dependencies and connections](/author/build-contract#module-dependencies-and-connections).
+
+For a many-target role, the incoming module dependencies determine the connections. Suppose the `client-connect` module on each React client requires a server module. In the server's dependency below, `Official.React.named("")` names the React kind's default target. The `fromModule` rule selects the actual clients that connect to this server.
+
+```ts
+const clients = Catalog.requiresTarget(Official.React.named(""), {
+  role: "clients",
+  fromModule: "client-connect",
+  cardinality: "many",
+})
+
+const connectionFields = {
+  dependencies: [clients],
+  contributions: [
+    ...Catalog.forEach(clients, (client) => [
+      Catalog.file(Catalog.targetPath(`connections/${client.identifier}.txt`), client.packageName),
+    ]),
+  ],
+}
+```
+
+The callback describes a repeated edit. Plan expands it at scaffold time and requires at least one incoming connection. For a server in `apps/api` connected to React clients named `shop` and `admin`, Plan produces these files.
+
+```text
+apps/api/connections/Shop.txt   contains client-react-shop
+apps/api/connections/Admin.txt  contains client-react-admin
+```
+
+Put independent loops side by side. Nested loops fail because a v1 edit can repeat over one connection.
+
+## Workspace tool choices
+
+A workspace tool module can offer a value for an existing project setting. These fields come from the TypeScript 6 example, which supports all three runtimes and is the default on Deno.
+
+```ts
+const toolFields = {
+  supportedRuntimes: ["bun", "node", "deno"],
+  configures: { setting: "typescript", value: "6", defaultFor: ["deno"] },
+} as const
+```
+
+An explicit user choice takes precedence. Omit `defaultFor` to offer a tool without claiming a default. The builder derives the category from `setting`. See [Workspace tool choices](/author/build-contract#workspace-tool-choices) for category and runtime restrictions.
+
+## Migrate only the Labs entry
+
+Labs is an example of a catalog whose definition groups refer to Official by ID. To migrate a catalog with this layout, keep its existing groups and register them with `include`. This example entry would live at `catalogs/labs/src/registry.ts`.
+
+```ts
+import { officialCatalog, officialCatalogRoot } from "@repo/catalog-official"
+import * as Catalog from "@stack-effect/author"
+import { buildCatalog } from "@stack-effect/author/Build"
+import { Effect } from "effect"
+import { LABS_CATALOG_ID, labsCatalog } from "./index"
+
+const official = buildCatalog(officialCatalog, {
+  catalogId: "stack-effect-official",
+  root: officialCatalogRoot,
+  finalizeScripts: "allow",
+}).pipe(Effect.map(({ document }) => document))
+
+export default Catalog.define(
+  LABS_CATALOG_ID,
+  {
+    requires: ["official"],
+    official,
+    finalizeScripts: "allow",
+  },
+  Catalog.include(labsCatalog),
+).pipe(Effect.provide(Catalog.BuildRoot.layer("..")))
+```
+
+`requires` links Official. The `official` Effect supplies the local document against which the build checks the IDs. The Labs JSON contains its own definitions and `requires: ["official"]`. As individual modules migrate to imported Official references, the build still loads the document once and emits one requirement.
+
+## Migrate a module and interpret build errors
+
+Move one module at a time. For example, replace the definition of `config-typescript-vite` in an existing group with the `Vite` module above. Keep its public ID, selectors, template text, and contribution order. If your targets still come from definition groups, change the selectors in `src/Vite.ts` to their stable kinds. The objects from the first example refer to local declarations that this entry would also have to yield.
+
+```diff
+-  on: [React, Foldkit, Docs],
++  on: ["client-react", "client-foldkit", "docs"],
+```
+
+Register the remaining groups and the new module in the same entry.
+
+```ts
+const remainingModules = groups.modules.map(group => ({
+  ...group,
+  definitions: group.definitions.filter(module => module.id !== Vite.id),
+}))
+
+const publish = Effect.gen(function* () {
+  yield* Catalog.include({ targets: groups.targets, modules: remainingModules })
+  yield* Vite
+})
+```
+
+Pass `publish` to `Catalog.define` with the original catalog ID and options. If both forms still publish Vite, the duplicate-ID diagnostic identifies both sources before the builder reads any templates.
+
+Build both entries, then compare the documents. Sort the two top-level arrays for the comparison because `buildCatalog` keeps definition order and `Catalog.define` sorts by kind and ID. Leave contribution arrays in place so the comparison catches changes in edit order.
+
+```sh
+jq -e -s 'def ordered: .targets |= sort_by(.kind) | .modules |= sort_by(.id);
+  (.[0] | ordered) == (.[1] | ordered)' previous.json migrated.json
+```
+
+Expect `true` for a migration that preserves the catalog's definitions. If a generator fails, use the owner and destination in the diagnostic to find its contribution. Copy errors also include the source path.

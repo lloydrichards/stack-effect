@@ -16,7 +16,7 @@ import {
   useSidebar,
 } from "~/components/atoms/sidebar";
 import { normalizePath } from "~/lib/docs-manifest";
-import { navigation } from "~/nav.config";
+import { isAuthorDoc, navigationFor } from "~/nav.config";
 
 export const AppSidebar = () => {
   const location = useLocation();
@@ -49,11 +49,24 @@ export const AppSidebar = () => {
               </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              render={
+                <Link
+                  to={isAuthorDoc(pathname) ? "/getting-started" : "/author"}
+                />
+              }
+            >
+              {isAuthorDoc(pathname)
+                ? "Project documentation"
+                : "Catalog author documentation"}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
 
       <SidebarContent>
-        {navigation.map((section) => (
+        {navigationFor(pathname).map((section) => (
           <SidebarGroup
             key={section.title}
             className={

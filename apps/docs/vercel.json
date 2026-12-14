@@ -1,6 +1,48 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": { "main": false } },
+  "redirects": [
+    {
+      "source": "/publish-catalog-released",
+      "destination": "/author/publish",
+      "permanent": true
+    },
+    {
+      "source": "/publish-catalog-released.md",
+      "destination": "/author/publish.md",
+      "permanent": true
+    },
+    {
+      "source": "/publish-catalog-registry",
+      "destination": "/author/publish",
+      "permanent": true
+    },
+    {
+      "source": "/publish-catalog-registry.md",
+      "destination": "/author/publish.md",
+      "permanent": true
+    },
+    {
+      "source": "/programmatic-catalogs",
+      "destination": "/author/modules",
+      "permanent": true
+    },
+    {
+      "source": "/programmatic-catalogs.md",
+      "destination": "/author/modules.md",
+      "permanent": true
+    },
+    {
+      "source": "/reference/catalog-authoring",
+      "destination": "/author/build-contract",
+      "permanent": true
+    },
+    {
+      "source": "/reference/catalog-authoring.md",
+      "destination": "/author/build-contract.md",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/registry/v1/catalog.json",
@@ -164,11 +206,101 @@
       ]
     },
     {
-      "source": "/publish-catalog-registry",
+      "source": "/use-labs-catalog",
       "headers": [
         {
           "key": "Link",
-          "value": "</publish-catalog-registry.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+          "value": "</use-labs-catalog.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/scaffold-an-mcp-ui",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</scaffold-an-mcp-ui.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/connect-slack-bot",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</connect-slack-bot.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/author",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</author.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/author/publish",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</author/publish.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/author/modules",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</author/modules.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/author/build-contract",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</author/build-contract.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/author/api/define",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</author/api/define.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/author/api/template",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</author/api/template.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/author/api/build",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</author/api/build.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/author/api/official",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</author/api/official.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
         }
       ]
     },

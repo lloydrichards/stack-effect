@@ -174,11 +174,15 @@ const convertDocMarkdown = Effect.fn("Docs.convertMarkdown")(function* (
   });
 });
 
-const llmsIndex = (pages: ReadonlyArray<DocPage>) => `# Stack Effect
+export const llmsIndex = (
+  pages: ReadonlyArray<DocPage> = docPages,
+) => `# Stack Effect
 
 > A CLI for creating and extending full-stack TypeScript repositories built with Effect.
 
-Start with the coding-agent guide. Use the CLI's schema output to discover current capabilities and Plan input, then produce read-only Plans before changing a repository. Respect the user's existing authorization and request approval for actions outside it. Catalogs can change independently of the CLI version; inspect Plan source digests and freshness.
+To publish a catalog, start with the [catalog author documentation](${docsOrigin}/author.md). It links to the Greeting tutorial, module recipes, and generated API reference.
+
+To scaffold a project, start with the coding-agent guide. Use the CLI's schema output to discover current capabilities and Plan input, then produce read-only Plans before changing a repository. Respect the user's existing authorization and request approval for actions outside it. Catalogs can change independently of the CLI version; inspect Plan source digests and freshness.
 
 ${pipe(
   pages,
@@ -199,9 +203,11 @@ ${pipe(
 - [Project configuration schema](${docsOrigin}/schemas/v1/stack.effect.schema.json): Schema for stack.effect.json. The CLI schema command emits the separate Plan input schema.
 `;
 
-const loadDocMarkdown = Effect.fn("Docs.loadMarkdown")(function* (
+const defaultContentRoot = new URL("../app/content/", import.meta.url);
+
+export const loadDocMarkdown = Effect.fn("Docs.loadMarkdown")(function* (
   page: DocPage,
-  contentRoot: URL,
+  contentRoot = defaultContentRoot,
 ) {
   const source = yield* Effect.tryPromise({
     try: () => readFile(new URL(page.source, contentRoot), "utf8"),
@@ -218,7 +224,7 @@ const loadDocMarkdown = Effect.fn("Docs.loadMarkdown")(function* (
 export const generateDocsMarkdown = Effect.fn("Docs.generateMarkdown")(
   function* ({
     pages = docPages,
-    contentRoot = new URL("../app/content/", import.meta.url),
+    contentRoot = defaultContentRoot,
   }: {
     readonly pages?: ReadonlyArray<DocPage>;
     readonly contentRoot?: URL;

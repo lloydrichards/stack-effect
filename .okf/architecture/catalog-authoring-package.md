@@ -26,13 +26,15 @@ sources:
     resource: ../../packages/author/test/fixtures/greeting/roles.ts
   - id: migration
     resource: ../../packages/author/test/fixtures/greeting/migration.ts
+  - id: author-docs
+    resource: ../../apps/docs/app/content/author.mdx
   - id: registration
     resource: ../../packages/author/test/Define.test.ts
   - id: rendering
     resource: ../../packages/author/test/Template.test.ts
   - id: contract-review
     resource: ../../packages/author/test/README.md
-generated: { by: codex, at: "2026-12-14T22:33:02+01:00" }
+generated: { by: codex, at: "2026-12-14T22:49:11+01:00" }
 ---
 
 # Catalog authoring package
@@ -41,7 +43,9 @@ generated: { by: codex, at: "2026-12-14T22:33:02+01:00" }
 
 The public modules are `@stack-effect/author/Build`, `Define`, `Template`, and `Official`. The package root re-exports all four. Repository catalogs use the same package names as external authors.
 
-## Define definitions and templates
+## Declare targets and modules
+
+New catalogs use `Catalog.define`. The definition-group authoring API (`defineModules`, `defineTargets`, `templates`, and `buildCatalog`) is deprecated and still supported for existing catalogs. Authors can migrate groups with `Catalog.include`. The author docs link the walkthrough and the API reference generated from the four public modules. [^author-docs]
 
 - `defineTargets(import.meta.url, [...])` and `defineModules(import.meta.url, [...])` group definitions in their JSON shape. Each group records its source file, which build errors and provenance name.
 - In a `Catalog.define` entry, `yield* Catalog.include({ targets, modules })` publishes existing groups alongside yielded declarations. Both forms share one ID check before file rendering. The build sorts targets by kind and modules by ID, and retains the original group sources, template provenance and Finalize policy.

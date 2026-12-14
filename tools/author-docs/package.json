@@ -1,0 +1,13 @@
+{
+  "name": "@repo/author-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "cd ../../packages/author && docgen && bun ../../tools/author-docs/pages.mjs"
+  },
+  "devDependencies": {
+    "@effect/docgen": "4.2.1",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3"
+  }
+}

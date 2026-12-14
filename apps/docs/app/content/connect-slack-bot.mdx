@@ -1,0 +1,28 @@
+# Connect a chat bot to Slack
+
+With Bun and Stack Effect CLI 0.29.0 or later, create a server with the Slack Integration from Labs. This also generates the shared Chat Bot package.
+
+```bash
+bunx stack-effect@latest create slack-bot --runtime bun \
+  --catalog official \
+  --catalog labs \
+  --target server/support:server-slack-bot --yes
+```
+
+Review the generated project, then install its dependencies.
+
+```bash
+cd slack-bot
+bun install
+cd apps/support
+```
+
+## Connect the generated server
+
+1. In `slack-app.yml`, set the event request URL to a public HTTPS address that forwards `/webhooks/slack` to the server. The default local port is `9000`.
+2. Create a Slack app from the manifest and install it in your workspace.
+3. Copy the Slack settings from `.env.example` into the server’s `.env`. Set `SLACK_BOT_ENABLED=true`. Fill in the app ID, team ID, bot token, and signing secret.
+4. From `apps/support`, run `bun run dev`. In the Slack app’s **Event Subscriptions**, verify the request URL and the `app_mention` subscription.
+5. Invite the bot to a channel and send `@Stack Effect Chat Bot ping`. The bot replies `pong` in the thread.
+
+To change the reply, edit `packages/chat-bot/src/Bot.ts` from the project root and restart the server. The generated guide at `.docs/development/webhooks.md` lists where to find each credential.

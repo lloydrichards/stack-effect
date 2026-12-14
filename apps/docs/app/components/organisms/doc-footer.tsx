@@ -2,15 +2,12 @@ import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { Button } from "~/components/atoms/button";
 import { normalizePath } from "~/lib/docs-manifest";
-import { navigation } from "~/nav.config";
+import { navigationFor } from "~/nav.config";
 
 const REPO_URL = "https://github.com/lloydrichards/stack-effect";
 const NPM_URL = "https://www.npmjs.com/package/stack-effect";
 const PERSONAL_SITE_URL = "https://lloydrichards.dev";
 const CONTENT_BASE = "blob/main/apps/docs/app/content";
-
-/** Flattened nav items in reading order */
-const flatNav = navigation.flatMap((section) => section.items);
 
 const getContentPath = (pathname: string): string => {
   if (pathname === "/") return "index.mdx";
@@ -25,6 +22,7 @@ export const DocFooter = () => {
     return <LandingFooter />;
   }
 
+  const flatNav = navigationFor(pathname).flatMap((section) => section.items);
   const currentIndex = flatNav.findIndex((item) => item.href === pathname);
   const prev = currentIndex > 0 ? flatNav[currentIndex - 1] : null;
 

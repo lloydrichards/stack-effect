@@ -1,0 +1,54 @@
+# @stack-effect/author/Official
+
+Link a catalog to Official and load the document used to resolve its references.
+
+
+## OFFICIAL_CATALOG_URL
+
+**Signature**
+
+```ts
+declare const OFFICIAL_CATALOG_URL: "https://stack-effect.lloydrichards.dev/registry/v1/catalog.json"
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Official.ts#L13)
+
+## OfficialCatalogUnavailable (class)
+
+The official catalog could not be fetched or is not a valid v1 document.
+
+**Signature**
+
+```ts
+declare class OfficialCatalogUnavailable
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Official.ts#L16)
+
+## external
+
+Select targets and modules supplied by the linked Official catalog.
+
+**Signature**
+
+```ts
+declare const external: (source: "official") => ExternalCatalog
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Official.ts#L65)
+
+## loadOfficialCatalog
+
+Fetch the official catalog so a catalog that declares `requires:
+["official"]` can be validated against it. The caller provides the
+HttpClient, such as `FetchHttpClient.layer`, so builds stay testable offline.
+
+**Signature**
+
+```ts
+declare const loadOfficialCatalog: (
+  url?: string
+) => Effect.Effect<CatalogDocument, OfficialCatalogUnavailable, HttpClient.HttpClient>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Official.ts#L30)

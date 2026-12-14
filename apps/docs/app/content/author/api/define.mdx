@@ -1,0 +1,448 @@
+# @stack-effect/author/Define
+
+Declare targets, modules, and their dependencies, and collect yielded
+declarations into a catalog. The v1 helpers group JSON-shaped definitions
+by source file for use with buildCatalog or include.
+
+
+## CatalogInput (type alias)
+
+Target and module groups to publish together.
+
+**Signature**
+
+```ts
+type CatalogInput = {
+  readonly targets: ReadonlyArray<DefinitionGroup<TargetInput>>
+  readonly modules: ReadonlyArray<DefinitionGroup<ModuleInput>>
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L59)
+
+## Connection (type alias)
+
+Scaffold-time identifier and package name for the current binding.
+
+**Signature**
+
+```ts
+type Connection = {
+  readonly identifier: ProjectText
+  readonly packageName: ProjectText
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L247)
+
+## ContributionInput (type alias)
+
+A Contribution whose free-text fields may point at a template file.
+
+**Signature**
+
+```ts
+type ContributionInput = WithTemplates<typeof Contribution.Encoded>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L38)
+
+## DefinitionGroup (type alias)
+
+Definitions declared in one source file, which errors and provenance name.
+
+**Signature**
+
+```ts
+type DefinitionGroup<A> = {
+  readonly source: string
+  readonly definitions: ReadonlyArray<A>
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L53)
+
+## Dependency (type alias)
+
+A module or target requirement to list in the owning declaration.
+
+**Signature**
+
+```ts
+type Dependency = Opaque<"dependency"> & {
+  readonly [requirement]: Requirement
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L231)
+
+## ExactTarget (type alias)
+
+A selector for a target of one kind with one specific name.
+
+**Signature**
+
+```ts
+type ExactTarget = Opaque<"exact-target"> & {
+  readonly kind: string
+  readonly name: string
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L141)
+
+## ManyDependency (type alias)
+
+A role that can bind several targets and be traversed with `forEach`.
+
+**Signature**
+
+```ts
+type ManyDependency = Dependency & {
+  readonly cardinality: "many"
+  readonly [requirement]: Requirement & { role: string; reference: string }
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L241)
+
+## ModuleDeclaration (type alias)
+
+A module reference that registers its definition when yielded.
+
+**Signature**
+
+```ts
+type ModuleDeclaration<R> = ModuleRef & Effect.Effect<void, never, Registration<R>>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L160)
+
+## ModuleInput (type alias)
+
+A module definition in its JSON shape, with template-backed contributions.
+
+**Signature**
+
+```ts
+type ModuleInput = Omit<typeof ModuleDefinition.Encoded, "contributions"> & {
+  readonly contributions: ReadonlyArray<ContributionInput>
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L41)
+
+## ModuleOptions (type alias)
+
+The targets that can select a module and the contributions it publishes.
+
+**Signature**
+
+```ts
+type ModuleOptions<L extends EditList> = Omit<
+  ModuleInput,
+  "id" | "supportedOn" | "dependencies" | "contributions" | "configurationValue" | "configurationDefaults"
+> & {
+  readonly on: readonly [Selector, ...Array<Selector>]
+  readonly dependencies?: ReadonlyArray<Dependency | ModuleInput["dependencies"][number]>
+  readonly contributions?: L
+  readonly configures?: ToolChoice
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L173)
+
+## ModuleRef (type alias)
+
+A reference to a module by stable ID.
+
+**Signature**
+
+```ts
+type ModuleRef = Opaque<"module-ref"> & { readonly id: string }
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L147)
+
+## ModuleSelector (type alias)
+
+A declaration reference or an ID resolved in the linked catalogs.
+
+**Signature**
+
+```ts
+type ModuleSelector = string | ModuleRef
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L153)
+
+## NamedDependency (type alias)
+
+A role whose package name follows the selected target binding.
+
+**Signature**
+
+```ts
+type NamedDependency = Dependency & {
+  readonly packageName: ProjectText
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L236)
+
+## Registration (type alias)
+
+Services needed later to materialize the declarations yielded by a feature.
+
+**Signature**
+
+```ts
+type Registration<R> = { readonly [registry]: R }
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L127)
+
+## Selector (type alias)
+
+A local kind, linked target reference, or exact named target.
+
+**Signature**
+
+```ts
+type Selector = string | TargetRef | ExactTarget
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L150)
+
+## TargetDeclaration (type alias)
+
+A target selector that registers its definition when yielded.
+
+**Signature**
+
+```ts
+type TargetDeclaration<R> = TargetRef & Effect.Effect<void, never, Registration<R>>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L156)
+
+## TargetInput (type alias)
+
+A target definition in its JSON shape, with template-backed contributions.
+
+**Signature**
+
+```ts
+type TargetInput = Omit<typeof TargetDefinition.Encoded, "contributions"> & {
+  readonly contributions: ReadonlyArray<ContributionInput>
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L47)
+
+## TargetOptions (type alias)
+
+Metadata, requirements, and ordered edits for a target kind.
+
+**Signature**
+
+```ts
+type TargetOptions<L extends EditList> = Omit<TargetInput, "requiredModules" | "contributions"> & {
+  readonly requiredModules?: ReadonlyArray<ModuleSelector>
+  readonly contributions?: L
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L164)
+
+## TargetRef (type alias)
+
+A target kind. Call named to select one target of that kind.
+
+**Signature**
+
+```ts
+type TargetRef = Opaque<"target-ref"> & {
+  readonly kind: string
+  named(name: string): ExactTarget
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L135)
+
+## ToolChoice (type alias)
+
+A project tool setting, the value offered, and the runtimes that should default to it.
+
+**Signature**
+
+```ts
+type ToolChoice = typeof Configuration.ToolChoice.Type
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L319)
+
+## define
+
+Run registration afresh on each build, then publish a validated v1 document.
+
+**Signature**
+
+```ts
+declare const define: <A, E, R, OE = never, OR = never>(
+  id: string,
+  options: BuildOptions<OE, OR>,
+  declarations: Effect.Effect<A, E, R>
+) => CatalogProgram<E | OE, BuildServices<R> | OR>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L327)
+
+## defineModules (deprecated)
+
+Group modules under their source file.
+
+**Signature**
+
+```ts
+declare const defineModules: (
+  source: URL | string,
+  definitions: ReadonlyArray<ModuleInput>
+) => DefinitionGroup<ModuleInput>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L104)
+
+## defineTargets (deprecated)
+
+Group targets under their source file.
+
+**Signature**
+
+```ts
+declare const defineTargets: (
+  source: URL | string,
+  definitions: ReadonlyArray<TargetInput>
+) => DefinitionGroup<TargetInput>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L116)
+
+## envExample
+
+Document a local configuration key. Omit the value for a commented placeholder.
+
+**Signature**
+
+```ts
+declare const envExample: (
+  name: string,
+  commentOrOptions: string | EnvExampleOptions,
+  defaultValue?: string
+) =>
+  | { _tag: "env-example"; path: string; name: string; comment: string; value: string; commented: boolean }
+  | {
+      group: string
+      _tag: "env-example"
+      path: string
+      name: string
+      comment: string
+      value: string
+      commented: boolean
+    }
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L72)
+
+## forEach
+
+Describe one group of edits that the planner repeats for each bound connection.
+
+**Signature**
+
+```ts
+declare const forEach: <const L extends EditList>(
+  role: ManyDependency,
+  describe: (connection: Connection) => L
+) => Grouped<L>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L303)
+
+## include
+
+Register released definition groups with their original source locations.
+
+**Signature**
+
+```ts
+declare const include: (groups: CatalogInput) => Effect.Effect<void, never, Registration<never>>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L130)
+
+## module
+
+Yield the returned module to publish it on its declared targets.
+
+**Signature**
+
+```ts
+declare const module: <const L extends EditList = readonly []>(
+  id: string,
+  options: ModuleOptions<L>
+) => ModuleDeclaration<ServicesOf<L[number]>>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L208)
+
+## requiresModule
+
+Require a module on the same target, or select an exact target with on.
+
+**Signature**
+
+```ts
+declare const requiresModule: {
+  (module: ModuleSelector, options: { readonly on: ExactTarget; readonly role: string }): NamedDependency
+  (module: ModuleSelector, options?: { readonly on: ExactTarget; readonly role?: never }): Dependency
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L263)
+
+## requiresTarget
+
+Require an exact target, optionally exposing its binding through a role.
+
+**Signature**
+
+```ts
+declare const requiresTarget: {
+  (
+    target: ExactTarget,
+    options: { readonly role: string; readonly fromModule: ModuleSelector; readonly cardinality: "many" }
+  ): ManyDependency
+  (
+    target: ExactTarget,
+    options: { readonly role: string; readonly fromModule?: ModuleSelector; readonly cardinality?: never }
+  ): NamedDependency
+  (target: ExactTarget): Dependency
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L291)
+
+## target
+
+Yield the returned declaration to publish it. Use it directly as a target selector.
+
+**Signature**
+
+```ts
+declare const target: <const L extends EditList = readonly []>(
+  options: TargetOptions<L>
+) => TargetDeclaration<ServicesOf<L[number]>>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L191)
