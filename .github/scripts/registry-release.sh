@@ -15,21 +15,13 @@ production_origin=https://stack-effect.lloydrichards.dev
 check_assets() {
   local origin=$1
   shift
-  check_asset "$origin" registry/v1/catalog.json registry/v1/catalog-baseline.json "$@" &&
-    check_asset "$origin" 'registry/v1/catalog.json?capability=create-only' registry/v1/catalog.json "$@" || return 1
   local asset
-  for asset in registry/v1/{labs,author}.json schemas/v1/stack.effect.schema.json; do
-    check_asset "$origin" "$asset" "$asset" "$@" || return 1
+  for asset in registry/v1/{catalog,labs,author}.json schemas/v1/stack.effect.schema.json; do
+    if ! curl -fsS --max-time 30 "$@" "$origin/$asset" | cmp "apps/docs/public/$asset" -; then
+      echo "Registry asset differs from the release build at $origin/$asset" >&2
+      return 1
+    fi
   done
-}
-
-check_asset() {
-  local origin=$1 url=$2 asset=$3
-  shift 3
-  if ! curl -fsS --max-time 30 "$@" "$origin/$url" | cmp "apps/docs/public/$asset" -; then
-    echo "Registry asset differs from the release build at $origin/$url" >&2
-    return 1
-  fi
 }
 
 retry() {

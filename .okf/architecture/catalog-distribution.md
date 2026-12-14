@@ -22,13 +22,11 @@ sources:
     resource: ../../packages/scaffold/src/Catalog.ts
   - id: registry-release
     resource: ../../apps/docs/REGISTRY-DEPLOYMENT.md
-  - id: registry-routing
-    resource: ../../apps/docs/vercel.json
   - id: labs
     resource: ../../catalogs/labs/src/service.ts
   - id: qualification
     resource: https://github.com/lloydrichards/stack-effect/issues/275
-generated: { by: codex, at: "2026-12-14T10:48:07+01:00" }
+generated: { by: codex, at: "2026-12-14T10:58:35+01:00" }
 ---
 
 # Catalog distribution and freshness
@@ -51,9 +49,9 @@ Many-target dependencies and repeated contributions add the `dependency:connecte
 
 The `contribution:tsconfig-effect-unstable-apis` capability lets workspace modules merge the Effect allow-list in generated TypeScript 7 projects. Release the matching CLI and authoring package before promoting registry documents that declare the capability. Earlier clients reject those documents.
 
-The official project guides require `contribution:markdown-section` for their content and `contribution:markdown-index` for installed links. The v1 catalog encoder retains the guide marker in index templates so older readers can consume newly published registries. New readers still accept `previousParagraphs` on published v1 definitions and convert marked catalog templates to plain Markdown before planning writes. Existing project files with markers use the normal file conflict flow. See [shared Markdown guides](../domain/contributions.md#share-a-markdown-guide).
+The official project guides require `contribution:markdown-section` for their content and `contribution:markdown-index` for installed links. The v1 catalog encoder retains the guide marker for interpreters that expect it in index templates. New readers still accept `previousParagraphs` on published v1 definitions and convert marked catalog templates to plain Markdown before planning writes. Existing project files with markers use the normal file conflict flow. See [shared Markdown guides](../domain/contributions.md#share-a-markdown-guide).
 
-The Official catalog uses `contribution:create-only` to seed files without overwriting installed copies. CLI 0.29.0 and Recipe Builder request `/registry/v1/catalog.json?capability=create-only`. The same path without the query serves a baseline generated from the same definitions. Baseline seeds use `conflictOnModify` so existing edits require a file conflict decision. Telemetry add-ons that rely on replacing a dependency's seed appear only in the create-only variant. The release checks the two responses against their build assets and exercises the generated baseline with the minimum supported CLI, currently 0.28.0. Keep that minimum independent of package releases. When a new required interpreter operation cannot be represented safely in the baseline, make an explicit compatibility decision before publishing it at the default URL. Variants keep separate validators and cache entries. During an outage, the new client can still use a valid cached unqualified Official catalog and reports it as stale.
+The Official catalog uses `contribution:create-only` to seed files while preserving installed copies. Publish it at the existing v1 URL after CLI 0.29.0 is available. Users of CLI 0.28.0 or earlier must upgrade before loading the updated Official catalog. Record the minimum version in the release notes and registry guide.
 
 Before promoting a registry with guarded contributions, release the compatible CLI and Recipe Builder and rehearse the previous CLI against the candidate. In the issue #587 rehearsal, CLI 0.26.1 rejected the candidate at a module contribution’s `when` field during an unrelated `add`. Users of that release must upgrade the CLI. The server exporter also requires a successful hosted 200/429 walkthrough before its first release.
 

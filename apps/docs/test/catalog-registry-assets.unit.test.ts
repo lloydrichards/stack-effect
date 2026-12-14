@@ -22,8 +22,6 @@ const labsExperimentIds: ReadonlyArray<string> = [
   "server-chat-runtime-managed",
 ];
 
-const baselineAsset = "/registry/v1/catalog-baseline.json";
-
 describe("catalog registry assets", () => {
   const registryAssets = Effect.runSync(
     Effect.cached(
@@ -35,16 +33,16 @@ describe("catalog registry assets", () => {
   // exceed the default test timeout on a busy CI runner.
   beforeAll(() => Effect.asVoid(registryAssets), 30_000);
 
-  const officialIds = {
-    targets: publishedIds.targets,
-    modules: publishedIds.modules.filter(
-      (id) => !labsExperimentIds.includes(id),
-    ),
-  };
-
   it.effect.each([
-    { asset: CATALOG_ASSET_PATH, ids: officialIds },
-    { asset: baselineAsset, ids: officialIds },
+    {
+      asset: CATALOG_ASSET_PATH,
+      ids: {
+        targets: publishedIds.targets,
+        modules: publishedIds.modules.filter(
+          (id) => !labsExperimentIds.includes(id),
+        ),
+      },
+    },
     { asset: AUTHOR_CATALOG_ASSET_PATH, ids: publishedAuthorIds },
   ] as const)(
     "should still publish every previously published identifier when $asset is generated",
@@ -64,61 +62,6 @@ describe("catalog registry assets", () => {
         assert.includeMembers(
           catalog.modules.map((module) => module.id),
           ids.modules,
-        );
-      }),
-  );
-
-  it.effect(
-    "guards baseline file seeds and reserves replacement add-ons for the create-only variant",
-    () =>
-      Effect.gen(function* () {
-        const assets = yield* registryAssets;
-
-        const decode = Schema.decodeEffect(
-          Schema.fromJsonString(CatalogDocument),
-          { onExcessProperty: "error" },
-        );
-
-        const baseline = yield* decode(assets[baselineAsset]);
-        const current = yield* decode(assets[CATALOG_ASSET_PATH]);
-
-        assert.strictEqual(baseline.catalogId, current.catalogId);
-        assert.notInclude(
-          baseline.requiredCapabilities,
-          "contribution:create-only",
-        );
-        assert.include(
-          current.requiredCapabilities,
-          "contribution:create-only",
-        );
-
-        const chat = baseline.modules.find(
-          ({ id }) => id === "client-react-chat",
-        );
-
-        assert.isDefined(chat);
-
-        const seed = chat.contributions.find(({ path }) =>
-          path.endsWith("/src/lib/atoms/chat-atom.ts"),
-        );
-
-        assert.isDefined(seed);
-        assert.propertyVal(seed, "conflictOnModify", true);
-        assert.notProperty(seed, "createOnly");
-        assert.isFalse(
-          baseline.modules.some(
-            ({ id }) => id === "client-react-chat-telemetry",
-          ),
-        );
-        assert.isFalse(
-          (chat.children ?? []).some(
-            ({ moduleId }) => moduleId === "client-react-chat-telemetry",
-          ),
-        );
-        assert.isTrue(
-          current.modules.some(
-            ({ id }) => id === "client-react-chat-telemetry",
-          ),
         );
       }),
   );

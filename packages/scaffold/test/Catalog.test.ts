@@ -11,7 +11,6 @@ import {
   CatalogLoadError,
   type CatalogSources,
   ModuleId,
-  OFFICIAL_CATALOG_CAPABILITY_QUERY,
   TargetKind,
 } from "@repo/domain/Catalog";
 import { CatalogCache, CatalogLoader } from "@repo/scaffold/Catalog";
@@ -245,51 +244,6 @@ describe("CatalogLoader", () => {
         assert.strictEqual(stale.freshness, "cached");
         assert.strictEqual(stale.digest, first.digest);
         assert.strictEqual(stale.warning?.lastValidatedAt, 2_000);
-      }).pipe(Effect.provide(layer));
-    },
-  );
-
-  it.effect(
-    "uses the unqualified catalog cache on an outage after upgrading the CLI",
-    () => {
-      const legacyUrl = "https://catalog.example.test/registry/v1/catalog.json";
-      const currentUrl = `${legacyUrl}?${OFFICIAL_CATALOG_CAPABILITY_QUERY}`;
-      let currentStatus = 503;
-
-      const layer = testLayer((request) => {
-        if (request.url === legacyUrl) {
-          return response(request, 200, document, { etag: '"legacy"' });
-        }
-
-        assert.strictEqual(request.url, currentUrl);
-        assert.isUndefined(request.headers["if-none-match"]);
-
-        return response(request, currentStatus);
-      });
-
-      return Effect.gen(function* () {
-        const loader = yield* CatalogLoader;
-
-        const request = {
-          sources: select("official"),
-          officialUrl: currentUrl,
-        };
-
-        yield* loader.loadSources({ ...request, officialUrl: legacyUrl });
-
-        const {
-          sources: [stale],
-        } = yield* loader.loadSources(request);
-
-        assert.isDefined(stale);
-        assert.strictEqual(stale.freshness, "cached");
-        assert.strictEqual(stale.warning?.sourceUrl, legacyUrl);
-
-        currentStatus = 404;
-        const failure = yield* loader.loadSources(request).pipe(Effect.flip);
-
-        assert.instanceOf(failure, CatalogLoadError);
-        assert.strictEqual(failure.reason._tag, "CatalogHttpStatusRejected");
       }).pipe(Effect.provide(layer));
     },
   );

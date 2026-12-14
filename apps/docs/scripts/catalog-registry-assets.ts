@@ -7,83 +7,23 @@ import {
   publishedLabsCatalogUrl,
 } from "@repo/catalog-labs/service";
 import {
-  buildOfficialCatalog,
+  exportOfficialCatalog,
   publishedCatalogUrl,
 } from "@repo/catalog-official/service";
-import { CatalogDocument, type Contribution } from "@repo/domain/Catalog";
 import { STACK_CONFIG_SCHEMA_URL, StackConfig } from "@repo/domain/StackConfig";
 import { Data, Effect, Option, Schema } from "effect";
 
 export const CATALOG_ASSET_PATH = "/registry/v1/catalog.json";
-const BASELINE_CATALOG_ASSET_PATH = "/registry/v1/catalog-baseline.json";
 export const AUTHOR_CATALOG_ASSET_PATH = "/registry/v1/author.json";
 export const LABS_CATALOG_ASSET_PATH = "/registry/v1/labs.json";
 export const CONFIG_SCHEMA_ASSET_PATH = "/schemas/v1/stack.effect.schema.json";
 
 const JsonString = Schema.fromJsonString(Schema.Unknown, { space: 2 });
-const CatalogJson = Schema.fromJsonString(CatalogDocument);
-
-// These add-ons replace a seed provided by a dependency. The baseline planner
-// requires both contributions to agree, so it cannot offer those replacements.
-const createOnlyModules = new Set([
-  "cli-chat-mcp-telemetry",
-  "client-foldkit-chat-telemetry",
-  "client-foldkit-ws-presence-telemetry",
-  "client-react-chat-telemetry",
-  "client-react-ws-presence-telemetry",
-  "server-chat-mcp-telemetry",
-]);
-
-const baselineContribution = (contribution: Contribution): Contribution => {
-  if (contribution._tag !== "file") return contribution;
-
-  const { createOnly, ...file } = contribution;
-
-  if (!createOnly) return file;
-
-  const seed = { ...file, conflictOnModify: true };
-  delete seed.previousContents;
-
-  return seed;
-};
-
-const baselineCatalog = (document: CatalogDocument): CatalogDocument => ({
-  ...document,
-  requiredCapabilities: document.requiredCapabilities.filter(
-    (capability) => capability !== "contribution:create-only",
-  ),
-  targets: document.targets.map((target) => ({
-    ...target,
-    contributions: target.contributions.map(baselineContribution),
-  })),
-  modules: document.modules
-    .filter(({ id }) => !createOnlyModules.has(id))
-    .map((module) => {
-      const baseline = {
-        ...module,
-        contributions: module.contributions.map(baselineContribution),
-      };
-
-      if (module.children === undefined) return baseline;
-
-      return {
-        ...baseline,
-        children: module.children.filter(
-          ({ moduleId }) => !createOnlyModules.has(moduleId),
-        ),
-      };
-    }),
-});
 
 export const generateCatalogRegistryAssets = Effect.fn(
   "Docs.generateCatalogRegistryAssets",
 )(function* () {
-  const { document, json: catalog } = yield* buildOfficialCatalog;
-
-  const baseline = yield* Schema.encodeEffect(CatalogJson)(
-    baselineCatalog(document),
-  );
-
+  const catalog = yield* exportOfficialCatalog;
   const author = yield* exportAuthorCatalog;
   const labs = yield* exportLabsCatalog;
 
@@ -101,7 +41,6 @@ export const generateCatalogRegistryAssets = Effect.fn(
 
   return {
     [CATALOG_ASSET_PATH]: catalog,
-    [BASELINE_CATALOG_ASSET_PATH]: baseline,
     [AUTHOR_CATALOG_ASSET_PATH]: author,
     [LABS_CATALOG_ASSET_PATH]: labs,
     [CONFIG_SCHEMA_ASSET_PATH]: `${encodedSchema}\n`,

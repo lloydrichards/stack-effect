@@ -931,11 +931,9 @@ export const OFFICIAL_CATALOG_SOURCE = "official";
 /** `catalogId` of the official catalog document. */
 export const OFFICIAL_CATALOG_ID = "stack-effect-official";
 
-/** Requests the official catalog variant that supports create-only file contributions. */
-export const OFFICIAL_CATALOG_CAPABILITY_QUERY = "capability=create-only";
-
-/** Production URL of the official catalog for the current interpreter. */
-export const OFFICIAL_CATALOG_URL = `https://stack-effect.lloydrichards.dev/registry/v1/catalog.json?${OFFICIAL_CATALOG_CAPABILITY_QUERY}`;
+/** Production URL of the official catalog document. */
+export const OFFICIAL_CATALOG_URL =
+  "https://stack-effect.lloydrichards.dev/registry/v1/catalog.json";
 
 /** Production URL of the Labs catalog, which `--catalog labs` names. Labs is a custom source. */
 export const LABS_CATALOG_URL =

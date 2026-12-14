@@ -13,6 +13,3 @@ runs:
       shell: bash
     - run: bun run build
       shell: bash
-    - name: Check the registry protocol baseline
-      run: bun run --cwd apps/cli verify:create-path --baseline ../docs/build/client/registry/v1/catalog-baseline.json --cli stack-effect@0.28.0
-      shell: bash

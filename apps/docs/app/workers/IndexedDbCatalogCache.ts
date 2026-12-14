@@ -98,8 +98,6 @@ const write = (entry: CatalogCacheEntry) =>
           entry.sourceUrl,
         );
         const officialUrl = officialRegistryUrl();
-        const legacyOfficialUrl = new URL(officialUrl);
-        legacyOfficialUrl.search = "";
         // Keyed by record so an entry whose value lost its URL still evicts.
         const custom: Array<{ key: IDBValidKey; validatedAt: number }> = [];
         const cursor = store.openCursor();
@@ -115,10 +113,7 @@ const write = (entry: CatalogCacheEntry) =>
             return;
           }
 
-          if (
-            current.primaryKey !== officialUrl &&
-            current.primaryKey !== legacyOfficialUrl.href
-          ) {
+          if (current.primaryKey !== officialUrl) {
             const value: unknown = current.value;
             custom.push({
               key: current.primaryKey,
