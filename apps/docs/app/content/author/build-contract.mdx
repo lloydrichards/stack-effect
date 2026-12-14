@@ -1,0 +1,235 @@
+# Catalog build contract
+
+`@stack-effect/author` builds v1 catalog JSON from TypeScript declarations. The examples use the author package and CLI from the same Stack Effect checkout. Follow [Publish your own catalog](/author/publish) for a complete entry. The [author documentation](/author#api-reference) lists generated signatures for each public module.
+
+| Task | Exports |
+| --- | --- |
+| [Register declarations](#define-a-catalog) | `define`, `include` |
+| [Load an entry](#run-a-build-from-typescript) | `buildEntry`, `EntryDirectory`, `BuildRoot` |
+| [Select targets and modules](#targets-and-modules) | `target`, `module`, `external`, `.named` |
+| [Publish files](#files-and-publisher-services) | `file`, `copy`, `readText`, `targetPath` |
+| [Render for each runtime](#whole-file-runtime-variants) | `FileContext.config.byRuntime` |
+| [Use project settings](#conditions-and-plain-contribution-arrays) | `User`, `when` |
+| [Edit a manifest or TypeScript file](#package-and-typescript-edits) | `packageJson`, `workspaceDependency`, `mergeLayer` |
+| [Connect targets](#module-dependencies-and-connections) | `requiresModule`, `requiresTarget`, `forEach` |
+| [Offer a tool or set a default](#workspace-tool-choices) | `ToolChoice`, `ModuleOptions.configures` |
+| [Inspect the result](#errors-and-provenance) | `BuildCatalogResult`, `CatalogBuildError` |
+
+## Define a catalog
+
+`Catalog.define(id, options, declarations)` returns an Effect. Each run builds a fresh catalog. Yield a local target or module in `declarations` to publish it. Importing it or referring to it elsewhere makes it available to the author.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { Effect } from "effect"
+import { Greeting } from "./src/greeting"
+import { App, Workspace } from "./src/targets"
+
+export default Catalog.define("my-catalog", {}, Effect.gen(function* () {
+  yield* Workspace
+  yield* App
+  yield* Greeting
+})).pipe(Effect.provide(Catalog.BuildRoot.layer(".")))
+```
+
+| `BuildOptions` field | Accepted values | Meaning |
+| --- | --- | --- |
+| `requires` | `ReadonlyArray<"official">` | Link Official explicitly, including for definition groups that use bare IDs. |
+| `official` | `CatalogDocument` or an Effect that returns one | The document against which to check Official references. A linked build loads it once. |
+| `finalizeScripts` | `"reject"` (default) or `"allow"` | Permit or reject publication of Finalize commands. The consumer decides whether to run them. |
+
+`Catalog.include(groups)` registers a `CatalogInput` built with `defineTargets` and `defineModules`. Yield it beside new declarations. Yielding the same declaration object twice publishes it once. Two different declarations with the same ID or kind fail, including a new declaration that duplicates an included group. The builder detects duplicates before it loads Official, reads templates, or runs file generators.
+
+`define` sorts targets by kind and modules by ID. Contributions keep their array order. The definition-group builder `buildCatalog(groups, options)` keeps its original definition order. See [Migrate a module](/author/modules#migrate-a-module-and-interpret-build-errors).
+
+### Run a build from TypeScript
+
+`Catalog.buildEntry(entry: string | URL)` runs the default export and returns an `Effect<BuildCatalogResult, CatalogBuildError, FileSystem | Path>`. Pass a file URL or a path relative to the working directory. The CLI command `stack-effect catalog build <entry>` provides both platform services. Its stdout contains the serialized document. Diagnostics go to stderr.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { NodeServices } from "@effect/platform-node"
+import { Effect } from "effect"
+
+const { document, json, provenance } = await Effect.runPromise(
+  Catalog.buildEntry("./src/registry.ts").pipe(Effect.provide(NodeServices.layer)),
+)
+```
+
+The loader provides `EntryDirectory`, the absolute directory containing the entry, on every run. For `catalog/src/registry.ts`, provide `BuildRoot.layer("..")` to read files from `catalog/`. Use `BuildRoot.layer(".")` for files beside the entry. Node and Bun accept extensionless relative imports such as `./targets`.
+
+A statically imported entry keeps its typed errors and service requirements. To run it directly, supply its platform services and the `EntryDirectory` its root layer needs. For a bare `define` without that layer, supply `BuildRoot` directly.
+
+## Targets and modules
+
+| Call | Result | Required fields |
+| --- | --- | --- |
+| `target(options)` | `TargetDeclaration<R>` | `kind`, `title`, `description` |
+| `module(id, options)` | `ModuleDeclaration<R>` | `title`, `description`, a nonempty `on` list |
+| `external("official").target(kind)` | `TargetRef` | Kind declared in Official |
+| `external("official").module(id)` | `ModuleRef` | Module ID declared in Official |
+| `targetRef.named(name)` | `ExactTarget` | Target name, or `""` for the default name |
+
+`TargetOptions` accepts target metadata from `TargetInput`, an ordered `contributions` array, and optional `requiredModules`. `ModuleOptions` accepts module metadata from `ModuleInput`, plus `on`, `dependencies`, `contributions`, and `configures`. Omitted contribution and dependency arrays default to empty.
+
+A selector in `on` can be a kind string, a target reference, or an exact named target. A local declaration reference requires that same object to be published. A bare kind or module ID resolves by name among the catalogs already linked. An unresolved reference fails the build.
+
+```ts
+const Official = Catalog.external("official")
+const Package = Official.target("package")
+
+const DomainDocs = Catalog.module("domain-docs", {
+  title: "Domain docs",
+  description: "Add a README to the domain package",
+  on: [Package.named("domain")],
+  contributions: [Catalog.copy("domain.md", Catalog.targetPath("README.md"))],
+})
+```
+
+An explicit Official reference on a published declaration links Official. A reference imported from another package can carry the same origin. Both forms use the entry's `official` document, which must have `catalogId: "stack-effect-official"`. Supplying `official` alone leaves its loader unevaluated. A bare ID never initiates a fetch. The extension JSON declares `requires: ["official"]` and contains only local definitions. See [References to Official](/author/modules#references-to-official).
+
+## Files and publisher services
+
+| Call | Behavior |
+| --- | --- |
+| `file(destination, contents)` | Generate one file. Accepts text, an Effect, or a function from `FileContext` to an Effect. |
+| `copy(source, destination, options?)` | Embed UTF-8 template text with its Stack Effect tokens. Pass `{ createOnly: true }` to preserve an existing destination. |
+| `readText(source)` | Read UTF-8 text under `BuildRoot`. Requires `FileSystem`, `Path`, and `BuildRoot`. Reports read errors through the Effect. |
+| `targetPath(relative)` | Place a destination inside the target the user selects. Plain destinations start at the generated workspace root. |
+
+`Text` is a string or a `ProjectText` value such as `Catalog.User.runtime`. The `Contents<E, R>` type also accepts an `Effect<Text | RuntimeFileBody, E, R>` or a callback that returns one. A callback receives the absolute catalog directory as `ctx.root`. It can also use the publisher's services.
+
+```ts
+const index = Catalog.file(Catalog.targetPath("src/index.ts"), Effect.fnUntraced(function* (ctx) {
+  const generator = yield* SchemaGenerator
+  return yield* generator.renderIndex(ctx.root)
+}))
+```
+
+Provide a custom service around the entire build. This keeps it available when the builder renders deferred file bodies. Provide the root layer last so that the custom layer can read `yield* Catalog.BuildRoot` during startup.
+
+```ts
+export default Catalog.define("my-catalog", {}, declarations).pipe(
+  Effect.provide(SchemaGenerator.layer),
+  Effect.provide(Catalog.BuildRoot.layer(".")),
+)
+```
+
+`CatalogProgram<E, R>` is the build Effect. `Registration<R>` carries the service requirements of deferred edits when you export a feature that yields declarations. Direct relative reads through `FileSystem` start at the process working directory. Use `readText` or `copy` for catalog-relative paths. Both helpers resolve symlinks and reject source files outside that directory.
+
+### Whole-file runtime variants
+
+`ctx.config.byRuntime(render)` accepts a function from `RuntimeName` (`"bun" | "node" | "deno"`) to a string or an Effect that produces a string. Return its opaque `RuntimeFileBody` as the whole file. Read shared inputs once before the call.
+
+```ts
+Catalog.file(Catalog.targetPath("RUN.md"), ctx =>
+  ctx.config.byRuntime(runtime => ({
+    bun: "bun src/hello.ts",
+    node: "node src/hello.ts",
+    deno: "deno run src/hello.ts",
+  })[runtime]),
+)
+```
+
+The publisher calls the renderer once per eligible runtime, in Bun, Node, Deno order. The owning target or module supplies its supported runtimes (Bun and Node by default). An enclosing Bun-only `when` runs just the Bun renderer. Each variant has a runtime-conditional destination in v1. The scaffolder writes the matching file.
+
+A variant's destination cannot already contain an `#if`. An infallible renderer keeps the `never` error channel. A renderer that fails with `E` returns a `RuntimeVariantErrors<E>` containing the runtime and cause for each failed branch. The build reports these failures with the owner and destination. Independent failures appear together. The callback runs on the publisher's machine.
+
+## Conditions and plain contribution arrays
+
+`Catalog.User` describes settings that will be available when someone uses the JSON. Use a setting as text to insert a token. Use `.is(value)` to test it. The telemetry fields are already conditions.
+
+| Setting | Values |
+| --- | --- |
+| `User.runtime` | `"bun"`, `"node"`, `"deno"` |
+| `User.packageManager` | `"bun"`, `"npm"`, `"pnpm"`, `"deno"` |
+| `User.typescript` | `"6"`, `"7"` |
+| `User.lint`, `User.format`, `User.test`, `User.monorepo` | Tool value as a string |
+| `User.telemetry.metrics`, `User.telemetry.logs`, `User.telemetry.traces` | Corresponding telemetry flag |
+
+```ts
+const bun = Catalog.User.runtime.is("bun")
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"))
+
+const bunEdits = Catalog.when(bun, [
+  Catalog.file(Catalog.targetPath("bunfig.toml"), "[run]\nbun = true\n"),
+  pkg.script("dev", "bun --watch src/index.ts"),
+])
+```
+
+Spread `...bunEdits` into a declaration. On Node and Deno, the existing files and scripts stay as they are. The piped form is `pipe(edits, Catalog.when(condition))`. An `EditList` can mix `GeneratedEdit<E, R>` values from helpers and existing typed `ContributionInput` objects. The `Grouped<L>` returned by `when` or `forEach` preserves the publisher services and errors of its member edits.
+
+The builder skips a group before reading any templates if its runtime guard excludes every runtime that the owner supports. v1 can guard files and package entries with a runtime test. A telemetry flag can guard a TypeScript edit as well. A runtime test on a TypeScript edit, or any unsupported combination of guards, fails the build. See [Merge an imported layer](/author/modules#merge-an-imported-layer).
+
+## Package and TypeScript edits
+
+`Catalog.packageJson(destination)` returns a `PackageEdits` for that manifest. Each method contributes one entry.
+
+```ts
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"))
+const libraryEdits = [
+  pkg.export(".", "./dist/index.js"),
+  pkg.script("build", "tsc"),
+  pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+  pkg.devDependency("typescript", "^6.0.0"),
+]
+```
+
+`export` and `script` take a string name and a `Text` value. `dependency` and `devDependency` accept `Text` for both the name and version, including a bound role's `packageName`. The scaffolder renders `workspaceDependency` as `*` for npm and `workspace:*` for Bun, Deno, and pnpm.
+
+`Catalog.mergeLayer(path, { into, from, name })` imports a named export from `from` and adds it to the existing `Layer.mergeAll` call assigned to `into`. Its piped form is `pipe(path, Catalog.mergeLayer(options))`. For other TypeScript calls or insertion rules, supply a typed v1 edit. See the [before-and-after example](/author/modules#merge-an-imported-layer).
+
+## Module dependencies and connections
+
+| Call | Meaning |
+| --- | --- |
+| `requiresModule(module)` | Require the module on the same target. Accepts a declaration, an external reference, or a stable ID. |
+| `requiresModule(module, { on })` | Require the module on a fixed, exact target. Add `role` to make that target rebindable. |
+| `requiresTarget(exactTarget)` | Require a fixed target. |
+| `requiresTarget(exactTarget, { role })` | Return a `NamedDependency`. Its `packageName` follows the target bound to the role. |
+| `requiresTarget(exactTarget, { role, fromModule, cardinality: "many" })` | Return a `ManyDependency` for incoming connections from the given module. |
+
+A binding can move to another target of the same kind. A named target dependency can also use `fromModule` without `cardinality` to follow a single incoming connection. List the dependency in every module that uses its typed reference, including through string interpolation. For a v1 dependency-package token, the owning module ID and role must use lowercase ASCII letters, digits, or hyphens.
+
+```ts
+const backend = Catalog.requiresTarget(Server.named("api"), { role: "backend" })
+const fields = {
+  dependencies: [backend],
+  contributions: [Catalog.file(Catalog.targetPath("backend.txt"), backend.packageName)],
+}
+```
+
+Existing v1 template text can use `{{stack:dependencyPackage=server-todo-persistence/database}}` to resolve another module's role on the same target. See [Targets, dependencies, and connections](/author/modules#targets-dependencies-and-connections) for the corresponding package edit.
+
+`Catalog.forEach(manyDependency, connection => edits)` describes one group of edits for every bound target. Each connection has its own `identifier` and `packageName`. Use these fields inside that role's loop. A many-target role requires at least one connection when the project is planned. A v1 edit can repeat over one role. Put independent loops side by side. Nested loops fail with the owning module, destination, and both roles.
+
+## Workspace tool choices
+
+A workspace module can use `configures: ToolChoice` to offer a value for a project setting. An explicit user choice takes precedence over a runtime default.
+
+```ts
+const toolFields = {
+  supportedRuntimes: ["bun", "node", "deno"],
+  configures: { setting: "typescript", value: "6", defaultFor: ["deno"] },
+} as const
+```
+
+`typescript` accepts `"6"` or `"7"`. The tool settings `lint`, `format`, `test`, and `monorepo` take string values. Omit `defaultFor` to offer an option without claiming a default. The builder derives the tool category from `setting`. A lint tool and a format tool can both have the `quality` category. A module that configures `lint` cannot also list `format` as a category because v1 would offer it under both settings.
+
+Each default must be a runtime the module supports. If two modules claim the same setting and runtime, the error names both modules, including a conflicting module in Official.
+
+## Errors and provenance
+
+`BuildCatalogResult` contains the v1 `document`, its serialized `json`, and `provenance`. Publish only `json`. Each `DefinitionProvenance` records the definition's subject, source, and copied template locations. A generator can read several files without declaring them.
+
+A failed build raises a `CatalogBuildError` with an `issues` array. Each `CatalogBuildIssue` has a `subject`, `code`, `message`, and `sources`. Depending on the failure, an issue can also include a `template`, `destination`, `runtime`, and `cause`.
+
+| Failure | What to look for |
+| --- | --- |
+| Duplicate declaration | Both declaration sites. |
+| Unreadable copy | Owner, destination, source template, and read error. |
+| Failed generator | `file-generation-failed`, owner, destination, and original cause. Independent files report their errors in the same build. |
+| Failed runtime renderer | One issue per failed runtime. |
+| Invalid entry or missing service | Entry filename and loading or service error. |
+
+Errors from the declarations Effect or the Official loader retain their typed error channels on `define`. The path-based `buildEntry` reports loading and execution failures through `CatalogBuildError`.

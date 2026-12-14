@@ -1,0 +1,385 @@
+# @stack-effect/author/Template
+
+Describe files and edits to publish. A catalog build embeds source text
+and prepares runtime variants. The scaffolder renders project tokens when
+it applies the resulting contributions.
+
+
+## Condition (type alias)
+
+A predicate on the project choices the scaffolder will receive.
+
+**Signature**
+
+```ts
+type Condition = Opaque<"condition"> & { readonly [clause]: Clause }
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L138)
+
+## Contents (type alias)
+
+File text, a content Effect, or a generator using the file’s build context.
+
+**Signature**
+
+```ts
+type Contents<E, R> =
+  | Text
+  | Effect.Effect<Text | RuntimeFileBody, E, R>
+  | ((ctx: FileContext) => Effect.Effect<Text | RuntimeFileBody, E, R>)
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L104)
+
+## Edit (type alias)
+
+A typed v1 contribution or an edit described with an authoring helper.
+
+**Signature**
+
+```ts
+type Edit<E = never, R = never> = ContributionInput | GeneratedEdit<E, R>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L60)
+
+## EditList (type alias)
+
+Ordered edits accepted by a target, module, or contribution group.
+
+**Signature**
+
+```ts
+type EditList = ReadonlyArray<Edit<unknown, unknown>>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L65)
+
+## FileContext (type alias)
+
+The absolute publisher root and helpers for rendering supported runtime variants.
+
+**Signature**
+
+```ts
+type FileContext = {
+  readonly root: string
+  readonly config: {
+    byRuntime(render: (runtime: RuntimeName) => string): Effect.Effect<RuntimeFileBody>
+    byRuntime<E, R>(
+      render: (runtime: RuntimeName) => Effect.Effect<string, E, R>
+    ): Effect.Effect<RuntimeFileBody, [E] extends [never] ? never : RuntimeVariantErrors<E>, R>
+  }
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L87)
+
+## GeneratedEdit (type alias)
+
+A contribution with the errors and publisher services of its content Effect.
+
+**Signature**
+
+```ts
+type GeneratedEdit<E, R> = EditDescriptor<E, R>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L57)
+
+## Grouped (type alias)
+
+A group of edits preserving the errors and services required by its members.
+
+**Signature**
+
+```ts
+type Grouped<L extends EditList> = ReadonlyArray<Edit<ErrorOf<L[number]>, ServicesOf<L[number]>>>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L70)
+
+## MergeLayerOptions (type alias)
+
+Identify the layer collection to update and the import to add.
+
+**Signature**
+
+```ts
+type MergeLayerOptions = {
+  readonly into: string
+  readonly from: string
+  readonly name: string
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L212)
+
+## PackageEdits (type alias)
+
+Operations that add entries to one destination package.json.
+
+**Signature**
+
+```ts
+type PackageEdits = {
+  export(name: string, value: Text): GeneratedEdit<never, never>
+  script(name: string, command: Text): GeneratedEdit<never, never>
+  dependency(name: Text, version: Text): GeneratedEdit<never, never>
+  devDependency(name: Text, version: Text): GeneratedEdit<never, never>
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L181)
+
+## ProjectText (type alias)
+
+Text that resolves against a project when the scaffolder consumes the document.
+
+**Signature**
+
+```ts
+type ProjectText = Opaque<"project-text"> & { toString(): string }
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L51)
+
+## RuntimeFileBody (type alias)
+
+File content prepared for selection by the scaffolder at project creation.
+
+**Signature**
+
+```ts
+type RuntimeFileBody = Opaque<"runtime-file-body"> & RuntimeBodies
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L75)
+
+## RuntimeName (type alias)
+
+Project runtimes supported by the v1 scaffolder.
+
+**Signature**
+
+```ts
+type RuntimeName = "bun" | "node" | "deno"
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L48)
+
+## RuntimeVariantErrors (type alias)
+
+Rendering failures paired with the runtime of each failed variant.
+
+**Signature**
+
+```ts
+type RuntimeVariantErrors<E> = {
+  readonly _tag: "RuntimeVariantErrors"
+  readonly failures: ReadonlyArray<{
+    readonly runtime: RuntimeName
+    readonly cause: E
+  }>
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L78)
+
+## Setting (type alias)
+
+A scaffold-time value that can be compared with a known project choice.
+
+**Signature**
+
+```ts
+type Setting<T extends string> = ProjectText & {
+  is(value: T): Condition
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L141)
+
+## TemplateRef (type alias)
+
+A generated-file body kept in an ordinary file and embedded at build time.
+
+**Signature**
+
+```ts
+type TemplateRef = {
+  readonly _tag: "TemplateRef"
+  readonly url: string
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L26)
+
+## Text (type alias)
+
+Literal text or a token resolved in the user’s project.
+
+**Signature**
+
+```ts
+type Text = string | ProjectText
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L54)
+
+## User
+
+Project settings available to conditions and generated text.
+
+**Signature**
+
+```ts
+declare const User: {
+  readonly runtime: Setting<RuntimeName>
+  readonly packageManager: Setting<"bun" | "deno" | "npm" | "pnpm">
+  readonly typescript: Setting<"6" | "7">
+  readonly lint: Setting<string>
+  readonly format: Setting<string>
+  readonly test: Setting<string>
+  readonly monorepo: Setting<string>
+  readonly telemetry: { readonly metrics: Condition; readonly logs: Condition; readonly traces: Condition }
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L146)
+
+## copy
+
+Embed catalog-relative UTF-8 text. The scaffolder renders tokens for the selected project.
+
+**Signature**
+
+```ts
+declare const copy: (
+  source: string,
+  destination: string,
+  options?: { readonly createOnly?: boolean }
+) => GeneratedEdit<never, never>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L117)
+
+## file
+
+Materialize text or run the publisher’s Effect after registration succeeds.
+
+**Signature**
+
+```ts
+declare const file: <E = never, R = never>(
+  destination: string,
+  contents: Contents<E, R>
+) => NoInfer<GeneratedEdit<E, R>>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L110)
+
+## isTemplateRef
+
+**Signature**
+
+```ts
+declare const isTemplateRef: (value: unknown) => value is TemplateRef
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L32)
+
+## mergeLayer
+
+Add a layer import and register it in the selected destination.
+
+**Signature**
+
+```ts
+declare const mergeLayer: {
+  (path: string, options: MergeLayerOptions): GeneratedEdit<never, never>
+  (options: MergeLayerOptions): (path: string) => GeneratedEdit<never, never>
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L219)
+
+## packageJson
+
+Select a package.json destination for related exports, scripts, and dependencies.
+
+**Signature**
+
+```ts
+declare const packageJson: (destination: string) => PackageEdits
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L189)
+
+## readText
+
+Read a UTF-8 file relative to the catalog root using the provided filesystem.
+
+**Signature**
+
+```ts
+declare const readText: (
+  source: string
+) => Effect.Effect<string, PlatformError.PlatformError, BuildRoot | FileSystem.FileSystem | Path.Path>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L125)
+
+## targetPath
+
+Make a destination relative to the selected target in the generated workspace.
+
+**Signature**
+
+```ts
+declare const targetPath: (relative: string) => string
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L134)
+
+## templates (deprecated)
+
+Resolve template paths against `base` with URL semantics, so a directory
+base needs a trailing slash: `templates(new URL("../templates/", import.meta.url))`.
+Nothing is read until `buildCatalog` runs.
+
+**Signature**
+
+```ts
+declare const templates: (base: URL | string) => (path: string) => TemplateRef
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L40)
+
+## when
+
+Apply a scaffold-time condition to an ordered group of contributions.
+
+**Signature**
+
+```ts
+declare const when: {
+  <const L extends EditList>(condition: Condition, edits: L): Grouped<L>
+  (condition: Condition): <const L extends EditList>(edits: L) => Grouped<L>
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L171)
+
+## workspaceDependency
+
+The local package version for the consumer’s package manager.
+
+**Signature**
+
+```ts
+declare const workspaceDependency: ProjectText
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L206)

@@ -12,6 +12,7 @@ import {
   docPages,
   docsOrigin,
 } from "../app/lib/docs-manifest";
+import { navigationFor } from "../app/nav.config";
 import { generateDocsMarkdown } from "../scripts/docs-markdown";
 
 /** Publishes one synthetic page, read from a temporary content directory. */
@@ -36,6 +37,27 @@ const publishPage = (source: string, page: Pick<DocPage, "route" | "source">) =>
   );
 
 describe("published documentation Markdown", () => {
+  it("gives catalog authors a reading order separate from project setup", () => {
+    const authorPages = navigationFor("/author/publish").flatMap((section) =>
+      section.items.map((item) => item.href),
+    );
+
+    const projectPages = navigationFor("/getting-started").flatMap((section) =>
+      section.items.map((item) => item.href),
+    );
+
+    assert.includeMembers(authorPages, [
+      "/author",
+      "/author/publish",
+      "/author/api/define",
+    ]);
+    assert.includeMembers(projectPages, [
+      "/getting-started",
+      "/catalog-registry",
+    ]);
+    assert.isEmpty(authorPages.filter((path) => projectPages.includes(path)));
+  });
+
   it.effect(
     "preserves prerequisites and terminal examples without JSX or terminal colors",
     () =>
@@ -151,7 +173,7 @@ export const view = <Component value={1} />;
         const index = assets["/llms.txt"];
 
         const markdownLinks = Array.from(
-          index.matchAll(/\]\((https:\/\/[^)]+\.md)\)/g),
+          index.matchAll(/^- \[[^\]]+\]\((https:\/\/[^)]+\.md)\)/gm),
         ).flatMap(([, url]) =>
           url === undefined ? [] : [new URL(url).pathname],
         );

@@ -1,6 +1,6 @@
 # Catalog authoring tests
 
-[Greeting](fixtures/greeting/registry.ts) publishes an app module with a copied script, generated run instructions, and a Bun-only file and package script.
+[Greeting](fixtures/greeting/registry.ts) is the catalog from the [publish your own catalog tutorial](../../../apps/docs/app/content/author/publish.mdx). Its [module](fixtures/greeting/src/greeting.ts) copies a script, generates run instructions, and adds a Bun-only file and package script. The [CLI acceptance tests](../../../apps/cli/e2e/catalog-build.test.ts) build the entry and preview the generated project on Bun, Node, and Deno.
 
 | Example | What the tests check |
 | --- | --- |
@@ -18,6 +18,7 @@ From the repository root, run the checks for the boundary you changed.
 bun run --cwd packages/author type-check
 bun run test --filter=@stack-effect/author
 bun run --cwd packages/author verify:package
+bun run --cwd apps/cli test:e2e e2e/catalog-build.test.ts
 ```
 
 The type check covers [service requirements and invalid API calls](Contract.types.ts). The package suite exercises [registration and dependencies](Define.test.ts), [rendering](Template.test.ts), [builds and entry loading](Build.test.ts), and [Official linking](Official.test.ts).

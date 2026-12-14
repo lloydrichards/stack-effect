@@ -1,0 +1,22 @@
+# Catalog author documentation
+
+Use `@stack-effect/author` to publish targets, modules, and templates that other projects can select in the CLI or Recipe Builder. To create a project from an existing catalog, follow [Build your first Stack Effect project](/getting-started).
+
+## Write a catalog
+
+- [Publish your own catalog](/author/publish). Declare a Greeting module, build the JSON, and preview the files a user gets.
+- [Work with catalog modules](/author/modules). Copy a Vite preset, connect targets, or link your catalog to Official.
+- [Catalog build contract](/author/build-contract). Check what runs during publication and what runs when a user scaffolds a project.
+
+Start new entries with `Catalog.define`. The definition-group builder used by the existing catalog starter is deprecated. If you already have groups, [register them with `Catalog.include`](/author/modules#migrate-only-the-labs-entry) and migrate one module at a time.
+
+## API reference
+
+These pages are generated from the public TypeScript modules. The package root re-exports all four.
+
+| Import | Use it to |
+| --- | --- |
+| [`@stack-effect/author/Define`](/author/api/define) | Declare and register targets, modules, and their dependencies. |
+| [`@stack-effect/author/Template`](/author/api/template) | Copy templates, generate files, and contribute package entries. |
+| [`@stack-effect/author/Build`](/author/api/build) | Run an entry, set its root, and inspect validation errors and provenance. |
+| [`@stack-effect/author/Official`](/author/api/official) | Load Official and refer to its targets and modules. |

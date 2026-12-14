@@ -1,0 +1,190 @@
+# Publish your own catalog
+
+Build a catalog that adds a greeting to an app. A Bun user and a Deno user will fetch the same JSON and get different instructions for running the greeting.
+
+This tutorial uses the author package and CLI from the same [Stack Effect checkout](https://github.com/lloydrichards/stack-effect). Use the CLI built below for the `catalog build` command.
+
+## Create the catalog project
+
+From the repository root, install the workspace dependencies and build the CLI. Use Node 22.18 or later. The commands below also use jq to inspect the JSON and Python 3 to serve it.
+
+```sh
+bun install
+bun run --cwd apps/cli build
+cli="$PWD/apps/cli/dist/index.js"
+mkdir -p packages/author/my-catalog/src packages/author/my-catalog/templates
+cd packages/author/my-catalog
+```
+
+Keeping this example under `packages/author` makes its imports resolve to the workspace package. Create these five files:
+
+```text
+my-catalog/
+  registry.ts
+  src/targets.ts
+  src/greeting.ts
+  templates/hello.ts
+  templates/RUN.md
+```
+
+### Declare the targets
+
+In `src/targets.ts`, define the workspace root and the app the user will select. A plain destination such as `package.json` starts at the project root. `targetPath` starts at the selected target.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+export const runtimes = ["bun", "node", "deno"] as const
+
+export const Workspace = Catalog.target({
+  kind: "workspace",
+  title: "Workspace",
+  description: "The repository root",
+  visibility: "internal",
+  supportedRuntimes: runtimes,
+  contributions: [
+    Catalog.file("package.json", '{"name":"{{stack:projectName}}","private":true,"workspaces":["apps/*"]}\n'),
+  ],
+})
+
+export const App = Catalog.target({
+  kind: "app",
+  title: "App",
+  description: "An application with a greeting",
+  supportedRuntimes: runtimes,
+  contributions: [
+    Catalog.file(Catalog.targetPath("package.json"),
+      '{"name":"{{stack:packageName}}","private":true,"type":"module"}\n'),
+  ],
+})
+```
+
+### Generate the runtime file
+
+Create `templates/hello.ts` with the greeting.
+
+```ts
+console.log("Hello from {{stack:projectName}}!")
+```
+
+Put the following line in `templates/RUN.md`. The build replaces `COMMAND` for each runtime. The scaffolder fills in the project name when someone uses the catalog.
+
+```text
+From the app directory in {{stack:projectName}}, run `COMMAND`.
+```
+
+In `src/greeting.ts`, export a module. `on: [App]` says where a user can select it. Its first contribution copies the greeting. Its second reads the instructions once, then generates the three supported versions. A Bun-only group adds the app’s Bun configuration and its watch script together.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { Effect } from "effect"
+import { App, runtimes } from "./targets"
+
+const command = {
+  bun: "bun src/hello.ts",
+  node: "node src/hello.ts",
+  deno: "deno run src/hello.ts",
+} as const
+
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"))
+
+export const Greeting = Catalog.module("app-greeting", {
+  title: "Greeting",
+  description: "Print a greeting and explain how to run it",
+  on: [App],
+  supportedRuntimes: runtimes,
+  contributions: [
+    Catalog.copy("templates/hello.ts", Catalog.targetPath("src/hello.ts")),
+    Catalog.file(Catalog.targetPath("RUN.md"), Effect.fnUntraced(function* (ctx) {
+      const template = yield* Catalog.readText("templates/RUN.md")
+
+      return yield* ctx.config.byRuntime(runtime => template.replace("COMMAND", command[runtime]))
+    })),
+    ...Catalog.when(Catalog.User.runtime.is("bun"), [
+      Catalog.file(Catalog.targetPath("bunfig.toml"), "[run]\nbun = true\n"),
+      pkg.script("dev", "bun --watch src/hello.ts"),
+    ]),
+  ],
+})
+```
+
+### Register what you publish
+
+In `registry.ts`, yield every local declaration you want in the JSON. The CLI supplies the absolute directory containing this entry. Use `BuildRoot.layer(".")` to read templates from that directory, even when you launch the CLI elsewhere.
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { Effect } from "effect"
+import { App, Workspace } from "./src/targets"
+import { Greeting } from "./src/greeting"
+
+export default Catalog.define("my-catalog", {}, Effect.gen(function* () {
+  yield* Workspace
+  yield* App
+  yield* Greeting
+})).pipe(Effect.provide(Catalog.BuildRoot.layer(".")))
+```
+
+The entry needs all three yields. For example, `Greeting` refers to `App` in its `on` list, so the build checks that the entry also publishes `App`.
+
+## Validate and build
+
+Build to a temporary file, then move it into the directory you intend to host. A failed build reports its errors on stderr and the previous document stays in place.
+
+```sh
+mkdir -p dist/registry/v1 &&
+  node "$cli" catalog build registry.ts > dist/registry/v1/catalog.tmp &&
+  mv dist/registry/v1/catalog.tmp dist/registry/v1/catalog.json
+
+jq '{targets: [.targets[].kind], modules: [.modules[].id]}' dist/registry/v1/catalog.json
+```
+
+The JSON lists the targets `["app", "workspace"]` and the module `["app-greeting"]`.
+
+## Preview the generated files
+
+In a second terminal, change to the same `my-catalog` directory and serve the built JSON.
+
+```sh
+python3 -m http.server 4000 --bind 127.0.0.1 --directory dist
+```
+
+Back in the first terminal, preview Greeting in a temporary directory. The dry run shows the planned files.
+
+```sh
+cd "$(mktemp -d)"
+node "$cli" create hello --catalog mine=http://127.0.0.1:4000/registry/v1/catalog.json \
+  --target app/demo:app-greeting --runtime bun --dry-run --show-files --yes
+```
+
+Look for `apps/demo/src/hello.ts` and one `apps/demo/RUN.md`. The instructions should contain this line.
+
+```text
+From the app directory in hello, run `bun src/hello.ts`.
+```
+
+The Bun preview also includes `apps/demo/bunfig.toml` and a `dev` script in `apps/demo/package.json`. Repeat with `--runtime node` or `--runtime deno`. Both skip the guarded group and show their own command in `RUN.md`. All three previews use the document you already built.
+
+## Publish and use the catalog
+
+Upload the contents of `dist` to a static HTTPS host. The URL ending in `/registry/v1/catalog.json` must serve JSON with status 200. Missing catalog paths should return 404. Recipe Builder also needs CORS headers on the JSON and its cache responses. Check your published URL and a missing path before sharing the catalog.
+
+```sh
+curl -I https://catalog.example.dev/registry/v1/catalog.json
+curl -I https://catalog.example.dev/registry/v1/missing.json
+```
+
+Expect a JSON response with status 200 for the first URL and status 404 for the second. For browser access, include `Access-Control-Allow-Origin` on successful and cached responses. If you use ETags, allow `If-None-Match` and expose `ETag` to the browser.
+
+To create the app, replace the example URL with your catalog URL. Run this command from the directory where you want the project.
+
+```sh
+node "$cli" create hello --catalog mine=https://catalog.example.dev/registry/v1/catalog.json \
+  --target app/demo:app-greeting --runtime bun --yes
+```
+
+In [Recipe Builder](/builder), add the same URL as a catalog source. For this standalone example, select `mine` alone, add the `app` target named `demo`, and select Greeting. Save or share the resulting recipe. The generated project's `stack.effect.json` records the selected sources for future `add` commands.
+
+### Official plus custom
+
+To extend an Official target, [link the Official catalog](/author/modules#references-to-official). Consumers select both sources with `--catalog official --catalog mine=<url>`.

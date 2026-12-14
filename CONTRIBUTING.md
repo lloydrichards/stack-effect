@@ -110,7 +110,7 @@ Each module definition specifies:
 - `implies` — modules auto-added to other targets when this one is selected
 - `contributions` — files and package.json entries this module produces
 
-Use `markdown-section` when several modules contribute to one project guide. Use `pkg-json-entry` for a package's public `exports` subpaths. See the [catalog authoring reference](apps/docs/app/content/publish-catalog-registry.mdx) for the supported contribution types.
+Use `markdown-section` when several modules contribute to one project guide. Use `pkg-json-entry` for a package's public `exports` subpaths. See the [contribution contract](.okf/domain/contributions.md) for the supported contribution types.
 
 ```bash
 bun run test --filter=@repo/catalog

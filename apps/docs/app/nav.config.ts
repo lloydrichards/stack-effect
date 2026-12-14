@@ -1,9 +1,11 @@
+import { docPages, docSections } from "./lib/docs-manifest";
+
 export type NavItem = {
   label: string;
   href: string;
 };
 
-export type NavSection = {
+type NavSection = {
   title: string;
   items: Array<NavItem>;
 };
@@ -34,34 +36,19 @@ export const isPrimaryNavigationActive = (pathname: string, href: string) =>
           !isCatalogExplorerPath(pathname) &&
           !isBuilderPath(pathname);
 
-export const navigation: Array<NavSection> = [
-  {
-    title: "Documentation",
-    items: [
-      { label: "Getting Started", href: "/getting-started" },
-      { label: "How it works", href: "/how-it-works" },
-      { label: "Catalog updates", href: "/catalog-registry" },
-      { label: "Publish a catalog", href: "/publish-catalog-registry" },
-      { label: "Deploy with Alchemy", href: "/alchemy" },
-      { label: "Create a library", href: "/publish-library" },
-      {
-        label: "Use with coding agents",
-        href: "/use-with-coding-agents",
-      },
-    ],
-  },
-  {
-    title: "CLI Reference",
-    items: [
-      { label: "Overview", href: "/reference/cli" },
-      { label: "Init", href: "/reference/cli/init" },
-      { label: "Create", href: "/reference/cli/create" },
-      { label: "Add", href: "/reference/cli/add" },
-      { label: "Graph", href: "/reference/cli/graph" },
-      { label: "Plan", href: "/reference/cli/plan" },
-      { label: "Schema", href: "/reference/cli/schema" },
-      { label: "Catalog", href: "/reference/cli/catalog" },
-      { label: "Skill", href: "/reference/cli/skill" },
-    ],
-  },
-];
+const navigation: Array<NavSection> = docSections.map((title) => ({
+  title,
+  items: docPages
+    .filter((page) => page.group === title)
+    .map((page) => ({ label: page.title, href: page.route })),
+}));
+
+export const isAuthorDoc = (pathname: string) =>
+  pathname === "/author" || pathname.startsWith("/author/");
+
+export const navigationFor = (pathname: string) =>
+  navigation.filter((section) =>
+    section.items.some(
+      (item) => isAuthorDoc(item.href) === isAuthorDoc(pathname),
+    ),
+  );

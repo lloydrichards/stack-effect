@@ -13,8 +13,8 @@
     "check": "bun run format:check && bun run lint && bun run type-check",
     "clean": "turbo run clean && git clean -xdf node_modules .cache .turbo dist tsconfig.tsbuildinfo playwright-report test-results",
     "dev": "turbo run dev",
-    "docs:check": "bun run docs:generate && git diff --exit-code -- apps/docs/app/content/reference/cli",
-    "docs:generate": "bun run --cwd apps/cli docs:generate",
+    "docs:check": "bun run docs:generate && git diff --exit-code -- apps/docs/app/content/reference/cli apps/docs/app/content/author/api",
+    "docs:generate": "bun run --cwd apps/cli docs:generate && bun run --cwd tools/author-docs generate",
     "lint": "oxlint --type-aware --disable-nested-config . && bun run lint:dead && bun run lint:complexity",
     "lint:complexity": "fallow health --production --min-severity critical",
     "lint:dead": "fallow dead-code --production --include-entry-exports",
@@ -53,6 +53,7 @@
   "workspaces": [
     "apps/*",
     "catalogs/*",
-    "packages/*"
+    "packages/*",
+    "tools/author-docs"
   ]
 }

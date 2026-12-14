@@ -1,0 +1,374 @@
+# @stack-effect/author/Build
+
+Catalog builds: turn authored definitions and their template files into a
+deterministic v1 catalog document, with located issues and provenance.
+
+
+## BuildCatalogOptions (type alias)
+
+Inputs and validation policy for the v1 definition-group builder.
+
+**Signature**
+
+```ts
+type BuildCatalogOptions = {
+  readonly catalogId: string
+  /**
+   * Directory, as a file URL or absolute path, that every source and template
+   * must live in. Reported paths are relative to it, so builds are portable.
+   */
+  readonly root: URL | string
+  /**
+   * `"allow"` publishes Finalize scripts. Consumers still decide whether to
+   * run them: the CLI runs a custom catalog's scripts only with consent.
+   */
+  readonly finalizeScripts?: "reject" | "allow"
+  /**
+   * Sources this catalog may reference. v1 accepts only the official source;
+   * pass its document as `official` so references are checked as the CLI does.
+   */
+  readonly requires?: ReadonlyArray<"official">
+  /** The official catalog document, used for validation and never embedded. */
+  readonly official?: CatalogDocument
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L105)
+
+## BuildCatalogResult (type alias)
+
+The published v1 document, its serialized JSON, and separate authoring provenance.
+
+**Signature**
+
+```ts
+type BuildCatalogResult = {
+  readonly json: string
+  readonly document: CatalogDocument
+  readonly provenance: ReadonlyArray<DefinitionProvenance>
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L127)
+
+## BuildOptions (type alias)
+
+Publication options for a programmatic catalog.
+
+**Signature**
+
+```ts
+type BuildOptions<OE = never, OR = never> = {
+  readonly requires?: ReadonlyArray<"official">
+  readonly official?: CatalogDocument | Effect.Effect<CatalogDocument, OE, OR>
+  readonly finalizeScripts?: "allow" | "reject"
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L182)
+
+## BuildRoot (class)
+
+The absolute directory used by template reads and file generators.
+Provide `BuildRoot.layer("..")` to use the parent of the entry directory.
+Provide this layer last so publisher layers can use the root during startup.
+
+**Signature**
+
+```ts
+declare class BuildRoot
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L164)
+
+## CatalogBuildError (class)
+
+A failed build. Each issue identifies a problem the author can correct.
+
+**Signature**
+
+```ts
+declare class CatalogBuildError
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L72)
+
+## CatalogBuildIssue
+
+One build failure, located by its definition, source file and template.
+
+**Signature**
+
+```ts
+declare const CatalogBuildIssue: Schema.Struct<{
+  readonly subject: Schema.TaggedUnion<{
+    readonly target: Schema.TaggedStruct<"target", { readonly kind: Schema.String }>
+    readonly module: Schema.TaggedStruct<"module", { readonly id: Schema.String }>
+    readonly document: Schema.TaggedStruct<"document", {}>
+  }>
+  readonly code: Schema.Union<
+    readonly [
+      Schema.Literals<
+        readonly [
+          "invalid-shape",
+          "duplicate-id",
+          "missing-reference",
+          "unsupported-target",
+          "unavailable-capability",
+          "asymmetric-conflict",
+          "finalize-script",
+          "undeclared-reference",
+          "missing-source",
+          "cross-source-conflict"
+        ]
+      >,
+      Schema.Literals<
+        readonly [
+          "invalid-options",
+          "missing-template",
+          "file-generation-failed",
+          "invalid-template",
+          "unsupported-capability"
+        ]
+      >
+    ]
+  >
+  readonly message: Schema.String
+  readonly sources: Schema.$Array<Schema.String>
+  readonly template: Schema.optionalKey<Schema.String>
+  readonly destination: Schema.optionalKey<Schema.String>
+  readonly runtime: Schema.optionalKey<Schema.Literals<readonly ["bun", "node", "deno"]>>
+  readonly cause: Schema.optionalKey<Schema.Unknown>
+}>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L44)
+
+## CatalogBuildIssue (type alias)
+
+A decoded `CatalogBuildIssue` with the affected definition and available file locations.
+
+**Signature**
+
+```ts
+type CatalogBuildIssue = typeof CatalogBuildIssue.Type
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L56)
+
+## CatalogBuildIssueCode
+
+Accept v1 catalog diagnostics and the additional errors raised while publishing.
+
+**Signature**
+
+```ts
+declare const CatalogBuildIssueCode: Schema.Union<
+  readonly [
+    Schema.Literals<
+      readonly [
+        "invalid-shape",
+        "duplicate-id",
+        "missing-reference",
+        "unsupported-target",
+        "unavailable-capability",
+        "asymmetric-conflict",
+        "finalize-script",
+        "undeclared-reference",
+        "missing-source",
+        "cross-source-conflict"
+      ]
+    >,
+    Schema.Literals<
+      readonly [
+        "invalid-options",
+        "missing-template",
+        "file-generation-failed",
+        "invalid-template",
+        "unsupported-capability"
+      ]
+    >
+  ]
+>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L29)
+
+## CatalogBuildIssueCode (type alias)
+
+A decoded `CatalogBuildIssueCode` identifying the failed check.
+
+**Signature**
+
+```ts
+type CatalogBuildIssueCode = typeof CatalogBuildIssueCode.Type
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L41)
+
+## CatalogDocument (type alias)
+
+A decoded v1 catalog produced by a build or supplied to link Official.
+
+**Signature**
+
+```ts
+type CatalogDocument = Domain.CatalogDocument
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L21)
+
+## CatalogIssueCode (type alias)
+
+A catalog composition diagnostic reported while validating a build.
+
+**Signature**
+
+```ts
+type CatalogIssueCode = Domain.CatalogIssueCode
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L24)
+
+## CatalogIssueSubject
+
+**Signature**
+
+```ts
+declare const CatalogIssueSubject: Schema.TaggedUnion<{
+  readonly target: Schema.TaggedStruct<"target", { readonly kind: Schema.String }>
+  readonly module: Schema.TaggedStruct<"module", { readonly id: Schema.String }>
+  readonly document: Schema.TaggedStruct<"document", {}>
+}>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L26)
+
+## CatalogProgram (type alias)
+
+An entry Effect that builds a v1 document with the supplied platform and publisher services.
+
+**Signature**
+
+```ts
+type CatalogProgram<E = never, R = never> = Effect.Effect<
+  BuildCatalogResult,
+  CatalogBuildError | E,
+  FileSystem.FileSystem | Path.Path | BuildRoot | R
+>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L189)
+
+## DefinitionProvenance
+
+Where a definition and its template-backed contributions were authored.
+
+**Signature**
+
+```ts
+declare const DefinitionProvenance: Schema.Struct<{
+  readonly subject: Schema.TaggedUnion<{
+    readonly target: Schema.TaggedStruct<"target", { readonly kind: Schema.String }>
+    readonly module: Schema.TaggedStruct<"module", { readonly id: Schema.String }>
+    readonly document: Schema.TaggedStruct<"document", {}>
+  }>
+  readonly source: Schema.String
+  readonly templates: Schema.$Array<
+    Schema.Struct<{
+      readonly contribution: Schema.Int
+      readonly field: Schema.String
+      readonly contributionPath: Schema.String
+      readonly template: Schema.String
+    }>
+  >
+}>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L95)
+
+## DefinitionProvenance (type alias)
+
+The authoring source and template locations for one definition, decoded by `DefinitionProvenance`.
+
+**Signature**
+
+```ts
+type DefinitionProvenance = typeof DefinitionProvenance.Type
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L102)
+
+## EntryDirectory (class)
+
+Absolute directory containing the entry file, supplied by the loader.
+
+**Signature**
+
+```ts
+declare class EntryDirectory
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L155)
+
+## TemplateProvenance
+
+Decode the location of one template-backed field in a contribution.
+
+**Signature**
+
+```ts
+declare const TemplateProvenance: Schema.Struct<{
+  readonly contribution: Schema.Int
+  readonly field: Schema.String
+  readonly contributionPath: Schema.String
+  readonly template: Schema.String
+}>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L84)
+
+## TemplateProvenance (type alias)
+
+The source template for a published field, decoded by `TemplateProvenance`.
+
+**Signature**
+
+```ts
+type TemplateProvenance = typeof TemplateProvenance.Type
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L92)
+
+## buildCatalog (deprecated)
+
+Build a deterministic v1 catalog document from authored definitions.
+
+Stages run in order (options and sources, templates, definition shape,
+references, interpreter capabilities) and the build stops after the first
+stage that reports issues.
+
+**Signature**
+
+```ts
+declare const buildCatalog: (
+  catalog: CatalogInput,
+  options: BuildCatalogOptions
+) => Effect.Effect<BuildCatalogResult, CatalogBuildError, FileSystem.FileSystem | Path.Path>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L141)
+
+## buildEntry
+
+Run the default-exported catalog with EntryDirectory set to the absolute parent of the entry file.
+
+**Signature**
+
+```ts
+declare const buildEntry: (
+  entry: string | URL
+) => Effect.Effect<BuildCatalogResult, CatalogBuildError, FileSystem.FileSystem | Path.Path>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L233)

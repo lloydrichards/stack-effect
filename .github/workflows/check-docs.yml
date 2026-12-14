@@ -16,6 +16,7 @@ on:
       - ".oxlintrc.json"
       - ".fallowrc.json"
       - "tools/oxlint/**"
+      - "tools/author-docs/**"
       - "package.json"
       - "bun.lock"
       - "turbo.json"
@@ -35,6 +36,7 @@ on:
       - ".oxlintrc.json"
       - ".fallowrc.json"
       - "tools/oxlint/**"
+      - "tools/author-docs/**"
       - "package.json"
       - "bun.lock"
       - "turbo.json"
@@ -49,5 +51,6 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
       - run: bun run --cwd apps/docs playwright install chromium
+      - run: bun run docs:check
       - run: bun run --cwd apps/docs test
       - run: bun run --cwd apps/docs build

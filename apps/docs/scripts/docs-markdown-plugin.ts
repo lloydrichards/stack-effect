@@ -1,12 +1,16 @@
 import { Effect } from "effect";
 import type { Connect, Plugin } from "vite";
 import { docMarkdownPath, docPages } from "../app/lib/docs-manifest.ts";
-import { generateDocsMarkdown } from "./docs-markdown.ts";
+import vercel from "../vercel.json" with { type: "json" };
+import {
+  generateDocsMarkdown,
+  llmsIndex,
+  loadDocMarkdown,
+} from "./docs-markdown.ts";
 
-const textPaths = new Set([
-  ...docPages.map((page) => docMarkdownPath(page.route)),
-  "/llms.txt",
-]);
+const markdownPages = new Map(
+  docPages.map((page) => [docMarkdownPath(page.route), page]),
+);
 
 const discoveryLink = (pathname: string) => {
   const page = docPages.find((entry) => entry.route === pathname);
@@ -19,7 +23,21 @@ const discoveryLink = (pathname: string) => {
 const markdownMiddleware =
   (development: boolean): Connect.NextHandleFunction =>
   (request, response, next) => {
-    const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+    const { pathname, search } = new URL(
+      request.url ?? "/",
+      "http://localhost",
+    );
+
+    const path = pathname.replace(/\/$/, "");
+    const redirect = vercel.redirects.find((rule) => rule.source === path);
+
+    if (redirect) {
+      response.writeHead(redirect.permanent ? 308 : 307, {
+        Location: redirect.destination + search,
+      });
+
+      return response.end();
+    }
 
     const isText =
       /\.md(?:\/|$)/.test(pathname) ||
@@ -34,7 +52,9 @@ const markdownMiddleware =
 
     response.setHeader("Link", discoveryLink(pathname));
 
-    if (!textPaths.has(pathname)) {
+    const page = markdownPages.get(pathname);
+
+    if (page === undefined && pathname !== "/llms.txt") {
       response.statusCode = 404;
       response.setHeader("Content-Type", "text/plain; charset=utf-8");
 
@@ -61,16 +81,12 @@ const markdownMiddleware =
     response.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
 
     if (!development) return next();
-    void Effect.runPromise(generateDocsMarkdown()).then(
-      (assets) => {
-        const body = assets[pathname];
 
-        if (body === undefined) {
-          response.statusCode = 500;
+    const content =
+      page === undefined ? Effect.succeed(llmsIndex()) : loadDocMarkdown(page);
 
-          return response.end();
-        }
-
+    void Effect.runPromise(content).then(
+      (body) => {
         response.setHeader("Content-Length", Buffer.byteLength(body));
 
         return response.end(request.method === "HEAD" ? undefined : body);

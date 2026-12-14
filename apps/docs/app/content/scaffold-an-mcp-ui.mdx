@@ -1,0 +1,32 @@
+# Scaffold an MCP UI
+
+The MCP UI target builds a single HTML page that an MCP Apps host can show when a tool runs. In Recipe Builder, add **MCP UI**, choose a renderer, and enable its counter form for an interactive example, such as **Cluster Counter Form (Lit)**. With Bun and Stack Effect CLI 0.29.0 or later, create a Lit counter page and a Foldkit page on the same MCP server. Select both Official and Labs.
+
+```bash
+bunx stack-effect@latest create counter-app --runtime bun --yes \
+  --catalog official --catalog labs \
+  --target mcp-ui/dashboard:mcp-ui-lit,mcp-ui-lit-counter \
+  --target mcp-ui/reports:mcp-ui-foldkit
+```
+
+Review the generated project. Install its dependencies and start development. The workspace builds both UIs before starting the shared MCP server and rebuilds the pages as you edit them.
+
+```bash
+cd counter-app
+bun install
+bun run dev
+```
+
+Connect an MCP Apps host to `http://localhost:9009/mcp` and call `increment_counter` to open the dashboard. The reports page is available as `ui://stack-effect/mcp-ui-reports`. To open it from a tool call, annotate that tool with `renderedBy("mcp-ui-reports")`.
+
+If you choose **Cluster Counter Form (React)**, run the **Install shadcn MCP UI components** Finalize command for that UI before building. The interactive prompt lets you select it, or you can run the printed command from its listed directory.
+
+## Connect a second counter UI
+
+Each server can host one Counter view. Recipe Builder assigns a separate server to a second Counter UI. In a CLI recipe, use `--bind-target` to bind the second UI's `mcp-ui-connect` module and its `server` role to a named `server-mcp` target. If you run both MCP servers at once, set a different `MCP_PORT` on the second server.
+
+## Upgrade an existing MCP UI
+
+Older CLI recipes can have a `view` binding on the MCP server. Remove that binding. If it selected a named server and UI pair, bind the UI's `mcp-ui-connect` module to that server through its `server` role. Recipe Builder migrates the binding when you open an older share link.
+
+When adding a UI to a generated server that used `ui://stack-effect/app`, review the conflicts in `src/apps/McpApp.ts` and `src/apps/AppView.ts` and merge in the new helpers. In `src/index.ts`, remove the old `AppView` import and replace the `AppView` layer with `appView("mcp-ui-dashboard")`, using your original UI's package name. In existing tools, replace `renderedByApp`, `appOnly`, and `McpAppUri` with `renderedBy("mcp-ui-dashboard")`, `appOnly("mcp-ui-dashboard")`, and `appUri("mcp-ui-dashboard")`, as applicable. `appOnly` allows calls from any UI on that server connection.

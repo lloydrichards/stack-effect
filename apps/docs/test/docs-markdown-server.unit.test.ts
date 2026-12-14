@@ -79,6 +79,31 @@ describe("documentation text HTTP responses", () => {
     );
   });
 
+  it.each([
+    ["/publish-catalog-released", "/author/publish"],
+    ["/publish-catalog-registry", "/author/publish"],
+    ["/programmatic-catalogs", "/author/modules"],
+    ["/reference/catalog-authoring", "/author/build-contract"],
+  ])(
+    "redirects old browser and Markdown links for %s",
+    async (oldPath, newPath) => {
+      for (const suffix of ["", ".md"]) {
+        const response = await fetch(
+          origin + oldPath + suffix + "?from=bookmark",
+          {
+            redirect: "manual",
+          },
+        );
+
+        assert.strictEqual(response.status, 308);
+        assert.strictEqual(
+          response.headers.get("location"),
+          newPath + suffix + "?from=bookmark",
+        );
+      }
+    },
+  );
+
   it("keeps production discovery headers and missing-text rules ahead of the SPA fallback", () => {
     docPages.forEach((page) => {
       const headers = vercel.headers.find(

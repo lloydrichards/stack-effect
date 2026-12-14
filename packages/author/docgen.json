@@ -1,0 +1,13 @@
+{
+  "outDir": ".temp/docgen",
+  "exclude": ["src/index.ts", "src/internal/**"],
+  "enforceVersion": false,
+  "srcLink": "https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/",
+  "parseCompilerOptions": {
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "target": "esnext",
+    "strict": true,
+    "skipLibCheck": true
+  }
+}

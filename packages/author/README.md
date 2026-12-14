@@ -2,6 +2,8 @@
 
 Build a v1 [Stack Effect](https://stack-effect.lloydrichards.dev) catalog from TypeScript. Publish the resulting JSON at a URL that the CLI and Recipe Builder can load.
 
+Find the tutorials and generated API reference in the [catalog author documentation](https://stack-effect.lloydrichards.dev/author).
+
 ## Build Greeting
 
 Greeting copies a TypeScript file into the app that selects the module. The copy preserves the template token `{{stack:projectName}}` until someone scaffolds a project.
@@ -29,7 +31,13 @@ export default Catalog.define("my-catalog", {}, Effect.gen(function* () {
 
 `on: [App]` lets users select Greeting on an app. Yielding `Greeting` publishes it. The build reads `templates/hello.ts` relative to the entry directory and the scaffolder writes it under the user's selected app.
 
-Use `buildEntry` with the entry path and a platform layer to get the catalog JSON. See the [complete Greeting entry](test/fixtures/greeting/registry.ts) and its [targets](test/fixtures/greeting/src/targets.ts).
+Follow the [Greeting tutorial setup](https://stack-effect.lloydrichards.dev/author/publish#create-the-catalog-project) to build the checkout CLI and set `cli` to its absolute path. From the directory containing `registry.ts`, build the catalog.
+
+```sh
+node "$cli" catalog build registry.ts > catalog.json
+```
+
+The [Greeting tutorial](https://stack-effect.lloydrichards.dev/author/publish) includes the target declarations, template files, checkout setup, and preview commands for Bun, Node, and Deno. New catalogs use `Catalog.define`. The definition-group builder is deprecated. To migrate an existing catalog, [include its groups in a programmatic entry](https://stack-effect.lloydrichards.dev/author/modules#migrate-a-module-and-interpret-build-errors).
 
 ## Package and runtime
 
@@ -52,7 +60,7 @@ overrides:
 
 ## API
 
-The package root re-exports these subpaths. See the [catalog authoring API](https://stack-effect.lloydrichards.dev/reference/catalog-authoring) for options, types, and error fields.
+The package root re-exports these subpaths. See the [author API reference](https://stack-effect.lloydrichards.dev/author#api-reference) for options, types, and error fields.
 
 | Subpath | Exports |
 | --- | --- |

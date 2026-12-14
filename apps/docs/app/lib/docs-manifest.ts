@@ -1,11 +1,20 @@
 export const docsOrigin = "https://stack-effect.lloydrichards.dev";
 
+export const docSections = [
+  "Tutorials",
+  "How-to guides",
+  "Explanation",
+  "Catalog author guides",
+  "Author API reference",
+  "CLI Reference",
+] as const;
+
 export type DocPage = {
   readonly route: string;
   readonly source: string;
   readonly title: string;
   readonly summary: string;
-  readonly group: "Start here" | "Catalogs" | "CLI reference";
+  readonly group: "Start here" | (typeof docSections)[number];
 };
 
 export const docPages: ReadonlyArray<DocPage> = [
@@ -15,7 +24,47 @@ export const docPages: ReadonlyArray<DocPage> = [
     title: "Use Stack Effect with coding agents",
     summary:
       "Discover capabilities, produce read-only Plans, and act within the user's authorization.",
-    group: "Start here",
+    group: "How-to guides",
+  },
+  {
+    route: "/use-labs-catalog",
+    source: "use-labs-catalog.mdx",
+    title: "Use the Labs catalog",
+    summary:
+      "Select Labs, run a persistent queue or Cluster counter, and update projects that use moved modules.",
+    group: "How-to guides",
+  },
+  {
+    route: "/scaffold-an-mcp-ui",
+    source: "scaffold-an-mcp-ui.mdx",
+    title: "Scaffold an MCP UI",
+    summary:
+      "Build a page for an MCP Apps host and connect it to a tool on your MCP server.",
+    group: "How-to guides",
+  },
+  {
+    route: "/connect-slack-bot",
+    source: "connect-slack-bot.mdx",
+    title: "Connect a chat bot to Slack",
+    summary:
+      "Configure the generated Slack app and reply to a channel mention.",
+    group: "How-to guides",
+  },
+  {
+    route: "/alchemy",
+    source: "alchemy.mdx",
+    title: "Deploy with Alchemy",
+    summary:
+      "Select Cloudflare deployment modules and compose resources in TypeScript.",
+    group: "How-to guides",
+  },
+  {
+    route: "/publish-library",
+    source: "publish-library.mdx",
+    title: "Create a publishable library",
+    summary:
+      "Build and pack an ESM library with TypeScript declarations under packages/.",
+    group: "How-to guides",
   },
   {
     route: "/",
@@ -31,30 +80,14 @@ export const docPages: ReadonlyArray<DocPage> = [
     title: "Build your first Stack Effect project",
     summary:
       "Create a workspace and connect a React client to an Effect HTTP API.",
-    group: "Start here",
+    group: "Tutorials",
   },
   {
     route: "/how-it-works",
     source: "how-it-works.mdx",
     title: "How Stack Effect changes your repository",
     summary: "Understand Selection, Blueprint, Plan, Apply, and Finalize.",
-    group: "Start here",
-  },
-  {
-    route: "/alchemy",
-    source: "alchemy.mdx",
-    title: "Deploy with Alchemy",
-    summary:
-      "Select Cloudflare deployment modules and compose resources in TypeScript.",
-    group: "Start here",
-  },
-  {
-    route: "/publish-library",
-    source: "publish-library.mdx",
-    title: "Create a publishable library",
-    summary:
-      "Build and pack an ESM library with TypeScript declarations under packages/.",
-    group: "Start here",
+    group: "Explanation",
   },
   {
     route: "/catalog-registry",
@@ -62,14 +95,66 @@ export const docPages: ReadonlyArray<DocPage> = [
     title: "Catalog updates and sources",
     summary:
       "Source selection, current definitions, compatible caches, and configuration.",
-    group: "Catalogs",
+    group: "Explanation",
   },
   {
-    route: "/publish-catalog-registry",
-    source: "publish-catalog-registry.mdx",
+    route: "/author",
+    source: "author.mdx",
+    title: "Catalog author documentation",
+    summary: "Write and publish catalog entries with @stack-effect/author.",
+    group: "Catalog author guides",
+  },
+  {
+    route: "/author/publish",
+    source: "author/publish.mdx",
     title: "Publish your own catalog",
-    summary: "Author, host, and select standalone or extension catalogs.",
-    group: "Catalogs",
+    summary:
+      "Build Greeting and preview the generated files on Bun, Node, and Deno.",
+    group: "Catalog author guides",
+  },
+  {
+    route: "/author/modules",
+    source: "author/modules.mdx",
+    title: "Work with catalog modules",
+    summary:
+      "Add a preset, bind roles, and migrate existing definition groups.",
+    group: "Catalog author guides",
+  },
+  {
+    route: "/author/build-contract",
+    source: "author/build-contract.mdx",
+    title: "Catalog build contract",
+    summary:
+      "How registration, templates, runtime settings, and validation work.",
+    group: "Catalog author guides",
+  },
+  {
+    route: "/author/api/define",
+    source: "author/api/define.mdx",
+    title: "Define",
+    summary: "Declare and register targets, modules, and dependencies.",
+    group: "Author API reference",
+  },
+  {
+    route: "/author/api/template",
+    source: "author/api/template.mdx",
+    title: "Template",
+    summary: "Generate files, copy templates, and edit manifests.",
+    group: "Author API reference",
+  },
+  {
+    route: "/author/api/build",
+    source: "author/api/build.mdx",
+    title: "Build",
+    summary: "Run catalog entries and inspect build issues and provenance.",
+    group: "Author API reference",
+  },
+  {
+    route: "/author/api/official",
+    source: "author/api/official.mdx",
+    title: "Official",
+    summary: "Select and load the Official catalog for linked references.",
+    group: "Author API reference",
   },
   ...(
     [
@@ -128,7 +213,7 @@ export const docPages: ReadonlyArray<DocPage> = [
     source: `reference/cli/${source}.mdx`,
     title,
     summary,
-    group: "CLI reference" as const,
+    group: "CLI Reference" as const,
   })),
 ];
 
