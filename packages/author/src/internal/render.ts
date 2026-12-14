@@ -8,11 +8,7 @@ import {
   Predicate,
   Result,
 } from "effect";
-import {
-  BuildRoot,
-  type CatalogBuildIssue,
-  type TemplateProvenance,
-} from "../Build";
+import { BuildRoot, type CatalogBuildIssue } from "../Build";
 import type { ContributionInput, ManyDependency } from "../Define";
 import type {
   Contents,
@@ -116,7 +112,7 @@ export const readSource = Effect.fnUntraced(function* (source: string) {
     ),
   );
 
-  const { file, display } = yield* locations
+  const { file } = yield* locations
     .withinRoot(path.resolve(root, source))
     .pipe(Effect.mapError((reason) => invalid(source + " " + reason)));
 
@@ -126,7 +122,7 @@ export const readSource = Effect.fnUntraced(function* (source: string) {
     Effect.mapError((reason) => invalid(source + " " + reason)),
   );
 
-  return { text, template: display };
+  return text;
 });
 
 const fileContext = (
@@ -141,19 +137,35 @@ const fileContext = (
     render: (runtime: RuntimeName) => string | Effect.Effect<string, E, R>,
   ) {
     const [bodies, failures] = yield* Effect.partition(runtimes, (runtime) => {
-      const value = render(runtime);
+      return Effect.suspend(() => {
+        const value = render(runtime);
 
-      return (Predicate.isString(value) ? Effect.succeed(value) : value).pipe(
+        return Predicate.isString(value) ? Effect.succeed(value) : value;
+      }).pipe(
         Effect.map((contents) => ({ runtime, contents })),
-        Effect.mapError((cause) => ({ runtime, cause })),
+        Effect.mapError((cause) => ({
+          runtime,
+          cause,
+          defect: false as const,
+        })),
+        Effect.catchDefect((cause) =>
+          Effect.fail({ runtime, cause, defect: true as const }),
+        ),
       );
     });
 
-    if (failures.length)
-      return yield* Effect.fail({
+    if (failures.length) {
+      if (failures.every((failure) => !failure.defect))
+        return yield* Effect.fail({
+          _tag: "RuntimeVariantErrors",
+          failures: failures.map(({ runtime, cause }) => ({ runtime, cause })),
+        } satisfies RuntimeVariantErrors<E>);
+
+      return yield* Effect.die({
         _tag: "RuntimeVariantErrors",
-        failures,
-      } satisfies RuntimeVariantErrors<E>);
+        failures: failures.map(({ runtime, cause }) => ({ runtime, cause })),
+      } satisfies RuntimeVariantErrors<unknown>);
+    }
 
     return {
       [brand]: "runtime-file-body",
@@ -182,7 +194,6 @@ const fileContext = (
 
 type PublishedEdit = {
   contribution: ContributionInput;
-  template?: string;
   runtime?: RuntimeName;
 };
 
@@ -194,7 +205,7 @@ const materialize = Effect.fnUntraced(function* <E, R>(
 ): Effect.fn.Return<
   ReadonlyArray<PublishedEdit>,
   ReadonlyArray<CatalogBuildIssue>,
-  R | BuildRoot | FileSystem.FileSystem | Path.Path
+  R | Path.Path
 > {
   if ("_tag" in description) return [{ contribution: description }];
   const path = description.destination;
@@ -226,49 +237,39 @@ const materialize = Effect.fnUntraced(function* <E, R>(
   });
 
   if ("source" in description) {
-    const copy = yield* readSource(description.source).pipe(
-      Effect.mapError((error) => [
-        {
-          ...issue(error),
-          template: description.source,
-          code: Predicate.isTagged(error.reason, "NotFound")
-            ? ("missing-template" as const)
-            : ("invalid-template" as const),
-        },
-      ]),
-    );
+    const paths = yield* Path.Path;
 
-    const contribution = {
-      _tag: "file",
-      path,
-      contents: copy.text,
+    const contents = {
+      _tag: "TemplateRef",
+      url: paths.resolve(ctx.root, description.source),
     } as const;
+
+    const contribution = { _tag: "file", path, contents } as const;
 
     return [
       {
         contribution: description.createOnly
           ? { ...contribution, createOnly: true }
           : contribution,
-        template: copy.template,
       },
     ];
   }
 
-  const contents = description.contents;
-  const value = Predicate.isFunction(contents) ? contents(ctx) : contents;
+  const fileIssues = (cause: unknown) =>
+    isVariantFailure(cause)
+      ? cause.failures.map((f) => ({ ...issue(f.cause), runtime: f.runtime }))
+      : [issue(cause)];
 
-  const body = Effect.isEffect(value)
-    ? yield* value.pipe(
-        Effect.mapError((cause) =>
-          isVariantFailure(cause)
-            ? cause.failures.map((f) => ({
-                ...issue(f.cause),
-                runtime: f.runtime,
-              }))
-            : [issue(cause)],
-        ),
-      )
-    : value;
+  const contents = description.contents;
+
+  const body = yield* Effect.suspend(() => {
+    const value = Predicate.isFunction(contents) ? contents(ctx) : contents;
+
+    return Effect.isEffect(value) ? value : Effect.succeed(value);
+  }).pipe(
+    Effect.mapError(fileIssues),
+    Effect.catchDefect((cause) => Effect.fail(fileIssues(cause))),
+  );
 
   if (!Predicate.isString(body) && variants in body) {
     return body[variants].map(({ runtime, contents }) => ({
@@ -394,23 +395,8 @@ export const renderEdits = Effect.fnUntraced(function* <E, R>(
     return [];
   });
 
-  const templates: Array<TemplateProvenance> = published.flatMap(
-    ({ contribution, template }, i) =>
-      template === undefined || !Predicate.isString(contribution.path)
-        ? []
-        : [
-            {
-              contribution: i,
-              field: "contents",
-              contributionPath: contribution.path,
-              template,
-            },
-          ],
-  );
-
   return {
     contributions: published.map((p) => p.contribution),
-    templates,
     failures,
   };
 });
