@@ -1,5 +1,11 @@
 # @stack-effect/author
 
+## 0.14.0
+
+### Minor Changes
+
+- a5b1db9: Set `createOnly: true` on a `file` contribution to seed a missing file and preserve the installed file on later adds. Catalogs that use this option require Stack Effect CLI 0.29.0 or later.
+
 ## 0.13.0
 
 ### Minor Changes
