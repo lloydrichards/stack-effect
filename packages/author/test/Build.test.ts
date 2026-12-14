@@ -604,20 +604,20 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
     }),
   );
 
-  it.effect(
-    "should reject the root when it does not exist",
-    Effect.fnUntraced(function* () {
-      const missing = new URL("./does-not-exist/", packageRoot);
+  it.effect.each(["./does-not-exist/", "./package.json"])(
+    "should reject %s as a catalog root because it is not a directory",
+    Effect.fnUntraced(function* (location) {
+      const root = new URL(location, packageRoot);
 
       const error = yield* Effect.flip(
-        buildCatalog(catalog, { catalogId: "acme", root: missing }),
+        buildCatalog(catalog, { catalogId: "acme", root }),
       );
 
       assert.deepStrictEqual(error.issues, [
         {
           subject: { _tag: "document" },
           code: "invalid-options",
-          message: `root ${missing.href} is not an existing directory`,
+          message: `root ${root.href} is not an existing directory`,
           sources: [],
         },
       ]);

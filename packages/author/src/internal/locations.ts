@@ -49,9 +49,11 @@ export const makeLocations = Effect.fn("Authoring.locations")(function* (
 
   const rootPath = yield* toFilePath(root).pipe(
     Effect.flatMap((file) =>
-      fs
-        .realPath(file)
-        .pipe(Effect.mapError(() => "is not an existing directory")),
+      fs.stat(file).pipe(
+        Effect.filterOrFail((info) => info.type === "Directory"),
+        Effect.andThen(() => fs.realPath(file)),
+        Effect.mapError(() => "is not an existing directory"),
+      ),
     ),
     Effect.mapError((reason): ReadonlyArray<CatalogBuildIssue> => [
       {
