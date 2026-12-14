@@ -18,9 +18,11 @@ on:
       - "packages/authoring/**"
       - "packages/author/**"
       - "tools/oxlint/**"
+      - ".oxlintrc.json"
+      - ".oxfmtrc.jsonc"
+      - "package.json"
+      - "bun.lock"
   pull_request:
-    branches:
-      - main
     paths:
       - ".github/workflows/e2e-cli.yml"
       - "apps/cli/**"
@@ -34,6 +36,10 @@ on:
       - "packages/authoring/**"
       - "packages/author/**"
       - "tools/oxlint/**"
+      - ".oxlintrc.json"
+      - ".oxfmtrc.jsonc"
+      - "package.json"
+      - "bun.lock"
 
 jobs:
   shards:
@@ -94,7 +100,7 @@ jobs:
         run: |
           nix develop --command bash -lc '
             cd apps/cli
-            bun run test:e2e --maxWorkers=1 e2e/husky.test.ts e2e/language-service.test.ts --reporter=verbose
+            bun run test:e2e --maxWorkers=1 e2e/husky.test.ts e2e/language-service.test.ts e2e/generated-catalog.test.ts --reporter=verbose
           '
 
       - name: Run generated catalog recipe tests

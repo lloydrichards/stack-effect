@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
-  "extends": ["./node_modules/@effect/tsgo/oxlint-presets/strict.json"],
+  "extends": [
+    "./node_modules/@effect/tsgo/oxlint-presets/strict.json",
+    "./tools/oxlint/anti-slop.json"
+  ],
   "options": {
     "denyWarnings": true,
     "reportUnusedDisableDirectives": "error"
@@ -23,15 +26,7 @@
     "./tools/oxlint/layout.mjs",
     "./tools/oxlint/shape.mjs",
     "./tools/oxlint/design.mjs",
-    "@shadcn/lint",
-    {
-      "name": "anti-slop",
-      "specifier": "./tools/oxlint/anti-slop/index.ts"
-    },
-    {
-      "name": "anti-slop-effect",
-      "specifier": "./tools/oxlint/anti-slop/effect/index.ts"
-    }
+    "@shadcn/lint"
   ],
   "rules": {
     "typescript/consistent-return": "off",
@@ -145,24 +140,14 @@
     "unicorn/prefer-set-has": "error",
     "oxc/no-accumulating-spread": "error",
     "typescript/no-explicit-any": "error",
-    "anti-slop/no-array-filter-map": "error",
-    "anti-slop/no-chained-type-assertions": "error",
-    "anti-slop/no-conditional-empty-object-spread": "error",
-    "anti-slop/no-known-value-widening": "error",
-    "anti-slop/no-module-mocking": "error",
-    "anti-slop/no-object-parameters": "error",
-    "anti-slop/no-reduce-accumulator-copy": "error",
-    "anti-slop/no-reflect-apply": "error",
-    "anti-slop/no-reflect-get": "error",
-    "anti-slop/no-shape-in-symbol-names": "error",
-    "anti-slop/no-unknown-parameters": "error",
-    "anti-slop/no-unknown-returns": "error",
-    "anti-slop/no-unknown-type-aliases": "error",
-    "anti-slop/no-unsafe-dictionary-type": "error",
-    "anti-slop/no-widen-then-assert": "error",
-    "anti-slop/require-readable-spacing": "error",
-    "anti-slop/require-safety-comment-for-type-assertion": "error",
-    "anti-slop-effect/no-manual-effect-error-tag": "error",
+    "anti-slop/no-runtime-typeof": "off",
+    "anti-slop-effect/no-inline-schema-type-in-exports": "off",
+    "anti-slop-effect/no-manual-tag-comparison": "off",
+    "anti-slop-effect/no-manual-tagged-construction": "off",
+    "anti-slop-effect/no-manual-tagged-union": "off",
+    "anti-slop-effect/prefer-effect-match": "off",
+    "anti-slop-effect/require-named-effect-fn": "off",
+    "anti-slop-effect/throw-in-effect-gen": "off",
     "anti-slop-effect/no-service-constructor-imports": [
       "error",
       {
