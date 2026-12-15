@@ -1,24 +1,26 @@
 import { expect, userEvent } from "storybook/test";
 import { DocMarkdownActions } from "~/components/organisms/doc-markdown-actions";
 import preview from "../../../.storybook/preview";
+import guide from "./__fixtures__/guide.md?url&no-inline";
 
 /** Offer the current guide as Markdown for a reader or coding agent. */
 const meta = preview.meta({
   title: "organisms/DocMarkdownActions",
   component: DocMarkdownActions,
   parameters: { layout: "padded", controls: { disable: true } },
-  // A data URL exercises the reader without contacting the docs server.
-  args: {
-    href: "data:text/markdown;charset=utf-8,%23%20Build%20your%20first%20project",
-  },
+  args: { href: guide },
 });
 
 /** Readers can view the same source that the copy button puts on the clipboard. */
 export const Default = meta.story({
   play: async ({ args, canvas }) => {
-    await expect(
-      canvas.getByRole("link", { name: "View Markdown" }),
-    ).toHaveAttribute("href", args.href);
+    const link = canvas.getByRole("link", { name: "View Markdown" });
+    await expect(link).toHaveAttribute("href", args.href);
+    const url = new URL(args.href, window.location.href);
+    await expect(url.origin).toBe(window.location.origin);
+    await expect((await fetch(url)).text()).resolves.toBe(
+      "# Build your first project\n",
+    );
   },
 });
 
@@ -35,7 +37,7 @@ export const ShouldCopyMarkdown = meta.story({
       "Page Markdown copied",
     );
     await expect(navigator.clipboard.readText()).resolves.toBe(
-      "# Build your first project",
+      "# Build your first project\n",
     );
   },
 });

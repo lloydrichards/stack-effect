@@ -1,8 +1,17 @@
 import { Moon, Sun } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { Button } from "~/components/atoms/button";
 
+export const ThemeStorageKey = createContext("theme");
+
 export const ThemeToggle = () => {
+  const storageKey = useContext(ThemeStorageKey);
   const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [mounted, setMounted] = useState(false);
 
@@ -26,8 +35,8 @@ export const ThemeToggle = () => {
       root.dataset["theme"] = "light";
     }
 
-    localStorage.setItem("theme", theme);
-  }, [mounted, theme]);
+    localStorage.setItem(storageKey, theme);
+  }, [mounted, storageKey, theme]);
 
   const toggle = useCallback(() => {
     setTheme((t) => (t === "dark" ? "light" : "dark"));

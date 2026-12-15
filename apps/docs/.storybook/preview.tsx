@@ -2,6 +2,7 @@ import addonA11y from "@storybook/addon-a11y";
 import addonDocs from "@storybook/addon-docs";
 import addonVitest from "@storybook/addon-vitest";
 import { definePreview } from "@storybook/react-vite";
+import { ThemeStorageKey } from "~/components/atoms/theme-toggle";
 import "./preview.css";
 
 export default definePreview({
@@ -38,7 +39,11 @@ export default definePreview({
         globals["theme"] === "dark",
       );
 
-      return <Story />;
+      return (
+        <ThemeStorageKey value="storybook.theme">
+          <Story />
+        </ThemeStorageKey>
+      );
     },
   ],
   tags: ["autodocs", "!manifest"],
