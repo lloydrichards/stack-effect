@@ -129,7 +129,8 @@ const navigationMenuLinkVariants = cva(
     variants: {
       size: {
         default: "",
-        header: "h-11 px-2 max-[360px]:px-1 sm:px-2.5 lg:h-9",
+        header:
+          "h-11 min-w-11 justify-center px-1 min-[22rem]:px-2 sm:px-2.5 lg:h-9",
       },
     },
     defaultVariants: {

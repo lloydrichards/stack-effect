@@ -12,13 +12,10 @@ import { normalizePath } from "~/lib/docs-manifest";
 import { cn } from "~/lib/utils";
 import { isPrimaryNavigationActive, primaryNavigation } from "~/nav.config";
 
-const Wordmark = ({ className }: { className?: string }) => (
+const Wordmark = () => (
   <Link
     to="/"
-    className={cn(
-      "hidden h-11 items-center font-heading text-base font-bold tracking-tight min-[30rem]:flex lg:h-9",
-      className,
-    )}
+    className="hidden h-11 items-center font-heading text-base font-bold tracking-tight whitespace-nowrap @xl/header:flex lg:h-9"
   >
     Stack Effect
   </Link>
@@ -42,12 +39,15 @@ const HeaderUtilities = ({ className }: { className: string }) => (
   </>
 );
 
-const PrimaryNavigation = ({ className }: { className?: string }) => {
+const PrimaryNavigation = () => {
   const pathname = normalizePath(useLocation().pathname);
 
   return (
-    <NavigationMenu className={className} aria-label="Primary">
-      <NavigationMenuList>
+    <NavigationMenu
+      className="ml-auto min-w-0 @max-xl/header:max-w-none"
+      aria-label="Primary"
+    >
+      <NavigationMenuList className="flex-wrap @max-xl/header:justify-evenly">
         {primaryNavigation.map((item) => (
           <NavigationMenuItem key={item.href}>
             <NavigationMenuLink
@@ -55,7 +55,14 @@ const PrimaryNavigation = ({ className }: { className?: string }) => {
               size="header"
               active={isPrimaryNavigationActive(pathname, item.href)}
             >
-              {item.label}
+              {item.shortLabel ? (
+                <>
+                  <span className="@sm/header:hidden">{item.shortLabel}</span>
+                  <span className="hidden @sm/header:inline">{item.label}</span>
+                </>
+              ) : (
+                item.label
+              )}
             </NavigationMenuLink>
           </NavigationMenuItem>
         ))}
@@ -67,12 +74,10 @@ const PrimaryNavigation = ({ className }: { className?: string }) => {
 /** Primary navigation for Home, Builder, and Explorer. */
 export const SiteHeader = () => (
   <header className="sticky top-0 z-10 shrink-0 border-b bg-background/90 backdrop-blur-sm">
-    <div className="mx-auto flex h-14 w-full max-w-[90rem] items-center gap-4 px-2 sm:px-8 lg:px-12">
+    <div className="@container/header mx-auto flex min-h-14 w-full max-w-[90rem] items-center gap-1 px-2 sm:px-8 lg:px-12">
       <Wordmark />
-      <div className="ml-auto flex items-center gap-1">
-        <PrimaryNavigation />
-        <HeaderUtilities className="min-[26rem]:flex" />
-      </div>
+      <PrimaryNavigation />
+      <HeaderUtilities className="min-[26rem]:flex" />
     </div>
   </header>
 );
@@ -83,10 +88,10 @@ export const DocumentationHeader = () => {
   const sidebarVisible = state === "expanded" && !isMobile;
 
   return (
-    <header className="sticky top-0 z-10 flex items-center gap-1 border-b border-border/50 bg-background/80 px-2 py-3 backdrop-blur-sm max-[360px]:gap-0 max-[360px]:px-0 sm:gap-3 sm:px-6">
+    <header className="@container/header sticky top-0 z-10 flex items-center gap-1 border-b border-border/50 bg-background/80 px-2 py-1.5 backdrop-blur-sm sm:gap-3 sm:px-6 sm:py-3">
       <SidebarTrigger />
-      {!sidebarVisible && <Wordmark className="whitespace-nowrap" />}
-      <PrimaryNavigation className="ml-auto" />
+      {!sidebarVisible && <Wordmark />}
+      <PrimaryNavigation />
       <HeaderUtilities className="sm:flex" />
     </header>
   );
