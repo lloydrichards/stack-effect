@@ -273,9 +273,12 @@ const materialize = Effect.fnUntraced(function* <E, R>(
   const contents = description.contents;
 
   const body = yield* Effect.suspend(() => {
-    const value = Predicate.isFunction(contents) ? contents(ctx) : contents;
+    // A service class is both an Effect and a JavaScript function.
+    if (Effect.isEffect(contents)) return contents;
 
-    return Effect.isEffect(value) ? value : Effect.succeed(value);
+    return Predicate.isFunction(contents)
+      ? contents(ctx)
+      : Effect.succeed(contents);
   }).pipe(
     Effect.mapError(fileIssues),
     Effect.catchDefect((cause) => Effect.fail(fileIssues(cause))),
