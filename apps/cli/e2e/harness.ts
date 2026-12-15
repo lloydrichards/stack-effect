@@ -56,7 +56,9 @@ export const spawnCommand = (
     cwd,
     env: {
       TMPDIR: tempDir,
+      XDG_CONFIG_HOME: tempDir,
       NX_DAEMON: "false",
+      npm_config_min_release_age: "1",
       pnpm_config_frozen_lockfile: "false",
       pnpm_config_minimum_release_age: "0",
     },
@@ -85,6 +87,7 @@ class WorkspaceContainer extends Context.Service<WorkspaceContainer>()(
   {
     make: Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
       const scope = yield* Scope.Scope;
 
       const dir = yield* fs.makeTempDirectory({
@@ -103,6 +106,14 @@ class WorkspaceContainer extends Context.Service<WorkspaceContainer>()(
           Effect.orDie,
         ),
       );
+
+      // Generated projects and bunx run outside the repo. Reuse its install
+      // policy to avoid resolving packages midway through a release.
+      const bunfig = yield* path.fromFileUrl(
+        new URL("../../../bunfig.toml", import.meta.url),
+      );
+
+      yield* fs.copyFile(bunfig, path.join(tempDir, ".bunfig.toml"));
       yield* Effect.log(`Created workspace: ${dir}`);
 
       return { dir, tempDir };
