@@ -1,4 +1,6 @@
-# @stack-effect/author/Template
+# Template
+
+Import from `@stack-effect/author/Template`.
 
 Describe files and edits to publish. A catalog build embeds source text
 and prepares runtime variants. The scaffolder renders project tokens when
@@ -114,7 +116,7 @@ type MergeLayerOptions = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L212)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L216)
 
 ## PackageEdits (type alias)
 
@@ -131,7 +133,7 @@ type PackageEdits = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L181)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L185)
 
 ## ProjectText (type alias)
 
@@ -303,7 +305,7 @@ declare const mergeLayer: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L219)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L223)
 
 ## packageJson
 
@@ -315,7 +317,7 @@ Select a package.json destination for related exports, scripts, and dependencies
 declare const packageJson: (destination: string) => PackageEdits
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L189)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L193)
 
 ## readText
 
@@ -359,7 +361,9 @@ declare const templates: (base: URL | string) => (path: string) => TemplateRef
 
 ## when
 
-Apply a scaffold-time condition to an ordered group of contributions.
+Apply a condition to a group of contributions when a developer scaffolds a project.
+Pass the edits directly or pipe them into `when(condition)`. See how
+[Greeting adds a Bun file and script together](/author/publish#generate-the-runtime-file).
 
 **Signature**
 
@@ -370,7 +374,7 @@ declare const when: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L171)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L175)
 
 ## workspaceDependency
 
@@ -382,4 +386,4 @@ The local package version for the consumer’s package manager.
 declare const workspaceDependency: ProjectText
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L206)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L210)

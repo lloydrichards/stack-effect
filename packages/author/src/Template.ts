@@ -158,7 +158,11 @@ export const User = {
   },
 } as const;
 
-/** Apply a scaffold-time condition to an ordered group of contributions. */
+/**
+ * Apply a condition to a group of contributions when a developer scaffolds a project.
+ * Pass the edits directly or pipe them into `when(condition)`. See how
+ * [Greeting adds a Bun file and script together](/author/publish#generate-the-runtime-file).
+ */
 export function when<const L extends EditList>(
   condition: Condition,
   edits: L,

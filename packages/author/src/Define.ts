@@ -1,7 +1,7 @@
 /**
- * Declare targets, modules, and their dependencies, and collect yielded
- * declarations into a catalog. The v1 helpers group JSON-shaped definitions
- * by source file for use with buildCatalog or include.
+ * Declare targets, modules, and dependencies. In `define`, use `yield*` to
+ * publish each declaration. Use `include` to keep existing definition groups
+ * while you migrate a catalog.
  */
 
 import type {
@@ -68,7 +68,13 @@ type EnvExampleOptions = {
   readonly commented?: boolean;
 };
 
-/** Document a local configuration key. Omit the value for a commented placeholder. */
+/**
+ * Document a local configuration key. Pass a comment and an optional default value,
+ * or use an options object with a required `group` string. The `comment` and `value`
+ * strings and the `commented` boolean are optional. For example,
+ * `envExample("PORT", { group: "Server", value: "9000", commented: true })`
+ * shows the suggested port as a comment.
+ */
 export const envExample = (
   name: string,
   commentOrOptions: string | EnvExampleOptions,

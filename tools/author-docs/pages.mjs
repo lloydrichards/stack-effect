@@ -22,7 +22,7 @@ for (const [subpath, source] of Object.entries(author.exports)) {
   const content = markdown
     .replace(
       /^---\n[\s\S]*?\n---\n\n## .*? overview\n/u,
-      `# @stack-effect/author/${name}\n`,
+      `# ${name}\n\nImport from \`@stack-effect/author/${name}\`.\n`,
     )
     .replace(/\n---\n\n## Exports Grouped by Category\n[\s\S]*?\n---\n/u, "\n")
     .replace(/^# utils\n\n/mu, "")

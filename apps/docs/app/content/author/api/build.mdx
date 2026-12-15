@@ -1,7 +1,9 @@
-# @stack-effect/author/Build
+# Build
 
-Catalog builds: turn authored definitions and their template files into a
-deterministic v1 catalog document, with located issues and provenance.
+Import from `@stack-effect/author/Build`.
+
+Build a v1 catalog document from declarations and templates. Trace each
+contribution or build error back to its source file.
 
 
 ## BuildCatalogOptions (type alias)
@@ -33,7 +35,7 @@ type BuildCatalogOptions = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L105)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L109)
 
 ## BuildCatalogResult (type alias)
 
@@ -49,7 +51,7 @@ type BuildCatalogResult = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L127)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L131)
 
 ## BuildOptions (type alias)
 
@@ -65,12 +67,14 @@ type BuildOptions<OE = never, OR = never> = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L182)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L188)
 
 ## BuildRoot (class)
 
 The absolute directory used by template reads and file generators.
-Provide `BuildRoot.layer("..")` to use the parent of the entry directory.
+`BuildRoot.layer(relative)` returns a layer that requires `EntryDirectory` and `Path.Path`.
+The CLI provides both. Use `BuildRoot.layer(".")` for templates beside the entry or
+`BuildRoot.layer("..")` for templates in its parent directory.
 Provide this layer last so publisher layers can use the root during startup.
 
 **Signature**
@@ -79,11 +83,13 @@ Provide this layer last so publisher layers can use the root during startup.
 declare class BuildRoot
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L164)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L170)
 
 ## CatalogBuildError (class)
 
-A failed build. Each issue identifies a problem the author can correct.
+Read `error.issues` to inspect every reported problem in a failed build.
+For example, `error.issues.map((issue) => issue.message)` returns the individual messages.
+Use `error.message` for a summary that includes the available source locations.
 
 **Signature**
 
@@ -91,7 +97,7 @@ A failed build. Each issue identifies a problem the author can correct.
 declare class CatalogBuildError
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L72)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L76)
 
 ## CatalogBuildIssue
 
@@ -258,7 +264,7 @@ type CatalogProgram<E = never, R = never> = Effect.Effect<
 >
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L189)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L195)
 
 ## DefinitionProvenance
 
@@ -285,7 +291,7 @@ declare const DefinitionProvenance: Schema.Struct<{
 }>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L95)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L99)
 
 ## DefinitionProvenance (type alias)
 
@@ -297,7 +303,7 @@ The authoring source and template locations for one definition, decoded by `Defi
 type DefinitionProvenance = typeof DefinitionProvenance.Type
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L102)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L106)
 
 ## EntryDirectory (class)
 
@@ -309,7 +315,7 @@ Absolute directory containing the entry file, supplied by the loader.
 declare class EntryDirectory
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L155)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L159)
 
 ## TemplateProvenance
 
@@ -326,7 +332,7 @@ declare const TemplateProvenance: Schema.Struct<{
 }>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L84)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L88)
 
 ## TemplateProvenance (type alias)
 
@@ -338,7 +344,7 @@ The source template for a published field, decoded by `TemplateProvenance`.
 type TemplateProvenance = typeof TemplateProvenance.Type
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L92)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L96)
 
 ## buildCatalog (deprecated)
 
@@ -357,7 +363,7 @@ declare const buildCatalog: (
 ) => Effect.Effect<BuildCatalogResult, CatalogBuildError, FileSystem.FileSystem | Path.Path>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L141)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L145)
 
 ## buildEntry
 
@@ -371,4 +377,4 @@ declare const buildEntry: (
 ) => Effect.Effect<BuildCatalogResult, CatalogBuildError, FileSystem.FileSystem | Path.Path>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L233)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L239)
