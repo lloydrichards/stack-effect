@@ -14,6 +14,63 @@ const templateContents = Effect.fnUntraced(function* (relative: string) {
 
 layer(NodeServices.layer)("published contributions", (it) => {
   it.effect(
+    "embeds both versions of a copied file and records their template paths",
+    Effect.fnUntraced(function* () {
+      const current = "fixtures/greeting/templates/hello.ts";
+      const previous = "fixtures/roots/label.txt";
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "An application",
+        contributions: [
+          Catalog.copy(current, "hello.ts", {
+            previousContents: Catalog.template(previous),
+            conflictOnModify: true,
+          }),
+          Catalog.copy(previous, "label.txt", {
+            existingOnly: true,
+            conflictOnModify: false,
+            previousContents: "",
+          }),
+        ],
+      });
+
+      const { document, provenance } = yield* build(app);
+      const label = yield* templateContents("roots/label.txt");
+
+      assert.deepEqual(document.targets[0]?.contributions, [
+        {
+          _tag: "file",
+          path: "hello.ts",
+          contents: yield* templateContents("greeting/templates/hello.ts"),
+          previousContents: label,
+          conflictOnModify: true,
+        },
+        {
+          _tag: "file",
+          path: "label.txt",
+          contents: label,
+          previousContents: "",
+          existingOnly: true,
+          conflictOnModify: false,
+        },
+      ]);
+      assert.deepEqual(
+        provenance[0]?.templates.map(({ field, template }) => [
+          field,
+          template,
+        ]),
+        [
+          ["contents", current],
+          ["previousContents", previous],
+          ["contents", previous],
+        ],
+      );
+    }),
+  );
+
+  it.effect(
     "reads shared input once and renders default runtimes in build order",
     Effect.fnUntraced(function* () {
       const calls = yield* Ref.make<ReadonlyArray<string>>([]);

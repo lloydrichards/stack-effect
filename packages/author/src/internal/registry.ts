@@ -75,8 +75,7 @@ export type BuildServices<R> = R extends Registration<infer Later> ? Later : R;
 
 type Registry<R> = {
   declarations: Set<Registered<unknown, R>>;
-  targets: Set<DefinitionGroup<TargetInput>>;
-  modules: Set<DefinitionGroup<ModuleInput>>;
+  included: Set<DefinitionGroup<TargetInput | ModuleInput>>;
 };
 
 const registry = <R, Later = unknown>() =>
@@ -92,24 +91,33 @@ export const register = <R>(record: Registered) =>
 
 /** @internal */
 export const includeGroups = (groups: CatalogInput) =>
-  Effect.map(registry<never>(), ({ targets, modules }) => {
-    for (const group of groups.targets) targets.add(group);
+  Effect.map(registry<never>(), ({ declarations, included }) => {
+    const include = <A extends TargetInput | ModuleInput>(
+      group: DefinitionGroup<A>,
+      describe: (input: A) => Included,
+    ) => {
+      if (included.has(group)) return;
+      included.add(group);
+      group.definitions.forEach((input, index) => {
+        declarations.add({
+          ...describe(input),
+          included: true,
+          source: group.source,
+          position: `#definitions[${index}]`,
+        });
+      });
+    };
 
-    for (const group of groups.modules) modules.add(group);
+    for (const group of groups.targets)
+      include(group, (options) => ({ type: "target", options }));
+
+    for (const group of groups.modules)
+      include(group, (options) => ({
+        type: "module",
+        id: options.id,
+        options,
+      }));
   });
-
-const includedDefinitions = <A>(
-  groups: Set<DefinitionGroup<A>>,
-  describe: (input: A) => Included,
-) =>
-  Array.from(groups).flatMap(({ source, definitions }) =>
-    definitions.map((input, index) => ({
-      ...describe(input),
-      included: true as const,
-      source,
-      position: `#definitions[${index}]`,
-    })),
-  );
 
 // Skip the public constructor and retain the publisher's call site, even after bundling.
 /** @internal */
@@ -296,15 +304,20 @@ const validate = Effect.fnUntraced(function* <E, R>(
 const validRole = Schema.is(DependencyRole);
 
 const metadataOf = (record: Registered) => {
-  if (record.type === "target")
+  if (record.type === "target") {
+    const { requiredModules, ...metadata } = record.options;
+
     return {
       kind: "target" as const,
       input: {
-        ...record.options,
-        requiredModules: record.options.requiredModules?.map(moduleId) ?? [],
+        ...metadata,
+        ...(requiredModules && {
+          requiredModules: requiredModules.map(moduleId),
+        }),
         contributions: [],
       },
     };
+  }
 
   if ("included" in record)
     return {
@@ -348,8 +361,7 @@ export const publish = Effect.fnUntraced(function* <A, E, R, OE, OR>(
 
   const records: Registry<BuildServices<R>> = {
     declarations: new Set(),
-    targets: new Set(),
-    modules: new Set(),
+    included: new Set(),
   };
 
   yield* Effect.provideService(
@@ -359,23 +371,15 @@ export const publish = Effect.fnUntraced(function* <A, E, R, OE, OR>(
   );
   const root = yield* BuildRoot;
 
-  const ordered = Arr.sort(
-    [
-      ...records.declarations,
-      ...includedDefinitions(records.targets, (options) => ({
-        type: "target",
-        options,
-      })),
-      ...includedDefinitions(records.modules, (options) => ({
-        type: "module",
-        id: options.id,
-        options,
-      })),
-    ],
-    Order.mapInput(Order.String, (r: Registered) =>
-      r.type === "target" ? "0/" + r.options.kind : "1/" + r.id,
-    ),
-  );
+  const ordered =
+    options.order === "declaration"
+      ? Array.from(records.declarations)
+      : Arr.sort(
+          records.declarations,
+          Order.mapInput(Order.String, (r: Registered) =>
+            r.type === "target" ? "0/" + r.options.kind : "1/" + r.id,
+          ),
+        );
 
   const locations = yield* makeLocations(root).pipe(
     Effect.mapError((issues) => new CatalogBuildError({ issues })),

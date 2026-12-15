@@ -186,6 +186,8 @@ export class BuildRoot extends Context.Service<BuildRoot, string>()(
 
 /** Publication options for a programmatic catalog. */
 export type BuildOptions<OE = never, OR = never> = {
+  /** By default, sort targets by kind and modules by ID. Use "declaration" to retain the first registration order within each list. */
+  readonly order?: "sorted" | "declaration";
   readonly requires?: ReadonlyArray<"official">;
   readonly official?: CatalogDocument | Effect.Effect<CatalogDocument, OE, OR>;
   readonly finalizeScripts?: "allow" | "reject";

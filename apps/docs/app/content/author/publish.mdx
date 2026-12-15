@@ -42,6 +42,7 @@ export const Workspace = Catalog.target({
   title: "Workspace",
   description: "The repository root",
   visibility: "internal",
+  requiredModules: [],
   supportedRuntimes: ["bun", "node", "deno"],
   contributions: [
     Catalog.file(
@@ -55,6 +56,7 @@ export const App = Catalog.target({
   kind: "app",
   title: "App",
   description: "An application with a greeting",
+  requiredModules: [],
   supportedRuntimes: ["bun", "node", "deno"],
   contributions: [
     Catalog.file(

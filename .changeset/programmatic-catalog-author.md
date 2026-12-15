@@ -10,3 +10,5 @@ export default Catalog.define("my-catalog", {}, Effect.gen(function* () {
   yield* Greeting
 })).pipe(Effect.provide(Catalog.BuildRoot.layer(".")))
 ```
+
+Use `order: "declaration"` to preserve the order of a published catalog. Pass `previousContents: Catalog.template(path)` and `conflictOnModify: true` to `Catalog.copy` to update an earlier template while protecting user edits.

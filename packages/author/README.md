@@ -65,7 +65,7 @@ The package root re-exports these subpaths. See the [author API reference](https
 | Subpath | Exports |
 | --- | --- |
 | `@stack-effect/author/Define` | `define`, `target`, `module`, `include`, `requiresTarget`, `requiresModule`, `forEach`. The definition-group helpers are `defineTargets` and `defineModules`. |
-| `@stack-effect/author/Template` | `copy`, `file`, `targetPath`, `readText`, `User`, `when`, `packageJson`, `workspaceDependency`, `mergeLayer`, and the definition-group helper `templates`. |
+| `@stack-effect/author/Template` | `copy`, `template`, `file`, `targetPath`, `readText`, `User`, `when`, `packageJson`, `workspaceDependency`, `mergeLayer`, and the definition-group helper `templates`. |
 | `@stack-effect/author/Build` | `buildEntry`, `BuildRoot`, `EntryDirectory`, `BuildCatalogResult`, `CatalogBuildError`, and the definition-group builder `buildCatalog`. |
 | `@stack-effect/author/Official` | `external("official")`, `loadOfficialCatalog`, `OFFICIAL_CATALOG_URL`, and `OfficialCatalogUnavailable`. |
 

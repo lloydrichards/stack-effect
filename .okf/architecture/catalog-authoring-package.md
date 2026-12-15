@@ -34,12 +34,12 @@ sources:
     resource: ../../packages/author/test/Template.test.ts
   - id: contract-review
     resource: ../../packages/author/test/README.md
-generated: { by: codex, at: "2026-12-14T22:49:11+01:00" }
+generated: { by: codex, at: "2026-12-15T17:03:57+01:00" }
 ---
 
 # Catalog authoring package
 
-`@stack-effect/author` turns TypeScript definitions and template files into a v1 [catalog document](../domain/catalog-sources.md "produces this document"). `catalogs/official` and `catalogs/author` use it, and so do external catalogs through the published `@stack-effect/author` package.
+`@stack-effect/author` turns TypeScript definitions and template files into a v1 [catalog document](../domain/catalog-sources.md "produces this document"). Official, Labs, and Author use the same public API as external catalogs.
 
 The public modules are `@stack-effect/author/Build`, `Define`, `Template`, and `Official`. The package root re-exports all four. Repository catalogs use the same package names as external authors.
 
@@ -48,12 +48,13 @@ The public modules are `@stack-effect/author/Build`, `Define`, `Template`, and `
 New catalogs use `Catalog.define`. The definition-group authoring API (`defineModules`, `defineTargets`, `templates`, and `buildCatalog`) is deprecated and still supported for existing catalogs. Authors can migrate groups with `Catalog.include`. The author docs link the walkthrough and the API reference generated from the four public modules. [^author-docs]
 
 - `defineTargets(import.meta.url, [...])` and `defineModules(import.meta.url, [...])` group definitions in their JSON shape. Each group records its source file, which build errors and provenance name.
-- In a `Catalog.define` entry, `yield* Catalog.include({ targets, modules })` publishes existing groups alongside yielded declarations. Both forms share one ID check before file rendering. The build sorts targets by kind and modules by ID, and retains the original group sources, template provenance and Finalize policy.
+- In a `Catalog.define` entry, `yield* Catalog.include({ targets, modules })` publishes existing groups alongside yielded declarations. Both forms share one ID check before file rendering. The build retains group sources, template provenance and Finalize policy.
+- `Catalog.define` sorts targets by kind and modules by ID by default. With `order: "declaration"` each list follows the first yield of each declaration, including groups registered with `Catalog.include`. Both modes preserve contribution order. An omitted `requiredModules` stays absent, while an explicit empty list stays empty.
 - A yielded declaration that uses `external("official").target(kind)` or `.module(id)` links Official. In a monorepo the publisher can export those references for extensions to import. An entry using legacy groups can link with `requires: ["official"]`. All forms share the `official` document or loader supplied to `Catalog.define`. The build checks duplicate local IDs before loading it, evaluates the loader once per linked build, and leaves it unused for a bare ID alone. An explicit Official reference resolves only in that document.
 - A named target or cross-target module dependency exposes `packageName`. When an edit uses it, the owning module must declare that dependency. The build encodes `{{stack:dependencyPackage=<module>/<role>}}` in the published contribution. The scaffolder resolves it from the recipe binding in both file text and package dependency keys.
 - `Catalog.forEach(clients, client => [...])` publishes a group of edits for a declared many-target role. During scaffolding, each connected client supplies its own `client.identifier` and `client.packageName`. A module can publish several groups side by side. Nesting repetitions fails the build with both role names and the destination. See the [repetition contract](../domain/contributions.md#repeat-a-contribution-for-connected-targets) and source `roles`.
 - A workspace module's `configures` declares a tool setting and value. The build adds the setting to the module's categories. Optional `defaultFor` runtimes must be supported by the module. Two modules can share a category such as `quality` and provide defaults for different settings. Two defaults for the same setting and runtime fail validation. The diagnostic names both modules, the setting, and the runtime. An explicit project choice takes precedence. See source `tools` and [project configuration](../domain/catalog-definitions.md#project-configuration).
-- `templates(base)` returns a `template(path)` function. A contribution field may hold a template reference instead of text. The build embeds the referenced file byte for byte.
+- `Catalog.copy` embeds a whole file. `Catalog.template` embeds text in a contribution field, including `previousContents` for a guarded replacement. Both read from `BuildRoot` and reject sources that resolve outside it. The older `templates(base)` resolves paths relative to its base URL.
 
 ## Build a document
 

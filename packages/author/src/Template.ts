@@ -9,6 +9,7 @@ import {
   type FileSystem,
   type Path,
   type PlatformError,
+  Struct,
 } from "effect";
 import type { BuildRoot } from "./Build";
 import type { ContributionInput } from "./Define";
@@ -26,10 +27,21 @@ import {
 export type TemplateRef = {
   readonly _tag: "TemplateRef";
   readonly url: string;
+  readonly relativeTo?: "root";
 };
 
 /** Recognize a template reference before resolving its URL. */
 export { isTemplateRef } from "./internal/contract";
+
+/**
+ * Embed a UTF-8 file from the catalog root in a contribution field.
+ * Use this for fields such as `previousContents` or the body of a Markdown section.
+ */
+export const template = (source: string): TemplateRef => ({
+  _tag: "TemplateRef",
+  url: source,
+  relativeTo: "root",
+});
 
 /**
  * Resolve template paths against `base` with URL semantics, so a directory
@@ -113,13 +125,28 @@ export const file = <E = never, R = never>(
 ): NoInfer<GeneratedEdit<E, R>> =>
   new EditDescriptor({ destination, contents });
 
-/** Embed catalog-relative UTF-8 text. The scaffolder renders tokens for the selected project. */
+/** Copy a catalog file. Use `previousContents` with {@link template} to replace an earlier version while protecting user edits. */
 export const copy = (
   source: string,
   destination: string,
-  options?: { readonly createOnly?: boolean },
+  options: {
+    readonly createOnly?: boolean;
+    readonly existingOnly?: boolean;
+    readonly conflictOnModify?: boolean;
+    readonly previousContents?: string | TemplateRef;
+  } = {},
 ): GeneratedEdit<never, never> =>
-  new EditDescriptor({ source, destination, ...options });
+  new EditDescriptor({
+    _tag: "file",
+    path: destination,
+    contents: template(source),
+    ...Struct.pick(options, [
+      "createOnly",
+      "existingOnly",
+      "conflictOnModify",
+      "previousContents",
+    ]),
+  });
 
 /** Read a UTF-8 file relative to the catalog root using the provided filesystem. */
 export const readText = (

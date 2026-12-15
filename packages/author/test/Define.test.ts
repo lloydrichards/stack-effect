@@ -33,6 +33,64 @@ layer(NodeServices.layer)("catalog registration", (it) => {
   );
 
   it.effect(
+    "keeps the first registration of each declaration and included group in declaration order",
+    Effect.fnUntraced(function* () {
+      const server = target("server");
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "Application",
+        requiredModules: [],
+      });
+
+      const feature = {
+        title: "API",
+        description: "Serve requests",
+        on: [server],
+      } as const;
+
+      const rest = Catalog.module("rest", feature);
+      const admin = Catalog.module("admin", feature);
+
+      const rpc = Catalog.defineModules(import.meta.url, [
+        {
+          id: "rpc",
+          title: "RPC",
+          description: "Remote calls",
+          supportedOn: [{ _tag: "kind", kind: "server" }],
+          dependencies: [],
+          contributions: [],
+        },
+      ]);
+
+      const { document } = yield* build(
+        Effect.gen(function* () {
+          yield* server;
+          yield* rest;
+          yield* Catalog.include({ targets: [], modules: [rpc] });
+          yield* app;
+          yield* admin;
+          yield* rest;
+          yield* Catalog.include({ targets: [], modules: [rpc] });
+        }),
+        { order: "declaration" },
+      );
+
+      assert.deepEqual(
+        document.targets.map((t) => t.kind),
+        ["server", "app"],
+      );
+      assert.notProperty(document.targets[0], "requiredModules");
+      assert.deepEqual(document.targets[1]?.requiredModules, []);
+      assert.deepEqual(
+        document.modules.map((m) => m.id),
+        ["rest", "rpc", "admin"],
+      );
+    }),
+  );
+
+  it.effect(
     "locates duplicate declarations before rendering or loading a linked catalog",
     Effect.fnUntraced(function* () {
       const fields = {
