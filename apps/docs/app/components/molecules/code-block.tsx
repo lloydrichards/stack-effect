@@ -1,24 +1,60 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import {
+  type ComponentProps,
+  type ComponentPropsWithoutRef,
+  createContext,
+  type RefObject,
+  useContext,
+  useRef,
+} from "react";
 import { CodeSurface } from "~/components/atoms/code-surface";
 import { CopyButton } from "~/components/atoms/copy-button";
+import { cn } from "~/lib/utils";
 
-type CodeBlockProps = {
-  children: React.ReactNode;
-} & React.HTMLAttributes<HTMLPreElement>;
+const CodeBlockContext = createContext<RefObject<HTMLPreElement | null> | null>(
+  null,
+);
 
-export const CodeBlock = ({ children, ...props }: CodeBlockProps) => {
-  const preRef = useRef<HTMLPreElement>(null);
+const useCodeBlock = () => {
+  const content = useContext(CodeBlockContext);
 
-  const getValue = useCallback(() => preRef.current?.textContent ?? "", []);
+  if (!content) throw new Error("Wrap code block parts in <CodeBlock>.");
+
+  return content;
+};
+
+export const CodeBlock = ({ className, ...props }: ComponentProps<"div">) => {
+  const content = useRef<HTMLPreElement>(null);
 
   return (
-    <div className="group relative mb-4">
-      <CodeSurface ref={preRef} {...props}>
-        {children}
-      </CodeSurface>
-      <CopyButton getValue={getValue} />
-    </div>
+    <CodeBlockContext value={content}>
+      <div
+        data-slot="code-block"
+        className={cn(
+          "group relative mb-4 rounded-sm border border-code-block-border bg-code-block",
+          className,
+        )}
+        {...props}
+      />
+    </CodeBlockContext>
+  );
+};
+
+export const CodeBlockContent = (
+  props: ComponentPropsWithoutRef<"pre"> & { wrap?: boolean },
+) => <CodeSurface ref={useCodeBlock()} variant="embedded" {...props} />;
+
+/** Copies only the code. Supply a label for an inline action in the footer. */
+export const CodeBlockCopyButton = (
+  props: Omit<ComponentProps<typeof CopyButton>, "getValue">,
+) => {
+  const content = useCodeBlock();
+
+  return (
+    <CopyButton
+      {...props}
+      getValue={() => content.current?.textContent ?? ""}
+    />
   );
 };

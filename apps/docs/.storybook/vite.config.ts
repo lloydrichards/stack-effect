@@ -4,6 +4,7 @@ import { parse } from "@babel/parser";
 import * as types from "@babel/types";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
+import { docsOrigin } from "../app/lib/docs-manifest.ts";
 
 const returnedJsx = (render: types.FunctionExpression) => {
   const expression = render.body.body.findLast((statement) =>
@@ -67,6 +68,10 @@ const storyRenderSources: Plugin = {
 };
 
 export default defineConfig({
+  // Storybook has no Builder or Explorer routes of its own.
+  define: {
+    "import.meta.env.VITE_DOCS_ORIGIN": JSON.stringify(docsOrigin),
+  },
   plugins: [storyRenderSources, tailwindcss()],
   resolve: {
     tsconfigPaths: true,

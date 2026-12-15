@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
-import { CodeSurface } from "~/components/atoms/code-surface";
+import {
+  CodeSurface,
+  CodeSurfaceFooter,
+} from "~/components/atoms/code-surface";
 import {
   highlightSource,
   type HighlightedSource,
@@ -46,4 +49,20 @@ export const Default: StoryObj<typeof meta> = {
       '"stack-effect-workspace-with-a-long-project-name"',
     );
   },
+};
+
+/** Let a surrounding panel supply the background and border. */
+export const Embedded: StoryObj<typeof meta> = {
+  args: { variant: "embedded" },
+  decorators: [
+    (Story) => (
+      <div className="max-w-sm rounded-sm border border-code-block-border bg-code-block">
+        <Story />
+        <CodeSurfaceFooter>
+          <span className="font-mono text-xs">config.ts</span>
+          <span className="text-xs">3 lines</span>
+        </CodeSurfaceFooter>
+      </div>
+    ),
+  ],
 };

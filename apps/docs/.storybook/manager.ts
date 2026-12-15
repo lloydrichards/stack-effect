@@ -5,6 +5,22 @@ addons.setConfig({
 });
 
 const storyPathAliases = new Map([
+  [
+    "/story/components-organisms-live-example--command-footer",
+    "/story/organisms-buildercommand--default",
+  ],
+  [
+    "/story/components-organisms-live-example--shared-recipe",
+    "/story/organisms-buildercommand--shared-recipe",
+  ],
+  [
+    "/story/components-organisms-live-example--default",
+    "/story/organisms-explorerselection--default",
+  ],
+  [
+    "/story/components-organisms-live-example--shared-preset",
+    "/story/organisms-explorerselection--shared-preset",
+  ],
   ["/docs/ui-filetree--docs", "/docs/atoms-tree--docs"],
   ["/story/ui-filetree--default", "/story/atoms-tree--default"],
   ["/story/ui-filetree--with-selection", "/story/atoms-tree--default"],

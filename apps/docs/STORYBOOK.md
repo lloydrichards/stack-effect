@@ -44,3 +44,33 @@ Use Controls to explore component props. Edit shared examples in source and revi
 Open drafts in the sidebar and run interaction checks from the test panel. Check the usage the Storybook CLI returns for any example that depends on a fixture, loader, or router.
 
 Run `bun run --cwd apps/docs test:storybook` and check the canvas at widths relevant to the example. From `apps/docs`, find the story ID with `npx storybook tools docs list --withStoryIds true` and inspect its example with `npx storybook tools docs show-story --storyId <id>`. [Storybook tags](https://storybook.js.org/docs/11/writing-stories/tags), [Storybook interaction tests](https://storybook.js.org/docs/writing-tests/interaction-testing)
+
+## Link an MDX example to Builder or Explorer
+
+Use `BuilderCommand` for a complete `create` command. Use `ExplorerSelection` to show how targets and modules connect. A page can share a local recipe between the two.
+
+```mdx
+export const cafe = {
+  name: "application",
+  targets: ["workspace/root:workspace-alchemy-cafe"],
+  bindings: [{
+    from: "workspace/root:workspace-alchemy-cafe",
+    role: "api",
+    to: "cloudflare-worker/backend",
+  }],
+}
+
+<BuilderCommand {...cafe} flags={{ dryRun: true }} />
+
+<ExplorerSelection {...cafe} />
+```
+
+Both examples accept CLI target strings in the order you want them displayed. Use `from` to name one module on its target and `to` to name the target that fills the role. Explorer locks automatic requirements. It defaults to `name="my-app"` and omits Git unless you set `config={{ git: true }}`.
+
+- **Catalogs** default to Official. Use `catalogs={["official", "labs"]}` for Labs, `["official", "author"]` for the catalog starter, or `["greeting"]` for the standalone [Greeting example](stories/components/organisms/__fixtures__/greeting.mdx).
+- **Config** accepts `runtime`, `packageManager`, `typescript`, `monorepo`, `lint`, `format`, `test`, `telemetry`, and `git`. Later props replace earlier ones. To keep other settings, use `config={{ ...recipe.config, runtime: "node" }}`.
+- **BuilderCommand** requires a project name. Its `runner` defaults to the project runtime’s runner. Override it with `bunx`, `npx`, or `deno`. The `flags` object accepts `yes`, `dryRun`, and `showFiles`. Set `dryRun` to use `showFiles`. Commands longer than 80 characters wrap automatically. Keep `init` and `add` in shell fences.
+
+Write each example on its own line. Use literals, local `export const` declarations, property access, and spreads. The compiler rejects imports used as props, function calls, and unknown options. See the [input schemas](scripts/example-props.ts) for the full contract.
+
+The docs build previews Builder commands in memory and resolves Explorer recipes into blueprints. Invalid examples stop the build at the source line. Markdown readers get the same links with a shell command or a nested list.

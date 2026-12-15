@@ -295,3 +295,23 @@
     opacity: 0;
   }
 }
+
+/* Keep option names and descriptions together on narrow screens. */
+@utility prose-table {
+  @container (width < 28rem) {
+    &:has(> thead > tr > th:nth-child(2):last-child) {
+      & > thead {
+        @apply sr-only;
+      }
+      & > tbody > tr {
+        @apply grid gap-1 py-3;
+      }
+      & > tbody > tr > td {
+        @apply min-w-0 border-0 py-0;
+      }
+      & > tbody > tr > td:first-child {
+        @apply font-semibold;
+      }
+    }
+  }
+}

@@ -3,7 +3,13 @@ import type { ComponentPropsWithoutRef } from "react";
 import { Link } from "react-router";
 import { AnsiTerminal } from "~/components/atoms/ansi-terminal";
 import { Mermaid } from "~/components/atoms/mermaid";
-import { CodeBlock } from "~/components/molecules/code-block";
+import {
+  CodeBlock,
+  CodeBlockContent,
+  CodeBlockCopyButton,
+} from "~/components/molecules/code-block";
+import { BuilderCommand } from "~/components/organisms/builder-command";
+import { ExplorerSelection } from "~/components/organisms/explorer-selection";
 import {
   typefaceAnchor,
   typefaceBody,
@@ -17,9 +23,15 @@ import {
 import { cn } from "~/lib/utils";
 
 export const proseComponents = {
+  BuilderCommand,
+  ExplorerSelection,
   h1: ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h1
-      className={cn(typefaceHeading1(), "mt-2 scroll-m-20", className)}
+      className={cn(
+        typefaceHeading1(),
+        "mt-2 scroll-m-20 wrap-anywhere",
+        className,
+      )}
       {...props}
     />
   ),
@@ -27,7 +39,7 @@ export const proseComponents = {
     <h2
       className={cn(
         typefaceHeading2(),
-        "mt-12 scroll-m-20 first:mt-0",
+        "mt-12 scroll-m-20 wrap-anywhere first:mt-0",
         className,
       )}
       {...props}
@@ -35,25 +47,41 @@ export const proseComponents = {
   ),
   h3: ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h3
-      className={cn(typefaceHeading3(), "mt-8 scroll-m-20", className)}
+      className={cn(
+        typefaceHeading3(),
+        "mt-8 scroll-m-20 wrap-anywhere",
+        className,
+      )}
       {...props}
     />
   ),
   h4: ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h4
-      className={cn(typefaceHeading4(), "mt-8 scroll-m-20", className)}
+      className={cn(
+        typefaceHeading4(),
+        "mt-8 scroll-m-20 wrap-anywhere",
+        className,
+      )}
       {...props}
     />
   ),
   h5: ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h5
-      className={cn(typefaceHeading5(), "mt-8 scroll-m-20", className)}
+      className={cn(
+        typefaceHeading5(),
+        "mt-8 scroll-m-20 wrap-anywhere",
+        className,
+      )}
       {...props}
     />
   ),
   h6: ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h6
-      className={cn(typefaceHeading6(), "mt-8 scroll-m-20", className)}
+      className={cn(
+        typefaceHeading6(),
+        "mt-8 scroll-m-20 wrap-anywhere",
+        className,
+      )}
       {...props}
     />
   ),
@@ -133,12 +161,18 @@ export const proseComponents = {
   ),
   table: ({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) => (
     <div
-      className="my-6 w-full overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="@container my-6 w-full overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       tabIndex={0}
       role="region"
       aria-label="Scrollable table"
     >
-      <table className={cn("w-full min-w-lg", className)} {...props} />
+      <table
+        className={cn(
+          "prose-table w-full wrap-anywhere has-[th:nth-child(3)]:min-w-lg",
+          className,
+        )}
+        {...props}
+      />
     </div>
   ),
   tr: ({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) => (
@@ -147,7 +181,7 @@ export const proseComponents = {
   th: ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <th
       className={cn(
-        "border px-4 py-2 text-left font-bold [&[align=center]]:text-center [&[align=right]]:text-right",
+        "border px-2 sm:px-4 py-2 text-left font-bold [&[align=center]]:text-center [&[align=right]]:text-right",
         className,
       )}
       {...props}
@@ -156,19 +190,16 @@ export const proseComponents = {
   td: ({ className, ...props }: React.HTMLAttributes<HTMLTableCellElement>) => (
     <td
       className={cn(
-        "border px-4 py-2 text-left [&[align=center]]:text-center [&[align=right]]:text-right",
+        "border px-2 sm:px-4 py-2 text-left [&[align=center]]:text-center [&[align=right]]:text-right",
         className,
       )}
       {...props}
     />
   ),
-  pre: ({
-    className,
-    children,
-    ...props
-  }: React.HTMLAttributes<HTMLPreElement>) => (
-    <CodeBlock className={className} {...props}>
-      {children}
+  pre: (props: React.HTMLAttributes<HTMLPreElement>) => (
+    <CodeBlock>
+      <CodeBlockContent {...props} />
+      <CodeBlockCopyButton />
     </CodeBlock>
   ),
   code: ({ className, ...props }: React.HTMLAttributes<HTMLElement>) => {
@@ -201,7 +232,7 @@ export const proseComponents = {
   figure: ({ className, ...props }: React.HTMLAttributes<HTMLElement>) => (
     <figure
       className={cn(
-        "my-6 has-[>[data-rehype-pretty-code-title]]:[&_pre]:border-t-0",
+        "my-6 has-[>[data-rehype-pretty-code-title]]:[&_[data-slot=code-block]]:border-t-0",
         className,
       )}
       {...props}

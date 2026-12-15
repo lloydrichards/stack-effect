@@ -1,14 +1,21 @@
 import { MDXProvider } from "@mdx-js/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent } from "storybook/test";
-import { CodeBlock } from "~/components/molecules/code-block";
+import { buttonVariants } from "~/components/atoms/button";
+import { CodeSurfaceFooter } from "~/components/atoms/code-surface";
+import {
+  CodeBlock,
+  CodeBlockContent,
+  CodeBlockCopyButton,
+} from "~/components/molecules/code-block";
 import { proseComponents } from "~/components/prose-components";
+import { docsOrigin } from "~/lib/docs-manifest";
 import CodeBlockDiffExample from "./__fixtures__/code-block-diff.mdx";
 import CodeBlockExample from "./__fixtures__/code-block.mdx";
 
 /**
- * The `pre` used by MDX prose: a bordered code surface with a copy button
- * that appears on hover or focus.
+ * Put code in CodeBlockContent. Place CodeBlockCopyButton beside the content
+ * for a floating icon, or in CodeSurfaceFooter alongside a related action.
  */
 const meta = {
   title: "molecules/CodeBlock",
@@ -54,6 +61,48 @@ export const Default: Story = {
 
 export const Command: Story = {
   args: { children: "bunx stack-effect@latest init my-app --yes" },
+  render: ({ children }) => (
+    <CodeBlock>
+      <CodeBlockContent>
+        <code>{children}</code>
+      </CodeBlockContent>
+      <CodeBlockCopyButton />
+    </CodeBlock>
+  ),
+};
+
+/** Keep the command and its actions visible together on narrow screens. */
+export const WithFooter: Story = {
+  args: { children: "bunx stack-effect@latest init my-app --yes\ncd my-app" },
+  render: ({ children }) => (
+    <CodeBlock>
+      <CodeBlockContent wrap>
+        <code>{children}</code>
+      </CodeBlockContent>
+      <CodeSurfaceFooter>
+        <CodeBlockCopyButton label="Copy commands" />
+        <a
+          href={`${docsOrigin}/reference/cli/init`}
+          className={buttonVariants({ size: "sm" })}
+        >
+          Read the init reference
+        </a>
+      </CodeSurfaceFooter>
+    </CodeBlock>
+  ),
+  play: async ({ canvas }) => {
+    const copy = canvas.getByRole("button", { name: "Copy commands" });
+    const user = userEvent.setup({ document: copy.ownerDocument });
+    await user.click(copy);
+    await canvas.findByRole("button", { name: "Copy commands (copied)" });
+    await expect(
+      copy.ownerDocument.defaultView?.navigator.clipboard.readText(),
+    ).resolves.toBe("bunx stack-effect@latest init my-app --yes\ncd my-app");
+    await user.tab();
+    await expect(
+      canvas.getByRole("link", { name: "Read the init reference" }),
+    ).toHaveFocus();
+  },
 };
 
 /** A numbered MDX snippet with additions and removals in a separate gutter. */
