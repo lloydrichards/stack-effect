@@ -7,6 +7,7 @@ import { playwright } from "@vitest/browser-playwright";
 import { Config, Effect } from "effect";
 import { defineConfig } from "vitest/config";
 import { docsMarkdown } from "./scripts/docs-markdown-plugin.ts";
+import { remarkExamples } from "./scripts/remark-examples.ts";
 import { registryFixtureServer } from "./test/fixtures/registry-fixture-server.ts";
 
 export default defineConfig({
@@ -25,9 +26,12 @@ export default defineConfig({
       "@effect/platform-browser/BrowserCrypto",
       "@effect/platform-browser/BrowserWorkerRunner",
       "@effect-vfs/memory",
+      "@mdx-js/react",
       "@repo/scaffold/Apply",
       "@repo/scaffold/Catalog",
       "d3-force",
+      "fancy-ansi/react",
+      "mdx-mermaid/lib/Mermaid",
       "shiki/langs/dockerfile.mjs",
       "shiki/langs/dotenv.mjs",
       "shiki/langs/javascript.mjs",
@@ -48,7 +52,10 @@ export default defineConfig({
         extends: true,
         // Only the browser project fetches the registry fixture.
         plugins: [
-          mdx(),
+          mdx({
+            providerImportSource: "@mdx-js/react",
+            remarkPlugins: [remarkExamples],
+          }),
           tailwindcss(),
           registryFixtureServer(),
           docsMarkdown(),

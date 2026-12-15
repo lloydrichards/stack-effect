@@ -134,6 +134,7 @@
         "@vitest/browser-playwright": "^5.1.0",
         "@vitest/coverage-v8": "5.1.0",
         "ajv": "^8.20.0",
+        "esast-util-from-js": "^2.0.1",
         "mdast-util-to-markdown": "^2.2.3",
         "playwright": "^1.65.0",
         "react-docgen": "^8.0.2",

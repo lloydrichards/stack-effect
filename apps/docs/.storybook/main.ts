@@ -6,6 +6,7 @@ import * as types from "@babel/types";
 import type { StorybookConfig } from "@storybook/react-vite";
 import type { Manifests } from "storybook/internal/types";
 import { rehypeCode } from "../scripts/rehype-code.ts";
+import { remarkExamples } from "../scripts/remark-examples.ts";
 import { indexSharedStories } from "./story-policy.ts";
 
 const config: StorybookConfig & {
@@ -21,7 +22,10 @@ const config: StorybookConfig & {
       name: "@storybook/addon-docs",
       options: {
         mdxPluginOptions: {
-          mdxCompileOptions: { rehypePlugins: [rehypeCode] },
+          mdxCompileOptions: {
+            remarkPlugins: [remarkExamples],
+            rehypePlugins: [rehypeCode],
+          },
         },
       },
     },

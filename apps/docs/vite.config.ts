@@ -9,13 +9,14 @@ import { defineConfig } from "vite";
 import remarkTocExport from "./app/lib/remark-toc-export.ts";
 import { docsMarkdown } from "./scripts/docs-markdown-plugin.ts";
 import { rehypeCode } from "./scripts/rehype-code.ts";
+import { remarkExamples } from "./scripts/remark-examples.ts";
 
 export default defineConfig({
   plugins: [
     docsMarkdown(),
     mdx({
       providerImportSource: "@mdx-js/react",
-      remarkPlugins: [remarkGfm, mdxMermaid, remarkTocExport],
+      remarkPlugins: [remarkGfm, remarkExamples, mdxMermaid, remarkTocExport],
       rehypePlugins: [
         rehypeSlug,
         [
