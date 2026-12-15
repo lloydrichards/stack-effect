@@ -144,7 +144,11 @@ const WorkshopTools = Catalog.module("mcp-workshop-tools", {
     pkg.dependency("effect", EFFECT_VERSION),
     pkg.script(
       "workshop:schedule",
-      "{{stack:#if runtime=bun}}bun run src/clients/WorkshopSchedule.ts{{stack:/if}}{{stack:#if runtime=node}}tsx src/clients/WorkshopSchedule.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --allow-env --allow-net src/clients/WorkshopSchedule.ts{{stack:/if}}",
+      Catalog.byRuntime({
+        bun: "bun run src/clients/WorkshopSchedule.ts",
+        node: "tsx src/clients/WorkshopSchedule.ts",
+        deno: "deno run --allow-env --allow-net src/clients/WorkshopSchedule.ts",
+      }),
     ),
     ...Catalog.copyFiles(
       "templates/mcp-workshop-tools",

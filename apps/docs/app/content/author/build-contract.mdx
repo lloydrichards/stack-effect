@@ -8,7 +8,8 @@
 | [Load an entry](#run-a-build-from-typescript) | `buildEntry`, `EntryDirectory`, `BuildRoot` |
 | [Select targets and modules](#targets-and-modules) | `target`, `module`, `external`, `.named` |
 | [Publish files](#files-and-publisher-services) | `file`, `copy`, `template`, `readText`, `targetPath`, `packageName` |
-| [Render for each runtime](#whole-file-runtime-variants) | `FileContext.config.byRuntime` |
+| [Choose text by runtime](#inline-runtime-choices) | `byRuntime` |
+| [Render a whole file for each runtime](#whole-file-runtime-variants) | `FileContext.config.byRuntime` |
 | [Use project settings](#conditions-and-plain-contribution-arrays) | `User`, `when` |
 | [Edit a manifest or TypeScript file](#package-and-typescript-edits) | `packageJson`, `workspaceDependency`, `mergeLayer` |
 | [Connect targets](#module-dependencies-and-connections) | `requiresModule`, `requiresTarget`, `forEach` |
@@ -145,6 +146,24 @@ export default Catalog.define("my-catalog", {}, declarations).pipe(
 
 `CatalogProgram<E, R>` is the build Effect. `Registration<R>` carries the service requirements of deferred edits when you export a feature that yields declarations. Direct relative reads through `FileSystem` start at the process working directory. Use `readText`, `copy`, or `template` for catalog-relative paths. All three helpers resolve symlinks and reject source files outside that directory.
 
+### Inline runtime choices
+
+Use `Catalog.byRuntime` when one part of an edit depends on the project runtime. For example, Bun uses its own SQLite driver. Node and Deno share a driver.
+
+```ts
+const driver = Catalog.byRuntime({
+  bun: "@effect/sql-sqlite-bun",
+  node: "@effect/sql-sqlite-node",
+  deno: "@effect/sql-sqlite-node",
+})
+
+const database = Catalog.packageJson().dependency(driver, "^4.2.0")
+```
+
+The catalog stores one dependency entry. When someone creates a project, the scaffolder selects the package name. You can also use the result in a script, a copy destination or file contents.
+
+Give each runtime a string, a project value such as `Catalog.packageName`, or `null` to leave that part blank. To skip a whole edit, use [`Catalog.when`](#conditions-and-plain-contribution-arrays). Keep conditions side by side because v1 cannot nest them.
+
 ### Whole-file runtime variants
 
 `ctx.config.byRuntime(render)` accepts a function from `RuntimeName` (`"bun" | "node" | "deno"`) to a string or an Effect that produces a string. Return its opaque `RuntimeFileBody` as the whole file. Read shared inputs once before the call.
@@ -205,7 +224,7 @@ const libraryEdits = [
 
 `pkg.workspace(name)` adds a local package to `dependencies`. The name can be a string or a bound role’s `packageName`. The scaffolder uses `*` for npm and `workspace:*` for Bun, Deno, and pnpm. To add a local development dependency, use `pkg.devDependency(name, Catalog.workspaceDependency)`.
 
-`export` and `script` take a string name and a `Text` value. `dependency` and `devDependency` accept `Text` for both the name and version.
+`script`, `dependency` and `devDependency` accept `Text` for both arguments. `export` takes a string name and a `Text` value.
 
 `Catalog.mergeLayer(path, { into, from, name })` imports a named export from `from` and adds it to the existing `Layer.mergeAll` call assigned to `into`. Its piped form is `pipe(path, Catalog.mergeLayer(options))`. For other TypeScript calls or insertion rules, supply a typed v1 edit. See the [before-and-after example](/author/modules#merge-an-imported-layer).
 

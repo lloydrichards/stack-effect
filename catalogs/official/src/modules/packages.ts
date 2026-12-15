@@ -7,6 +7,12 @@ import * as Domain from "./domain";
 
 const pkg = Catalog.packageJson();
 
+const platformPackage = Catalog.byRuntime({
+  bun: "@effect/platform-bun",
+  node: "@effect/platform-node",
+  deno: "@effect/platform-deno",
+});
+
 const sqliteGuide = workspaceGuide(
   database,
   "sqlite",
@@ -350,19 +356,24 @@ const DbSqlite = Catalog.module("package-db-sqlite", {
       "scripts/tsconfig.json",
       "scripts/health.ts",
     ]),
+    pkg.dependency(platformPackage, EFFECT_VERSION),
     pkg.dependency(
-      "{{stack:#if runtime=bun}}@effect/platform-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/platform-node{{stack:/if}}{{stack:#if runtime=deno}}@effect/platform-deno{{stack:/if}}",
-      EFFECT_VERSION,
-    ),
-    pkg.dependency(
-      "{{stack:#if runtime=bun}}@effect/sql-sqlite-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/sql-sqlite-node{{stack:/if}}{{stack:#if runtime=deno}}@effect/sql-sqlite-node{{stack:/if}}",
+      Catalog.byRuntime({
+        bun: "@effect/sql-sqlite-bun",
+        node: "@effect/sql-sqlite-node",
+        deno: "@effect/sql-sqlite-node",
+      }),
       EFFECT_VERSION,
     ),
     ...Catalog.when(Catalog.User.runtime.is("node"), [
       pkg.devDependency("tsx", "^4.23.15"),
     ]),
     pkg.devDependency(
-      "{{stack:#if runtime=node}}@types/node{{stack:/if}}{{stack:#if runtime=deno}}@types/node{{stack:/if}}",
+      Catalog.byRuntime({
+        node: "@types/node",
+        deno: "@types/node",
+        bun: null,
+      }),
       "^26.6.6",
     ),
     pkg.export("./Database", "./src/Database.ts"),
@@ -370,11 +381,19 @@ const DbSqlite = Catalog.module("package-db-sqlite", {
     pkg.export("./Migrations", "./src/Migrations.ts"),
     pkg.script(
       "db:migrate",
-      "{{stack:#if runtime=bun}}bun run scripts/migrate.ts{{stack:/if}}{{stack:#if runtime=node}}node --env-file-if-exists=.env --import tsx scripts/migrate.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --env-file=.env --allow-env --allow-read --allow-write --allow-ffi scripts/migrate.ts{{stack:/if}}",
+      Catalog.byRuntime({
+        bun: "bun run scripts/migrate.ts",
+        node: "node --env-file-if-exists=.env --import tsx scripts/migrate.ts",
+        deno: "deno run --env-file=.env --allow-env --allow-read --allow-write --allow-ffi scripts/migrate.ts",
+      }),
     ),
     pkg.script(
       "db:health",
-      "{{stack:#if runtime=bun}}bun run scripts/health.ts{{stack:/if}}{{stack:#if runtime=node}}node --env-file-if-exists=.env --import tsx scripts/health.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --env-file=.env --allow-env --allow-read --allow-write --allow-ffi scripts/health.ts{{stack:/if}}",
+      Catalog.byRuntime({
+        bun: "bun run scripts/health.ts",
+        node: "node --env-file-if-exists=.env --import tsx scripts/health.ts",
+        deno: "deno run --env-file=.env --allow-env --allow-read --allow-write --allow-ffi scripts/health.ts",
+      }),
     ),
   ],
   nextSteps: [
@@ -437,10 +456,7 @@ const DbPostgres = Catalog.module("package-db-postgres", {
       "templates/package-db-postgres/docker-compose.yml",
       Catalog.targetPath("docker-compose.yml"),
     ),
-    pkg.dependency(
-      "{{stack:#if runtime=bun}}@effect/platform-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/platform-node{{stack:/if}}{{stack:#if runtime=deno}}@effect/platform-deno{{stack:/if}}",
-      EFFECT_VERSION,
-    ),
+    pkg.dependency(platformPackage, EFFECT_VERSION),
     pkg.dependency("@effect/sql-pg", EFFECT_VERSION),
     ...Catalog.when(Catalog.User.runtime.is("node"), [
       pkg.devDependency("tsx", "^4.23.15"),
@@ -453,11 +469,19 @@ const DbPostgres = Catalog.module("package-db-postgres", {
     pkg.export("./Migrations", "./src/Migrations.ts"),
     pkg.script(
       "db:migrate",
-      "{{stack:#if runtime=bun}}bun run scripts/migrate.ts{{stack:/if}}{{stack:#if runtime=node}}node --env-file-if-exists=.env --import tsx scripts/migrate.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --env-file=.env --allow-env --allow-read --allow-write --allow-net scripts/migrate.ts{{stack:/if}}",
+      Catalog.byRuntime({
+        bun: "bun run scripts/migrate.ts",
+        node: "node --env-file-if-exists=.env --import tsx scripts/migrate.ts",
+        deno: "deno run --env-file=.env --allow-env --allow-read --allow-write --allow-net scripts/migrate.ts",
+      }),
     ),
     pkg.script(
       "db:health",
-      "{{stack:#if runtime=bun}}bun run scripts/health.ts{{stack:/if}}{{stack:#if runtime=node}}node --env-file-if-exists=.env --import tsx scripts/health.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --env-file=.env --allow-env --allow-read --allow-write --allow-net scripts/health.ts{{stack:/if}}",
+      Catalog.byRuntime({
+        bun: "bun run scripts/health.ts",
+        node: "node --env-file-if-exists=.env --import tsx scripts/health.ts",
+        deno: "deno run --env-file=.env --allow-env --allow-read --allow-write --allow-net scripts/health.ts",
+      }),
     ),
   ],
   nextSteps: [

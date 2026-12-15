@@ -13,6 +13,12 @@ const discordGuide = labsGuideSection(
   Catalog.template("templates/server-discord-interactions/webhooks.md"),
 );
 
+const fixtureRunner = Catalog.byRuntime({
+  bun: "bun",
+  node: "tsx",
+  deno: "deno run",
+});
+
 const domain = Official.target("package").named("domain");
 
 const discordEffectApis = workspaceEffectApis(
@@ -71,7 +77,7 @@ const DiscordWebhook = Catalog.module("server-discord-interactions", {
     ]),
     pkg.script(
       "fixture:discord",
-      "{{stack:#if runtime=bun}}bun{{stack:/if}}{{stack:#if runtime=node}}tsx{{stack:/if}}{{stack:#if runtime=deno}}deno run{{stack:/if}} src/fixtures/discord-ping.ts",
+      `${fixtureRunner.toString()} src/fixtures/discord-ping.ts`,
     ),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "AllRouters",

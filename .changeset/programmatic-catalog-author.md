@@ -18,3 +18,5 @@ The generated registry starter now uses `Catalog.define`. Use `Catalog.packageNa
 Mirror a template directory into the selected target with `Catalog.copyAll`, or select files in order with `Catalog.copyFiles`. Both accept the same overwrite options as `Catalog.copy`.
 
 Use `Catalog.packageJson()` to edit the selected target’s manifest and `pkg.workspace(name)` to add a local dependency using the project’s package manager.
+
+Choose a dependency name, script command or other inline text with `Catalog.byRuntime({ bun, node, deno })`. Set a runtime to `null` to omit its text.
