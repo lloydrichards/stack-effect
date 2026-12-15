@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 import {
   RepositoryFileTree,
   RepositoryFileTreeHeader,
@@ -29,14 +29,31 @@ const nodes = fileTree(
 
 /**
  * Repository files, composed with `Tree`. Files show
- * whether the preview adds (A) or changes (M) them, and closed folders
- * summarise the changes inside.
+ * whether the preview adds (A) or changes (M) them. Set `activeFile` to select a file
+ * and expand its parent folders. Use `activeFolder` to highlight a separate folder.
  */
 const meta = {
   id: "recipe-builder-repositoryfiletree",
   title: "molecules/RepositoryFileTree",
   component: RepositoryFileTree,
-  tags: ["!autodocs"],
+  argTypes: {
+    activeFile: {
+      name: "Initial file",
+      control: "select",
+      options: [
+        "stack.effect.json",
+        "package.json",
+        "apps/server/src/main.ts",
+        "packages/domain/src/Todo.ts",
+      ],
+    },
+    activeFolder: {
+      control: "select",
+      options: ["", "apps/server", "packages/domain"],
+    },
+    nodes: { control: false },
+    onSelect: { control: false },
+  },
   parameters: {
     layout: "padded",
     docs: { source: { code: renderSources["RenderFileTree"] } },
@@ -46,19 +63,19 @@ const meta = {
     activeFile: "stack.effect.json",
     onSelect: fn(),
   },
-  decorators: (Story) => (
+  decorators: (Story, { args }) => (
     <div className="flex h-96 w-72 flex-col rounded-md border">
       <RepositoryFileTreeHeader />
-      <Story />
+      <Story key={args.activeFile} />
     </div>
   ),
   render: function RenderFileTree(args) {
-    const [selectedFile, setSelectedFile] = useState<string>();
+    const [selectedFile, setSelectedFile] = useState(args.activeFile);
 
     return (
       <RepositoryFileTree
         {...args}
-        {...(selectedFile === undefined ? {} : { activeFile: selectedFile })}
+        activeFile={selectedFile}
         onSelect={(path) => {
           setSelectedFile(path);
           args.onSelect(path);
@@ -72,8 +89,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** Start at the root manifest to compare change counts on collapsed folders. */
 export const Default: Story = {};
 
+/** Highlight the server folder while keeping the manifest selected. */
 export const WithActiveFolder: Story = {
   args: { activeFolder: "apps/server" },
 };
@@ -86,7 +105,7 @@ export const WithActiveFile: Story = {
 export const ShouldSelectFile: Story = {
   name: "should open folders and select a file with the keyboard",
   tags: ["!dev", "!autodocs"],
-  play: async ({ args, canvas }) => {
+  play: async ({ args, canvas, userEvent }) => {
     const server = canvas.getByRole("treeitem", { name: "server" });
     server.focus();
     await userEvent.keyboard("{ArrowRight}{ArrowRight}");

@@ -16,7 +16,9 @@ const meta = {
       },
     },
   },
-  args: { noValidate: true },
+  args: {
+    noValidate: true,
+  },
   decorators: [
     (Story) => (
       <div className="w-full max-w-[26.25rem]">
@@ -37,7 +39,11 @@ export const Default: Story = {
   globals: { viewport: { value: "builderPanel", isRotated: false } },
   play: async ({ args, canvas, userEvent }) => {
     const name = canvas.getByRole("textbox", { name: "Catalog name" });
-    const url = canvas.getByRole("textbox", { name: "Catalog URL" });
+
+    const url = canvas.getByRole("textbox", {
+      name: args.urlLabel ?? "Catalog URL",
+    });
+
     const add = canvas.getByRole("button", { name: "Add catalog" });
     const registryUrl = "https://example.dev/catalog.json";
     const rowTop = name.getBoundingClientRect().top;
@@ -63,7 +69,12 @@ export const Default: Story = {
   },
 };
 
-/** Keep both fields editable after a catalog name is rejected. */
+/** Stack the inputs in a narrow rail, even when the form has room for one row. */
+export const Stacked: Story = {
+  args: { layout: "stacked", noValidate: false, onAdd: fn(() => undefined) },
+};
+
+/** Submit `team` to see a duplicate name error. Change the name to retry with the same URL. */
 export const CorrectRejectedEntry: Story = {
   name: "Correct a rejected catalog entry",
   globals: { viewport: { value: "builderPanel", isRotated: false } },
@@ -71,9 +82,13 @@ export const CorrectRejectedEntry: Story = {
     onAdd: ({ name }) =>
       name === "team" ? "A catalog named team is already listed." : undefined,
   },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ args, canvas, userEvent }) => {
     const name = canvas.getByRole("textbox", { name: "Catalog name" });
-    const url = canvas.getByRole("textbox", { name: "Catalog URL" });
+
+    const url = canvas.getByRole("textbox", {
+      name: args.urlLabel ?? "Catalog URL",
+    });
+
     const registryUrl = "https://example.dev/catalog.json";
 
     await userEvent.type(name, "team");
@@ -85,5 +100,12 @@ export const CorrectRejectedEntry: Story = {
     );
     await expect(name).toHaveValue("team");
     await expect(url).toHaveValue(registryUrl);
+
+    await userEvent.clear(name);
+    await userEvent.type(name, "platform");
+    await userEvent.click(canvas.getByRole("button", { name: "Add catalog" }));
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+    await expect(name).toHaveValue("");
+    await expect(url).toHaveValue("");
   },
 };

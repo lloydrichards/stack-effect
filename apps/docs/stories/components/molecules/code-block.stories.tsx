@@ -11,7 +11,9 @@ import {
 import { proseComponents } from "~/components/prose-components";
 import { docsOrigin } from "~/lib/docs-manifest";
 import CodeBlockDiffExample from "./__fixtures__/code-block-diff.mdx";
+import diffSource from "./__fixtures__/code-block-diff.mdx?raw";
 import CodeBlockExample from "./__fixtures__/code-block.mdx";
+import codeSource from "./__fixtures__/code-block.mdx?raw";
 
 /**
  * Put code in CodeBlockContent. Place CodeBlockCopyButton beside the content
@@ -20,15 +22,30 @@ import CodeBlockExample from "./__fixtures__/code-block.mdx";
 const meta = {
   title: "molecules/CodeBlock",
   component: CodeBlock,
-  tags: ["autodocs"],
-  parameters: { layout: "padded" },
+  args: { children: "export const port = 9000;" },
+  argTypes: { children: { control: "text" } },
+  render: ({ children }) => (
+    <CodeBlock>
+      <CodeBlockContent>
+        <code>{children}</code>
+      </CodeBlockContent>
+      <CodeBlockCopyButton />
+    </CodeBlock>
+  ),
+  parameters: { layout: "padded", controls: { include: ["children"] } },
 } satisfies Meta<typeof CodeBlock>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
+/** Place the copy action next to the code so it copies only the snippet. */
+export const Default: Story = {};
+
+/** A language tag on an MDX fence enables syntax highlighting. */
+export const Highlighted: Story = {
+  tags: ["!manifest"],
+  parameters: { docs: { source: { language: "mdx", code: codeSource } } },
   args: { children: null },
   argTypes: { children: { control: false } },
   render: () => (
@@ -59,16 +76,9 @@ export const Default: Story = {
   },
 };
 
+/** Use a single line for a short shell command. */
 export const Command: Story = {
   args: { children: "bunx stack-effect@latest init my-app --yes" },
-  render: ({ children }) => (
-    <CodeBlock>
-      <CodeBlockContent>
-        <code>{children}</code>
-      </CodeBlockContent>
-      <CodeBlockCopyButton />
-    </CodeBlock>
-  ),
 };
 
 /** Keep the command and its actions visible together on narrow screens. */
@@ -90,14 +100,19 @@ export const WithFooter: Story = {
       </CodeSurfaceFooter>
     </CodeBlock>
   ),
-  play: async ({ canvas }) => {
+};
+
+export const ShouldCopyCommands: Story = {
+  ...WithFooter,
+  tags: ["!dev", "!autodocs"],
+  play: async ({ args, canvas, canvasElement }) => {
+    const user = userEvent.setup({ document: canvasElement.ownerDocument });
     const copy = canvas.getByRole("button", { name: "Copy commands" });
-    const user = userEvent.setup({ document: copy.ownerDocument });
     await user.click(copy);
     await canvas.findByRole("button", { name: "Copy commands (copied)" });
     await expect(
       copy.ownerDocument.defaultView?.navigator.clipboard.readText(),
-    ).resolves.toBe("bunx stack-effect@latest init my-app --yes\ncd my-app");
+    ).resolves.toBe(args.children);
     await user.tab();
     await expect(
       canvas.getByRole("link", { name: "Read the init reference" }),
@@ -107,6 +122,8 @@ export const WithFooter: Story = {
 
 /** A numbered MDX snippet with additions and removals in a separate gutter. */
 export const NumberedDiff: Story = {
+  tags: ["!manifest"],
+  parameters: { docs: { source: { language: "mdx", code: diffSource } } },
   args: { children: null },
   argTypes: { children: { control: false } },
   render: () => (
@@ -134,12 +151,19 @@ export const NumberedDiff: Story = {
     await expect(getComputedStyle(added, "::after").content).toContain(
       "counter(line)",
     );
+  },
+};
 
-    const user = userEvent.setup({ document: added.ownerDocument });
+export const ShouldCopyDiff: Story = {
+  ...NumberedDiff,
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvas, canvasElement }) => {
+    const user = userEvent.setup({ document: canvasElement.ownerDocument });
+
     await user.click(canvas.getByRole("button", { name: "Copy code" }));
     await canvas.findByRole("button", { name: "Code copied" });
     await expect(
-      added.ownerDocument.defaultView?.navigator.clipboard.readText(),
+      canvasElement.ownerDocument.defaultView?.navigator.clipboard.readText(),
     ).resolves.toBe(
       "export const config = {\n  port: 3000, \n  port: 8080, \n};",
     );

@@ -7,11 +7,15 @@ import { Button } from "~/components/atoms/button";
 import { Toggle } from "~/components/atoms/toggle";
 import { CatalogSwatch } from "~/components/catalog-graph/catalog-marks";
 import { CatalogCard } from "~/components/molecules/catalog-card";
+import renderSources from "./catalog-card.stories.tsx?story-renders";
 
 const meta = {
   title: "molecules/CatalogCard",
   component: CatalogCard,
-  parameters: { layout: "padded" },
+  parameters: {
+    layout: "padded",
+    controls: { include: ["name", "url", "registryNote"] },
+  },
   argTypes: { name: { control: "text" } },
 } satisfies Meta<typeof CatalogCard>;
 
@@ -35,7 +39,7 @@ export const SelectedCatalog: Story = {
       <Button
         variant="ghost-destructive"
         size="sm"
-        aria-label="Remove catalog labs"
+        aria-label={`Remove catalog ${args.name}`}
         onClick={fn()}
       >
         Remove
@@ -60,13 +64,18 @@ export const RequiredCatalog: Story = {
       <Button
         variant="ghost-destructive"
         size="sm"
-        aria-label="Remove catalog official"
+        aria-label={`Remove catalog ${args.name}`}
         disabled
       >
         Remove
       </Button>
     </CatalogCard>
   ),
+  play: async ({ args, canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: `Remove catalog ${args.name}` }),
+    ).toBeDisabled();
+  },
 };
 
 /** Show a catalog that can be added to the selection. */
@@ -83,7 +92,7 @@ export const AvailableCatalog: Story = {
       <Button
         variant="outline"
         size="sm"
-        aria-label="Add catalog official"
+        aria-label={`Add catalog ${args.name}`}
         onClick={fn()}
       >
         Add
@@ -92,6 +101,7 @@ export const AvailableCatalog: Story = {
   ),
 };
 
+/** Include the last validation time in the registry details when using cached data. */
 export const CachedCatalog: Story = {
   name: "Show a cached catalog and its validation time",
   args: {
@@ -108,7 +118,7 @@ export const CachedCatalog: Story = {
       <Button
         variant="ghost-destructive"
         size="sm"
-        aria-label="Remove catalog team-integrations"
+        aria-label={`Remove catalog ${args.name}`}
         onClick={fn()}
       >
         Remove
@@ -117,11 +127,15 @@ export const CachedCatalog: Story = {
   ),
 };
 
+/** Clearing the checkbox also clears the highlight and disables the highlight button. */
 export const ExplorerCatalog: Story = {
   name: "Show a catalog in the narrow Explorer rail",
   args: {
     name: "team-integrations",
     url: teamRegistry,
+  },
+  parameters: {
+    docs: { source: { code: renderSources["RenderExplorerCatalog"] } },
   },
   render: function RenderExplorerCatalog(args) {
     const [checked, setChecked] = useState(true);
@@ -141,7 +155,7 @@ export const ExplorerCatalog: Story = {
           }}
         >
           <Toggle
-            aria-label="Highlight team-integrations"
+            aria-label={`Highlight ${args.name}`}
             variant="outline"
             size="icon-sm"
             pressed={highlighted}
@@ -154,15 +168,28 @@ export const ExplorerCatalog: Story = {
       </div>
     );
   },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ args, canvas, userEvent }) => {
     const trigger = canvas.getByRole("button", {
-      name: "Details for team-integrations",
+      name: `Details for ${args.name}`,
     });
 
     trigger.focus();
     await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(screen.getByText(teamRegistry)).toBeVisible());
+    await waitFor(() => expect(screen.getByText(args.url ?? "")).toBeVisible());
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(trigger).toHaveFocus());
+
+    const highlight = canvas.getByRole("button", {
+      name: `Highlight ${args.name}`,
+    });
+
+    const selection = canvas.getByRole("checkbox", { name: args.name });
+    await userEvent.click(highlight);
+    await expect(highlight).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(selection);
+    await expect(highlight).toHaveAttribute("aria-pressed", "false");
+    await expect(highlight).toBeDisabled();
+    await userEvent.click(selection);
+    await expect(highlight).toBeEnabled();
   },
 };
