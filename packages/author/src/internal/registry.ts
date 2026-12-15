@@ -127,7 +127,7 @@ export const declarationSource = (constructor: Function) => {
   const frame = error.stack?.split("\n")[1];
 
   const location = frame?.match(
-    /(?:\(|at )((?:file:\/\/|\/|[A-Za-z]:[\\/]).+?)(:\d+:\d+)\)?$/,
+    /(?:\(|at )((?:file:\/\/|\/|[A-Za-z]:[\\/]).+?)(:\d+(?::\d+)?)\)?$/,
   );
 
   return {
