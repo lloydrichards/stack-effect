@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import {
   exportAuthorCatalog,
   publishedAuthorCatalogUrl,
@@ -11,11 +12,14 @@ import {
   publishedCatalogUrl,
 } from "@repo/catalog-official/service";
 import { STACK_CONFIG_SCHEMA_URL, StackConfig } from "@repo/domain/StackConfig";
+import { EntryDirectory } from "@stack-effect/author/Build";
 import { Data, Effect, Option, Schema } from "effect";
+import greetingEntry from "../../../packages/author/test/fixtures/greeting/registry";
 
 export const CATALOG_ASSET_PATH = "/registry/v1/catalog.json";
 export const AUTHOR_CATALOG_ASSET_PATH = "/registry/v1/author.json";
 export const LABS_CATALOG_ASSET_PATH = "/registry/v1/labs.json";
+export const GREETING_CATALOG_ASSET_PATH = "/registry/v1/greeting.json";
 export const CONFIG_SCHEMA_ASSET_PATH = "/schemas/v1/stack.effect.schema.json";
 
 const JsonString = Schema.fromJsonString(Schema.Unknown, { space: 2 });
@@ -26,6 +30,17 @@ export const generateCatalogRegistryAssets = Effect.fn(
   const catalog = yield* exportOfficialCatalog;
   const author = yield* exportAuthorCatalog;
   const labs = yield* exportLabsCatalog;
+
+  const greeting = yield* Effect.provideService(
+    greetingEntry,
+    EntryDirectory,
+    fileURLToPath(
+      new URL(
+        "../../../packages/author/test/fixtures/greeting/",
+        import.meta.url,
+      ),
+    ),
+  );
 
   const configSchema = {
     ...Schema.toStandardJSONSchemaV1(StackConfig)["~standard"].jsonSchema.input(
@@ -43,6 +58,7 @@ export const generateCatalogRegistryAssets = Effect.fn(
     [CATALOG_ASSET_PATH]: catalog,
     [AUTHOR_CATALOG_ASSET_PATH]: author,
     [LABS_CATALOG_ASSET_PATH]: labs,
+    [GREETING_CATALOG_ASSET_PATH]: greeting.json,
     [CONFIG_SCHEMA_ASSET_PATH]: `${encodedSchema}\n`,
   };
 });

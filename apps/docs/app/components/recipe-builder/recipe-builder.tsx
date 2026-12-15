@@ -231,8 +231,8 @@ const RecipeNotices = () => {
           <AlertTitle>Load catalogs from this link?</AlertTitle>
           <AlertDescription className="flex flex-col gap-3">
             <span>
-              This recipe uses catalogs from other hosts. Loading them sends a
-              request from your browser to each URL.
+              This recipe includes custom catalogs. Loading them sends a request
+              from your browser to each URL.
             </span>
             <ul className="flex flex-col gap-1 font-mono text-xs">
               {unconfirmedCatalogs.map((source) => (

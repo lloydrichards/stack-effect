@@ -16,7 +16,7 @@ check_assets() {
   local origin=$1
   shift
   local asset
-  for asset in registry/v1/{catalog,labs,author}.json schemas/v1/stack.effect.schema.json; do
+  for asset in registry/v1/{catalog,labs,author,greeting}.json schemas/v1/stack.effect.schema.json; do
     if ! curl -fsS --max-time 30 "$@" "$origin/$asset" | cmp "apps/docs/public/$asset" -; then
       echo "Registry asset differs from the release build at $origin/$asset" >&2
       return 1

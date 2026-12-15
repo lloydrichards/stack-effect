@@ -1,7 +1,7 @@
 export const registryUrl = (
   appOrigin: string,
   appBasePath: string,
-  catalog: "catalog" | "labs" | "author" = "catalog",
+  catalog: "catalog" | "labs" | "author" | "greeting" = "catalog",
 ) =>
   new URL(
     `registry/v1/${catalog}.json`,
