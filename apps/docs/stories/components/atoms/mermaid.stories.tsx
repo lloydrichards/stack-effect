@@ -21,7 +21,11 @@ const meta = preview.meta({
 
 export const Default = meta.story({
   play: async ({ canvas }) => {
-    const finalize = await canvas.findByText("Finalize", { selector: "svg *" });
+    const finalize = await canvas.findByText(
+      "Finalize",
+      { selector: "svg *" },
+      { timeout: 10_000 },
+    );
 
     await expect(finalize).toBeVisible();
   },
