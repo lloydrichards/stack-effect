@@ -7,7 +7,7 @@ import { Link } from "react-router";
 <h1 className="mt-2 scroll-m-20 font-heading text-[2.488rem] font-bold leading-[1.15] tracking-[-0.02em]">Scaffold an Effect application.</h1>
 
 Stack Effect is a CLI for creating and extending TypeScript repositories built
-with Effect. Choose the targets and capabilities you need; Stack Effect resolves
+with Effect. Choose the targets and capabilities you need. Stack Effect resolves
 their dependencies and shows the repository changes before writing them.
 
 <Link className={buttonVariants({ size: "lg", className: "mt-6" })} to="/builder">
@@ -18,7 +18,7 @@ their dependencies and shows the repository changes before writing them.
   Use with your coding agent
 </Link>
 
-Prefer the terminal? Copy and run:
+Prefer the terminal? Run this in a clean directory with Git configured. `--yes` accepts the defaults, runs setup commands, and makes the first commit in `my-app`. Use `add` inside the new workspace to choose your apps.
 
 ```bash
 bunx stack-effect@latest init my-app --yes
@@ -32,18 +32,13 @@ bunx stack-effect@latest init my-app --yes
 
 ## How Stack Effect composes a project
 
-**Targets** define the parts of the repository: a CLI, server, client, or shared
-package. **Modules** add capabilities to those targets, such as chat, HTTP APIs,
-or shared contracts.
+A **target** is a part of your repository, such as a server, client, or shared package. A **module** adds a feature to a target. For example, the HTTP API module adds endpoints to a server.
 
-Stack Effect resolves your selection into a dependency-complete **Blueprint**,
-then compares it with the repository to produce an explicit **Plan**. Use
-`--dry-run` to inspect every affected path before anything is written.
+Stack Effect includes the dependencies your choices need in a **Blueprint**. It then compares that Blueprint with your files to make a **Plan**. Add `--dry-run` to preview changes without writing files or running setup commands.
 
 ## Create your first project
 
-Initialize a repository, move into it, then use `add` to choose what to include
-through the interactive TUI.
+If you ran `init` above, start with `cd my-app`. Otherwise, run all three commands to choose your workspace settings and add your first app.
 
 ```bash
 bunx stack-effect@latest init my-app
