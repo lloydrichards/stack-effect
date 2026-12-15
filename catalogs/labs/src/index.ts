@@ -60,17 +60,16 @@ const PersistedQueue = Catalog.module("cli-persisted-queue", {
   ],
   contributions: [
     Catalog.copyAll("templates/cli-persisted-queue"),
-    ...["enqueue", "consumeOnce"].map((command): Catalog.Edit => ({
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/index.ts"),
-      targetVariable: "AllCommands",
-      functionName: "Command.withSubcommands",
-      argument: command,
-      import: {
-        moduleSpecifier: "./commands/queue",
-        namedImports: [command],
-      },
-    })),
+    ...["enqueue", "consumeOnce"].map((command): Catalog.Edit =>
+      Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+        from: "./commands/queue",
+        named: [command],
+      }).callArgument({
+        target: "AllCommands",
+        call: "Command.withSubcommands",
+        argument: command,
+      }),
+    ),
     pkg.workspace("@repo/db"),
     pkg.workspace("@repo/domain"),
   ],

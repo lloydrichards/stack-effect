@@ -32,13 +32,13 @@ export const Starter = Catalog.module("catalog-starter", {
       "templates/workspace/package.json",
       "templates/app-greeting/src/greeting.ts",
     ]),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("catalog/index.ts"),
-      targetVariable: "features",
-      functionName: "Array.of",
+    Catalog.typescript(Catalog.targetPath("catalog/index.ts"), {
+      from: "./starter.ts",
+      named: ["starter"],
+    }).callArgument({
+      target: "features",
+      call: "Array.of",
       argument: "starter",
-      import: { moduleSpecifier: "./starter.ts", namedImports: ["starter"] },
-    },
+    }),
   ],
 });

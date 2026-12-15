@@ -78,18 +78,15 @@ const ToolkitDatetime = Catalog.module("mcp-toolkit-datetime", {
   ],
   contributions: [
     pkg.workspace("@repo/ai"),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/index.ts"),
-      targetVariable: "McpCapabilities",
-      functionName: "Layer.mergeAll",
+    Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+      from: "@repo/ai/DateTimeToolkit",
+      named: ["DateTimeToolkit", "DateTimeToolkitHandlers"],
+    }).callArgument({
+      target: "McpCapabilities",
+      call: "Layer.mergeAll",
       argument:
         "McpServer.toolkit(DateTimeToolkit).pipe(Layer.provide(DateTimeToolkitHandlers))",
-      import: {
-        moduleSpecifier: "@repo/ai/DateTimeToolkit",
-        namedImports: ["DateTimeToolkit", "DateTimeToolkitHandlers"],
-      },
-    },
+    }),
   ],
 });
 
@@ -105,18 +102,15 @@ const ToolkitMath = Catalog.module("mcp-toolkit-math", {
   ],
   contributions: [
     pkg.workspace("@repo/ai"),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/index.ts"),
-      targetVariable: "McpCapabilities",
-      functionName: "Layer.mergeAll",
+    Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+      from: "@repo/ai/MathToolkit",
+      named: ["MathToolkit", "MathToolkitHandlers"],
+    }).callArgument({
+      target: "McpCapabilities",
+      call: "Layer.mergeAll",
       argument:
         "McpServer.toolkit(MathToolkit).pipe(Layer.provide(MathToolkitHandlers))",
-      import: {
-        moduleSpecifier: "@repo/ai/MathToolkit",
-        namedImports: ["MathToolkit", "MathToolkitHandlers"],
-      },
-    },
+    }),
   ],
 });
 

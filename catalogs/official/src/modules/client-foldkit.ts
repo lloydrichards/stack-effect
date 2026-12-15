@@ -23,6 +23,11 @@ const updateCaseValue = (
 // Surface incompatible installed versions in Plan before adding subscription code.
 const foldkitSubscriptionDependency = pkg.dependency("foldkit", "0.170.0");
 
+const restFeature = Catalog.typescript(Catalog.targetPath("src/main.ts"), {
+  from: "./features/rest",
+  namespace: "Rest",
+});
+
 export const foldkitHttpApi = {
   provides: ["client-http-api"],
   on: [Targets.Foldkit],
@@ -45,63 +50,33 @@ export const foldkitHttpApi = {
       Catalog.targetPath("src/features/rest.ts"),
     ),
     pkg.workspace("@repo/domain"),
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "Model",
-      functionName: "S.Struct",
+    restFeature.objectField({
+      target: "Model",
+      call: "S.Struct",
       field: "rest",
       value: "Rest.Model",
-      import: {
-        moduleSpecifier: "./features/rest",
-        namespaceImport: "Rest",
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "Message",
-      functionName: "S.Union",
+    }),
+    restFeature.callArgument({
+      target: "Message",
+      call: "S.Union",
       argument: "Rest.GotMessage",
-      import: {
-        moduleSpecifier: "./features/rest",
-        namespaceImport: "Rest",
-      },
-    },
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "update",
-      functionName: "M.tagsExhaustive",
+    }),
+    restFeature.objectField({
+      target: "update",
+      call: "M.tagsExhaustive",
       field: "GotRestMessage",
       value: updateCaseValue("Rest", "rest"),
-      import: {
-        moduleSpecifier: "./features/rest",
-        namespaceImport: "Rest",
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "init",
-      functionName: "Init.compose",
+    }),
+    restFeature.callArgument({
+      target: "init",
+      call: "Init.compose",
       argument: `Init.child(Rest, "rest", Rest.GotMessage)`,
-      import: {
-        moduleSpecifier: "./features/rest",
-        namespaceImport: "Rest",
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "view",
-      functionName: "Views.compose",
+    }),
+    restFeature.callArgument({
+      target: "view",
+      call: "Views.compose",
       argument: `Rest.view(model.rest, (msg) => Rest.GotMessage({ message: msg }), h)`,
-      import: {
-        moduleSpecifier: "./features/rest",
-        namespaceImport: "Rest",
-      },
-    },
+    }),
   ],
 } as const;
 
@@ -115,18 +90,15 @@ const Devtools = Catalog.module("client-foldkit-devtools", {
       "templates/client-foldkit-devtools/src/devtools.ts",
       Catalog.targetPath("src/devtools.ts"),
     ),
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("src/entry.ts"),
-      targetVariable: "program",
-      functionName: "Runtime.makeApplication",
+    Catalog.typescript(Catalog.targetPath("src/entry.ts"), {
+      from: "./devtools",
+      named: ["devTools"],
+    }).objectField({
+      target: "program",
+      call: "Runtime.makeApplication",
       field: "devTools",
       value: "devTools",
-      import: {
-        moduleSpecifier: "./devtools",
-        namedImports: ["devTools"],
-      },
-    },
+    }),
   ],
 });
 
@@ -143,6 +115,16 @@ const HttpApi = Catalog.module("client-foldkit-http-api", {
     },
   ],
 });
+
+const ticksFeature = Catalog.typescript(Catalog.targetPath("src/main.ts"), {
+  from: "./features/ticks",
+  namespace: "Ticks",
+});
+
+const subscriptionOptions = Catalog.typescript(
+  Catalog.targetPath("src/main.ts"),
+  { from: "effect", named: ["Option"] },
+);
 
 const HttpRpc = Catalog.module("client-foldkit-http-rpc", {
   supportedRuntimes: Catalog.allRuntimes,
@@ -172,78 +154,47 @@ const HttpRpc = Catalog.module("client-foldkit-http-rpc", {
     foldkitSubscriptionDependency,
     Catalog.copyAll("templates/client-foldkit-http-rpc"),
     pkg.workspace("@repo/domain"),
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "Model",
-      functionName: "S.Struct",
+    ticksFeature.objectField({
+      target: "Model",
+      call: "S.Struct",
       field: "ticks",
       value: "Ticks.Model",
-      import: {
-        moduleSpecifier: "./features/ticks",
-        namespaceImport: "Ticks",
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "Message",
-      functionName: "S.Union",
+    }),
+    ticksFeature.callArgument({
+      target: "Message",
+      call: "S.Union",
       argument: "Ticks.GotMessage",
-      import: {
-        moduleSpecifier: "./features/ticks",
-        namespaceImport: "Ticks",
-      },
-    },
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "update",
-      functionName: "M.tagsExhaustive",
+    }),
+    ticksFeature.objectField({
+      target: "update",
+      call: "M.tagsExhaustive",
       field: "GotTicksMessage",
       value: updateCaseValue("Ticks", "ticks"),
-      import: {
-        moduleSpecifier: "./features/ticks",
-        namespaceImport: "Ticks",
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "init",
-      functionName: "Init.compose",
+    }),
+    ticksFeature.callArgument({
+      target: "init",
+      call: "Init.compose",
       argument: `Init.child(Ticks, "ticks", Ticks.GotMessage)`,
-      import: {
-        moduleSpecifier: "./features/ticks",
-        namespaceImport: "Ticks",
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "subscriptions",
-      functionName: "Subscription.aggregate",
+    }),
+    subscriptionOptions.callArgument({
+      target: "subscriptions",
+      call: "Subscription.aggregate",
       argument: `Subscription.lift(Ticks.subscriptions)<Model, Message>({
     read: (model) => Option.some(model.ticks),
     toParentMessage: (message) => Ticks.GotMessage({ message }),
   })`,
-      import: {
-        moduleSpecifier: "effect",
-        namedImports: ["Option"],
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "view",
-      functionName: "Views.compose",
+    }),
+    ticksFeature.callArgument({
+      target: "view",
+      call: "Views.compose",
       argument: `Ticks.view(model.ticks, (msg) => Ticks.GotMessage({ message: msg }), h)`,
-      import: {
-        moduleSpecifier: "./features/ticks",
-        namespaceImport: "Ticks",
-      },
-    },
+    }),
   ],
+});
+
+const presenceFeature = Catalog.typescript(Catalog.targetPath("src/main.ts"), {
+  from: "./features/presence",
+  namespace: "Presence",
 });
 
 const WsPresence = Catalog.module("client-foldkit-ws-presence", {
@@ -282,78 +233,47 @@ const WsPresence = Catalog.module("client-foldkit-ws-presence", {
       createOnly: true,
     }),
     pkg.workspace("@repo/domain"),
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "Model",
-      functionName: "S.Struct",
+    presenceFeature.objectField({
+      target: "Model",
+      call: "S.Struct",
       field: "presence",
       value: "Presence.Model",
-      import: {
-        moduleSpecifier: "./features/presence",
-        namespaceImport: "Presence",
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "Message",
-      functionName: "S.Union",
+    }),
+    presenceFeature.callArgument({
+      target: "Message",
+      call: "S.Union",
       argument: "Presence.GotMessage",
-      import: {
-        moduleSpecifier: "./features/presence",
-        namespaceImport: "Presence",
-      },
-    },
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "update",
-      functionName: "M.tagsExhaustive",
+    }),
+    presenceFeature.objectField({
+      target: "update",
+      call: "M.tagsExhaustive",
       field: "GotPresenceMessage",
       value: updateCaseValue("Presence", "presence"),
-      import: {
-        moduleSpecifier: "./features/presence",
-        namespaceImport: "Presence",
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "init",
-      functionName: "Init.compose",
+    }),
+    presenceFeature.callArgument({
+      target: "init",
+      call: "Init.compose",
       argument: `Init.child(Presence, "presence", Presence.GotMessage)`,
-      import: {
-        moduleSpecifier: "./features/presence",
-        namespaceImport: "Presence",
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "subscriptions",
-      functionName: "Subscription.aggregate",
+    }),
+    subscriptionOptions.callArgument({
+      target: "subscriptions",
+      call: "Subscription.aggregate",
       argument: `Subscription.lift(Presence.subscriptions)<Model, Message>({
     read: (model) => Option.some(model.presence),
     toParentMessage: (message) => Presence.GotMessage({ message }),
   })`,
-      import: {
-        moduleSpecifier: "effect",
-        namedImports: ["Option"],
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "view",
-      functionName: "Views.compose",
+    }),
+    presenceFeature.callArgument({
+      target: "view",
+      call: "Views.compose",
       argument: `Presence.view(model.presence, (msg) => Presence.GotMessage({ message: msg }), h)`,
-      import: {
-        moduleSpecifier: "./features/presence",
-        namespaceImport: "Presence",
-      },
-    },
+    }),
   ],
+});
+
+const chatFeature = Catalog.typescript(Catalog.targetPath("src/main.ts"), {
+  from: "./features/chat",
+  namespace: "Chat",
 });
 
 const Chat = Catalog.module("client-foldkit-chat", {
@@ -395,77 +315,41 @@ const Chat = Catalog.module("client-foldkit-chat", {
       Catalog.targetPath("src/services/rpc-client.ts"),
     ),
     pkg.workspace("@repo/domain"),
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "Model",
-      functionName: "S.Struct",
+    chatFeature.objectField({
+      target: "Model",
+      call: "S.Struct",
       field: "chat",
       value: "Chat.Model",
-      import: {
-        moduleSpecifier: "./features/chat",
-        namespaceImport: "Chat",
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "Message",
-      functionName: "S.Union",
+    }),
+    chatFeature.callArgument({
+      target: "Message",
+      call: "S.Union",
       argument: "Chat.GotMessage",
-      import: {
-        moduleSpecifier: "./features/chat",
-        namespaceImport: "Chat",
-      },
-    },
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "update",
-      functionName: "M.tagsExhaustive",
+    }),
+    chatFeature.objectField({
+      target: "update",
+      call: "M.tagsExhaustive",
       field: "GotChatMessage",
       value: updateCaseValue("Chat", "chat"),
-      import: {
-        moduleSpecifier: "./features/chat",
-        namespaceImport: "Chat",
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "init",
-      functionName: "Init.compose",
+    }),
+    chatFeature.callArgument({
+      target: "init",
+      call: "Init.compose",
       argument: `Init.child(Chat, "chat", Chat.GotMessage)`,
-      import: {
-        moduleSpecifier: "./features/chat",
-        namespaceImport: "Chat",
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "subscriptions",
-      functionName: "Subscription.aggregate",
+    }),
+    subscriptionOptions.callArgument({
+      target: "subscriptions",
+      call: "Subscription.aggregate",
       argument: `Subscription.lift(Chat.subscriptions)<Model, Message>({
     read: (model) => Option.some(model.chat),
     toParentMessage: (message) => Chat.GotMessage({ message }),
   })`,
-      import: {
-        moduleSpecifier: "effect",
-        namedImports: ["Option"],
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/main.ts"),
-      targetVariable: "view",
-      functionName: "Views.compose",
+    }),
+    chatFeature.callArgument({
+      target: "view",
+      call: "Views.compose",
       argument: `Chat.view(model.chat, (msg) => Chat.GotMessage({ message: msg }), h)`,
-      import: {
-        moduleSpecifier: "./features/chat",
-        namespaceImport: "Chat",
-      },
-    },
+    }),
   ],
 });
 

@@ -83,17 +83,14 @@ const GitHubWebhook = Catalog.module("server-github-issue-label", {
       from: "./webhooks/github",
       name: "GitHubIssueWebhook",
     }),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/index.ts"),
-      targetVariable: "RouterDependencies",
-      functionName: "Layer.mergeAll",
+    Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+      from: "./webhooks/issue-label",
+      named: ["GitHubLabels"],
+    }).callArgument({
+      target: "RouterDependencies",
+      call: "Layer.mergeAll",
       argument: "GitHubLabels.layer",
-      import: {
-        moduleSpecifier: "./webhooks/issue-label",
-        namedImports: ["GitHubLabels"],
-      },
-    },
+    }),
   ],
 });
 

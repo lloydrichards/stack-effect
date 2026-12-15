@@ -22,3 +22,5 @@ Use `Catalog.packageJson()` to edit the selected target’s manifest and `pkg.wo
 Choose a dependency name, script command or other inline text with `Catalog.byRuntime({ bun, node, deno })`. Set a runtime to `null` to omit its text.
 
 Pass a reusable `{ id, options }` definition to `Catalog.module`. Use `Catalog.allRuntimes` for Bun, Node and Deno or `Catalog.bunAndNode` for Bun and Node.
+
+Share a destination and import with `Catalog.typescript`, then use `callArgument` or `objectField` to edit a call. Use `Catalog.jsxSlot` to insert a component or custom markup at a JSX slot.

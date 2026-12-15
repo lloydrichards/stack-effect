@@ -879,6 +879,148 @@ layer(NodeServices.layer)("published contributions", (it) => {
   );
 
   it.effect(
+    "shares a namespace import across ordered fields and guarded call arguments",
+    Effect.fnUntraced(function* () {
+      const path = Catalog.targetPath("src/main.ts");
+
+      const main = Catalog.typescript(path, {
+        from: "./metrics",
+        namespace: "Metrics",
+      });
+
+      const requiredCall = {
+        targetVariable: "services",
+        functionName: "Layer.mergeAll",
+        argumentLists: [["Database"]],
+        namedImports: { Database: "./database" },
+      } as const;
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "Application",
+        contributions: [
+          main.objectField({
+            target: "handlers",
+            call: "defineHandlers",
+            field: "metrics",
+            value: "Metrics.handler",
+          }),
+          ...Catalog.when(Catalog.User.telemetry.metrics, [
+            main.callArgument({
+              target: "main",
+              call: "pipe",
+              argument: "Metrics.report",
+              requiredCall,
+              afterArgument: "Layer.launch",
+              allowFollowingArguments: true,
+            }),
+          ]),
+          Catalog.typescript(path).objectField({
+            target: "settings",
+            call: "defineSettings",
+            field: "port",
+            value: "9000",
+          }),
+        ],
+      });
+
+      const { document } = yield* build(app);
+
+      const binding = {
+        moduleSpecifier: "./metrics",
+        namespaceImport: "Metrics",
+      };
+
+      assert.deepEqual(document.targets[0]?.contributions, [
+        {
+          _tag: "ts-object-field",
+          path,
+          targetVariable: "handlers",
+          functionName: "defineHandlers",
+          field: "metrics",
+          value: "Metrics.handler",
+          import: binding,
+        },
+        {
+          _tag: "ts-call-arg",
+          path,
+          when: "telemetryMetrics",
+          targetVariable: "main",
+          functionName: "pipe",
+          argument: "Metrics.report",
+          requiredCall,
+          afterArgument: "Layer.launch",
+          allowFollowingArguments: true,
+          import: binding,
+        },
+        {
+          _tag: "ts-object-field",
+          path,
+          targetVariable: "settings",
+          functionName: "defineSettings",
+          field: "port",
+          value: "9000",
+        },
+      ]);
+    }),
+  );
+
+  it.effect(
+    "inserts named JSX components in slot order and preserves custom markup and imports",
+    Effect.fnUntraced(function* () {
+      const path = Catalog.targetPath("src/app.tsx");
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "Application",
+        contributions: [
+          Catalog.jsxSlot(path, {
+            slot: "cards",
+            from: "./Clock",
+            name: "Clock",
+          }),
+          Catalog.jsxSlot(path, {
+            slot: "cards",
+            from: "./Status",
+            name: "Status",
+            content: "<Status compact />",
+          }),
+          Catalog.jsxSlot(path, {
+            slot: "cards",
+            import: { from: "./Guide", default: "Guide" },
+            content: "<Guide>Start here</Guide>",
+          }),
+          Catalog.jsxSlot(path, { slot: "cards", content: "<hr />" }),
+        ],
+      });
+
+      const { document } = yield* build(app);
+      const slot = { _tag: "jsx-slot", path, slotId: "cards" } as const;
+
+      assert.deepEqual(document.targets[0]?.contributions, [
+        {
+          ...slot,
+          content: "<Clock />",
+          import: { moduleSpecifier: "./Clock", namedImports: ["Clock"] },
+        },
+        {
+          ...slot,
+          content: "<Status compact />",
+          import: { moduleSpecifier: "./Status", namedImports: ["Status"] },
+        },
+        {
+          ...slot,
+          content: "<Guide>Start here</Guide>",
+          import: { moduleSpecifier: "./Guide", defaultImport: "Guide" },
+        },
+        { ...slot, content: "<hr />" },
+      ]);
+    }),
+  );
+
+  it.effect(
     "keeps a seed file and its TypeScript import together under the metrics setting",
     Effect.fnUntraced(function* () {
       const docs = target("docs");

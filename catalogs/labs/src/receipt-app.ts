@@ -39,12 +39,12 @@ const browserHistory = Catalog.copy(
   Catalog.targetPath("src/lib/receipt-history.ts"),
 );
 
-const foldkitImport = {
-  moduleSpecifier: "./features/receipt",
-  namespaceImport: "Receipt",
-};
-
 const foldkitMain = Catalog.targetPath("src/main.ts");
+
+const foldkitFeature = Catalog.typescript(foldkitMain, {
+  from: "./features/receipt",
+  namespace: "Receipt",
+});
 
 const receiptEffectApis = workspaceEffectApis(
   "server-workflow-receipt",
@@ -157,16 +157,11 @@ const ReactReceipt = Catalog.module("client-react-workflow-receipt", {
       "templates/client-react-workflow-receipt/src/components/receipt-form.tsx",
       Catalog.targetPath("src/components/receipt-form.tsx"),
     ),
-    {
-      _tag: "jsx-slot",
-      path: Catalog.targetPath("src/app.tsx"),
-      slotId: "components",
-      content: "<ReceiptForm />",
-      import: {
-        moduleSpecifier: "./components/receipt-form",
-        namedImports: ["ReceiptForm"],
-      },
-    },
+    Catalog.jsxSlot(Catalog.targetPath("src/app.tsx"), {
+      slot: "components",
+      from: "./components/receipt-form",
+      name: "ReceiptForm",
+    }),
   ],
 });
 
@@ -188,28 +183,20 @@ const FoldkitReceipt = Catalog.module("client-foldkit-workflow-receipt", {
       "templates/client-foldkit-workflow-receipt/src/features/receipt.ts",
       Catalog.targetPath("src/features/receipt.ts"),
     ),
-    {
-      _tag: "ts-object-field",
-      path: foldkitMain,
-      targetVariable: "Model",
-      functionName: "S.Struct",
+    foldkitFeature.objectField({
+      target: "Model",
+      call: "S.Struct",
       field: "receipt",
       value: "Receipt.Model",
-      import: foldkitImport,
-    },
-    {
-      _tag: "ts-call-arg",
-      path: foldkitMain,
-      targetVariable: "Message",
-      functionName: "S.Union",
+    }),
+    foldkitFeature.callArgument({
+      target: "Message",
+      call: "S.Union",
       argument: "Receipt.GotMessage",
-      import: foldkitImport,
-    },
-    {
-      _tag: "ts-object-field",
-      path: foldkitMain,
-      targetVariable: "update",
-      functionName: "M.tagsExhaustive",
+    }),
+    foldkitFeature.objectField({
+      target: "update",
+      call: "M.tagsExhaustive",
       field: "GotReceiptMessage",
       value: `({ message }) => {
           const [receipt, commands] = Receipt.update(model.receipt, message);
@@ -218,39 +205,29 @@ const FoldkitReceipt = Catalog.module("client-foldkit-workflow-receipt", {
             commands: Command.mapMessages(commands, (message) => Receipt.GotMessage({ message })),
           };
         }`,
-      import: foldkitImport,
-    },
-    {
-      _tag: "ts-call-arg",
-      path: foldkitMain,
-      targetVariable: "init",
-      functionName: "Init.compose",
+    }),
+    foldkitFeature.callArgument({
+      target: "init",
+      call: "Init.compose",
       argument: `Init.child(Receipt, "receipt", Receipt.GotMessage)`,
-      import: foldkitImport,
-    },
-    {
-      _tag: "ts-call-arg",
-      path: foldkitMain,
-      targetVariable: "subscriptions",
-      functionName: "Subscription.aggregate",
+    }),
+    Catalog.typescript(foldkitMain, {
+      from: "effect",
+      named: ["Option"],
+    }).callArgument({
+      target: "subscriptions",
+      call: "Subscription.aggregate",
       argument: `Subscription.lift(Receipt.subscriptions)<Model, Message>({
           read: (model) => Option.some(model.receipt),
           toParentMessage: (message) => Receipt.GotMessage({ message }),
         })`,
-      import: {
-        moduleSpecifier: "effect",
-        namedImports: ["Option"],
-      },
-    },
-    {
-      _tag: "ts-call-arg",
-      path: foldkitMain,
-      targetVariable: "view",
-      functionName: "Views.compose",
+    }),
+    foldkitFeature.callArgument({
+      target: "view",
+      call: "Views.compose",
       argument:
         "Receipt.view(model.receipt, (message) => Receipt.GotMessage({ message }), h)",
-      import: foldkitImport,
-    },
+    }),
   ],
 });
 

@@ -5,6 +5,8 @@ import * as Targets from "../targetRegistry";
 
 const pkg = Catalog.packageJson();
 
+const docsPages = Catalog.typescript(Catalog.targetPath("app/docs-pages.ts"));
+
 const Mermaid = Catalog.module("docs-mermaid", {
   title: "Mermaid Diagrams",
   description: "Render Mermaid diagrams from fenced blocks in MDX guides",
@@ -16,38 +18,30 @@ const Mermaid = Catalog.module("docs-mermaid", {
     }),
     pkg.dependency("mermaid", "^12.3.0"),
     pkg.dependency("mdx-mermaid", "^2.0.4"),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("vite.config.ts"),
-      targetVariable: "docsMdx",
-      functionName: "configureMdx",
+    Catalog.typescript(Catalog.targetPath("vite.config.ts"), {
+      from: "mdx-mermaid",
+      default: "mdxMermaid",
+    }).callArgument({
+      target: "docsMdx",
+      call: "configureMdx",
       argument: "mdxMermaid",
-      import: {
-        moduleSpecifier: "mdx-mermaid",
-        defaultImport: "mdxMermaid",
-      },
-    },
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("app/routes/docs.tsx"),
-      targetVariable: "components",
-      functionName: "defineComponents",
+    }),
+    Catalog.typescript(Catalog.targetPath("app/routes/docs.tsx"), {
+      from: "../components/mermaid",
+      named: ["Mermaid"],
+    }).objectField({
+      target: "components",
+      call: "defineComponents",
       field: "mermaid",
       value: "Mermaid",
-      import: {
-        moduleSpecifier: "../components/mermaid",
-        namedImports: ["Mermaid"],
-      },
-    },
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("app/docs-pages.ts"),
-      targetVariable: "docsPages",
-      functionName: "defineDocsPages",
+    }),
+    docsPages.objectField({
+      target: "docsPages",
+      call: "defineDocsPages",
       field: "diagrams",
       value:
         '{"slug": "diagrams", "title": "Diagrams", "file": "content/diagrams.mdx"}',
-    },
+    }),
   ],
 });
 
@@ -73,17 +67,17 @@ const ApiReference = Catalog.module("docs-api-reference", {
     pkg.devDependency("@effect/platform-bun", EFFECT_VERSION),
     pkg.devDependency("ts-morph", "^28.0.0"),
     pkg.script("docs:api", "bun run scripts/generate-api-reference.ts"),
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("app/docs-pages.ts"),
-      targetVariable: "docsPages",
-      functionName: "defineDocsPages",
+    docsPages.objectField({
+      target: "docsPages",
+      call: "defineDocsPages",
       field: "apiReference",
       value:
         '{"slug": "reference/api", "title": "API reference", "file": "content/reference/api.mdx"}',
-    },
+    }),
   ],
 });
+
+const sitePages = Catalog.typescript(Catalog.targetPath("app/site-pages.ts"));
 
 const HeaderPages = Catalog.module("docs-header-pages", {
   title: "Home and About Pages",
@@ -99,22 +93,18 @@ const HeaderPages = Catalog.module("docs-header-pages", {
         conflictOnModify: true,
       },
     ),
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("app/site-pages.ts"),
-      targetVariable: "sitePages",
-      functionName: "defineSitePages",
+    sitePages.objectField({
+      target: "sitePages",
+      call: "defineSitePages",
       field: "home",
       value: '{"slug": "", "title": "Home", "file": "routes/product-home.tsx"}',
-    },
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("app/site-pages.ts"),
-      targetVariable: "sitePages",
-      functionName: "defineSitePages",
+    }),
+    sitePages.objectField({
+      target: "sitePages",
+      call: "defineSitePages",
       field: "about",
       value: '{"slug": "about", "title": "About", "file": "routes/about.tsx"}',
-    },
+    }),
   ],
 });
 
@@ -149,15 +139,13 @@ const WorkerDemo = Catalog.module("docs-worker-demo", {
     pkg.dependency("effect", EFFECT_VERSION),
     pkg.dependency("@effect/atom-react", EFFECT_VERSION),
     pkg.dependency("@effect/platform-browser", EFFECT_VERSION),
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("app/docs-pages.ts"),
-      targetVariable: "docsPages",
-      functionName: "defineDocsPages",
+    docsPages.objectField({
+      target: "docsPages",
+      call: "defineDocsPages",
       field: "workerDemo",
       value:
         '{"slug": "worker-demo", "title": "Interactive demo", "file": "content/worker-demo.mdx"}',
-    },
+    }),
   ],
 });
 

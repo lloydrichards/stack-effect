@@ -87,7 +87,11 @@ An implication uses `{ targetKind, moduleId }` in `implies`. It connects selecti
 
 ## Choose contribution operations
 
-Use `file` for authoritative content; `pkg-json-entry` for an export, dependency, devDependency, or script; and `ts-call-arg`, `ts-object-field`, or `jsx-slot` for composition into existing code. Give each public module of a package its own `exports` subpath named after the module, and import it through that subpath from other targets. Do not add a root `src/index.ts` of re-exports; see the [contribution contract](../domain/contributions.md "defines package entry points"). A file contribution can set `conflictOnModify` when replacing existing content should require a decision.
+Use `file` for authoritative content. Set `conflictOnModify` when replacing existing content should require a decision. Use `Catalog.packageJson()` for an export, dependency, devDependency, or script.
+
+For edits to an existing TypeScript file, share the path and import with `Catalog.typescript(path, source)`. Use `callArgument` to add an argument or `objectField` to add a property to an object passed to a call. Use `Catalog.jsxSlot` to insert a component at a JSX marker.
+
+Give each public module of a package its own `exports` subpath named after the module, and import it through that subpath from other targets. Do not add a root `src/index.ts` of re-exports. See the [contribution contract](../domain/contributions.md "defines package entry points").
 
 Use `EFFECT_VERSION` from `@repo/catalog-official/dependencies` for Effect packages that release with `effect`. Official modules can import it from `../dependencies`. A module contribution requires that version in an existing target. Generated manifest seeds carry the version as the default for new targets. Update those seed pins alongside the shared constant.
 

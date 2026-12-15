@@ -133,17 +133,14 @@ const ReceiptCli = Catalog.module("cli-workflow-receipt", {
     pkg.workspace("@repo/db"),
     pkg.workspace("@repo/domain"),
     pkg.workspace("@repo/workflow"),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/index.ts"),
-      targetVariable: "AllCommands",
-      functionName: "Command.withSubcommands",
+    Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+      from: "./commands/workflow",
+      named: ["workflow"],
+    }).callArgument({
+      target: "AllCommands",
+      call: "Command.withSubcommands",
       argument: "workflow",
-      import: {
-        moduleSpecifier: "./commands/workflow",
-        namedImports: ["workflow"],
-      },
-    },
+    }),
   ],
 });
 

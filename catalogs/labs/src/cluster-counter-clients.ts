@@ -37,10 +37,10 @@ export const reactFormContributions = [
 
 const foldkitMain = Catalog.targetPath("src/main.ts");
 
-const foldkitImport = {
-  moduleSpecifier: "./features/counter",
-  namespaceImport: "Counter",
-};
+const foldkitFeature = Catalog.typescript(foldkitMain, {
+  from: "./features/counter",
+  namespace: "Counter",
+});
 
 const BrowserGuide = Catalog.module(browserGuide);
 
@@ -57,31 +57,23 @@ const ReactCounter = Catalog.module("client-react-cluster-counter", {
     }),
     ...browserContributions,
     ...reactFormContributions,
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/lib/atom.ts"),
-      targetVariable: "RuntimeLayer",
-      functionName: "Layer.mergeAll",
+    Catalog.typescript(Catalog.targetPath("src/lib/atom.ts"), {
+      from: "effect/http",
+      named: ["FetchHttpClient"],
+    }).callArgument({
+      target: "RuntimeLayer",
+      call: "Layer.mergeAll",
       argument: "FetchHttpClient.layer",
-      import: {
-        moduleSpecifier: "effect/http",
-        namedImports: ["FetchHttpClient"],
-      },
-    },
+    }),
     Catalog.copy(
       "templates/client-react-cluster-counter/src/lib/atoms/counter-atom.ts",
       Catalog.targetPath("src/lib/atoms/counter-atom.ts"),
     ),
-    {
-      _tag: "jsx-slot",
-      path: Catalog.targetPath("src/app.tsx"),
-      slotId: "components",
-      content: "<CounterForm />",
-      import: {
-        moduleSpecifier: "./components/counter-form",
-        namedImports: ["CounterForm"],
-      },
-    },
+    Catalog.jsxSlot(Catalog.targetPath("src/app.tsx"), {
+      slot: "components",
+      from: "./components/counter-form",
+      name: "CounterForm",
+    }),
   ],
 });
 
@@ -102,28 +94,20 @@ const FoldkitCounter = Catalog.module("client-foldkit-cluster-counter", {
       "templates/client-foldkit-cluster-counter/src/features/counter.ts",
       Catalog.targetPath("src/features/counter.ts"),
     ),
-    {
-      _tag: "ts-object-field",
-      path: foldkitMain,
-      targetVariable: "Model",
-      functionName: "S.Struct",
+    foldkitFeature.objectField({
+      target: "Model",
+      call: "S.Struct",
       field: "counter",
       value: "Counter.Model",
-      import: foldkitImport,
-    },
-    {
-      _tag: "ts-call-arg",
-      path: foldkitMain,
-      targetVariable: "Message",
-      functionName: "S.Union",
+    }),
+    foldkitFeature.callArgument({
+      target: "Message",
+      call: "S.Union",
       argument: "Counter.GotMessage",
-      import: foldkitImport,
-    },
-    {
-      _tag: "ts-object-field",
-      path: foldkitMain,
-      targetVariable: "update",
-      functionName: "M.tagsExhaustive",
+    }),
+    foldkitFeature.objectField({
+      target: "update",
+      call: "M.tagsExhaustive",
       field: "GotCounterMessage",
       value: `({ message }) => {
           const [counter, commands] = Counter.update(model.counter, message);
@@ -132,25 +116,18 @@ const FoldkitCounter = Catalog.module("client-foldkit-cluster-counter", {
             commands: Command.mapMessages(commands, (message) => Counter.GotMessage({ message })),
           };
         }`,
-      import: foldkitImport,
-    },
-    {
-      _tag: "ts-call-arg",
-      path: foldkitMain,
-      targetVariable: "init",
-      functionName: "Init.compose",
+    }),
+    foldkitFeature.callArgument({
+      target: "init",
+      call: "Init.compose",
       argument: 'Init.child(Counter, "counter", Counter.GotMessage)',
-      import: foldkitImport,
-    },
-    {
-      _tag: "ts-call-arg",
-      path: foldkitMain,
-      targetVariable: "view",
-      functionName: "Views.compose",
+    }),
+    foldkitFeature.callArgument({
+      target: "view",
+      call: "Views.compose",
       argument:
         "Counter.view(model.counter, (message) => Counter.GotMessage({ message }), h)",
-      import: foldkitImport,
-    },
+    }),
   ],
 });
 

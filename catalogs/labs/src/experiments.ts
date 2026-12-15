@@ -66,16 +66,11 @@ const WebWorker = Catalog.module("client-react-web-worker", {
       "src/components/import-validation-card.tsx",
     ]),
     pkg.dependency("@effect/platform-browser", EFFECT_VERSION),
-    {
-      _tag: "jsx-slot",
-      path: Catalog.targetPath("src/app.tsx"),
-      slotId: "components",
-      content: "<ImportValidationCard />",
-      import: {
-        moduleSpecifier: "./components/import-validation-card",
-        namedImports: ["ImportValidationCard"],
-      },
-    },
+    Catalog.jsxSlot(Catalog.targetPath("src/app.tsx"), {
+      slot: "components",
+      from: "./components/import-validation-card",
+      name: "ImportValidationCard",
+    }),
   ],
 });
 
@@ -98,17 +93,14 @@ const WebFetchToolkit = Catalog.module("package-ai-toolkit-webfetch", {
       Catalog.targetPath("src/toolkits/WebFetchToolkit.ts"),
     ),
     pkg.export("./WebFetchToolkit", "./src/toolkits/WebFetchToolkit.ts"),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/services/AiChatService.ts"),
-      targetVariable: "ChatToolkit",
-      functionName: "Toolkit.merge",
+    Catalog.typescript(Catalog.targetPath("src/services/AiChatService.ts"), {
+      from: "../toolkits/WebFetchToolkit",
+      named: ["WebFetchToolkit"],
+    }).callArgument({
+      target: "ChatToolkit",
+      call: "Toolkit.merge",
       argument: "WebFetchToolkit",
-      import: {
-        moduleSpecifier: "../toolkits/WebFetchToolkit",
-        namedImports: ["WebFetchToolkit"],
-      },
-    },
+    }),
     Catalog.mergeLayer(Catalog.targetPath("src/services/AiChatService.ts"), {
       into: "ChatToolkitHandlers",
       from: "../toolkits/WebFetchToolkit",

@@ -19,10 +19,11 @@ const dbTarget = Targets.DatabasePackage.named("db");
 
 // Modules that serve HTTP API groups append them here, so the OpenAPI document
 // and the docs page cover them in either install order.
+const documentedApiPath = Catalog.targetPath("src/api/DocumentedApi.ts");
+
 const documentedApiSeam = {
-  path: Catalog.targetPath("src/api/DocumentedApi.ts"),
-  targetVariable: "DocumentedApi",
-  functionName: "ServerApi.add",
+  target: "DocumentedApi",
+  call: "ServerApi.add",
 } as const;
 
 export const httpApiEffectApis = workspaceEffectApis(
@@ -132,15 +133,10 @@ const HttpApi = Catalog.module("server-http-api", {
     ),
     // Composing into its own seed keeps the groups other modules appended
     // when a later add plans this module again, instead of rewriting them.
-    {
-      _tag: "ts-call-arg",
-      ...documentedApiSeam,
-      argument: "HelloGroup",
-      import: {
-        moduleSpecifier: "@repo/domain/Api",
-        namedImports: ["HelloGroup"],
-      },
-    },
+    Catalog.typescript(documentedApiPath, {
+      from: "@repo/domain/Api",
+      named: ["HelloGroup"],
+    }).callArgument({ ...documentedApiSeam, argument: "HelloGroup" }),
     pkg.workspace("@repo/domain"),
   ],
   nextSteps: [
@@ -293,15 +289,10 @@ const HttpApiTodos = Catalog.module("server-http-api-todos", {
       "templates/server-http-api-todos/src/Api/Todo.ts",
       Catalog.targetPath("src/api/Todo.ts"),
     ),
-    {
-      _tag: "ts-call-arg",
-      ...documentedApiSeam,
-      argument: "TodoGroup",
-      import: {
-        moduleSpecifier: "@repo/domain/TodoApi",
-        namedImports: ["TodoGroup"],
-      },
-    },
+    Catalog.typescript(documentedApiPath, {
+      from: "@repo/domain/TodoApi",
+      named: ["TodoGroup"],
+    }).callArgument({ ...documentedApiSeam, argument: "TodoGroup" }),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "AllRouters",
       from: "./api/Todo",
@@ -369,17 +360,14 @@ const ChatRpc = Catalog.module("server-chat-rpc", {
       from: "./rpc/Chat",
       name: "ChatRpcRoutes",
     }),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/index.ts"),
-      targetVariable: "RouterDependencies",
-      functionName: "Layer.mergeAll",
+    Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+      from: "./runtime/ChatSessions",
+      named: ["ChatSessions"],
+    }).callArgument({
+      target: "RouterDependencies",
+      call: "Layer.mergeAll",
       argument: "ChatSessions.layer",
-      import: {
-        moduleSpecifier: "./runtime/ChatSessions",
-        namedImports: ["ChatSessions"],
-      },
-    },
+    }),
   ],
   nextSteps: [
     "Chat Server: Set `ANTHROPIC_API_KEY` in the `{{stack:targetPath}}` runtime environment before using chat RPCs.",

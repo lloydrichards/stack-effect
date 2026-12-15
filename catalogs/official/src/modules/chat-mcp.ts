@@ -211,8 +211,13 @@ const chatConnection = (kind: AppKind) => {
     description,
     maker,
     file,
-  }: (typeof capabilities)[number]) =>
-    Catalog.module<ReadonlyArray<Catalog.Edit>>(`${connection}-${id}`, {
+  }: (typeof capabilities)[number]) => {
+    const capabilityRuntime = Catalog.typescript(
+      Catalog.targetPath(`src/${runtime}`),
+      { from: `../mcp/${file.replace(".ts", "")}`, named: [maker] },
+    );
+
+    return Catalog.module<ReadonlyArray<Catalog.Edit>>(`${connection}-${id}`, {
       title,
       description,
       supportedRuntimes: Catalog.allRuntimes,
@@ -255,86 +260,57 @@ const chatConnection = (kind: AppKind) => {
           `templates/chat-mcp/src/${file}`,
           Catalog.targetPath(`src/mcp/${file}`),
         ),
-        {
-          _tag: "ts-object-field",
-          path: Catalog.targetPath(`src/${runtime}`),
-          targetVariable: driver,
-          functionName: "Effect.all",
+        capabilityRuntime.objectField({
+          target: driver,
+          call: "Effect.all",
           field: id === "prompts" ? "prompt" : id,
           value: maker,
-          import: {
-            moduleSpecifier: `../mcp/${file.replace(".ts", "")}`,
-            namedImports: [maker],
-          },
-        },
+        }),
         ...(id === "tools"
           ? [
-              {
-                _tag: "ts-object-field" as const,
-                path: Catalog.targetPath(`src/${runtime}`),
-                targetVariable: driver,
-                functionName: `${ai}.stream`,
+              capabilityRuntime.objectField({
+                target: driver,
+                call: `${ai}.stream`,
                 field: "toolkit",
                 value: `yield* turn.tools(${ai}.toolkit)`,
-                import: {
-                  moduleSpecifier: "../mcp/McpTools",
-                  namedImports: [maker],
-                },
-              },
+              }),
             ]
           : [
-              {
-                _tag: "ts-object-field" as const,
-                path: Catalog.targetPath(`src/${runtime}`),
-                targetVariable: driver,
-                functionName: "chatPrompt",
+              capabilityRuntime.objectField({
+                target: driver,
+                call: "chatPrompt",
                 field: id === "prompts" ? "prompt" : "resources",
                 value:
                   id === "prompts"
                     ? "yield* turn.prompt(options.prompt)"
                     : "yield* turn.resources.read",
-                import: {
-                  moduleSpecifier: `../mcp/${file.replace(".ts", "")}`,
-                  namedImports: [maker],
-                },
-              },
+              }),
             ]),
         ...(id === "tools"
           ? []
           : [
-              {
-                _tag: "ts-call-arg" as const,
-                path: Catalog.targetPath(`src/${runtime}`),
-                targetVariable:
+              Catalog.typescript(Catalog.targetPath(`src/${runtime}`), {
+                from: `../mcp/${file.replace(".ts", "")}`,
+                named: [id === "resources" ? "McpResources" : "McpPrompts"],
+              }).callArgument({
+                target:
                   kind === "server"
                     ? "ChatRuntimeDependencies"
                     : "TerminalChatDependencies",
-                functionName: "Layer.mergeAll",
+                call: "Layer.mergeAll",
                 argument:
                   id === "resources"
                     ? "McpResources.layer"
                     : "McpPrompts.layer",
-                import: {
-                  moduleSpecifier: `../mcp/${file.replace(".ts", "")}`,
-                  namedImports: [
-                    id === "resources" ? "McpResources" : "McpPrompts",
-                  ],
-                },
-              },
+              }),
             ]),
         ...(id === "prompts"
           ? [
-              {
-                _tag: "ts-call-arg" as const,
-                path: Catalog.targetPath(`src/${runtime}`),
-                targetVariable: "ChatTurnOptionKeys",
-                functionName: "chatTurnOptionKeys",
+              capabilityRuntime.callArgument({
+                target: "ChatTurnOptionKeys",
+                call: "chatTurnOptionKeys",
                 argument: '"prompt"',
-                import: {
-                  moduleSpecifier: `../mcp/McpPrompts`,
-                  namedImports: [maker],
-                },
-              },
+              }),
             ]
           : []),
         ...(id === "prompts"
@@ -348,32 +324,25 @@ const chatConnection = (kind: AppKind) => {
                   "templates/chat-mcp/src/McpPromptCommands.ts",
                   Catalog.targetPath("src/mcp/McpPromptCommands.ts"),
                 ),
-                {
-                  _tag: "ts-call-arg" as const,
-                  path: Catalog.targetPath(
-                    "src/chat/ChatCommandConfiguration.ts",
-                  ),
-                  targetVariable: "ChatCommandDependencies",
-                  functionName: "Layer.mergeAll",
+                Catalog.typescript(
+                  Catalog.targetPath("src/chat/ChatCommandConfiguration.ts"),
+                  { from: "../mcp/McpPrompts", named: ["McpPrompts"] },
+                ).callArgument({
+                  target: "ChatCommandDependencies",
+                  call: "Layer.mergeAll",
                   argument: "McpPrompts.layer",
-                  import: {
-                    moduleSpecifier: "../mcp/McpPrompts",
-                    namedImports: ["McpPrompts"],
+                }),
+                Catalog.typescript(
+                  Catalog.targetPath("src/chat/ChatCommandConfiguration.ts"),
+                  {
+                    from: "../mcp/McpPromptCommands",
+                    named: ["withMcpPromptCommands"],
                   },
-                },
-                {
-                  _tag: "ts-call-arg" as const,
-                  path: Catalog.targetPath(
-                    "src/chat/ChatCommandConfiguration.ts",
-                  ),
-                  targetVariable: "ChatCommandConfiguration",
-                  functionName: "pipe",
+                ).callArgument({
+                  target: "ChatCommandConfiguration",
+                  call: "pipe",
                   argument: "withMcpPromptCommands",
-                  import: {
-                    moduleSpecifier: "../mcp/McpPromptCommands",
-                    namedImports: ["withMcpPromptCommands"],
-                  },
-                },
+                }),
               ]
             : [
                 Catalog.copy(
@@ -389,6 +358,7 @@ const chatConnection = (kind: AppKind) => {
           : []),
       ],
     });
+  };
 
   const [tools, resources, prompts] = capabilities;
   const Tools = capability(tools);
