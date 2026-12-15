@@ -22,3 +22,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const DirectoryTree: Story = {
+  args: {
+    chart: `treeView-beta
+    packages/
+        sdk/
+            scripts/
+                clean.mjs
+            src/
+                index.ts
+            package.json`,
+  },
+};

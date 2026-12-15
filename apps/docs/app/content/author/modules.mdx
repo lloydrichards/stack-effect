@@ -1,40 +1,61 @@
 # Work with catalog modules
 
-Use these examples to copy a Vite preset, guard a group of edits, connect targets, or move existing definition groups into a programmatic entry. For a first catalog, follow [Publish your own catalog](/author/publish). For types and options, see the [Catalog authoring API](/author/build-contract).
+Start with [Publish your own catalog](/author/publish) if you’re new to catalog authoring. Here you’ll share a Vite preset across three targets. Later examples show how to [connect targets](#targets-dependencies-and-connections) and [migrate an existing catalog](#migrate-only-the-labs-entry).
 
 ## Build a catalog for the Vite preset
 
-This example publishes the Vite preset and three target declarations. It isolates the part of Official that defines the preset. A full standalone scaffold also supplies the workspace and base project files.
+Keep Greeting intact by creating a separate catalog. The Vite preset extends `base.json` and adds two exports to a shared `package.json`. The project using the preset supplies those two files.
 
-```text
-my-catalog/
-  src/registry.ts
-  src/targets.ts
-  src/Vite.ts
-  presets/vite.json
+After [building the CLI](/author/publish#create-the-catalog-project), return to the **Stack Effect repository root**. Run these commands in one terminal to set `cli` and create a directory next to `my-catalog`.
+
+```sh
+cli="$PWD/apps/cli/dist/index.js"
+cd packages/author
+mkdir -p vite-catalog/src vite-catalog/presets
+cd vite-catalog
 ```
 
-**`src/targets.ts`** declares the kinds of project that need the preset. Using its stable ID here avoids a circular import when the preset imports the targets.
+Create these four files.
+
+```mermaid
+treeView-beta
+    vite-catalog/
+        presets/
+            vite.json
+        src/
+            registry.ts
+            targets.ts
+            Vite.ts
+```
+
+In **`src/targets.ts`**, declare each target and list the runtimes it supports. React and Foldkit support all three runtimes. The docs site uses Bun. All three use the preset ID `config-typescript-vite`. Importing `Vite` here would create a circular import because `Vite.ts` imports these targets.
 
 ```ts
 import * as Catalog from "@stack-effect/author"
 
-const frontend = (
-  kind: string,
-  title: string,
-  supportedRuntimes: ReadonlyArray<"bun" | "node" | "deno"> = ["bun", "node", "deno"],
-) =>
-  Catalog.target({
-    kind,
-    title,
-    description: title,
-    supportedRuntimes,
-    requiredModules: ["config-typescript-vite"],
-  })
+export const React = Catalog.target({
+  kind: "client-react",
+  title: "React Client",
+  description: "A browser app built with React",
+  supportedRuntimes: ["bun", "node", "deno"],
+  requiredModules: ["config-typescript-vite"],
+})
 
-export const React = frontend("client-react", "React Client")
-export const Foldkit = frontend("client-foldkit", "Foldkit Client")
-export const Docs = frontend("docs", "Documentation Site", ["bun"])
+export const Foldkit = Catalog.target({
+  kind: "client-foldkit",
+  title: "Foldkit Client",
+  description: "A browser app built with Foldkit",
+  supportedRuntimes: ["bun", "node", "deno"],
+  requiredModules: ["config-typescript-vite"],
+})
+
+export const Docs = Catalog.target({
+  kind: "docs",
+  title: "Documentation Site",
+  description: "A documentation site built with Bun",
+  supportedRuntimes: ["bun"],
+  requiredModules: ["config-typescript-vite"],
+})
 ```
 
 **`src/Vite.ts`** declares the file and the two package exports the preset contributes. `on` accepts the target declarations directly. It tells the scaffolder where the module can be selected.
@@ -83,45 +104,88 @@ const publishVite = Effect.gen(function* () {
   yield* Vite
 })
 
-export default Catalog.define("my-catalog", {}, publishVite).pipe(
+export default Catalog.define("vite-catalog", {}, publishVite).pipe(
   Effect.provide(Catalog.BuildRoot.layer("..")),
 )
 ```
 
-From the directory that contains `my-catalog/`, pass the entry filename to the CLI. Use the `cli` shell variable set in the [Greeting setup](/author/publish#create-the-catalog-project).
+Run the build from `vite-catalog/` in the same terminal.
 
 ```sh
-node "$cli" catalog build my-catalog/src/registry.ts > catalog.json
+node "$cli" catalog build src/registry.ts > catalog.json
 ```
 
-For a catalog in `/work/my-catalog`, the CLI supplies `/work/my-catalog/src` as `Catalog.EntryDirectory`. The entry’s `BuildRoot.layer("..")` selects `/work/my-catalog`, so the builder reads `presets/vite.json` there and embeds its text. The following `jq` query shows the expected publication order.
+For a catalog in `/work/vite-catalog`, the CLI supplies `/work/vite-catalog/src` as `Catalog.EntryDirectory`. The entry’s `BuildRoot.layer("..")` selects `/work/vite-catalog`, so the builder reads `presets/vite.json` there and embeds its text. The following `jq` query shows the expected publication order.
 
 ```sh
 jq -c '{targets: [.targets[].kind], modules: [.modules[].id]}' catalog.json
-# {"targets":["client-foldkit","client-react","docs"],"modules":["config-typescript-vite"]}
 ```
+
+Expect the targets `client-foldkit`, `client-react`, and `docs` in that order, and one module, `config-typescript-vite`.
 
 When a user scaffolds the preset, it goes in `packages/config-typescript/vite.json` in their workspace, even if they selected it through a client app.
 
 ### Inspect a build from TypeScript
 
-Run `buildEntry` when you need to see which template produced a contribution. From `my-catalog/`, run this script with Bun and the matching `@effect/platform-node` installed.
+Run `buildEntry` when you need to see which template produced a contribution. Save this as `inspect.ts` in `vite-catalog/`. Run `bun inspect.ts` there with the matching `@effect/platform-node` installed.
 
 ```ts
 import * as Catalog from "@stack-effect/author"
 import { NodeServices } from "@effect/platform-node"
-import { Effect } from "effect"
+import { Console, Effect } from "effect"
 
-const { provenance } = await Effect.runPromise(
-  Catalog.buildEntry("./src/registry.ts").pipe(Effect.provide(NodeServices.layer)),
-)
-const vite = provenance.find(({ subject }) =>
-  subject._tag === "module" && subject.id === "config-typescript-vite"
-)
-console.log(vite?.source, vite?.templates[0]?.template)
+const inspect = Effect.gen(function* () {
+  const { provenance } = yield* Catalog.buildEntry("./src/registry.ts")
+  const vite = provenance.find(
+    ({ subject }) =>
+      subject._tag === "module" && subject.id === "config-typescript-vite",
+  )
+
+  yield* Console.log(vite?.source, vite?.templates[0]?.template)
+})
+
+await Effect.runPromise(inspect.pipe(Effect.provide(NodeServices.layer)))
 ```
 
 Expect `src/Vite.ts` and `presets/vite.json`. The publisher keeps those paths. Consumers download only the JSON document.
+
+### Add a Vite plugin
+
+The preset above configures TypeScript. To change the plugins that Vite runs, edit the client’s `vite.config.ts`. This example assumes the client already exports `inspectBuild` from `src/inspect-build.ts` and declares its plugins with `const plugins = Array.of<PluginOption>(react(), tailwindcss())`.
+
+Add this module alongside `Vite` in `src/Vite.ts`. The `ts-call-arg` contribution identifies the variable and call to edit. It also adds the import for the new argument.
+
+```ts
+export const InspectBuild = Catalog.module("client-inspect-build", {
+  title: "Inspect Build",
+  description: "Inspect the React client build with a local Vite plugin",
+  on: [React],
+  supportedRuntimes: ["bun", "node", "deno"],
+  contributions: [
+    {
+      _tag: "ts-call-arg",
+      path: Catalog.targetPath("vite.config.ts"),
+      targetVariable: "plugins",
+      functionName: "Array.of",
+      argument: "inspectBuild()",
+      import: {
+        moduleSpecifier: "./src/inspect-build",
+        namedImports: ["inspectBuild"],
+      },
+    },
+  ],
+})
+```
+
+Import `InspectBuild` in `src/registry.ts` and add `yield* InspectBuild` after `yield* Vite`. When a developer selects the new module, the client’s configuration changes as follows.
+
+```diff
++import { inspectBuild } from "./src/inspect-build"
+-const plugins = Array.of<PluginOption>(react(), tailwindcss())
++const plugins = Array.of<PluginOption>(react(), tailwindcss(), inspectBuild())
+```
+
+If your client uses an inline `plugins: [...]` array, first move those plugins into a named `Array.of` call and pass `plugins` to `defineConfig`.
 
 ### Add entries to package.json
 
@@ -167,7 +231,7 @@ export const metricsImports = [
 ]
 ```
 
-When the user scaffolds the module, the selected target's `src/main.ts` gains an import and an argument.
+When a developer selects this module, the selected target's `src/main.ts` gains an import and an argument.
 
 ```diff
 +import { Metrics } from "./metrics"
@@ -211,24 +275,28 @@ const vitePreset = Catalog.file(
 Direct relative reads through the CLI's `FileSystem` use the process working directory. The CLI also provides `Path`. With `Catalog.readText`, launching the same build from two directories produces identical JSON.
 
 ```sh
-node "$cli" catalog build my-catalog/src/registry.ts > from-parent.json
-(cd my-catalog && node "$cli" catalog build src/registry.ts) > from-entry.json
+(cd .. && node "$cli" catalog build vite-catalog/src/registry.ts) > from-parent.json
+node "$cli" catalog build src/registry.ts > from-entry.json
 cmp from-parent.json from-entry.json
 ```
 
-If the file body uses your own service, supply its layer around the catalog program. Provide the root last so the service can open files during startup using the same directory as `Catalog.copy`.
+If a generator needs a service such as `SchemaGenerator`, provide it once in `src/registry.ts`. Use `Layer.provideMerge` so both the service and `Catalog.copy` can read the same root, even while the service starts.
 
 ```ts
-const catalog = Catalog.define("my-catalog", {}, publishVite).pipe(
-  Effect.provide(SchemaGenerator.layer),
+import { Layer } from "effect"
+
+const services = SchemaGenerator.layer.pipe(
+  Layer.provideMerge(Catalog.BuildRoot.layer("..")),
 )
 
-export default catalog.pipe(Effect.provide(Catalog.BuildRoot.layer("..")))
+export default Catalog.define("vite-catalog", {}, publishVite).pipe(
+  Effect.provide(services),
+)
 ```
 
 For a file that needs different contents on each runtime, pass an Effect function to `Catalog.file`. Its `ctx.root` is the resolved catalog directory. Its `ctx.config.byRuntime` generates the supported alternatives during publication. See the [complete file generator](/author/publish#generate-the-runtime-file).
 
-Project settings arrive later. `Catalog.file("runtime.txt", Catalog.User.runtime)` embeds `{{stack:runtime}}` in the published text. A Bun project gets a file containing `bun`. A Deno project using the same JSON gets `deno`. A JavaScript `if` or a file-body Effect runs on the publisher's machine before either project exists.
+Project settings arrive later. `Catalog.file("runtime.txt", Catalog.User.runtime)` embeds `{{stack:runtime}}` in the published text. A Bun project gets a file containing `bun`. A Deno project using the same JSON gets `deno`. Any JavaScript `if` inside the generator runs during the build, before the developer chooses a runtime.
 
 ## References to Official
 
@@ -255,7 +323,7 @@ import { loadOfficialCatalog } from "@stack-effect/author/Official"
 import { Effect } from "effect"
 import { FetchHttpClient } from "effect/http"
 
-const pinnedUrl = "https://catalogs.example.org/releases/2026-12-01/official.json"
+const pinnedUrl = "https://catalogs.example.org/v1.0/official.json"
 const official = loadOfficialCatalog(pinnedUrl).pipe(
   Effect.provide(FetchHttpClient.layer),
 )
@@ -266,7 +334,9 @@ const BunSeed = Catalog.module("acme-bun-config", {
   supportedRuntimes: ["bun", "node", "deno"],
   on: [web],
   contributions: Catalog.when(Catalog.User.runtime.is("bun"), [
-    Catalog.copy("templates/bunfig.toml", Catalog.targetPath("bunfig.toml"), { createOnly: true }),
+    Catalog.copy("templates/bunfig.toml", Catalog.targetPath("bunfig.toml"), {
+      createOnly: true,
+    }),
   ]),
 })
 
@@ -275,7 +345,7 @@ export default Catalog.define("acme", { official }, Effect.gen(function* () {
 })).pipe(Effect.provide(Catalog.BuildRoot.layer(".")))
 ```
 
-The extension publishes one local module and zero targets. Its pin selects the publisher's validation input. Consumers [select Official alongside the extension](/author/publish#official-plus-custom). The same v1 JSON creates `bunfig.toml` on Bun when the file is missing, and leaves Node and Deno projects untouched.
+The extension publishes only the Bun Config module. The build checks its target against the pinned copy of Official. Consumers [select Official alongside the extension](/author/publish#official-plus-custom). The same v1 JSON creates `bunfig.toml` on Bun when the file is missing, and leaves Node and Deno projects untouched.
 
 ## Targets, dependencies, and connections
 
@@ -290,7 +360,9 @@ The extension publishes one local module and zero targets. Its pin selects the p
 Keep a named dependency in a variable if a contribution needs the package the user selects. The requesting module declares the dependency and uses its package name.
 
 ```ts
-const backend = Catalog.requiresTarget(Official.Server.named("api"), { role: "backend" })
+const backend = Catalog.requiresTarget(Official.Server.named("api"), {
+  role: "backend",
+})
 
 const pkg = Catalog.packageJson(Catalog.targetPath("package.json"))
 
@@ -323,13 +395,26 @@ const connectionFields = {
   dependencies: [clients],
   contributions: [
     ...Catalog.forEach(clients, (client) => [
-      Catalog.file(Catalog.targetPath(`connections/${client.identifier}.txt`), client.packageName),
+      Catalog.file(
+        Catalog.targetPath(`connections/${client.identifier}.txt`),
+        client.packageName,
+      ),
     ]),
   ],
 }
 ```
 
-The callback describes a repeated edit. Plan expands it at scaffold time and requires at least one incoming connection. For a server in `apps/api` connected to React clients named `shop` and `admin`, Plan produces these files.
+```mermaid
+flowchart TD
+  accTitle: The shop and admin clients each get a connection file on the API server
+  S[React · shop] -->|client-connect| A[Server · api]
+  D[React · admin] -->|client-connect| A
+  A -->|clients| F[forEach]
+  F --> T[Shop.txt]
+  F --> U[Admin.txt]
+```
+
+Stack Effect runs the edit once for each connected client when it plans the project. It needs at least one connection. For a server in `apps/api` connected to React clients named `shop` and `admin`, Plan produces these files.
 
 ```text
 apps/api/connections/Shop.txt   contains client-react-shop
@@ -340,13 +425,24 @@ Put independent loops side by side. Nested loops fail because a v1 edit can repe
 
 ## Workspace tool choices
 
-A workspace tool module can offer a value for an existing project setting. These fields come from the TypeScript 6 example, which supports all three runtimes and is the default on Deno.
+A workspace module can set a default for a project setting. For example, you can offer TypeScript 6 on all three runtimes and make it the default on Deno.
+
+To try this in [Greeting](/author/publish), save the module as `src/TypeScript6.ts`. Import `TypeScript6` in `registry.ts` and add `yield* TypeScript6` alongside `yield* Greeting`.
 
 ```ts
-const toolFields = {
+import * as Catalog from "@stack-effect/author"
+import { Workspace } from "./targets"
+
+const pkg = Catalog.packageJson("package.json")
+
+export const TypeScript6 = Catalog.module("workspace-typescript-6", {
+  title: "TypeScript 6",
+  description: "Install TypeScript 6 in the workspace",
+  on: [Workspace],
   supportedRuntimes: ["bun", "node", "deno"],
   configures: { setting: "typescript", value: "6", defaultFor: ["deno"] },
-} as const
+  contributions: [pkg.devDependency("typescript", "^6.0.0")],
+})
 ```
 
 An explicit user choice takes precedence. Omit `defaultFor` to offer a tool without claiming a default. The builder derives the category from `setting`. See [Workspace tool choices](/author/build-contract#workspace-tool-choices) for category and runtime restrictions.

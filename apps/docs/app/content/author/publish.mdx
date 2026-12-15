@@ -16,15 +16,18 @@ mkdir -p packages/author/my-catalog/src packages/author/my-catalog/templates
 cd packages/author/my-catalog
 ```
 
-Keeping this example under `packages/author` makes its imports resolve to the workspace package. Create these five files:
+Keeping this example under `packages/author` makes its imports resolve to the workspace package. Create the five files shown below.
 
-```text
-my-catalog/
-  registry.ts
-  src/targets.ts
-  src/greeting.ts
-  templates/hello.ts
-  templates/RUN.md
+```mermaid
+treeView-beta
+    my-catalog/
+        src/
+            targets.ts
+            greeting.ts
+        templates/
+            hello.ts
+            RUN.md
+        registry.ts
 ```
 
 ### Declare the targets
@@ -34,16 +37,17 @@ In `src/targets.ts`, define the workspace root and the app the user will select.
 ```ts
 import * as Catalog from "@stack-effect/author"
 
-export const runtimes = ["bun", "node", "deno"] as const
-
 export const Workspace = Catalog.target({
   kind: "workspace",
   title: "Workspace",
   description: "The repository root",
   visibility: "internal",
-  supportedRuntimes: runtimes,
+  supportedRuntimes: ["bun", "node", "deno"],
   contributions: [
-    Catalog.file("package.json", '{"name":"{{stack:projectName}}","private":true,"workspaces":["apps/*"]}\n'),
+    Catalog.file(
+      "package.json",
+      '{"name":"{{stack:projectName}}","private":true,"workspaces":["apps/*"]}\n',
+    ),
   ],
 })
 
@@ -51,10 +55,12 @@ export const App = Catalog.target({
   kind: "app",
   title: "App",
   description: "An application with a greeting",
-  supportedRuntimes: runtimes,
+  supportedRuntimes: ["bun", "node", "deno"],
   contributions: [
-    Catalog.file(Catalog.targetPath("package.json"),
-      '{"name":"{{stack:packageName}}","private":true,"type":"module"}\n'),
+    Catalog.file(
+      Catalog.targetPath("package.json"),
+      '{"name":"{{stack:packageName}}","private":true,"type":"module"}\n',
+    ),
   ],
 })
 ```
@@ -78,13 +84,13 @@ In `src/greeting.ts`, export a module. `on: [App]` says where a user can select 
 ```ts
 import * as Catalog from "@stack-effect/author"
 import { Effect } from "effect"
-import { App, runtimes } from "./targets"
+import { App } from "./targets"
 
 const command = {
   bun: "bun src/hello.ts",
   node: "node src/hello.ts",
   deno: "deno run src/hello.ts",
-} as const
+} satisfies Record<Catalog.RuntimeName, string>
 
 const pkg = Catalog.packageJson(Catalog.targetPath("package.json"))
 
@@ -92,14 +98,19 @@ export const Greeting = Catalog.module("app-greeting", {
   title: "Greeting",
   description: "Print a greeting and explain how to run it",
   on: [App],
-  supportedRuntimes: runtimes,
+  supportedRuntimes: ["bun", "node", "deno"],
   contributions: [
     Catalog.copy("templates/hello.ts", Catalog.targetPath("src/hello.ts")),
-    Catalog.file(Catalog.targetPath("RUN.md"), Effect.fnUntraced(function* (ctx) {
-      const template = yield* Catalog.readText("templates/RUN.md")
+    Catalog.file(
+      Catalog.targetPath("RUN.md"),
+      Effect.fnUntraced(function* (ctx) {
+        const template = yield* Catalog.readText("templates/RUN.md")
 
-      return yield* ctx.config.byRuntime(runtime => template.replace("COMMAND", command[runtime]))
-    })),
+        return yield* ctx.config.byRuntime((runtime) =>
+          template.replace("COMMAND", command[runtime]),
+        )
+      }),
+    ),
     ...Catalog.when(Catalog.User.runtime.is("bun"), [
       Catalog.file(Catalog.targetPath("bunfig.toml"), "[run]\nbun = true\n"),
       pkg.script("dev", "bun --watch src/hello.ts"),
@@ -136,7 +147,8 @@ mkdir -p dist/registry/v1 &&
   node "$cli" catalog build registry.ts > dist/registry/v1/catalog.tmp &&
   mv dist/registry/v1/catalog.tmp dist/registry/v1/catalog.json
 
-jq '{targets: [.targets[].kind], modules: [.modules[].id]}' dist/registry/v1/catalog.json
+jq '{targets: [.targets[].kind], modules: [.modules[].id]}' \
+  dist/registry/v1/catalog.json
 ```
 
 The JSON lists the targets `["app", "workspace"]` and the module `["app-greeting"]`.
@@ -153,8 +165,9 @@ Back in the first terminal, preview Greeting in a temporary directory. The dry r
 
 ```sh
 cd "$(mktemp -d)"
-node "$cli" create hello --catalog mine=http://127.0.0.1:4000/registry/v1/catalog.json \
-  --target app/demo:app-greeting --runtime bun --dry-run --show-files --yes
+node "$cli" create hello --dry-run --show-files --yes \
+  --catalog mine=http://127.0.0.1:4000/registry/v1/catalog.json \
+  --target app/demo:app-greeting --runtime bun
 ```
 
 Look for `apps/demo/src/hello.ts` and one `apps/demo/RUN.md`. The instructions should contain this line.
@@ -179,8 +192,9 @@ Expect a JSON response with status 200 for the first URL and status 404 for the 
 To create the app, replace the example URL with your catalog URL. Run this command from the directory where you want the project.
 
 ```sh
-node "$cli" create hello --catalog mine=https://catalog.example.dev/registry/v1/catalog.json \
-  --target app/demo:app-greeting --runtime bun --yes
+node "$cli" create hello --yes \
+  --catalog mine=https://catalog.example.dev/registry/v1/catalog.json \
+  --target app/demo:app-greeting --runtime bun
 ```
 
 In [Recipe Builder](/builder), add the same URL as a catalog source. For this standalone example, select `mine` alone, add the `app` target named `demo`, and select Greeting. Save or share the resulting recipe. The generated project's `stack.effect.json` records the selected sources for future `add` commands.
@@ -189,21 +203,6 @@ In [Recipe Builder](/builder), add the same URL as a catalog source. For this st
 
 To extend an Official target, [link the Official catalog](/author/modules#references-to-official). Consumers select both sources with `--catalog official --catalog mine=<url>`.
 
-
 ### Repeat a contribution for each connected target
 
 Use [`Catalog.forEach` with a many-target role](/author/modules#targets-dependencies-and-connections) to generate one edit per connection.
-
-### Contribute a Vite plugin
-
-React and Foldkit clients expose a shared `plugins` list in `vite.config.ts`. A module can append a plugin with a `ts-call-arg` contribution targeting `Array.of`. For an older client with an inline array, move its existing plugins and options into the list first.
-
-```diff
-- import { defineConfig } from "vite";
-+ import { defineConfig, type PluginOption } from "vite";
-+ const plugins = Array.of<PluginOption>(react(), tailwindcss());
-
-  export default defineConfig({
--   plugins: [react(), tailwindcss()],
-+   plugins,
-```
