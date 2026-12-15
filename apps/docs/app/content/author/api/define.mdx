@@ -2,14 +2,16 @@
 
 Import from `@stack-effect/author/Define`.
 
-Declare targets, modules, and dependencies. In `define`, use `yield*` to
-publish each declaration. Use `include` to keep existing definition groups
-while you migrate a catalog.
+Declare target kinds with `target` and the features they support with
+`module`. In `define`, use `yield*` to register each declaration
+for the build. Use `include` to register existing definition groups
+alongside new declarations during migration.
 
 
 ## CatalogInput (type alias)
 
-Target and module groups to publish together.
+Groups of existing definitions for `include` or `buildCatalog`.
+Use an empty array for either list when the catalog has no groups of that kind.
 
 **Signature**
 
@@ -20,26 +22,30 @@ type CatalogInput = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L58)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L76)
 
 ## Connection (type alias)
 
-Scaffold-time identifier and package name for the current binding.
+Tokens for the current target in a `forEach` group. The scaffolder
+resolves both fields separately for each connection.
 
 **Signature**
 
 ```ts
 type Connection = {
+  /** A name for paths or code. For example, `shop-web` becomes `ShopWeb`. */
   readonly identifier: ProjectText
+  /** The connected target's package name, suitable for a workspace dependency. */
   readonly packageName: ProjectText
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L278)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L487)
 
 ## ContributionInput (type alias)
 
-A Contribution whose free-text fields may point at a template file.
+A v1 contribution that accepts a `TemplateRef` in place of text.
+The build embeds the file contents in the referenced field.
 
 **Signature**
 
@@ -47,26 +53,30 @@ A Contribution whose free-text fields may point at a template file.
 type ContributionInput = WithTemplates<typeof Contribution.Encoded>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L38)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L42)
 
 ## DefinitionGroup (type alias)
 
-Definitions declared in one source file, which errors and provenance name.
+Definitions that share a source file. The build reports the file in
+diagnostics and records it in each definition's provenance.
 
 **Signature**
 
 ```ts
 type DefinitionGroup<A> = {
+  /** A file URL or absolute path inside the catalog root. */
   readonly source: string
   readonly definitions: ReadonlyArray<A>
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L52)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L66)
 
 ## Dependency (type alias)
 
-A module or target requirement to list in the owning declaration.
+A requirement from `requiresModule` or `requiresTarget`.
+List it in the requesting module's `dependencies` so the scaffolder can
+resolve it when a developer selects the module.
 
 **Signature**
 
@@ -76,11 +86,13 @@ type Dependency = Opaque<"dependency"> & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L262)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L454)
 
 ## ExactTarget (type alias)
 
-A selector for a target of one kind with one specific name.
+A kind and name selected by `TargetRef.named`. For example,
+`Server.named("api")` selects the `api` server. Use `named("")` for the
+default target. The `package` kind requires a nonempty name.
 
 **Signature**
 
@@ -91,11 +103,12 @@ type ExactTarget = Opaque<"exact-target"> & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L146)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L231)
 
 ## ManyDependency (type alias)
 
-A role that can bind several targets and be traversed with `forEach`.
+A role that follows one or more incoming module connections. Each connected
+target supplies its own package name inside `forEach`.
 
 **Signature**
 
@@ -106,11 +119,12 @@ type ManyDependency = Dependency & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L272)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L478)
 
 ## ModuleDeclaration (type alias)
 
-A module reference that registers its definition when yielded.
+A module reference that registers its definition when yielded in `define`.
+`R` lists the services its contributions need at build time.
 
 **Signature**
 
@@ -118,11 +132,12 @@ A module reference that registers its definition when yielded.
 type ModuleDeclaration<R> = ModuleRef & Effect.Effect<void, never, Registration<R>>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L165)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L269)
 
 ## ModuleDefinition (type alias)
 
-A reusable module ID and its options. Pass the pair to `module` where you register it.
+A reusable pair of `id` and `options`. A helper can return this pair so
+`module` records the caller's file as the source of the declaration.
 
 **Signature**
 
@@ -133,11 +148,13 @@ type ModuleDefinition<L extends EditList> = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L219)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L378)
 
 ## ModuleInput (type alias)
 
-A module definition in its JSON shape, with template-backed contributions.
+The v1 module record accepted by `defineModules`. It uses
+`supportedOn` rules and requires explicit `dependencies` and `contributions`
+arrays. New declarations use `ModuleOptions`.
 
 **Signature**
 
@@ -147,11 +164,12 @@ type ModuleInput = Omit<typeof DomainModule.Encoded, "contributions"> & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L41)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L49)
 
 ## ModuleOptions (type alias)
 
-The targets that can select a module and the contributions it publishes.
+Options for `module`. The module must support at least one target.
+Runtime support defaults to Bun and Node.
 
 **Signature**
 
@@ -160,18 +178,23 @@ type ModuleOptions<L extends EditList> = Omit<
   ModuleInput,
   "id" | "supportedOn" | "dependencies" | "contributions" | "configurationValue" | "configurationDefaults"
 > & {
+  /** The module can attach to any target that matches at least one selector. */
   readonly on: readonly [Selector, ...Array<Selector>]
+  /** Requirements for the selected module. Omission publishes an empty list. */
   readonly dependencies?: ReadonlyArray<Dependency | ModuleInput["dependencies"][number]>
+  /** Ordered edits for the target that owns the module. */
   readonly contributions?: L
+  /** The tool choice this module offers when it supports the workspace. */
   readonly configures?: ToolChoice
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L184)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L302)
 
 ## ModuleRef (type alias)
 
-A reference to a module by stable ID.
+A reference to a local module declaration or an Official module. An
+Official reference links the catalog to Official and resolves only there.
 
 **Signature**
 
@@ -179,11 +202,13 @@ A reference to a module by stable ID.
 type ModuleRef = Opaque<"module-ref"> & { readonly id: string }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L152)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L240)
 
 ## ModuleSelector (type alias)
 
-A declaration reference or an ID resolved in the linked catalogs.
+A module ID or reference for `requiredModules` and module dependencies.
+A string resolves locally or in an already linked Official catalog. A local
+reference requires the exact declaration you registered.
 
 **Signature**
 
@@ -191,11 +216,20 @@ A declaration reference or an ID resolved in the linked catalogs.
 type ModuleSelector = string | ModuleRef
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L158)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L256)
 
 ## NamedDependency (type alias)
 
-A role whose package name follows the selected target binding.
+A dependency with a role that identifies one target. The scaffolder
+resolves `packageName` to that target's package in file text and manifest
+dependency names.
+
+**Gotchas**
+
+A module that uses `packageName` must list the same dependency object in
+`dependencies`. Listing only a different object with the same role fails
+the build. Use lowercase letters, digits, and hyphens in the module ID
+and role. A role must start with a letter or digit.
 
 **Signature**
 
@@ -205,11 +239,13 @@ type NamedDependency = Dependency & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L267)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L470)
 
 ## Registration (type alias)
 
-Services needed later to materialize the declarations yielded by a feature.
+The Effect requirement of a registration step. `define` supplies the
+registry and keeps `R` as a requirement of the returned program so file
+generators can use those services after registration.
 
 **Signature**
 
@@ -217,11 +253,15 @@ Services needed later to materialize the declarations yielded by a feature.
 type Registration<R> = { readonly [registry]: R }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L132)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L177)
 
 ## Selector (type alias)
 
-A local kind, linked target reference, or exact named target.
+A target match in a module's `on` list. A kind string or `TargetRef`
+matches any name. An `ExactTarget` also checks the name.
+
+A string resolves in the local catalog or an already linked Official catalog.
+A local reference requires the exact declaration you registered.
 
 **Signature**
 
@@ -229,11 +269,12 @@ A local kind, linked target reference, or exact named target.
 type Selector = string | TargetRef | ExactTarget
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L155)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L249)
 
 ## TargetDeclaration (type alias)
 
-A target selector that registers its definition when yielded.
+A target reference that registers its definition when yielded in `define`.
+`R` lists the services its contributions need at build time.
 
 **Signature**
 
@@ -241,11 +282,12 @@ A target selector that registers its definition when yielded.
 type TargetDeclaration<R> = TargetRef & Effect.Effect<void, never, Registration<R>>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L161)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L262)
 
 ## TargetInput (type alias)
 
-A target definition in its JSON shape, with template-backed contributions.
+The v1 target record accepted by `defineTargets`. It requires a
+`contributions` array even when empty. New declarations use `TargetOptions`.
 
 **Signature**
 
@@ -255,41 +297,72 @@ type TargetInput = Omit<typeof TargetDefinition.Encoded, "contributions"> & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L46)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L57)
 
 ## TargetOptions (type alias)
 
-Metadata, requirements, and ordered edits for a target kind.
+Options for `target`. The `kind` identifies the target in the catalog
+and `title` labels it in target pickers. Runtime support defaults to Bun and Node.
 
 **Signature**
 
 ```ts
 type TargetOptions<L extends EditList> = Omit<TargetInput, "requiredModules" | "contributions"> & {
+  /** Modules the scaffolder adds to every target of this kind. */
   readonly requiredModules?: ReadonlyArray<ModuleSelector>
+  /** Base edits for each target, in the order the scaffolder receives them. */
   readonly contributions?: L
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L175)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L288)
 
 ## TargetRef (type alias)
 
-A target kind. Call named to select one target of that kind.
+A local or Official target kind. In a module's `on` list the reference
+matches every target of that kind. Use `named` to narrow the match.
 
 **Signature**
 
 ```ts
 type TargetRef = Opaque<"target-ref"> & {
   readonly kind: string
+  /** Selects one name. An empty string selects the default where the kind allows it. */
   named(name: string): ExactTarget
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L140)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L220)
 
 ## ToolChoice (type alias)
 
-A project tool setting, the value offered, and the runtimes that should default to it.
+A workspace tool option for `ModuleOptions.configures`. The build adds
+`setting` to the module's categories. The project can select the module
+by its `value`.
+
+**Details**
+
+The `typescript` setting accepts `"6"` or `"7"`. The `lint`, `format`, `test`,
+and `monorepo` settings accept nonempty strings. A module can configure
+only one setting.
+
+`defaultFor` lists supported runtimes that use this value when the project
+omits the setting. Two defaults for the same setting and runtime fail
+the build. An explicit project choice takes precedence.
+
+**Example**
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+const Oxlint = Catalog.module("lint-with-oxlint", {
+  title: "Oxlint",
+  description: "Lint the workspace with Oxlint",
+  on: ["workspace"],
+  configures: { setting: "lint", value: "oxlint", defaultFor: ["bun"] },
+  contributions: [Catalog.file(".oxlintrc.json", "{}")]
+})
+```
 
 **Signature**
 
@@ -297,11 +370,12 @@ A project tool setting, the value offered, and the runtimes that should default 
 type ToolChoice = typeof Configuration.ToolChoice.Type
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L350)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L717)
 
 ## allRuntimes
 
-All three v1 runtimes, in publication order. New runtimes require an explicit opt-in.
+A `supportedRuntimes` list for Bun, Node, and Deno, in that order.
+Set it on both the target and the module to support Deno on that target.
 
 **Signature**
 
@@ -309,11 +383,12 @@ All three v1 runtimes, in publication order. New runtimes require an explicit op
 declare const allRuntimes: readonly ["bun", "node", "deno"]
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L172)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L282)
 
 ## bunAndNode
 
-Explicit support for Bun and Node. Use this when a feature excludes Deno.
+An explicit `supportedRuntimes` list for Bun and Node. Omitting the field
+leaves it out of the document and gives the same compatibility in v1.
 
 **Signature**
 
@@ -321,11 +396,56 @@ Explicit support for Bun and Node. Use this when a feature excludes Deno.
 declare const bunAndNode: readonly ["bun", "node"]
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L169)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L276)
 
 ## define
 
-Run registration afresh on each build, then publish a validated v1 document.
+Returns an Effect that builds a v1 catalog from registered targets and
+modules. Each run starts with an empty registry and returns the validated
+document, its JSON, and separate source provenance.
+
+**Details**
+
+Yield each local declaration in `declarations`, including any referenced
+by other declarations. Repeated yields of the same object register it once.
+Distinct declarations with the same target kind or module ID fail the build
+before it loads Official or runs file generators.
+
+By default the build sorts targets by kind and modules by ID. Use
+`order: "declaration"` to keep the first registration order in each list.
+Both modes preserve the order of contributions within each definition.
+
+For a CLI entry, export the program as the default and provide `BuildRoot`
+relative to the entry file. The root must contain the declarations and
+templates. Provide services for file generators on the returned program.
+
+**Example** (Build a catalog with one target and one optional module)
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { Effect } from "effect"
+
+const App = Catalog.target({
+  kind: "app",
+  title: "App",
+  description: "Console application"
+})
+const Greeting = Catalog.module("app-greeting", {
+  title: "Greeting",
+  description: "Print a greeting",
+  on: [App],
+  contributions: [Catalog.file(Catalog.targetPath("hello.ts"), 'console.log("Hello")')]
+})
+
+export default Catalog.define(
+  "greetings",
+  {},
+  Effect.gen(function* () {
+    yield* App
+    yield* Greeting
+  })
+).pipe(Effect.provide(Catalog.BuildRoot.layer(".")))
+```
 
 **Signature**
 
@@ -337,11 +457,13 @@ declare const define: <A, E, R, OE = never, OR = never>(
 ) => CatalogProgram<E | OE, BuildServices<R> | OR>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L358)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L774)
 
 ## defineModules (deprecated)
 
-Group modules under their source file.
+Groups existing v1 module records under a source file such as `import.meta.url`.
+Register the group with `include`. For new modules, yield the result
+of `module` in `define`.
 
 **Signature**
 
@@ -352,11 +474,13 @@ declare const defineModules: (
 ) => DefinitionGroup<ModuleInput>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L109)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L147)
 
 ## defineTargets (deprecated)
 
-Group targets under their source file.
+Groups existing v1 target records under a source file such as `import.meta.url`.
+Register the group with `include`. For new targets, yield the result
+of `target` in `define`.
 
 **Signature**
 
@@ -367,15 +491,32 @@ declare const defineTargets: (
 ) => DefinitionGroup<TargetInput>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L121)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L162)
 
 ## envExample
 
-Document a local configuration key. Pass a comment and an optional default value,
-or use an options object with a required `group` string. The `comment` and `value`
-strings and the `commented` boolean are optional. For example,
-`envExample("PORT", { group: "Server", value: "9000", commented: true })`
-shows the suggested port as a comment.
+Adds a variable to the target's `.env.example`. The scaffolder preserves
+existing assignments, including commented ones.
+
+**Details**
+
+Pass a comment followed by an optional value, or pass an object with a
+`group` heading and optional `comment`, `value`, and `commented` fields.
+By default, an omitted value produces a commented, empty assignment.
+Providing a value, even `""`, makes it active. Set `commented` to override
+either default.
+
+**Example**
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+const contributions = [
+  Catalog.envExample("LOG_LEVEL", "Override the log level"),
+  Catalog.envExample("PORT", { group: "Server", value: "9000" })
+]
+// The file contains "# LOG_LEVEL=" and an active "PORT=9000".
+```
 
 **Signature**
 
@@ -397,11 +538,53 @@ declare const envExample: (
     }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L77)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L112)
 
 ## forEach
 
-Describe one group of edits that the planner repeats for each bound connection.
+Describes edits to repeat for every target connected through a
+`ManyDependency`. The callback runs once when you call `forEach`.
+The scaffolder resolves the `Connection` tokens for each target.
+
+**Gotchas**
+
+List the same role object in the module's `dependencies`. Use the
+connection's tokens only in that role's edits. The build rejects nested
+repetitions, so put separate groups side by side.
+
+**Example** (Write one file on the server for each connected app)
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+const App = Catalog.target({ kind: "app", title: "App", description: "Web app" })
+const Server = Catalog.target({
+  kind: "server",
+  title: "Server",
+  description: "API server"
+})
+const Reader = Catalog.module("reader", {
+  title: "Reader",
+  description: "Connect this app to the API",
+  on: [App],
+  dependencies: [Catalog.requiresModule("server-api", { on: Server.named("api") })]
+})
+const clients = Catalog.requiresTarget(App.named(""), {
+  role: "clients",
+  fromModule: Reader,
+  cardinality: "many"
+})
+
+const Api = Catalog.module("server-api", {
+  title: "API",
+  description: "List the apps that use this API",
+  on: [Server],
+  dependencies: [clients],
+  contributions: Catalog.forEach(clients, (client) => [
+    Catalog.file(Catalog.targetPath(`clients/${client.identifier.toString()}.txt`), client.packageName)
+  ])
+})
+```
 
 **Signature**
 
@@ -412,11 +595,41 @@ declare const forEach: <const L extends EditList>(
 ) => Grouped<L>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L334)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L673)
 
 ## include
 
-Register released definition groups with their original source locations.
+Registers groups from `defineTargets` or `defineModules` in
+`define`. Each definition keeps its original source and template paths.
+
+**Details**
+
+Yielding the same group twice registers it once. A new declaration that
+repeats a grouped target kind or module ID fails the build. Remove the old
+record from the group when you migrate it.
+
+**Example** (Add a module to an existing target)
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { Effect } from "effect"
+
+const apps = Catalog.defineTargets(import.meta.url, [
+  { kind: "app", title: "App", description: "Web app", contributions: [] }
+])
+
+const declarations = Effect.gen(function* () {
+  yield* Catalog.include({ targets: [apps], modules: [] })
+  yield* Catalog.module("app-guide", {
+    title: "Guide",
+    description: "Add a guide to the app",
+    on: ["app"],
+    contributions: [Catalog.file(Catalog.targetPath("GUIDE.md"), "# Guide")]
+  })
+})
+
+const entry = Catalog.define("web", {}, declarations)
+```
 
 **Signature**
 
@@ -424,12 +637,37 @@ Register released definition groups with their original source locations.
 declare const include: (groups: CatalogInput) => Effect.Effect<void, never, Registration<never>>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L135)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L212)
 
 ## module
 
-Declare a module by ID and options, or pass a reusable definition with both fields.
-The call site supplies the source location. Yield the declaration to publish it.
+Declares a module that developers can select on any target matching `on`.
+Yield the result in `define` to register the module.
+
+**Details**
+
+Both `module(id, options)` and `module({ id, options })` create a fresh
+declaration. The build records the file that calls `module` as its source.
+To require the module elsewhere, pass the same declaration to `requiresModule`.
+
+**Example** (Declare a module from a reusable definition)
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+const guide = {
+  id: "app-guide",
+  options: {
+    title: "Guide",
+    description: "Add a guide to each selected app",
+    on: ["app"],
+    contributions: [Catalog.file(Catalog.targetPath("GUIDE.md"), "# Guide")]
+  }
+} as const
+
+const Guide = Catalog.module(guide)
+const needsGuide = Catalog.requiresModule(Guide)
+```
 
 **Signature**
 
@@ -443,11 +681,43 @@ declare const module: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L235)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L423)
 
 ## requiresModule
 
-Require a module on the same target, or select an exact target with on.
+Requires another module on the requesting target by default. Set `on` to
+require the module on a specific target instead. The scaffolder also
+includes that target.
+
+**Details**
+
+With `on` and `role`, a recipe can select a different target of the same
+kind. The returned `NamedDependency` exposes the selected target's
+package name. Use `requiresTarget` when no particular module is required.
+
+**Example** (Use the selected server's package)
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+const Server = Catalog.target({
+  kind: "server",
+  title: "Server",
+  description: "API server"
+})
+const backend = Catalog.requiresModule("server-api", {
+  on: Server.named("api"),
+  role: "backend"
+})
+
+const Reader = Catalog.module("reader", {
+  title: "Reader",
+  description: "Read from the API",
+  on: ["app"],
+  dependencies: [backend],
+  contributions: [Catalog.packageJson().workspace(backend.packageName)]
+})
+```
 
 **Signature**
 
@@ -458,11 +728,42 @@ declare const requiresModule: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L294)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L543)
 
 ## requiresTarget
 
-Require an exact target, optionally exposing its binding through a role.
+Requires a target without selecting a particular module on it. A `role`
+names the dependency within the requesting module and lets a recipe select
+another target of the same kind.
+
+**Details**
+
+Set `fromModule` to follow an incoming dependency. The named module must
+support the specified target kind and require the module declaring this
+role. By default, the scaffolder requires exactly one matching connection.
+An explicit role binding must agree with that connection.
+
+With `cardinality: "many"`, at least one target must match. The scaffolder
+uses all matches and rejects explicit bindings for the role. See
+`forEach` for an example.
+
+**Example** (Read the package name of a shared library)
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+const Library = Catalog.target({
+  kind: "package",
+  title: "Library",
+  description: "Shared code"
+})
+const shared = Catalog.requiresTarget(Library.named("domain"), {
+  role: "contracts"
+})
+
+const dependencies = [shared]
+const contributions = [Catalog.packageJson().workspace(shared.packageName)]
+```
 
 **Signature**
 
@@ -480,11 +781,43 @@ declare const requiresTarget: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L322)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L612)
 
 ## target
 
-Yield the returned declaration to publish it. Use it directly as a target selector.
+Declares a target kind and the base edits for each target of that kind.
+Yield the declaration in `define` to register it.
+
+**Details**
+
+Pass the declaration to a module's `on` list to support every target of
+this kind. Call `named` to restrict the module to one name. In both cases
+the build checks that you registered the same declaration.
+
+**Example** (Restrict a module to the API server)
+
+```ts
+import * as Catalog from "@stack-effect/author"
+import { Effect } from "effect"
+
+const Server = Catalog.target({
+  kind: "server",
+  title: "Server",
+  description: "HTTP server",
+  supportedRuntimes: Catalog.allRuntimes
+})
+
+const declarations = Effect.gen(function* () {
+  yield* Server
+  yield* Catalog.module("api-port", {
+    title: "API port",
+    description: "Document the API port",
+    on: [Server.named("api")],
+    supportedRuntimes: Catalog.allRuntimes,
+    contributions: [Catalog.envExample("PORT", "API port", "9000")]
+  })
+})
+```
 
 **Signature**
 
@@ -494,4 +827,4 @@ declare const target: <const L extends EditList = readonly []>(
 ) => TargetDeclaration<ServicesOf<L[number]>>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L202)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L358)
