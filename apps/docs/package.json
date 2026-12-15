@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "react-router build",
+    "build": "react-router build && storybook build --output-dir build/client/storybook",
     "clean": "rm -rf build node_modules .turbo .react-router tsconfig.tsbuildinfo",
     "assets:generate": "bun run --cwd ../.. docs:generate && bun run --cwd ../../catalogs/official build && bun run --cwd ../../catalogs/author build && bun run --cwd ../../catalogs/labs build && bun run scripts/write-catalog-registry-assets.ts",
     "dev": "bun run assets:generate && react-router dev",

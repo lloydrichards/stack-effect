@@ -66,7 +66,9 @@ const storyRenderSources: Plugin = {
   },
 };
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // The docs build already serves the registry and schemas at the site root.
+  publicDir: command === "build" ? false : "public",
   // Storybook has no Builder or Explorer routes of its own.
   define: {
     "import.meta.env.VITE_DOCS_ORIGIN": JSON.stringify(docsOrigin),
@@ -75,4 +77,4 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
-});
+}));
