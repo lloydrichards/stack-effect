@@ -1,5 +1,6 @@
 import { Array as Arr, Console, Effect, Option, pipe, Record } from "effect";
 import { CliOutput, Command, type HelpDoc } from "effect/cli";
+import { commandHelp } from "../command";
 
 export type CliReferenceFlag = {
   readonly name: string;
@@ -129,26 +130,17 @@ const commandReference = (
   path: ReadonlyArray<string>,
   help: HelpDoc.HelpDoc,
 ): CliReferenceCommand => {
-  // Create accepts missing inputs at parse time to report more specific errors.
-  const create = path[1] === "create";
-
   return {
     path,
     description: help.description,
-    usage: create
-      ? `${path.join(" ")} <project-name> --target <spec> [flags]`
-      : help.usage,
-    flags: help.flags.map((flag) => ({
-      ...flagReference(flag),
-      required: flag.required || (create && flag.name === "target"),
-    })),
+    usage: help.usage,
+    flags: help.flags.map(flagReference),
     globalFlags: (help.globalFlags ?? []).map(flagReference),
     arguments: (help.args ?? []).map((argument) => ({
       name: argument.name,
       type: argument.type,
       description: Option.getOrNull(argument.description),
-      required:
-        argument.required || (create && argument.name === "project-name"),
+      required: argument.required,
       variadic: argument.variadic,
     })),
     subcommands: (help.subcommands ?? []).flatMap((group) =>
@@ -187,7 +179,7 @@ const collectCommandHelp = Effect.fnUntraced(function* <
     formatErrors: defaultFormatter.formatErrors,
     formatVersion: defaultFormatter.formatVersion,
     formatHelpDoc: (help) => {
-      captured = help;
+      captured = commandHelp(help);
 
       return "";
     },

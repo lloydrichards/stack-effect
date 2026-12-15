@@ -1,8 +1,8 @@
 import { Cause, Console, Effect } from "effect";
 import { Ansi, Box } from "effect-boxes";
-import { Command } from "effect/cli";
+import { CliOutput, Command } from "effect/cli";
 import pkg from "../package.json";
-import { stackEffectCommand } from "./command";
+import { commandHelp, stackEffectCommand } from "./command";
 
 // Messages along the `cause` chain below `error`, outermost first.
 // `Cause.prettyErrors` turns every cause into an `Error` and cuts cycles.
@@ -22,6 +22,13 @@ const causeLines = (error: Error) =>
 
 export const cliProgram = stackEffectCommand.pipe(
   Command.run({ version: pkg.version }),
+  Effect.updateService(CliOutput.Formatter, (formatter) => ({
+    formatCliError: formatter.formatCliError,
+    formatError: formatter.formatError,
+    formatErrors: formatter.formatErrors,
+    formatVersion: formatter.formatVersion,
+    formatHelpDoc: (doc) => formatter.formatHelpDoc(commandHelp(doc)),
+  })),
   Effect.catchCause((cause) => {
     if (Cause.hasInterruptsOnly(cause)) {
       const message = Box.vsep(
