@@ -1,38 +1,47 @@
 import { useEffect, useState } from "react";
 
-/**
- * Tracks which heading is currently active using IntersectionObserver.
- * Returns the `id` of the heading currently in view.
- */
 export const useActiveHeading = (ids: Array<string>): string => {
   const [activeId, setActiveId] = useState("");
 
   useEffect(() => {
-    if (ids.length === 0) return;
+    if (!ids.length) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setActiveId(entry.target.id);
-            break;
-          }
-        }
+        const current = entries.find((entry) => entry.isIntersecting);
+
+        if (current) setActiveId(current.target.id);
       },
-      {
-        // Top offset accounts for sticky header; bottom margin ensures
-        // the heading near the top of the viewport is considered active
-        rootMargin: "-80px 0px -80% 0px",
-      },
+      { rootMargin: "-80px 0px -80% 0px" },
     );
 
     for (const id of ids) {
-      const el = document.getElementById(id);
+      const heading = document.getElementById(id);
 
-      if (el) observer.observe(el);
+      if (heading) observer.observe(heading);
     }
 
-    return () => observer.disconnect();
+    // Short final sections can't scroll all the way to the sticky header.
+    const atEnd = () => {
+      if (
+        window.scrollY > 0 &&
+        window.scrollY + window.innerHeight >=
+          document.documentElement.scrollHeight - 1
+      ) {
+        const focused = document.activeElement?.id;
+
+        setActiveId(
+          focused && ids.includes(focused) ? focused : (ids.at(-1) ?? ""),
+        );
+      }
+    };
+
+    window.addEventListener("scrollend", atEnd);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scrollend", atEnd);
+    };
   }, [ids]);
 
   return activeId;

@@ -1,19 +1,13 @@
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { Button } from "~/components/atoms/button";
-import { normalizePath } from "~/lib/docs-manifest";
+import { findDocPage, normalizePath } from "~/lib/docs-manifest";
 import { navigationFor } from "~/nav.config";
 
 const REPO_URL = "https://github.com/lloydrichards/stack-effect";
 const NPM_URL = "https://www.npmjs.com/package/stack-effect";
 const PERSONAL_SITE_URL = "https://lloydrichards.dev";
 const CONTENT_BASE = "blob/main/apps/docs/app/content";
-
-const getContentPath = (pathname: string): string => {
-  if (pathname === "/") return "index.mdx";
-
-  return `${pathname.slice(1)}.mdx`;
-};
 
 export const DocFooter = () => {
   const pathname = normalizePath(useLocation().pathname);
@@ -31,7 +25,10 @@ export const DocFooter = () => {
       ? flatNav[currentIndex + 1]
       : null;
 
-  const editUrl = `${REPO_URL}/${CONTENT_BASE}/${getContentPath(pathname)}`;
+  const page = findDocPage(pathname);
+
+  if (!page) return null;
+  const editUrl = `${REPO_URL}/${CONTENT_BASE}/${page.source}`;
 
   return (
     <footer className="mt-16 border-t border-border/50 pt-6">

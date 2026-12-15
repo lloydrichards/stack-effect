@@ -24,6 +24,7 @@ import { proseComponents } from "~/components/prose-components";
 import { useActiveHeading } from "~/hooks/use-active-heading";
 import {
   docMarkdownPath,
+  docsOrigin,
   findDocPage,
   normalizePath,
 } from "~/lib/docs-manifest";
@@ -47,22 +48,26 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
-export const meta: Route.MetaFunction = () => [
-  { title: "Stack Effect" },
-  {
-    name: "description",
-    content: "Composable full-stack TypeScript scaffolding with Effect.",
-  },
-  { property: "og:title", content: "Stack Effect" },
-  {
-    property: "og:description",
-    content: "Composable full-stack TypeScript scaffolding with Effect.",
-  },
-  {
-    property: "og:url",
-    content: "https://github.com/lloydrichards/stack-effect",
-  },
-];
+export const meta: Route.MetaFunction = ({ location }) => {
+  const page = findDocPage(location.pathname);
+
+  const title =
+    page && page.route !== "/"
+      ? page.title + " · Stack Effect"
+      : "Stack Effect";
+
+  const description =
+    page?.summary ??
+    "Composable full-stack TypeScript scaffolding with Effect.";
+
+  return [
+    { title },
+    { name: "description", content: description },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:url", content: docsOrigin + location.pathname },
+  ];
+};
 
 const themeScript = `
 (function() {
