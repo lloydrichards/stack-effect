@@ -1,4 +1,4 @@
-import { Folder, Layers, Package } from "lucide-react";
+import { Layers, Package, PenLine } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router";
 import { GithubIcon } from "~/components/atoms/icons";
@@ -52,8 +52,8 @@ export const AppSidebar = () => {
           </SidebarMenuItem>
         </SidebarMenu>
         <nav
-          aria-label="Documentation audience"
-          className="grid grid-cols-[auto_1fr] gap-1 rounded-lg border border-sidebar-border bg-muted/50 p-1"
+          aria-label="Documentation section"
+          className="grid grid-cols-2 gap-1 rounded-lg border border-sidebar-border bg-muted/50 p-1"
         >
           <SidebarMenuButton
             render={
@@ -65,8 +65,8 @@ export const AppSidebar = () => {
             className="justify-center"
             isActive={!author}
           >
-            <Folder aria-hidden="true" />
-            Projects
+            <Layers aria-hidden="true" />
+            Stack
           </SidebarMenuButton>
           <SidebarMenuButton
             render={
@@ -78,8 +78,8 @@ export const AppSidebar = () => {
             className="justify-center"
             isActive={author}
           >
-            <Layers aria-hidden="true" />
-            Catalog authors
+            <PenLine aria-hidden="true" />
+            Author
           </SidebarMenuButton>
         </nav>
       </SidebarHeader>

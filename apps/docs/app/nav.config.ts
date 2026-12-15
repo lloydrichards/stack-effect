@@ -48,7 +48,10 @@ export const navigationFor = (pathname: string): Array<NavSection> => {
       title,
       items: pages
         .filter((page) => page.group === title)
-        .map((page) => ({ label: page.title, href: page.route })),
+        .map((page) => ({
+          label: page.navLabel ?? page.title,
+          href: page.route,
+        })),
     }))
     .filter((section) => section.items.length > 0);
 };
