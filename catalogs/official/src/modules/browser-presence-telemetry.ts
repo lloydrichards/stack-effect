@@ -1,78 +1,71 @@
-import { defineModules, type ModuleInput } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
+import * as Targets from "../targetRegistry";
 
-const template = templates(new URL("../../templates/", import.meta.url));
-const observabilityTarget = { kind: "package", name: "observability" };
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+
+const observabilityTarget = Targets.Package.named("observability");
 
 const sourcePaths = {
   "client-react": "src/lib/web-socket-client.ts",
   "client-foldkit": "src/services/ws-client.ts",
 };
 
-export const browserPresenceSource = (kind: keyof typeof sourcePaths) => {
+export const browserPresenceSource = (
+  kind: keyof typeof sourcePaths,
+  options?: {
+    createOnly: boolean;
+  },
+) => {
   const path = sourcePaths[kind];
 
-  return {
-    _tag: "file" as const,
-    path: `{{stack:targetPath}}/${path}`,
-    contents: template(`./${kind}-ws-presence/${path}`),
-  };
+  return Catalog.copy(
+    `templates/${kind}-ws-presence/${path}`,
+    Catalog.targetPath(path),
+    options,
+  );
 };
 
-const hooksModule = "package-observability-presence";
+const PresenceHooks = Catalog.module("package-observability-presence", {
+  title: "WebSocket Presence Hooks",
+  description: "Shared Effect RPC telemetry hooks for browser Presence",
+  visibility: "internal",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [observabilityTarget],
+  contributions: [
+    Catalog.copy(
+      "templates/package-observability-presence/src/Presence.ts",
+      Catalog.targetPath("src/Presence.ts"),
+    ),
+    pkg.export("./Presence", "./src/Presence.ts"),
+  ],
+});
 
-export const browserPresenceTelemetryModules = defineModules(import.meta.url, [
-  {
-    id: hooksModule,
-    title: "WebSocket Presence Hooks",
-    description: "Shared Effect RPC telemetry hooks for browser Presence",
-    visibility: "internal",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "identity", identity: observabilityTarget }],
-    dependencies: [],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/Presence.ts",
-        contents: template("./package-observability-presence/src/Presence.ts"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "exports",
-        name: "./Presence",
-        value: "./src/Presence.ts",
-      },
-    ],
-  },
-  ...(["client-react", "client-foldkit"] as const).map((kind): ModuleInput => ({
-    id: `${kind}-ws-presence-telemetry`,
+const presenceTelemetry = (kind: keyof typeof sourcePaths) =>
+  Catalog.module(`${kind}-ws-presence-telemetry`, {
     title: "WebSocket Presence Telemetry",
     description:
       "Record browser socket retries and ping timeouts for WebSocket Presence",
     supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "kind", kind }],
+    on: [kind],
     dependencies: [
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: `${kind}-ws-presence`,
-      },
-      {
-        _tag: "required-module",
-        target: observabilityTarget,
-        moduleId: hooksModule,
-      },
+      Catalog.requiresModule(`${kind}-ws-presence`),
+      Catalog.requiresModule(PresenceHooks, {
+        on: observabilityTarget,
+      }),
     ],
     contributions: [
       browserPresenceSource(kind),
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "@repo/observability",
-        value: "{{stack:workspaceDependency}}",
-      },
+      pkg.dependency("@repo/observability", Catalog.workspaceDependency),
     ],
-  })),
-]);
+  });
+
+const ReactPresenceTelemetry = presenceTelemetry("client-react");
+
+const FoldkitPresenceTelemetry = presenceTelemetry("client-foldkit");
+
+export const browserPresenceTelemetryModules = Effect.gen(function* () {
+  yield* PresenceHooks;
+  yield* ReactPresenceTelemetry;
+  yield* FoldkitPresenceTelemetry;
+});

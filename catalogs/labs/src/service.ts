@@ -1,19 +1,11 @@
-import { buildOfficialCatalog } from "@repo/catalog-official/service";
-import { buildCatalog } from "@stack-effect/author/Build";
+import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
-import { LABS_CATALOG_ID, labsCatalog, labsCatalogRoot } from "./index";
+import labsCatalog from "./index";
 
-export const buildLabsCatalog = Effect.gen(function* () {
-  const { document: official } = yield* buildOfficialCatalog;
-
-  return yield* buildCatalog(labsCatalog, {
-    catalogId: LABS_CATALOG_ID,
-    root: labsCatalogRoot,
-    requires: ["official"],
-    official,
-    finalizeScripts: "allow",
-  });
-});
+/** Build Labs from the repository entry point with local Official validation. */
+export const buildLabsCatalog = labsCatalog.pipe(
+  Effect.provideService(Catalog.EntryDirectory, import.meta.dirname),
+);
 
 /** The Labs v1 catalog document as published JSON. */
 export const exportLabsCatalog = buildLabsCatalog.pipe(

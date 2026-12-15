@@ -58,6 +58,26 @@ layer(NodeServices.layer)("author catalog", (it) => {
       }),
   );
 
+  it.effect("flags edits to the registry TypeScript config for review", () =>
+    Effect.gen(function* () {
+      const document = yield* authorDocument;
+
+      const registry = document.targets.find(
+        (target) => target.kind === "catalog",
+      );
+
+      assert.isDefined(registry);
+      assert.deepInclude(registry.contributions, {
+        _tag: "file",
+        path: "{{stack:targetPath}}/tsconfig.json",
+        contents: yield* readRelative(
+          new URL("../templates/catalog/tsconfig.json", import.meta.url),
+        ),
+        conflictOnModify: true,
+      });
+    }),
+  );
+
   it.effect(
     "should reference no repository package except the workspace TS config when generated",
     () =>

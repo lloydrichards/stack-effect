@@ -1,322 +1,270 @@
-import { defineModules, envExample } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
+import { counterContracts, counterServer } from "./cluster-counter";
 import {
   browserContributions,
   reactFormContributions,
 } from "./cluster-counter-clients";
-import { mcpServer } from "./mcp-app";
+import {
+  AppView,
+  ConnectMcpServer,
+  FoldkitRenderer,
+  LitRenderer,
+  mcpServer,
+  McpUi,
+  ReactRenderer,
+} from "./mcp-app";
 import { labsGuideSection } from "./workspaceGuides";
 
-const template = templates(new URL("../templates/", import.meta.url));
-const domain = { kind: "package", name: "domain" };
+const Official = Catalog.external("official");
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const domain = Official.target("package").named("domain");
 
 const mcpGuide = labsGuideSection(
   "cluster",
   "cluster-mcp",
   "Cluster Counter MCP App Guide",
-  template("./server-mcp-counter-app/cluster.md"),
+  Catalog.template("templates/server-mcp-counter-app/cluster.md"),
 );
 
-const foldkitMain = "{{stack:targetPath}}/src/main.ts";
+const foldkitMain = Catalog.targetPath("src/main.ts");
 
 const foldkitCounter = {
   moduleSpecifier: "./features/counter",
   namespaceImport: "Counter",
 };
 
-const counterView = {
-  _tag: "required-module",
-  target: "self",
-  moduleId: "mcp-ui-counter-view",
-} as const;
+const McpGuide = Catalog.module(mcpGuide.id, mcpGuide.options);
 
-const counterMcpContract = {
-  _tag: "required-module",
-  target: domain,
-  moduleId: "domain-counter-mcp-app",
-} as const;
+const CounterMcpContract = Catalog.module("domain-counter-mcp-app", {
+  title: "Cluster Counter MCP Tool",
+  description: "Shared MCP tool for incrementing a cluster counter",
+  visibility: "internal",
+  supportedRuntimes: ["bun", "node"],
+  on: [domain],
+  dependencies: [counterContracts],
+  contributions: [
+    Catalog.copy(
+      "templates/domain-counter-mcp-app/src/CounterMcpApp.ts",
+      Catalog.targetPath("src/CounterMcpApp.ts"),
+    ),
+    pkg.export("./CounterMcpApp", "./src/CounterMcpApp.ts"),
+  ],
+});
 
-export const counterMcpApp = defineModules(import.meta.url, [
-  mcpGuide.module,
-  {
-    id: "domain-counter-mcp-app",
-    title: "Cluster Counter MCP Tool",
-    description: "Shared MCP tool for incrementing a cluster counter",
-    visibility: "internal",
-    supportedRuntimes: ["bun", "node"],
-    supportedOn: [{ _tag: "identity", identity: domain }],
-    dependencies: [
-      {
-        _tag: "required-module",
-        target: domain,
-        moduleId: "domain-counter-contracts",
+const counterMcpContract = Catalog.requiresModule(CounterMcpContract, {
+  on: domain,
+});
+
+const CounterApp = Catalog.module("server-mcp-counter-app", {
+  title: "Cluster Counter MCP App",
+  description:
+    "Increment a cluster counter from an MCP tool that the app page renders",
+  visibility: "internal",
+  supportedRuntimes: ["bun", "node"],
+  on: [Official.target("server-mcp")],
+  dependencies: [
+    mcpGuide.dependency,
+    Catalog.requiresModule(AppView),
+    counterServer,
+    counterMcpContract,
+    // The increment tool links to the page of the MCP UI that renders it.
+    Catalog.requiresTarget(McpUi.named(""), {
+      role: "view",
+      fromModule: "mcp-ui-counter-view",
+    }),
+  ],
+  contributions: [
+    Catalog.envExample("COUNTER_API_URL", {
+      group: "Cluster",
+      value: "http://localhost:9000",
+    }),
+    Catalog.copy(
+      "templates/server-mcp-counter-app/src/apps/CounterApp.ts",
+      Catalog.targetPath("src/apps/CounterApp.ts"),
+    ),
+    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "McpCapabilities",
+      from: "./apps/CounterApp",
+      name: "CounterApp",
+    }),
+  ],
+});
+
+const CounterView = Catalog.module("mcp-ui-counter-view", {
+  title: "Cluster Counter View",
+  description:
+    "Connect an MCP UI's counter form to the increment tool on its server",
+  visibility: "internal",
+  supportedRuntimes: ["bun", "node"],
+  on: [McpUi],
+  dependencies: [
+    Catalog.requiresModule(ConnectMcpServer),
+    {
+      _tag: "required-module",
+      target: { kind: mcpServer.kind, name: mcpServer.name },
+      role: "server",
+      bindingModule: ConnectMcpServer.id,
+      moduleId: CounterApp.id,
+    },
+    counterMcpContract,
+  ],
+});
+
+const counterView = Catalog.requiresModule(CounterView);
+
+const ReactCounter = Catalog.module("mcp-ui-react-counter", {
+  title: "Cluster Counter Form (React)",
+  description:
+    "Show the cluster counter form when an MCP host renders the increment tool",
+  supportedRuntimes: ["bun", "node"],
+  on: [McpUi],
+  dependencies: [Catalog.requiresModule(ReactRenderer), counterView],
+  contributions: [
+    ...browserContributions,
+    ...reactFormContributions,
+    ...[
+      "src/components/counter-view.tsx",
+      "src/lib/atoms/counter-atom.ts",
+      "src/mcp-app/tool-view.tsx",
+    ].map((file) =>
+      Catalog.copy(
+        `templates/mcp-ui-react-counter/${file}`,
+        Catalog.targetPath(file),
+      ),
+    ),
+    {
+      _tag: "jsx-slot",
+      path: Catalog.targetPath("src/app.tsx"),
+      slotId: "views",
+      content: "<CounterView />",
+      import: {
+        moduleSpecifier: "./components/counter-view",
+        namedImports: ["CounterView"],
       },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/CounterMcpApp.ts",
-        contents: template("./domain-counter-mcp-app/src/CounterMcpApp.ts"),
+    },
+  ],
+});
+
+const LitCounter = Catalog.module("mcp-ui-lit-counter", {
+  title: "Cluster Counter Form (Lit)",
+  description:
+    "Show the cluster counter form when an MCP host renders the increment tool",
+  supportedRuntimes: ["bun", "node"],
+  on: [McpUi],
+  dependencies: [Catalog.requiresModule(LitRenderer), counterView],
+  contributions: [
+    ...browserContributions,
+    Catalog.copy(
+      "templates/mcp-ui-react-counter/src/lib/atoms/counter-atom.ts",
+      Catalog.targetPath("src/lib/atoms/counter-atom.ts"),
+    ),
+    ...[
+      "src/components/counter-form.ts",
+      "src/components/counter-view.ts",
+      "src/mcp-app/tool-view.ts",
+    ].map((file) =>
+      Catalog.copy(
+        `templates/mcp-ui-lit-counter/${file}`,
+        Catalog.targetPath(file),
+      ),
+    ),
+    // Lit templates have no JSX, so the view joins the `views` list in `app.ts`.
+    {
+      _tag: "ts-call-arg",
+      path: Catalog.targetPath("src/app.ts"),
+      targetVariable: "views",
+      functionName: "Array.of",
+      argument: "counterView",
+      import: {
+        moduleSpecifier: "./components/counter-view",
+        namedImports: ["counterView"],
       },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "exports",
-        name: "./CounterMcpApp",
-        value: "./src/CounterMcpApp.ts",
-      },
-    ],
-  },
-  {
-    id: "server-mcp-counter-app",
-    title: "Cluster Counter MCP App",
-    description:
-      "Increment a cluster counter from an MCP tool that the app page renders",
-    visibility: "internal",
-    supportedRuntimes: ["bun", "node"],
-    supportedOn: [{ _tag: "kind", kind: "server-mcp" }],
-    dependencies: [
-      mcpGuide.dependency,
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "server-mcp-app-view",
-      },
-      {
-        _tag: "required-module",
-        target: { kind: "server", name: "api" },
-        moduleId: "server-cluster-counter",
-      },
-      counterMcpContract,
-      // The increment tool links to the page of the MCP UI that renders it.
-      {
-        _tag: "required-target",
-        identity: { kind: "mcp-ui", name: "" },
-        role: "view",
-        fromModule: "mcp-ui-counter-view",
-      },
-    ],
-    contributions: [
-      envExample("COUNTER_API_URL", {
-        group: "Cluster",
-        value: "http://localhost:9000",
-      }),
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/apps/CounterApp.ts",
-        contents: template("./server-mcp-counter-app/src/apps/CounterApp.ts"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "@repo/domain",
-        value: "{{stack:workspaceDependency}}",
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "McpCapabilities",
-        functionName: "Layer.mergeAll",
-        argument: "CounterApp",
-        import: {
-          moduleSpecifier: "./apps/CounterApp",
-          namedImports: ["CounterApp"],
-        },
-      },
-    ],
-  },
-  {
-    id: "mcp-ui-counter-view",
-    title: "Cluster Counter View",
-    description:
-      "Connect an MCP UI's counter form to the increment tool on its server",
-    visibility: "internal",
-    supportedRuntimes: ["bun", "node"],
-    supportedOn: [{ _tag: "kind", kind: "mcp-ui" }],
-    dependencies: [
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "mcp-ui-connect",
-      },
-      {
-        _tag: "required-module",
-        target: mcpServer,
-        role: "server",
-        bindingModule: "mcp-ui-connect",
-        moduleId: "server-mcp-counter-app",
-      },
-      counterMcpContract,
-    ],
-    contributions: [],
-  },
-  {
-    id: "mcp-ui-react-counter",
-    title: "Cluster Counter Form (React)",
-    description:
-      "Show the cluster counter form when an MCP host renders the increment tool",
-    supportedRuntimes: ["bun", "node"],
-    supportedOn: [{ _tag: "kind", kind: "mcp-ui" }],
-    dependencies: [
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "mcp-ui-react",
-      },
-      counterView,
-    ],
-    contributions: [
-      ...browserContributions,
-      ...reactFormContributions,
-      ...[
-        "src/components/counter-view.tsx",
-        "src/lib/atoms/counter-atom.ts",
-        "src/mcp-app/tool-view.tsx",
-      ].map((file) => ({
-        _tag: "file" as const,
-        path: `{{stack:targetPath}}/${file}`,
-        contents: template(`./mcp-ui-react-counter/${file}`),
-      })),
-      {
-        _tag: "jsx-slot",
-        path: "{{stack:targetPath}}/src/app.tsx",
-        slotId: "views",
-        content: "<CounterView />",
-        import: {
-          moduleSpecifier: "./components/counter-view",
-          namedImports: ["CounterView"],
-        },
-      },
-    ],
-  },
-  {
-    id: "mcp-ui-lit-counter",
-    title: "Cluster Counter Form (Lit)",
-    description:
-      "Show the cluster counter form when an MCP host renders the increment tool",
-    supportedRuntimes: ["bun", "node"],
-    supportedOn: [{ _tag: "kind", kind: "mcp-ui" }],
-    dependencies: [
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "mcp-ui-lit",
-      },
-      counterView,
-    ],
-    contributions: [
-      ...browserContributions,
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/lib/atoms/counter-atom.ts",
-        contents: template(
-          "./mcp-ui-react-counter/src/lib/atoms/counter-atom.ts",
-        ),
-      },
-      ...[
-        "src/components/counter-form.ts",
-        "src/components/counter-view.ts",
-        "src/mcp-app/tool-view.ts",
-      ].map((file) => ({
-        _tag: "file" as const,
-        path: `{{stack:targetPath}}/${file}`,
-        contents: template(`./mcp-ui-lit-counter/${file}`),
-      })),
-      // Lit templates have no JSX, so the view joins the `views` list in `app.ts`.
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/app.ts",
-        targetVariable: "views",
-        functionName: "Array.of",
-        argument: "counterView",
-        import: {
-          moduleSpecifier: "./components/counter-view",
-          namedImports: ["counterView"],
-        },
-      },
-    ],
-  },
-  {
-    id: "mcp-ui-foldkit-counter",
-    title: "Cluster Counter Form (Foldkit)",
-    description:
-      "Show the cluster counter form when an MCP host renders the increment tool",
-    supportedRuntimes: ["bun", "node"],
-    supportedOn: [{ _tag: "kind", kind: "mcp-ui" }],
-    dependencies: [
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "mcp-ui-foldkit",
-      },
-      counterView,
-    ],
-    contributions: [
-      ...browserContributions,
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/features/counter.ts",
-        contents: template("./mcp-ui-foldkit-counter/src/features/counter.ts"),
-      },
-      {
-        _tag: "ts-object-field",
-        path: foldkitMain,
-        targetVariable: "Model",
-        functionName: "S.Struct",
-        field: "counter",
-        value: "Counter.Model",
-        import: foldkitCounter,
-      },
-      {
-        _tag: "ts-call-arg",
-        path: foldkitMain,
-        targetVariable: "Message",
-        functionName: "S.Union",
-        argument: "Counter.GotMessage",
-        import: foldkitCounter,
-      },
-      {
-        _tag: "ts-object-field",
-        path: foldkitMain,
-        targetVariable: "init",
-        functionName: "Model.make",
-        field: "counter",
-        value: "Counter.init()",
-        import: foldkitCounter,
-      },
-      {
-        _tag: "ts-object-field",
-        path: foldkitMain,
-        targetVariable: "update",
-        functionName: "M.tagsExhaustive",
-        field: "GotCounterMessage",
-        value: `({ message }) => {
+    },
+  ],
+});
+
+const FoldkitCounter = Catalog.module("mcp-ui-foldkit-counter", {
+  title: "Cluster Counter Form (Foldkit)",
+  description:
+    "Show the cluster counter form when an MCP host renders the increment tool",
+  supportedRuntimes: ["bun", "node"],
+  on: [McpUi],
+  dependencies: [Catalog.requiresModule(FoldkitRenderer), counterView],
+  contributions: [
+    ...browserContributions,
+    Catalog.copy(
+      "templates/mcp-ui-foldkit-counter/src/features/counter.ts",
+      Catalog.targetPath("src/features/counter.ts"),
+    ),
+    {
+      _tag: "ts-object-field",
+      path: foldkitMain,
+      targetVariable: "Model",
+      functionName: "S.Struct",
+      field: "counter",
+      value: "Counter.Model",
+      import: foldkitCounter,
+    },
+    {
+      _tag: "ts-call-arg",
+      path: foldkitMain,
+      targetVariable: "Message",
+      functionName: "S.Union",
+      argument: "Counter.GotMessage",
+      import: foldkitCounter,
+    },
+    {
+      _tag: "ts-object-field",
+      path: foldkitMain,
+      targetVariable: "init",
+      functionName: "Model.make",
+      field: "counter",
+      value: "Counter.init()",
+      import: foldkitCounter,
+    },
+    {
+      _tag: "ts-object-field",
+      path: foldkitMain,
+      targetVariable: "update",
+      functionName: "M.tagsExhaustive",
+      field: "GotCounterMessage",
+      value: `({ message }) => {
           const [counter, commands] = Counter.update(model.counter, message);
           return {
             model: { ...model, counter },
             commands: Command.mapMessages(commands, (message) => Counter.GotMessage({ message })),
           };
         }`,
-        import: foldkitCounter,
-      },
-      {
-        _tag: "ts-call-arg",
-        path: foldkitMain,
-        targetVariable: "subscriptions",
-        functionName: "Subscription.aggregate",
-        argument: "Counter.subscriptions",
-        import: foldkitCounter,
-      },
-      {
-        _tag: "ts-call-arg",
-        path: foldkitMain,
-        targetVariable: "view",
-        functionName: "Array.of",
-        argument:
-          "Counter.view(model.counter, (message) => Counter.GotMessage({ message }), h)",
-        import: foldkitCounter,
-      },
-    ],
-  },
-]);
+      import: foldkitCounter,
+    },
+    {
+      _tag: "ts-call-arg",
+      path: foldkitMain,
+      targetVariable: "subscriptions",
+      functionName: "Subscription.aggregate",
+      argument: "Counter.subscriptions",
+      import: foldkitCounter,
+    },
+    {
+      _tag: "ts-call-arg",
+      path: foldkitMain,
+      targetVariable: "view",
+      functionName: "Array.of",
+      argument:
+        "Counter.view(model.counter, (message) => Counter.GotMessage({ message }), h)",
+      import: foldkitCounter,
+    },
+  ],
+});
+
+export const counterMcpApp = Effect.gen(function* () {
+  yield* McpGuide;
+  yield* CounterMcpContract;
+  yield* CounterApp;
+  yield* CounterView;
+  yield* ReactCounter;
+  yield* LitCounter;
+  yield* FoldkitCounter;
+});

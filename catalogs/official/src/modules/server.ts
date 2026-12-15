@@ -1,38 +1,26 @@
-import { defineModules, envExample } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
+import * as Targets from "../targetRegistry";
 import { workspaceEffectApis } from "../workspaceEffectApis";
 import { devToolsGuide } from "../workspaceGuides";
 import { chatMcpChildren } from "./chat-mcp";
+import * as Domain from "./domain";
+import * as Packages from "./packages";
 
-const template = templates(new URL("../../templates/", import.meta.url));
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
 
-const serverKind = "server";
-const packageKind = "package";
+const domainTarget = Targets.Package.named("domain");
 
-const domainTarget = {
-  kind: packageKind,
-  name: "domain",
-};
+const aiTarget = Targets.AiPackage.named("ai");
 
-const aiTarget = {
-  kind: "package-ai",
-  name: "ai",
-};
+const presenceTarget = Targets.Package.named("presence");
 
-const presenceTarget = {
-  kind: packageKind,
-  name: "presence",
-};
-
-const dbTarget = {
-  kind: "package-db",
-  name: "db",
-};
+const dbTarget = Targets.DatabasePackage.named("db");
 
 // Modules that serve HTTP API groups append them here, so the OpenAPI document
 // and the docs page cover them in either install order.
 const documentedApiSeam = {
-  path: "{{stack:targetPath}}/src/api/DocumentedApi.ts",
+  path: Catalog.targetPath("src/api/DocumentedApi.ts"),
   targetVariable: "DocumentedApi",
   functionName: "ServerApi.add",
 } as const;
@@ -66,545 +54,418 @@ const rpcMetricsEffectApis = workspaceEffectApis(
   ["effect/rpc/RpcMiddleware#Service"],
 );
 
-export const serverModules = defineModules(import.meta.url, [
-  devToolsGuide.module,
-  {
-    ...httpApiEffectApis.module,
-    contributions: [
-      ...httpApiEffectApis.module.contributions,
-      {
-        _tag: "tsconfig-effect-unstable-apis",
-        path: "{{stack:targetPath}}/packages/config-typescript/base.json",
-        when: "telemetryMetrics",
-        modules: [
-          "effect/http/HttpMethod#isHttpMethod",
-          "effect/http/HttpServerError#causeResponseStripped",
-        ],
-      },
-    ],
-  },
-  openApiEffectApis.module,
-  httpDocsEffectApis.module,
-  {
-    ...rpcMetricsEffectApis.module,
-    contributions: rpcMetricsEffectApis.module.contributions.map((entry) => ({
-      ...entry,
+const database = Catalog.requiresModule(Packages.DbTodoRepository, {
+  on: dbTarget,
+  role: "database",
+});
+
+const DevToolsGuide = Catalog.module(devToolsGuide.id, devToolsGuide.options);
+
+const HttpApiEffectApis = Catalog.module(httpApiEffectApis.id, {
+  ...httpApiEffectApis.options,
+  contributions: [
+    ...httpApiEffectApis.options.contributions,
+    {
+      _tag: "tsconfig-effect-unstable-apis",
+      path: Catalog.targetPath("packages/config-typescript/base.json"),
       when: "telemetryMetrics",
-    })),
-  },
-  {
-    id: "server-sqlite-dev-permission",
-    title: "SQLite FFI Permission (Deno)",
-    description: "Enable SQLite FFI access in generated Deno server scripts",
-    visibility: "internal",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [],
-    contributions: [],
-  },
-  {
-    id: "server-http-api",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "HTTP API Endpoints",
-    description: "REST API endpoints with Effect HTTP",
-    supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [
-      httpApiEffectApis.dependency,
-      {
-        _tag: "required-module",
-        target: domainTarget,
-        moduleId: "domain-api-contracts",
+      modules: [
+        "effect/http/HttpMethod#isHttpMethod",
+        "effect/http/HttpServerError#causeResponseStripped",
+      ],
+    },
+  ],
+});
+
+const OpenApiEffectApis = Catalog.module(
+  openApiEffectApis.id,
+  openApiEffectApis.options,
+);
+
+const HttpDocsEffectApis = Catalog.module(
+  httpDocsEffectApis.id,
+  httpDocsEffectApis.options,
+);
+
+const RpcMetricsEffectApis = Catalog.module(rpcMetricsEffectApis.id, {
+  ...rpcMetricsEffectApis.options,
+  contributions: Catalog.when(
+    Catalog.User.telemetry.metrics,
+    rpcMetricsEffectApis.options.contributions,
+  ),
+});
+
+const SqliteDevPermission = Catalog.module("server-sqlite-dev-permission", {
+  title: "SQLite FFI Permission (Deno)",
+  description: "Enable SQLite FFI access in generated Deno server scripts",
+  visibility: "internal",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [Targets.Server],
+});
+
+const HttpApi = Catalog.module("server-http-api", {
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "HTTP API Endpoints",
+  description: "REST API endpoints with Effect HTTP",
+  on: [Targets.Server],
+  dependencies: [
+    httpApiEffectApis.dependency,
+    Catalog.requiresModule(Domain.ApiContracts, {
+      on: domainTarget,
+    }),
+  ],
+  contributions: [
+    Catalog.envExample("HELLO_RATE_LIMIT", {
+      group: "Server",
+      comment: "Requests per minute for GET /hello. Zero disables the limit.",
+      value: "0",
+    }),
+    Catalog.copy(
+      "templates/server-http-api/src/Api/Health.ts",
+      Catalog.targetPath("src/api/Health.ts"),
+    ),
+    Catalog.copy(
+      "templates/server-http-api/src/Api/Hello.ts",
+      Catalog.targetPath("src/api/Hello.ts"),
+    ),
+    Catalog.copy(
+      "templates/server-http-api/src/Api/HelloRateLimit.ts",
+      Catalog.targetPath("src/api/HelloRateLimit.ts"),
+    ),
+    Catalog.copy(
+      "templates/server-http-api/src/Api/DocumentedApi.ts",
+      Catalog.targetPath("src/api/DocumentedApi.ts"),
+    ),
+    // Composing into its own seed keeps the groups other modules appended
+    // when a later add plans this module again, instead of rewriting them.
+    {
+      _tag: "ts-call-arg",
+      ...documentedApiSeam,
+      argument: "HelloGroup",
+      import: {
+        moduleSpecifier: "@repo/domain/Api",
+        namedImports: ["HelloGroup"],
       },
-    ],
-    contributions: [
-      envExample("HELLO_RATE_LIMIT", {
-        group: "Server",
-        comment: "Requests per minute for GET /hello. Zero disables the limit.",
-        value: "0",
+    },
+    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+  ],
+  nextSteps: [
+    "To limit GET /hello, set HELLO_RATE_LIMIT to the requests per minute allowed per server process. The default is 0, which disables the limit.",
+  ],
+});
+
+const HttpApiOpenapi = Catalog.module("server-http-api-openapi", {
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "OpenAPI Document",
+  description:
+    "Serve the OpenAPI document for the server's typed HTTP APIs at /openapi.json",
+  on: [Targets.Server],
+  dependencies: [openApiEffectApis.dependency, Catalog.requiresModule(HttpApi)],
+  contributions: [
+    Catalog.copy(
+      "templates/server-http-api-openapi/src/Api/OpenApi.ts",
+      Catalog.targetPath("src/api/OpenApi.ts"),
+    ),
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "AllRouters",
+      from: "./api/OpenApi",
+      name: "OpenApiRoutes",
+    }),
+  ],
+  nextSteps: [
+    "Request /openapi.json for the OpenAPI document. Add any groups you serve to src/api/DocumentedApi.ts. Modules such as the Todo HTTP API register their own groups there.",
+  ],
+});
+
+const HttpApiDocs = Catalog.module("server-http-api-docs", {
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "Scalar API Reference",
+  description:
+    "Interactive Scalar API reference for the server's typed HTTP APIs at /docs",
+  on: [Targets.Server],
+  dependencies: [
+    httpDocsEffectApis.dependency,
+    Catalog.requiresModule(HttpApi),
+  ],
+  contributions: [
+    Catalog.copy(
+      "templates/server-http-api-docs/src/Api/Docs.ts",
+      Catalog.targetPath("src/api/Docs.ts"),
+    ),
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "AllRouters",
+      from: "./api/Docs",
+      name: "ApiDocsRoutes",
+    }),
+  ],
+  nextSteps: [
+    "Open /docs on the server for the Scalar API reference of the groups in src/api/DocumentedApi.ts. It uses Effect's bundled Scalar build without Scalar's hosted fonts, so it loads without network access.",
+  ],
+});
+
+const HttpRpc = Catalog.module("server-http-rpc", {
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "HTTP RPC Streaming Handler",
+  description: "RPC streaming server with tick handler",
+  on: [Targets.Server],
+  dependencies: [
+    rpcMetricsEffectApis.dependency,
+    Catalog.requiresModule(Domain.RpcContracts, {
+      on: domainTarget,
+    }),
+  ],
+  contributions: [
+    Catalog.copy(
+      "templates/server-http-rpc/src/Rpc/Event.ts",
+      Catalog.targetPath("src/rpc/Event.ts"),
+    ),
+    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "AllRouters",
+      from: "./rpc/Event",
+      name: "EventRpcRoutes",
+    }),
+  ],
+});
+
+const TodoPersistence = Catalog.module("server-todo-persistence", {
+  title: "Todo Persistence",
+  description:
+    "Loads the Todo repository and migrations from the selected database package",
+  visibility: "internal",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [Targets.Server],
+  dependencies: [database],
+  contributions: [
+    ...[
+      Catalog.envExample("DATABASE_FILE", {
+        group: "Database",
       }),
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/api/Health.ts",
-        contents: template("./server-http-api/src/Api/Health.ts"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/api/Hello.ts",
-        contents: template("./server-http-api/src/Api/Hello.ts"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/api/HelloRateLimit.ts",
-        contents: template("./server-http-api/src/Api/HelloRateLimit.ts"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/api/DocumentedApi.ts",
-        contents: template("./server-http-api/src/Api/DocumentedApi.ts"),
-      },
-      // Composing into its own seed keeps the groups other modules appended
-      // when a later add plans this module again, instead of rewriting them.
-      {
-        _tag: "ts-call-arg",
-        ...documentedApiSeam,
-        argument: "HelloGroup",
-        import: {
-          moduleSpecifier: "@repo/domain/Api",
-          namedImports: ["HelloGroup"],
-        },
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "@repo/domain",
-        value: "{{stack:workspaceDependency}}",
-      },
-    ],
-    nextSteps: [
-      "To limit GET /hello, set HELLO_RATE_LIMIT to the requests per minute allowed per server process. The default is 0, which disables the limit.",
-    ],
-  },
-  {
-    id: "server-http-api-openapi",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "OpenAPI Document",
-    description:
-      "Serve the OpenAPI document for the server's typed HTTP APIs at /openapi.json",
-    supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [
-      openApiEffectApis.dependency,
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "server-http-api",
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/api/OpenApi.ts",
-        contents: template("./server-http-api-openapi/src/Api/OpenApi.ts"),
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "AllRouters",
-        functionName: "Layer.mergeAll",
-        argument: "OpenApiRoutes",
-        import: {
-          moduleSpecifier: "./api/OpenApi",
-          namedImports: ["OpenApiRoutes"],
-        },
-      },
-    ],
-    nextSteps: [
-      "Request /openapi.json for the OpenAPI document. Add any groups you serve to src/api/DocumentedApi.ts. Modules such as the Todo HTTP API register their own groups there.",
-    ],
-  },
-  {
-    id: "server-http-api-docs",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "Scalar API Reference",
-    description:
-      "Interactive Scalar API reference for the server's typed HTTP APIs at /docs",
-    supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [
-      httpDocsEffectApis.dependency,
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "server-http-api",
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/api/Docs.ts",
-        contents: template("./server-http-api-docs/src/Api/Docs.ts"),
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "AllRouters",
-        functionName: "Layer.mergeAll",
-        argument: "ApiDocsRoutes",
-        import: {
-          moduleSpecifier: "./api/Docs",
-          namedImports: ["ApiDocsRoutes"],
-        },
-      },
-    ],
-    nextSteps: [
-      "Open /docs on the server for the Scalar API reference of the groups in src/api/DocumentedApi.ts. It uses Effect's bundled Scalar build without Scalar's hosted fonts, so it loads without network access.",
-    ],
-  },
-  {
-    id: "server-http-rpc",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "HTTP RPC Streaming Handler",
-    description: "RPC streaming server with tick handler",
-    supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [
-      rpcMetricsEffectApis.dependency,
-      {
-        _tag: "required-module",
-        target: domainTarget,
-        moduleId: "domain-rpc-contracts",
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/rpc/Event.ts",
-        contents: template("./server-http-rpc/src/Rpc/Event.ts"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "@repo/domain",
-        value: "{{stack:workspaceDependency}}",
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "AllRouters",
-        functionName: "Layer.mergeAll",
-        argument: "EventRpcRoutes",
-        import: {
-          moduleSpecifier: "./rpc/Event",
-          namedImports: ["EventRpcRoutes"],
-        },
-      },
-    ],
-  },
-  {
-    id: "server-todo-persistence",
-    title: "Todo Persistence",
-    description:
-      "Loads the Todo repository and migrations from the selected database package",
-    visibility: "internal",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [
-      {
-        _tag: "required-module",
-        target: dbTarget,
-        moduleId: "package-db-todo-repository",
+      Catalog.envExample("MIGRATIONS_DIRECTORY", {
+        group: "Database",
+        comment: "Absolute path to the SQLite migrations directory.",
+      }),
+    ].map((entry) => ({
+      ...entry,
+      whenDependency: {
         role: "database",
+        moduleId: "package-db-sqlite",
       },
-    ],
-    contributions: [
-      ...[
-        envExample("DATABASE_FILE", {
-          group: "Database",
-        }),
-        envExample("MIGRATIONS_DIRECTORY", {
-          group: "Database",
-          comment: "Absolute path to the SQLite migrations directory.",
-        }),
-      ].map((entry) => ({
-        ...entry,
-        whenDependency: { role: "database", moduleId: "package-db-sqlite" },
-      })),
-      ...[
-        envExample("DATABASE_URL", {
-          group: "Database",
-          value:
-            "postgres://stack_effect:stack_effect@localhost:5432/stack_effect",
-        }),
-        envExample("DATABASE_MAX_CONNECTIONS", {
-          group: "Database",
-          value: "10",
-        }),
-      ].map((entry) => ({
-        ...entry,
-        whenDependency: { role: "database", moduleId: "package-db-postgres" },
-      })),
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "{{stack:dependencyPackage=server-todo-persistence/database}}",
-        value: "{{stack:workspaceDependency}}",
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/services/TodoRepository.ts",
-        contents: template(
-          "./server-todo-repository/src/Services/TodoRepository.ts",
-        ),
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "RouterDependencies",
-        functionName: "Layer.mergeAll",
-        argument: "TodoRepositoryLayer",
-        import: {
-          moduleSpecifier: "./services/TodoRepository",
-          namedImports: ["TodoRepositoryLayer"],
-        },
-      },
-    ],
-  },
-  {
-    id: "server-http-api-todos",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "Todo Endpoints (HTTP API)",
-    description: "Persistent Todo CRUD endpoints over Effect HTTP API",
-    supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "server-http-api",
-      },
-      {
-        _tag: "required-module",
-        target: domainTarget,
-        moduleId: "domain-todo-http-contracts",
-      },
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "server-todo-persistence",
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/api/Todo.ts",
-        contents: template("./server-http-api-todos/src/Api/Todo.ts"),
-      },
-      {
-        _tag: "ts-call-arg",
-        ...documentedApiSeam,
-        argument: "TodoGroup",
-        import: {
-          moduleSpecifier: "@repo/domain/TodoApi",
-          namedImports: ["TodoGroup"],
-        },
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "AllRouters",
-        functionName: "Layer.mergeAll",
-        argument: "TodoRoutes",
-        import: {
-          moduleSpecifier: "./api/Todo",
-          namedImports: ["TodoRoutes"],
-        },
-      },
-    ],
-  },
-  {
-    id: "server-http-rpc-todos",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "Todo Operations (HTTP RPC)",
-    description: "Persistent Todo CRUD operations on the shared HTTP RPC route",
-    supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "server-http-rpc",
-      },
-      {
-        _tag: "required-module",
-        target: domainTarget,
-        moduleId: "domain-todo-rpc-contracts",
-      },
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "server-todo-persistence",
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/rpc/Todo.ts",
-        contents: template("./server-http-rpc-todos/src/Rpc/Todo.ts"),
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/rpc/Event.ts",
-        targetVariable: "RpcHandlers",
-        functionName: "Layer.mergeAll",
-        argument: "TodoRpcHandlers",
-        import: {
-          moduleSpecifier: "./Todo",
-          namedImports: ["TodoRpcHandlers"],
-        },
-      },
-    ],
-  },
-  {
-    id: "server-chat-rpc",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "AI Chat Handler",
-    description: "AI chat RPC handler with tool support",
-    supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [
-      {
-        _tag: "required-module",
-        target: domainTarget,
-        moduleId: "domain-chat-contracts",
-      },
-      {
-        _tag: "required-module",
-        target: aiTarget,
-        moduleId: "package-ai-chat-service",
-      },
-    ],
-    children: chatMcpChildren("server"),
-    contributions: [
-      envExample("ANTHROPIC_API_KEY", {
-        group: "AI chat",
-        value: "<SECRET-KEY>",
+    })),
+    ...[
+      Catalog.envExample("DATABASE_URL", {
+        group: "Database",
+        value:
+          "postgres://stack_effect:stack_effect@localhost:5432/stack_effect",
       }),
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/rpc/Chat.ts",
-        contents: template("./server-chat-rpc/src/Rpc/Chat.ts"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/runtime/ChatSessions.ts",
-        contents: template("./server-chat-rpc/src/runtime/ChatSessions.ts"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/runtime/ChatRuntime.ts",
-        contents: template("./server-chat-rpc/src/runtime/ChatRuntime.ts"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "@repo/ai",
-        value: "{{stack:workspaceDependency}}",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "@repo/domain",
-        value: "{{stack:workspaceDependency}}",
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "AllRouters",
-        functionName: "Layer.mergeAll",
-        argument: "ChatRpcRoutes",
-        import: {
-          moduleSpecifier: "./rpc/Chat",
-          namedImports: ["ChatRpcRoutes"],
-        },
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "RouterDependencies",
-        functionName: "Layer.mergeAll",
-        argument: "ChatSessions.layer",
-        import: {
-          moduleSpecifier: "./runtime/ChatSessions",
-          namedImports: ["ChatSessions"],
-        },
-      },
-    ],
-    nextSteps: [
-      "Chat Server: Set `ANTHROPIC_API_KEY` in the `{{stack:targetPath}}` runtime environment before using chat RPCs.",
-    ],
-  },
-  {
-    id: "server-ws-presence",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "WebSocket Presence Handler",
-    description: "Real-time presence tracking over WebSocket RPC",
-    supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [
-      {
-        _tag: "required-module",
-        target: domainTarget,
-        moduleId: "domain-ws-contracts",
-      },
-      {
-        _tag: "required-module",
-        target: presenceTarget,
-        moduleId: "package-presence-service",
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/rpc/Presence.ts",
-        contents: template("./server-ws-presence/src/Rpc/Presence.ts"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "@repo/presence",
-        value: "{{stack:workspaceDependency}}",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "@repo/domain",
-        value: "{{stack:workspaceDependency}}",
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "AllRouters",
-        functionName: "Layer.mergeAll",
-        argument: "PresenceRpcRoutes",
-        import: {
-          moduleSpecifier: "./rpc/Presence",
-          namedImports: ["PresenceRpcRoutes"],
-        },
-      },
-    ],
-  },
-  {
-    id: "server-devtools",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "Effect DevTools",
-    description: "Optional Effect DevTools tracer layer for server apps",
-    supportedOn: [{ _tag: "kind", kind: serverKind }],
-    dependencies: [devToolsGuide.dependency],
-    contributions: [
-      envExample("DEVTOOLS", {
-        group: "DevTools",
-        value: "false",
+      Catalog.envExample("DATABASE_MAX_CONNECTIONS", {
+        group: "Database",
+        value: "10",
       }),
-      envExample("DEVTOOLS_URL", {
-        group: "DevTools",
-        value: "ws://localhost:34437",
-      }),
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/observability/DevTools.ts",
-        contents: template("./server-devtools/src/observability/DevTools.ts"),
+    ].map((entry) => ({
+      ...entry,
+      whenDependency: {
+        role: "database",
+        moduleId: "package-db-postgres",
       },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "ServerLayers",
-        functionName: "Layer.mergeAll",
-        argument: "DevToolsLayer",
-        import: {
-          moduleSpecifier: "./observability/DevTools",
-          namedImports: ["DevToolsLayer"],
-        },
+    })),
+    pkg.dependency(database.packageName, Catalog.workspaceDependency),
+    Catalog.copy(
+      "templates/server-todo-repository/src/Services/TodoRepository.ts",
+      Catalog.targetPath("src/services/TodoRepository.ts"),
+    ),
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "RouterDependencies",
+      from: "./services/TodoRepository",
+      name: "TodoRepositoryLayer",
+    }),
+  ],
+});
+
+const HttpApiTodos = Catalog.module("server-http-api-todos", {
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "Todo Endpoints (HTTP API)",
+  description: "Persistent Todo CRUD endpoints over Effect HTTP API",
+  on: [Targets.Server],
+  dependencies: [
+    Catalog.requiresModule(HttpApi),
+    Catalog.requiresModule(Domain.TodoHttpContracts, {
+      on: domainTarget,
+    }),
+    Catalog.requiresModule(TodoPersistence),
+  ],
+  contributions: [
+    Catalog.copy(
+      "templates/server-http-api-todos/src/Api/Todo.ts",
+      Catalog.targetPath("src/api/Todo.ts"),
+    ),
+    {
+      _tag: "ts-call-arg",
+      ...documentedApiSeam,
+      argument: "TodoGroup",
+      import: {
+        moduleSpecifier: "@repo/domain/TodoApi",
+        namedImports: ["TodoGroup"],
       },
-    ],
-  },
-]);
+    },
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "AllRouters",
+      from: "./api/Todo",
+      name: "TodoRoutes",
+    }),
+  ],
+});
+
+const HttpRpcTodos = Catalog.module("server-http-rpc-todos", {
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "Todo Operations (HTTP RPC)",
+  description: "Persistent Todo CRUD operations on the shared HTTP RPC route",
+  on: [Targets.Server],
+  dependencies: [
+    Catalog.requiresModule(HttpRpc),
+    Catalog.requiresModule(Domain.TodoRpcContracts, {
+      on: domainTarget,
+    }),
+    Catalog.requiresModule(TodoPersistence),
+  ],
+  contributions: [
+    Catalog.copy(
+      "templates/server-http-rpc-todos/src/Rpc/Todo.ts",
+      Catalog.targetPath("src/rpc/Todo.ts"),
+    ),
+    Catalog.mergeLayer(Catalog.targetPath("src/rpc/Event.ts"), {
+      into: "RpcHandlers",
+      from: "./Todo",
+      name: "TodoRpcHandlers",
+    }),
+  ],
+});
+
+const ChatRpc = Catalog.module("server-chat-rpc", {
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "AI Chat Handler",
+  description: "AI chat RPC handler with tool support",
+  on: [Targets.Server],
+  dependencies: [
+    Catalog.requiresModule(Domain.ChatContracts, {
+      on: domainTarget,
+    }),
+    Catalog.requiresModule(Packages.AiChatService, {
+      on: aiTarget,
+    }),
+  ],
+  children: chatMcpChildren("server"),
+  contributions: [
+    Catalog.envExample("ANTHROPIC_API_KEY", {
+      group: "AI chat",
+      value: "<SECRET-KEY>",
+    }),
+    Catalog.copy(
+      "templates/server-chat-rpc/src/Rpc/Chat.ts",
+      Catalog.targetPath("src/rpc/Chat.ts"),
+    ),
+    Catalog.copy(
+      "templates/server-chat-rpc/src/runtime/ChatSessions.ts",
+      Catalog.targetPath("src/runtime/ChatSessions.ts"),
+    ),
+    Catalog.copy(
+      "templates/server-chat-rpc/src/runtime/ChatRuntime.ts",
+      Catalog.targetPath("src/runtime/ChatRuntime.ts"),
+    ),
+    pkg.dependency("@repo/ai", Catalog.workspaceDependency),
+    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "AllRouters",
+      from: "./rpc/Chat",
+      name: "ChatRpcRoutes",
+    }),
+    {
+      _tag: "ts-call-arg",
+      path: Catalog.targetPath("src/index.ts"),
+      targetVariable: "RouterDependencies",
+      functionName: "Layer.mergeAll",
+      argument: "ChatSessions.layer",
+      import: {
+        moduleSpecifier: "./runtime/ChatSessions",
+        namedImports: ["ChatSessions"],
+      },
+    },
+  ],
+  nextSteps: [
+    "Chat Server: Set `ANTHROPIC_API_KEY` in the `{{stack:targetPath}}` runtime environment before using chat RPCs.",
+  ],
+});
+
+const WsPresence = Catalog.module("server-ws-presence", {
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "WebSocket Presence Handler",
+  description: "Real-time presence tracking over WebSocket RPC",
+  on: [Targets.Server],
+  dependencies: [
+    Catalog.requiresModule(Domain.WsContracts, {
+      on: domainTarget,
+    }),
+    Catalog.requiresModule(Packages.PresenceService, {
+      on: presenceTarget,
+    }),
+  ],
+  contributions: [
+    Catalog.copy(
+      "templates/server-ws-presence/src/Rpc/Presence.ts",
+      Catalog.targetPath("src/rpc/Presence.ts"),
+    ),
+    pkg.dependency("@repo/presence", Catalog.workspaceDependency),
+    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "AllRouters",
+      from: "./rpc/Presence",
+      name: "PresenceRpcRoutes",
+    }),
+  ],
+});
+
+const Devtools = Catalog.module("server-devtools", {
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "Effect DevTools",
+  description: "Optional Effect DevTools tracer layer for server apps",
+  on: [Targets.Server],
+  dependencies: [devToolsGuide.dependency],
+  contributions: [
+    Catalog.envExample("DEVTOOLS", {
+      group: "DevTools",
+      value: "false",
+    }),
+    Catalog.envExample("DEVTOOLS_URL", {
+      group: "DevTools",
+      value: "ws://localhost:34437",
+    }),
+    Catalog.copy(
+      "templates/server-devtools/src/observability/DevTools.ts",
+      Catalog.targetPath("src/observability/DevTools.ts"),
+    ),
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "ServerLayers",
+      from: "./observability/DevTools",
+      name: "DevToolsLayer",
+    }),
+  ],
+});
+
+export const serverModules = Effect.gen(function* () {
+  yield* DevToolsGuide;
+  yield* HttpApiEffectApis;
+  yield* OpenApiEffectApis;
+  yield* HttpDocsEffectApis;
+  yield* RpcMetricsEffectApis;
+  yield* SqliteDevPermission;
+  yield* HttpApi;
+  yield* HttpApiOpenapi;
+  yield* HttpApiDocs;
+  yield* HttpRpc;
+  yield* TodoPersistence;
+  yield* HttpApiTodos;
+  yield* HttpRpcTodos;
+  yield* ChatRpc;
+  yield* WsPresence;
+  yield* Devtools;
+});

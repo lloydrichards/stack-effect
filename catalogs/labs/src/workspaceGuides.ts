@@ -2,11 +2,20 @@ import {
   labsGuides,
   workspaceGuide,
 } from "@repo/catalog-official/workspace-guides";
-import type { TemplateRef } from "@stack-effect/author/Template";
+import * as Catalog from "@stack-effect/author";
+
+const Official = Catalog.external("official");
 
 export const labsGuideSection = (
   topic: keyof typeof labsGuides,
   sectionId: string,
   title: string,
-  contents: TemplateRef,
-) => workspaceGuide(labsGuides[topic], sectionId, title, contents);
+  contents: Catalog.TemplateRef,
+) =>
+  workspaceGuide(
+    labsGuides[topic],
+    sectionId,
+    title,
+    contents,
+    Official.target("workspace"),
+  );

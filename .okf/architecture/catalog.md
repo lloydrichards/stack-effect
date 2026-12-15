@@ -22,6 +22,12 @@ sources:
     resource: ../../packages/catalog/src/Catalog.ts
   - id: protocol
     resource: ../../packages/catalog/src/Protocol.ts
+  - id: official-entry
+    resource: ../../catalogs/official/src/index.ts
+  - id: labs-entry
+    resource: ../../catalogs/labs/src/index.ts
+  - id: author-entry
+    resource: ../../catalogs/author/src/index.ts
   - id: official-service
     resource: ../../catalogs/official/src/service.ts
   - id: loader
@@ -71,7 +77,7 @@ sources:
     resource: ../../catalogs/official/src/modules/server.ts
   - id: module-choices
     resource: ../../apps/docs/app/components/recipe-builder/module-choices.ts
-generated: { by: codex, at: "2026-12-13T17:56:05+01:00" }
+generated: { by: codex, at: "2026-12-15T17:03:57+01:00" }
 ---
 
 # Catalog architecture
@@ -84,13 +90,13 @@ generated: { by: codex, at: "2026-12-13T17:56:05+01:00" }
 
 `@repo/catalog` does no network or cache work. `CatalogLoader` in `@repo/scaffold` fetches documents and hands them to composition, as described in [catalog loading](catalog-loading.md "provides the composed catalog"). The [distribution decision](catalog-distribution.md "sets delivery and freshness policy") and the [source selection decision](catalog-source-selection.md "sets rules for composing sources") set the policy it follows. The [catalog definitions contract](../domain/catalog-definitions.md "defines the entities") defines targets, modules, and children.
 
-The official target and module definitions live in `catalogs/official` and are built with `@stack-effect/author`, like any external catalog. `catalogs/official/src/service.ts` builds the official document, with `catalogId` `stack-effect-official` and `finalizeScripts: "allow"`, for repository tooling and tests.
+Official, Labs, and Author each export a `Catalog.define` program from `src/index.ts`. Run `stack-effect catalog build catalogs/official/src/index.ts` from a checkout to build Official. The entry sets `BuildRoot` to its package directory and uses `order: "declaration"` to preserve the published sequence. Each `src/service.ts` supplies the entry directory for static callers. Labs and Author validate their references against the local Official document and publish only their own definitions. [^official-entry] [^labs-entry] [^author-entry]
 
 ## Source organization
 
 - `catalogs/official/src/targetRegistry.ts` defines target kinds and base contributions.
-- `catalogs/official/src/moduleRegistry.ts` orders the per-file module groups from `catalogs/official/src/modules/`.
-- `catalogs/official/templates/<owner>/` holds generated file bodies. The `template()` call in each definition is the authority for which file it uses, since shared and runtime-variant templates live under one owner. Edit their generated files first using the [catalog authoring workflow](../guides/catalog-authoring.md "governs template changes").
+- `catalogs/official/src/moduleRegistry.ts` yields individual modules and feature programs from `catalogs/official/src/modules/`.
+- `catalogs/official/templates/<owner>/` holds generated file bodies. Follow the source path in `Catalog.copy` or `Catalog.template` to find shared templates and runtime variants. Edit their generated files first using the [catalog authoring workflow](../guides/catalog-authoring.md "governs template changes").
 - `catalogs/author` defines the author catalog, which generates a standalone [catalog registry project](catalog-registry-project.md "records its shape").
 - `packages/catalog/src/internal/catalogReader.ts` indexes target kinds, module IDs, and capability providers.
 

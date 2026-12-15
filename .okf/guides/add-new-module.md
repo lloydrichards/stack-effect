@@ -20,7 +20,7 @@ sources:
     resource: ../../catalogs/official/src/modules/init.ts
   - id: effect-guidance
     resource: ../../catalogs/official/templates/workspace-agents-md/effect-guidance.md
-generated: { by: codex, at: "2026-12-12T22:01:02+01:00" }
+generated: { by: codex, at: "2026-12-15T17:03:57+01:00" }
 ---
 
 # Add a catalog module
@@ -38,65 +38,48 @@ Write a short noun phrase that names what the module adds. Lead with the feature
 
 ## Define the module
 
-Prototype generated files first. Then add the definition to the relevant `catalogs/official/src/modules/*.ts` group and ensure `moduleRegistry.ts` includes that group. Use an existing sibling definition as the template.
-
-Definitions are plain JSON-shaped data grouped by `defineModules(import.meta.url, [...])` from `@stack-effect/author/Define`, which records the source file for build errors. Keep each generated file body in `catalogs/official/templates/<module-id>/<path>` and reference it with `template(...)`; the build embeds its exact bytes. This example shows the required fields for a package-owned module:
+After validating the generated files, add the module to the relevant file in `catalogs/official/src/modules/`. Keep the file body in `catalogs/official/templates/<module-id>/<path>`. For example, this module adds a schema and exports it from the domain package.
 
 ```typescript
-import { defineModules } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
+import * as Catalog from "@stack-effect/author";
+import * as Targets from "../targetRegistry";
 
-const template = templates(new URL("../../templates/", import.meta.url));
+const domainTarget = Targets.Package.named("domain");
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
 
-export const healthModules = defineModules(import.meta.url, [
-  {
-    id: "domain-health-contracts",
-    title: "Health Contracts",
-    description: "Shared health check schemas",
-    supportedOn: [
-      { _tag: "identity", identity: { kind: "package", name: "domain" } },
-    ],
-    dependencies: [],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/Health.ts",
-        contents: template("./domain-health-contracts/src/Health.ts"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "exports",
-        name: "./Health",
-        value: "./src/Health.ts",
-      },
-    ],
-  },
-]);
+const Health = Catalog.module("domain-health-contracts", {
+  title: "Health Contracts",
+  description: "Shared health check schemas",
+  on: [domainTarget],
+  contributions: [
+    Catalog.copy(
+      "templates/domain-health-contracts/src/Health.ts",
+      Catalog.targetPath("src/Health.ts"),
+    ),
+    pkg.export("./Health", "./src/Health.ts"),
+  ],
+});
 ```
+
+Register `yield* Health` inside `domainModules`. If you create a new feature, yield it in `catalogs/official/src/moduleRegistry.ts`. Registration order determines the order in the published JSON.
 
 Templates may contain tokens and `{{stack:#if}}` blocks, so they are excluded from type-checking, linting, formatting, and Git line-ending conversion. Git, Oxfmt, and Oxlint read some file names in nested directories, so store `.gitignore`, `.gitattributes`, `.oxfmtrc.json(c)`, `.oxlintrc.json`, and `.editorconfig` templates with the dot replaced by an underscore, such as `_gitignore`, and keep the contribution `path` as `.gitignore`. A test in `catalogs/official` enforces this. Short fragments, such as `ts-call-arg` arguments, stay inline.
 
-Use `{ _tag: "identity", identity: { kind, name } }` when a module belongs only to one identity, such as `package/domain`. Kind support applies to every matching target kind. Visibility defaults to public; internal modules remain available for dependency resolution.
+Use `Targets.Package.named("domain")` for the domain package alone or `Targets.Package` for every package of that kind. Visibility defaults to public. Internal modules remain available for dependency resolution.
 
 ## Declare cross-target requirements
 
-Contributions stay on the owning target. Declare requirements as separate tagged entries:
+Keep contributions on the owning target. For example, a server module can require the API contracts on the domain package.
 
 ```typescript
 dependencies: [
-  { _tag: "required-target", identity: domainTarget },
-  {
-    _tag: "required-module",
-    target: domainTarget,
-    moduleId: "domain-api-contracts",
-  },
+  Catalog.requiresModule("domain-api-contracts", { on: domainTarget }),
 ]
 ```
 
-Use `target: "self"` when a module or capability is required on the requesting target. Use a target identity to require a module or capability on a specific target, even when both targets have the same kind.
+Omit `on` to require the module on the requesting target. A module requirement already requires the target to exist. Use `Catalog.requiresTarget` when you only need the target.
 
-A `required-module` already implies target existence, so normally omit the redundant `required-target` entry. A `required-capability` contains `target` and `capability`; selection must choose a concrete provider before Blueprint resolution. Providers declare `provides`, and incompatible alternatives may declare `conflictsWith`.
+A `required-capability` contains `target` and `capability`. Selection must choose a concrete provider before Blueprint resolution. Providers declare `provides`, and incompatible alternatives may declare `conflictsWith`.
 
 For the browser Receipt Workflow, the API requires a database-owned module that in turn requires `db-sql`. Recipe Builder offers the compatible providers through its capability chooser. Keep provider-specific file contributions on `package-db/db` so `module=` conditions can see the selected provider. See source 4.
 
@@ -108,19 +91,13 @@ Use `file` for authoritative content; `pkg-json-entry` for an export, dependency
 
 Use `EFFECT_VERSION` from `@repo/catalog-official/dependencies` for Effect packages that release with `effect`. Official modules can import it from `../dependencies`. A module contribution requires that version in an existing target. Generated manifest seeds carry the version as the default for new targets. Update those seed pins alongside the shared constant.
 
-A package dependency entry has this shape:
+To add the domain package to the target’s dependencies, include this edit in `contributions`.
 
 ```typescript
-{
-  _tag: "pkg-json-entry",
-  path: "{{stack:targetPath}}/package.json",
-  field: "dependencies",
-  name: "@repo/domain",
-  value: "{{stack:workspaceDependency}}",
-}
+pkg.dependency("@repo/domain", Catalog.workspaceDependency)
 ```
 
-Finish the reset, diff, and validation cycle in the authoring workflow. Check the catalog graph and selection behavior. For a missing module, check that `moduleRegistry.ts` includes its group and that the identifier is spelled correctly; for a missing picker entry, check visibility, supported identity, and parent-child membership.
+Finish the reset, diff, and validation cycle in the authoring workflow. Check the catalog graph and selection behavior. For a missing module, check that `moduleRegistry.ts` registers its feature and that the identifier is spelled correctly; for a missing picker entry, check visibility, supported identity, and parent-child membership.
 
 ## Add workspace-wide agent instructions
 

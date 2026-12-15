@@ -1,102 +1,72 @@
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
-import { defineModules, envExample } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
+import { GraphQLQuery } from "./graphql-query";
 import { labsGuideSection } from "./workspaceGuides";
 
-const template = templates(new URL("../templates/", import.meta.url));
-const domain = { kind: "package", name: "domain" };
-const api = { kind: "server", name: "api" };
+const Official = Catalog.external("official");
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const domain = Official.target("package").named("domain");
+const api = Official.target("server").named("api");
 
 const upstreamGuide = labsGuideSection(
   "graphql",
   "graphql-upstream-client",
   "Upstream GraphQL Guide",
-  template("./server-graphql-client/graphql.md"),
+  Catalog.template("templates/server-graphql-client/graphql.md"),
 );
 
-export const graphqlClient = defineModules(import.meta.url, [
-  upstreamGuide.module,
-  {
-    id: "domain-upstream-item",
-    title: "Upstream Item Contracts",
-    description: "Item schema and missing-item error for an upstream lookup",
-    visibility: "internal",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "identity", identity: domain }],
-    dependencies: [],
-    contributions: [
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "effect",
-        value: EFFECT_VERSION,
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/UpstreamItem.ts",
-        contents: template("./domain-upstream-item/src/UpstreamItem.ts"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "exports",
-        name: "./UpstreamItem",
-        value: "./src/UpstreamItem.ts",
-      },
-    ],
-  },
-  {
-    id: "server-graphql-client",
-    title: "Upstream GraphQL Client",
-    description: "Read one item through the generated GraphQL query server",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "identity", identity: api }],
-    dependencies: [
-      upstreamGuide.dependency,
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "server-graphql-query",
-      },
-      {
-        _tag: "required-module",
-        target: domain,
-        moduleId: "domain-upstream-item",
-      },
-    ],
-    contributions: [
-      envExample("UPSTREAM_GRAPHQL_URL", {
-        group: "GraphQL",
-      }),
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies",
-        name: "effect",
-        value: EFFECT_VERSION,
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/graphql/Items.ts",
-        contents: template("./server-graphql-client/src/graphql/Items.ts"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/api/UpstreamItems.ts",
-        contents: template("./server-graphql-client/src/api/UpstreamItems.ts"),
-      },
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "AllRouters",
-        functionName: "Layer.mergeAll",
-        argument: "UpstreamItemsRoutes",
-        import: {
-          moduleSpecifier: "./api/UpstreamItems",
-          namedImports: ["UpstreamItemsRoutes"],
-        },
-      },
-    ],
-  },
-]);
+const UpstreamGuide = Catalog.module(upstreamGuide.id, upstreamGuide.options);
+
+const UpstreamItem = Catalog.module("domain-upstream-item", {
+  title: "Upstream Item Contracts",
+  description: "Item schema and missing-item error for an upstream lookup",
+  visibility: "internal",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [domain],
+  contributions: [
+    pkg.dependency("effect", EFFECT_VERSION),
+    Catalog.copy(
+      "templates/domain-upstream-item/src/UpstreamItem.ts",
+      Catalog.targetPath("src/UpstreamItem.ts"),
+    ),
+    pkg.export("./UpstreamItem", "./src/UpstreamItem.ts"),
+  ],
+});
+
+const GraphQLClient = Catalog.module("server-graphql-client", {
+  title: "Upstream GraphQL Client",
+  description: "Read one item through the generated GraphQL query server",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [api],
+  dependencies: [
+    upstreamGuide.dependency,
+    Catalog.requiresModule(GraphQLQuery),
+    Catalog.requiresModule(UpstreamItem, { on: domain }),
+  ],
+  contributions: [
+    Catalog.envExample("UPSTREAM_GRAPHQL_URL", {
+      group: "GraphQL",
+    }),
+    pkg.dependency("effect", EFFECT_VERSION),
+    Catalog.copy(
+      "templates/server-graphql-client/src/graphql/Items.ts",
+      Catalog.targetPath("src/graphql/Items.ts"),
+    ),
+    Catalog.copy(
+      "templates/server-graphql-client/src/api/UpstreamItems.ts",
+      Catalog.targetPath("src/api/UpstreamItems.ts"),
+    ),
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "AllRouters",
+      from: "./api/UpstreamItems",
+      name: "UpstreamItemsRoutes",
+    }),
+  ],
+});
+
+export const graphqlClient = Effect.gen(function* () {
+  yield* UpstreamGuide;
+  yield* UpstreamItem;
+  yield* GraphQLClient;
+});

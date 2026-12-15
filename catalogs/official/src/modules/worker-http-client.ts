@@ -1,37 +1,34 @@
-import { defineModules } from "@stack-effect/author/Define";
-import { clientModules } from "./client";
-import { clientFoldkitModules } from "./client-foldkit";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
+import { CloudflareWorker } from "../targetRegistry";
+import { reactHttpApi } from "./client";
+import { foldkitHttpApi } from "./client-foldkit";
 
-export const workerHttpClientModules = defineModules(
-  import.meta.url,
-  [...clientModules.definitions, ...clientFoldkitModules.definitions].flatMap(
-    (module) => {
-      if (
-        module.id !== "client-react-http-api" &&
-        module.id !== "client-foldkit-http-api"
-      ) {
-        return [];
-      }
+const workerApi = {
+  title: "Worker API Client",
+  description: "Effect HTTP API client for a Cloudflare Worker",
+  implies: [
+    { targetKind: CloudflareWorker.kind, moduleId: "cloudflare-worker-http" },
+  ],
+  supportedRuntimes: ["bun", "node"],
+} as const;
 
-      return [
-        {
-          ...module,
-          id: `${module.id}-worker`,
-          title: "Worker API Client",
-          description: "Effect HTTP API client for a Cloudflare Worker",
-          implies: [
-            {
-              targetKind: "cloudflare-worker",
-              moduleId: "cloudflare-worker-http",
-            },
-          ],
-          supportedRuntimes: ["bun", "node"],
-          conflictsWith:
-            module.id === "client-react-http-api"
-              ? [module.id, "client-react-http-api-todos"]
-              : [module.id],
-        },
-      ];
-    },
-  ),
+const ReactWorkerApi = Catalog.module("client-react-http-api-worker", {
+  ...reactHttpApi,
+  ...workerApi,
+  conflictsWith: ["client-react-http-api", "client-react-http-api-todos"],
+});
+
+export const FoldkitWorkerApi = Catalog.module(
+  "client-foldkit-http-api-worker",
+  {
+    ...foldkitHttpApi,
+    ...workerApi,
+    conflictsWith: ["client-foldkit-http-api"],
+  },
 );
+
+export const workerHttpClientModules = Effect.gen(function* () {
+  yield* ReactWorkerApi;
+  yield* FoldkitWorkerApi;
+});

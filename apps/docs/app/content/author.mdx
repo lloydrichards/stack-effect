@@ -26,6 +26,18 @@ The build prepares all three versions of the instructions. When a developer crea
 
 If you use the deprecated definition-group builder, [register your groups with `Catalog.include`](/author/modules#migrate-only-the-labs-entry) and migrate one module at a time.
 
+## Explore the published catalogs
+
+- [Author](https://github.com/lloydrichards/stack-effect/blob/main/catalogs/author/src/index.ts) is the smallest entry. It registers one target and two modules to create a catalog starter project.
+- [Official](https://github.com/lloydrichards/stack-effect/blob/main/catalogs/official/src/index.ts) shows how to organize modules by feature and register them in a single entry.
+- [Labs](https://github.com/lloydrichards/stack-effect/blob/main/catalogs/labs/src/index.ts) shows how to add modules to Official targets. Look for `PersistedQueue` to see how a CLI command gets its shared types and SQLite database.
+
+From the root of a Stack Effect checkout with dependencies installed, build Labs and inspect the JSON it publishes.
+
+```sh
+bun apps/cli/src/index.ts catalog build catalogs/labs/src/index.ts > labs.json
+```
+
 ## API reference
 
 You can import the full API from `@stack-effect/author` or use one of these modules.

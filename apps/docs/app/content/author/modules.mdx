@@ -460,27 +460,21 @@ An explicit user choice takes precedence. Omit `defaultFor` to offer a tool with
 
 ## Migrate only the Labs entry
 
-Labs is an example of a catalog whose definition groups refer to Official by ID. To migrate a catalog with this layout, keep its existing groups and register them with `include`. This example entry would live at `catalogs/labs/src/registry.ts`.
+Labs used to register definition groups that referred to Official by ID. If your catalog still uses that pattern, you can switch the entry first. In this example, `./legacy` exports the old Labs ID and groups. The [current Labs entry](https://github.com/lloydrichards/stack-effect/blob/main/catalogs/labs/src/index.ts) shows the result after migrating the individual declarations.
 
 ```ts
-import { officialCatalog, officialCatalogRoot } from "@repo/catalog-official"
+import { buildOfficialCatalog } from "@repo/catalog-official/service"
 import * as Catalog from "@stack-effect/author"
-import { buildCatalog } from "@stack-effect/author/Build"
 import { Effect } from "effect"
-import { LABS_CATALOG_ID, labsCatalog } from "./index"
-
-const official = buildCatalog(officialCatalog, {
-  catalogId: "stack-effect-official",
-  root: officialCatalogRoot,
-  finalizeScripts: "allow",
-}).pipe(Effect.map(({ document }) => document))
+import { LABS_CATALOG_ID, labsCatalog } from "./legacy"
 
 export default Catalog.define(
   LABS_CATALOG_ID,
   {
     requires: ["official"],
-    official,
+    official: buildOfficialCatalog.pipe(Effect.map(({ document }) => document)),
     finalizeScripts: "allow",
+    order: "declaration",
   },
   Catalog.include(labsCatalog),
 ).pipe(Effect.provide(Catalog.BuildRoot.layer("..")))
@@ -513,7 +507,9 @@ const publish = Effect.gen(function* () {
 
 Pass `publish` to `Catalog.define` with the original catalog ID and options. If both forms still publish Vite, the duplicate-ID diagnostic identifies both sources before the builder reads any templates.
 
-Build both entries, then compare the documents. Sort the two top-level arrays for the comparison because `buildCatalog` keeps definition order and `Catalog.define` sorts by kind and ID. Leave contribution arrays in place so the comparison catches changes in edit order.
+Build both entries. If you used `order: "declaration"` and kept each module in its original position, run `cmp previous.json migrated.json`. No output means the files match byte for byte.
+
+If you intentionally changed the order, for example by moving Vite to the end as above, sort just the two top-level arrays for comparison. This still catches changes to the order of edits within a module.
 
 ```sh
 jq -e -s 'def ordered: .targets |= sort_by(.kind) | .modules |= sort_by(.id);
