@@ -1,5 +1,5 @@
 import { NodeServices } from "@effect/platform-node";
-import { assert, layer } from "@effect/vitest";
+import { assert, layer, vi } from "@effect/vitest";
 import * as Catalog from "@stack-effect/author";
 import { Effect, Ref, Schema } from "effect";
 import { build, root, target } from "./fixtures/catalog";
@@ -75,6 +75,37 @@ layer(NodeServices.layer)("catalog registration", (it) => {
         "bun",
         "node",
       ]);
+    }),
+  );
+
+  it.effect(
+    "publishes a module whose stack frame has a line but no column",
+    Effect.fnUntraced(function* () {
+      const app = target("app");
+
+      using capture = vi
+        .spyOn(Error, "captureStackTrace")
+        .mockImplementationOnce((error) => {
+          Object.assign(error, {
+            stack: `Error\n    at ${import.meta.filename}:81`,
+          });
+        });
+
+      const guide = Catalog.module("guide", {
+        title: "Guide",
+        description: "Run the application",
+        on: [app],
+      });
+
+      assert.lengthOf(capture.mock.calls, 1);
+      capture.mockRestore();
+      const { provenance } = yield* build(Effect.all([app, guide]));
+
+      assert.deepInclude(provenance, {
+        subject: { _tag: "module", id: "guide" },
+        source: "Define.test.ts",
+        templates: [],
+      });
     }),
   );
 
