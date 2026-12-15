@@ -8,9 +8,11 @@ import {
   LayersArrowUp,
   RotateCcw,
 } from "lucide-react";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { AnsiTerminal } from "~/components/atoms/ansi-terminal";
 import { Button } from "~/components/atoms/button";
+import { ExampleLink } from "~/components/organisms/example-link";
+import recipes from "~/content/reference/cli/examples.json";
 import {
   type CopyStatus as CopyStatusValue,
   useCopyToClipboard,
@@ -21,205 +23,13 @@ const steps = ["Selection", "Blueprint", "Apply preview", "Finalize"] as const;
 
 type Step = (typeof steps)[number];
 
-type Recipe = {
-  id: string;
-  label: string;
-  summary: string;
-  project: string;
-  target: string;
-  createCommand: string;
-  blueprint: string;
-  apply: string;
-  finalize: string;
-  totals: string;
-};
+type Recipe = (typeof recipes)[number];
 
 const reset = "\u001b[0m";
-const bold = "\u001b[1m";
-const dim = "\u001b[2m";
-const cyan = "\u001b[1;36m";
 const green = "\u001b[32m";
-const yellow = "\u001b[33m";
-
-const workspaceBlueprint = `${bold}- . (workspace)${reset}
-  ├╌> .#workspace-monorepo-turbo
-  ├╌> .#workspace-quality-biome
-  ├╌> .#workspace-quality-biome-format
-  │   ╰─> .#workspace-quality-biome ${dim}[required-module]${reset}
-  ├╌> .#workspace-quality-biome-lint
-  │   ╰─> .#workspace-quality-biome ${dim}[required-module]${reset}
-  ├╌> .#workspace-test-vitest
-  ╰╌> .#workspace-typescript-6`;
-
-const blueprintSection = (tree: string) =>
-  `${cyan}Blueprint${reset}\n\n${tree}`;
-
-const applySection = (tree: string, totals: string) =>
-  `${cyan}Apply${reset}\n\n${tree}\n\n  ${totals}`;
-
-const finishSection = (command: string, commands: string) =>
-  `${cyan}Create Command${reset}\n\n  ${bold}${command}${reset}\n\n${cyan}Finalize${reset}\n\n  ${bold}Install & Format${reset}\n${commands}\n\n${dim}No changes written.${reset}`;
-
-const recipes = [
-  {
-    id: "chat",
-    label: "AI Chat",
-    summary: "React chat backed by an Effect RPC and AI server.",
-    project: "demo-chat",
-    target:
-      "client-react/web:client-react-chat --target server/api:server-chat-rpc",
-    createCommand:
-      "bunx stack-effect@latest create demo-chat --target client-react/web:client-react-chat --target server/api:server-chat-rpc --no-git",
-    totals: "48 create · 0 modify · 0 skip",
-    blueprint:
-      blueprintSection(`${workspaceBlueprint}\n\n${bold}- client-react/web (client-react)${reset}
-  ├╌> client-react/web#client-react-chat
-  │   ├─> package/domain#domain-chat-contracts ${dim}[required-module]${reset}
-  │   ╰─> package/domain ${dim}[required-target]${reset}
-  ╰╌> client-react/web#config-typescript-vite
-
-${bold}- server/api (server)${reset}
-  ├╌> server/api#server-chat-rpc
-  │   ├─> package-ai/ai#package-ai-chat-service ${dim}[required-module]${reset}
-  │   ├─> package/domain#domain-chat-contracts ${dim}[required-module]${reset}
-  │   ├─> package-ai/ai ${dim}[required-target]${reset}
-  │   ╰─> package/domain ${dim}[required-target]${reset}
-  ╰╌> server/api#server-http-api
-      ├─> package/domain#domain-api-contracts ${dim}[required-module]${reset}
-      ╰─> package/domain ${dim}[required-target]${reset}
-
-${bold}- package-ai/ai (package-ai)${reset}
-  ├╌> package-ai/ai#package-ai-chat-service
-  │   ├─> package-ai/ai#package-ai-core ${dim}[required-module]${reset}
-  │   ╰─> package-ai/ai#package-ai-toolkit-think ${dim}[required-module]${reset}
-  ├╌> package-ai/ai#package-ai-core
-  ╰╌> package-ai/ai#package-ai-toolkit-think
-
-${bold}- package/domain (package)${reset}
-  ├╌> package/domain#domain-api-contracts
-  ╰╌> package/domain#domain-chat-contracts`),
-    apply: applySection(
-      `${bold}.${reset}
-├── ${bold}apps/web${reset}
-│   ├── ${green}[+]${reset} src/components/chat-box.tsx
-│   ├── ${green}[+]${reset} src/lib/atoms/chat-atom.ts
-│   ╰── ${green}[+]${reset} src/lib/chat-rpc-client.ts
-├── ${bold}apps/server-api${reset}
-│   ├── ${green}[+]${reset} src/Api/Health.ts
-│   ├── ${green}[+]${reset} src/Rpc/Chat.ts
-│   ├── ${green}[+]${reset} src/runtime/ChatRuntime.ts
-│   ╰── ${green}[+]${reset} src/runtime/ChatSessions.ts
-├── ${bold}packages/ai${reset}
-│   ├── ${green}[+]${reset} src/services/AiChatService.ts
-│   ├── ${green}[+]${reset} src/toolkits/ThinkToolkit.ts
-│   ╰── ${green}[+]${reset} src/workflow/MailboxEvents.ts
-├── ${bold}packages/domain${reset}
-│   ├── ${green}[+]${reset} src/Api.ts
-│   ├── ${green}[+]${reset} src/Chat.ts
-│   ╰── ${green}[+]${reset} src/ChatRpc.ts
-├── ${green}[+]${reset} package.json
-╰── ${green}[+]${reset} turbo.json`,
-      `${green}48 create${reset}  ${yellow}0 modify${reset}  ${dim}0 skip${reset}`,
-    ),
-    finalize: finishSection(
-      "bunx stack-effect@latest create demo-chat --target client-react/web:client-react-chat --target server/api:server-chat-rpc --no-git",
-      `  > bunx shadcn@latest add button card input switch --yes --overwrite
-  > bunx shadcn@latest add message-scroller message bubble attachment marker
-  > bun install
-  > bun run lint
-  > bun run format`,
-    ),
-  },
-  {
-    id: "ask",
-    label: "CLI Ask",
-    summary: "One-shot AI prompts from an Effect CLI command.",
-    project: "demo-ask",
-    target: "cli/app:cli-command-chat-ask",
-    createCommand:
-      "bunx stack-effect@latest create demo-ask --target cli/app:cli-command-chat-ask --no-git",
-    totals: "28 create · 0 modify · 0 skip",
-    blueprint:
-      blueprintSection(`${workspaceBlueprint}\n\n${bold}- cli/app (cli)${reset}
-  ├╌> cli/app#cli-chat-driver
-  │   ├─> package-ai/ai#package-ai-chat-service ${dim}[required-module]${reset}
-  │   ├─> package/domain#domain-chat-contracts ${dim}[required-module]${reset}
-  │   ├─> package-ai/ai ${dim}[required-target]${reset}
-  │   ╰─> package/domain ${dim}[required-target]${reset}
-  ├╌> cli/app#cli-command-chat-ask
-  │   ╰─> cli/app#cli-chat-driver ${dim}[required-module]${reset}
-  ╰╌> cli/app#cli-command-hello
-
-${bold}- package-ai/ai (package-ai)${reset}
-  ├╌> package-ai/ai#package-ai-chat-service
-  ├╌> package-ai/ai#package-ai-core
-  ╰╌> package-ai/ai#package-ai-toolkit-think
-
-${bold}- package/domain (package)${reset}
-  ╰╌> package/domain#domain-chat-contracts`),
-    apply: applySection(
-      `${bold}.${reset}
-├── ${bold}apps/cli-app${reset}
-│   ├── ${green}[+]${reset} src/chat/ChatDriver.ts
-│   ├── ${green}[+]${reset} src/commands/ask.ts
-│   ├── ${green}[+]${reset} src/commands/hello.ts
-│   ╰── ${green}[+]${reset} src/index.ts
-├── ${bold}packages/ai${reset}
-│   ├── ${green}[+]${reset} src/services/AiChatService.ts
-│   ├── ${green}[+]${reset} src/toolkits/ThinkToolkit.ts
-│   ╰── ${green}[+]${reset} src/workflow/MailboxEvents.ts
-├── ${bold}packages/domain${reset}
-│   ├── ${green}[+]${reset} src/Chat.ts
-│   ╰── ${green}[+]${reset} src/ChatRpc.ts
-├── ${green}[+]${reset} package.json
-╰── ${green}[+]${reset} turbo.json`,
-      `${green}28 create${reset}  ${yellow}0 modify${reset}  ${dim}0 skip${reset}`,
-    ),
-    finalize: finishSection(
-      "bunx stack-effect@latest create demo-ask --target cli/app:cli-command-chat-ask --no-git",
-      `  > bun install
-  > bun run lint
-  > bun run format`,
-    ),
-  },
-  {
-    id: "mcp",
-    label: "MCP Server",
-    summary: "A base MCP server ready for optional capabilities.",
-    project: "demo-mcp",
-    target: "server-mcp/",
-    createCommand:
-      "bunx stack-effect@latest create demo-mcp --target server-mcp/ --no-git",
-    totals: "12 create · 0 modify · 0 skip",
-    blueprint: blueprintSection(
-      `${workspaceBlueprint}\n\n${bold}- apps/server-mcp (server-mcp)${reset}`,
-    ),
-    apply: applySection(
-      `${bold}.${reset}
-├── ${bold}apps/server-mcp${reset}
-│   ├── ${green}[+]${reset} src/index.ts
-│   ├── ${green}[+]${reset} package.json
-│   ╰── ${green}[+]${reset} tsconfig.json
-├── ${bold}packages/config-typescript${reset}
-│   ├── ${green}[+]${reset} base.json
-│   ╰── ${green}[+]${reset} package.json
-├── ${green}[+]${reset} package.json
-╰── ${green}[+]${reset} turbo.json`,
-      `${green}12 create${reset}  ${yellow}0 modify${reset}  ${dim}0 skip${reset}`,
-    ),
-    finalize: finishSection(
-      "bunx stack-effect@latest create demo-mcp --target server-mcp/ --no-git",
-      `  > bun install
-  > bun run lint
-  > bun run format`,
-    ),
-  },
-] satisfies readonly [Recipe, ...Array<Recipe>];
-
-const defaultRecipe = recipes[0];
 
 export const BlueprintWorkbench = () => {
-  const [recipeId, setRecipeId] = useState(defaultRecipe.id);
+  const [recipe, setRecipe] = useState(recipes[0]);
   const [stepIndex, setStepIndex] = useState(0);
 
   const {
@@ -228,22 +38,20 @@ export const BlueprintWorkbench = () => {
     reset: resetCopyStatus,
   } = useCopyToClipboard();
 
-  const recipe = useMemo(
-    () => recipes.find((item) => item.id === recipeId) ?? defaultRecipe,
-    [recipeId],
-  );
-
   const step = steps[stepIndex] ?? steps[0];
-  const command = `${recipe.createCommand} --dry-run`;
 
   const selectRecipe = useCallback(
-    (id: string) => {
-      setRecipeId(id);
+    (candidate: Recipe) => {
+      setRecipe(candidate);
       setStepIndex(0);
       resetCopyStatus();
     },
     [resetCopyStatus],
   );
+
+  if (!recipe) return null;
+
+  const command = recipe.createCommand + " --dry-run";
 
   return (
     <section
@@ -262,8 +70,8 @@ export const BlueprintWorkbench = () => {
             See a selection become a repository.
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Choose a recipe, then inspect the same dependency trees and file
-            plan the CLI presents before it writes anything.
+            Choose a recipe to see its dependencies, files, and setup commands.
+            These previews use the catalog built with this site.
           </p>
         </div>
         <div className="grid min-w-0 gap-2 border-t p-4 md:grid-cols-3 xl:border-t-0 xl:border-l">
@@ -272,7 +80,7 @@ export const BlueprintWorkbench = () => {
               key={candidate.id}
               type="button"
               aria-pressed={candidate.id === recipe.id}
-              onClick={() => selectRecipe(candidate.id)}
+              onClick={() => selectRecipe(candidate)}
               className={cn(
                 "min-w-0 rounded-sm border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-w-32",
                 candidate.id === recipe.id
@@ -337,7 +145,7 @@ export const BlueprintWorkbench = () => {
               onCopy={(value) => void copyCommand(value).catch(reportError)}
             />
           </AnimatedHeight>
-          <div className="mt-4 flex items-center justify-between gap-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <Button
               size="sm"
               variant="outline"
@@ -354,15 +162,16 @@ export const BlueprintWorkbench = () => {
             >
               <RotateCcw data-icon="inline-start" aria-hidden="true" /> Restart
             </Button>
-            <Button
-              size="sm"
-              onClick={() =>
-                setStepIndex((index) => Math.min(steps.length - 1, index + 1))
-              }
-              disabled={stepIndex === steps.length - 1}
-            >
-              Next <ArrowRight data-icon="inline-end" aria-hidden="true" />
-            </Button>
+            {step === "Finalize" ? (
+              <ExampleLink href={recipe.builderHref} destination="Builder" />
+            ) : (
+              <Button
+                size="sm"
+                onClick={() => setStepIndex((index) => index + 1)}
+              >
+                Next <ArrowRight data-icon="inline-end" aria-hidden="true" />
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -417,7 +226,6 @@ const StepContent = ({
     case "Selection":
       return (
         <SelectionStep
-          recipe={recipe}
           command={command}
           copyStatus={copyStatus}
           onCopy={onCopy}
@@ -426,9 +234,9 @@ const StepContent = ({
     case "Blueprint":
       return (
         <TerminalStep
-          eyebrow="Dependency closure"
+          eyebrow="Dependencies"
           title="Inspect the resolved Blueprint."
-          detail="Required modules and targets stay visible, including why each dependency was added."
+          detail="Follow the arrows to see which modules and targets each feature needs."
           terminalTitle="stack-effect · blueprint"
           output={recipe.blueprint}
         />
@@ -436,9 +244,9 @@ const StepContent = ({
     case "Apply preview":
       return (
         <TerminalStep
-          eyebrow="Repository-aware plan"
+          eyebrow="File changes"
           title="Preview what Apply would change."
-          detail={`Plan compares the Blueprint with the repository. The CLI shows those outcomes under Apply: ${recipe.totals}. Dry run writes nothing.`}
+          detail={`In an empty directory, the CLI reports ${recipe.totals}. A dry run leaves the directory untouched.`}
           terminalTitle="stack-effect · apply preview"
           output={recipe.apply}
         />
@@ -448,9 +256,11 @@ const StepContent = ({
         <TerminalStep
           eyebrow="Finalize report"
           title={`${recipe.label} is ready to create.`}
-          detail={`${recipe.summary} Copy the reproducible command, then Finalize reports the install and formatting tasks that follow Apply.`}
+          detail="Review these setup commands before creating the project. Copy the create command to run the recipe without --dry-run."
           terminalTitle="stack-effect · finalize"
-          output={recipe.finalize}
+          output={
+            recipe.createCommand + "\n\nSetup commands\n" + recipe.finalize
+          }
           copy={{
             status: copyStatus,
             value: recipe.createCommand,
@@ -462,12 +272,10 @@ const StepContent = ({
 };
 
 const SelectionStep = ({
-  recipe,
   command,
   copyStatus,
   onCopy,
 }: {
-  recipe: Recipe;
   command: string;
   copyStatus: CopyStatusValue;
   onCopy: (value: string) => void;
@@ -475,17 +283,15 @@ const SelectionStep = ({
   return (
     <div>
       <StepHeading
-        eyebrow="User intent"
-        title="Select one capability."
-        detail={`Run create --dry-run to resolve this recipe without writing files. The explicit --target selection keeps the result reproducible.`}
+        eyebrow="Selection"
+        title="Preview this recipe."
+        detail="Each --target selects a project component and its features. Run the command to see what the CLI would create without writing any files."
       />
       <div className="relative">
         <AnsiTerminal
           title="stack-effect · dry run"
           className="mt-5 mb-0"
-          input={`${green}$${reset} ${recipe.createCommand} --dry-run
-
-${dim}# Selection: --target ${bold}${recipe.target}${reset}`}
+          input={green + "$" + reset + " " + command}
         />
         <CopyCommandButton
           copiedLabel="Command copied"
@@ -525,7 +331,7 @@ const TerminalStep = ({
       <div className="relative">
         <AnsiTerminal
           title={terminalTitle}
-          className="mt-5 mb-0"
+          className="mt-5 mb-0 [&_pre]:max-h-96"
           input={output}
         />
         {copy ? (

@@ -52,7 +52,7 @@ import { CatalogSelection } from "../service/CatalogSelection";
 import { CONFIG_FILENAME, ConfigureService } from "../service/ConfigureService";
 import { runScaffold } from "../service/ScaffoldPipeline";
 
-const buildConfig = (
+export const buildConfig = (
   projectName: string,
   runtime: Runtime,
   tools: {
