@@ -1,10 +1,10 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ScrollArea } from "~/components/atoms/scroll-area";
+import preview from "../../../.storybook/preview";
 
 /**
  * Keep a long list within the available space in a panel.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-scrollarea",
   title: "atoms/ScrollArea",
   component: ScrollArea,
@@ -30,13 +30,9 @@ const meta = {
   parameters: {
     layout: "padded",
   },
-} satisfies Meta<typeof ScrollArea>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Scroll to see the remaining modules without moving the rest of the page.
  */
-export const Default: Story = {};
+export const Default = meta.story({});

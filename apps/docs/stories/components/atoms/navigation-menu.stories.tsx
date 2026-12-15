@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import {
   NavigationMenu,
@@ -9,11 +8,12 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "~/components/atoms/navigation-menu";
+import preview from "../../../.storybook/preview";
 
 /**
  * Group related guides under a trigger and keep primary destinations visible.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-navigationmenu",
   title: "atoms/NavigationMenu",
   component: NavigationMenu,
@@ -78,19 +78,15 @@ const meta = {
   parameters: {
     layout: "centered",
   },
-} satisfies Meta<typeof NavigationMenu>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Open Documentation with the keyboard to reach the project and author guides.
  */
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /** Use `size="header"` for top-level links and `active` to mark the current page. */
-export const HeaderLinks: Story = {
+export const HeaderLinks = meta.story({
   render: (args) => (
     <NavigationMenu aria-label="Primary" {...args}>
       <NavigationMenuList>
@@ -122,9 +118,9 @@ export const HeaderLinks: Story = {
       </NavigationMenuList>
     </NavigationMenu>
   ),
-};
+});
 
-export const ShouldOpenMenuWithKeyboard: Story = {
+export const ShouldOpenMenuWithKeyboard = meta.story({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, canvasElement, userEvent }) => {
     const trigger = canvas.getByRole("button", { name: "Documentation" });
@@ -143,4 +139,4 @@ export const ShouldOpenMenuWithKeyboard: Story = {
     await waitFor(() => expect(guide).not.toBeInTheDocument());
     await expect(trigger).toHaveFocus();
   },
-};
+});

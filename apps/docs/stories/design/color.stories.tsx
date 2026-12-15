@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   Table,
   TableBody,
@@ -7,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/atoms/table";
+import preview from "../../.storybook/preview";
 
 type Swatch = {
   name: string;
@@ -36,10 +36,14 @@ const SwatchList = ({ colors }: { colors: Record<string, string> }) => {
   );
 };
 
+type StoryArgs = {
+  swatch: Array<Swatch>;
+};
+
 /**
  * Color tokens for the design system
  */
-const meta = {
+const meta = preview.type<{ args: StoryArgs }>().meta({
   id: "design-base-color",
   title: "design/Color",
   parameters: { controls: { disable: true } },
@@ -65,18 +69,12 @@ const meta = {
       </TableBody>
     </Table>
   ),
-} satisfies Meta<{
-  swatch: Array<Swatch>;
-}>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Pair each background with its foreground when switching between light and dark themes.
  */
-export const Functional: Story = {
+export const Functional = meta.story({
   args: {
     swatch: [
       {
@@ -123,12 +121,12 @@ export const Functional: Story = {
       },
     ],
   },
-};
+});
 
 /**
  * Compare the colors used by cards, inputs, popovers, charts, and the sidebar.
  */
-export const Component: Story = {
+export const Component = meta.story({
   args: {
     swatch: [
       {
@@ -183,4 +181,4 @@ export const Component: Story = {
       },
     ],
   },
-};
+});

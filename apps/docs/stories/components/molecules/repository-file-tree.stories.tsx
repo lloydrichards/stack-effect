@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, waitFor, within } from "storybook/test";
 import {
@@ -6,7 +5,8 @@ import {
   RepositoryFileTreeHeader,
 } from "~/components/molecules/repository-file-tree";
 import { fileTree } from "~/components/organisms/repository-workspace/repository-files";
-import renderSources from "./repository-file-tree.stories.tsx?story-renders";
+import preview from "../../../.storybook/preview";
+import { renderSource } from "./repository-file-tree.stories.tsx?story-renders";
 
 const nodes = fileTree(
   [
@@ -32,7 +32,7 @@ const nodes = fileTree(
  * whether the preview adds (A) or changes (M) them. Set `activeFile` to select a file
  * and expand its parent folders. Use `activeFolder` to highlight a separate folder.
  */
-const meta = {
+const meta = preview.meta({
   id: "recipe-builder-repositoryfiletree",
   title: "molecules/RepositoryFileTree",
   component: RepositoryFileTree,
@@ -56,7 +56,7 @@ const meta = {
   },
   parameters: {
     layout: "padded",
-    docs: { source: { code: renderSources["RenderFileTree"] } },
+    docs: { source: { code: renderSource("RenderFileTree") } },
   },
   args: {
     nodes,
@@ -83,26 +83,22 @@ const meta = {
       />
     );
   },
-} satisfies Meta<typeof RepositoryFileTree>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Start at the root manifest to compare change counts on collapsed folders. */
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /** Highlight the server folder while keeping the manifest selected. */
-export const WithActiveFolder: Story = {
+export const WithActiveFolder = meta.story({
   args: { activeFolder: "apps/server" },
-};
+});
 
 /** Follow the guides to a file selected inside a nested folder. */
-export const WithActiveFile: Story = {
+export const WithActiveFile = meta.story({
   args: { activeFile: "apps/server/src/main.ts" },
-};
+});
 
-export const ShouldSelectFile: Story = {
+export const ShouldSelectFile = meta.story({
   name: "should open folders and select a file with the keyboard",
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, userEvent }) => {
@@ -181,9 +177,9 @@ export const ShouldSelectFile: Story = {
       changed.closest('[role="treeitem"]'),
     ).toHaveAccessibleDescription("Changed");
   },
-};
+});
 
-export const ShouldUpdateScrollbarOnFolderToggle: Story = {
+export const ShouldUpdateScrollbarOnFolderToggle = meta.story({
   tags: ["!dev", "!autodocs"],
   args: {
     activeFile: "README.md",
@@ -214,4 +210,4 @@ export const ShouldUpdateScrollbarOnFolderToggle: Story = {
     await expect(folder).toHaveAttribute("aria-expanded", "true");
     await waitFor(() => expect(scrollbar()).toBeVisible());
   },
-};
+});

@@ -4,13 +4,13 @@ import {
   Primary,
   Title,
 } from "@storybook/addon-docs/blocks";
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, waitFor, within } from "storybook/test";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import { TableOfContents } from "~/components/molecules/table-of-contents";
 import { useActiveHeading } from "~/hooks/use-active-heading";
-import renderSources from "./table-of-contents.stories.tsx?story-renders";
+import preview from "../../../.storybook/preview";
+import { renderSource } from "./table-of-contents.stories.tsx?story-renders";
 
 /**
  * Page navigation built from the MDX headings. Wrap the document in
@@ -19,13 +19,13 @@ import renderSources from "./table-of-contents.stories.tsx?story-renders";
  * Match each `toc` entry's `id` to a heading on the page. Use `useActiveHeading`
  * with those IDs to track the current heading and pass it as `activeId`.
  */
-const meta = {
+const meta = preview.meta({
   title: "molecules/TableOfContents",
   component: TableOfContents,
   parameters: {
     layout: "fullscreen",
     docs: {
-      source: { code: renderSources["RenderTableOfContents"] },
+      source: { code: renderSource("RenderTableOfContents") },
       page: () => (
         <>
           <Title />
@@ -95,24 +95,19 @@ const meta = {
       </main>
     );
   },
-} satisfies Meta<typeof TableOfContents>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Open the list above the article to jump to a heading. */
-export const Mobile: Story = {
+export const Mobile = meta.story({
   decorators: (Story) => (
     <div className="max-w-sm">
       <Story />
     </div>
   ),
   globals: { viewport: { value: "mobile2", isRotated: false } },
-};
+});
 
-export const ShouldCloseOnNavigation: Story = {
-  ...Mobile,
+export const ShouldCloseOnNavigation = Mobile.extend({
   name: "closes and moves focus to the selected heading",
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
@@ -150,15 +145,14 @@ export const ShouldCloseOnNavigation: Story = {
       window.history.replaceState(previousState, "", previousUrl);
     }
   },
-};
+});
 
 /** Keep the links beside the document while scrolling through a wide page. */
-export const DesktopRail: Story = {
+export const DesktopRail = meta.story({
   globals: { viewport: { value: "desktop", isRotated: false } },
-};
+});
 
-export const ShouldTrackActiveHeading: Story = {
-  ...DesktopRail,
+export const ShouldTrackActiveHeading = DesktopRail.extend({
   name: "switches layout with the container and tracks the current heading",
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
@@ -203,4 +197,4 @@ export const ShouldTrackActiveHeading: Story = {
       window.history.replaceState(previousState, "", previousUrl);
     }
   },
-};
+});

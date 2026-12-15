@@ -1,27 +1,23 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, useState } from "react";
 import { expect } from "storybook/test";
 import { Checkbox } from "~/components/atoms/checkbox";
 import { Label } from "~/components/atoms/label";
+import preview from "../../../.storybook/preview";
 
 /**
  * Associate each checkbox with a visible label. Add a description for details
  * such as a registry URL or the reason a module is unavailable.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-checkbox",
   title: "atoms/Checkbox",
   component: Checkbox,
   tags: ["autodocs"],
   parameters: { layout: "centered", controls: { disable: true } },
-} satisfies Meta<typeof Checkbox>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Catalog Explorer controls the selected state and links the registry URL. */
-export const Default: Story = {
+export const Default = meta.story({
   name: "Catalog choice",
   render: function Render() {
     const id = useId();
@@ -44,13 +40,13 @@ export const Default: Story = {
       </div>
     );
   },
-};
+});
 
 /**
  * Explain why an optional module is unavailable. The builder presents
  * automatically included modules separately with a lock and explanatory text.
  */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   name: "Unavailable module",
   render: function Render() {
     const id = useId();
@@ -81,10 +77,9 @@ export const Disabled: Story = {
       "Supported runtimes: bun.",
     );
   },
-};
+});
 
-export const ShouldToggleCheck: Story = {
-  ...Default,
+export const ShouldToggleCheck = Default.extend({
   name: "selects a catalog by label and deselects it with Space",
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
@@ -96,4 +91,4 @@ export const ShouldToggleCheck: Story = {
     await userEvent.keyboard(" ");
     await expect(checkbox).not.toBeChecked();
   },
-};
+});

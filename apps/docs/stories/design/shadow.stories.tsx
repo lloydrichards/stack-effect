@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   Table,
   TableBody,
@@ -7,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/atoms/table";
+import preview from "../../.storybook/preview";
 
 type Shadow = {
   name: string;
@@ -29,10 +29,14 @@ const ShadowTile = ({ value }: Pick<Shadow, "value">) => {
   );
 };
 
+type StoryArgs = {
+  shadow: Array<Shadow>;
+};
+
 /**
  * Shadow tokens for the design system
  */
-const meta = {
+const meta = preview.type<{ args: StoryArgs }>().meta({
   id: "design-base-shadow",
   title: "design/Shadow",
   parameters: { controls: { disable: true } },
@@ -58,18 +62,12 @@ const meta = {
       </TableBody>
     </Table>
   ),
-} satisfies Meta<{
-  shadow: Array<Shadow>;
-}>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Box shadow tokens used for UI elements like cards, modals, and overlays.
  */
-export const Core: Story = {
+export const Core = meta.story({
   args: {
     shadow: [
       { name: "xxs", value: "--shadow-2xs" },
@@ -81,4 +79,4 @@ export const Core: Story = {
       { name: "2xl", value: "--shadow-2xl" },
     ],
   },
-};
+});

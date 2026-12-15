@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { expect, screen, waitFor } from "storybook/test";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
@@ -8,11 +7,17 @@ import {
   DocumentationHeader,
   SiteHeader,
 } from "~/components/organisms/site-header";
+import preview from "../../../.storybook/preview";
 
 /** Use the site header for top-level routes and the documentation header to add a sidebar toggle. */
-const meta = {
+const meta = preview.meta({
   title: "organisms/SiteHeader",
   component: SiteHeader,
+  render: () => (
+    <MemoryRouter initialEntries={["/explorer"]}>
+      <SiteHeader />
+    </MemoryRouter>
+  ),
   parameters: {
     layout: "fullscreen",
     docs: { source: { type: "dynamic" } },
@@ -23,24 +28,13 @@ const meta = {
       },
     },
   },
-} satisfies Meta<typeof SiteHeader>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Mark the user's current top-level section. Follow a link to change it. */
-export const CurrentSection: Story = {
-  render: () => (
-    <MemoryRouter initialEntries={["/explorer"]}>
-      <SiteHeader />
-    </MemoryRouter>
-  ),
-};
+export const CurrentSection = meta.story({});
 
 /** All four destinations stay one tap away on a phone. */
-export const MobileSite: Story = {
-  ...CurrentSection,
+export const MobileSite = meta.story({
   globals: { viewport: { value: "phone", isRotated: false } },
   play: async ({ canvas, userEvent }) => {
     const header = canvas.getByRole("banner");
@@ -52,10 +46,10 @@ export const MobileSite: Story = {
     await userEvent.click(explorer);
     await expect(explorer).toHaveAttribute("aria-current", "page");
   },
-};
+});
 
 /** The sidebar and theme controls flank the links even at 320px. */
-export const MobileDocumentation: Story = {
+export const MobileDocumentation = meta.story({
   name: "Open the Docs sidebar on mobile",
   // The fixed sidebar needs its own viewport on a wide Docs page.
   parameters: { docs: { story: { inline: false, height: "320px" } } },
@@ -91,4 +85,4 @@ export const MobileDocumentation: Story = {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(trigger).toHaveFocus());
   },
-};
+});

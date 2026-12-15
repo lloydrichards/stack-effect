@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Plus } from "lucide-react";
 import { expect, waitFor, within } from "storybook/test";
 import {
@@ -7,12 +6,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "~/components/atoms/tooltip";
+import preview from "../../../.storybook/preview";
 
 /**
  * A popup that displays information related to an element when the element
  * receives keyboard focus or the mouse hovers over it.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-tooltip",
   title: "atoms/Tooltip",
   component: TooltipContent,
@@ -46,45 +46,41 @@ const meta = {
       </Tooltip>
     </TooltipProvider>
   ),
-} satisfies Meta<typeof TooltipContent>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * The default form of the tooltip.
  */
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /**
  * Use the `bottom` side to display the tooltip below the element.
  */
-export const Bottom: Story = {
+export const Bottom = meta.story({
   args: {
     side: "bottom",
   },
-};
+});
 
 /**
  * Use the `left` side to display the tooltip to the left of the element.
  */
-export const Left: Story = {
+export const Left = meta.story({
   args: {
     side: "left",
   },
-};
+});
 
 /**
  * Use the `right` side to display the tooltip to the right of the element.
  */
-export const Right: Story = {
+export const Right = meta.story({
   args: {
     side: "right",
   },
-};
+});
 
-export const ShouldShowOnHover: Story = {
+export const ShouldShowOnHover = meta.story({
   name: "Show a hint while the pointer is over the trigger",
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -96,4 +92,4 @@ export const ShouldShowOnHover: Story = {
     await userEvent.unhover(trigger);
     await waitFor(() => expect(tooltip).not.toBeInTheDocument());
   },
-};
+});

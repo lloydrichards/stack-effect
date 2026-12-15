@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   Table,
   TableBody,
@@ -7,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/atoms/table";
+import preview from "../../.storybook/preview";
 
 type Radius = {
   name: string;
@@ -29,10 +29,14 @@ const RadiusTile = ({ value }: Pick<Radius, "value">) => {
   );
 };
 
+type StoryArgs = {
+  radius: Array<Radius>;
+};
+
 /**
  * Radius tokens for the design system
  */
-const meta = {
+const meta = preview.type<{ args: StoryArgs }>().meta({
   id: "design-base-radius",
   title: "design/Radius",
   parameters: { controls: { disable: true } },
@@ -58,18 +62,12 @@ const meta = {
       </TableBody>
     </Table>
   ),
-} satisfies Meta<{
-  radius: Array<Radius>;
-}>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Border radius tokens used for UI elements like buttons, cards, and modals.
  */
-export const Core: Story = {
+export const Core = meta.story({
   args: {
     radius: [
       { name: "xs", value: "--radius-xs" },
@@ -78,4 +76,4 @@ export const Core: Story = {
       { name: "lg", value: "--radius-lg" },
     ],
   },
-};
+});

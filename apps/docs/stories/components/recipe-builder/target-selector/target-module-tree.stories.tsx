@@ -1,5 +1,4 @@
 import { TargetIdentity, TargetKind } from "@repo/domain/Catalog";
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Schema } from "effect";
 import { useState } from "react";
 import { expect, fn, within } from "storybook/test";
@@ -11,8 +10,9 @@ import {
   TargetModuleTreeLegend,
 } from "~/components/recipe-builder/target-selector/target-module-tree";
 import { CatalogModule } from "~/workers/recipe-builder/domain";
+import preview from "../../../../.storybook/preview";
 import { recipeCatalogFixture } from "../../../../test/components/recipe-builder/recipe-fixtures";
-import renderSources from "./target-module-tree.stories.tsx?story-renders";
+import { renderSource } from "./target-module-tree.stories.tsx?story-renders";
 
 const decodeModule = Schema.decodeUnknownSync(CatalogModule);
 
@@ -71,7 +71,7 @@ type StoryArgs = Omit<
   "attached" | "requiredModuleIds" | "supported"
 >;
 
-const meta = {
+const meta = preview.type<{ args: StoryArgs }>().meta({
   title: "recipe-builder/TargetModuleTree",
   tags: ["!autodocs"],
   parameters: {
@@ -80,7 +80,7 @@ const meta = {
       disableSaveFromUI: false,
       include: ["disabled", "Initial selection"],
     },
-    docs: { source: { code: renderSources["RenderTargetModuleTree"] } },
+    docs: { source: { code: renderSource("RenderTargetModuleTree") } },
   },
   argTypes: {
     selected: {
@@ -134,14 +134,10 @@ const meta = {
       </TargetModuleTree>
     );
   },
-} satisfies Meta<StoryArgs>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** See the modules Builder automatically includes for a selected client. */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     catalog: {
       sources: [
@@ -180,10 +176,9 @@ export const Default: Story = {
       ],
     },
   },
-};
+});
 
-export const ShouldToggleDependencies: Story = {
-  ...Default,
+export const ShouldToggleDependencies = Default.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, userEvent }) => {
     const client = canvas.getByRole("checkbox", {
@@ -207,19 +202,18 @@ export const ShouldToggleDependencies: Story = {
     await expect(client).toBeChecked();
     await expect(canvas.getByRole("list", listLabel)).toBeVisible();
   },
-};
+});
 
 /** Explain the conflict beside the unavailable module. */
-export const ConflictingChoice: Story = {
+export const ConflictingChoice = meta.story({
   name: "Explain why a module conflicts",
   args: {
     roots: [apiClient, workerClient],
     modules: [apiClient, workerClient],
   },
-};
+});
 
-export const ShouldReleaseConflictingChoice: Story = {
-  ...ConflictingChoice,
+export const ShouldReleaseConflictingChoice = ConflictingChoice.extend({
   name: "Release a conflicting choice",
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
@@ -235,15 +229,14 @@ export const ShouldReleaseConflictingChoice: Story = {
     await userEvent.click(client);
     await expect(worker).toHaveAttribute("aria-disabled", "true");
   },
-};
+});
 
-export const NoOptionalModules: Story = {
+export const NoOptionalModules = meta.story({
   parameters: { controls: { disable: true } },
   args: { roots: [], modules: [], selected: [] },
-};
+});
 
-export const ShouldKeepDetailsBesideLabels: Story = {
-  ...Default,
+export const ShouldKeepDetailsBesideLabels = Default.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas }) => {
     const included = within(
@@ -277,4 +270,4 @@ export const ShouldKeepDetailsBesideLabels: Story = {
       await expect(detailsBounds.top).toBeLessThan(precedingBounds.bottom);
     }
   },
-};
+});

@@ -1,13 +1,13 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Mail } from "lucide-react";
 import { expect, fn } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import { Spinner } from "~/components/atoms/spinner";
+import preview from "../../../.storybook/preview";
 
 /**
  * Choose the button variant that matches the importance of the action.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-button",
   title: "atoms/Button",
   component: Button,
@@ -48,71 +48,67 @@ const meta = {
     children: "Save changes",
     disabled: false,
   },
-} satisfies Meta<typeof Button>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 const iconOnlyControls = { controls: { exclude: ["children", "size"] } };
 
 /**
  * Use the primary action for the next step on the page.
  */
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /**
  * Use the `outline` button to reduce emphasis on secondary actions, such as
  * canceling or dismissing a dialog.
  */
-export const Outline: Story = {
+export const Outline = meta.story({
   args: {
     variant: "outline",
   },
-};
+});
 
 /**
  * Use the ghost variant for actions that need little visual emphasis.
  */
-export const Ghost: Story = {
+export const Ghost = meta.story({
   args: {
     variant: "ghost",
   },
-};
+});
 
 /**
  * Use `secondary` for an alternative to the primary action.
  */
-export const Secondary: Story = {
+export const Secondary = meta.story({
   args: {
     variant: "secondary",
   },
-};
+});
 
 /**
  * Use the destructive variant for an action that removes data.
  */
-export const Destructive: Story = {
+export const Destructive = meta.story({
   args: {
     variant: "destructive",
     children: "Delete",
   },
-};
+});
 
 /**
  * Use the link variant for a button with text-link styling.
  */
-export const Link: Story = {
+export const Link = meta.story({
   args: {
     variant: "link",
   },
-};
+});
 
 /**
  * Add the `disabled` prop to a button to prevent interactions and add a
  * loading indicator, such as a spinner, to signify an in-progress action.
  */
-export const Loading: Story = {
+export const Loading = Outline.extend({
   render: (args) => (
     <Button {...args}>
       <Spinner data-icon="inline-start" />
@@ -120,64 +116,61 @@ export const Loading: Story = {
     </Button>
   ),
   args: {
-    ...Outline.args,
     children: "Saving",
     disabled: true,
   },
-};
+});
 
 /**
  * Keep the action label visible when adding an icon.
  */
-export const WithIcon: Story = {
+export const WithIcon = Secondary.extend({
   render: (args) => (
     <Button {...args}>
       <Mail data-icon="inline-start" aria-hidden="true" /> {args.children}
     </Button>
   ),
   args: {
-    ...Secondary.args,
     children: "Sign in with email",
   },
-};
+});
 
 /**
  * Use the `sm` size for a smaller button, suitable for interfaces needing
  * compact elements without sacrificing usability.
  */
-export const Small: Story = {
+export const Small = meta.story({
   args: {
     size: "sm",
   },
-};
+});
 
 /**
  * Use the `lg` size for a larger button, offering better visibility and
  * easier interaction for users.
  */
-export const Large: Story = {
+export const Large = meta.story({
   args: {
     size: "lg",
   },
-};
+});
 
 /**
  * Use the "icon" size for a button with only an icon.
  */
-export const Icon: Story = {
+export const Icon = Secondary.extend({
   parameters: iconOnlyControls,
   args: {
-    ...Secondary.args,
     size: "icon",
     "aria-label": "Open mail",
     children: <Mail aria-hidden="true" />,
   },
-};
+});
 
 /**
  * Use the `icon-sm` size for a smaller icon-only button.
  */
-export const IconSmall: Story = {
+export const IconSmall = meta.story({
   parameters: iconOnlyControls,
   args: {
     variant: "secondary",
@@ -185,12 +178,12 @@ export const IconSmall: Story = {
     "aria-label": "Open mail",
     children: <Mail aria-hidden="true" />,
   },
-};
+});
 
 /**
  * Use the `icon-lg` size for a larger icon-only button.
  */
-export const IconLarge: Story = {
+export const IconLarge = meta.story({
   parameters: iconOnlyControls,
   args: {
     variant: "secondary",
@@ -198,29 +191,29 @@ export const IconLarge: Story = {
     "aria-label": "Open mail",
     children: <Mail aria-hidden="true" />,
   },
-};
+});
 
 /**
  * Add the `disabled` prop to prevent interactions with the button.
  */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button")).toBeDisabled();
   },
-};
+});
 
 /**
  * Use `ghost-destructive` for a quiet remove action that turns destructive on hover.
  */
-export const GhostDestructive: Story = {
+export const GhostDestructive = meta.story({
   args: { variant: "ghost-destructive", size: "sm", children: "Remove" },
-};
+});
 
 /**
  * Use `icon-responsive` for an action that shows only its icon on small screens and adds its label from `sm`.
  */
-export const IconResponsive: Story = {
+export const IconResponsive = meta.story({
   parameters: iconOnlyControls,
   render: (args) => (
     <Button {...args} size="icon-responsive" aria-label="Sign in with email">
@@ -228,16 +221,16 @@ export const IconResponsive: Story = {
       <span className="hidden sm:inline">Sign in with email</span>
     </Button>
   ),
-};
+});
 
 /**
  * Use `xl` for a page's primary step action.
  */
-export const ExtraLarge: Story = {
+export const ExtraLarge = meta.story({
   args: { size: "xl", children: "Continue" },
-};
+});
 
-export const ShouldActivateWithKeyboard: Story = {
+export const ShouldActivateWithKeyboard = meta.story({
   tags: ["!dev", "!autodocs"],
   args: { onClick: fn() },
   play: async ({ args, canvas, userEvent }) => {
@@ -248,4 +241,4 @@ export const ShouldActivateWithKeyboard: Story = {
     await userEvent.keyboard("{Enter}");
     await expect(args.onClick).toHaveBeenCalledTimes(1);
   },
-};
+});

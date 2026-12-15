@@ -1,9 +1,7 @@
 declare module "*.stories.tsx?story-renders" {
-  const renders: Readonly<Record<string, string>>;
-  export default renders;
+  export function renderSource(name: string): string;
 }
 
 declare module "*.stories.tsx?story-jsx" {
-  const renders: Readonly<Record<string, string>>;
-  export default renders;
+  export function jsxSource(name: string): string;
 }

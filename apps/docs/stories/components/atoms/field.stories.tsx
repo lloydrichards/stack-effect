@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, useState } from "react";
 import { expect } from "storybook/test";
 import { Checkbox } from "~/components/atoms/checkbox";
@@ -20,9 +19,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/atoms/select";
+import preview from "../../../.storybook/preview";
 
 /** Pair controls with visible labels, associated help text, and inline errors. */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-field",
   title: "atoms/Field",
   component: Field,
@@ -35,14 +35,10 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof Field>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Link the help and visible validation error to the input. */
-export const WithInput: Story = {
+export const WithInput = meta.story({
   name: "Target name validation",
   render: function Render() {
     const id = useId();
@@ -70,10 +66,10 @@ export const WithInput: Story = {
       </Field>
     );
   },
-};
+});
 
 /** Keep the saved choice visible when it becomes unavailable and offer None to clear it. */
-export const WithSelect: Story = {
+export const WithSelect = meta.story({
   name: "Unavailable tooling selection",
   render: function Render() {
     const id = useId();
@@ -123,10 +119,10 @@ export const WithSelect: Story = {
       </Field>
     );
   },
-};
+});
 
 /** Let each labeled tile select one option in a set. */
-export const Divided: Story = {
+export const Divided = meta.story({
   name: "Repository and DX",
   render: function Render() {
     const id = useId();
@@ -151,10 +147,9 @@ export const Divided: Story = {
       </FieldSet>
     );
   },
-};
+});
 
-export const ShouldClearRequiredError: Story = {
-  ...WithInput,
+export const ShouldClearRequiredError = WithInput.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
     const field = canvas.getByRole("textbox", { name: "Target name" });
@@ -169,4 +164,4 @@ export const ShouldClearRequiredError: Story = {
       "Used in the generated repository, for example apps/api.",
     );
   },
-};
+});

@@ -1,10 +1,10 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AnsiTerminal } from "~/components/atoms/ansi-terminal";
+import preview from "../../../.storybook/preview";
 
 /**
  * Renders captured CLI output, including ANSI colours, in a terminal frame.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-ansiterminal",
   title: "atoms/AnsiTerminal",
   component: AnsiTerminal,
@@ -18,14 +18,10 @@ const meta = {
       "\u001b[31m✖\u001b[0m Finalize failed: bun install exited with 1",
     ].join("\n"),
   },
-} satisfies Meta<typeof AnsiTerminal>;
+});
 
-export default meta;
-
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {
+export const Default = meta.story({
   args: { title: "stack-effect init" },
-};
+});
 
-export const Untitled: Story = {};
+export const Untitled = meta.story({});

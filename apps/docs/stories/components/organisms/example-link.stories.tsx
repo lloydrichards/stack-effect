@@ -1,9 +1,9 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { ExampleLink } from "~/components/organisms/example-link";
+import preview from "../../../.storybook/preview";
 
 /** Open a recipe in a new tab so the reader can return to the guide. */
-const meta = {
+const meta = preview.meta({
   title: "organisms/ExampleLink",
   component: ExampleLink,
   parameters: { layout: "centered" },
@@ -11,14 +11,10 @@ const meta = {
     destination: "Builder",
     href: "/builder?name=demo-ask&target=cli%2Fapp%3Acli-command-chat-ask&no-git=",
   },
-} satisfies Meta<typeof ExampleLink>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Let the reader edit a command's recipe in Builder. */
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     const link = canvas.getByRole("link", {
       name: `Open in ${args.destination}`,
@@ -32,12 +28,12 @@ export const Default: Story = {
       expect.stringContaining(args.href),
     );
   },
-};
+});
 
 /** Show the dependencies behind a selected CLI command in Explorer. */
-export const Explorer: Story = {
+export const Explorer = meta.story({
   args: {
     destination: "Explorer",
     href: "/explorer?name=demo-ask&target=cli%2Fapp%3Acli-command-chat-ask&no-git=",
   },
-};
+});

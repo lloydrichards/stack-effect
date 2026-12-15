@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import {
   CodeSurface,
@@ -8,9 +7,10 @@ import {
   highlightSource,
   type HighlightedSource,
 } from "~/lib/syntax-highlighter";
+import preview from "../../../.storybook/preview";
 
 /** Use line numbers for reference and wrap long lines in a narrow preview. */
-const meta = {
+const meta = preview.meta({
   title: "atoms/CodeSurface",
   component: CodeSurface,
   tags: ["autodocs"],
@@ -53,22 +53,18 @@ const meta = {
       </div>
     );
   },
-} satisfies Meta<typeof CodeSurface>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Highlight source and enable line numbers and wrapping. Toggle Wrap to compare how the long line fits. */
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ canvas }) => {
     await canvas.findByText(
       '"stack-effect-workspace-with-a-long-project-name"',
     );
   },
-};
+});
 
 /** Let a surrounding panel supply the background and border. */
-export const Embedded: Story = {
+export const Embedded = meta.story({
   args: { variant: "embedded" },
-};
+});

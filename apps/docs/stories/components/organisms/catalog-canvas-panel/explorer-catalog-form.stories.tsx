@@ -1,9 +1,9 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 import { ExplorerCatalogForm } from "~/components/organisms/catalog-canvas-panel/explorer-catalog-form";
+import preview from "../../../../.storybook/preview";
 
 /** Collect a registry name and URL. The caller validates the source and returns any error to the form. */
-const meta = {
+const meta = preview.meta({
   title: "organisms/ExplorerCatalogForm",
   id: "catalog-graph-explorercatalogform",
   component: ExplorerCatalogForm,
@@ -31,14 +31,10 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof ExplorerCatalogForm>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Keep the form beside the catalog list when there is room to expand. */
-export const Default: Story = {
+export const Default = meta.story({
   name: "Add a catalog inline on desktop",
   globals: { viewport: { value: "desktop", isRotated: false } },
   play: async ({ args, canvas, userEvent }) => {
@@ -66,10 +62,10 @@ export const Default: Story = {
       canvas.getByText("Add catalog by URL", { selector: "summary" }),
     );
   },
-};
+});
 
 /** On a phone, move the inputs into a sheet with larger touch targets. */
-export const Mobile: Story = {
+export const Mobile = meta.story({
   name: "Add a catalog in the mobile bottom sheet",
   globals: { viewport: { value: "phone", isRotated: false } },
   play: async ({ canvas, userEvent }) => {
@@ -95,4 +91,4 @@ export const Mobile: Story = {
       ).toHaveFocus(),
     );
   },
-};
+});

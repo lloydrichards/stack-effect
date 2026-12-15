@@ -1,12 +1,12 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent } from "storybook/test";
 import { CopyButton } from "~/components/atoms/copy-button";
+import preview from "../../../.storybook/preview";
 
 /**
  * Icon button that copies a value to the clipboard. It positions itself in the
  * top-right corner of its nearest relative parent.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-copybutton",
   title: "atoms/CopyButton",
   component: CopyButton,
@@ -25,19 +25,15 @@ const meta = {
       </div>
     );
   },
-} satisfies Meta<typeof CopyButton>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Add `group` to the relative parent to reveal CopyButton on hover or keyboard focus. It stays visible on small screens. */
-export const Default: Story = { name: "Reveal on hover or focus" };
+export const Default = meta.story({ name: "Reveal on hover or focus" });
 
 /** Use `reveal="always"` when the copy action should be visible at rest. */
-export const AlwaysVisible: Story = { args: { reveal: "always" } };
+export const AlwaysVisible = meta.story({ args: { reveal: "always" } });
 
-export const ShouldCopyWithKeyboard: Story = {
+export const ShouldCopyWithKeyboard = meta.story({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas }) => {
     const copy = canvas.getByRole("button", { name: "Copy code" });
@@ -51,4 +47,4 @@ export const ShouldCopyWithKeyboard: Story = {
       copy.ownerDocument.defaultView?.navigator.clipboard.readText(),
     ).resolves.toBe("bun install");
   },
-};
+});

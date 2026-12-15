@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn } from "storybook/test";
 import type { GraphData } from "~/components/catalog-graph/data";
@@ -7,6 +6,7 @@ import {
   selectionPaths,
 } from "~/components/catalog-graph/selection-projection";
 import { SelectionCanvasPanel } from "~/components/organisms/selection-canvas-panel";
+import preview from "../../../.storybook/preview";
 import {
   webFetchGraph,
   webFetchIds,
@@ -49,7 +49,7 @@ const edges = indexSelectionEdges(graph.links);
 const recipe = new Set(["cli", "mcp"]);
 
 /** Show the paths between selected targets and modules, including their locked requirements. */
-const meta = {
+const meta = preview.meta({
   title: "organisms/SelectionCanvasPanel",
   // Preserve the existing direct Storybook links.
   id: "components-catalog-graph-canvas-inspectors",
@@ -131,14 +131,10 @@ const meta = {
       />
     );
   },
-} satisfies Meta<typeof SelectionCanvasPanel>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Readers can remove selected items while their requirements stay locked. */
-export const Default: Story = {
+export const Default = meta.story({
   name: "Selected route and automatic requirement",
   play: async ({ canvas }) => {
     await expect(
@@ -153,18 +149,18 @@ export const Default: Story = {
 
     await expect(canvas.queryByRole("region", { name: "Explorer" })).toBeNull();
   },
-};
+});
 
 /** Web Fetch connects modules from two catalogs in one recipe. */
-export const WebFetch: Story = {
+export const WebFetch = meta.story({
   tags: ["!manifest"],
   args: {
     graph: webFetchGraph,
     ids: webFetchIds,
   },
-};
+});
 
-export const KeyboardRemoval: Story = {
+export const KeyboardRemoval = meta.story({
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, userEvent }) => {
     const remove = canvas.getByRole("button", { name: "Remove MCP Server" });
@@ -180,10 +176,10 @@ export const KeyboardRemoval: Story = {
       canvas.getByRole("button", { name: /^Selection/u }),
     ).toHaveFocus();
   },
-};
+});
 
 /** Keep each branch legible when the Explorer rail narrows on a phone. */
-export const NarrowRail: Story = {
+export const NarrowRail = meta.story({
   decorators: [
     (Story) => (
       <div className="w-33">
@@ -228,10 +224,10 @@ export const NarrowRail: Story = {
 
     await expect(forkStrokes).toEqual(["dashed"]);
   },
-};
+});
 
 /** Clearing the selection keeps the original recipe available to restore. */
-export const ClearedRecipe: Story = {
+export const ClearedRecipe = meta.story({
   args: { ids: new Set(), pathLinks: new Set() },
   play: async ({ args, canvas, userEvent }) => {
     await expect(
@@ -250,4 +246,4 @@ export const ClearedRecipe: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Clear all" }));
     await expect(args.clear).toHaveBeenCalledOnce();
   },
-};
+});

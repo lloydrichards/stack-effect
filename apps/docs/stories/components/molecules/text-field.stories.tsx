@@ -1,9 +1,9 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { TextField } from "~/components/molecules/text-field";
+import preview from "../../../.storybook/preview";
 
 /** Pair a text input with a visible label, optional hint and validation errors. */
-const meta = {
+const meta = preview.meta({
   title: "molecules/TextField",
   component: TextField,
   parameters: {
@@ -30,14 +30,10 @@ const meta = {
     hint: "Leave blank for the default folder. Use / to nest folders.",
     placeholder: "e.g. team/api",
   },
-} satisfies Meta<typeof TextField>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Use the hint to explain how the target name changes the folder path. */
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ canvas, args, userEvent }) => {
     const input = canvas.getByRole("textbox", { name: args.label });
 
@@ -47,10 +43,10 @@ export const Default: Story = {
     await expect(input).toHaveValue("team/api");
     await userEvent.clear(input);
   },
-};
+});
 
 /** A validation error adds to the hint so both are available to screen readers. */
-export const WithError: Story = {
+export const WithError = meta.story({
   args: {
     defaultValue: "server-api",
     errors: [
@@ -67,10 +63,10 @@ export const WithError: Story = {
       [args.hint, alert.textContent].filter(Boolean).join(" "),
     );
   },
-};
+});
 
 /** Disable editing when the target name comes from an existing project. */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     disabled: true,
     defaultValue: "server-api",
@@ -81,4 +77,4 @@ export const Disabled: Story = {
       canvas.getByRole("textbox", { name: args.label }),
     ).toBeDisabled();
   },
-};
+});

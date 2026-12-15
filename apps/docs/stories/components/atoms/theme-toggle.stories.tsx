@@ -1,13 +1,13 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 import { ThemeToggle } from "~/components/atoms/theme-toggle";
+import preview from "../../../.storybook/preview";
 
 /**
  * Switches the `.dark` class on the document root and remembers the choice in
  * localStorage. In Storybook it overrides the toolbar theme until you change
  * the toolbar again.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-themetoggle",
   title: "atoms/ThemeToggle",
   component: ThemeToggle,
@@ -28,15 +28,11 @@ const meta = {
       else localStorage.setItem("theme", stored);
     };
   },
-} satisfies Meta<typeof ThemeToggle>;
+});
 
-export default meta;
+export const Default = meta.story({});
 
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {};
-
-export const ShouldRememberTheme: Story = {
+export const ShouldRememberTheme = meta.story({
   tags: ["!dev", "!autodocs"],
   globals: { theme: "light" },
   play: async ({ canvas, userEvent }) => {
@@ -51,4 +47,4 @@ export const ShouldRememberTheme: Story = {
       await expect(localStorage.getItem("theme")).toBe("dark");
     });
   },
-};
+});

@@ -1,13 +1,13 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import { Input } from "~/components/atoms/input";
 import { Label } from "~/components/atoms/label";
+import preview from "../../../.storybook/preview";
 
 /**
  * Use a visible label when the surrounding form does not already identify the field.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-input",
   title: "atoms/Input",
   component: Input,
@@ -27,43 +27,39 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof Input>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Give the field an accessible name even when the placeholder changes.
  */
-export const Default: Story = { args: { "aria-label": "Email" } };
+export const Default = meta.story({ args: { "aria-label": "Email" } });
 
 /**
  * Disable the input while the form is unavailable.
  */
-export const Disabled: Story = {
-  args: { ...Default.args, disabled: true },
+export const Disabled = Default.extend({
+  args: { disabled: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("textbox")).toBeDisabled();
   },
-};
+});
 
 /**
  * Keep the field name visible while the user types.
  */
-export const WithLabel: Story = {
+export const WithLabel = meta.story({
   render: (args) => (
     <div className="grid items-center gap-1.5">
       <Label htmlFor="email">Email</Label>
       <Input {...args} id="email" />
     </div>
   ),
-};
+});
 
 /**
  * Use `aria-describedby` to associate helper text with the input.
  */
-export const WithHelperText: Story = {
+export const WithHelperText = meta.story({
   render: (args) => (
     <div className="grid items-center gap-1.5">
       <Label htmlFor="email-2">Email</Label>
@@ -73,12 +69,12 @@ export const WithHelperText: Story = {
       </p>
     </div>
   ),
-};
+});
 
 /**
  * Pair a labelled input with a submit button inside a form.
  */
-export const WithButton: Story = {
+export const WithButton = meta.story({
   render: (args) => (
     <form
       aria-label="Email subscription"
@@ -92,10 +88,9 @@ export const WithButton: Story = {
       </div>
     </form>
   ),
-};
+});
 
-export const ShouldEnterText: Story = {
-  ...Default,
+export const ShouldEnterText = Default.extend({
   name: "Accept an email address",
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, step, userEvent }) => {
@@ -109,4 +104,4 @@ export const ShouldEnterText: Story = {
 
     await expect(input).toHaveValue(mockedInput);
   },
-};
+});

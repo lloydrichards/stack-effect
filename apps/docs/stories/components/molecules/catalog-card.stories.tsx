@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Clock, Lock } from "lucide-react";
 import { useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
@@ -7,9 +6,10 @@ import { Button } from "~/components/atoms/button";
 import { Toggle } from "~/components/atoms/toggle";
 import { CatalogSwatch } from "~/components/catalog-graph/catalog-marks";
 import { CatalogCard } from "~/components/molecules/catalog-card";
-import renderSources from "./catalog-card.stories.tsx?story-renders";
+import preview from "../../../.storybook/preview";
+import { renderSource } from "./catalog-card.stories.tsx?story-renders";
 
-const meta = {
+const meta = preview.meta({
   title: "molecules/CatalogCard",
   component: CatalogCard,
   parameters: {
@@ -17,17 +17,13 @@ const meta = {
     controls: { include: ["name", "url", "registryNote"] },
   },
   argTypes: { name: { control: "text" } },
-} satisfies Meta<typeof CatalogCard>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 const teamRegistry =
   "https://catalogs.example.dev/platform/team-integrations/registry/v1/catalog.json";
 
 /** Pair a selected catalog's current status with its removal action. */
-export const SelectedCatalog: Story = {
+export const SelectedCatalog = meta.story({
   name: "Show a selected catalog",
   args: {
     name: "labs",
@@ -46,10 +42,10 @@ export const SelectedCatalog: Story = {
       </Button>
     </CatalogCard>
   ),
-};
+});
 
 /** A dependency can keep the catalog selected and its removal action disabled. */
-export const RequiredCatalog: Story = {
+export const RequiredCatalog = meta.story({
   name: "Keep a required catalog selected",
   args: {
     name: "official",
@@ -76,10 +72,10 @@ export const RequiredCatalog: Story = {
       canvas.getByRole("button", { name: `Remove catalog ${args.name}` }),
     ).toBeDisabled();
   },
-};
+});
 
 /** Show a catalog that can be added to the selection. */
-export const AvailableCatalog: Story = {
+export const AvailableCatalog = meta.story({
   name: "Offer a catalog that can be added",
   args: {
     name: "official",
@@ -99,10 +95,10 @@ export const AvailableCatalog: Story = {
       </Button>
     </CatalogCard>
   ),
-};
+});
 
 /** Include the last validation time in the registry details when using cached data. */
-export const CachedCatalog: Story = {
+export const CachedCatalog = meta.story({
   name: "Show a cached catalog and its validation time",
   args: {
     name: "team-integrations",
@@ -125,17 +121,17 @@ export const CachedCatalog: Story = {
       </Button>
     </CatalogCard>
   ),
-};
+});
 
 /** Clearing the checkbox also clears the highlight and disables the highlight button. */
-export const ExplorerCatalog: Story = {
+export const ExplorerCatalog = meta.story({
   name: "Show a catalog in the narrow Explorer rail",
   args: {
     name: "team-integrations",
     url: teamRegistry,
   },
   parameters: {
-    docs: { source: { code: renderSources["RenderExplorerCatalog"] } },
+    docs: { source: { code: renderSource("RenderExplorerCatalog") } },
   },
   render: function RenderExplorerCatalog(args) {
     const [checked, setChecked] = useState(true);
@@ -192,4 +188,4 @@ export const ExplorerCatalog: Story = {
     await userEvent.click(selection);
     await expect(highlight).toBeEnabled();
   },
-};
+});

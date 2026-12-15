@@ -1,11 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { expect } from "storybook/test";
 import { SidebarProvider } from "~/components/atoms/sidebar";
 import { AppSidebar } from "~/components/organisms/app-sidebar";
+import preview from "../../../.storybook/preview";
 
 /** The router selects the Stack or Author navigation. SidebarProvider controls the mobile drawer. */
-const meta = {
+const meta = preview.meta({
   title: "organisms/AppSidebar",
   id: "components-organisms-app-sidebar",
   component: AppSidebar,
@@ -13,14 +13,10 @@ const meta = {
     layout: "fullscreen",
     docs: { story: { inline: false, height: "672px" } },
   },
-} satisfies Meta<typeof AppSidebar>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Show the active tutorial within the project guides. */
-export const Stack: Story = {
+export const Stack = meta.story({
   render: () => (
     <MemoryRouter initialEntries={["/getting-started"]}>
       <SidebarProvider>
@@ -28,10 +24,10 @@ export const Stack: Story = {
       </SidebarProvider>
     </MemoryRouter>
   ),
-};
+});
 
 /** Catalog authors start on the overview with the API reference below the guides. */
-export const Author: Story = {
+export const Author = meta.story({
   render: () => (
     <MemoryRouter initialEntries={["/author"]}>
       <SidebarProvider>
@@ -45,10 +41,9 @@ export const Author: Story = {
     ).toHaveAccessibleName("Author");
     await expect(canvas.getByText("API reference")).toBeVisible();
   },
-};
+});
 
-export const ShouldSwitchSections: Story = {
-  ...Stack,
+export const ShouldSwitchSections = Stack.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
     const stack = canvas.getByRole("link", { name: "Stack" });
@@ -68,4 +63,4 @@ export const ShouldSwitchSections: Story = {
     await expect(canvas.getByText("API reference")).toBeVisible();
     await expect(canvas.queryByText("CLI reference")).not.toBeInTheDocument();
   },
-};
+});

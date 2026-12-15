@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   Check,
   ChevronRight,
@@ -9,6 +8,7 @@ import {
 } from "lucide-react";
 import {
   type ComponentProps,
+  type ReactElement,
   type ReactNode,
   useEffect,
   useId,
@@ -32,18 +32,11 @@ import {
   TreeNodeIcon,
   TreeRow,
 } from "~/components/atoms/tree";
-import jsxSources from "./tree.stories.tsx?story-jsx";
-import renderSources from "./tree.stories.tsx?story-renders";
+import preview from "../../../.storybook/preview";
+import { jsxSource } from "./tree.stories.tsx?story-jsx";
+import { renderSource } from "./tree.stories.tsx?story-renders";
 
-type GuidesStoryArgs = Pick<
-  ComponentProps<typeof Tree>,
-  | "mode"
-  | "className"
-  | "guides"
-  | "indentation"
-  | "highlightPath"
-  | "defaultValue"
-> & {
+type GuidesStoryArgs = {
   rowSize?: ComponentProps<typeof TreeRow>["size"];
   branchVariant?: ComponentProps<typeof TreeBranch>["variant"];
 };
@@ -88,16 +81,12 @@ type GuidesStoryArgs = Pick<
  * and [TargetModuleTree](?path=/story/recipe-builder-targetmoduletree--default)
  * for complete Recipe Builder examples.
  */
-const meta = {
+const meta = preview.type<{ args: GuidesStoryArgs }>().meta({
   title: "atoms/Tree",
   component: Tree,
   tags: ["autodocs"],
   args: { mode: "tree" },
-} satisfies Meta<typeof Tree>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 const showTreeState = { arg: "mode", eq: "tree" };
 
@@ -114,7 +103,7 @@ const defaultControls = {
 const compositionControls = { disable: true };
 
 /** Open a branch, move between rows with the arrow keys, and select a file with Enter. */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     "aria-label": "Files",
     className: "w-full max-w-sm",
@@ -181,13 +170,13 @@ export const Default: Story = {
       </Tree>
     );
   },
-};
+});
 
 /** Show the complete hierarchy with ordinary list rows. */
-export const Static: Story = {
+export const Static = meta.story({
   parameters: {
     controls: compositionControls,
-    docs: { source: { code: jsxSources["RenderStatic"] } },
+    docs: { source: { code: jsxSource("RenderStatic") } },
   },
   render: function RenderStatic() {
     return (
@@ -217,13 +206,13 @@ export const Static: Story = {
       </Tree>
     );
   },
-};
+});
 
 /** Compose icons next to the label. Use the row's open state to swap folder icons. */
-export const WithIcons: Story = {
+export const WithIcons = meta.story({
   parameters: {
     controls: compositionControls,
-    docs: { source: { code: jsxSources["RenderIcons"] } },
+    docs: { source: { code: jsxSource("RenderIcons") } },
   },
   render: function RenderIcons() {
     return (
@@ -258,13 +247,13 @@ export const WithIcons: Story = {
       </Tree>
     );
   },
-};
+});
 
 /** Place independently tabbable checkboxes on either side of the label. */
-export const WithCheckboxes: Story = {
+export const WithCheckboxes = meta.story({
   parameters: {
     controls: compositionControls,
-    docs: { source: { code: jsxSources["RenderCheckboxes"] } },
+    docs: { source: { code: jsxSource("RenderCheckboxes") } },
   },
   render: function RenderCheckboxes() {
     return (
@@ -295,13 +284,13 @@ export const WithCheckboxes: Story = {
       </Tree>
     );
   },
-};
+});
 
 /** Replace the label with an input and save with the checkmark or Enter. Press Escape to cancel. */
-export const WithInlineEditing: Story = {
+export const WithInlineEditing = meta.story({
   parameters: {
     controls: compositionControls,
-    docs: { source: { code: renderSources["RenderInlineEditing"] } },
+    docs: { source: { code: renderSource("RenderInlineEditing") } },
   },
   render: function RenderInlineEditing() {
     const [filename, setFilename] = useState("index.ts");
@@ -385,13 +374,13 @@ export const WithInlineEditing: Story = {
       </Tree>
     );
   },
-};
+});
 
 /** Put a separate disclosure button in a list row. */
-export const WithDisclosure: Story = {
+export const WithDisclosure = meta.story({
   parameters: {
     controls: compositionControls,
-    docs: { source: { code: jsxSources["RenderDisclosure"] } },
+    docs: { source: { code: jsxSource("RenderDisclosure") } },
   },
   render: function RenderDisclosure() {
     return (
@@ -412,13 +401,13 @@ export const WithDisclosure: Story = {
       </Tree>
     );
   },
-};
+});
 
 /** Render a row as an anchor. Arrow keys disclose branches and Enter follows links. */
-export const WithLinks: Story = {
+export const WithLinks = meta.story({
   parameters: {
     controls: compositionControls,
-    docs: { source: { code: renderSources["RenderLinks"] } },
+    docs: { source: { code: renderSource("RenderLinks") } },
   },
   render: function RenderLinks() {
     const id = useId();
@@ -494,10 +483,9 @@ export const WithLinks: Story = {
       </div>
     );
   },
-};
+});
 
-export const ShouldDiscloseBranchLinksWithArrowKeys: Story = {
-  ...WithLinks,
+export const ShouldDiscloseBranchLinksWithArrowKeys = WithLinks.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
     const reference = canvas.getByRole("treeitem", { name: "Reference" });
@@ -516,10 +504,9 @@ export const ShouldDiscloseBranchLinksWithArrowKeys: Story = {
     await expect(reference).toHaveFocus();
     await expect(window.location.hash).toBe(hash);
   },
-};
+});
 
-export const ShouldKeepSelectionOnModifiedLinkClicks: Story = {
-  ...WithLinks,
+export const ShouldKeepSelectionOnModifiedLinkClicks = WithLinks.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
     await userEvent.tab();
@@ -540,10 +527,99 @@ export const ShouldKeepSelectionOnModifiedLinkClicks: Story = {
       window.removeEventListener("click", keepTestFrame);
     }
   },
+});
+
+// The manifest reads each public render directly, including extended stories.
+const renderGuides: (
+  args: ComponentProps<typeof Tree> & GuidesStoryArgs,
+) => ReactElement = function RenderGuides({
+  // oxlint-disable-next-line shadcn/no-arbitrary-values, shadcn/no-restyle -- Demonstrate Tree's connector overrides with theme tokens.
+  className = "w-full max-w-sm [--tree-guide-style:dotted] [--tree-guide-width:2px] [--tree-guide-color:var(--muted-foreground)] [--tree-path-style:solid] [--tree-path-width:3px] [--tree-path-color:var(--info)]",
+  guides = true,
+  indentation,
+  rowSize,
+  branchVariant,
+  highlightPath = true,
+  defaultValue,
+}) {
+  return (
+    <Tree
+      mode="tree"
+      guides={guides}
+      aria-label="Files"
+      defaultExpanded={["project", "src", "src/services"]}
+      defaultValue={defaultValue}
+      highlightPath={highlightPath}
+      className={className}
+      indentation={indentation}
+    >
+      <TreeItem root value="project" activation="disclose">
+        <TreeRow size={rowSize}>
+          <ChevronRight
+            aria-hidden="true"
+            className="size-4 group-data-open/tree-row:rotate-90 rtl:rotate-180"
+          />
+          <Folder aria-hidden="true" className="size-4" />
+          <TreeLabel>project</TreeLabel>
+        </TreeRow>
+        <TreeGroup>
+          <TreeItem value="src" activation="disclose">
+            <TreeBranch variant={branchVariant} />
+            <TreeRow size={rowSize}>
+              <ChevronRight
+                aria-hidden="true"
+                className="size-4 group-data-open/tree-row:rotate-90 rtl:rotate-180"
+              />
+              <TreeLabel>src</TreeLabel>
+            </TreeRow>
+            <TreeGroup>
+              <TreeItem value="src/services" activation="disclose">
+                <TreeBranch variant={branchVariant} />
+                <TreeRow size={rowSize}>
+                  <TreeNodeIcon />
+                  <TreeLabel>services</TreeLabel>
+                </TreeRow>
+                <TreeGroup>
+                  <TreeItem value="src/services/api.ts">
+                    <TreeBranch variant={branchVariant} />
+                    <TreeRow size={rowSize}>
+                      <TreeNodeIcon />
+                      <FileText aria-hidden="true" className="size-4" />
+                      <TreeLabel>api.ts</TreeLabel>
+                    </TreeRow>
+                  </TreeItem>
+                </TreeGroup>
+              </TreeItem>
+              <TreeItem value="src/index.ts">
+                <TreeBranch variant={branchVariant} />
+                <TreeRow size={rowSize}>
+                  <TreeNodeIcon />
+                  <TreeLabel>index.ts</TreeLabel>
+                </TreeRow>
+              </TreeItem>
+            </TreeGroup>
+          </TreeItem>
+          <TreeItem value="package.json">
+            <TreeRow size={rowSize}>
+              <FileText aria-hidden="true" className="size-4" />
+              <TreeLabel>package.json</TreeLabel>
+            </TreeRow>
+          </TreeItem>
+          <TreeItem value="README.md">
+            <TreeBranch variant={branchVariant} />
+            <TreeRow size={rowSize}>
+              <FileText aria-hidden="true" className="size-4" />
+              <TreeLabel>README.md</TreeLabel>
+            </TreeRow>
+          </TreeItem>
+        </TreeGroup>
+      </TreeItem>
+    </Tree>
+  );
 };
 
 /** Use className to make the guides dotted and the selected path thicker and solid. */
-export const WithGuides = {
+export const WithGuides = meta.story({
   args: {
     mode: "tree",
     guides: true,
@@ -565,116 +641,28 @@ export const WithGuides = {
     controls: {
       include: ["guides", "indentation", "branchVariant"],
     },
-    docs: { source: { code: renderSources["RenderGuides"] } },
+    docs: { source: { code: renderSource("RenderGuides") } },
   },
-  render: function RenderGuides({
-    // oxlint-disable-next-line shadcn/no-arbitrary-values, shadcn/no-restyle -- Demonstrate Tree's connector overrides with theme tokens.
-    className = "w-full max-w-sm [--tree-guide-style:dotted] [--tree-guide-width:2px] [--tree-guide-color:var(--muted-foreground)] [--tree-path-style:solid] [--tree-path-width:3px] [--tree-path-color:var(--info)]",
-    guides = true,
-    indentation,
-    rowSize,
-    branchVariant,
-    highlightPath = true,
-    defaultValue,
-  }) {
-    return (
-      <Tree
-        mode="tree"
-        guides={guides}
-        aria-label="Files"
-        defaultExpanded={["project", "src", "src/services"]}
-        defaultValue={defaultValue}
-        highlightPath={highlightPath}
-        className={className}
-        indentation={indentation}
-      >
-        <TreeItem root value="project" activation="disclose">
-          <TreeRow size={rowSize}>
-            <ChevronRight
-              aria-hidden="true"
-              className="size-4 group-data-open/tree-row:rotate-90 rtl:rotate-180"
-            />
-            <Folder aria-hidden="true" className="size-4" />
-            <TreeLabel>project</TreeLabel>
-          </TreeRow>
-          <TreeGroup>
-            <TreeItem value="src" activation="disclose">
-              <TreeBranch variant={branchVariant} />
-              <TreeRow size={rowSize}>
-                <ChevronRight
-                  aria-hidden="true"
-                  className="size-4 group-data-open/tree-row:rotate-90 rtl:rotate-180"
-                />
-                <TreeLabel>src</TreeLabel>
-              </TreeRow>
-              <TreeGroup>
-                <TreeItem value="src/services" activation="disclose">
-                  <TreeBranch variant={branchVariant} />
-                  <TreeRow size={rowSize}>
-                    <TreeNodeIcon />
-                    <TreeLabel>services</TreeLabel>
-                  </TreeRow>
-                  <TreeGroup>
-                    <TreeItem value="src/services/api.ts">
-                      <TreeBranch variant={branchVariant} />
-                      <TreeRow size={rowSize}>
-                        <TreeNodeIcon />
-                        <FileText aria-hidden="true" className="size-4" />
-                        <TreeLabel>api.ts</TreeLabel>
-                      </TreeRow>
-                    </TreeItem>
-                  </TreeGroup>
-                </TreeItem>
-                <TreeItem value="src/index.ts">
-                  <TreeBranch variant={branchVariant} />
-                  <TreeRow size={rowSize}>
-                    <TreeNodeIcon />
-                    <TreeLabel>index.ts</TreeLabel>
-                  </TreeRow>
-                </TreeItem>
-              </TreeGroup>
-            </TreeItem>
-            <TreeItem value="package.json">
-              <TreeRow size={rowSize}>
-                <FileText aria-hidden="true" className="size-4" />
-                <TreeLabel>package.json</TreeLabel>
-              </TreeRow>
-            </TreeItem>
-            <TreeItem value="README.md">
-              <TreeBranch variant={branchVariant} />
-              <TreeRow size={rowSize}>
-                <FileText aria-hidden="true" className="size-4" />
-                <TreeLabel>README.md</TreeLabel>
-              </TreeRow>
-            </TreeItem>
-          </TreeGroup>
-        </TreeItem>
-      </Tree>
-    );
-  },
-} satisfies StoryObj<GuidesStoryArgs>;
+  render: renderGuides,
+});
 
 /** Select another file to move the highlight. Click services to change its junction into a line. */
-export const WithNodeIcons = {
-  ...WithGuides,
+export const WithNodeIcons = WithGuides.extend({
+  render: renderGuides,
   args: {
-    ...WithGuides.args,
     className: "w-full max-w-sm",
     highlightPath: true,
   },
   argTypes: {
-    ...WithGuides.argTypes,
     highlightPath: { control: "boolean" },
   },
   parameters: {
-    ...WithGuides.parameters,
     controls: { include: ["highlightPath"] },
   },
-} satisfies StoryObj<GuidesStoryArgs>;
+});
 
 /** Align a branch with a separate disclosure button in a small list row. */
-export const WithGuidesAndDisclosure = {
-  ...WithGuides,
+export const WithGuidesAndDisclosure = WithGuides.extend({
   args: {
     mode: "list",
     guides: true,
@@ -684,7 +672,7 @@ export const WithGuidesAndDisclosure = {
   },
   parameters: {
     controls: { include: ["rowSize", "indentation"] },
-    docs: { source: { code: renderSources["RenderGuidesAndDisclosure"] } },
+    docs: { source: { code: renderSource("RenderGuidesAndDisclosure") } },
   },
   render: function RenderGuidesAndDisclosure({
     guides = true,
@@ -725,12 +713,10 @@ export const WithGuidesAndDisclosure = {
       </Tree>
     );
   },
-} satisfies StoryObj<GuidesStoryArgs>;
+});
 
-export const ShouldConnectRootGuides = {
-  ...WithGuides,
+export const ShouldConnectRootGuides = WithGuides.extend({
   args: {
-    ...WithGuides.args,
     rowSize: "sm",
     branchVariant: "circle",
     defaultValue: undefined,
@@ -769,12 +755,10 @@ export const ShouldConnectRootGuides = {
     await userEvent.keyboard("{ArrowRight}{ArrowRight}");
     await expect(canvas.getByRole("treeitem", { name: "src" })).toHaveFocus();
   },
-} satisfies StoryObj<GuidesStoryArgs>;
+});
 
-export const ShouldJoinNodeIconsToGuides = {
-  ...WithGuides,
+export const ShouldJoinNodeIconsToGuides = WithGuides.extend({
   args: {
-    ...WithGuides.args,
     branchVariant: "circle",
     rowSize: "sm",
   },
@@ -864,12 +848,10 @@ export const ShouldJoinNodeIconsToGuides = {
     await userEvent.keyboard("{Home}");
     await expect(root).toHaveFocus();
   },
-} satisfies StoryObj<GuidesStoryArgs>;
+});
 
-export const ShouldKeepRailThroughMissingBranch = {
-  ...WithGuides,
+export const ShouldKeepRailThroughMissingBranch = WithGuides.extend({
   args: {
-    ...WithGuides.args,
     className: "w-full max-w-sm [--tree-path-width:3px]",
     rowSize: "sm",
     branchVariant: "line",
@@ -913,10 +895,9 @@ export const ShouldKeepRailThroughMissingBranch = {
       "0px",
     );
   },
-} satisfies StoryObj<GuidesStoryArgs>;
+});
 
-export const ShouldAlignBranchWithDisclosure = {
-  ...WithGuidesAndDisclosure,
+export const ShouldAlignBranchWithDisclosure = WithGuidesAndDisclosure.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
     const disclosure = canvas.getByRole("button", {
@@ -950,47 +931,47 @@ export const ShouldAlignBranchWithDisclosure = {
     await expect(disclosure).toHaveAttribute("aria-expanded", "false");
     await expect(getComputedStyle(row, "::after").content).toBe("none");
   },
-} satisfies StoryObj<GuidesStoryArgs>;
+});
 
-export const ShouldKeepIndentationWithGuidesHidden = {
-  ...WithGuidesAndDisclosure,
-  args: { ...WithGuidesAndDisclosure.args, indentation: 32, guides: false },
-  tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
-    const disclosure = canvas.getByRole("button", {
-      name: "Toggle src folder",
-    });
+export const ShouldKeepIndentationWithGuidesHidden =
+  WithGuidesAndDisclosure.extend({
+    args: { indentation: 32, guides: false },
+    tags: ["!dev", "!autodocs"],
+    play: async ({ canvas }) => {
+      const disclosure = canvas.getByRole("button", {
+        name: "Toggle src folder",
+      });
 
-    const parent = disclosure.closest('[data-slot="tree-row"]');
+      const parent = disclosure.closest('[data-slot="tree-row"]');
 
-    const child = canvas
-      .getByText("index.ts", { exact: true })
-      .closest('[data-slot="tree-row"]');
+      const child = canvas
+        .getByText("index.ts", { exact: true })
+        .closest('[data-slot="tree-row"]');
 
-    const parentIcon = disclosure.querySelector("svg");
-    const childIcon = child?.querySelector("svg");
-    const elbow = child?.previousElementSibling;
+      const parentIcon = disclosure.querySelector("svg");
+      const childIcon = child?.querySelector("svg");
+      const elbow = child?.previousElementSibling;
 
-    if (!parent || !parentIcon || !childIcon || !elbow)
-      throw new Error("Expected a chevron and a child file icon");
+      if (!parent || !parentIcon || !childIcon || !elbow)
+        throw new Error("Expected a chevron and a child file icon");
 
-    const rootBounds = parentIcon.getBoundingClientRect();
-    const childBounds = childIcon.getBoundingClientRect();
-    await expect(
-      childBounds.left +
-        childBounds.width / 2 -
-        (rootBounds.left + rootBounds.width / 2),
-    ).toBeCloseTo(32);
-    await expect(getComputedStyle(parent, "::after").content).toBe("none");
-    await expect(getComputedStyle(elbow, "::before").content).toBe("none");
-  },
-} satisfies StoryObj<GuidesStoryArgs>;
+      const rootBounds = parentIcon.getBoundingClientRect();
+      const childBounds = childIcon.getBoundingClientRect();
+      await expect(
+        childBounds.left +
+          childBounds.width / 2 -
+          (rootBounds.left + rootBounds.width / 2),
+      ).toBeCloseTo(32);
+      await expect(getComputedStyle(parent, "::after").content).toBe("none");
+      await expect(getComputedStyle(elbow, "::before").content).toBe("none");
+    },
+  });
 
 /** Own expansion and selection in the caller so external controls can update both. */
-export const ControlledState: Story = {
+export const ControlledState = meta.story({
   parameters: {
     controls: compositionControls,
-    docs: { source: { code: renderSources["RenderControlledState"] } },
+    docs: { source: { code: renderSource("RenderControlledState") } },
   },
   render: function RenderControlledState() {
     const [expanded, setExpanded] = useState<ReadonlyArray<string>>(["src"]);
@@ -1046,13 +1027,13 @@ export const ControlledState: Story = {
       </div>
     );
   },
-};
+});
 
 /** Render each branch and call the same renderer inside its group for the children. */
-export const Recursive: Story = {
+export const Recursive = meta.story({
   parameters: {
     controls: compositionControls,
-    docs: { source: { code: renderSources["RenderRecursive"] } },
+    docs: { source: { code: renderSource("RenderRecursive") } },
   },
   render: function RenderRecursive() {
     type Entry = {
@@ -1116,10 +1097,9 @@ export const Recursive: Story = {
       </Tree>
     );
   },
-};
+});
 
-export const ShouldSaveOrCancelInlineEditing: Story = {
-  ...WithInlineEditing,
+export const ShouldSaveOrCancelInlineEditing = WithInlineEditing.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
     const edit = canvas.getByRole("button", { name: "Edit filename" });
@@ -1159,4 +1139,4 @@ export const ShouldSaveOrCancelInlineEditing: Story = {
     ).not.toBeInTheDocument();
     await expect(edit).toHaveFocus();
   },
-};
+});

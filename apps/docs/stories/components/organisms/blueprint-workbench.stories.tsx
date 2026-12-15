@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { BlueprintWorkbench } from "~/components/blueprint-workbench";
+import preview from "../../../.storybook/preview";
 
 /**
  * Choose a recipe and step through a dry run without writing files.
@@ -8,22 +8,18 @@ import { BlueprintWorkbench } from "~/components/blueprint-workbench";
  * or [Finalize](./?path=/story/components-blueprint-workbench--finalize) in Canvas
  * to replay the steps for a different recipe.
  */
-const meta = {
+const meta = preview.meta({
   title: "organisms/BlueprintWorkbench",
   id: "components-blueprint-workbench",
   component: BlueprintWorkbench,
   parameters: { layout: "padded" },
-} satisfies Meta<typeof BlueprintWorkbench>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Start by comparing the commands for each recipe. */
-export const Selection: Story = {};
+export const Selection = meta.story({});
 
 /** Review the files a new MCP server would create. */
-export const Preview: Story = {
+export const Preview = meta.story({
   tags: ["!autodocs", "!manifest"],
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /MCP Server/ }));
@@ -34,10 +30,10 @@ export const Preview: Story = {
       canvas.getByLabelText("stack-effect · apply preview output"),
     ).toHaveTextContent("server-mcp");
   },
-};
+});
 
 /** Review setup commands before opening the CLI Ask recipe in Builder. */
-export const Finalize: Story = {
+export const Finalize = meta.story({
   tags: ["!autodocs", "!manifest"],
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /CLI Ask/ }));
@@ -50,4 +46,4 @@ export const Finalize: Story = {
       ),
     );
   },
-};
+});

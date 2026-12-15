@@ -1,30 +1,26 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { BuilderWorkspace } from "~/components/recipe-builder/builder-workspace";
+import preview from "../../../.storybook/preview";
 import { BuilderStoryState } from "../../../test/components/recipe-builder/builder-story-fixture";
 
-const meta = {
+const meta = preview.meta({
   title: "recipe-builder/BuilderWorkspace",
   component: BuilderWorkspace,
   tags: ["!autodocs"],
   parameters: { layout: "padded", controls: { disableSaveFromUI: false } },
-} satisfies Meta<typeof BuilderWorkspace>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Start a new recipe with project setup beside the generated repository. */
-export const Default: Story = {
+export const Default = meta.story({
   decorators: (Story) => (
     <BuilderStoryState>
       <Story />
     </BuilderStoryState>
   ),
-};
+});
 
 /** Edit a recipe next to its generated repository and CLI command. */
-export const TargetsAndFiles: Story = {
+export const TargetsAndFiles = meta.story({
   name: "Review targets alongside generated files",
   decorators: (Story) => (
     <BuilderStoryState withTarget>
@@ -61,10 +57,9 @@ export const TargetsAndFiles: Story = {
       canvas.getByRole("button", { name: "Copy command" }),
     ).toBeEnabled();
   },
-};
+});
 
-export const KeyboardStepNavigation: Story = {
-  ...Default,
+export const KeyboardStepNavigation = Default.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
     const steps = within(
@@ -108,10 +103,10 @@ export const KeyboardStepNavigation: Story = {
       ).toHaveFocus(),
     );
   },
-};
+});
 
 /** With every telemetry signal off, the exporter stays inactive until you enable a signal and add it again. */
-export const InactiveServerExporter: Story = {
+export const InactiveServerExporter = meta.story({
   decorators: (Story) => (
     <BuilderStoryState
       targets={[
@@ -131,4 +126,4 @@ export const InactiveServerExporter: Story = {
       canvas.getByText(/OTLP: server\/api.*inactive.*re-add the exporter/),
     ).toBeVisible();
   },
-};
+});

@@ -1,21 +1,17 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { expect } from "storybook/test";
 import { DocFooter } from "~/components/organisms/doc-footer";
+import preview from "../../../.storybook/preview";
 
 /** The current route determines the adjacent guides and the source file linked on GitHub. */
-const meta = {
+const meta = preview.meta({
   title: "organisms/DocFooter",
   id: "components-organisms-doc-footer",
   component: DocFooter,
-} satisfies Meta<typeof DocFooter>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Link to the generated index file for a CLI reference section. */
-export const CliOverview: Story = {
+export const CliOverview = meta.story({
   name: "CLI overview",
   render: () => (
     <MemoryRouter initialEntries={["/reference/cli"]}>
@@ -30,10 +26,10 @@ export const CliOverview: Story = {
       expect.stringMatching(/reference\/cli\/index\.mdx$/),
     );
   },
-};
+});
 
 /** The project tutorial links back to its overview and forward to the next guide. */
-export const Guide: Story = {
+export const Guide = meta.story({
   render: () => (
     <MemoryRouter initialEntries={["/getting-started"]}>
       <DocFooter />
@@ -51,13 +47,13 @@ export const Guide: Story = {
       canvas.getByRole("link", { name: "View this page on GitHub" }),
     ).toHaveAttribute("href", expect.stringMatching(/\/getting-started\.mdx$/));
   },
-};
+});
 
 /** The landing page gives readers project links instead of a reading order. */
-export const Landing: Story = {
+export const Landing = meta.story({
   render: () => (
     <MemoryRouter initialEntries={["/"]}>
       <DocFooter />
     </MemoryRouter>
   ),
-};
+});

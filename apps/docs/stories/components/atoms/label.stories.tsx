@@ -1,11 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId } from "react";
 import { expect } from "storybook/test";
 import { Input } from "~/components/atoms/input";
 import { Label } from "~/components/atoms/label";
+import preview from "../../../.storybook/preview";
 
 /** Connect a visible label to its input so clicking the text focuses the field. */
-const meta = {
+const meta = preview.meta({
   title: "atoms/Label",
   component: Label,
   args: { children: "Target name" },
@@ -20,15 +20,11 @@ const meta = {
       </div>
     );
   },
-} satisfies Meta<typeof Label>;
+});
 
-export default meta;
+export const Default = meta.story({});
 
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {};
-
-export const ShouldFocusInput: Story = {
+export const ShouldFocusInput = meta.story({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByText("Target name"));
@@ -36,4 +32,4 @@ export const ShouldFocusInput: Story = {
       canvas.getByRole("textbox", { name: "Target name" }),
     ).toHaveFocus();
   },
-};
+});

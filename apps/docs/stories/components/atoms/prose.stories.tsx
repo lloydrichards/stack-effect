@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { proseComponents as Prose } from "~/components/prose-components";
+import preview from "../../../.storybook/preview";
 
 /** Combine headings, inline code and reference tables using the same elements as the MDX guides. */
-const meta = {
+const meta = preview.meta({
   title: "atoms/Prose",
   id: "prose",
   component: Prose.table,
@@ -30,16 +30,12 @@ const meta = {
       </Prose.table>
     </>
   ),
-} satisfies Meta<typeof Prose.table>;
+});
 
-export default meta;
-
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /** Keep the command flag and its explanation readable inside a narrow column. */
-export const NarrowReference: Story = {
+export const NarrowReference = meta.story({
   decorators: [
     (Story) => (
       <div className="max-w-xs">
@@ -47,4 +43,4 @@ export const NarrowReference: Story = {
       </div>
     ),
   ],
-};
+});

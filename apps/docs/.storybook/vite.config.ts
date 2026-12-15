@@ -45,14 +45,7 @@ const storyRenderSources: Plugin = {
       plugins: ["typescript", "jsx"],
     });
 
-    types.traverseFast(ast, (node) => {
-      const render = jsxOnly
-        ? node
-        : types.isObjectProperty(node) &&
-            types.isIdentifier(node.key, { name: "render" })
-          ? node.value
-          : undefined;
-
+    types.traverseFast(ast, (render) => {
       if (!types.isFunctionExpression(render) || !render.id) return;
 
       const snippet = authoredText(
@@ -63,7 +56,13 @@ const storyRenderSources: Plugin = {
       if (snippet !== undefined) renders[render.id.name] = snippet;
     });
 
-    return `export default ${JSON.stringify(renders)};`;
+    return `
+      const sources = ${JSON.stringify(renders)};
+      export function ${jsxOnly ? "jsxSource" : "renderSource"}(name) {
+        if (!Object.hasOwn(sources, name)) throw new Error("Missing story source for " + name);
+        return sources[name];
+      }
+    `;
   },
 };
 

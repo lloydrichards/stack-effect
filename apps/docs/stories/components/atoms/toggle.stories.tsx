@@ -1,12 +1,12 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Bold, Italic } from "lucide-react";
 import { expect } from "storybook/test";
 import { Toggle } from "~/components/atoms/toggle";
+import preview from "../../../.storybook/preview";
 
 /**
  * A two-state button that can be either on or off.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-toggle",
   title: "atoms/Toggle",
   component: Toggle,
@@ -23,81 +23,76 @@ const meta = {
   parameters: {
     layout: "centered",
   },
-} satisfies Meta<typeof Toggle>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Give an icon-only toggle an accessible name.
  */
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /**
  * Use an outline to show the button boundary while the toggle is off.
  */
-export const Outline: Story = {
+export const Outline = meta.story({
   args: {
     variant: "outline",
     children: <Italic className="h-4 w-4" />,
     "aria-label": "Toggle italic",
   },
-};
+});
 
 /**
  * Add a visible label when the icon alone could be unclear.
  */
-export const WithText: Story = {
+export const WithText = Outline.extend({
   render: (args) => (
     <Toggle {...args}>
       <Italic className="mr-2 h-4 w-4" />
       Italic
     </Toggle>
   ),
-  args: { ...Outline.args },
-};
+});
 
 /**
  * Use a small toggle in a compact toolbar.
  */
-export const Small: Story = {
+export const Small = meta.story({
   args: {
     size: "sm",
   },
-};
+});
 
 /**
  * Use a large toggle for a larger touch target.
  */
-export const Large: Story = {
+export const Large = meta.story({
   args: {
     size: "lg",
   },
-};
+});
 
 /**
  * Add the `disabled` prop to prevent interactions with the toggle.
  */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     disabled: true,
   },
-};
+});
 
 /**
  * Use the `tile` variant for option grids inside a divided `FieldGroup`.
  */
-export const Tile: Story = {
+export const Tile = meta.story({
   args: {
     variant: "tile",
     className: "min-h-11 w-40",
     children: "Git repository",
     "aria-label": undefined,
   },
-};
+});
 
-export const ShouldToggleWithSpace: Story = {
+export const ShouldToggleWithSpace = meta.story({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
     const bold = canvas.getByRole("button", { name: "Toggle bold" });
@@ -107,4 +102,4 @@ export const ShouldToggleWithSpace: Story = {
     await userEvent.keyboard(" ");
     await expect(bold).toHaveAttribute("aria-pressed", "true");
   },
-};
+});

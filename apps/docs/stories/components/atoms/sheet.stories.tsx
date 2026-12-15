@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import {
@@ -11,11 +10,12 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "~/components/atoms/sheet";
+import preview from "../../../.storybook/preview";
 
 /**
  * Keep the current page in view while a side panel shows workspace details.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-sheet",
   title: "atoms/Sheet",
   component: SheetContent,
@@ -50,19 +50,15 @@ const meta = {
   parameters: {
     layout: "centered",
   },
-} satisfies Meta<typeof SheetContent>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Open workspace details from the right edge.
  */
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /** Hide the built-in close icon when the footer provides a dismissal action. */
-export const WithoutCloseButton: Story = {
+export const WithoutCloseButton = meta.story({
   name: "Without Close Button",
   args: { showCloseButton: false },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -83,9 +79,9 @@ export const WithoutCloseButton: Story = {
       await expect(trigger).toHaveFocus();
     });
   },
-};
+});
 
-export const ShouldOpenCloseWithClose: Story = {
+export const ShouldOpenCloseWithClose = meta.story({
   name: "when clicking Close icon, should close the sheet",
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, canvasElement, step, userEvent }) => {
@@ -106,4 +102,4 @@ export const ShouldOpenCloseWithClose: Story = {
       );
     });
   },
-};
+});
