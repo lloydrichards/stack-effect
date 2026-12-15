@@ -8,7 +8,7 @@ import { Effect, FileSystem } from "effect";
 import { CLI } from "./harness";
 
 const guidePath = new URL(
-  "../../docs/app/content/getting-started.mdx",
+  "../../docs/app/content/local-telemetry.mdx",
   import.meta.url,
 ).pathname;
 
@@ -250,9 +250,16 @@ layer(CLI.layer)("documented OTLP exporter", (it) => {
         assert.equal(result.exitCode, 0, result.stdout + result.stderr);
 
         const guide = yield* fs.readFileString(guidePath);
-        const section = guide.split("### Connect a generated server")[1];
-        const snippet = section?.match(/```ts\n([\s\S]*?)\n```/)?.[1];
-        assert.isDefined(snippet);
+        const section = guide.split(/^#+ Connect a generated server$/m)[1];
+
+        const snippet = section
+          ?.split(/^#+ /m)[0]
+          ?.match(/```ts\n([\s\S]*?)\n```/)?.[1];
+
+        assert.isDefined(
+          snippet,
+          "Expected a TypeScript exporter in the local telemetry guide under 'Connect a generated server'",
+        );
 
         yield* cli.withinProject(name, function* (project) {
           const entry = "apps/api/src/index.ts";

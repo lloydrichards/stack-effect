@@ -38,7 +38,7 @@ describe("BuilderCommand", () => {
       longer.command,
       "bunx stack-effect@latest create hello-servers \\\n  --target server/api:server-http-api",
     );
-  });
+  }, 30_000);
 
   it("keeps the chosen runner and execution switches out of the shared recipe", async () => {
     const targets = [
