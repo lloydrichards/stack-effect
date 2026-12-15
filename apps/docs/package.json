@@ -41,6 +41,7 @@
     "d3-force": "3.0.0",
     "effect": "4.2.0",
     "fancy-ansi": "^0.2.3",
+    "github-slugger": "^2.0.0",
     "isbot": "^5.2.3",
     "lucide-react": "^1.72.0",
     "mdast-util-to-string": "^4.0.0",

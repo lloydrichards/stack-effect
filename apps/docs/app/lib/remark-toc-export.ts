@@ -1,4 +1,5 @@
 import type { ArrayExpression } from "estree";
+import GithubSlugger from "github-slugger";
 import type { Root } from "mdast";
 import { toString } from "mdast-util-to-string";
 import type {} from "remark-mdx";
@@ -18,19 +19,13 @@ export type TOCItem = {
 const remarkTocExport: Plugin<[], Root> = () => {
   return (tree) => {
     const headings: Array<TOCItem> = [];
+    const slugger = new GithubSlugger();
 
     visit(tree, "heading", (node) => {
+      const value = toString(node);
+      const id = slugger.slug(value);
+
       if (node.depth >= 2 && node.depth <= 4) {
-        const value = toString(node);
-
-        // Generate slug matching rehype-slug (github-slugger style)
-        const id = value
-          .toLowerCase()
-          .replace(/[^\w\s-]/g, "")
-          .replace(/\s+/g, "-")
-          .replace(/-+/g, "-")
-          .trim();
-
         headings.push({ id, depth: node.depth, value });
       }
     });

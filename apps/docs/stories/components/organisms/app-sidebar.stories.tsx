@@ -5,6 +5,8 @@ import { SidebarProvider } from "~/components/atoms/sidebar";
 import { AppSidebar } from "~/components/organisms/app-sidebar";
 
 const meta = {
+  title: "organisms/AppSidebar",
+  id: "components-organisms-app-sidebar",
   component: AppSidebar,
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof AppSidebar>;
