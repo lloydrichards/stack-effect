@@ -7,7 +7,7 @@
 | [Register declarations](#define-a-catalog) | `define`, `include` |
 | [Load an entry](#run-a-build-from-typescript) | `buildEntry`, `EntryDirectory`, `BuildRoot` |
 | [Select targets and modules](#targets-and-modules) | `target`, `module`, `external`, `.named` |
-| [Publish files](#files-and-publisher-services) | `file`, `copy`, `readText`, `targetPath` |
+| [Publish files](#files-and-publisher-services) | `file`, `copy`, `template`, `readText`, `targetPath` |
 | [Render for each runtime](#whole-file-runtime-variants) | `FileContext.config.byRuntime` |
 | [Use project settings](#conditions-and-plain-contribution-arrays) | `User`, `when` |
 | [Edit a manifest or TypeScript file](#package-and-typescript-edits) | `packageJson`, `workspaceDependency`, `mergeLayer` |
@@ -34,13 +34,14 @@ export default Catalog.define("my-catalog", {}, Effect.gen(function* () {
 
 | `BuildOptions` field | Accepted values | Meaning |
 | --- | --- | --- |
+| `order` | `"sorted"` (default) or `"declaration"` | Sort by kind and ID or keep the order in which you yield declarations. |
 | `requires` | `ReadonlyArray<"official">` | Link Official explicitly, including for definition groups that use bare IDs. |
 | `official` | `CatalogDocument` or an Effect that returns one | The document against which to check Official references. A linked build loads it once. |
 | `finalizeScripts` | `"reject"` (default) or `"allow"` | Permit or reject publication of Finalize commands. The consumer decides whether to run them. |
 
 `Catalog.include(groups)` registers a `CatalogInput` built with `defineTargets` and `defineModules`. Yield it beside new declarations. Yielding the same declaration object twice publishes it once. Two different declarations with the same ID or kind fail, including a new declaration that duplicates an included group. The builder detects duplicates before it loads Official, reads templates, or runs file generators.
 
-`define` sorts targets by kind and modules by ID. Contributions keep their array order. The definition-group builder `buildCatalog(groups, options)` keeps its original definition order. See [Migrate a module](/author/modules#migrate-a-module-and-interpret-build-errors).
+By default, `define` sorts targets by kind and modules by ID. To preserve the order of a published catalog, set `order: "declaration"`. Each target or module keeps its position in its own list from the first time you yield it. Included groups keep their place in that sequence. Contributions always keep their array order. See [Migrate a module](/author/modules#migrate-a-module-and-interpret-build-errors).
 
 ### Run a build from TypeScript
 
@@ -72,7 +73,7 @@ A statically imported entry keeps its typed errors and service requirements. To 
 | `external("official").module(id)` | `ModuleRef` | Module ID declared in Official |
 | `targetRef.named(name)` | `ExactTarget` | Target name, or `""` for the default name |
 
-`TargetOptions` accepts target metadata from `TargetInput`, an ordered `contributions` array, and optional `requiredModules`. `ModuleOptions` accepts module metadata from `ModuleInput`, plus `on`, `dependencies`, `contributions`, and `configures`. Omitted contribution and dependency arrays default to empty.
+`TargetOptions` accepts target metadata from `TargetInput`, an ordered `contributions` array, and optional `requiredModules`. Omit `requiredModules` to leave it out of the JSON, or pass `[]` to publish an empty list. `ModuleOptions` accepts module metadata from `ModuleInput`, plus `on`, `dependencies`, `contributions`, and `configures`. Omitted contribution and dependency arrays default to empty.
 
 A selector in `on` can be a kind string, a target reference, or an exact named target. A local declaration reference requires that same object to be published. A bare kind or module ID resolves by name among the catalogs already linked. An unresolved reference fails the build.
 
@@ -95,9 +96,25 @@ An explicit Official reference on a published declaration links Official. A refe
 | Call | Behavior |
 | --- | --- |
 | `file(destination, contents)` | Generate one file. Accepts text, an Effect, or a function from `FileContext` to an Effect. |
-| `copy(source, destination, options?)` | Embed UTF-8 template text with its Stack Effect tokens. Pass `{ createOnly: true }` to preserve an existing destination. |
+| `copy(source, destination, options?)` | Embed UTF-8 template text with its Stack Effect tokens. Use `createOnly` to skip existing files or `existingOnly` to skip missing files. |
+| `template(source)` | Embed a file from the catalog root in a field such as `previousContents` or a Markdown section body. |
 | `readText(source)` | Read UTF-8 text under `BuildRoot`. Requires `FileSystem`, `Path`, and `BuildRoot`. Reports read errors through the Effect. |
 | `targetPath(relative)` | Place a destination inside the target the user selects. Plain destinations start at the generated workspace root. |
+
+For example, Official updates its Effect guide automatically if the file still matches the previous version. If the developer has edited it, `conflictOnModify` asks them to review the change.
+
+```ts
+Catalog.copy(
+  "templates/workspace-agents-md/effect-guidance.md",
+  Catalog.targetPath(".docs/agents/effect-guidance.md"),
+  {
+    previousContents: Catalog.template(
+      "templates/workspace-agents-md/effect-guidance.before-ignore-instructions.md",
+    ),
+    conflictOnModify: true,
+  },
+)
+```
 
 `Text` is a string or a `ProjectText` value such as `Catalog.User.runtime`. The `Contents<E, R>` type also accepts an `Effect<Text | RuntimeFileBody, E, R>` or a callback that returns one. A callback receives the absolute catalog directory as `ctx.root`. It can also use the publisher's services.
 
@@ -125,7 +142,7 @@ export default Catalog.define("my-catalog", {}, declarations).pipe(
 )
 ```
 
-`CatalogProgram<E, R>` is the build Effect. `Registration<R>` carries the service requirements of deferred edits when you export a feature that yields declarations. Direct relative reads through `FileSystem` start at the process working directory. Use `readText` or `copy` for catalog-relative paths. Both helpers resolve symlinks and reject source files outside that directory.
+`CatalogProgram<E, R>` is the build Effect. `Registration<R>` carries the service requirements of deferred edits when you export a feature that yields declarations. Direct relative reads through `FileSystem` start at the process working directory. Use `readText`, `copy`, or `template` for catalog-relative paths. All three helpers resolve symlinks and reject source files outside that directory.
 
 ### Whole-file runtime variants
 

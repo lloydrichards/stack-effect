@@ -61,6 +61,8 @@ Publication options for a programmatic catalog.
 
 ```ts
 type BuildOptions<OE = never, OR = never> = {
+  /** By default, sort targets by kind and modules by ID. Use "declaration" to retain the first registration order within each list. */
+  readonly order?: "sorted" | "declaration"
   readonly requires?: ReadonlyArray<"official">
   readonly official?: CatalogDocument | Effect.Effect<CatalogDocument, OE, OR>
   readonly finalizeScripts?: "allow" | "reject"
@@ -264,7 +266,7 @@ type CatalogProgram<E = never, R = never> = Effect.Effect<
 >
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L195)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L197)
 
 ## DefinitionProvenance
 
@@ -377,4 +379,4 @@ declare const buildEntry: (
 ) => Effect.Effect<BuildCatalogResult, CatalogBuildError, FileSystem.FileSystem | Path.Path>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L239)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Build.ts#L241)

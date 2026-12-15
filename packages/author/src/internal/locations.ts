@@ -84,7 +84,10 @@ export const makeLocations = Effect.fn("Authoring.locations")(function* (
       }),
     );
 
-  return { withinRoot };
+  const fromRoot = (source: string) =>
+    withinRoot(path.resolve(rootPath, source));
+
+  return { withinRoot, fromRoot };
 });
 
 /** @internal */

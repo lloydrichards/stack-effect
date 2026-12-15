@@ -216,13 +216,16 @@ const resolveTemplates = Effect.fn("Authoring.resolveTemplates")(function* (
         } satisfies CatalogBuildIssue,
       });
 
-      const { file, display } = yield* locations
-        .withinRoot(item.ref.url)
-        .pipe(
-          Effect.mapError((reason) =>
-            issue("invalid-template", reason, item.ref.url),
-          ),
-        );
+      const locate =
+        item.ref.relativeTo === "root"
+          ? locations.fromRoot
+          : locations.withinRoot;
+
+      const { file, display } = yield* locate(item.ref.url).pipe(
+        Effect.mapError((reason) =>
+          issue("invalid-template", reason, item.ref.url),
+        ),
+      );
 
       const info = yield* fs
         .stat(file)

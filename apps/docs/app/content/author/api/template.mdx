@@ -17,7 +17,7 @@ A predicate on the project choices the scaffolder will receive.
 type Condition = Opaque<"condition"> & { readonly [clause]: Clause }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L138)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L165)
 
 ## Contents (type alias)
 
@@ -32,7 +32,7 @@ type Contents<E, R> =
   | ((ctx: FileContext) => Effect.Effect<Text | RuntimeFileBody, E, R>)
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L104)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L116)
 
 ## Edit (type alias)
 
@@ -44,7 +44,7 @@ A typed v1 contribution or an edit described with an authoring helper.
 type Edit<E = never, R = never> = ContributionInput | GeneratedEdit<E, R>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L60)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L72)
 
 ## EditList (type alias)
 
@@ -56,7 +56,7 @@ Ordered edits accepted by a target, module, or contribution group.
 type EditList = ReadonlyArray<Edit<unknown, unknown>>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L65)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L77)
 
 ## FileContext (type alias)
 
@@ -76,7 +76,7 @@ type FileContext = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L87)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L99)
 
 ## GeneratedEdit (type alias)
 
@@ -88,7 +88,7 @@ A contribution with the errors and publisher services of its content Effect.
 type GeneratedEdit<E, R> = EditDescriptor<E, R>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L57)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L69)
 
 ## Grouped (type alias)
 
@@ -100,7 +100,7 @@ A group of edits preserving the errors and services required by its members.
 type Grouped<L extends EditList> = ReadonlyArray<Edit<ErrorOf<L[number]>, ServicesOf<L[number]>>>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L70)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L82)
 
 ## MergeLayerOptions (type alias)
 
@@ -116,7 +116,7 @@ type MergeLayerOptions = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L216)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L243)
 
 ## PackageEdits (type alias)
 
@@ -133,7 +133,7 @@ type PackageEdits = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L185)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L212)
 
 ## ProjectText (type alias)
 
@@ -145,7 +145,7 @@ Text that resolves against a project when the scaffolder consumes the document.
 type ProjectText = Opaque<"project-text"> & { toString(): string }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L51)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L63)
 
 ## RuntimeFileBody (type alias)
 
@@ -157,7 +157,7 @@ File content prepared for selection by the scaffolder at project creation.
 type RuntimeFileBody = Opaque<"runtime-file-body"> & RuntimeBodies
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L75)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L87)
 
 ## RuntimeName (type alias)
 
@@ -169,7 +169,7 @@ Project runtimes supported by the v1 scaffolder.
 type RuntimeName = "bun" | "node" | "deno"
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L48)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L60)
 
 ## RuntimeVariantErrors (type alias)
 
@@ -187,7 +187,7 @@ type RuntimeVariantErrors<E> = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L78)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L90)
 
 ## Setting (type alias)
 
@@ -201,7 +201,7 @@ type Setting<T extends string> = ProjectText & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L141)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L168)
 
 ## TemplateRef (type alias)
 
@@ -213,10 +213,11 @@ A generated-file body kept in an ordinary file and embedded at build time.
 type TemplateRef = {
   readonly _tag: "TemplateRef"
   readonly url: string
+  readonly relativeTo?: "root"
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L26)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L27)
 
 ## Text (type alias)
 
@@ -228,7 +229,7 @@ Literal text or a token resolved in the user’s project.
 type Text = string | ProjectText
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L54)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L66)
 
 ## User
 
@@ -249,11 +250,11 @@ declare const User: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L146)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L173)
 
 ## copy
 
-Embed catalog-relative UTF-8 text. The scaffolder renders tokens for the selected project.
+Copy a catalog file. Use `previousContents` with `template` to replace an earlier version while protecting user edits.
 
 **Signature**
 
@@ -261,11 +262,16 @@ Embed catalog-relative UTF-8 text. The scaffolder renders tokens for the selecte
 declare const copy: (
   source: string,
   destination: string,
-  options?: { readonly createOnly?: boolean }
+  options?: {
+    readonly createOnly?: boolean
+    readonly existingOnly?: boolean
+    readonly conflictOnModify?: boolean
+    readonly previousContents?: string | TemplateRef
+  }
 ) => GeneratedEdit<never, never>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L117)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L129)
 
 ## file
 
@@ -280,7 +286,7 @@ declare const file: <E = never, R = never>(
 ) => NoInfer<GeneratedEdit<E, R>>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L110)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L122)
 
 ## isTemplateRef
 
@@ -290,7 +296,7 @@ declare const file: <E = never, R = never>(
 declare const isTemplateRef: (value: unknown) => value is TemplateRef
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L32)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L34)
 
 ## mergeLayer
 
@@ -305,7 +311,7 @@ declare const mergeLayer: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L223)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L250)
 
 ## packageJson
 
@@ -317,7 +323,7 @@ Select a package.json destination for related exports, scripts, and dependencies
 declare const packageJson: (destination: string) => PackageEdits
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L193)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L220)
 
 ## readText
 
@@ -331,7 +337,7 @@ declare const readText: (
 ) => Effect.Effect<string, PlatformError.PlatformError, BuildRoot | FileSystem.FileSystem | Path.Path>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L125)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L152)
 
 ## targetPath
 
@@ -343,7 +349,20 @@ Make a destination relative to the selected target in the generated workspace.
 declare const targetPath: (relative: string) => string
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L134)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L161)
+
+## template
+
+Embed a UTF-8 file from the catalog root in a contribution field.
+Use this for fields such as `previousContents` or the body of a Markdown section.
+
+**Signature**
+
+```ts
+declare const template: (source: string) => TemplateRef
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L40)
 
 ## templates (deprecated)
 
@@ -357,7 +376,7 @@ Nothing is read until `buildCatalog` runs.
 declare const templates: (base: URL | string) => (path: string) => TemplateRef
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L40)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L52)
 
 ## when
 
@@ -374,7 +393,7 @@ declare const when: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L175)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L202)
 
 ## workspaceDependency
 
@@ -386,4 +405,4 @@ The local package version for the consumer’s package manager.
 declare const workspaceDependency: ProjectText
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L210)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L237)

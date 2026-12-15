@@ -3,7 +3,6 @@ import {
   Effect,
   FileSystem,
   Inspectable,
-  Path,
   PlatformError,
   Predicate,
   Result,
@@ -46,12 +45,7 @@ type EditDescription<E, R> =
       readonly name: Text;
       readonly value: Text;
     }
-  | { readonly destination: string; readonly contents: Contents<E, R> }
-  | {
-      readonly destination: string;
-      readonly source: string;
-      readonly createOnly?: boolean;
-    };
+  | { readonly destination: string; readonly contents: Contents<E, R> };
 
 /** @internal */
 export class EditDescriptor<E, R> {
@@ -72,13 +66,10 @@ export class EditDescriptor<E, R> {
 export const isInlineEdit = <E, R>(input: Edit<E, R>) => {
   const description = edit in input ? input[edit] : input;
 
-  return (
-    !("source" in description) &&
-    !(
-      "contents" in description &&
-      (Effect.isEffect(description.contents) ||
-        Predicate.isFunction(description.contents))
-    )
+  return !(
+    "contents" in description &&
+    (Effect.isEffect(description.contents) ||
+      Predicate.isFunction(description.contents))
   );
 };
 
@@ -96,7 +87,6 @@ export const groupEdits = <E, R>(
 /** @internal */
 export const readSource = Effect.fnUntraced(function* (source: string) {
   const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const root = yield* BuildRoot;
 
   const invalid = (description: string) =>
@@ -113,7 +103,7 @@ export const readSource = Effect.fnUntraced(function* (source: string) {
   );
 
   const { file } = yield* locations
-    .withinRoot(path.resolve(root, source))
+    .fromRoot(source)
     .pipe(Effect.mapError((reason) => invalid(source + " " + reason)));
 
   const bytes = yield* fs.readFile(file);
@@ -205,7 +195,7 @@ const materialize = Effect.fnUntraced(function* <E, R>(
 ): Effect.fn.Return<
   ReadonlyArray<PublishedEdit>,
   ReadonlyArray<CatalogBuildIssue>,
-  R | Path.Path
+  R
 > {
   if ("_tag" in description) return [{ contribution: description }];
   const path = description.destination;
@@ -235,25 +225,6 @@ const materialize = Effect.fnUntraced(function* <E, R>(
         ? cause.message
         : Inspectable.toStringUnknown(cause),
   });
-
-  if ("source" in description) {
-    const paths = yield* Path.Path;
-
-    const contents = {
-      _tag: "TemplateRef",
-      url: paths.resolve(ctx.root, description.source),
-    } as const;
-
-    const contribution = { _tag: "file", path, contents } as const;
-
-    return [
-      {
-        contribution: description.createOnly
-          ? { ...contribution, createOnly: true }
-          : contribution,
-      },
-    ];
-  }
 
   const fileIssues = (cause: unknown) =>
     isVariantFailure(cause)
