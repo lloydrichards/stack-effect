@@ -15,11 +15,11 @@ const catalogExplorerPath = "/explorer";
 export const isCatalogExplorerPath = (pathname: string) =>
   pathname.replace(/\/+$/, "").toLowerCase() === catalogExplorerPath;
 
-export const primaryNavigation: Array<NavItem> = [
+export const primaryNavigation: Array<NavItem & { shortLabel?: string }> = [
   { label: "Home", href: "/" },
   { label: "Builder", href: "/builder" },
   { label: "Explorer", href: catalogExplorerPath },
-  { label: "Documentation", href: "/docs" },
+  { label: "Documentation", shortLabel: "Docs", href: "/docs" },
 ];
 
 export const isBuilderPath = (pathname: string) =>

@@ -98,9 +98,9 @@ export const HeaderLinks: Story = {
           <NavigationMenuLink
             size="header"
             active
-            href="https://ui.shadcn.com/docs"
+            href="https://ui.shadcn.com/"
           >
-            Overview
+            Home
           </NavigationMenuLink>
         </NavigationMenuItem>
         <NavigationMenuItem>
