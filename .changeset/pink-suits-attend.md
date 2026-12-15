@@ -2,4 +2,4 @@
 "@stack-effect/docs": minor
 ---
 
-Browse the web components in [Storybook](https://stack-effect.lloydrichards.dev/storybook/) and share a link to a specific example or its documentation.
+The docs site now publishes [Storybook](https://stack-effect.lloydrichards.dev/storybook/). Browse the web components in isolation and share a direct link to an example or its component documentation.
