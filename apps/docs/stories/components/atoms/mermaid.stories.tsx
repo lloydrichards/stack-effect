@@ -1,3 +1,4 @@
+import { expect } from "storybook/test";
 import { Mermaid } from "~/components/atoms/mermaid";
 import preview from "../../../.storybook/preview";
 
@@ -18,7 +19,13 @@ const meta = preview.meta({
   },
 });
 
-export const Default = meta.story({});
+export const Default = meta.story({
+  play: async ({ canvas }) => {
+    const finalize = await canvas.findByText("Finalize", { selector: "svg *" });
+
+    await expect(finalize).toBeVisible();
+  },
+});
 
 /** Put directories before files so readers can scan the package structure. */
 export const DirectoryTree = meta.story({
