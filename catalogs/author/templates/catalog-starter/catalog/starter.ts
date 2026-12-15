@@ -1,62 +1,48 @@
-import { defineModules, defineTargets } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
-import { packageName, targetPath } from "./tokens.ts";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
 
-// Template paths resolve against this directory. Each file is embedded in the
-// built catalog exactly as written.
-const template = templates(new URL("../templates/", import.meta.url));
+const Workspace = Catalog.target({
+  kind: "workspace",
+  title: "Workspace",
+  description: "The repository root",
+  visibility: "internal",
+  contributions: [
+    Catalog.copy("templates/workspace/package.json", "package.json"),
+  ],
+});
 
-export const starterTargets = defineTargets(import.meta.url, [
-  {
-    // Every project has a workspace target at the repository root. A
-    // standalone catalog supplies its own.
-    kind: "workspace",
-    title: "Workspace",
-    description: "The repository root",
-    visibility: "internal",
-    contributions: [
-      {
-        _tag: "file",
-        path: "package.json",
-        contents: template("./workspace/package.json"),
-      },
-    ],
-  },
-  {
-    kind: "app",
-    title: "App",
-    description: "A small application",
-    defaultName: "demo",
-    contributions: [
-      {
-        _tag: "file",
-        path: `${targetPath}/package.json`,
-        // Written here rather than in a template file so the package name
-        // token survives until a consumer creates the target.
-        contents: `{
-  "name": "${packageName}",
+const App = Catalog.target({
+  kind: "app",
+  title: "App",
+  description: "A small application",
+  defaultName: "demo",
+  contributions: [
+    Catalog.file(
+      Catalog.targetPath("package.json"),
+      `{
+  "name": "${Catalog.packageName.toString()}",
   "private": true,
   "type": "module"
 }
 `,
-      },
-    ],
-  },
-]);
+    ),
+  ],
+});
 
-export const starterModules = defineModules(import.meta.url, [
-  {
-    id: "app-greeting",
-    title: "Greeting",
-    description: "Prints a greeting",
-    supportedOn: [{ _tag: "kind", kind: "app" }],
-    dependencies: [],
-    contributions: [
-      {
-        _tag: "file",
-        path: `${targetPath}/src/greeting.ts`,
-        contents: template("./app-greeting/src/greeting.ts"),
-      },
-    ],
-  },
-]);
+const Greeting = Catalog.module("app-greeting", {
+  title: "Greeting",
+  description: "Prints a greeting",
+  on: [App],
+  contributions: [
+    Catalog.copy(
+      "templates/app-greeting/src/greeting.ts",
+      Catalog.targetPath("src/greeting.ts"),
+    ),
+  ],
+});
+
+export const starter = Effect.gen(function* () {
+  yield* Workspace;
+  yield* App;
+  yield* Greeting;
+});

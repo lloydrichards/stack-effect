@@ -1,18 +1,14 @@
-import type {
-  CatalogInput,
-  DefinitionGroup,
-  ModuleInput,
-  TargetInput,
-} from "@stack-effect/author/Define";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
 
-/** The ID diagnostics name this catalog by. */
-export const catalogId = "{{stack:projectName}}";
+// Add more features here in the order you want to publish them.
+const features = Array.of();
 
-/** Every definition source and template file must live inside this directory. */
-export const root = new URL("../", import.meta.url);
-
-// NOTE: Modules append their definition groups to these calls.
-const targets = Array.of<DefinitionGroup<TargetInput>>();
-const modules = Array.of<DefinitionGroup<ModuleInput>>();
-
-export const catalog: CatalogInput = { targets, modules };
+export default Catalog.define(
+  "{{stack:projectName}}",
+  { order: "declaration" },
+  Effect.all(features, { discard: true }),
+).pipe(
+{{stack:#if effectOxlint}}  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This is the catalog entry point.
+{{stack:/if}}  Effect.provide(Catalog.BuildRoot.layer("..")),
+);

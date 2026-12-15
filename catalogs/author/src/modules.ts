@@ -20,18 +20,6 @@ export const StarterEffectApis = Catalog.module(
   previewEffectApis.options,
 );
 
-const catalogEntry = (
-  targetVariable: string,
-  argument: string,
-): Catalog.ContributionInput => ({
-  _tag: "ts-call-arg",
-  path: Catalog.targetPath("catalog/index.ts"),
-  targetVariable,
-  functionName: "Array.of",
-  argument,
-  import: { moduleSpecifier: "./starter.ts", namedImports: [argument] },
-});
-
 export const Starter = Catalog.module("catalog-starter", {
   title: "Starter Catalog",
   description:
@@ -42,10 +30,6 @@ export const Starter = Catalog.module("catalog-starter", {
     Catalog.requiresModule(StarterEffectApis, { on: Workspace.named("root") }),
   ],
   contributions: [
-    Catalog.copy(
-      "templates/catalog-starter/catalog/tokens.ts",
-      Catalog.targetPath("catalog/tokens.ts"),
-    ),
     Catalog.copy(
       "templates/catalog-starter/catalog/starter.ts",
       Catalog.targetPath("catalog/starter.ts"),
@@ -58,7 +42,13 @@ export const Starter = Catalog.module("catalog-starter", {
       "templates/catalog-starter/templates/app-greeting/src/greeting.ts",
       Catalog.targetPath("templates/app-greeting/src/greeting.ts"),
     ),
-    catalogEntry("targets", "starterTargets"),
-    catalogEntry("modules", "starterModules"),
+    {
+      _tag: "ts-call-arg",
+      path: Catalog.targetPath("catalog/index.ts"),
+      targetVariable: "features",
+      functionName: "Array.of",
+      argument: "starter",
+      import: { moduleSpecifier: "./starter.ts", namedImports: ["starter"] },
+    },
   ],
 });
