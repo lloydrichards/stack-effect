@@ -8,7 +8,7 @@ const command = {
   deno: "deno run src/hello.ts",
 } as const;
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 export const Greeting = Catalog.module("app-greeting", {
   title: "Greeting",

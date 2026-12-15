@@ -8,7 +8,7 @@ import { browserChatSource } from "./browser-chat-telemetry";
 import { browserPresenceSource } from "./browser-presence-telemetry";
 import * as Domain from "./domain";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const domainTarget = Targets.Package.named("domain");
 
@@ -50,7 +50,7 @@ export const reactHttpApi = {
       "src/lib/atoms/hello-atom.ts",
       "src/components/rest-card.tsx",
     ]),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     {
       _tag: "jsx-slot",
       path: Catalog.targetPath("src/app.tsx"),
@@ -115,7 +115,7 @@ const HttpApiTodos = Catalog.module("client-react-http-api-todos", {
       "src/lib/atoms/todo-atom.ts",
       "src/components/todo-card.tsx",
     ]),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     {
       _tag: "jsx-slot",
       path: Catalog.targetPath("src/app.tsx"),
@@ -162,7 +162,7 @@ const HttpRpc = Catalog.module("client-react-http-rpc", {
       "src/lib/atoms/tick-atom.ts",
       "src/components/rpc-card.tsx",
     ]),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     {
       _tag: "jsx-slot",
       path: Catalog.targetPath("src/app.tsx"),
@@ -229,7 +229,7 @@ const Chat = Catalog.module("client-react-chat", {
       "templates/client-react-chat/src/components/chat-box.tsx",
       Catalog.targetPath("src/components/chat-box.tsx"),
     ),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     pkg.dependency("@effect/platform-browser", EFFECT_VERSION),
     pkg.dependency("@shadcn/react", "^0.3.1"),
     {
@@ -286,7 +286,7 @@ const WsPresence = Catalog.module("client-react-ws-presence", {
       "templates/client-react-ws-presence/src/components/presence-panel.tsx",
       Catalog.targetPath("src/components/presence-panel.tsx"),
     ),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     pkg.dependency("@effect/platform-browser", EFFECT_VERSION),
     {
       _tag: "jsx-slot",

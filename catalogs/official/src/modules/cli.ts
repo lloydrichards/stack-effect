@@ -6,7 +6,7 @@ import { chatMcpChildren } from "./chat-mcp";
 import * as Domain from "./domain";
 import * as Packages from "./packages";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const CommandHello = Catalog.module("cli-command-hello", {
   supportedRuntimes: ["bun", "node", "deno"],
@@ -57,8 +57,8 @@ const ChatDriver = Catalog.module("cli-chat-driver", {
       "src/chat/ChatCommand.ts",
       "src/chat/ChatCommandConfiguration.ts",
     ]),
-    pkg.dependency("@repo/ai", Catalog.workspaceDependency),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/ai"),
+    pkg.workspace("@repo/domain"),
   ],
   nextSteps: [
     "Chat CLI: Set `ANTHROPIC_API_KEY` in the `{{stack:targetPath}}` runtime environment before using chat commands.",

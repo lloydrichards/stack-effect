@@ -16,3 +16,5 @@ Use `order: "declaration"` to preserve the order of a published catalog. Pass `p
 The generated registry starter now uses `Catalog.define`. Use `Catalog.packageName` in a file to insert the package name chosen by the person creating the project.
 
 Mirror a template directory into the selected target with `Catalog.copyAll`, or select files in order with `Catalog.copyFiles`. Both accept the same overwrite options as `Catalog.copy`.
+
+Use `Catalog.packageJson()` to edit the selected target’s manifest and `pkg.workspace(name)` to add a local dependency using the project’s package manager.

@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { labsGuideSection } from "./workspaceGuides";
 
 const Official = Catalog.external("official");
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 const domain = Official.target("package").named("domain");
 
 const queryGuide = labsGuideSection(

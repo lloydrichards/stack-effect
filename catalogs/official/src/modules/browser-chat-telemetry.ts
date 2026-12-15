@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import * as Targets from "../targetRegistry";
 import * as Domain from "./domain";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const observabilityTarget = Targets.Package.named("observability");
 
@@ -44,7 +44,7 @@ const ChatObserver = Catalog.module("package-observability-browser-chat", {
       Catalog.targetPath("src/Chat.ts"),
     ),
     pkg.export("./Chat", "./src/Chat.ts"),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
   ],
 });
 
@@ -62,7 +62,7 @@ const chatTelemetry = (kind: keyof typeof sourcePaths) =>
     ],
     contributions: [
       browserChatSource(kind),
-      pkg.dependency("@repo/observability", Catalog.workspaceDependency),
+      pkg.workspace("@repo/observability"),
     ],
   });
 

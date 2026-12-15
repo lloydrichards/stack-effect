@@ -3,7 +3,7 @@ import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 
 const Official = Catalog.external("official");
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 export const mcpServer = Official.target("server-mcp").named("");
 
@@ -95,7 +95,7 @@ export const AppView = Catalog.module("server-mcp-app-view", {
       Catalog.targetPath("src/apps/AppView.ts"),
     ),
     ...Catalog.forEach(views, (view) => [
-      pkg.dependency(view.packageName, Catalog.workspaceDependency),
+      pkg.workspace(view.packageName),
       {
         _tag: "ts-call-arg",
         path: Catalog.targetPath("src/index.ts"),

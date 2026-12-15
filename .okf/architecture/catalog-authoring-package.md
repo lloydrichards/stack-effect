@@ -57,6 +57,8 @@ New catalogs use `Catalog.define`. The definition-group authoring API (`defineMo
 - `Catalog.copy` embeds a whole file. `Catalog.template` embeds text in a contribution field, including `previousContents` for a guarded replacement. Both read from `BuildRoot` and reject sources that resolve outside it. The older `templates(base)` resolves paths relative to its base URL.
 - `Catalog.copyAll(directory)` discovers all regular files, including dotfiles, after metadata validation. It rejects empty trees, symlinks and special files. It orders files by their full relative paths with `/` separators and `Order.String`. `Catalog.copyFiles(directory, files)` uses only the listed paths in declaration order. Both mirror the paths under the selected target and produce ordinary file contributions with individual provenance, shared copy options and any enclosing conditions or role.
 
+Use `Catalog.packageJson()` for the selected target’s manifest. An explicit destination remains workspace-relative, so `Catalog.packageJson("package.json")` edits the workspace root. `pkg.workspace(name)` contributes the same entry as `pkg.dependency(name, Catalog.workspaceDependency)`, including when a role supplies the package name. It does not select a target or module.
+
 ## Build a document
 
 `buildCatalog(catalog, options)` decodes every definition strictly, resolves templates, composes the result with `Catalog.compose`, and checks v1 capabilities. It fails with a `CatalogBuildError` whose issues name their source files and templates.

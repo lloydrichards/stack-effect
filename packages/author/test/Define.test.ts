@@ -571,7 +571,7 @@ layer(NodeServices.layer)("dependencies and project choices", (it) => {
         role: "backend",
       });
 
-      const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+      const pkg = Catalog.packageJson();
 
       const module = Catalog.module("reader", {
         title: "Reader",
@@ -580,7 +580,7 @@ layer(NodeServices.layer)("dependencies and project choices", (it) => {
         dependencies: [backend],
         contributions: [
           field === "dependencies"
-            ? pkg.dependency(backend.packageName, Catalog.workspaceDependency)
+            ? pkg.workspace(backend.packageName)
             : pkg.devDependency(
                 backend.packageName,
                 Catalog.workspaceDependency,

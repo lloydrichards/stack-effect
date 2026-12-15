@@ -10,7 +10,7 @@ import {
 import { labsGuideSection } from "./workspaceGuides";
 
 const Official = Catalog.external("official");
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const apiGuide = labsGuideSection(
   "workflows",
@@ -28,9 +28,6 @@ const browserGuide = labsGuideSection(
 
 const server = Official.target("server").named("api");
 const database = Official.target("package-db").named("db");
-
-const workspaceDependency = (name: string) =>
-  pkg.dependency(name, Catalog.workspaceDependency);
 
 const browserClient = Catalog.copy(
   "templates/workflow-receipt-client/src/lib/receipt-client.ts",
@@ -131,7 +128,8 @@ const ReceiptServer = Catalog.module("server-workflow-receipt", {
       "src/api/Receipt.ts",
       "src/workflows/ReceiptRuntime.ts",
     ]),
-    ...["@repo/workflow", "@repo/db"].map(workspaceDependency),
+    pkg.workspace("@repo/workflow"),
+    pkg.workspace("@repo/db"),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "AllRouters",
       from: "./api/Receipt",
@@ -155,7 +153,7 @@ const ReactReceipt = Catalog.module("client-react-workflow-receipt", {
       group: "Client",
       value: "http://localhost:9000",
     }),
-    workspaceDependency("@repo/domain"),
+    pkg.workspace("@repo/domain"),
     browserClient,
     browserHistory,
     Catalog.copy(
@@ -186,7 +184,7 @@ const FoldkitReceipt = Catalog.module("client-foldkit-workflow-receipt", {
       group: "Client",
       value: "http://localhost:9000",
     }),
-    workspaceDependency("@repo/domain"),
+    pkg.workspace("@repo/domain"),
     browserClient,
     browserHistory,
     Catalog.copy(

@@ -45,7 +45,7 @@ import * as Catalog from "@stack-effect/author";
 import * as Targets from "../targetRegistry";
 
 const domainTarget = Targets.Package.named("domain");
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const Health = Catalog.module("domain-health-contracts", {
   title: "Health Contracts",
@@ -94,7 +94,7 @@ Use `EFFECT_VERSION` from `@repo/catalog-official/dependencies` for Effect packa
 To add the domain package to the target’s dependencies, include this edit in `contributions`.
 
 ```typescript
-pkg.dependency("@repo/domain", Catalog.workspaceDependency)
+pkg.workspace("@repo/domain")
 ```
 
 Finish the reset, diff, and validation cycle in the authoring workflow. Check the catalog graph and selection behavior. For a missing module, check that `moduleRegistry.ts` registers its feature and that the identifier is spelled correctly; for a missing picker entry, check visibility, supported identity, and parent-child membership.

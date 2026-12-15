@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { EFFECT_VERSION } from "../dependencies";
 import * as Targets from "../targetRegistry";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const Mermaid = Catalog.module("docs-mermaid", {
   title: "Mermaid Diagrams",

@@ -5,7 +5,7 @@ import * as Targets from "../targetRegistry";
 import { database, workspaceGuide } from "../workspaceGuides";
 import * as Domain from "./domain";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const sqliteGuide = workspaceGuide(
   database,
@@ -80,7 +80,7 @@ const AiCore = Catalog.module("package-ai-core", {
     Catalog.copyAll("templates/package-ai-core"),
     pkg.dependency("@effect/ai-anthropic", EFFECT_VERSION),
     pkg.dependency("effect", EFFECT_VERSION),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     pkg.export("./LanguageModel", "./src/LanguageModel.ts"),
   ],
 });
@@ -172,7 +172,7 @@ export const AiChatService = Catalog.module("package-ai-chat-service", {
       "templates/package-ai-chat-service/src/services/AiChatService.ts",
       Catalog.targetPath("src/services/AiChatService.ts"),
     ),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     pkg.export("./AiChatService", "./src/services/AiChatService.ts"),
   ],
 });
@@ -483,7 +483,7 @@ export const DbTodoRepository = Catalog.module("package-db-todo-repository", {
   contributions: [
     Catalog.copyAll("templates/package-db-todo-repository"),
     pkg.export("./TodoRepository", "./src/TodoRepository.ts"),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     pkg.devDependency("@effect/sql-sqlite-node", EFFECT_VERSION),
     pkg.devDependency("@effect/sql-pg", EFFECT_VERSION),
   ],
@@ -503,7 +503,7 @@ export const PresenceService = Catalog.module("package-presence-service", {
   ],
   contributions: [
     Catalog.copyAll("templates/package-presence-service"),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     pkg.dependency("effect", EFFECT_VERSION),
     pkg.export("./ClientGenerator", "./src/services/ClientGenerator.ts"),
     pkg.export("./PresenceService", "./src/services/PresenceService.ts"),

@@ -273,11 +273,27 @@ export type PackageEdits = {
   export(name: string, value: Text): GeneratedEdit<never, never>;
   script(name: string, command: Text): GeneratedEdit<never, never>;
   dependency(name: Text, version: Text): GeneratedEdit<never, never>;
+  /** Add a local package to dependencies using the project's package manager. */
+  workspace(name: Text): GeneratedEdit<never, never>;
   devDependency(name: Text, version: Text): GeneratedEdit<never, never>;
 };
 
-/** Select a package.json destination for related exports, scripts, and dependencies. */
-export const packageJson = (destination: string): PackageEdits => {
+/**
+ * Edit the selected target's package.json. Pass a workspace-relative path to edit
+ * another manifest, such as `"package.json"` for the workspace root.
+ *
+ * **Example**
+ *
+ * ```ts
+ * import * as Catalog from "@stack-effect/author"
+ *
+ * const pkg = Catalog.packageJson()
+ * const contributions = [pkg.workspace("@repo/domain"), pkg.script("build", "tsc")]
+ * ```
+ */
+export const packageJson = (
+  destination = targetPath("package.json"),
+): PackageEdits => {
   const entry = (
     field: ManifestField,
     name: Text,
@@ -289,6 +305,7 @@ export const packageJson = (destination: string): PackageEdits => {
     export: (name, value) => entry("exports", name, value),
     script: (name, command) => entry("scripts", name, command),
     dependency: (name, version) => entry("dependencies", name, version),
+    workspace: (name) => entry("dependencies", name, workspaceDependency),
     devDependency: (name, version) => entry("devDependencies", name, version),
   };
 };

@@ -38,10 +38,7 @@ const Reader = Catalog.module("reader", {
   on: [App],
   dependencies: [backend],
   contributions: [
-    Catalog.packageJson(Catalog.targetPath("package.json")).dependency(
-      backend.packageName,
-      Catalog.workspaceDependency,
-    ),
+    Catalog.packageJson().workspace(backend.packageName),
     Catalog.file(
       Catalog.targetPath("backend.txt"),
       Effect.succeed(`Connect to ${backend.packageName.toString()}.`),

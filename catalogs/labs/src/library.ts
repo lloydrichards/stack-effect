@@ -1,6 +1,6 @@
 import * as Catalog from "@stack-effect/author";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 export const Library = Catalog.target({
   kind: "package-library",

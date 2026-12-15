@@ -2,7 +2,7 @@ import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import * as Targets from "../targetRegistry";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const domainTarget = Targets.Package.named("domain");
 

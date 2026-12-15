@@ -133,7 +133,7 @@ type MergeLayerOptions = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L309)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L326)
 
 ## PackageEdits (type alias)
 
@@ -146,6 +146,8 @@ type PackageEdits = {
   export(name: string, value: Text): GeneratedEdit<never, never>
   script(name: string, command: Text): GeneratedEdit<never, never>
   dependency(name: Text, version: Text): GeneratedEdit<never, never>
+  /** Add a local package to dependencies using the project's package manager. */
+  workspace(name: Text): GeneratedEdit<never, never>
   devDependency(name: Text, version: Text): GeneratedEdit<never, never>
 }
 ```
@@ -370,19 +372,29 @@ declare const mergeLayer: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L316)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L333)
 
 ## packageJson
 
-Select a package.json destination for related exports, scripts, and dependencies.
+Edit the selected target's package.json. Pass a workspace-relative path to edit
+another manifest, such as `"package.json"` for the workspace root.
+
+**Example**
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+const pkg = Catalog.packageJson()
+const contributions = [pkg.workspace("@repo/domain"), pkg.script("build", "tsc")]
+```
 
 **Signature**
 
 ```ts
-declare const packageJson: (destination: string) => PackageEdits
+declare const packageJson: (destination?: string) => PackageEdits
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L280)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L294)
 
 ## packageName
 
@@ -394,7 +406,7 @@ The selected target's package name, resolved when the consumer scaffolds the pro
 declare const packageName: ProjectText
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L297)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L314)
 
 ## readText
 
@@ -476,4 +488,4 @@ The local package version for the consumer’s package manager.
 declare const workspaceDependency: ProjectText
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L303)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L320)

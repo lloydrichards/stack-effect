@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import * as Targets from "../targetRegistry";
 import { localGrafanaSection, testing } from "../workspaceGuides";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const Git = Catalog.module("workspace-devenv-git", {
   supportedRuntimes: ["bun", "node", "deno"],
