@@ -1,24 +1,37 @@
 # Create a publishable library
 
-Add a small ESM library to an existing Stack Effect project with a Bun or Node runtime:
+Use a new package name in an existing Bun or Node workspace. You’ll need Node and npm to run the example and pack the library, even if the workspace uses Bun. From the workspace root, run the following command.
 
 ```sh
-stack-effect add --target package/sdk:package-library
+bunx stack-effect@latest add --target package/sdk:package-library
 ```
 
-Use a new package name. This starter has one root entry point and no child modules. It creates these files under `packages/sdk`:
+The starter creates a library with one public entry point.
 
-```text
-package.json
-README.md
-tsconfig.json
-tsconfig.build.json
-scripts/clean.mjs
-scripts/example.mjs
-src/index.ts
+```mermaid
+treeView-beta
+    packages/
+        sdk/
+            scripts/
+                clean.mjs
+                example.mjs
+            src/
+                index.ts
+            package.json
+            README.md
+            tsconfig.json
+            tsconfig.build.json
 ```
 
 One `package.json` describes both workspace use and npm publication. It exports compiled files from `dist/` and sets `private` to `false`.
+
+To inspect the starter in a fresh project, open `packages/sdk/package.json` in Builder and compare its scripts with the files under `scripts/`. You can skip this preview if you already added the library.
+
+<BuilderCommand
+  name="my-app"
+  targets={["package/sdk:package-library"]}
+  flags={{ dryRun: true }}
+/>
 
 ## Run the example
 
@@ -46,30 +59,39 @@ Keep `.js` extensions in relative imports and exports. TypeScript resolves these
 
 Install workspace dependencies, then run `npm run build` from `packages/sdk` before another workspace package imports the library. Run `npm run dev` to recompile changes during development. Workspace and published consumers both use the compiled root entry point.
 
-## Build and pack
+## Prepare the package
 
-Run this command from `packages/sdk`:
+In `packages/sdk/package.json`, set your public npm name, version, license, description, and repository. Add a `LICENSE` file beside the manifest. If you rename `@repo/sdk`, update imports in `scripts/example.mjs` and in workspace packages that depend on it. Update their dependency lists too.
+
+The starter declares Effect as both a peer dependency and a development dependency. If you remove Effect, remove both entries and replace the Effect code in `scripts/example.mjs` with a direct call to `greet`. Reinstall dependencies and run `npm run example` again.
+
+## Test the tarball
+
+From `packages/sdk`, build and pack the library.
 
 ```sh
 npm run pack
 ```
 
-The command rebuilds the library and packs the package root. Each build removes previous output and emits JavaScript and declarations using NodeNext module resolution. The manifest's `files` list includes compiled JavaScript and declarations under `dist/`. npm also includes the root manifest, README, and LICENSE when present. Node and npm are required for packaging, including in a Bun workspace.
-
-Effect is a peer dependency for consumers and a development dependency for local builds. Remove both entries if your library does not use Effect.
-
-## Prepare publication
-
-Set your npm name, version, license, description, and repository in `package.json`. Update workspace imports and dependency entries if you change the generated `@repo/sdk` name. Add a `LICENSE` file beside the manifest.
-
-Install the tarball in a separate project and check runtime imports and declarations. Keep unpublished workspace dependencies out of emitted files. The generated README includes the publication checklist.
-
-After reviewing the tarball, publish from `packages/sdk`:
+Check the list of packed files. It should include the manifest, README, license, compiled JavaScript, and TypeScript declarations. Replace the filename and import below with the tarball and package name you just created. This example assumes you kept the `greet` export.
 
 ```sh
-npm publish
+tarball="$PWD/your-scope-sdk-1.0.0.tgz"
+(
+  cd "$(mktemp -d)" &&
+  npm init -y &&
+  npm install "$tarball" &&
+  node --input-type=module -e 'import { greet } from "@your-scope/sdk"
+    console.log(greet("Effect"))'
+)
 ```
 
-The library declares public npm access. Stack Effect does not publish automatically.
+Check that the command prints `Hello, Effect!` and that your editor can find the declaration for `greet` in the consumer project. A missing workspace dependency here means a developer outside your repository would have the same problem.
 
-Repository maintainers can run `bun run --cwd apps/cli verify:library` to test generated Bun and npm libraries in clean consumers. It checks the packed JavaScript and declarations, private subpaths, and stale-output cleanup. All temporary projects are removed afterward.
+## Publish the tested tarball
+
+The package declares public npm access. Once you’ve checked the name and contents, publish the same file from the same shell.
+
+```sh
+npm publish "$tarball"
+```

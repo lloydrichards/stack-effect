@@ -9,7 +9,7 @@ you want to replace an installed copy.
 
 > **Agent contract:** Do not use Stack Effect's interactive prompts. Use `schema` and `plan` for discovery and planning. Respect authorization already given. Request approval before edits, conflict resolutions, or Finalize commands that fall outside it.
 
-The example adds an Effect HTTP API to an initialized Stack Effect repository. It is the agent-safe version of the [Getting started](/getting-started) walkthrough: commands are non-interactive, and authorization is handled in the agent conversation.
+For a new project, start with [planning in a new directory](#plan-for-a-greenfield-directory). The example below adds an HTTP API to an existing Stack Effect project. You’ll need Git, Bun, and `jq`. Keep one shell open throughout the example. The commands share variables, and the shell removes the temporary files when you exit.
 
 ## Establish the planning session
 
@@ -24,7 +24,9 @@ git -C "$REPO_ROOT" status --short
 Resolve Stack Effect once, then pin that exact version for the rest of the session:
 
 ```bash
-STACK_EFFECT_VERSION="$(bunx stack-effect@latest --version | sed 's/^stack-effect v//')"
+STACK_EFFECT_VERSION="$(
+  bunx stack-effect@latest --version | sed 's/^stack-effect v//'
+)"
 bunx "stack-effect@${STACK_EFFECT_VERSION}" --version
 ```
 
@@ -82,12 +84,23 @@ Inspect those values directly. Do not scrape human-formatted tables or copy targ
 A [Selection](/how-it-works#first-stack-effect-resolves-the-project-shape) records what was requested before Stack Effect resolves dependencies. Save this request in the temporary working directory:
 
 ```bash
-printf '%s\n' \
-  '{"selection":{"targets":[{"identity":{"kind":"server","name":"api"},"modules":[{"id":"server-http-api"}]}]}}' \
-  > "$AGENT_WORK_DIR/plan-input.json"
+cat > "$AGENT_WORK_DIR/plan-input.json" <<'JSON'
+{
+  "selection": {
+    "targets": [{
+      "identity": {"kind": "server", "name": "api"},
+      "modules": [{"id": "server-http-api"}]
+    }]
+  }
+}
+JSON
 ```
 
 This requests `server/api:server-http-api`. Derive those IDs from the current `schema` output instead of assuming they exist. The `plan` command also decodes this JSON against the current input contract, so an invalid request fails before a Plan is produced.
+
+To see why the server needs a domain package, inspect this selection in Explorer. Use the pinned CLI below to check what will change in your repository.
+
+<ExplorerSelection targets={["server/api:server-http-api"]} />
 
 Because this repository already has `stack.effect.json`, the input only needs `selection`. [Greenfield planning](#plan-for-a-greenfield-directory) requires configuration in the same JSON document.
 

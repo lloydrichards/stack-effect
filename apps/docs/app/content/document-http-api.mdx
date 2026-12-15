@@ -1,0 +1,20 @@
+# Document your HTTP API
+
+Add an OpenAPI document and an interactive Scalar reference to the [tutorial server](/getting-started#2-add-an-http-api). From the workspace root, target the unnamed server in `apps/server-api`. If you gave your server a name, put it after `server/`.
+
+```bash
+bunx stack-effect@latest add \
+  --target server/:server-http-api-openapi,server-http-api-docs
+```
+
+To see how the two modules fit together in a fresh project, open `apps/server-api/src/api/DocumentedApi.ts` in Builder. This optional preview includes the tutorial’s HTTP endpoints.
+
+<BuilderCommand
+  name="my-app"
+  targets={["server/:server-http-api,server-http-api-openapi,server-http-api-docs"]}
+  flags={{ dryRun: true }}
+/>
+
+Restart your local server and open `http://localhost:9000/openapi.json` for the OpenAPI document or `http://localhost:9000/docs` for the interactive reference. The reference uses bundled assets and can load offline once the server is running.
+
+The two endpoints describe the HTTP API groups listed in the server's `src/api/DocumentedApi.ts`. New Todo modules register their group automatically. If your server already had Todo, import `TodoGroup` from `@repo/domain/TodoApi` and add it to the `ServerApi.add(...)` call. The reference covers typed HTTP API routes.

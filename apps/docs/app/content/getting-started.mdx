@@ -1,22 +1,10 @@
-import { DisclosurePanel, DisclosurePanelContent, DisclosurePanelTrigger } from "~/components/atoms/disclosure-panel";
-
 # Build your first Stack Effect project
 
-Let us build your first Stack Effect app. We will start with an empty directory and finish with a React client calling an Effect HTTP API. Along the way, you will run the server, preview a second scaffold change, and review every change before Stack Effect writes it.
+Build a React client that calls an Effect HTTP API. You’ll start with an empty workspace, run the server, then preview the files for the client before you add it.
 
-<div className="mt-8">
-  <DisclosurePanel>
-    <DisclosurePanelTrigger description="Check the tools and local ports used in this tutorial.">Before you begin</DisclosurePanelTrigger>
-    <DisclosurePanelContent>
-<div className="px-4 py-4 md:px-5">
+## Before you begin
 
-You will need:
-
-- Bun installed;
-- Git installed, with a user name and email configured;
-- ports 9000 and 3000 available.
-
-Check the tools and Git identity before continuing:
+Check the tools and local ports used in this tutorial. You’ll need Bun, Git, and free ports 9000 and 3000. Run these commands in a clean directory outside any existing project.
 
 ```bash
 bun --version
@@ -25,24 +13,15 @@ git config --get user.name
 git config --get user.email
 ```
 
-Both Git configuration commands should print a value. The initializer creates an initial commit, so it needs a usable author identity.
-
-Run this tutorial from a clean parent directory, not from inside an existing project.
-
-</div>
-    </DisclosurePanelContent>
-  </DisclosurePanel>
-</div>
+Both Git configuration commands should print a value. If either is empty, configure your Git name and email before you continue.
 
 ## 1. Create the workspace
 
-Create a project named `my-app` with Stack Effect's defaults:
+The following command creates `my-app`. With `--yes`, Stack Effect accepts the defaults, runs setup commands, initializes Git, and commits the generated workspace. Omit `--yes` to review the options and setup commands first.
 
 ```bash
 bunx stack-effect@latest init my-app --yes
 ```
-
-`--yes` accepts the default project choices and runs the default finalize scripts without prompting. It also initializes a Git repository, stages the generated files, and creates an initial commit. Run `init my-app` without `--yes` when you want to choose the project configuration and review the finalize scripts interactively.
 
 Enter the generated workspace:
 
@@ -80,7 +59,7 @@ Follow this path through the prompts:
 3. Select **HTTP API Endpoints**.
 4. Choose **Confirm all**.
 
-At **Continue with these changes?**, review the resolved shape. It should contain the server and the domain API contracts that the server requires. This is the first checkpoint: Stack Effect has resolved the request, but has not planned repository writes yet.
+At **Continue with these changes?**, review the resolved shape. It should contain the server and the domain API contracts that the server requires. At this point, you’re choosing what belongs in the project. You’ll review the files next.
 
 Once you approve that shape, Stack Effect compares it with the repository. The Plan should look something like this:
 
@@ -118,9 +97,9 @@ These groups describe the execution result, so they do not always match the Plan
 
 Keep the default finalize scripts selected when Stack Effect asks which commands to run.
 
-You approve twice because the two prompts answer different questions: what should the project contain, and what will change on disk? [How Stack Effect changes your repository](/how-it-works) explains both checkpoints.
+[How Stack Effect changes your repository](/how-it-works) explains both checkpoints.
 
-Once you approve those checkpoints and the setup commands finish, your first runnable application is ready.
+When setup finishes, you can start the server.
 
 ## 3. Run the API
 
@@ -182,7 +161,15 @@ The button used the generated React client, shared API contract, and running ser
 
 ## 6. Follow the generated request path
 
-Before wrapping up, open these files to see how that request is assembled:
+You already have the project on disk. To browse a fresh copy, open the recipe in Builder. On a small screen, choose **View files**. The command below previews the same project from an empty directory.
+
+<BuilderCommand
+  name="my-app"
+  targets={["server/:server-http-api", "client-react/client:client-react-http-api"]}
+  flags={{ dryRun: true }}
+/>
+
+Follow the request through these files in Builder or your editor.
 
 - `packages/domain/src/Api.ts` defines the API contract shared by client and server.
 - `apps/server-api/src/index.ts` composes and starts the HTTP server.
@@ -204,123 +191,13 @@ The command runs lint, type-checks the workspace, and runs infrastructure checks
 
 The check should exit successfully. You already verified the running application in the browser.
 
-You now have the full first pass: scaffold a project, inspect the proposed changes, run the application, and check the result.
-
 ## Where to go next
 
 To publish modules for other projects, see the [catalog author documentation](/author).
 
 - Open `.docs/README.md` in your generated project to find the database, telemetry, MCP, and deployment guides for your installed modules. For example, adding Postgres to a SQLite project adds a Postgres section to the database guide and keeps your SQLite notes.
-- Use the [Builder](/builder) to explore other project shapes.
 - Read [How Stack Effect changes your repository](/how-it-works) for the safety model behind the previews and approvals.
 - Follow [Use Stack Effect with coding agents](/use-with-coding-agents) for a non-interactive planning and approval workflow.
 - Use the [CLI reference](/reference/cli) for exact command syntax and flags.
-- Add [OpenAPI and Scalar](#document-your-http-api) to the HTTP server.
-- [Inspect local telemetry](#inspect-local-telemetry) from the server in Grafana.
-
-## Document your HTTP API
-
-Add either OpenAPI output or the Scalar reference to an existing Effect HTTP server. The following command adds both to the server from this guide.
-
-```bash
-bunx stack-effect@latest add --target server/api:server-http-api-openapi,server-http-api-docs
-```
-
-Restart the server and open `http://localhost:9000/openapi.json` for the OpenAPI document or `http://localhost:9000/docs` for the interactive reference. The reference uses bundled assets and can load offline once the server is running.
-
-The two endpoints describe the HTTP API groups listed in the server's `src/api/DocumentedApi.ts`. Todo added with this release registers its group automatically in either install order. If your server already had Todo, import `TodoGroup` from `@repo/domain/TodoApi` and add it to the `ServerApi.add(...)` call. The reference covers typed HTTP API routes.
-
-## Inspect local telemetry
-
-### Enable telemetry for the tutorial server
-
-If you followed the tutorial above, open `stack.effect.json` at the workspace root and merge in this property.
-
-```json
-{
-  "telemetry": {
-    "traces": true,
-    "metrics": true,
-    "logs": true
-  }
-}
-```
-
-Re-add **HTTP API Endpoints** to the same server. Review and apply the Plan so Stack Effect regenerates the Hello rate limiter with the selected signals. Run this before editing the server entry point to add the exporter.
-
-```bash
-bunx stack-effect@latest add --target server/:server-http-api
-```
-
-If you are creating a new project, select **Traces**, **Metrics**, and **Logs** in Recipe Builder or pass `--telemetry traces --telemetry metrics --telemetry logs` to `init` before adding the API.
-
-### Start Local Grafana
-
-Local Grafana puts its Compose file and helper in `tools/telemetry/` and adds `telemetry:up` and `telemetry:down` to the root `package.json`. Select **Local Grafana** under **Repository and DX** in Recipe Builder, or add it to an existing workspace with the first command below. Install Bash and Docker Compose, then run the commands from the workspace root.
-
-```bash
-bunx stack-effect@latest add --target workspace/root:workspace-telemetry-lgtm
-bun run telemetry:up
-```
-
-The scripts give telemetry its own Compose project. In this guide's `my-app` directory, the project name is `my-app-telemetry`. If you need a different name, set `TELEMETRY_PROJECT_NAME` to the same unique lowercase value when you start and stop Grafana.
-
-Open [Grafana Explore](http://127.0.0.1:3300/explore). An application running on your host can send OTLP/HTTP to `http://127.0.0.1:4318`. Both ports bind to loopback. If a port is in use, change its host port in the Compose file and update the corresponding URL in your telemetry guide.
-
-### Connect a generated server
-
-The Bun and Node servers already create HTTP request spans and log responses. To export them, add the following to the server's `src/index.ts`. Merge the HTTP import with the existing one and define `Telemetry` above `main`.
-
-```ts
-import { FetchHttpClient, HttpClient } from "effect/http";
-import { Otlp, OtlpSerialization } from "effect/observability";
-
-const Telemetry = Otlp.layerFromConfig().pipe(
-  Layer.updateService(HttpClient.HttpClient, (client) =>
-    client.pipe(
-      HttpClient.tap((response) => Effect.ignore(response.arrayBuffer)),
-      HttpClient.timeout("10 seconds"),
-    ),
-  ),
-  Layer.provide([OtlpSerialization.layerProtobuf, FetchHttpClient.layer]),
-);
-```
-
-In `main`'s outer `.pipe`, insert `Layer.provide(Telemetry)` immediately before `Layer.launch`. If you use the generated strict Effect lint rules, add `effect/observability/Otlp#layerFromConfig` and `effect/observability/OtlpSerialization#layerProtobuf` to `allowedUnstableApis` in `packages/config-typescript/base.json`.
-
-Each OTLP request attempt has 10 seconds to receive the full collector response. If the deadline expires, the client cancels the request and Effect can retry. With the settings below, Effect gives the exporter up to three seconds to flush during shutdown.
-
-### Find the rejected request in Grafana
-
-The generated Hello rate limiter records decisions in `hello.rate_limit.decisions`, adds the quota decision to rejected request spans, and logs each rejection. After adding the OTLP layer above, set these variables in the terminal that starts the server.
-
-```bash
-export OTEL_SERVICE_NAME=server-api
-export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
-export OTEL_TRACES_EXPORTER=otlp
-export OTEL_METRICS_EXPORTER=otlp
-export OTEL_LOGS_EXPORTER=otlp
-export HELLO_RATE_LIMIT=1
-```
-
-In the same terminal, change to the server package directory (`apps/server-api` in this guide) and run its `dev` script. In another terminal, call the same endpoint twice within one minute.
-
-```bash
-curl -i http://127.0.0.1:9000/hello
-curl -i http://127.0.0.1:9000/hello
-```
-
-The first request returns 200. The second returns 429 with `Retry-After`. The exporter sends metrics every 10 seconds by default. Give it one interval, then select **Last 15 minutes** in Explore.
-
-1. Select **Prometheus**, switch to **Code**, and run `hello_rate_limit_decisions_total{service_name="server-api",outcome="rejected"}`. After the first rejection, the counter reads `1`.
-2. Select **Tempo** and run this TraceQL query to find the rejected request.
-
-   ```text
-   { resource.service.name = "server-api" && span.http.route = "/hello" && span.http.response.status_code = 429 }
-   ```
-
-3. Open the trace, select its `GET` span, and find the `hello.rate_limit.outcome` attribute. Click **Related logs** and look for `Hello request rate-limited`. Select the `span_id` field to compare it with the span in Tempo. If **Loki** shows no lines, extend the end of its time range past the span and run the same query again.
-
-When finished, run `bun run telemetry:down` from the workspace root. The named volume keeps the telemetry for the next run.
-
-For production, point the same server layer at your deployment's OTLP/HTTP endpoint and set its service name. If the endpoint requires credentials, supply `OTEL_EXPORTER_OTLP_HEADERS` through the deployment's secret configuration.
+- Add [OpenAPI and Scalar](/document-http-api) to the HTTP server.
+- [Inspect local telemetry](/local-telemetry) from the server in Grafana.

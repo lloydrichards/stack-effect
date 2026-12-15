@@ -36,7 +36,30 @@ const publishPage = (source: string, page: Pick<DocPage, "route" | "source">) =>
       Effect.promise(() => rm(directory, { recursive: true, force: true })),
   );
 
+const checkDirectoryOrder = (page: string, tree: string) => {
+  const fileAtDepth: Array<boolean> = [];
+
+  for (const line of tree.trimEnd().split("\n")) {
+    const depth = line.search(/\S/);
+
+    if (depth < 0) continue;
+
+    fileAtDepth.length = depth + 1;
+
+    if (line.trimEnd().endsWith("/")) {
+      assert.isNotTrue(
+        fileAtDepth[depth],
+        page + " lists a file before " + line.trim(),
+      );
+    } else {
+      fileAtDepth[depth] = true;
+    }
+  }
+};
+
 describe("published documentation Markdown", () => {
+  const published = Effect.runSync(Effect.cached(generateDocsMarkdown()));
+
   it("gives catalog authors a reading order separate from project setup", () => {
     const authorPages = navigationFor("/author/publish").flatMap((section) =>
       section.items.map((item) => item.href),
@@ -54,10 +77,33 @@ describe("published documentation Markdown", () => {
   });
 
   it.effect(
+    "lists directories before sibling files in every published tree",
+    Effect.fnUntraced(function* () {
+      const assets = yield* published;
+      const trees = new Set<string>();
+
+      for (const [page, markdown] of Object.entries(assets)) {
+        for (const [, body] of markdown.matchAll(
+          /```mermaid\ntreeView-beta\n([\s\S]*?)```/g,
+        )) {
+          trees.add(page);
+          checkDirectoryOrder(page, body ?? "");
+        }
+      }
+
+      assert.includeMembers(
+        [...trees],
+        ["/author/publish.md", "/author/modules.md", "/publish-library.md"],
+      );
+    }),
+    30_000,
+  );
+
+  it.effect(
     "preserves prerequisites and terminal examples without JSX or terminal colors",
     () =>
       Effect.gen(function* () {
-        const assets = yield* generateDocsMarkdown();
+        const assets = yield* published;
         const guide = assets["/getting-started.md"];
         assert.include(guide, "## Before you begin");
         assert.include(
@@ -80,6 +126,25 @@ describe("published documentation Markdown", () => {
         );
         assert.include(assets["/how-it-works.md"], "```mermaid");
       }),
+    30_000,
+  );
+
+  it.effect(
+    "keeps the tutorial server unnamed and marks its automatic contracts in the published guides",
+    Effect.fnUntraced(function* () {
+      const assets = yield* published;
+      const tutorial = assets["/getting-started.md"];
+      const guide = assets["/how-it-works.md"];
+
+      assert.include(tutorial, "--target server/:server-http-api");
+      assert.include(
+        tutorial?.replaceAll("\\&", "&"),
+        `[Open in Builder](${docsOrigin}/builder?name=my-app&target=server%2F%3Aserver-http-api&target=client-react%2Fclient%3Aclient-react-http-api)`,
+      );
+      assert.include(guide, "HTTP API Contracts (required)");
+      assert.include(guide, `[Open in Explorer](${docsOrigin}/explorer?`);
+    }),
+    30_000,
   );
 
   it.effect(
@@ -144,6 +209,41 @@ export const view = <Component value={1} />;
       }),
   );
 
+  it.effect.each([
+    ['<BuilderCommand targets={["server/api"]} />', /name/],
+    [
+      '<BuilderCommand name="demo" targets={["server/api"]} flags={{showFiles: true}} />',
+      /showFiles requires dryRun/,
+    ],
+    [
+      '<ExplorerSelection targets={["server/api"]} selection={[]} />',
+      /selection/,
+    ],
+    [
+      '<BuilderCommand name="demo" targets={["server/api:missing"]} />',
+      /missing/,
+    ],
+    [
+      '<ExplorerSelection catalogs={["labs"]} targets={["package-ai/ai:package-ai-toolkit-webfetch"]} />',
+      /requires the official catalog/,
+    ],
+    ["<ExplorerSelection targets={loadTargets()} />", /CallExpression/],
+    ["<ExplorerSelection {...importedRecipe} />", /local export const/],
+  ] as const)(
+    "rejects invalid MDX at the example's source line: %s",
+    ([source, reason]) =>
+      Effect.gen(function* () {
+        const failure = yield* publishPage("# Demo\n\n" + source, {
+          route: "/demo",
+          source: "demo.mdx",
+        }).pipe(Effect.flip);
+
+        assert.include(String(failure.cause), "demo.mdx:3:1 <");
+        assert.match(String(failure.cause), reason);
+      }),
+    30_000,
+  );
+
   it.effect(
     "indexes every content page and points only to published Markdown assets",
     () =>
@@ -158,7 +258,7 @@ export const view = <Component value={1} />;
           docPages.map((page) => page.source).toSorted(),
           files.filter((file) => file.endsWith(".mdx")).toSorted(),
         );
-        const assets = yield* generateDocsMarkdown();
+        const assets = yield* published;
         const paths = docPages.map((page) => docMarkdownPath(page.route));
         assert.strictEqual(new Set(paths).size, paths.length);
         assert.deepStrictEqual(
@@ -178,5 +278,6 @@ export const view = <Component value={1} />;
         assert.include(assets["/reference/cli/schema.md"], "--root");
         assert.notInclude(assets["/reference/cli/schema.md"], "Generated from");
       }),
+    30_000,
   );
 });

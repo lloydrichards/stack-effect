@@ -1,40 +1,57 @@
 # Deploy with Alchemy
 
-Alchemy deployment is optional. Select it through ordinary modules on a React, Foldkit or Cloudflare Worker target. The CLI generates target declarations and an editable root `alchemy.run.ts`. The CAFE recipe connects the Website and API Worker in that file.
-
-In the generated project, open `.docs/development/deploying.md` for the registration and preview steps for your selected resources.
+Use the CAFE starter to connect a Foldkit website to a Cloudflare Worker. You can test both locally with Bun before you decide whether to deploy.
 
 ## Select applications
 
-A frontend alone:
+Open the **CAFE Starter** preset in Builder to inspect `apps/web` and `apps/api`. To create the project locally, run the command in a clean directory.
 
-```sh
-stack-effect create website --yes --target client-foldkit/:alchemy-client-foldkit-website
-```
+export const cafe = {
+  name: "application",
+  targets: ["workspace/root:workspace-alchemy-cafe"],
+}
 
-A Worker alone:
-
-```sh
-stack-effect create backend --yes --target cloudflare-worker/:alchemy-worker-deployment
-```
-
-In the [Recipe Builder](/builder), open **Targets & files** and choose **CAFE Starter** under **Stack presets**. To create the app from the terminal, run:
-
-```sh
-stack-effect create application --yes --target workspace/root:workspace-alchemy-cafe
-```
+<BuilderCommand {...cafe} flags={{ yes: true }} />
 
 The CAFE module adds `client-foldkit/web` with the Worker HTTP client and Alchemy Website, and `cloudflare-worker/api` with the Alchemy Worker deployment. The generated Stack passes the API Worker URL to the Website as `VITE_HTTP_API_URL`. The HTTP client module adds the shared API contract, and the Worker target supplies its handlers.
 
-In Recipe Builder, open either app’s **Target settings** to edit its name. The share link and CLI command save your choice as a target binding. The generated Alchemy imports and workspace dependencies follow that binding.
-
-For example, bind the API Worker role to `apps/backend`.
+## Test the website locally
 
 ```sh
-stack-effect create application --yes \
-  --target workspace/root:workspace-alchemy-cafe \
-  --bind-target '{"owner":{"kind":"workspace","name":""},"moduleId":"workspace-alchemy-cafe","role":"api","target":{"kind":"cloudflare-worker","name":"backend"}}'
+cd application
+bun install
+bun run infra:check
+bun run infra:dev
 ```
+
+Open the website URL printed by Alchemy and click **Call REST API**. The **REST API Response** panel should show `{"message":"Hello Effect!"}` from the Worker. Press Control-C to stop the local server.
+
+## Deploy to Cloudflare
+
+Skip this section if you only need a local preview. Open `.docs/development/deploying.md` in the generated project and configure your Cloudflare profile. The commands below use your account and the `dev` stage. They can create billable resources.
+
+1. From `application/`, run `bun run infra:plan`. Review the account, stage, and resources.
+2. Run `bun run infra:deploy` when you’re ready to create them.
+3. Open the deployed website URL and use **Call REST API** again. Check for the same response as the local preview.
+4. To remove the resources you created for this example, run `bun run infra:destroy` in the same workspace. Check the stage and resource list before confirming.
+
+## Customize the starter
+
+In Recipe Builder, open either app’s **Target settings** to edit its name. The share link and CLI command save your choice as a target binding. The generated Alchemy imports and workspace dependencies follow that binding.
+
+For example, to put the API Worker in `apps/backend`, use this command **instead of** the original create command.
+
+<BuilderCommand
+  {...cafe}
+  bindings={[{
+    from: "workspace/root:workspace-alchemy-cafe",
+    role: "api",
+    to: "cloudflare-worker/backend",
+  }]}
+  flags={{ yes: true }}
+/>
+
+Compare the two file trees in Builder. The Worker moves from `apps/api` to `apps/backend`. The website stays in `apps/web`.
 
 To use React or compose a different stack, select the deployment and HTTP client modules directly.
 
@@ -43,6 +60,18 @@ Deployment modules support Bun and Node. Add `--runtime node --package-manager n
 ## Connect a second backend
 
 In Recipe Builder, enable WebSocket Presence or AI Chat on the Foldkit target. Each adds its handler to an Effect Server target. You can enable both on the same server. The CAFE Worker continues to handle the typed HTTP API.
+
+This preview keeps the Worker in `apps/api` and puts the WebSocket Presence handler in `apps/realtime`.
+
+<BuilderCommand
+  {...cafe}
+  targets={[
+    ...cafe.targets,
+    "client-foldkit/web:client-foldkit-ws-presence",
+    "server/realtime:server-ws-presence",
+  ]}
+  flags={{ dryRun: true }}
+/>
 
 | Client feature | URL |
 | --- | --- |
@@ -54,7 +83,16 @@ HTTP API and RPC clients also accept `VITE_SERVER_URL` as a fallback for older r
 
 ## Compose the root Stack
 
-When you select deployment modules directly, add imports for your declarations and replace the empty `Applications` declaration. Keep the generated providers, state and `Alchemy.Stack` configuration.
+For a standalone website or Worker, choose one of these commands in a new directory.
+
+```sh
+bunx stack-effect@latest create website --yes \
+  --target client-foldkit/:alchemy-client-foldkit-website
+bunx stack-effect@latest create backend --yes \
+  --target cloudflare-worker/:alchemy-worker-deployment
+```
+
+In the generated `alchemy.run.ts`, add imports for your declarations and replace the empty `Applications` declaration. Keep the generated providers, state and `Alchemy.Stack` configuration.
 
 For a frontend alone:
 
@@ -85,14 +123,15 @@ const Applications = Effect.gen(function* () {
 });
 ```
 
-Use the actual generated paths when naming targets differently. You can add queues, databases and other Alchemy resources to this same Stack. The CLI preserves modified declarations as file conflicts; repeat additions with `--yes` skip those conflicts. It does not rewrite your registrations or store a second binding configuration.
+Use the actual generated paths when naming targets differently. You can add queues, databases and other Alchemy resources to this same Stack. The CLI preserves modified declarations as file conflicts. Repeat additions with `--yes` skip those conflicts. It does not rewrite your registrations or store a second binding configuration.
 
 ## Add D1 or tracing to a Worker
 
 Add either module or both to an existing Alchemy Worker. Use the target name from your project in place of `api`.
 
 ```sh
-stack-effect add --target cloudflare-worker/api:alchemy-worker-d1,alchemy-worker-tracing
+bunx stack-effect@latest add \
+  --target cloudflare-worker/api:alchemy-worker-d1,alchemy-worker-tracing
 ```
 
 The D1 module provisions a separate database for each Worker and applies that Worker's `migrations/*.sql` during `infra:dev` and `infra:deploy`. Call `GET /db/health` to try the generated query. The tracing module provides `Cloudflare.Telemetry()` so request spans appear in Cloudflare Workers Observability.
@@ -124,13 +163,3 @@ observability: {
   traces: { enabled: true, headSamplingRate: 0.1 },
 },
 ```
-
-## Run infrastructure
-
-From the generated workspace, run `bun run infra:check`, then `bun run infra:dev`. Use `npm run` in Node projects configured with npm.
-
-For CAFE, open the website URL printed by Alchemy and click **Call REST API**. The **REST API Response** panel shows `{"message":"Hello Effect!"}` from the Worker.
-
-The root also exposes `infra:plan`, `infra:deploy` and `infra:destroy`, initially using the `dev` stage. Edit the scripts or invoke Alchemy directly for other stages. Alchemy and its frontend integration are pinned to `2.0.0-beta.87`.
-
-Local development uses local state. Account-backed plan, deployment and cleanup require a configured Cloudflare profile and may create resources. The base Worker implements the shared health and hello HTTP contracts. The D1 module adds its database and health route when selected.

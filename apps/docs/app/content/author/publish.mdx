@@ -178,6 +178,20 @@ From the app directory in hello, run `bun src/hello.ts`.
 
 The Bun preview also includes `apps/demo/bunfig.toml` and a `dev` script in `apps/demo/package.json`. Repeat with `--runtime node` or `--runtime deno`. Both skip the guarded group and show their own command in `RUN.md`. All three previews use the document you already built.
 
+### Compare the bundled example
+
+To check your results against the tutorial, open the bundled Greeting catalog in Builder. This example uses the hosted copy of the catalog. Changes to your local `registry.ts` only appear in the preview you serve yourself.
+
+<BuilderCommand
+  name="hello"
+  catalogs={["greeting"]}
+  targets={["app/demo:app-greeting"]}
+  config={{ runtime: "node" }}
+  flags={{ dryRun: true, showFiles: true }}
+/>
+
+If Builder asks to load the catalog, check that the URL ends in `/registry/v1/greeting.json` and choose **Load these catalogs**. Open `apps/demo/RUN.md`, then switch the runtime from Node to Bun under **Edit setup**. Check that the instructions change and `bunfig.toml` appears.
+
 ## Publish and use the catalog
 
 Upload the contents of `dist` to a static HTTPS host. The URL ending in `/registry/v1/catalog.json` must serve JSON with status 200. Missing catalog paths should return 404. Recipe Builder also needs CORS headers on the JSON and its cache responses. Check your published URL and a missing path before sharing the catalog.

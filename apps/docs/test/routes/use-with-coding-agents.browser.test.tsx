@@ -1,8 +1,11 @@
 // Browser interaction callbacks use the async APIs exposed by Vitest Browser Mode.
 // @effect-diagnostics asyncFunction:off
 import { afterEach, expect, test, vi } from "@effect/vitest";
+import { MDXProvider } from "@mdx-js/react";
+import { MemoryRouter } from "react-router";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
+import { proseComponents } from "../../app/components/prose-components";
 import UseWithCodingAgentsRoute from "../../app/routes/use-with-coding-agents";
 
 afterEach(() => vi.restoreAllMocks());
@@ -13,7 +16,13 @@ test("copies the displayed agent prompt after retrying a clipboard denial", asyn
     .mockRejectedValueOnce(new Error("Denied"))
     .mockResolvedValue();
 
-  await render(<UseWithCodingAgentsRoute />);
+  await render(
+    <MemoryRouter>
+      <MDXProvider components={proseComponents}>
+        <UseWithCodingAgentsRoute />
+      </MDXProvider>
+    </MemoryRouter>,
+  );
 
   const section = page.getByRole("region", {
     name: "Give your coding agent a starting point",
