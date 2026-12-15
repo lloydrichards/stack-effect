@@ -16,25 +16,25 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** Open details with Enter and return focus to the trigger with Escape. */
 export const Default: Story = {
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ args, canvas, userEvent }) => {
     const trigger = canvas.getByRole("button", {
-      name: "Details for HTTP API Client",
+      name: `Details for ${args.title}`,
     });
 
     await userEvent.tab();
     await expect(trigger).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() =>
-      expect(
-        screen.getByRole("dialog", { name: "HTTP API Client" }),
-      ).toBeVisible(),
+      expect(screen.getByRole("dialog", { name: args.title })).toBeVisible(),
     );
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(trigger).toHaveFocus());
   },
 };
 
+/** Allow a catalog name with no spaces to wrap inside the dialog. */
 export const LongTitle: Story = {
   name: "Wrap a long catalog name",
   args: {
@@ -49,5 +49,7 @@ export const LongTitle: Story = {
     const title = await screen.findByRole("heading", { name: args.title });
     await waitFor(() => expect(title).toBeVisible());
     await expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(title).not.toBeInTheDocument());
   },
 };

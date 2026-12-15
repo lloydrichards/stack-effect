@@ -1,41 +1,61 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 import { SelectField } from "~/components/molecules/select-field";
+import renderSources from "./select-field.stories.tsx?story-renders";
 
+/** Choose a value from a list. An empty string represents no selection. */
 const meta = {
   title: "molecules/SelectField",
   component: SelectField,
-  tags: ["autodocs"],
   argTypes: {
-    value: { control: false },
+    value: { name: "Initial value", control: "text" },
     onChange: { control: false },
   },
-  parameters: { layout: "padded" },
-  decorators: (Story) => (
+  parameters: {
+    layout: "padded",
+    docs: { source: { code: renderSources["RenderSelectField"] } },
+  },
+  decorators: (Story, { args }) => (
     <div className="max-w-lg">
-      <Story />
+      <Story key={args.value} />
     </div>
   ),
   args: {
     label: "Lint",
+    value: "",
+    onChange: fn(),
     description: "Checks code for common mistakes.",
     options: [{ value: "oxlint", label: "Oxlint" }],
     allowClear: true,
+  },
+  render: function RenderSelectField(args) {
+    const [value, setValue] = useState(args.value);
+
+    return (
+      <SelectField
+        {...args}
+        value={value}
+        onChange={(next) => {
+          setValue(next);
+          args.onChange(next);
+        }}
+      />
+    );
   },
 } satisfies Meta<typeof SelectField>;
 
 export default meta;
 
-type Story = Omit<StoryObj<typeof meta>, "args">;
+type Story = StoryObj<typeof meta>;
 
+/** Set allowClear to let the reader return to None after choosing a linter. */
 export const Default: Story = {
   name: "None",
-  render: function Render(args) {
-    const [value, setValue] = useState("");
+};
 
-    return <SelectField {...args} value={value} onChange={setValue} />;
-  },
+export const ShouldChooseAndClear: Story = {
+  tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const field = canvas.getByRole("combobox", { name: args.label });
     const body = within(canvasElement.ownerDocument.body);
@@ -49,7 +69,8 @@ export const Default: Story = {
     );
 
     await userEvent.click(options.getByRole("option", { name: "Oxlint" }));
-    await expect(field).toHaveTextContent("Oxlint");
+    await expect(args.onChange).toHaveBeenCalledWith("oxlint");
+    await waitFor(() => expect(field).toHaveTextContent("Oxlint"));
     await userEvent.click(field);
 
     const reopened = within(
@@ -57,25 +78,23 @@ export const Default: Story = {
     );
 
     await userEvent.click(reopened.getByRole("option", { name: "None" }));
+    await expect(args.onChange).toHaveBeenLastCalledWith("");
     await expect(field).toHaveTextContent("None");
   },
 };
 
+/** Keep a saved value visible when the available options change. */
 export const Unavailable: Story = {
-  render: function Render(args) {
-    const [value, setValue] = useState("biome");
-
-    return <SelectField {...args} value={value} onChange={setValue} />;
-  },
+  args: { value: "biome" },
   play: async ({ args, canvas }) => {
-    const field = canvas.getByRole("combobox", { name: "Lint" });
-    const error = "biome is unavailable. Choose another option.";
+    const field = canvas.getByRole("combobox", { name: args.label });
+    const error = `${args.value} is unavailable. Choose another option.`;
 
-    await expect(field).toHaveTextContent("biome (unavailable)");
+    await expect(field).toHaveTextContent(`${args.value} (unavailable)`);
     await expect(field).toHaveAttribute("aria-invalid", "true");
     await expect(canvas.getByRole("alert")).toHaveTextContent(error);
     await expect(field).toHaveAccessibleDescription(
-      `${args.description} ${error}`,
+      [args.description, error].filter(Boolean).join(" "),
     );
   },
 };

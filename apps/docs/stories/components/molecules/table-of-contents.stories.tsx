@@ -6,10 +6,11 @@ import {
 } from "@storybook/addon-docs/blocks";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import { TableOfContents } from "~/components/molecules/table-of-contents";
 import { useActiveHeading } from "~/hooks/use-active-heading";
+import renderSources from "./table-of-contents.stories.tsx?story-renders";
 
 /**
  * Page navigation built from the MDX headings. Wrap the document in
@@ -21,14 +22,23 @@ import { useActiveHeading } from "~/hooks/use-active-heading";
 const meta = {
   title: "molecules/TableOfContents",
   component: TableOfContents,
-  tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
     docs: {
+      source: { code: renderSources["RenderTableOfContents"] },
       page: () => (
         <>
           <Title />
           <Description />
+          <p>
+            This example uses the mobile layout.{" "}
+            <a
+              href="./?path=/story/molecules-tableofcontents--desktop-rail"
+              target="_top"
+            >
+              Open the desktop rail
+            </a>
+          </p>
           <Primary />
           <Controls />
         </>
@@ -45,6 +55,8 @@ const meta = {
     },
   },
   args: {
+    activeId: "",
+    children: null,
     toc: [
       { id: "install", value: "Install", depth: 2 },
       { id: "choose-targets", value: "Choose targets", depth: 3 },
@@ -87,9 +99,15 @@ const meta = {
 
 export default meta;
 
-type Story = Omit<StoryObj<typeof meta>, "args">;
+type Story = StoryObj<typeof meta>;
 
+/** Open the list above the article to jump to a heading. */
 export const Mobile: Story = {
+  decorators: (Story) => (
+    <div className="max-w-sm">
+      <Story />
+    </div>
+  ),
   globals: { viewport: { value: "mobile2", isRotated: false } },
 };
 
@@ -97,7 +115,7 @@ export const ShouldCloseOnNavigation: Story = {
   ...Mobile,
   name: "closes and moves focus to the selected heading",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const navigation = within(
       canvas.getByRole("navigation", { name: "On this page" }),
     );
@@ -134,6 +152,7 @@ export const ShouldCloseOnNavigation: Story = {
   },
 };
 
+/** Keep the links beside the document while scrolling through a wide page. */
 export const DesktopRail: Story = {
   globals: { viewport: { value: "desktop", isRotated: false } },
 };
@@ -142,7 +161,7 @@ export const ShouldTrackActiveHeading: Story = {
   ...DesktopRail,
   name: "switches layout with the container and tracks the current heading",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const preview = canvas.getByRole("main");
     preview.style.maxWidth = "48rem";
 

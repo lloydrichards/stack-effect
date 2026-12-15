@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 import type { GraphData, GraphNode } from "~/components/catalog-graph/data";
 import {
   indexSelectionEdges,
@@ -7,6 +7,7 @@ import {
   selectionPaths,
 } from "~/components/catalog-graph/selection-projection";
 import { SelectionTree } from "~/components/molecules/selection-tree";
+import renderSources from "./selection-tree.stories.tsx?story-renders";
 
 const CLI = "target:cli";
 const REACT = "target:client-react";
@@ -89,9 +90,28 @@ const meta = {
   title: "molecules/SelectionTree",
   component: SelectionTree,
   args: selection("branches"),
-  render: ({ selected, required, routes }) => (
-    <SelectionTree selected={selected} required={required} routes={routes} />
-  ),
+  argTypes: {
+    selected: { control: false },
+    required: { control: false },
+    routes: { control: false },
+    rowProps: { control: false },
+    renderAside: { control: false },
+  },
+  render: function RenderSelectionTree({
+    selected,
+    required,
+    routes,
+    ...slots
+  }) {
+    return (
+      <SelectionTree
+        selected={selected}
+        required={required}
+        routes={routes}
+        {...slots}
+      />
+    );
+  },
   decorators: [
     (Story) => (
       <div className="w-72 max-w-full">
@@ -99,7 +119,10 @@ const meta = {
       </div>
     ),
   ],
-  parameters: { layout: "padded" },
+  parameters: {
+    layout: "padded",
+    docs: { source: { code: renderSources["RenderSelectionTree"] } },
+  },
 } satisfies Meta<typeof SelectionTree>;
 
 export default meta;
@@ -114,6 +137,7 @@ const row = (tree: HTMLElement, id: string) => {
   return element;
 };
 
+/** Follow the main line past the nested branches to see which modules share a path. */
 export const ContinuousMainGuide: Story = {
   play: async ({ canvas }) => {
     const tree = canvas.getByRole("list", { name: "Selection branches" });
@@ -137,6 +161,7 @@ export const ContinuousMainGuide: Story = {
   },
 };
 
+/** Keep a single path at one level when no branches split off. */
 export const StraightPath: Story = {
   name: "Straight selection, one level",
   args: selection("straight"),
@@ -149,9 +174,16 @@ export const StraightPath: Story = {
   },
 };
 
+/** React and the docs site both require the Vite preset. A single lock marks the shared requirement. */
 export const SharedRequirement: Story = {
   args: selection("sharedRequirement"),
   play: async ({ canvas }) => {
     await expect(canvas.getAllByText("Vite TypeScript Preset")).toHaveLength(1);
+    const tree = canvas.getByRole("list", { name: "Selection branches" });
+    await expect(
+      within(row(tree, VITE)).getByRole("img", {
+        name: "Automatically included requirement",
+      }),
+    ).toBeVisible();
   },
 };
