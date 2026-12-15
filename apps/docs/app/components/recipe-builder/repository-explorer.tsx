@@ -1,10 +1,10 @@
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { FileCode2 } from "lucide-react";
 import { useState } from "react";
-import { Empty, EmptyDescription, EmptyMedia } from "~/components/atoms/empty";
-import { Spinner } from "~/components/atoms/spinner";
-import { RepositoryWorkspace } from "~/components/organisms/repository-workspace";
+import {
+  RepositoryPlaceholder,
+  RepositoryWorkspace,
+} from "~/components/organisms/repository-workspace";
 import {
   compareFiles,
   type FileChange,
@@ -40,40 +40,20 @@ export const RepositoryExplorer = ({
     });
   }
 
-  const busy = canPreview && previewResult.waiting;
-
-  const placeholder =
-    files === undefined ? (
-      <Empty
-        className="min-h-80"
-        role="status"
-        aria-live="polite"
-        aria-busy={busy}
-      >
-        <EmptyMedia variant="icon">
-          {busy ? <Spinner /> : <FileCode2 />}
-        </EmptyMedia>
-        <EmptyDescription>
-          {previewStatusMessage(previewResult, canPreview)}
-        </EmptyDescription>
-      </Empty>
-    ) : (
-      <Empty className="min-h-80">
-        <EmptyMedia variant="icon">
-          <FileCode2 />
-        </EmptyMedia>
-        <EmptyDescription>
-          The preview completed without generating any files.
-        </EmptyDescription>
-      </Empty>
-    );
-
   return (
     <RepositoryWorkspace
       highlightedFolder={activeFolder}
       files={files}
       changes={snapshot.changes}
-      placeholder={placeholder}
+      placeholder={
+        <RepositoryPlaceholder
+          busy={files === undefined && canPreview && previewResult.waiting}
+        >
+          {files === undefined
+            ? previewStatusMessage(previewResult, canPreview)
+            : "The preview completed without generating any files."}
+        </RepositoryPlaceholder>
+      }
     />
   );
 };
@@ -89,7 +69,7 @@ const previewStatusMessage = (
     .onInterrupt(() => "Generating the repository preview…")
     .onFailure(
       () =>
-        "The repository preview is unavailable. Review the error above and try again.",
+        "The repository preview is unavailable. Check the project settings and try again.",
     )
     .orElse(() => "Generating the repository preview…");
 };

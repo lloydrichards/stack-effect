@@ -1,7 +1,10 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
-import { RepositoryWorkspace } from "~/components/organisms/repository-workspace";
+import {
+  RepositoryPlaceholder,
+  RepositoryWorkspace,
+} from "~/components/organisms/repository-workspace";
+import preview from "../../../.storybook/preview";
 
 const longFilename = "generated-configuration-with-a-long-name.ts";
 const longPath = `apps/web/src/components/generated/preview/configuration/${longFilename}`;
@@ -17,7 +20,7 @@ const pathInHeader = (preview: HTMLElement) => {
 };
 
 /** Select a generated file in the tree to read its source and full path in the preview. */
-const meta = {
+const meta = preview.meta({
   id: "recipe-builder-generatedrepository",
   title: "organisms/RepositoryWorkspace",
   component: RepositoryWorkspace,
@@ -65,14 +68,10 @@ const meta = {
       },
     ],
   },
-} satisfies Meta<typeof RepositoryWorkspace>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Follow the guided tree and read the selected file's full path. */
-export const Default: Story = {
+export const Default = meta.story({
   globals: { viewport: { value: "desktop", isRotated: false } },
   play: async ({ canvas, userEvent }) => {
     const trigger = canvas.getByRole("button", {
@@ -99,9 +98,9 @@ export const Default: Story = {
     await expect(path.textContent).toBe("apps/web/src/app.tsx");
     await expect(preview).toHaveTextContent("Hello, Effect!");
   },
-};
+});
 
-export const CopyFeedbackFollowsSelection: Story = {
+export const CopyFeedbackFollowsSelection = meta.story({
   globals: { viewport: { value: "desktop", isRotated: false } },
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, canvasElement }) => {
@@ -121,10 +120,10 @@ export const CopyFeedbackFollowsSelection: Story = {
       canvas.queryByRole("button", { name: "Copy file (copied)" }),
     ).not.toBeInTheDocument();
   },
-};
+});
 
 /** Opening a file with the keyboard moves focus to its preview. */
-export const MobilePreview: Story = {
+export const MobilePreview = meta.story({
   name: "Open a file in the mobile preview",
   globals: { viewport: { value: "mobile", isRotated: false } },
   play: async ({ canvas, userEvent }) => {
@@ -167,10 +166,10 @@ export const MobilePreview: Story = {
     await expect(path.textContent).toBe(longPath);
     await expect(path.scrollWidth).toBe(path.clientWidth);
   },
-};
+});
 
 /** Wrap a long line in a 320 px viewport, read its number, and copy the original file. */
-export const NarrowFile: Story = {
+export const NarrowFile = meta.story({
   globals: { viewport: { value: "narrow", isRotated: false } },
   args: {
     files: [
@@ -195,10 +194,9 @@ export const NarrowFile: Story = {
     changes: [],
     highlightedFolder: undefined,
   },
-};
+});
 
-export const ShouldWrapAndCopy: Story = {
-  ...NarrowFile,
+export const ShouldWrapAndCopy = NarrowFile.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas }) => {
     const file = args.files?.[0];
@@ -256,52 +254,79 @@ export const ShouldWrapAndCopy: Story = {
       preview.ownerDocument.defaultView?.navigator.clipboard.readText(),
     ).resolves.toBe(file.contents);
   },
-};
+});
 
 /** While the first preview runs, the file count is unknown. */
-export const Loading: Story = {
+export const Loading = meta.story({
   args: {
     files: undefined,
     changes: [],
     highlightedFolder: undefined,
-    placeholder: <p role="status">Generating the repository preview…</p>,
+    placeholder: (
+      <RepositoryPlaceholder busy>
+        Generating the repository preview…
+      </RepositoryPlaceholder>
+    ),
   },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: /Generated repository/ }),
     ).not.toHaveTextContent("files");
-    await expect(canvas.getByRole("status")).toHaveTextContent("Generating");
+    const status = canvas.getByRole("status");
+    await expect(status).toHaveAttribute("aria-busy", "true");
+    await expect(status).toHaveTextContent("Generating");
   },
-};
+});
 
 /** A completed preview can produce an empty repository. */
-export const Empty: Story = {
+export const Empty = meta.story({
   args: {
     files: [],
     changes: [],
     highlightedFolder: undefined,
-    placeholder: <p>The preview completed without generating any files.</p>,
+    placeholder: (
+      <RepositoryPlaceholder>
+        The preview completed without generating any files.
+      </RepositoryPlaceholder>
+    ),
   },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: /Generated repository/ }),
     ).toHaveTextContent("0 files");
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "without generating any files",
+    );
     await expect(canvas.queryByRole("tree")).not.toBeInTheDocument();
   },
-};
+});
+
+/** Explain what the user needs to finish before generation can start. */
+export const IncompleteSelection = meta.story({
+  args: {
+    files: undefined,
+    changes: [],
+    highlightedFolder: undefined,
+    placeholder: (
+      <RepositoryPlaceholder>
+        Complete the Selection to generate the repository preview.
+      </RepositoryPlaceholder>
+    ),
+  },
+});
 
 /** Keep the error visible in place of the file tree when generation fails. */
-export const ErrorState: Story = {
+export const ErrorState = meta.story({
   name: "Error",
   args: {
     files: undefined,
     changes: [],
     highlightedFolder: undefined,
     placeholder: (
-      <p role="alert">
+      <RepositoryPlaceholder>
         The repository preview is unavailable. Check the project settings and
         try again.
-      </p>
+      </RepositoryPlaceholder>
     ),
   },
-};
+});

@@ -1,9 +1,12 @@
+import { FileCode2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Empty, EmptyDescription, EmptyMedia } from "~/components/atoms/empty";
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "~/components/atoms/resizable";
+import { Spinner } from "~/components/atoms/spinner";
 import {
   Tabs,
   TabsContent,
@@ -24,12 +27,26 @@ import type {
 } from "./repository-workspace/repository-files";
 import { useRepositoryFiles } from "./repository-workspace/use-repository-files";
 
+/** Explain why files are unavailable. Set busy while the first preview runs. */
+export const RepositoryPlaceholder = ({
+  busy = false,
+  children,
+}: {
+  busy?: boolean;
+  children: ReactNode;
+}) => (
+  <Empty className="min-h-80" role="status" aria-busy={busy}>
+    <EmptyMedia variant="icon">{busy ? <Spinner /> : <FileCode2 />}</EmptyMedia>
+    <EmptyDescription>{children}</EmptyDescription>
+  </Empty>
+);
+
 type RepositoryWorkspaceProps = {
   /** Use undefined before files are available and an empty array once a repository is known to be empty. */
   files: RepositoryFiles | undefined;
   changes: ReadonlyArray<FileChange>;
   highlightedFolder?: string | undefined;
-  /** Content for the loading, failure or empty state, supplied by the caller. */
+  /** Use RepositoryPlaceholder to explain a missing or empty preview. */
   placeholder?: ReactNode;
 };
 
