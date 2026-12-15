@@ -56,26 +56,26 @@ export const ShouldChooseAndClear = meta.story({
     const field = canvas.getByRole("combobox", { name: args.label });
     const body = within(canvasElement.ownerDocument.body);
 
+    const choose = async (name: string) => {
+      await userEvent.click(field);
+      const listbox = await body.findByRole("listbox", { name: args.label });
+
+      await userEvent.click(within(listbox).getByRole("option", { name }));
+      // Base UI keeps the closed list mounted for keyboard typeahead.
+      await waitFor(() => expect(listbox).not.toBeVisible());
+    };
+
     await expect(field).toHaveTextContent("None");
     await expect(field).toHaveAccessibleDescription(args.description);
-    await userEvent.click(field);
 
-    const options = within(
-      await body.findByRole("listbox", { name: args.label }),
-    );
-
-    await userEvent.click(options.getByRole("option", { name: "Oxlint" }));
+    await choose("Oxlint");
     await expect(args.onChange).toHaveBeenCalledWith("oxlint");
-    await waitFor(() => expect(field).toHaveTextContent("Oxlint"));
-    await userEvent.click(field);
+    await expect(field).toHaveTextContent("Oxlint");
 
-    const reopened = within(
-      await body.findByRole("listbox", { name: args.label }),
-    );
-
-    await userEvent.click(reopened.getByRole("option", { name: "None" }));
+    await choose("None");
     await expect(args.onChange).toHaveBeenLastCalledWith("");
     await expect(field).toHaveTextContent("None");
+    await waitFor(() => expect(field).toHaveFocus());
   },
 });
 
