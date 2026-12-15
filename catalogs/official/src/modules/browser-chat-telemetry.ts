@@ -1,5 +1,6 @@
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
+import { exportSource } from "../packageExports";
 import * as Targets from "../targetRegistry";
 import * as Domain from "./domain";
 
@@ -43,7 +44,7 @@ const ChatObserver = Catalog.module("package-observability-browser-chat", {
       "templates/package-observability-browser-chat/src/Chat.ts",
       Catalog.targetPath("src/Chat.ts"),
     ),
-    pkg.export("./Chat", "./src/Chat.ts"),
+    exportSource("Chat"),
     pkg.workspace("@repo/domain"),
   ],
 });

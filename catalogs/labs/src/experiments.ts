@@ -1,17 +1,15 @@
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { Library } from "./library";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 
 const taskPlanEffectApis = workspaceEffectApis(
   "package-task-plan",
   "Task Planner Effect APIs",
   ["effect/Graph"],
-  Official.target("workspace"),
 );
 
 const TaskPlanEffectApis = Catalog.module(taskPlanEffectApis);

@@ -1,10 +1,10 @@
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
+import { exportSource } from "@repo/catalog-official/package-exports";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { labsGuideSection } from "./workspaceGuides";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 
 const slackGuide = labsGuideSection(
@@ -20,7 +20,6 @@ const chatBotEffectApis = workspaceEffectApis(
   "package-chat-bot",
   "Chat Bot Effect APIs",
   ["effect/chat/Chat", "effect/chat/ChatMessage", "effect/chat/ChatThread"],
-  Official.target("workspace"),
 );
 
 const slackEffectApis = workspaceEffectApis(
@@ -33,7 +32,6 @@ const slackEffectApis = workspaceEffectApis(
     "effect/chat/ChatMessage",
     "effect/crypto/Mac",
   ],
-  Official.target("workspace"),
 );
 
 const ChatBotEffectApis = Catalog.module(chatBotEffectApis);
@@ -54,7 +52,7 @@ const ChatBot = Catalog.module("package-chat-bot", {
       Catalog.targetPath("src/Bot.ts"),
       { conflictOnModify: true },
     ),
-    pkg.export("./Bot", "./src/Bot.ts"),
+    exportSource("Bot"),
     pkg.dependency("effect", EFFECT_VERSION),
   ],
 });

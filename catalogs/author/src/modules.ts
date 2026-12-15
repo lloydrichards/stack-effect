@@ -1,8 +1,6 @@
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { workspaceEffectApis } from "@repo/catalog-official/linked";
 import * as Catalog from "@stack-effect/author";
 import { Registry } from "./targets";
-
-const Workspace = Catalog.external("official").target("workspace");
 
 const previewEffectApis = workspaceEffectApis(
   "catalog-starter",
@@ -12,7 +10,6 @@ const previewEffectApis = workspaceEffectApis(
     "effect/process/ChildProcess",
     "effect/process/ChildProcessSpawner",
   ],
-  Workspace,
 );
 
 export const StarterEffectApis = Catalog.module(previewEffectApis);
@@ -23,9 +20,7 @@ export const Starter = Catalog.module("catalog-starter", {
     "A small standalone catalog to edit: a workspace target, an app target, and a greeting module backed by one template file",
   visibility: "internal",
   on: [Registry],
-  dependencies: [
-    Catalog.requiresModule(StarterEffectApis, { on: Workspace.named("root") }),
-  ],
+  dependencies: [previewEffectApis.dependency],
   contributions: [
     ...Catalog.copyFiles("templates/catalog-starter", [
       "catalog/starter.ts",

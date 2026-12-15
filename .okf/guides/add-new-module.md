@@ -14,13 +14,19 @@ sources:
     resource: ../../catalogs/labs/src/receipt-app.ts
   - id: source-5
     resource: ../../catalogs/official/src/dependencies.ts
+  - id: package-exports
+    resource: ../../catalogs/official/src/packageExports.ts
+  - id: linked
+    resource: ../../catalogs/official/src/linked.ts
+  - id: workspace-helpers
+    resource: ../../catalogs/official/src/workspaceModules.ts
   - id: workspace-target
     resource: ../../catalogs/official/src/targetRegistry.ts
   - id: workspace-modules
     resource: ../../catalogs/official/src/modules/init.ts
   - id: effect-guidance
     resource: ../../catalogs/official/templates/workspace-agents-md/effect-guidance.md
-generated: { by: codex, at: "2026-12-15T17:03:57+01:00" }
+generated: { by: codex, at: "2026-12-15T19:32:42+01:00" }
 ---
 
 # Add a catalog module
@@ -42,10 +48,10 @@ After validating the generated files, add the module to the relevant file in `ca
 
 ```typescript
 import * as Catalog from "@stack-effect/author";
+import { exportSource } from "../packageExports";
 import * as Targets from "../targetRegistry";
 
 const domainTarget = Targets.Package.named("domain");
-const pkg = Catalog.packageJson();
 
 const Health = Catalog.module("domain-health-contracts", {
   title: "Health Contracts",
@@ -56,12 +62,14 @@ const Health = Catalog.module("domain-health-contracts", {
       "templates/domain-health-contracts/src/Health.ts",
       Catalog.targetPath("src/Health.ts"),
     ),
-    pkg.export("./Health", "./src/Health.ts"),
+    exportSource("Health"),
   ],
 });
 ```
 
 Register `yield* Health` inside `domainModules`. If you create a new feature, yield it in `catalogs/official/src/moduleRegistry.ts`. Registration order determines the order in the published JSON.
+
+`exportSource("Health")` maps `./Health` to `./src/Health.ts`. In Labs, import this helper from `@repo/catalog-official/package-exports`. Use `pkg.export` with explicit paths for nested files, compiled output, or conditional exports (source `package-exports`).
 
 Templates may contain tokens and `{{stack:#if}}` blocks, so they are excluded from type-checking, linting, formatting, and Git line-ending conversion. Git, Oxfmt, and Oxlint read some file names in nested directories, so store `.gitignore`, `.gitattributes`, `.oxfmtrc.json(c)`, `.oxlintrc.json`, and `.editorconfig` templates with the dot replaced by an underscore, such as `_gitignore`, and keep the contribution `path` as `.gitignore`. A test in `catalogs/official` enforces this. Short fragments, such as `ts-call-arg` arguments, stay inline.
 
@@ -79,6 +87,8 @@ dependencies: [
 
 Omit `on` to require the module on the requesting target. A module requirement already requires the target to exist. Use `Catalog.requiresTarget` when you only need the target.
 
+For a workspace guide or an Effect API allow-list, import `workspaceGuide` or `workspaceEffectApis` from `../workspace` in Official modules. In Labs and Author, use `@repo/catalog-official/linked` to target the Official workspace. Pass the returned definition to `Catalog.module` and add its `.dependency` to the feature that needs it (sources `linked` and `workspace-helpers`).
+
 A `required-capability` contains `target` and `capability`. Selection must choose a concrete provider before Blueprint resolution. Providers declare `provides`, and incompatible alternatives may declare `conflictsWith`.
 
 For the browser Receipt Workflow, the API requires a database-owned module that in turn requires `db-sql`. Recipe Builder offers the compatible providers through its capability chooser. Keep provider-specific file contributions on `package-db/db` so `module=` conditions can see the selected provider. See source 4.
@@ -95,7 +105,7 @@ Give each public module of a package its own `exports` subpath named after the m
 
 Use `EFFECT_VERSION` from `@repo/catalog-official/dependencies` for Effect packages that release with `effect`. Official modules can import it from `../dependencies`. A module contribution requires that version in an existing target. Generated manifest seeds carry the version as the default for new targets. Update those seed pins alongside the shared constant.
 
-To add the domain package to the target’s dependencies, include this edit in `contributions`.
+To add the domain package to the target’s dependencies, declare `const pkg = Catalog.packageJson()` and include this edit in `contributions`.
 
 ```typescript
 pkg.workspace("@repo/domain")

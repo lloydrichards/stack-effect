@@ -1,3 +1,5 @@
+import { Official } from "@repo/catalog-official/linked";
+import { exportSource } from "@repo/catalog-official/package-exports";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { counterContracts, counterServer } from "./cluster-counter";
@@ -16,7 +18,6 @@ import {
 } from "./mcp-app";
 import { labsGuideSection } from "./workspaceGuides";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 const domain = Official.target("package").named("domain");
 
@@ -48,7 +49,7 @@ const CounterMcpContract = Catalog.module("domain-counter-mcp-app", {
       "templates/domain-counter-mcp-app/src/CounterMcpApp.ts",
       Catalog.targetPath("src/CounterMcpApp.ts"),
     ),
-    pkg.export("./CounterMcpApp", "./src/CounterMcpApp.ts"),
+    exportSource("CounterMcpApp"),
   ],
 });
 

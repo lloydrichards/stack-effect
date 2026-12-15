@@ -1,7 +1,9 @@
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
+import { exportSource } from "../packageExports";
 import * as Targets from "../targetRegistry";
-import { mcp, workspaceGuide } from "../workspaceGuides";
+import { workspaceGuide } from "../workspace";
+import { mcp } from "../workspaceGuides";
 import * as Domain from "./domain";
 
 const pkg = Catalog.packageJson();
@@ -95,7 +97,7 @@ const McpObserver = Catalog.module("package-observability-chat-mcp", {
       "templates/package-observability-chat-mcp/src/Mcp.ts",
       Catalog.targetPath("src/Mcp.ts"),
     ),
-    pkg.export("./Mcp", "./src/Mcp.ts"),
+    exportSource("Mcp"),
   ],
 });
 

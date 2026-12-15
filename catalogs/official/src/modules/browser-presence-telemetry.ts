@@ -1,5 +1,6 @@
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
+import { exportSource } from "../packageExports";
 import * as Targets from "../targetRegistry";
 
 const pkg = Catalog.packageJson();
@@ -37,7 +38,7 @@ const PresenceHooks = Catalog.module("package-observability-presence", {
       "templates/package-observability-presence/src/Presence.ts",
       Catalog.targetPath("src/Presence.ts"),
     ),
-    pkg.export("./Presence", "./src/Presence.ts"),
+    exportSource("Presence"),
   ],
 });
 

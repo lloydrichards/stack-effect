@@ -1,9 +1,9 @@
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
+import { exportSource } from "@repo/catalog-official/package-exports";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { labsGuideSection } from "./workspaceGuides";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 
 const githubGuide = labsGuideSection(
@@ -30,7 +30,6 @@ const githubEffectApis = workspaceEffectApis(
     "effect/http/HttpServerRequest",
     "effect/http/HttpServerResponse",
   ],
-  Official.target("workspace"),
 );
 
 const GithubEffectApis = Catalog.module(githubEffectApis);
@@ -48,7 +47,7 @@ const GitHubContracts = Catalog.module("domain-github-issue-webhook", {
       "templates/domain-github-issue-webhook/src/GitHubIssueEvent.ts",
       Catalog.targetPath("src/GitHubIssueEvent.ts"),
     ),
-    pkg.export("./GitHubIssueEvent", "./src/GitHubIssueEvent.ts"),
+    exportSource("GitHubIssueEvent"),
   ],
 });
 

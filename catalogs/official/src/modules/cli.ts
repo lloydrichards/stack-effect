@@ -1,7 +1,7 @@
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import * as Targets from "../targetRegistry";
-import { devToolsGuide } from "../workspaceGuides";
+import { devToolsGuide } from "../workspace";
 import { chatMcpChildren } from "./chat-mcp";
 import * as Domain from "./domain";
 import * as Packages from "./packages";

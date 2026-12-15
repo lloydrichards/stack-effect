@@ -1,8 +1,7 @@
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
+import { exportSource } from "../packageExports";
 import * as Targets from "../targetRegistry";
-
-const pkg = Catalog.packageJson();
 
 const domainTarget = Targets.Package.named("domain");
 
@@ -17,7 +16,7 @@ const McpClient = Catalog.module("domain-mcp-client", {
       "templates/domain-mcp-client/src/McpClient.ts",
       Catalog.targetPath("src/McpClient.ts"),
     ),
-    pkg.export("./McpClient", "./src/McpClient.ts"),
+    exportSource("McpClient"),
   ],
 });
 
@@ -32,7 +31,7 @@ export const McpServerPrompts = Catalog.module("domain-mcp-server-prompts", {
       "templates/domain-mcp-server-prompts/src/McpServerPrompt.ts",
       Catalog.targetPath("src/McpServerPrompt.ts"),
     ),
-    pkg.export("./McpServerPrompt", "./src/McpServerPrompt.ts"),
+    exportSource("McpServerPrompt"),
   ],
 });
 
@@ -52,7 +51,7 @@ export const McpResources = Catalog.module("domain-mcp-resources", {
       "templates/domain-mcp-resources/src/McpResource.ts",
       Catalog.targetPath("src/McpResource.ts"),
     ),
-    pkg.export("./McpResource", "./src/McpResource.ts"),
+    exportSource("McpResource"),
   ],
 });
 
@@ -73,7 +72,7 @@ const McpPrompts = Catalog.module("domain-mcp-prompts", {
       "templates/domain-mcp-prompts/src/McpPrompt.ts",
       Catalog.targetPath("src/McpPrompt.ts"),
     ),
-    pkg.export("./McpPrompt", "./src/McpPrompt.ts"),
+    exportSource("McpPrompt"),
   ],
 });
 
@@ -92,13 +91,13 @@ export const ChatContracts = Catalog.module("domain-chat-contracts", {
         createOnly: true,
       },
     ),
-    pkg.export("./ChatTurnOptions", "./src/ChatTurnOptions.ts"),
+    exportSource("ChatTurnOptions"),
     ...Catalog.copyFiles("templates/domain-chat-contracts", [
       "src/Chat.ts",
       "src/ChatRpc.ts",
     ]),
-    pkg.export("./Chat", "./src/Chat.ts"),
-    pkg.export("./ChatRpc", "./src/ChatRpc.ts"),
+    exportSource("Chat"),
+    exportSource("ChatRpc"),
   ],
 });
 
@@ -145,7 +144,7 @@ export const ChatMcpPrompts = Catalog.module("domain-chat-mcp-prompts", {
       "templates/domain-chat-mcp-prompts/src/McpPromptRpc.ts",
       Catalog.targetPath("src/McpPromptRpc.ts"),
     ),
-    pkg.export("./McpPromptRpc", "./src/McpPromptRpc.ts"),
+    exportSource("McpPromptRpc"),
   ],
 });
 
@@ -160,7 +159,7 @@ export const ApiContracts = Catalog.module("domain-api-contracts", {
       "templates/domain-api-contracts/src/Api.ts",
       Catalog.targetPath("src/Api.ts"),
     ),
-    pkg.export("./Api", "./src/Api.ts"),
+    exportSource("Api"),
   ],
 });
 
@@ -175,7 +174,7 @@ export const RpcContracts = Catalog.module("domain-rpc-contracts", {
       "templates/domain-rpc-contracts/src/Rpc.ts",
       Catalog.targetPath("src/Rpc.ts"),
     ),
-    pkg.export("./Rpc", "./src/Rpc.ts"),
+    exportSource("Rpc"),
   ],
 });
 
@@ -190,7 +189,7 @@ export const TodoContracts = Catalog.module("domain-todo-contracts", {
       "templates/domain-todo-contracts/src/Todo.ts",
       Catalog.targetPath("src/Todo.ts"),
     ),
-    pkg.export("./Todo", "./src/Todo.ts"),
+    exportSource("Todo"),
   ],
 });
 
@@ -213,7 +212,7 @@ export const TodoHttpContracts = Catalog.module("domain-todo-http-contracts", {
       "templates/domain-todo-http-contracts/src/TodoApi.ts",
       Catalog.targetPath("src/TodoApi.ts"),
     ),
-    pkg.export("./TodoApi", "./src/TodoApi.ts"),
+    exportSource("TodoApi"),
   ],
 });
 
@@ -244,7 +243,7 @@ export const TodoRpcContracts = Catalog.module("domain-todo-rpc-contracts", {
       call: "EventRpc.merge",
       argument: "TodoRpc",
     }),
-    pkg.export("./TodoRpc", "./src/TodoRpc.ts"),
+    exportSource("TodoRpc"),
   ],
 });
 
@@ -264,7 +263,7 @@ const ChatManagedContracts = Catalog.module("domain-chat-managed-contracts", {
       "templates/domain-chat-managed-contracts/src/ChatManagedRpc.ts",
       Catalog.targetPath("src/ChatManagedRpc.ts"),
     ),
-    pkg.export("./ChatManagedRpc", "./src/ChatManagedRpc.ts"),
+    exportSource("ChatManagedRpc"),
   ],
 });
 
@@ -279,7 +278,7 @@ export const WsContracts = Catalog.module("domain-ws-contracts", {
       "templates/domain-ws-contracts/src/WebSocket.ts",
       Catalog.targetPath("src/WebSocket.ts"),
     ),
-    pkg.export("./WebSocket", "./src/WebSocket.ts"),
+    exportSource("WebSocket"),
   ],
 });
 

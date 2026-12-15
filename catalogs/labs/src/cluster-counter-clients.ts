@@ -1,9 +1,9 @@
+import { Official } from "@repo/catalog-official/linked";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { counterContracts, counterServer } from "./cluster-counter";
 import { labsGuideSection } from "./workspaceGuides";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 
 const browserGuide = labsGuideSection(

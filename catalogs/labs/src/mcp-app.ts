@@ -1,8 +1,7 @@
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 
 export const mcpServer = Official.target("server-mcp").named("");
@@ -47,12 +46,9 @@ const views = Catalog.requiresTarget(McpUi.named(""), {
   cardinality: "many",
 });
 
-const litEffectApis = workspaceEffectApis(
-  "mcp-ui-lit",
-  "MCP Lit Effect APIs",
-  ["effect/reactivity/AtomRegistry"],
-  Official.target("workspace"),
-);
+const litEffectApis = workspaceEffectApis("mcp-ui-lit", "MCP Lit Effect APIs", [
+  "effect/reactivity/AtomRegistry",
+]);
 
 const LitEffectApis = Catalog.module(litEffectApis);
 
