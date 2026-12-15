@@ -1,0 +1,20 @@
+export const greeting = {
+  name: "hello",
+  catalogs: ["greeting"],
+  targets: ["app/demo:app-greeting"],
+  config: { runtime: "bun" },
+}
+
+## Preview Greeting on Node
+
+Greeting adds a script and a `RUN.md` file to the app. Preview the Node instructions without writing any files.
+
+<BuilderCommand
+  {...greeting}
+  config={{ ...greeting.config, runtime: "node" }}
+  flags={{ dryRun: true, showFiles: true }}
+/>
+
+Open the same catalog in Explorer to see which target accepts Greeting.
+
+<ExplorerSelection {...greeting} />

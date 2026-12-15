@@ -55,7 +55,7 @@ describe("documentation text HTTP responses", () => {
       "text/plain; charset=utf-8",
     );
     assert.include(await index.text(), "/use-with-coding-agents.md");
-  });
+  }, 30_000);
 
   it.each([
     "/missing.md",

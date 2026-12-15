@@ -1,0 +1,11 @@
+## Preview the CAFE starter
+
+The starter connects a Foldkit website to a Cloudflare Worker. Preview the generated files before creating the project.
+
+<BuilderCommand
+  name="application"
+  targets={["workspace/root:workspace-alchemy-cafe"]}
+  flags={{ dryRun: true }}
+/>
+
+Look for the website in `apps/web` and the API Worker in `apps/api`. Remove `--dry-run` when you’re ready to create the project.

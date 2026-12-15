@@ -16,6 +16,7 @@ import {
   docPages,
   docsOrigin,
 } from "../app/lib/docs-manifest.ts";
+import { expandExamples } from "./remark-examples.ts";
 
 class DocsMarkdownError extends Data.TaggedError("DocsMarkdownError")<{
   readonly source: string;
@@ -140,8 +141,8 @@ const convertDocMarkdown = Effect.fn("Docs.convertMarkdown")(function* (
   route: string,
   filename = route,
 ) {
-  return yield* Effect.try({
-    try: () => {
+  return yield* Effect.tryPromise({
+    try: async () => {
       const processor = unified()
         .use(remarkParse)
         .use(remarkMdx)
@@ -159,6 +160,7 @@ const convertDocMarkdown = Effect.fn("Docs.convertMarkdown")(function* (
         });
 
       const tree = processor.parse(source);
+      await expandExamples(tree, filename, "markdown");
       visit(tree, (node) => {
         if (
           node.type === "link" ||
@@ -200,6 +202,7 @@ ${pipe(
 
 - [Official catalog](${docsOrigin}/registry/v1/catalog.json): Live catalog definitions, not Plan input. Prefer CLI discovery against the project's selected sources.
 - [Author catalog](${docsOrigin}/registry/v1/author.json): Definitions for scaffolding a standalone catalog project.
+- [Greeting catalog](${docsOrigin}/registry/v1/greeting.json): Standalone example from the catalog author tutorial.
 - [Project configuration schema](${docsOrigin}/schemas/v1/stack.effect.schema.json): Schema for stack.effect.json. The CLI schema command emits the separate Plan input schema.
 `;
 
