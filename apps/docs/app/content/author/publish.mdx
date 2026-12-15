@@ -206,3 +206,7 @@ To extend an Official target, [link the Official catalog](/author/modules#refere
 ### Repeat a contribution for each connected target
 
 Use [`Catalog.forEach` with a many-target role](/author/modules#targets-dependencies-and-connections) to generate one edit per connection.
+
+### Contribute a Vite plugin
+
+If your client lists plugins inline, move them into `const plugins = Array.of(...)` and pass `plugins` to `defineConfig`. [Add a Vite plugin](/author/modules#add-a-vite-plugin) shows how a module imports a plugin and adds it to the list.
