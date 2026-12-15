@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 import {
   ResizableHandle,
   ResizablePanel,
@@ -9,7 +9,7 @@ import {
 /**
  * Accessible resizable panel groups and layouts with keyboard support.
  */
-const meta: Meta<typeof ResizablePanelGroup> = {
+const meta = {
   id: "ui-base-resizablepanelgroup",
   title: "atoms/ResizablePanelGroup",
   component: ResizablePanelGroup,
@@ -56,7 +56,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The default form of the resizable panel group.
+ * Nest a vertical group inside a horizontal panel to create three adjustable views.
  */
 export const Default: Story = {};
 
@@ -77,4 +77,21 @@ export const VisibleHandle: Story = {
       </ResizablePanel>
     </ResizablePanelGroup>
   ),
+};
+
+export const ShouldResizeWithKeyboard: Story = {
+  ...VisibleHandle,
+  tags: ["!dev", "!autodocs"],
+  play: async ({ args, canvas, userEvent }) => {
+    const handle = canvas.getByRole("separator", { name: "Resize panels" });
+    await userEvent.tab();
+    await expect(handle).toHaveFocus();
+    const sidebar = canvas.getByText("Sidebar");
+    const width = sidebar.getBoundingClientRect().width;
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() =>
+      expect(sidebar.getBoundingClientRect().width).toBeGreaterThan(width),
+    );
+    await expect(args.onLayoutChange).toHaveBeenCalled();
+  },
 };

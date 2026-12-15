@@ -17,4 +17,4 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Github: Story = {};
+export const Github: Story = { name: "GitHub" };

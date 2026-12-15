@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   Table,
   TableBody,
@@ -8,6 +8,12 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/atoms/table";
+
+type TypographyProperty =
+  | "fontFamily"
+  | "fontSize"
+  | "fontWeight"
+  | "letterSpacing";
 
 type Typography = {
   name: string;
@@ -22,7 +28,7 @@ const TypographyRow = ({
 }: {
   value: string;
   name: string;
-  styleKey: keyof CSSProperties;
+  styleKey: TypographyProperty;
   children?: ReactNode;
 }) => {
   const style = window.getComputedStyle(document.body);
@@ -49,16 +55,12 @@ const TypographyRow = ({
 /**
  * Typography tokens for the design system.
  */
-const meta: Meta<{
-  children: string;
-  key: keyof CSSProperties;
-  property: Array<Typography>;
-}> = {
+const meta = {
   id: "design-base-typography",
   title: "design/Typography",
-  argTypes: {},
+  parameters: { controls: { include: ["children"] } },
   args: {
-    children: "Typeface",
+    children: "Build your first project",
   },
   render: (args) => (
     <Table>
@@ -77,7 +79,7 @@ const meta: Meta<{
             key={name}
             name={name}
             value={value}
-            styleKey={args.key}
+            styleKey={args.styleKey}
           >
             {args.children}
           </TypographyRow>
@@ -85,7 +87,11 @@ const meta: Meta<{
       </TableBody>
     </Table>
   ),
-};
+} satisfies Meta<{
+  children: string;
+  styleKey: TypographyProperty;
+  property: Array<Typography>;
+}>;
 
 export default meta;
 
@@ -96,9 +102,11 @@ type Story = StoryObj<typeof meta>;
  */
 export const FontFamily: Story = {
   args: {
-    key: "fontFamily",
+    styleKey: "fontFamily",
     property: [
-      { name: "sans", value: "--font-sans" },
+      { name: "Body", value: "--font-sans" },
+      { name: "Heading", value: "--font-heading" },
+      { name: "Terminal", value: "--font-terminal" },
       { name: "serif", value: "--font-serif" },
       { name: "mono", value: "--font-mono" },
     ],
@@ -110,7 +118,7 @@ export const FontFamily: Story = {
  */
 export const FontSize: Story = {
   args: {
-    key: "fontSize",
+    styleKey: "fontSize",
     property: [
       { name: "xs", value: "--text-xs" },
       { name: "sm", value: "--text-sm" },
@@ -131,7 +139,7 @@ export const FontSize: Story = {
  */
 export const FontWeight: Story = {
   args: {
-    key: "fontWeight",
+    styleKey: "fontWeight",
     property: [
       { name: "thin", value: "--font-weight-thin" },
       { name: "extralight", value: "--font-weight-extralight" },
@@ -151,7 +159,7 @@ export const FontWeight: Story = {
  */
 export const LetterSpacing: Story = {
   args: {
-    key: "letterSpacing",
+    styleKey: "letterSpacing",
     property: [
       { name: "tighter", value: "--tracking-tighter" },
       { name: "tight", value: "--tracking-tight" },

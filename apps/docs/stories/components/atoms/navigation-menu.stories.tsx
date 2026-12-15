@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -10,21 +11,20 @@ import {
 } from "~/components/atoms/navigation-menu";
 
 /**
- * A collection of links for navigating websites.
+ * Group related guides under a trigger and keep primary destinations visible.
  */
 const meta = {
   id: "ui-base-navigationmenu",
   title: "atoms/NavigationMenu",
   component: NavigationMenu,
   tags: ["autodocs"],
-  argTypes: {},
   render: (args) => (
     <NavigationMenu aria-label="Documentation" {...args}>
       <NavigationMenuList>
         <NavigationMenuItem>
           <NavigationMenuLink
             className={navigationMenuTriggerStyle()}
-            href="https://ui.shadcn.com/docs"
+            href="https://stack-effect.lloydrichards.dev/docs"
           >
             Overview
           </NavigationMenuLink>
@@ -38,25 +38,25 @@ const meta = {
               <li>
                 <NavigationMenuLink
                   className={navigationMenuTriggerStyle()}
-                  href="https://ui.shadcn.com/docs/components/base/navigation-menu#api-reference"
+                  href="https://stack-effect.lloydrichards.dev/reference/cli"
                 >
-                  API Reference
+                  CLI reference
                 </NavigationMenuLink>
               </li>
               <li>
                 <NavigationMenuLink
                   className={navigationMenuTriggerStyle()}
-                  href="https://ui.shadcn.com/docs/installation"
+                  href="https://stack-effect.lloydrichards.dev/getting-started"
                 >
-                  Getting Started
+                  Build your first project
                 </NavigationMenuLink>
               </li>
               <li>
                 <NavigationMenuLink
                   className={navigationMenuTriggerStyle()}
-                  href="https://ui.shadcn.com/docs/theming"
+                  href="https://stack-effect.lloydrichards.dev/author"
                 >
-                  Guides
+                  Catalog authoring
                 </NavigationMenuLink>
               </li>
             </ul>
@@ -65,11 +65,11 @@ const meta = {
         <NavigationMenuItem>
           <NavigationMenuLink
             className={navigationMenuTriggerStyle()}
-            href="https://github.com/shadcn-ui/ui"
+            href="https://github.com/lloydrichards/stack-effect"
             target="_blank"
             rel="noopener noreferrer"
           >
-            External
+            GitHub
           </NavigationMenuLink>
         </NavigationMenuItem>
       </NavigationMenuList>
@@ -85,7 +85,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The default form of the navigation menu.
+ * Open Documentation with the keyboard to reach the project and author guides.
  */
 export const Default: Story = {};
 
@@ -98,7 +98,7 @@ export const HeaderLinks: Story = {
           <NavigationMenuLink
             size="header"
             active
-            href="https://ui.shadcn.com/"
+            href="https://stack-effect.lloydrichards.dev/"
           >
             Home
           </NavigationMenuLink>
@@ -106,20 +106,41 @@ export const HeaderLinks: Story = {
         <NavigationMenuItem>
           <NavigationMenuLink
             size="header"
-            href="https://ui.shadcn.com/docs/installation"
+            href="https://stack-effect.lloydrichards.dev/builder"
           >
-            Installation
+            Builder
           </NavigationMenuLink>
         </NavigationMenuItem>
         <NavigationMenuItem>
           <NavigationMenuLink
             size="header"
-            href="https://ui.shadcn.com/docs/theming"
+            href="https://stack-effect.lloydrichards.dev/explorer"
           >
-            Theming
+            Explorer
           </NavigationMenuLink>
         </NavigationMenuItem>
       </NavigationMenuList>
     </NavigationMenu>
   ),
+};
+
+export const ShouldOpenMenuWithKeyboard: Story = {
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const trigger = canvas.getByRole("button", { name: "Documentation" });
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+
+    const guide = await body.findByRole("link", {
+      name: "Build your first project",
+    });
+
+    await waitFor(() => expect(guide).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(guide).not.toBeInTheDocument());
+    await expect(trigger).toHaveFocus();
+  },
 };

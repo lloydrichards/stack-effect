@@ -14,10 +14,10 @@ type Spacing = {
 };
 
 const SpacingRow = ({ value, name }: Spacing) => {
-  const style = window.getComputedStyle(document.body);
+  const style = getComputedStyle(document.documentElement);
   const size = style.getPropertyValue("--spacing");
   const rem = parseFloat(size) * value;
-  const pixels = parseFloat(size) * 16 * value;
+  const pixels = rem * parseFloat(style.fontSize);
 
   return (
     <TableRow>
@@ -26,7 +26,7 @@ const SpacingRow = ({ value, name }: Spacing) => {
       <TableCell>{pixels}px</TableCell>
       <TableCell className="hidden w-full sm:table-cell">
         <div className="border bg-muted">
-          <div className="h-4 bg-primary" style={{ width: pixels }} />
+          <div className="h-4 bg-primary" style={{ width: `${rem}rem` }} />
         </div>
       </TableCell>
     </TableRow>
@@ -36,12 +36,10 @@ const SpacingRow = ({ value, name }: Spacing) => {
 /**
  * Spacing tokens for the design system
  */
-const meta: Meta<{
-  scale: Array<Spacing>;
-}> = {
+const meta = {
   id: "design-base-spacing",
   title: "design/Spacing",
-  argTypes: {},
+  parameters: { controls: { disable: true } },
   render: (args) => (
     <Table>
       <TableHeader>
@@ -61,7 +59,9 @@ const meta: Meta<{
       </TableBody>
     </Table>
   ),
-};
+} satisfies Meta<{
+  scale: Array<Spacing>;
+}>;
 
 export default meta;
 

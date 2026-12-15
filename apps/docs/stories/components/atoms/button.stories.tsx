@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Mail } from "lucide-react";
+import { expect, fn } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import { Spinner } from "~/components/atoms/spinner";
 
 /**
- * Displays a button or a component that looks like a button.
+ * Choose the button variant that matches the importance of the action.
  */
-const meta: Meta<typeof Button> = {
+const meta = {
   id: "ui-base-button",
   title: "atoms/Button",
   component: Button,
@@ -44,7 +45,7 @@ const meta: Meta<typeof Button> = {
   args: {
     variant: "default",
     size: "default",
-    children: "Button",
+    children: "Save changes",
     disabled: false,
   },
 } satisfies Meta<typeof Button>;
@@ -56,7 +57,7 @@ type Story = StoryObj<typeof meta>;
 const iconOnlyControls = { controls: { exclude: ["children", "size"] } };
 
 /**
- * The default form of the button, used for primary actions and commands.
+ * Use the primary action for the next step on the page.
  */
 export const Default: Story = {};
 
@@ -80,8 +81,7 @@ export const Ghost: Story = {
 };
 
 /**
- * Use the `secondary` button to call for less emphasized actions, styled to
- * complement the primary button while being less conspicuous.
+ * Use `secondary` for an alternative to the primary action.
  */
 export const Secondary: Story = {
   args: {
@@ -116,27 +116,28 @@ export const Loading: Story = {
   render: (args) => (
     <Button {...args}>
       <Spinner data-icon="inline-start" />
-      Saving
+      {args.children}
     </Button>
   ),
   args: {
     ...Outline.args,
+    children: "Saving",
     disabled: true,
   },
 };
 
 /**
- * Add an icon element to a button to enhance visual communication and
- * providing additional context for the action.
+ * Keep the action label visible when adding an icon.
  */
 export const WithIcon: Story = {
   render: (args) => (
     <Button {...args}>
-      <Mail data-icon="inline-start" aria-hidden="true" /> Sign in with email
+      <Mail data-icon="inline-start" aria-hidden="true" /> {args.children}
     </Button>
   ),
   args: {
     ...Secondary.args,
+    children: "Sign in with email",
   },
 };
 
@@ -203,8 +204,9 @@ export const IconLarge: Story = {
  * Add the `disabled` prop to prevent interactions with the button.
  */
 export const Disabled: Story = {
-  args: {
-    disabled: true,
+  args: { disabled: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button")).toBeDisabled();
   },
 };
 
@@ -233,4 +235,17 @@ export const IconResponsive: Story = {
  */
 export const ExtraLarge: Story = {
   args: { size: "xl", children: "Continue" },
+};
+
+export const ShouldActivateWithKeyboard: Story = {
+  tags: ["!dev", "!autodocs"],
+  args: { onClick: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.tab();
+    await expect(
+      canvas.getByRole("button", { name: "Save changes" }),
+    ).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+  },
 };

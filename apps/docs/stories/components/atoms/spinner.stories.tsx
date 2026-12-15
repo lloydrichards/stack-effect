@@ -12,9 +12,9 @@ import {
 import { Spinner } from "~/components/atoms/spinner";
 
 /**
- * An indicator that can be used to show a loading state.
+ * Name a standalone spinner. Let surrounding text announce progress when a label is already visible.
  */
-const meta: Meta<typeof Spinner> = {
+const meta = {
   id: "ui-base-spinner",
   title: "atoms/Spinner",
   component: Spinner,
@@ -28,6 +28,9 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** Give a standalone loading indicator an accessible name. */
+export const Default: Story = { args: { "aria-label": "Loading catalog" } };
+
 /**
  * Add a spinner to a button to indicate a loading state.
  */
@@ -35,13 +38,13 @@ export const WithButton: Story = {
   render: (args) => (
     <Button disabled size="sm">
       <Spinner {...args} />
-      Loading...
+      Loading catalog…
     </Button>
   ),
 };
 
 /**
- * You can also use a spinner inside a badge.
+ * Use a badge for a background task that leaves other actions available.
  */
 export const WithBadge: Story = {
   render: (args) => (
@@ -53,7 +56,7 @@ export const WithBadge: Story = {
 };
 
 /**
- * Spinner used in Empty component for loading states.
+ * Explain what will appear once the operation finishes.
  */
 export const WithEmpty: Story = {
   render: (args) => (
@@ -62,9 +65,9 @@ export const WithEmpty: Story = {
         <EmptyMedia variant="icon">
           <Spinner {...args} />
         </EmptyMedia>
-        <EmptyTitle>Processing your request</EmptyTitle>
+        <EmptyTitle>Preparing the preview</EmptyTitle>
         <EmptyDescription>
-          Please wait while we process your request. Do not refresh the page.
+          The generated files will appear here when the preview is ready.
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>

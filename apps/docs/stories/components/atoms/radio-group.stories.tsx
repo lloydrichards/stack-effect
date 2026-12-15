@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect } from "storybook/test";
 import {
   RadioGroup,
   RadioGroupChoice,
@@ -8,6 +8,7 @@ import {
 } from "~/components/atoms/radio-group";
 import renderSources from "./radio-group.stories.tsx?story-renders";
 
+/** Use one choice per row when the selected option needs an explanation. Use a compact layout for short labels. */
 const meta = {
   id: "ui-base-radiogroup",
   title: "atoms/RadioGroup",
@@ -64,7 +65,7 @@ export const ShouldToggleRadio: Story = {
   ...Default,
   name: "Select one option at a time",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const standard = canvas.getByRole("radio", { name: "Standard" });
     const express = canvas.getByRole("radio", { name: "Express" });
     const standardDetails = canvas.getByText("Arrives in three to five days.");

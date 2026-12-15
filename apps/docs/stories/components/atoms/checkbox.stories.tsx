@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, useState } from "react";
-import { expect, userEvent } from "storybook/test";
+import { expect } from "storybook/test";
 import { Checkbox } from "~/components/atoms/checkbox";
 import { Label } from "~/components/atoms/label";
 
@@ -13,7 +13,7 @@ const meta = {
   title: "atoms/Checkbox",
   component: Checkbox,
   tags: ["autodocs"],
-  parameters: { layout: "centered" },
+  parameters: { layout: "centered", controls: { disable: true } },
 } satisfies Meta<typeof Checkbox>;
 
 export default meta;
@@ -74,18 +74,25 @@ export const Disabled: Story = {
       </div>
     );
   },
+  play: async ({ canvas }) => {
+    const checkbox = canvas.getByRole("checkbox", { name: "Persisted Queue" });
+    await expect(checkbox).toHaveAttribute("aria-disabled", "true");
+    await expect(checkbox).toHaveAccessibleDescription(
+      "Supported runtimes: bun.",
+    );
+  },
 };
 
 export const ShouldToggleCheck: Story = {
   ...Default,
   name: "selects a catalog by label and deselects it with Space",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const checkbox = canvas.getByRole("checkbox", { name: "Team catalog" });
     await expect(checkbox).not.toBeChecked();
     await userEvent.click(canvas.getByText("Team catalog", { exact: true }));
     await expect(checkbox).toBeChecked();
-    checkbox.focus();
+    await expect(checkbox).toHaveFocus();
     await userEvent.keyboard(" ");
     await expect(checkbox).not.toBeChecked();
   },

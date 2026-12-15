@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, useState } from "react";
+import { expect } from "storybook/test";
 import { Checkbox } from "~/components/atoms/checkbox";
 import {
   Field,
@@ -26,7 +27,7 @@ const meta = {
   title: "atoms/Field",
   component: Field,
   tags: ["autodocs"],
-  parameters: { layout: "centered" },
+  parameters: { layout: "centered", controls: { disable: true } },
   decorators: [
     (Story) => (
       <div className="w-full max-w-md">
@@ -38,7 +39,7 @@ const meta = {
 
 export default meta;
 
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
 /** Link the help and visible validation error to the input. */
 export const WithInput: Story = {
@@ -148,6 +149,24 @@ export const Divided: Story = {
           </FieldLabel>
         </FieldGroup>
       </FieldSet>
+    );
+  },
+};
+
+export const ShouldClearRequiredError: Story = {
+  ...WithInput,
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvas, userEvent }) => {
+    const field = canvas.getByRole("textbox", { name: "Target name" });
+    await expect(field).toBeInvalid();
+    await expect(field).toHaveAccessibleDescription(/Enter a target name/);
+    await userEvent.type(field, "api");
+    await expect(field).toBeValid();
+    await expect(
+      canvas.queryByText("Enter a target name."),
+    ).not.toBeInTheDocument();
+    await expect(field).toHaveAccessibleDescription(
+      "Used in the generated repository, for example apps/api.",
     );
   },
 };

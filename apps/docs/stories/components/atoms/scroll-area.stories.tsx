@@ -2,24 +2,31 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ScrollArea } from "~/components/atoms/scroll-area";
 
 /**
- * Augments native scroll functionality for custom, cross-browser styling.
+ * Keep a long list within the available space in a panel.
  */
 const meta = {
   id: "ui-base-scrollarea",
   title: "atoms/ScrollArea",
   component: ScrollArea,
   tags: ["autodocs"],
-  argTypes: {
-    children: {
-      control: "text",
-    },
-  },
   args: {
     className: "mx-auto h-32 w-full max-w-80 rounded-md border",
     viewportClassName: "p-4",
-    children:
-      "Jokester began sneaking into the castle in the middle of the night and leaving jokes all over the place: under the king's pillow, in his soup, even in the royal toilet. The king was furious, but he couldn't seem to stop Jokester. And then, one day, the people of the kingdom discovered that the jokes left by Jokester were so funny that they couldn't help but laugh. And once they started laughing, they couldn't stop. The king was so angry that he banished Jokester from the kingdom, but the people still laughed, and they laughed, and they laughed. And they all lived happily ever after.",
   },
+  render: (args) => (
+    <ScrollArea {...args}>
+      <ul aria-label="Available modules">
+        <li>HTTP API Endpoints</li>
+        <li>OpenAPI</li>
+        <li>Scalar</li>
+        <li>Todo List</li>
+        <li>Postgres</li>
+        <li>SQLite</li>
+        <li>Local Grafana</li>
+        <li>Graph Task Planner</li>
+      </ul>
+    </ScrollArea>
+  ),
   parameters: {
     layout: "padded",
   },
@@ -30,6 +37,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The default form of the scroll area.
+ * Scroll to see the remaining modules without moving the rest of the page.
  */
 export const Default: Story = {};

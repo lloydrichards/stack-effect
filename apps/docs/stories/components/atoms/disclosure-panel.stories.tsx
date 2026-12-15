@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
-import { expect, userEvent } from "storybook/test";
+import { expect } from "storybook/test";
 import { Badge } from "~/components/atoms/badge";
 import {
   DisclosurePanel,
@@ -70,7 +70,7 @@ export const WithMetadata: Story = {
 export const ShouldToggleContent: Story = {
   name: "should show content when the trigger is clicked",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const trigger = canvas.getByRole("button", { name: /catalog sources/i });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(trigger);

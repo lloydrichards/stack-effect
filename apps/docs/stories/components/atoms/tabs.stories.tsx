@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 import {
   Tabs,
   TabsContent,
@@ -8,29 +8,27 @@ import {
 } from "~/components/atoms/tabs";
 
 /**
- * A set of layered sections of content—known as tab panels—that are displayed
- * one at a time.
+ * Switch between related views of the same project.
  */
 const meta = {
   id: "ui-base-tabs",
   title: "atoms/Tabs",
   component: Tabs,
   tags: ["autodocs"],
-  argTypes: {},
   args: {
-    defaultValue: "account",
-    className: "w-96",
+    defaultValue: "targets",
+    className: "w-full max-w-96",
   },
   render: (args) => (
     <Tabs {...args}>
       <TabsList className="grid grid-cols-2">
-        <TabsTrigger value="account">Account</TabsTrigger>
-        <TabsTrigger value="password">Password</TabsTrigger>
+        <TabsTrigger value="targets">Targets</TabsTrigger>
+        <TabsTrigger value="modules">Modules</TabsTrigger>
       </TabsList>
-      <TabsContent value="account">
-        Make changes to your account here.
+      <TabsContent value="targets">React client and HTTP server</TabsContent>
+      <TabsContent value="modules">
+        HTTP API Endpoints and Todo List
       </TabsContent>
-      <TabsContent value="password">Change your password here.</TabsContent>
     </Tabs>
   ),
   parameters: {
@@ -43,14 +41,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The default form of the tabs.
+ * Open the modules tab to see which features the targets use.
  */
 export const Default: Story = {};
 
 export const ShouldChangeTabs: Story = {
   name: "should change the content when clicking a tab",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas, step }) => {
+  play: async ({ canvas, step, userEvent }) => {
     const tabs = await canvas.findAllByRole("tab");
 
     for (const [i, tab] of tabs.entries()) {

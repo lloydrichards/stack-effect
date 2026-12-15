@@ -32,12 +32,10 @@ const ShadowTile = ({ value }: Pick<Shadow, "value">) => {
 /**
  * Shadow tokens for the design system
  */
-const meta: Meta<{
-  shadow: Array<Shadow>;
-}> = {
+const meta = {
   id: "design-base-shadow",
   title: "design/Shadow",
-  argTypes: {},
+  parameters: { controls: { disable: true } },
   render: (args) => (
     <Table>
       <TableHeader>
@@ -60,7 +58,9 @@ const meta: Meta<{
       </TableBody>
     </Table>
   ),
-};
+} satisfies Meta<{
+  shadow: Array<Shadow>;
+}>;
 
 export default meta;
 

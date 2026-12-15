@@ -32,12 +32,10 @@ const RadiusTile = ({ value }: Pick<Radius, "value">) => {
 /**
  * Radius tokens for the design system
  */
-const meta: Meta<{
-  radius: Array<Radius>;
-}> = {
+const meta = {
   id: "design-base-radius",
   title: "design/Radius",
-  argTypes: {},
+  parameters: { controls: { disable: true } },
   render: (args) => (
     <Table>
       <TableHeader>
@@ -60,7 +58,9 @@ const meta: Meta<{
       </TableBody>
     </Table>
   ),
-};
+} satisfies Meta<{
+  radius: Array<Radius>;
+}>;
 
 export default meta;
 

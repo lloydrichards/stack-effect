@@ -9,6 +9,7 @@ import {
   type HighlightedSource,
 } from "~/lib/syntax-highlighter";
 
+/** Use line numbers for reference and wrap long lines in a narrow preview. */
 const meta = {
   title: "atoms/CodeSurface",
   component: CodeSurface,
@@ -29,21 +30,37 @@ const meta = {
         '  name: "stack-effect-workspace-with-a-long-project-name",',
         '  runtime: "bun",',
         "};",
-      ].join("\n");
+      ];
 
-      highlightSource("config.ts", source)
+      highlightSource("config.ts", source.join("\n"))
         .then(setHighlightedSource)
         .catch(reportError);
     }, []);
 
-    return <CodeSurface {...args} highlightedSource={highlightedSource} />;
+    const surface = (
+      <CodeSurface {...args} highlightedSource={highlightedSource} />
+    );
+
+    if (args.variant !== "embedded") return surface;
+
+    return (
+      <div className="max-w-sm rounded-sm border border-code-block-border bg-code-block">
+        {surface}
+        <CodeSurfaceFooter>
+          <span className="font-mono text-xs">config.ts</span>
+          <span className="text-xs">{highlightedSource.length} lines</span>
+        </CodeSurfaceFooter>
+      </div>
+    );
   },
 } satisfies Meta<typeof CodeSurface>;
 
 export default meta;
 
+type Story = StoryObj<typeof meta>;
+
 /** Highlight source and enable line numbers and wrapping. Toggle Wrap to compare how the long line fits. */
-export const Default: StoryObj<typeof meta> = {
+export const Default: Story = {
   play: async ({ canvas }) => {
     await canvas.findByText(
       '"stack-effect-workspace-with-a-long-project-name"',
@@ -52,17 +69,6 @@ export const Default: StoryObj<typeof meta> = {
 };
 
 /** Let a surrounding panel supply the background and border. */
-export const Embedded: StoryObj<typeof meta> = {
+export const Embedded: Story = {
   args: { variant: "embedded" },
-  decorators: [
-    (Story) => (
-      <div className="max-w-sm rounded-sm border border-code-block-border bg-code-block">
-        <Story />
-        <CodeSurfaceFooter>
-          <span className="font-mono text-xs">config.ts</span>
-          <span className="text-xs">3 lines</span>
-        </CodeSurfaceFooter>
-      </div>
-    ),
-  ],
 };

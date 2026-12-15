@@ -13,57 +13,41 @@ import {
 } from "~/components/atoms/select";
 
 /**
- * Displays a list of options for the user to pick from—triggered by a button.
+ * Choose a target from a grouped list.
  */
-const meta: Meta<typeof Select> = {
+const meta = {
   id: "ui-base-select",
   title: "atoms/Select",
   component: Select,
   tags: ["autodocs"],
-  argTypes: {},
   args: {
     onValueChange: fn(),
   },
   render: (args) => {
-    const foodGroups = [
+    const targetGroups = [
       {
-        label: "Fruits",
+        label: "Applications",
         items: [
-          { value: "apple", label: "Apple" },
-          { value: "banana", label: "Banana" },
-          { value: "blueberry", label: "Blueberry" },
-          { value: "grapes", label: "Grapes" },
-          { value: "pineapple", label: "Pineapple" },
+          { value: "client-react", label: "React client" },
+          { value: "server", label: "HTTP server" },
         ],
       },
       {
-        label: "Vegetables",
+        label: "Packages",
         items: [
-          { value: "aubergine", label: "Aubergine" },
-          { value: "broccoli", label: "Broccoli" },
-          { value: "carrot", label: "Carrot", disabled: true },
-          { value: "courgette", label: "Courgette" },
-          { value: "leek", label: "Leek" },
-        ],
-      },
-      {
-        label: "Meat",
-        items: [
-          { value: "beef", label: "Beef" },
-          { value: "chicken", label: "Chicken" },
-          { value: "lamb", label: "Lamb" },
-          { value: "pork", label: "Pork" },
+          { value: "library", label: "Library" },
+          { value: "database", label: "Database", disabled: true },
         ],
       },
     ];
 
     return (
-      <Select {...args} items={foodGroups}>
-        <SelectTrigger aria-label="Food" className="w-full">
-          <SelectValue placeholder="Choose a food" />
+      <Select {...args} items={targetGroups}>
+        <SelectTrigger aria-label="Target" className="w-full">
+          <SelectValue placeholder="Choose a target" />
         </SelectTrigger>
-        <SelectContent listLabel="Food">
-          {foodGroups.map(({ label, items }, index) => (
+        <SelectContent listLabel="Target">
+          {targetGroups.map(({ label, items }, index) => (
             <Fragment key={label}>
               {index > 0 && <SelectSeparator />}
               <SelectGroup>
@@ -106,21 +90,23 @@ export const ShouldSelectOption: Story = {
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, canvasElement, step, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
-    const select = canvas.getByRole("combobox", { name: "Food" });
+    const select = canvas.getByRole("combobox", { name: "Target" });
 
     await step("open and select item", async () => {
       await userEvent.click(select);
 
       const options = within(
-        await body.findByRole("listbox", { name: "Food" }),
+        await body.findByRole("listbox", { name: "Target" }),
       );
 
-      await userEvent.click(options.getByRole("option", { name: "Banana" }));
+      await userEvent.click(
+        options.getByRole("option", { name: "HTTP server" }),
+      );
       await expect(args.onValueChange).toHaveBeenCalledWith(
-        "banana",
+        "server",
         expect.anything(),
       );
-      await waitFor(() => expect(select).toHaveTextContent(/^Banana$/u));
+      await waitFor(() => expect(select).toHaveTextContent(/^HTTP server$/u));
       await waitFor(() =>
         expect(body.queryByRole("listbox")).not.toBeInTheDocument(),
       );
@@ -130,11 +116,11 @@ export const ShouldSelectOption: Story = {
       await userEvent.click(select);
 
       const options = within(
-        await body.findByRole("listbox", { name: "Food" }),
+        await body.findByRole("listbox", { name: "Target" }),
       );
 
       await expect(
-        options.getByRole("option", { name: "Banana" }),
+        options.getByRole("option", { name: "HTTP server" }),
       ).toHaveAttribute("aria-selected", "true");
       await userEvent.keyboard("{Escape}");
       await waitFor(() =>
