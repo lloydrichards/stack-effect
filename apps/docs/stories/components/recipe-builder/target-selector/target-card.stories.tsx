@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ComponentProps } from "react";
-import { expect, userEvent } from "storybook/test";
+import { expect } from "storybook/test";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import { FieldDescription } from "~/components/atoms/field";
 import {
@@ -72,7 +72,7 @@ export const InvalidName: Story = {
     path: undefined,
     nameError: "Target names must contain safe, non-empty directory segments",
   },
-  play: async ({ args, canvas }) => {
+  play: async ({ args, canvas, userEvent }) => {
     const modules = canvas.getByRole("button", {
       name: `Configure modules for ${args.displayName}, ${args.kind}`,
     });
@@ -120,6 +120,14 @@ const mobileTargets: ReadonlyArray<ComponentProps<typeof TargetCard>> = [
 
 /** Long identity, dependency reason, and both name errors in a narrow list. */
 export const MobileTargetNames: Story = {
+  parameters: {
+    controls: { disable: true },
+    docs: {
+      source: {
+        code: `const mobileTargets = ${JSON.stringify(mobileTargets, null, 2)};\n\n${renderSources["RenderMobileTargetNames"]}`,
+      },
+    },
+  },
   globals: { viewport: { value: "narrow", isRotated: false } },
   render: function RenderMobileTargetNames() {
     const [selectedTargetId, setSelectedTargetId] = useState<string>();

@@ -2,7 +2,7 @@ import { TargetIdentity, TargetKind } from "@repo/domain/Catalog";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Schema } from "effect";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import { buildTargetModuleNodes } from "~/components/recipe-builder/target-selector/target-module-nodes";
 import {
   TargetModuleTree,
@@ -66,29 +66,40 @@ const endpoints = decodeModule({
 
 const moduleOwner = { kind: "client-react", name: "web" };
 
-type StoryArgs = Omit<Parameters<typeof buildTargetModuleNodes>[0], "attached">;
+type StoryArgs = Omit<
+  Parameters<typeof buildTargetModuleNodes>[0],
+  "attached" | "requiredModuleIds" | "supported"
+>;
 
 const meta = {
   title: "recipe-builder/TargetModuleTree",
   tags: ["!autodocs"],
   parameters: {
     layout: "padded",
-    controls: { disableSaveFromUI: false },
+    controls: {
+      disableSaveFromUI: false,
+      include: ["disabled", "Initial selection"],
+    },
     docs: { source: { code: renderSources["RenderTargetModuleTree"] } },
   },
-  decorators: (Story) => (
+  argTypes: {
+    selected: {
+      name: "Initial selection",
+      control: "check",
+      options: [apiClient.id],
+    },
+  },
+  decorators: (Story, { args }) => (
     <div className="p-4">
-      <Story />
+      <Story key={args.selected.join(",")} />
     </div>
   ),
   args: {
     roots: [apiClient],
     modules: [apiClient],
     disabled: false,
-    supported: () => true,
     catalog: undefined,
     moduleOwner,
-    requiredModuleIds: new Set<string>(),
     selected: [apiClient.id],
     supportSelections: [],
     onToggleModule: fn(),
@@ -99,6 +110,8 @@ const meta = {
 
     const nodes = buildTargetModuleNodes({
       ...args,
+      supported: () => true,
+      requiredModuleIds: new Set<string>(),
       selected,
       attached: args.modules.filter(({ id }) => selected.includes(id)),
       onToggleModule: (module) => {
@@ -167,7 +180,12 @@ export const Default: Story = {
       ],
     },
   },
-  play: async ({ canvas }) => {
+};
+
+export const ShouldToggleDependencies: Story = {
+  ...Default,
+  tags: ["!dev", "!autodocs"],
+  play: async ({ args, canvas, userEvent }) => {
     const client = canvas.getByRole("checkbox", {
       name: "HTTP API Client official",
     });
@@ -178,6 +196,59 @@ export const Default: Story = {
     await expect(included.getByText("HTTP API Contracts")).toBeVisible();
     await expect(included.getByText("HTTP API Endpoints")).toBeVisible();
     await expect(included.queryByRole("checkbox")).not.toBeInTheDocument();
+
+    await userEvent.tab();
+    await expect(client).toHaveFocus();
+    await userEvent.keyboard(" ");
+    await expect(args.onToggleModule).toHaveBeenCalledWith(apiClient);
+    await expect(client).not.toBeChecked();
+    await expect(canvas.queryByRole("list", listLabel)).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByText("HTTP API Client", { exact: true }));
+    await expect(client).toBeChecked();
+    await expect(canvas.getByRole("list", listLabel)).toBeVisible();
+  },
+};
+
+/** Explain the conflict beside the unavailable module. */
+export const ConflictingChoice: Story = {
+  name: "Explain why a module conflicts",
+  args: {
+    roots: [apiClient, workerClient],
+    modules: [apiClient, workerClient],
+  },
+};
+
+export const ShouldReleaseConflictingChoice: Story = {
+  ...ConflictingChoice,
+  name: "Release a conflicting choice",
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvas, userEvent }) => {
+    const client = canvas.getByRole("checkbox", { name: apiClient.title });
+    const worker = canvas.getByRole("checkbox", { name: workerClient.title });
+    await expect(worker).toHaveAttribute("aria-disabled", "true");
+    await expect(worker).toHaveAccessibleDescription(
+      "Conflicts with HTTP API Client.",
+    );
+
+    await userEvent.click(client);
+    await expect(worker).not.toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(client);
+    await expect(worker).toHaveAttribute("aria-disabled", "true");
+  },
+};
+
+export const NoOptionalModules: Story = {
+  parameters: { controls: { disable: true } },
+  args: { roots: [], modules: [], selected: [] },
+};
+
+export const ShouldKeepDetailsBesideLabels: Story = {
+  ...Default,
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvas }) => {
+    const included = within(
+      canvas.getByRole("list", { name: "Dependencies of HTTP API Client" }),
+    );
 
     const title = canvas.getByText(apiClient.title, { exact: true });
     const badge = canvas.getByText("official", { exact: true });
@@ -205,40 +276,5 @@ export const Default: Story = {
       await expect(gap).toBeLessThanOrEqual(12);
       await expect(detailsBounds.top).toBeLessThan(precedingBounds.bottom);
     }
-
-    await userEvent.tab();
-    await expect(client).toHaveFocus();
-    await userEvent.keyboard(" ");
-    await expect(client).not.toBeChecked();
-    await expect(canvas.queryByRole("list", listLabel)).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByText("HTTP API Client", { exact: true }));
-    await expect(client).toBeChecked();
-    await expect(canvas.getByRole("list", listLabel)).toBeVisible();
   },
-};
-
-/** Explain the conflict beside the unavailable module. */
-export const ConflictingChoice: Story = {
-  name: "Explain why a module conflicts",
-  args: {
-    roots: [apiClient, workerClient],
-    modules: [apiClient, workerClient],
-  },
-  play: async ({ canvas }) => {
-    const client = canvas.getByRole("checkbox", { name: apiClient.title });
-    const worker = canvas.getByRole("checkbox", { name: workerClient.title });
-    await expect(worker).toHaveAttribute("aria-disabled", "true");
-    await expect(worker).toHaveAccessibleDescription(
-      "Conflicts with HTTP API Client.",
-    );
-
-    await userEvent.click(client);
-    await expect(worker).not.toHaveAttribute("aria-disabled", "true");
-    await userEvent.click(client);
-    await expect(worker).toHaveAttribute("aria-disabled", "true");
-  },
-};
-
-export const NoOptionalModules: Story = {
-  args: { roots: [], modules: [], selected: [] },
 };

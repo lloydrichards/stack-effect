@@ -1,6 +1,6 @@
 import { TargetKind } from "@repo/domain/Catalog";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import { AddTargetPicker } from "~/components/recipe-builder/target-selector/target-options";
 import { recipeCatalogFixture } from "../../../../test/components/recipe-builder/recipe-fixtures";
 
@@ -8,14 +8,53 @@ const meta = {
   title: "recipe-builder/AddTargetPicker",
   component: AddTargetPicker,
   tags: ["!autodocs"],
-  parameters: { layout: "padded", controls: { disableSaveFromUI: false } },
+  parameters: {
+    layout: "padded",
+    controls: { disableSaveFromUI: false, exclude: ["catalog", "instances"] },
+  },
   decorators: (Story) => (
     <div className="max-w-lg">
       <Story />
     </div>
   ),
   args: {
-    catalog: recipeCatalogFixture,
+    catalog: {
+      sources: [
+        {
+          name: "official",
+          sourceUrl: "https://docs.example.test/registry/v1/catalog.json",
+          requires: [],
+          freshness: "current",
+        },
+      ],
+      targets: [
+        {
+          kind: TargetKind.make("client-react"),
+          title: "React Client",
+          description: "A frontend application built with React",
+          defaultName: "web",
+          requiredModules: [],
+        },
+        {
+          kind: TargetKind.make("server"),
+          title: "Server",
+          description: "A backend application, such as an API server",
+          defaultName: "api",
+          requiredModules: [],
+        },
+      ],
+      targetModules: [],
+      configuration: {
+        git: [],
+        typescript: [],
+        monorepo: [],
+        lint: [],
+        format: [],
+        test: [],
+        devenv: [],
+        presets: [],
+      },
+    },
     catalogFailed: false,
     instances: [],
     onAddTarget: fn(),
@@ -27,7 +66,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Search target cards using the catalog’s titles, descriptions, and source names. */
+/** Search for a target by title or description before choosing its directory. */
 export const Default: Story = {
   tags: ["manifest"],
   parameters: { controls: { disableSaveFromUI: true } },
@@ -38,7 +77,7 @@ export const PreviewTargetPath: Story = {
   name: "Name a target before adding",
   tags: ["manifest"],
   parameters: { controls: { disableSaveFromUI: true } },
-  play: async ({ args, canvas }) => {
+  play: async ({ args, canvas, userEvent }) => {
     await userEvent.type(
       canvas.getByRole("searchbox", { name: "Search targets" }),
       "frontend",
@@ -75,7 +114,7 @@ export const ShouldUseTheCatalogDefaultWhenNameIsBlank: Story = {
       ],
     },
   },
-  play: async ({ args, canvas }) => {
+  play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(
       canvas.getByRole("button", { name: /Shared Package/u }),
     );
@@ -132,7 +171,7 @@ export const CatalogSources: Story = {
       ],
     },
   },
-  play: async ({ args, canvas }) => {
+  play: async ({ args, canvas, userEvent }) => {
     await expect(
       canvas.getByRole("button", { name: /^React Client official/u }),
     ).toBeVisible();
@@ -176,4 +215,14 @@ export const IncompatibleRuntime: Story = {
     await expect(docs).toHaveAttribute("aria-disabled", "true");
     await expect(within(docs).getByText("Unavailable on deno.")).toBeVisible();
   },
+};
+
+/** Wait for catalog data before offering a search field. */
+export const Loading: Story = {
+  args: { catalog: undefined },
+};
+
+/** A catalog can supply modules without declaring any application targets. */
+export const EmptyCatalog: Story = {
+  args: { catalog: { ...recipeCatalogFixture, targets: [] } },
 };

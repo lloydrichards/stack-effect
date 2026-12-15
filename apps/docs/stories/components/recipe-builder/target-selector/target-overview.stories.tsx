@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Plus } from "lucide-react";
 import type { ComponentProps } from "react";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import {
   TargetPanel,
@@ -40,7 +40,7 @@ const meta = {
     controls: { disableSaveFromUI: false },
     docs: { source: { code: renderSources["RenderTargetOverview"] } },
   },
-  args: { onAddTarget: fn() },
+  args: { children: null, onAddTarget: fn() },
   argTypes: {
     children: { control: false },
     headingRef: { table: { disable: true } },
@@ -102,7 +102,7 @@ const meta = {
 
 export default meta;
 
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
 /** Show which target the user selected and why another target was included. */
 export const Default: Story = {
@@ -118,7 +118,7 @@ export const Default: Story = {
 /** Close a target from its own trigger, then switch to another target. */
 export const SwitchTargetPanels: Story = {
   name: "Switch between target panels",
-  play: async ({ canvas }) => {
+  play: async ({ args, canvas, userEvent }) => {
     const web = canvas.getByRole("button", {
       name: "Configure modules for web, client-react",
     });
@@ -141,9 +141,16 @@ export const SwitchTargetPanels: Story = {
 
     await userEvent.keyboard("{Enter}");
     await expect(web).toHaveAttribute("aria-expanded", "true");
-    api.focus();
+    await userEvent.tab({ shift: true });
+    await expect(api).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect(web).toHaveAttribute("aria-expanded", "false");
     await expect(api).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(api);
+    await expect(api).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Add another target" }),
+    );
+    await expect(args.onAddTarget).toHaveBeenCalledOnce();
   },
 };

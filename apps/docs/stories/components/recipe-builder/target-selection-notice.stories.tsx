@@ -16,13 +16,21 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** A local edit can restore the previous selection. */
 export const Default: Story = {
   args: { onUndo: fn() },
-  play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole("button", { name: "Undo removal" }),
-    ).toBeVisible();
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Undo removal" }));
+    await expect(args.onUndo).toHaveBeenCalledOnce();
   },
 };
 
-export const SharedRecipe: Story = {};
+/** A shared URL has no local selection to restore. */
+export const SharedRecipe: Story = {
+  play: async ({ args, canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent(args.message);
+    await expect(
+      canvas.queryByRole("button", { name: "Undo removal" }),
+    ).not.toBeInTheDocument();
+  },
+};

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
-import { expect, userEvent } from "storybook/test";
+import { expect } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import {
   TargetPanel,
@@ -88,7 +88,7 @@ export const Default: Story = {};
 /** Open one target to see its modules and settings together. */
 export const InlineConfiguration: Story = {
   name: "Configure a target inline",
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const target = canvas.getByRole("button", {
       name: "Configure modules for web, client-react",
     });
@@ -105,7 +105,7 @@ export const InlineConfiguration: Story = {
 /** Place a separate action beside the card to open target settings directly. */
 export const WithChangeAction: Story = {
   args: { showChangeAction: true },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const trigger = canvas.getByRole("button", {
       name: "Configure modules for web, client-react",
     });
