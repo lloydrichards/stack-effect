@@ -40,8 +40,12 @@ export const eligibleRuntimes = (
 
 const keyGuard = Symbol.for("@stack-effect/author/template-key-guard");
 
+/** @internal */
+export const conditional = (text: string, comparison: string) =>
+  `{{stack:#if ${comparison}}}${text}{{stack:/if}}`;
+
 const conditionalText = (text: string, comparison: string) => {
-  const result = `{{stack:#if ${comparison}}}${text}{{stack:/if}}`;
+  const result = conditional(text, comparison);
 
   return parseTemplate(result) === undefined
     ? Effect.fail(
@@ -97,11 +101,11 @@ export const applyConditions = Effect.fnUntraced(function* (
     return yield* Effect.fail(`${guarded._tag} cannot use ${comparison} in v1`);
   const key = Predicate.isTagged(guarded, "file") ? guarded.path : guarded.name;
 
-  const conditional = Predicate.isString(key)
+  const guardedKey = Predicate.isString(key)
     ? yield* conditionalText(key, comparison)
     : { ...key, [keyGuard]: comparison };
 
   return Predicate.isTagged(guarded, "file")
-    ? { ...guarded, path: conditional }
-    : { ...guarded, name: conditional };
+    ? { ...guarded, path: guardedKey }
+    : { ...guarded, name: guardedKey };
 });

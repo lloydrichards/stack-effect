@@ -421,6 +421,81 @@ layer(NodeServices.layer)("published contributions", (it) => {
   );
 
   it.effect(
+    "publishes inline runtime choices in declaration order without splitting the edit",
+    Effect.fnUntraced(function* () {
+      const pkg = Catalog.packageJson();
+
+      const runner = Catalog.byRuntime({
+        deno: "deno task",
+        bun: "bun run",
+        node: Catalog.User.packageManager,
+      });
+
+      const script = Catalog.byRuntime({
+        bun: "dev",
+        node: "start",
+        deno: null,
+      });
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "Application",
+        supportedRuntimes: ["bun", "node", "deno"],
+        contributions: [
+          pkg.script(script, runner),
+          Catalog.file("RUN.md", `Run ${runner.toString()} test`),
+        ],
+      });
+
+      const { document } = yield* build(app);
+
+      const command =
+        "{{stack:#if runtime=deno}}deno task{{stack:/if}}" +
+        "{{stack:#if runtime=bun}}bun run{{stack:/if}}" +
+        "{{stack:#if runtime=node}}{{stack:packageManager}}{{stack:/if}}";
+
+      assert.deepEqual(document.targets[0]?.contributions, [
+        {
+          _tag: "pkg-json-entry",
+          path: Catalog.targetPath("package.json"),
+          field: "scripts",
+          name: "{{stack:#if runtime=bun}}dev{{stack:/if}}{{stack:#if runtime=node}}start{{stack:/if}}",
+          value: command,
+        },
+        { _tag: "file", path: "RUN.md", contents: `Run ${command} test` },
+      ]);
+    }),
+  );
+
+  it.effect(
+    "reports the owner when a guard would nest a runtime choice in a package key",
+    Effect.fnUntraced(function* () {
+      const driver = Catalog.byRuntime({
+        bun: "bun-driver",
+        node: "node-driver",
+        deno: null,
+      });
+
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "Application",
+        contributions: Catalog.when(Catalog.User.runtime.is("bun"), [
+          Catalog.packageJson().workspace(driver),
+        ]),
+      });
+
+      const { issues } = yield* Effect.flip(build(app));
+      assert.deepEqual(issues[0]?.subject, { _tag: "target", kind: "app" });
+      assert.include(
+        issues[0]?.message ?? "",
+        "nested or invalid v1 condition",
+      );
+    }),
+  );
+
+  it.effect(
     "defaults to the target manifest and keeps explicit workspace edits in author order",
     Effect.fnUntraced(function* () {
       const pkg = Catalog.packageJson();

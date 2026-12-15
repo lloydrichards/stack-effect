@@ -246,8 +246,11 @@ const Chat = Catalog.module("client-react-chat", {
   scripts: [
     {
       label: "Install shadcn chat UI components",
-      command:
-        "{{stack:#if runtime=deno}}deno run -A npm:shadcn@latest add message-scroller message bubble attachment marker --yes --overwrite{{stack:/if}}{{stack:#if runtime=bun}}bunx shadcn@latest add message-scroller message bubble attachment marker --yes --overwrite{{stack:/if}}{{stack:#if runtime=node}}bunx shadcn@latest add message-scroller message bubble attachment marker --yes --overwrite{{stack:/if}}",
+      command: Catalog.byRuntime({
+        deno: "deno run -A npm:shadcn@latest add message-scroller message bubble attachment marker --yes --overwrite",
+        bun: "bunx shadcn@latest add message-scroller message bubble attachment marker --yes --overwrite",
+        node: "bunx shadcn@latest add message-scroller message bubble attachment marker --yes --overwrite",
+      }).toString(),
     },
   ],
 });

@@ -13,6 +13,12 @@ const githubGuide = labsGuideSection(
   Catalog.template("templates/server-github-issue-label/webhooks.md"),
 );
 
+const fixtureRunner = Catalog.byRuntime({
+  bun: "bun",
+  node: "tsx",
+  deno: "deno run",
+});
+
 const domain = Official.target("package").named("domain");
 
 const githubEffectApis = workspaceEffectApis(
@@ -73,7 +79,7 @@ const GitHubWebhook = Catalog.module("server-github-issue-label", {
     ]),
     pkg.script(
       "fixture:github",
-      "{{stack:#if runtime=bun}}bun{{stack:/if}}{{stack:#if runtime=node}}tsx{{stack:/if}}{{stack:#if runtime=deno}}deno run{{stack:/if}} src/fixtures/github-issue.ts",
+      `${fixtureRunner.toString()} src/fixtures/github-issue.ts`,
     ),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "AllRouters",

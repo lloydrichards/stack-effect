@@ -85,7 +85,11 @@ const CounterServer = Catalog.module("server-cluster-counter", {
     ]),
     pkg.dependency("effect", EFFECT_VERSION),
     pkg.dependency(
-      "{{stack:#if runtime=bun}}@effect/sql-sqlite-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/sql-sqlite-node{{stack:/if}}{{stack:#if runtime=deno}}@effect/sql-sqlite-node{{stack:/if}}",
+      Catalog.byRuntime({
+        bun: "@effect/sql-sqlite-bun",
+        node: "@effect/sql-sqlite-node",
+        deno: "@effect/sql-sqlite-node",
+      }),
       EFFECT_VERSION,
     ),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {

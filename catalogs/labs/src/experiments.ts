@@ -120,6 +120,12 @@ const WebFetchToolkit = Catalog.module("package-ai-toolkit-webfetch", {
   ],
 });
 
+const taskRunner = Catalog.byRuntime({
+  deno: "deno task",
+  bun: "{{stack:packageManager}} run",
+  node: "{{stack:packageManager}} run",
+});
+
 const TaskPlan = Catalog.module("package-task-plan", {
   title: "Graph Task Planner",
   description:
@@ -138,11 +144,15 @@ const TaskPlan = Catalog.module("package-task-plan", {
     ),
     pkg.script(
       "scratch",
-      "{{stack:#if runtime=bun}}bun scratchpad.ts{{stack:/if}}{{stack:#if runtime=node}}node scratchpad.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run scratchpad.ts{{stack:/if}}",
+      Catalog.byRuntime({
+        bun: "bun scratchpad.ts",
+        node: "node scratchpad.ts",
+        deno: "deno run scratchpad.ts",
+      }),
     ),
   ],
   nextSteps: [
-    "Task Planner: From `{{stack:targetPath}}`, run `{{stack:#if runtime=deno}}deno task{{stack:/if}}{{stack:#if runtime=bun}}{{stack:packageManager}} run{{stack:/if}}{{stack:#if runtime=node}}{{stack:packageManager}} run{{stack:/if}} scratch` to see the task order.",
+    `Task Planner: From \`{{stack:targetPath}}\`, run \`${taskRunner.toString()} scratch\` to see the task order.`,
   ],
 });
 

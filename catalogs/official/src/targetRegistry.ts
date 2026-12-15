@@ -246,8 +246,11 @@ export const React = Catalog.target({
   scripts: [
     {
       label: "Install shadcn client components",
-      command:
-        "{{stack:#if runtime=deno}}deno run -A npm:shadcn@latest add button card input switch --yes --overwrite{{stack:/if}}{{stack:#if runtime=bun}}bunx shadcn@latest add button card input switch --yes --overwrite{{stack:/if}}{{stack:#if runtime=node}}bunx shadcn@latest add button card input switch --yes --overwrite{{stack:/if}}",
+      command: Catalog.byRuntime({
+        deno: "deno run -A npm:shadcn@latest add button card input switch --yes --overwrite",
+        bun: "bunx shadcn@latest add button card input switch --yes --overwrite",
+        node: "bunx shadcn@latest add button card input switch --yes --overwrite",
+      }).toString(),
     },
   ],
 });
@@ -415,11 +418,19 @@ export const Server = Catalog.target({
     ]),
     pkg.script(
       "build",
-      "{{stack:#if runtime=bun}}bun build src/index.ts --outdir=dist --target=bun --minify{{stack:/if}}{{stack:#if runtime=node}}esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.js{{stack:/if}}{{stack:#if runtime=deno}}deno compile --allow-env --allow-net --allow-read --allow-write --allow-ffi --output dist/{{stack:packageName}} src/index.ts{{stack:/if}}",
+      Catalog.byRuntime({
+        bun: "bun build src/index.ts --outdir=dist --target=bun --minify",
+        node: "esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.js",
+        deno: "deno compile --allow-env --allow-net --allow-read --allow-write --allow-ffi --output dist/{{stack:packageName}} src/index.ts",
+      }),
     ),
     pkg.script(
-      "{{stack:#if runtime=bun}}dev{{stack:/if}}{{stack:#if runtime=node}}dev{{stack:/if}}",
-      "{{stack:#if runtime=bun}}bun run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}node --env-file-if-exists=.env --import tsx src/index.ts{{stack:/if}}",
+      Catalog.byRuntime({ bun: "dev", node: "dev", deno: null }),
+      Catalog.byRuntime({
+        bun: "bun run src/index.ts",
+        node: "node --env-file-if-exists=.env --import tsx src/index.ts",
+        deno: null,
+      }),
     ),
     ...Catalog.when(Catalog.User.runtime.is("deno"), [
       pkg.script(
@@ -428,8 +439,12 @@ export const Server = Catalog.target({
       ),
     ]),
     pkg.script(
-      "{{stack:#if runtime=bun}}dev:watch{{stack:/if}}{{stack:#if runtime=node}}dev:watch{{stack:/if}}",
-      "{{stack:#if runtime=bun}}bun --watch run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}node --watch --env-file-if-exists=.env --import tsx src/index.ts{{stack:/if}}",
+      Catalog.byRuntime({ bun: "dev:watch", node: "dev:watch", deno: null }),
+      Catalog.byRuntime({
+        bun: "bun --watch run src/index.ts",
+        node: "node --watch --env-file-if-exists=.env --import tsx src/index.ts",
+        deno: null,
+      }),
     ),
     ...Catalog.when(Catalog.User.runtime.is("deno"), [
       pkg.script(
@@ -440,6 +455,30 @@ export const Server = Catalog.target({
     pkg.script("type-check", "tsc --noEmit"),
     pkg.script("clean", "git clean -xdf .cache .turbo dist node_modules"),
   ],
+});
+
+const buildCommand = Catalog.byRuntime({
+  bun: "bun build src/index.ts --outdir=dist --target=bun --minify",
+  node: "esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.js",
+  deno: "deno compile --allow-env --allow-net --allow-read --allow-write --output dist/{{stack:packageName}} src/index.ts",
+});
+
+const watchCommand = Catalog.byRuntime({
+  bun: "bun --watch run src/index.ts",
+  node: "node --watch --env-file-if-exists=.env --import tsx src/index.ts",
+  deno: "deno run --watch --env-file=.env --allow-env --allow-net --allow-read --allow-write src/index.ts",
+});
+
+const mcpDev = Catalog.byRuntime({
+  deno: "deno task --filter {{stack:packageName}} dev",
+  bun: "bun dev --filter={{stack:packageName}}",
+  node: "bun dev --filter={{stack:packageName}}",
+});
+
+const mcpInspector = Catalog.byRuntime({
+  bun: ", or run `bun --filter={{stack:packageName}} run inspector` to open MCPJam Inspector",
+  node: ", or run `bun --filter={{stack:packageName}} run inspector` to open MCPJam Inspector",
+  deno: null,
 });
 
 export const McpServer = Catalog.target({
@@ -508,27 +547,25 @@ export const McpServer = Catalog.target({
     ...Catalog.when(Catalog.User.runtime.is("node"), [
       pkg.devDependency("tsx", "^4.23.15"),
     ]),
-    pkg.script(
-      "build",
-      "{{stack:#if runtime=bun}}bun build src/index.ts --outdir=dist --target=bun --minify{{stack:/if}}{{stack:#if runtime=node}}esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.js{{stack:/if}}{{stack:#if runtime=deno}}deno compile --allow-env --allow-net --allow-read --allow-write --output dist/{{stack:packageName}} src/index.ts{{stack:/if}}",
-    ),
+    pkg.script("build", buildCommand),
     pkg.script(
       "dev",
-      "{{stack:#if runtime=bun}}bun run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}node --env-file-if-exists=.env --import tsx src/index.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --env-file=.env --allow-env --allow-net --allow-read --allow-write src/index.ts{{stack:/if}}",
+      Catalog.byRuntime({
+        bun: "bun run src/index.ts",
+        node: "node --env-file-if-exists=.env --import tsx src/index.ts",
+        deno: "deno run --env-file=.env --allow-env --allow-net --allow-read --allow-write src/index.ts",
+      }),
     ),
-    pkg.script(
-      "dev:watch",
-      "{{stack:#if runtime=bun}}bun --watch run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}node --watch --env-file-if-exists=.env --import tsx src/index.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --watch --env-file=.env --allow-env --allow-net --allow-read --allow-write src/index.ts{{stack:/if}}",
-    ),
+    pkg.script("dev:watch", watchCommand),
     pkg.script("type-check", "tsc --noEmit"),
     pkg.script("clean", "git clean -xdf .cache .turbo dist node_modules"),
     pkg.script(
-      "{{stack:#if runtime=bun}}inspector{{stack:/if}}{{stack:#if runtime=node}}inspector{{stack:/if}}",
+      Catalog.byRuntime({ bun: "inspector", node: "inspector", deno: null }),
       "bun run dev & sleep 2 && npx @mcpjam/inspector@latest; kill %1",
     ),
   ],
   nextSteps: [
-    "MCP Server: run `{{stack:#if runtime=deno}}deno task --filter {{stack:packageName}} dev{{stack:/if}}{{stack:#if runtime=bun}}bun dev --filter={{stack:packageName}}{{stack:/if}}{{stack:#if runtime=node}}bun dev --filter={{stack:packageName}}{{stack:/if}}` and connect an MCP client to http://localhost:9009/mcp{{stack:#if runtime=bun}}, or run `bun --filter={{stack:packageName}} run inspector` to open MCPJam Inspector{{stack:/if}}{{stack:#if runtime=node}}, or run `bun --filter={{stack:packageName}} run inspector` to open MCPJam Inspector{{stack:/if}}.",
+    `MCP Server: run \`${mcpDev.toString()}\` and connect an MCP client to http://localhost:9009/mcp${mcpInspector.toString()}.`,
   ],
 });
 
@@ -561,15 +598,8 @@ export const Cli = Catalog.target({
     ...Catalog.when(Catalog.User.runtime.is("node"), [
       pkg.devDependency("tsx", "^4.23.15"),
     ]),
-    ...denoFfiScript(
-      "cli-workflow-receipt",
-      "build",
-      "{{stack:#if runtime=bun}}bun build src/index.ts --outdir=dist --target=bun --minify{{stack:/if}}{{stack:#if runtime=node}}esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.js{{stack:/if}}{{stack:#if runtime=deno}}deno compile --allow-env --allow-net --allow-read --allow-write --output dist/{{stack:packageName}} src/index.ts{{stack:/if}}",
-    ),
-    pkg.script(
-      "dev",
-      "{{stack:#if runtime=bun}}bun --watch run src/index.ts{{stack:/if}}{{stack:#if runtime=node}}node --watch --env-file-if-exists=.env --import tsx src/index.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --watch --env-file=.env --allow-env --allow-net --allow-read --allow-write src/index.ts{{stack:/if}}",
-    ),
+    ...denoFfiScript("cli-workflow-receipt", "build", buildCommand.toString()),
+    pkg.script("dev", watchCommand),
     pkg.script("type-check", "tsc --noEmit"),
     pkg.script("clean", "git clean -xdf .cache .turbo dist node_modules"),
   ],

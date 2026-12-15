@@ -13,7 +13,13 @@ import {
 } from "effect";
 import type { BuildRoot } from "./Build";
 import type { ContributionInput } from "./Define";
-import { clause, flag, setting, type Clause } from "./internal/conditions";
+import {
+  clause,
+  conditional,
+  flag,
+  setting,
+  type Clause,
+} from "./internal/conditions";
 import { brand, type Opaque, type ServicesOf } from "./internal/contract";
 import {
   EditDescriptor,
@@ -64,6 +70,36 @@ export type ProjectText = Opaque<"project-text"> & { toString(): string };
 
 /** Literal text or a token resolved in the user’s project. */
 export type Text = string | ProjectText;
+
+/**
+ * Choose inline text when a developer scaffolds a project. Give each runtime a
+ * value or use `null` to omit its text. The catalog keeps the branches in the
+ * order you declare them. Use {@link when} to guard a whole edit.
+ *
+ * **Example**
+ *
+ * ```ts
+ * import * as Catalog from "@stack-effect/author"
+ *
+ * const driver = Catalog.byRuntime({
+ *   bun: "@effect/sql-sqlite-bun",
+ *   node: "@effect/sql-sqlite-node",
+ *   deno: "@effect/sql-sqlite-node",
+ * })
+ * const dependency = Catalog.packageJson().dependency(driver, "^4.2.0")
+ * ```
+ */
+export const byRuntime = (
+  values: Readonly<Record<RuntimeName, Text | null>>,
+): ProjectText => {
+  const text = Object.entries(values)
+    .map(([runtime, value]) =>
+      value === null ? "" : conditional(String(value), `runtime=${runtime}`),
+    )
+    .join("");
+
+  return { [brand]: "project-text", toString: () => text };
+};
 
 /** A contribution with the errors and publisher services of its content Effect. */
 export type GeneratedEdit<E, R> = EditDescriptor<E, R>;
@@ -152,10 +188,10 @@ const copiedFile = (
 /** Copy a catalog file. Use `previousContents` with {@link template} to replace an earlier version while protecting user edits. */
 export const copy = (
   source: string,
-  destination: string,
+  destination: Text,
   options: CopyOptions = {},
 ): GeneratedEdit<never, never> =>
-  new EditDescriptor(copiedFile(source, destination, options));
+  new EditDescriptor(copiedFile(source, String(destination), options));
 
 /** Make a destination relative to the selected target in the generated workspace. */
 export const targetPath = (relative: string): string =>
@@ -271,7 +307,7 @@ export function when(
 /** Operations that add entries to one destination package.json. */
 export type PackageEdits = {
   export(name: string, value: Text): GeneratedEdit<never, never>;
-  script(name: string, command: Text): GeneratedEdit<never, never>;
+  script(name: Text, command: Text): GeneratedEdit<never, never>;
   dependency(name: Text, version: Text): GeneratedEdit<never, never>;
   /** Add a local package to dependencies using the project's package manager. */
   workspace(name: Text): GeneratedEdit<never, never>;

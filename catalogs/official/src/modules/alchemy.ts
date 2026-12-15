@@ -91,7 +91,11 @@ const Cloudflare = Catalog.module("alchemy-cloudflare", {
     pkg.devDependency("@alchemy.run/frontend-frameworks", "2.0.0-beta.87"),
     pkg.devDependency("effect", EFFECT_VERSION),
     pkg.devDependency(
-      "{{stack:#if runtime=bun}}@effect/platform-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/platform-node{{stack:/if}}",
+      Catalog.byRuntime({
+        bun: "@effect/platform-bun",
+        node: "@effect/platform-node",
+        deno: null,
+      }),
       EFFECT_VERSION,
     ),
     pkg.devDependency("@types/node", "^26.6.6"),

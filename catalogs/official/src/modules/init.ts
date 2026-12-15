@@ -116,7 +116,11 @@ const Husky = Catalog.module("workspace-devenv-husky", {
     ),
     Catalog.copy(
       "templates/workspace-devenv-husky/.lintstagedrc.json",
-      "{{stack:#if runtime=bun}}{{stack:targetPath}}/.lintstagedrc.json{{stack:/if}}{{stack:#if runtime=node}}{{stack:targetPath}}/.lintstagedrc.json{{stack:/if}}",
+      Catalog.byRuntime({
+        bun: Catalog.targetPath(".lintstagedrc.json"),
+        node: Catalog.targetPath(".lintstagedrc.json"),
+        deno: null,
+      }),
     ),
     ...Catalog.when(Catalog.User.runtime.is("deno"), [
       Catalog.copy(
@@ -132,8 +136,11 @@ const Husky = Catalog.module("workspace-devenv-husky", {
   scripts: [
     {
       label: "Install Git hooks",
-      command:
-        "{{stack:#if runtime=deno}}deno task postprepare{{stack:/if}}{{stack:#if runtime=bun}}bun run postprepare{{stack:/if}}{{stack:#if runtime=node}}{{stack:packageManager}} run postprepare{{stack:/if}}",
+      command: Catalog.byRuntime({
+        deno: "deno task postprepare",
+        bun: "bun run postprepare",
+        node: "{{stack:packageManager}} run postprepare",
+      }).toString(),
       phase: "post-finalize",
     },
   ],
@@ -491,7 +498,7 @@ const Vitest = Catalog.module("workspace-test-vitest", {
     ),
     pkg.devDependency("vitest", "^5.1.0"),
     pkg.script(
-      "{{stack:#if runtime=bun}}test{{stack:/if}}{{stack:#if runtime=node}}test{{stack:/if}}",
+      Catalog.byRuntime({ bun: "test", node: "test", deno: null }),
       "{{stack:#if monorepo=turbo}}turbo run test{{stack:/if}}{{stack:#if monorepo=vite-plus}}vp run -r test{{stack:/if}}{{stack:#if monorepo=nx}}nx run-many -t test{{stack:/if}}",
     ),
   ],
