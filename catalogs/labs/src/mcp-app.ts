@@ -36,7 +36,7 @@ export const McpUi = Catalog.target({
   description: "A page that an MCP host renders beside tool calls",
   defaultName: "",
   placement: { root: "apps", defaultDirectory: "mcp-ui" },
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   requiredModules: ["mcp-ui-connect"],
 });
 
@@ -54,12 +54,12 @@ const litEffectApis = workspaceEffectApis(
   Official.target("workspace"),
 );
 
-const LitEffectApis = Catalog.module(litEffectApis.id, litEffectApis.options);
+const LitEffectApis = Catalog.module(litEffectApis);
 
 const McpApps = Catalog.module("server-mcp-apps", {
   title: "MCP Apps Extension",
   description: "Enable the MCP Apps extension and link tools to hosted UI",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   on: [Official.target("server-mcp")],
   contributions: [
     Catalog.copy(
@@ -85,7 +85,7 @@ export const AppView = Catalog.module("server-mcp-app-view", {
   title: "MCP App Page",
   description: "Serve the connected UI target's built page",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   on: [Official.target("server-mcp")],
   dependencies: [Catalog.requiresModule(McpApps), views],
   contributions: [
@@ -129,7 +129,7 @@ export const ConnectMcpServer = Catalog.module("mcp-ui-connect", {
 export const ReactRenderer = Catalog.module("mcp-ui-react", {
   title: "React",
   description: "Build an MCP app page with React and Effect Atoms",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   on: [McpUi],
   provides: [renderer],
   contributions: Catalog.copyFiles("templates/mcp-ui-react", [
@@ -156,7 +156,7 @@ export const ReactRenderer = Catalog.module("mcp-ui-react", {
 export const LitRenderer = Catalog.module("mcp-ui-lit", {
   title: "Lit",
   description: "Build an MCP app page with Lit web components and Effect Atoms",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   on: [McpUi],
   provides: [renderer],
   dependencies: [litEffectApis.dependency],
@@ -183,7 +183,7 @@ export const LitRenderer = Catalog.module("mcp-ui-lit", {
 export const FoldkitRenderer = Catalog.module("mcp-ui-foldkit", {
   title: "Foldkit",
   description: "Build an MCP app page with Foldkit",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   on: [McpUi],
   provides: [renderer],
   contributions: [

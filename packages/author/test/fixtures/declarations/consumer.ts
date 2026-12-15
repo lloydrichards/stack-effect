@@ -1,8 +1,12 @@
 import type * as Catalog from "@stack-effect/author";
 import type { Effect, FileSystem, Path, Types } from "effect";
-import type { Generator, feature, entry } from "./feature.js";
+import type { Generator, feature, entry, guide } from "./feature.js";
 
 type Assert<T extends true> = T;
+
+export type GeneratedGuide = Assert<
+  Types.Equals<typeof guide, Catalog.ModuleDeclaration<Generator>>
+>;
 
 export type PublisherFeature = Assert<
   Types.Equals<

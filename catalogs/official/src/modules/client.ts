@@ -64,20 +64,14 @@ export const reactHttpApi = {
   ],
 } as const;
 
-const ReactDevToolsGuide = Catalog.module(
-  reactDevToolsGuide.id,
-  reactDevToolsGuide.options,
-);
+const ReactDevToolsGuide = Catalog.module(reactDevToolsGuide);
 
-const TodoEffectApis = Catalog.module(
-  todoEffectApis.id,
-  todoEffectApis.options,
-);
+const TodoEffectApis = Catalog.module(todoEffectApis);
 
 const HttpApi = Catalog.module("client-react-http-api", {
   ...reactHttpApi,
   conflictsWith: ["client-react-http-api-worker"],
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "HTTP API Client",
   description: "REST API client with Effect Atom and typed HttpApiClient",
   implies: [
@@ -90,7 +84,7 @@ const HttpApi = Catalog.module("client-react-http-api", {
 
 const HttpApiTodos = Catalog.module("client-react-http-api-todos", {
   conflictsWith: ["client-react-http-api-worker"],
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Todo List",
   description: "Persistent Todo CRUD card backed by the typed HTTP API",
   on: [Targets.React],
@@ -133,7 +127,7 @@ const HttpApiTodos = Catalog.module("client-react-http-api-todos", {
 });
 
 const HttpRpc = Catalog.module("client-react-http-rpc", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "HTTP RPC Streaming",
   description: "RPC streaming client with tick atom and UI",
   on: [Targets.React],
@@ -177,7 +171,7 @@ const HttpRpc = Catalog.module("client-react-http-rpc", {
 });
 
 const Chat = Catalog.module("client-react-chat", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "AI Chat",
   description: "AI chat UI with streaming, tool calls, and state machine",
   on: [Targets.React],
@@ -256,7 +250,7 @@ const Chat = Catalog.module("client-react-chat", {
 });
 
 const WsPresence = Catalog.module("client-react-ws-presence", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "WebSocket Presence",
   description: "Real-time presence UI with WebSocket RPC",
   on: [Targets.React],
@@ -305,7 +299,7 @@ const WsPresence = Catalog.module("client-react-ws-presence", {
 });
 
 const Devtools = Catalog.module("client-react-devtools", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Effect DevTools",
   description: "Optional Effect DevTools tracer layer for React atom runtime",
   on: [Targets.React],

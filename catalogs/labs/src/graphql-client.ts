@@ -16,13 +16,13 @@ const upstreamGuide = labsGuideSection(
   Catalog.template("templates/server-graphql-client/graphql.md"),
 );
 
-const UpstreamGuide = Catalog.module(upstreamGuide.id, upstreamGuide.options);
+const UpstreamGuide = Catalog.module(upstreamGuide);
 
 const UpstreamItem = Catalog.module("domain-upstream-item", {
   title: "Upstream Item Contracts",
   description: "Item schema and missing-item error for an upstream lookup",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [domain],
   contributions: [
     pkg.dependency("effect", EFFECT_VERSION),
@@ -37,7 +37,7 @@ const UpstreamItem = Catalog.module("domain-upstream-item", {
 const GraphQLClient = Catalog.module("server-graphql-client", {
   title: "Upstream GraphQL Client",
   description: "Read one item through the generated GraphQL query server",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [api],
   dependencies: [
     upstreamGuide.dependency,

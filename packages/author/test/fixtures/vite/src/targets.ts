@@ -1,22 +1,25 @@
 import * as Catalog from "@stack-effect/author";
 
-const frontend = (
-  kind: string,
-  title: string,
-  supportedRuntimes: ReadonlyArray<"bun" | "node" | "deno"> = [
-    "bun",
-    "node",
-    "deno",
-  ],
-) =>
-  Catalog.target({
-    kind,
-    title,
-    description: title,
-    supportedRuntimes,
-    requiredModules: ["config-typescript-vite"],
-  });
+export const React = Catalog.target({
+  kind: "client-react",
+  title: "React Client",
+  description: "React Client",
+  supportedRuntimes: Catalog.allRuntimes,
+  requiredModules: ["config-typescript-vite"],
+});
 
-export const React = frontend("client-react", "React Client");
-export const Foldkit = frontend("client-foldkit", "Foldkit Client");
-export const Docs = frontend("docs", "Documentation Site", ["bun"]);
+export const Foldkit = Catalog.target({
+  kind: "client-foldkit",
+  title: "Foldkit Client",
+  description: "Foldkit Client",
+  supportedRuntimes: Catalog.allRuntimes,
+  requiredModules: ["config-typescript-vite"],
+});
+
+export const Docs = Catalog.target({
+  kind: "docs",
+  title: "Documentation Site",
+  description: "Documentation Site",
+  supportedRuntimes: ["bun"],
+  requiredModules: ["config-typescript-vite"],
+});

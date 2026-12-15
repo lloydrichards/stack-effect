@@ -30,7 +30,7 @@ const PresenceHooks = Catalog.module("package-observability-presence", {
   title: "WebSocket Presence Hooks",
   description: "Shared Effect RPC telemetry hooks for browser Presence",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [observabilityTarget],
   contributions: [
     Catalog.copy(
@@ -46,7 +46,7 @@ const presenceTelemetry = (kind: keyof typeof sourcePaths) =>
     title: "WebSocket Presence Telemetry",
     description:
       "Record browser socket retries and ping timeouts for WebSocket Presence",
-    supportedRuntimes: ["bun", "node", "deno"],
+    supportedRuntimes: Catalog.allRuntimes,
     on: [kind],
     dependencies: [
       Catalog.requiresModule(`${kind}-ws-presence`),

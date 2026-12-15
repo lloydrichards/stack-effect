@@ -28,10 +28,7 @@ const queueEffectApis = workspaceEffectApis(
   Official.target("workspace"),
 );
 
-const QueueEffectApis = Catalog.module(
-  queueEffectApis.id,
-  queueEffectApis.options,
-);
+const QueueEffectApis = Catalog.module(queueEffectApis);
 
 const SummaryJob = Catalog.module("domain-summary-job", {
   title: "Text Summary Job",

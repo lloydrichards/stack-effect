@@ -33,18 +33,15 @@ const githubEffectApis = workspaceEffectApis(
   Official.target("workspace"),
 );
 
-const GithubEffectApis = Catalog.module(
-  githubEffectApis.id,
-  githubEffectApis.options,
-);
+const GithubEffectApis = Catalog.module(githubEffectApis);
 
-const GithubGuide = Catalog.module(githubGuide.id, githubGuide.options);
+const GithubGuide = Catalog.module(githubGuide);
 
 const GitHubContracts = Catalog.module("domain-github-issue-webhook", {
   title: "GitHub Issue Webhook Contracts",
   description: "GitHub issue delivery and label decision contracts",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [domain],
   contributions: [
     Catalog.copy(
@@ -59,7 +56,7 @@ const GitHubWebhook = Catalog.module("server-github-issue-label", {
   title: "GitHub Issue Label Webhook",
   description:
     "Verify a signed issue delivery and apply one allowlisted label through an injected client",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Official.target("server")],
   dependencies: [
     githubEffectApis.dependency,

@@ -36,13 +36,13 @@ const migrationTelemetry = {
   when: "telemetryEnabled",
 } as const;
 
-const SqliteGuide = Catalog.module(sqliteGuide.id, sqliteGuide.options);
+const SqliteGuide = Catalog.module(sqliteGuide);
 
-const PostgresGuide = Catalog.module(postgresGuide.id, postgresGuide.options);
+const PostgresGuide = Catalog.module(postgresGuide);
 
 const Library = Catalog.module("package-library", {
   visibility: "internal",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   title: "Legacy Shared Package Publishing",
   description:
     "A small ESM library with compiled JavaScript and TypeScript declarations",
@@ -73,7 +73,7 @@ const Library = Catalog.module("package-library", {
 });
 
 const AiCore = Catalog.module("package-ai-core", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "AI Model Setup (Anthropic)",
   description: "Anthropic language model configuration and workflow utilities",
   on: [Targets.AiPackage.named("ai")],
@@ -92,7 +92,7 @@ const AiCore = Catalog.module("package-ai-core", {
 });
 
 const AiToolkitThink = Catalog.module("package-ai-toolkit-think", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Think Toolkit",
   description:
     "A think tool for sharing a brief progress note or plan with the user",
@@ -108,7 +108,7 @@ const AiToolkitThink = Catalog.module("package-ai-toolkit-think", {
 });
 
 export const AiToolkitDatetime = Catalog.module("package-ai-toolkit-datetime", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Date and Time Toolkit",
   description:
     "Timezone-aware date and time tool for time-sensitive agent behavior",
@@ -124,7 +124,7 @@ export const AiToolkitDatetime = Catalog.module("package-ai-toolkit-datetime", {
 });
 
 export const AiToolkitMath = Catalog.module("package-ai-toolkit-math", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Math Toolkit",
   description: "Deterministic arithmetic evaluator for safe math computation",
   visibility: "internal",
@@ -139,7 +139,7 @@ export const AiToolkitMath = Catalog.module("package-ai-toolkit-math", {
 });
 
 export const AiChatService = Catalog.module("package-ai-chat-service", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "AI Chat Service",
   description:
     "AI chat service with agentic loop for streaming tool-augmented conversations",
@@ -186,7 +186,7 @@ export const AiChatService = Catalog.module("package-ai-chat-service", {
 const AiChatToolkitDatetime = Catalog.module(
   "package-ai-chat-toolkit-datetime",
   {
-    supportedRuntimes: ["bun", "node", "deno"],
+    supportedRuntimes: Catalog.allRuntimes,
     title: "Date and Time Tools for Chat",
     description: "Attach the shared date and time toolkit to the chat service",
     on: [Targets.AiPackage.named("ai")],
@@ -220,7 +220,7 @@ const AiChatToolkitDatetime = Catalog.module(
 );
 
 const AiChatToolkitMath = Catalog.module("package-ai-chat-toolkit-math", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Math Tools for Chat",
   description:
     "Attach the shared deterministic math toolkit to the chat service",
@@ -254,7 +254,7 @@ const AiChatToolkitMath = Catalog.module("package-ai-chat-toolkit-math", {
 });
 
 const AiToolkitMemory = Catalog.module("package-ai-toolkit-memory", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Memory Tools for Chat",
   description: "In-memory key-value scratchpad for a chat",
   on: [Targets.AiPackage.named("ai")],
@@ -284,7 +284,7 @@ const AiToolkitMemory = Catalog.module("package-ai-toolkit-memory", {
 });
 
 const AiToolkitPlan = Catalog.module("package-ai-toolkit-plan", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Planning Tools for Chat",
   description:
     "Structured task tracking that forces plan-before-act discipline",
@@ -323,7 +323,7 @@ const DbSqlite = Catalog.module("package-db-sqlite", {
       name: "db",
     },
   },
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "SQLite Database",
   description: "Reusable Effect SQL SQLite package with migrations",
   provides: ["db-sql"],
@@ -411,7 +411,7 @@ const DbPostgres = Catalog.module("package-db-postgres", {
       name: "db",
     },
   },
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Postgres Database",
   description: "Reusable Effect SQL Postgres package with migrations",
   provides: ["db-sql"],
@@ -490,7 +490,7 @@ const DbPostgres = Catalog.module("package-db-postgres", {
 });
 
 export const DbTodoRepository = Catalog.module("package-db-todo-repository", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Todo Repository",
   description: "Persistent Todo CRUD repository over the selected SQL database",
   on: [Targets.DatabasePackage],
@@ -514,7 +514,7 @@ export const DbTodoRepository = Catalog.module("package-db-todo-repository", {
 });
 
 export const PresenceService = Catalog.module("package-presence-service", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Presence Service",
   description:
     "Real-time presence tracking service with PubSub and client generation",

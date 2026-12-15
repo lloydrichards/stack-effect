@@ -106,7 +106,7 @@ export const foldkitHttpApi = {
 } as const;
 
 const Devtools = Catalog.module("client-foldkit-devtools", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Foldkit DevTools",
   description: "Optional Foldkit runtime devtools for message inspection",
   on: [Targets.Foldkit],
@@ -133,7 +133,7 @@ const Devtools = Catalog.module("client-foldkit-devtools", {
 const HttpApi = Catalog.module("client-foldkit-http-api", {
   ...foldkitHttpApi,
   conflictsWith: ["client-foldkit-http-api-worker"],
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "HTTP API Client",
   description: "REST API client with Command pattern for Foldkit",
   implies: [
@@ -145,7 +145,7 @@ const HttpApi = Catalog.module("client-foldkit-http-api", {
 });
 
 const HttpRpc = Catalog.module("client-foldkit-http-rpc", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "HTTP RPC Streaming",
   description: "RPC streaming client with Subscription pattern for Foldkit",
   on: [Targets.Foldkit],
@@ -247,7 +247,7 @@ const HttpRpc = Catalog.module("client-foldkit-http-rpc", {
 });
 
 const WsPresence = Catalog.module("client-foldkit-ws-presence", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "WebSocket Presence",
   description: "Real-time presence UI with WebSocket RPC for Foldkit",
   on: [Targets.Foldkit],
@@ -357,7 +357,7 @@ const WsPresence = Catalog.module("client-foldkit-ws-presence", {
 });
 
 const Chat = Catalog.module("client-foldkit-chat", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "AI Chat",
   description: "AI chat UI with streaming and tool calls for Foldkit",
   on: [Targets.Foldkit],

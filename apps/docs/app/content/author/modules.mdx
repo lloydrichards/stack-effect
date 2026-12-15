@@ -37,7 +37,7 @@ export const React = Catalog.target({
   kind: "client-react",
   title: "React Client",
   description: "A browser app built with React",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   requiredModules: ["config-typescript-vite"],
 })
 
@@ -45,7 +45,7 @@ export const Foldkit = Catalog.target({
   kind: "client-foldkit",
   title: "Foldkit Client",
   description: "A browser app built with Foldkit",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   requiredModules: ["config-typescript-vite"],
 })
 
@@ -70,7 +70,7 @@ export const Vite = Catalog.module("config-typescript-vite", {
   title: "Vite TypeScript Preset",
   description: "Vite TypeScript preset for client applications",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [React, Foldkit, Docs],
   contributions: [
     Catalog.copy("presets/vite.json", "packages/config-typescript/vite.json"),
@@ -171,7 +171,7 @@ export const InspectBuild = Catalog.module("client-inspect-build", {
   title: "Inspect Build",
   description: "Inspect the React client build with a local Vite plugin",
   on: [React],
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   contributions: [
     {
       _tag: "ts-call-arg",
@@ -359,7 +359,7 @@ const web = Catalog.external("official").target("client-react").named("web")
 const BunSeed = Catalog.module("acme-bun-config", {
   title: "Bun Config",
   description: "Seed a local Bun configuration",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [web],
   contributions: Catalog.when(Catalog.User.runtime.is("bun"), [
     Catalog.copy("templates/bunfig.toml", Catalog.targetPath("bunfig.toml"), {
@@ -467,7 +467,7 @@ export const TypeScript6 = Catalog.module("workspace-typescript-6", {
   title: "TypeScript 6",
   description: "Install TypeScript 6 in the workspace",
   on: [Workspace],
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   configures: { setting: "typescript", value: "6", defaultFor: ["deno"] },
   contributions: [pkg.devDependency("typescript", "^6.0.0")],
 })

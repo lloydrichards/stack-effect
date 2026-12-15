@@ -33,6 +33,52 @@ layer(NodeServices.layer)("catalog registration", (it) => {
   );
 
   it.effect(
+    "publishes a reusable module at its call site with the same edits as the two-argument form",
+    Effect.fnUntraced(function* () {
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "Application",
+        supportedRuntimes: Catalog.allRuntimes,
+      });
+
+      const definition = {
+        id: "guide",
+        options: {
+          title: "Guide",
+          description: "Run the application",
+          on: [app],
+          supportedRuntimes: Catalog.bunAndNode,
+          contributions: [Catalog.file("RUN.md", Catalog.User.runtime)],
+        },
+        dependency: "factory metadata",
+      } as const;
+
+      const guide = Catalog.module(definition);
+      const direct = Catalog.module(definition.id, definition.options);
+      const result = yield* build(Effect.all([app, guide, guide]));
+      const expected = yield* build(Effect.all([app, direct]));
+
+      assert.equal(result.json, expected.json);
+      assert.deepEqual(result.provenance, expected.provenance);
+      assert.deepInclude(result.provenance, {
+        subject: { _tag: "module", id: "guide" },
+        source: "Define.test.ts",
+        templates: [],
+      });
+      assert.deepEqual(result.document.targets[0]?.supportedRuntimes, [
+        "bun",
+        "node",
+        "deno",
+      ]);
+      assert.deepEqual(result.document.modules[0]?.supportedRuntimes, [
+        "bun",
+        "node",
+      ]);
+    }),
+  );
+
+  it.effect(
     "keeps the first registration of each declaration and included group in declaration order",
     Effect.fnUntraced(function* () {
       const server = target("server");

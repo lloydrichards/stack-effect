@@ -34,20 +34,17 @@ const counterEffectApis = workspaceEffectApis(
   Official.target("workspace"),
 );
 
-const ApiGuide = Catalog.module(apiGuide.id, apiGuide.options);
+const ApiGuide = Catalog.module(apiGuide);
 
-const CliGuide = Catalog.module(cliGuide.id, cliGuide.options);
+const CliGuide = Catalog.module(cliGuide);
 
-const CounterEffectApis = Catalog.module(
-  counterEffectApis.id,
-  counterEffectApis.options,
-);
+const CounterEffectApis = Catalog.module(counterEffectApis);
 
 const CounterContracts = Catalog.module("domain-counter-contracts", {
   title: "Cluster Counter Contracts",
   description: "Shared counter data, HTTP endpoint, and entity RPC",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [domain],
   contributions: [
     Catalog.copyAll("templates/domain-counter-contracts"),
@@ -65,7 +62,7 @@ const CounterServer = Catalog.module("server-cluster-counter", {
   title: "Cluster Counter API",
   description:
     "Host counters keyed by ID on a local Cluster runner in the HTTP server",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Official.target("server")],
   dependencies: [
     counterEffectApis.dependency,
@@ -105,7 +102,7 @@ export const counterServer = Catalog.requiresModule(CounterServer, { on: api });
 const CounterCli = Catalog.module("cli-cluster-counter", {
   title: "Cluster Counter Command",
   description: "Increment a counter by ID through the server's HTTP API",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Official.target("cli")],
   dependencies: [cliGuide.dependency, counterContracts, counterServer],
   contributions: [

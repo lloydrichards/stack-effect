@@ -88,7 +88,7 @@ const McpObserver = Catalog.module("package-observability-chat-mcp", {
   description:
     "Shared instrumentation for MCP operations that prepare chat turns",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Targets.Package.named("observability")],
   contributions: [
     Catalog.copy(
@@ -103,7 +103,7 @@ const McpTelemetryWiring = Catalog.module("chat-mcp-telemetry-wiring", {
   title: "Chat MCP Observer Dependency",
   description: "Connects chat MCP operations to the shared observer",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Targets.Server, Targets.Cli],
   dependencies: [
     Catalog.requiresModule(McpObserver, {
@@ -113,30 +113,15 @@ const McpTelemetryWiring = Catalog.module("chat-mcp-telemetry-wiring", {
   contributions: [pkg.workspace("@repo/observability")],
 });
 
-const ConnectionGuide = Catalog.module(
-  connectionGuide.id,
-  connectionGuide.options,
-);
+const ConnectionGuide = Catalog.module(connectionGuide);
 
-const ToolsGuide = Catalog.module(
-  capabilityGuides.tools.id,
-  capabilityGuides.tools.options,
-);
+const ToolsGuide = Catalog.module(capabilityGuides.tools);
 
-const ResourcesGuide = Catalog.module(
-  capabilityGuides.resources.id,
-  capabilityGuides.resources.options,
-);
+const ResourcesGuide = Catalog.module(capabilityGuides.resources);
 
-const CliPromptsGuide = Catalog.module(
-  promptGuides.cli.id,
-  promptGuides.cli.options,
-);
+const CliPromptsGuide = Catalog.module(promptGuides.cli);
 
-const ServerPromptsGuide = Catalog.module(
-  promptGuides.server.id,
-  promptGuides.server.options,
-);
+const ServerPromptsGuide = Catalog.module(promptGuides.server);
 
 const chatConnection = (kind: AppKind) => {
   const parent = kind === "server" ? "server-chat-rpc" : "cli-chat-driver";
@@ -164,7 +149,7 @@ const chatConnection = (kind: AppKind) => {
         requirement: "optional" as const,
       },
     ],
-    supportedRuntimes: ["bun", "node", "deno"],
+    supportedRuntimes: Catalog.allRuntimes,
     on: [kind],
     dependencies: [connectionGuide.dependency, Catalog.requiresModule(parent)],
     contributions: [
@@ -205,7 +190,7 @@ const chatConnection = (kind: AppKind) => {
   const Telemetry = Catalog.module(`${connection}-telemetry`, {
     title: "Chat MCP Telemetry",
     description: "Record connection and preparation outcomes for Chat MCP",
-    supportedRuntimes: ["bun", "node", "deno"],
+    supportedRuntimes: Catalog.allRuntimes,
     on: [kind],
     dependencies: [
       Catalog.requiresModule(Connection),
@@ -230,7 +215,7 @@ const chatConnection = (kind: AppKind) => {
     Catalog.module<ReadonlyArray<Catalog.Edit>>(`${connection}-${id}`, {
       title,
       description,
-      supportedRuntimes: ["bun", "node", "deno"],
+      supportedRuntimes: Catalog.allRuntimes,
       on: [kind],
       dependencies: [
         (id === "prompts" ? promptGuides[kind] : capabilityGuides[id])

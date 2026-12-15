@@ -28,7 +28,7 @@ export const ReceiptApi = Catalog.module("domain-receipt-api", {
   title: "Receipt Workflow Contracts",
   description: "Shared receipt submission and execution status schemas",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [domain],
   contributions: ["Receipt", "ReceiptApi"].flatMap((file) => [
     Catalog.copy(
@@ -64,24 +64,18 @@ const receiptCliEffectApis = workspaceEffectApis(
   Official.target("workspace"),
 );
 
-const CliGuide = Catalog.module(cliGuide.id, cliGuide.options);
+const CliGuide = Catalog.module(cliGuide);
 
-const WorkflowEffectApis = Catalog.module(
-  workflowEffectApis.id,
-  workflowEffectApis.options,
-);
+const WorkflowEffectApis = Catalog.module(workflowEffectApis);
 
-const ReceiptCliEffectApis = Catalog.module(
-  receiptCliEffectApis.id,
-  receiptCliEffectApis.options,
-);
+const ReceiptCliEffectApis = Catalog.module(receiptCliEffectApis);
 
 const ReceiptWorkflow = Catalog.module("package-receipt-workflow", {
   title: "Receipt Workflow",
   description:
     "Typed receipt workflow with an injected store and a durable wait",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [workflow],
   dependencies: [workflowEffectApis.dependency, receiptContracts],
   contributions: [
@@ -107,7 +101,7 @@ export const receiptWorkflowDependency = Catalog.requiresModule(
 const ReceiptCli = Catalog.module("cli-workflow-receipt", {
   title: "Receipt Workflow Commands",
   description: "Run a receipt workflow in memory or resume it through SQLite",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Official.target("cli")],
   dependencies: [
     cliGuide.dependency,

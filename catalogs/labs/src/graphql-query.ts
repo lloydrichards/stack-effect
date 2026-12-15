@@ -21,19 +21,16 @@ const graphqlEffectApis = workspaceEffectApis(
   Official.target("workspace"),
 );
 
-const GraphqlEffectApis = Catalog.module(
-  graphqlEffectApis.id,
-  graphqlEffectApis.options,
-);
+const GraphqlEffectApis = Catalog.module(graphqlEffectApis);
 
-const QueryGuide = Catalog.module(queryGuide.id, queryGuide.options);
+const QueryGuide = Catalog.module(queryGuide);
 
 const GraphQLItem = Catalog.module("domain-graphql-item", {
   title: "GraphQL Item Contracts",
   description:
     "Item shape and missing-item error for the GraphQL query example",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [domain],
   contributions: [
     Catalog.copy(
@@ -48,7 +45,7 @@ export const GraphQLQuery = Catalog.module("server-graphql-query", {
   title: "GraphQL Query Endpoint",
   description:
     "Mount an item query backed by an injected Effect lookup service",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Official.target("server")],
   dependencies: [
     graphqlEffectApis.dependency,

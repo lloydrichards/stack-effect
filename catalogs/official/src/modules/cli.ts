@@ -9,7 +9,7 @@ import * as Packages from "./packages";
 const pkg = Catalog.packageJson();
 
 const CommandHello = Catalog.module("cli-command-hello", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Hello Command",
   description: "A simple hello-world subcommand for the CLI",
   on: [Targets.Cli],
@@ -33,7 +33,7 @@ const CommandHello = Catalog.module("cli-command-hello", {
 });
 
 const ChatDriver = Catalog.module("cli-chat-driver", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Chat Driver",
   description: "Shared direct-AI chat plumbing for CLI chat commands",
   visibility: "internal",
@@ -66,7 +66,7 @@ const ChatDriver = Catalog.module("cli-chat-driver", {
 });
 
 const CommandChatAsk = Catalog.module("cli-command-chat-ask", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Ask Command",
   description: "One-shot AI ask command for CLI applications",
   on: [Targets.Cli],
@@ -92,7 +92,7 @@ const CommandChatAsk = Catalog.module("cli-command-chat-ask", {
 });
 
 const CommandChatTerminal = Catalog.module("cli-command-chat-terminal", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Chat Command",
   description: "Interactive terminal AI chat command for CLI applications",
   on: [Targets.Cli],
@@ -119,7 +119,7 @@ const CommandChatTerminal = Catalog.module("cli-command-chat-terminal", {
 });
 
 const Devtools = Catalog.module("cli-devtools", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Effect DevTools",
   description: "Optional Effect DevTools tracer layer for CLI apps",
   on: [Targets.Cli],

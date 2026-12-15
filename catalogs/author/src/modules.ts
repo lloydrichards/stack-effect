@@ -15,10 +15,7 @@ const previewEffectApis = workspaceEffectApis(
   Workspace,
 );
 
-export const StarterEffectApis = Catalog.module(
-  previewEffectApis.id,
-  previewEffectApis.options,
-);
+export const StarterEffectApis = Catalog.module(previewEffectApis);
 
 export const Starter = Catalog.module("catalog-starter", {
   title: "Starter Catalog",

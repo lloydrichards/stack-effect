@@ -7,7 +7,7 @@ export const WorkerHttp = Catalog.module("cloudflare-worker-http", {
   title: "Worker API Endpoints",
   description: "Public health and hello endpoints using the shared domain API",
   provides: ["effect-http-api"],
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   on: [Targets.CloudflareWorker],
   dependencies: [
     httpApiEffectApis.dependency,

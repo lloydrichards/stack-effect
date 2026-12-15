@@ -10,7 +10,7 @@ const McpClient = Catalog.module("domain-mcp-client", {
   title: "MCP Client Errors",
   description: "Shared content failures for MCP client capabilities",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [domainTarget],
   contributions: [
     Catalog.copy(
@@ -25,7 +25,7 @@ export const McpServerPrompts = Catalog.module("domain-mcp-server-prompts", {
   title: "MCP Server Prompt Arguments",
   description: "Public inputs for the greeting and workshop briefing prompts",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [domainTarget],
   contributions: [
     Catalog.copy(
@@ -40,7 +40,7 @@ export const McpResources = Catalog.module("domain-mcp-resources", {
   title: "MCP Resource Schemas",
   description: "Shared resource selection schemas for app-owned MCP clients",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [domainTarget],
   dependencies: [
     Catalog.requiresModule(McpClient, {
@@ -61,7 +61,7 @@ const McpPrompts = Catalog.module("domain-mcp-prompts", {
   description:
     "Shared prompt selection, discovery, message schemas, and errors for app-owned MCP clients",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [domainTarget],
   dependencies: [
     Catalog.requiresModule(McpClient, {
@@ -78,7 +78,7 @@ const McpPrompts = Catalog.module("domain-mcp-prompts", {
 });
 
 export const ChatContracts = Catalog.module("domain-chat-contracts", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "AI Chat Contracts",
   description:
     "Chat stream protocol, message schemas, and client state machine",
@@ -106,7 +106,7 @@ export const ChatMcpOptions = Catalog.module("domain-chat-mcp-options", {
   title: "Chat Prompt Options (MCP)",
   description: "Compose MCP prompt selection into chat requests",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [domainTarget],
   dependencies: [
     Catalog.requiresModule(ChatContracts, {
@@ -136,7 +136,7 @@ export const ChatMcpPrompts = Catalog.module("domain-chat-mcp-prompts", {
   title: "Chat Prompt RPC Contracts (MCP)",
   description: "Optional server chat prompt selection and discovery contracts",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [domainTarget],
   dependencies: [
     Catalog.requiresModule(ChatMcpOptions, {
@@ -153,7 +153,7 @@ export const ChatMcpPrompts = Catalog.module("domain-chat-mcp-prompts", {
 });
 
 export const ApiContracts = Catalog.module("domain-api-contracts", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "HTTP API Contracts",
   description: "Shared domain schemas and RPC definitions",
   visibility: "internal",
@@ -168,7 +168,7 @@ export const ApiContracts = Catalog.module("domain-api-contracts", {
 });
 
 export const RpcContracts = Catalog.module("domain-rpc-contracts", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "HTTP RPC Streaming Contracts",
   description: "Shared RPC definitions for streaming over HTTP",
   visibility: "internal",
@@ -183,7 +183,7 @@ export const RpcContracts = Catalog.module("domain-rpc-contracts", {
 });
 
 export const TodoContracts = Catalog.module("domain-todo-contracts", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Todo Schemas",
   description: "Shared Todo schemas and errors",
   visibility: "internal",
@@ -198,7 +198,7 @@ export const TodoContracts = Catalog.module("domain-todo-contracts", {
 });
 
 export const TodoHttpContracts = Catalog.module("domain-todo-http-contracts", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Todo Contracts (HTTP API)",
   description: "Todo HTTP API contract",
   visibility: "internal",
@@ -221,7 +221,7 @@ export const TodoHttpContracts = Catalog.module("domain-todo-http-contracts", {
 });
 
 export const TodoRpcContracts = Catalog.module("domain-todo-rpc-contracts", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Todo Contracts (HTTP RPC)",
   description: "Todo RPC contract merged into the server RPC group",
   visibility: "internal",
@@ -255,7 +255,7 @@ export const TodoRpcContracts = Catalog.module("domain-todo-rpc-contracts", {
 });
 
 const ChatManagedContracts = Catalog.module("domain-chat-managed-contracts", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Managed Chat RPC Contracts",
   description: "Managed chat send, watch, and interrupt RPC definitions",
   visibility: "internal",
@@ -275,7 +275,7 @@ const ChatManagedContracts = Catalog.module("domain-chat-managed-contracts", {
 });
 
 export const WsContracts = Catalog.module("domain-ws-contracts", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "WebSocket Presence Contracts",
   description: "WebSocket RPC definitions for real-time presence",
   visibility: "internal",

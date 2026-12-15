@@ -1,14 +1,12 @@
 import * as Catalog from "@stack-effect/author";
 
-export const runtimes = ["bun", "node", "deno"] as const;
-
 export const Workspace = Catalog.target({
   kind: "workspace",
   title: "Workspace",
   description: "The repository root",
   visibility: "internal",
   requiredModules: [],
-  supportedRuntimes: runtimes,
+  supportedRuntimes: Catalog.allRuntimes,
   contributions: [
     Catalog.file(
       "package.json",
@@ -22,7 +20,7 @@ export const App = Catalog.target({
   title: "App",
   description: "An application with a greeting",
   requiredModules: [],
-  supportedRuntimes: runtimes,
+  supportedRuntimes: Catalog.allRuntimes,
   contributions: [
     Catalog.file(
       Catalog.targetPath("package.json"),

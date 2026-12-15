@@ -6,7 +6,7 @@ import { localGrafanaSection, testing } from "../workspaceGuides";
 const pkg = Catalog.packageJson();
 
 const Git = Catalog.module("workspace-devenv-git", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Git",
   description: "Initialize a git repository with an initial commit",
   visibility: "internal",
@@ -24,7 +24,7 @@ const Git = Catalog.module("workspace-devenv-git", {
 });
 
 const NixFlake = Catalog.module("workspace-devenv-nix-flake", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Nix Flake",
   description: "Declarative development environment with Nix",
   visibility: "internal",
@@ -45,7 +45,7 @@ const NixFlake = Catalog.module("workspace-devenv-nix-flake", {
 });
 
 const DevContainer = Catalog.module("workspace-devenv-devcontainer", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Dev Container",
   description: "VS Code/GitHub Codespaces development container",
   visibility: "internal",
@@ -65,7 +65,7 @@ const DevContainer = Catalog.module("workspace-devenv-devcontainer", {
 });
 
 const LocalGrafana = Catalog.module("workspace-telemetry-lgtm", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Local Grafana",
   description:
     "Inspect OTLP traces, metrics, and logs in a local Grafana container",
@@ -102,7 +102,7 @@ const LocalGrafana = Catalog.module("workspace-telemetry-lgtm", {
 });
 
 const Husky = Catalog.module("workspace-devenv-husky", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Husky + lint-staged",
   description: "Run staged-file format and lint tasks before each commit",
   visibility: "internal",
@@ -151,7 +151,7 @@ const AgentsMd = Catalog.module("workspace-agents-md", {
   description: "Point agents to workspace checks and installed project guides",
   visibility: "internal",
   on: [Targets.Workspace],
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   contributions: [
     Catalog.copy(
       "templates/workspace-agents-md/AGENTS.md",
@@ -179,7 +179,7 @@ const TypeScript6 = Catalog.module("workspace-typescript-6", {
     value: "6",
     defaultFor: ["deno"],
   },
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "TypeScript 6",
   description: "TypeScript 6 with the Effect language-service plugin",
   visibility: "internal",
@@ -196,9 +196,9 @@ const TypeScript7 = Catalog.module("workspace-typescript-7", {
   configures: {
     setting: "typescript",
     value: "7",
-    defaultFor: ["bun", "node"],
+    defaultFor: Catalog.bunAndNode,
   },
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "TypeScript 7",
   description: "TypeScript 7 with the native Effect TypeScript-Go server",
   visibility: "internal",
@@ -249,7 +249,7 @@ const Nx = Catalog.module("workspace-monorepo-nx", {
     setting: "monorepo",
     value: "nx",
   },
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Nx",
   description: "Package-based monorepo task orchestration and caching with Nx",
   visibility: "internal",
@@ -279,9 +279,9 @@ const VitePlus = Catalog.module("workspace-monorepo-vite-plus", {
   configures: {
     setting: "monorepo",
     value: "vite-plus",
-    defaultFor: ["bun", "node"],
+    defaultFor: Catalog.bunAndNode,
   },
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Vite+",
   description: "Monorepo task orchestration and caching with Vite+",
   visibility: "internal",
@@ -312,7 +312,7 @@ const VitePlus = Catalog.module("workspace-monorepo-vite-plus", {
 });
 
 const Biome = Catalog.module("workspace-quality-biome", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Biome Configuration",
   description: "Shared Biome dependency and configuration",
   visibility: "internal",
@@ -332,7 +332,7 @@ const BiomeLint = Catalog.module("workspace-quality-biome-lint", {
     setting: "lint",
     value: "biome",
   },
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Biome Linting",
   description: "Fast linter with recommended defaults",
   visibility: "internal",
@@ -346,7 +346,7 @@ const BiomeFormat = Catalog.module("workspace-quality-biome-format", {
     setting: "format",
     value: "biome",
   },
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Biome Formatting",
   description: "Fast formatter with recommended defaults",
   visibility: "internal",
@@ -363,9 +363,9 @@ const Oxfmt = Catalog.module("workspace-quality-oxfmt", {
   configures: {
     setting: "format",
     value: "oxfmt",
-    defaultFor: ["bun", "node"],
+    defaultFor: Catalog.bunAndNode,
   },
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "oxfmt",
   description: "High-performance formatter for the JavaScript ecosystem",
   visibility: "internal",
@@ -396,7 +396,7 @@ const Dprint = Catalog.module("workspace-quality-dprint", {
     setting: "format",
     value: "dprint",
   },
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "dprint",
   description: "Fast pluggable formatter used by the Effect team",
   visibility: "internal",
@@ -422,9 +422,9 @@ const Oxlint = Catalog.module("workspace-quality-oxlint", {
   configures: {
     setting: "lint",
     value: "oxlint",
-    defaultFor: ["bun", "node"],
+    defaultFor: Catalog.bunAndNode,
   },
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "oxlint",
   description: "Fast Rust-based linter used by the Effect team",
   visibility: "internal",
@@ -476,9 +476,9 @@ const Vitest = Catalog.module("workspace-test-vitest", {
   configures: {
     setting: "test",
     value: "vitest",
-    defaultFor: ["bun", "node", "deno"],
+    defaultFor: Catalog.allRuntimes,
   },
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Vitest",
   description: "Unit and integration testing framework",
   visibility: "internal",

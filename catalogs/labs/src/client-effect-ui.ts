@@ -5,7 +5,6 @@ import { Effect } from "effect";
 
 const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
-const runtimes = ["bun", "node"] as const;
 
 const effectUiApis = workspaceEffectApis(
   "client-effect-ui-default",
@@ -42,7 +41,7 @@ export const EffectUi = Catalog.target({
   placement: { root: "apps", defaultDirectory: "effect-ui" },
   defaultName: "",
   requiredModules: ["client-effect-ui-default"],
-  supportedRuntimes: runtimes,
+  supportedRuntimes: Catalog.bunAndNode,
   contributions: [
     ...[
       "README.md",
@@ -71,19 +70,16 @@ export const EffectUi = Catalog.target({
   ],
 });
 
-const EffectUiApis = Catalog.module(effectUiApis.id, effectUiApis.options);
+const EffectUiApis = Catalog.module(effectUiApis);
 
-const HelloEffectApis = Catalog.module(
-  helloEffectApis.id,
-  helloEffectApis.options,
-);
+const HelloEffectApis = Catalog.module(helloEffectApis);
 
 const DefaultEffectUi = Catalog.module("client-effect-ui-default", {
   title: "Effect UI Setup",
   description: "Enable the Effect UI APIs used by the base client",
   visibility: "internal",
   on: [EffectUi],
-  supportedRuntimes: runtimes,
+  supportedRuntimes: Catalog.bunAndNode,
   dependencies: [effectUiApis.dependency],
 });
 
@@ -92,7 +88,7 @@ const EffectUiHttpApi = Catalog.module("client-effect-ui-http-api", {
   provides: ["client-http-api"],
   description: "Call the Hello endpoint from an Effect UI command",
   on: [EffectUi],
-  supportedRuntimes: runtimes,
+  supportedRuntimes: Catalog.bunAndNode,
   dependencies: [
     helloEffectApis.dependency,
     Catalog.requiresModule(Official.module("domain-api-contracts"), {

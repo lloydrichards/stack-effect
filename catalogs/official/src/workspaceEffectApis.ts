@@ -15,7 +15,7 @@ export const workspaceEffectApis = (
       "Allow the unstable Effect APIs this feature uses in the workspace TypeScript config",
     visibility: "internal",
     on: [workspace ?? "workspace"],
-    supportedRuntimes: ["bun", "node", "deno"],
+    supportedRuntimes: Catalog.allRuntimes,
     contributions: [
       {
         _tag: "tsconfig-effect-unstable-apis",
