@@ -1,4 +1,5 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { X } from "lucide-react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { Button } from "~/components/atoms/button";
 import {
   DisclosurePanel,
@@ -6,7 +7,8 @@ import {
   DisclosurePanelTrigger,
 } from "~/components/atoms/disclosure-panel";
 import type { GraphData, GraphLink } from "~/components/catalog-graph/data";
-import { SelectionBranches } from "./selection-canvas-panel/selection-branches";
+import { projectSelection } from "~/components/catalog-graph/selection-projection";
+import { SelectionTree } from "~/components/molecules/selection-tree";
 
 /** Shows the current graph selection and its automatically included requirements. */
 export const SelectionCanvasPanel = ({
@@ -37,6 +39,12 @@ export const SelectionCanvasPanel = ({
   const resetButton = useRef<HTMLButtonElement>(null);
   const selectionTrigger = useRef<HTMLButtonElement>(null);
   const diagram = useRef<HTMLDivElement>(null);
+
+  const selection = useMemo(
+    () => projectSelection(graph, ids, pathLinks),
+    [graph, ids, pathLinks],
+  );
+
   useEffect(() => {
     const viewport = diagram.current;
 
@@ -68,25 +76,67 @@ export const SelectionCanvasPanel = ({
         Selection
       </DisclosurePanelTrigger>
       <DisclosurePanelContent>
-        <SelectionBranches
-          graph={graph}
-          selected={ids}
-          diagramRef={diagram}
-          remove={(id, keyboard) => {
-            if (keyboard) {
-              const destination =
-                ids.size > 1 || reset ? selectionTrigger : catalogTrigger;
+        <div ref={diagram} className="min-h-0 overflow-auto p-2">
+          {ids.size === 0 ? (
+            <p className="px-2 py-1 text-sm text-muted-foreground">
+              No targets or modules selected.
+            </p>
+          ) : (
+            <SelectionTree
+              {...selection}
+              selected={ids}
+              rowProps={(id) => ({
+                "data-hovered": hovered === id,
+                tabIndex: ids.has(id) ? undefined : 0,
+                onPointerEnter: (event) => {
+                  if (event.pointerType !== "touch") inspect(id);
+                },
+                onPointerLeave: () => inspect(undefined),
+                onFocus: () => focusNode(id),
+                onBlur: (event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget))
+                    focusNode(undefined);
+                },
+                onClick: (event) => {
+                  if (
+                    event.nativeEvent instanceof PointerEvent &&
+                    event.nativeEvent.pointerType === "touch" &&
+                    !(
+                      event.target instanceof Element &&
+                      event.target.closest("button")
+                    )
+                  ) {
+                    inspect(id);
+                  }
+                },
+              })}
+              renderAside={({ id, title }) =>
+                ids.has(id) && (
+                  <Button
+                    type="button"
+                    variant="ghost-destructive"
+                    size="icon-compact"
+                    aria-label={`Remove ${title}`}
+                    onClick={(event) => {
+                      if (event.detail === 0) {
+                        const destination =
+                          ids.size > 1 || reset
+                            ? selectionTrigger
+                            : catalogTrigger;
 
-              destination.current?.focus();
-            }
+                        destination.current?.focus();
+                      }
 
-            remove(id);
-          }}
-          pathLinks={pathLinks}
-          inspect={inspect}
-          focusNode={focusNode}
-          hovered={hovered}
-        />
+                      remove(id);
+                    }}
+                  >
+                    <X aria-hidden="true" />
+                  </Button>
+                )
+              }
+            />
+          )}
+        </div>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-t p-2">
           <Button
             ref={resetButton}

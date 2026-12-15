@@ -39,7 +39,7 @@ sources:
   - id: selection-routes
     resource: ../../apps/docs/app/components/catalog-graph/selection-projection.ts
   - id: selection-branches
-    resource: ../../apps/docs/app/components/organisms/selection-canvas-panel/selection-branches.tsx
+    resource: ../../apps/docs/app/components/molecules/selection-tree.tsx
   - id: preset-discovery
     resource: ../../apps/docs/app/workers/recipe-builder/recipe-builder.worker.ts
   - id: preset-projection
@@ -125,7 +125,7 @@ Explorer loads catalog data through an Effect atom using the same browser catalo
 
 The Explorer route owns catalog source state and supplies it to the `CatalogCanvasPanel` organism. `CatalogCanvas` owns graph interaction and supplies selection state to the `SelectionCanvasPanel` organism. The organisms render the panels and handle focus within them. (Sources `explorer-projection`, `explorer-canvas`, `catalog-canvas-panel`, `selection-canvas-panel`.)
 
-The Selection sidebar projects the canvas routes and automatically included modules into a tree. A continuation stays at the current indentation level. A fork starts a nested branch below its origin, and the continuation guide runs beside that group. When several branches continue from one node, the sidebar favors the route whose selected endpoint is farthest from that node. (Sources `selection-routes`, `selection-branches`.)
+The Selection panel projects the canvas routes and automatically included modules. The shared `SelectionTree` molecule draws the branches and marks requirements with locks. The panel supplies the row interactions and removal buttons. A continuation stays at the current indentation level. A fork starts a nested branch below its origin, and the continuation guide runs beside that group. When several branches continue from one node, the sidebar favors the route whose selected endpoint is farthest from that node. (Sources `selection-routes`, `selection-branches`.)
 
 ## Ownership and dependencies
 
