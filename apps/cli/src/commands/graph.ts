@@ -402,7 +402,7 @@ export const graph = Command.make(
     }),
 ).pipe(
   Command.withDescription(
-    "Output the catalog dependency graph in table, Mermaid, or DOT format for visualization or tooling.",
+    "Print the catalog dependency graph as a table, Mermaid diagram, or DOT file. A supportedOn arrow points from a module to a target it supports.",
   ),
   Command.withShortDescription("Visualize the module dependency graph"),
   Command.withExamples([

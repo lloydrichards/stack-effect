@@ -2,7 +2,7 @@
 
 # stack-effect graph
 
-Output the catalog dependency graph in table, Mermaid, or DOT format for visualization or tooling.
+Print the catalog dependency graph as a table, Mermaid diagram, or DOT file. A supportedOn arrow points from a module to a target it supports.
 
 ## Usage
 
@@ -31,3 +31,11 @@ Render as SVG via Graphviz
 ```sh
 stack-effect graph --format dot | dot -Tsvg -o graph.svg
 ```
+
+## Read an edge
+
+For example, `workspace-agents-md → workspace` means the workspace supports that module.
+
+In Explorer, follow **Agent Instructions** to **Project Initialization** to see the same relationship.
+
+<ExplorerSelection targets={["workspace/root:workspace-agents-md"]} />

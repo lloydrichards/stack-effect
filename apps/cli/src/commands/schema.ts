@@ -33,7 +33,7 @@ export const schema = Command.make(
     }),
 ).pipe(
   Command.withDescription(
-    "Serialize the full catalog (targets with nested modules) and the JSON Schema for plan input. Useful for LLMs, CI, and external tooling.",
+    "Print JSON with two keys. catalog lists targets and their modules. planInput describes the JSON accepted by stack-effect plan.",
   ),
   Command.withShortDescription(
     "(for LLMs) Export catalog and input schema as JSON",

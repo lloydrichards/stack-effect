@@ -243,26 +243,36 @@ export const plan = Command.make(
     }),
 ).pipe(
   Command.withDescription(
-    "Read a Selection (and optional config) from stdin, resolve dependencies, and output a structured plan. When stdin omits config, --root must contain stack.effect.json. Designed for LLM and CI consumption.",
+    "Read a selection from stdin and preview changes without applying them. If the input omits config, run in a workspace with stack.effect.json or point --root at one. With -o, the plan goes to the file and stdout confirms the path.",
   ),
   Command.withShortDescription(
     "(for LLMs) Generate a scaffold plan from stdin",
   ),
   Command.withExamples([
     {
-      command:
-        'echo \'{"selection":{"targets":[{"identity":{"kind":"server","name":"api"},"modules":[{"id":"server-http-api"}]}]}}\' | stack-effect plan -f raw',
-      description: "Output raw plan JSON",
+      command: `cat > selection.json <<'JSON'
+{
+  "selection": {
+    "targets": [{
+      "identity": { "kind": "server", "name": "api" },
+      "modules": [{ "id": "server-http-api" }]
+    }]
+  }
+}
+JSON`,
+      description: "Save this request in an initialized workspace",
     },
     {
-      command:
-        'echo \'{"selection":{"targets":[{"identity":{"kind":"client-react","name":"web"},"modules":[{"id":"client-react-http-api"}]}]}}\' | stack-effect plan -f llm',
-      description: "LLM-friendly format with resolved file contents",
+      command: "stack-effect plan -f raw < selection.json",
+      description: "Inspect outcomes and the command in createCommand",
     },
     {
-      command:
-        'echo \'{"selection":{"targets":[{"identity":{"kind":"package","name":"domain"},"modules":[{"id":"domain-api-contracts"}]}]}}\' | stack-effect plan -f tree',
-      description: "Visual tree summary",
+      command: "stack-effect plan -f llm < selection.json",
+      description: "Read the proposed contents in files",
+    },
+    {
+      command: "stack-effect plan -f tree < selection.json",
+      description: "Preview the file tree in the terminal",
     },
   ]),
 );

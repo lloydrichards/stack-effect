@@ -241,7 +241,7 @@ export const create = Command.make(
     }),
 ).pipe(
   Command.withDescription(
-    "Create a greenfield stack-effect project from compact target specs.",
+    "Create a project. Supply a project name (or . for the current directory) and at least one --target.",
   ),
   Command.withShortDescription("Create a full project in one command"),
   Command.withExamples([
@@ -253,7 +253,7 @@ export const create = Command.make(
     },
     {
       command:
-        "stack-effect create chat-app --target client-react/web:client-react-chat --target package-ai/ai:package-ai-chat-service,package-ai-chat-toolkit-math --dry-run",
+        "stack-effect create chat-app --dry-run --target client-react/web:client-react-chat",
       description: "Preview a create command without writing files",
     },
   ]),

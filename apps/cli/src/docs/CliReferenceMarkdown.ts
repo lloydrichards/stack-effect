@@ -106,9 +106,20 @@ const renderExamples = (
 
   return section(
     `${"#".repeat(headingLevel)} Examples`,
-    ...examples.map((example) =>
-      section(example.description ?? "", codeBlock(example.command)),
-    ),
+    ...examples.map((example) => {
+      // Only the single-target dry run has a direct Builder equivalent here.
+      const preview =
+        /^stack-effect create ([\w-]+) --dry-run --target ([\w/,:-]+)$/.exec(
+          example.command,
+        );
+
+      return section(
+        example.description ?? "",
+        preview
+          ? `<BuilderCommand name="${preview[1]}" targets={["${preview[2]}"]} flags={{ dryRun: true }} />`
+          : codeBlock(example.command),
+      );
+    }),
   );
 };
 
@@ -158,14 +169,33 @@ const renderGuides = (command: CliReferenceCommand): string => {
   if (command.path.length !== 2 || commandName === undefined) return "";
 
   switch (commandName) {
-    case "init":
     case "create":
     case "add":
       return section(
         "## Guides",
+        "See [how to bind a named database](/organize-targets#use-a-named-database-for-todo-list) for a complete `--bind-target` example.",
+      );
+    case "init":
+      return section(
+        "## Guides",
         "Follow [Getting started](/getting-started) to scaffold your first project, or read [How Stack Effect changes your repository](/how-it-works) to understand previews, conflicts, approvals, and writes.",
       );
+    case "graph":
+      return section(
+        "## Read an edge",
+        "For example, `workspace-agents-md → workspace` means the workspace supports that module.",
+        "In Explorer, follow **Agent Instructions** to **Project Initialization** to see the same relationship.",
+        '<ExplorerSelection targets={["workspace/root:workspace-agents-md"]} />',
+      );
     case "plan":
+      return section(
+        "## Read the tree",
+        "For a new server, look for `apps/api/src/index.ts`. This excerpt shows the plus sign that marks a new file.",
+        "```text\napps\n╰── api\n    ╰── src\n        ╰── [+] index.ts\n```",
+        "Open the server in Builder to inspect the files for a new project. Run `plan` locally to compare them with your repository.",
+        '<BuilderCommand name="my-app" targets={["server/api:server-http-api"]} flags={{ dryRun: true }} />',
+        "See [Use Stack Effect with coding agents](/use-with-coding-agents) for a complete planning session.",
+      );
     case "schema":
       return section(
         "## Guide",
