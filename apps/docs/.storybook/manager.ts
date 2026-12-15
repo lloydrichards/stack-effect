@@ -57,6 +57,22 @@ const storyPathAliases = new Map([
     "/story/recipe-builder-generatedrepository--default",
   ],
   [
+    "/story/recipe-builder-repositoryexplorer--default",
+    "/story/recipe-builder-generatedrepository--default",
+  ],
+  [
+    "/story/recipe-builder-repositoryexplorer--generating",
+    "/story/recipe-builder-generatedrepository--loading",
+  ],
+  [
+    "/story/recipe-builder-repositoryexplorer--incomplete-selection",
+    "/story/recipe-builder-generatedrepository--incomplete-selection",
+  ],
+  [
+    "/story/recipe-builder-repositoryexplorer--preview-failed",
+    "/story/recipe-builder-generatedrepository--error-state",
+  ],
+  [
     "/story/recipe-builder-targetcard--target-identity",
     "/story/recipe-builder-targetcard--included-automatically",
   ],

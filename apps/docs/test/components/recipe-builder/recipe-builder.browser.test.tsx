@@ -1201,6 +1201,9 @@ test("tabs to the selected file after refreshing the collapsed repository", asyn
     });
 
     await expect.element(selectedFile).toBeVisible();
+    await expect
+      .element(selectedFile)
+      .not.toHaveAccessibleDescription("Changed");
 
     await toggle.click();
     await expect.element(selectedFile).not.toBeInTheDocument();
@@ -1211,6 +1214,7 @@ test("tabs to the selected file after refreshing the collapsed repository", asyn
     await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
 
     await toggle.click();
+    await expect.element(selectedFile).toHaveAccessibleDescription("Changed");
     await userEvent.keyboard("{Tab}");
     await expect.element(selectedFile).toHaveFocus();
   } finally {
