@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Card } from "~/components/atoms/card";
 
+/** Use a padded card for a self-contained summary. Choose an article when it can stand alone. */
 const meta = {
   title: "atoms/Card",
   component: Card,
@@ -12,7 +13,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Use render to choose the card's element and content layout. */
+/** Set `render` to keep the card styling on a semantic article. */
 export const Default: Story = {
   args: { variant: "padded" },
   render: (args) => (

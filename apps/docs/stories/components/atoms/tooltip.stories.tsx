@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Plus } from "lucide-react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import {
   Tooltip,
   TooltipContent,
@@ -12,7 +12,7 @@ import {
  * A popup that displays information related to an element when the element
  * receives keyboard focus or the mouse hovers over it.
  */
-const meta: Meta<typeof TooltipContent> = {
+const meta = {
   id: "ui-base-tooltip",
   title: "atoms/Tooltip",
   component: TooltipContent,
@@ -85,32 +85,15 @@ export const Right: Story = {
 };
 
 export const ShouldShowOnHover: Story = {
-  name: "when hovering over trigger, should show hover tooltip content",
+  name: "Show a hint while the pointer is over the trigger",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvasElement, step }) => {
-    const canvasBody = within(canvasElement.ownerDocument.body);
-    const triggerBtn = await canvasBody.findByRole("button", { name: /add/i });
-
-    await step("hover over trigger", async () => {
-      await userEvent.hover(triggerBtn);
-      await waitFor(() =>
-        expect(
-          canvasElement.ownerDocument.body.querySelector(
-            "[data-slot=tooltip-content]",
-          ),
-        ).toBeVisible(),
-      );
-    });
-
-    await step("unhover trigger", async () => {
-      await userEvent.unhover(triggerBtn);
-      await waitFor(() => {
-        const tooltipElement = canvasElement.ownerDocument.body.querySelector(
-          "[data-slot=tooltip-content]",
-        );
-
-        return expect(tooltipElement).toBeNull();
-      });
-    });
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByRole("button", { name: "Add" });
+    await userEvent.hover(trigger);
+    const tooltip = await body.findByText("Add to library");
+    await waitFor(() => expect(tooltip).toBeVisible());
+    await userEvent.unhover(trigger);
+    await waitFor(() => expect(tooltip).not.toBeInTheDocument());
   },
 };

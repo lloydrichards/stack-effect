@@ -13,6 +13,7 @@ const meta = {
   parameters: { layout: "padded" },
   args: {
     chart: `flowchart LR
+  accTitle: From target selection to a generated project
   Selection --> Blueprint --> Plan --> Apply --> Finalize`,
   },
 } satisfies Meta<typeof Mermaid>;
@@ -23,6 +24,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+/** Put directories before files so readers can scan the package structure. */
 export const DirectoryTree: Story = {
   args: {
     chart: `treeView-beta

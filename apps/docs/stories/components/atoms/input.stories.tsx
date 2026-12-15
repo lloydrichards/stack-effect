@@ -1,21 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import { Input } from "~/components/atoms/input";
 import { Label } from "~/components/atoms/label";
 
 /**
- * Displays a form input field or a component that looks like an input field.
+ * Use a visible label when the surrounding form does not already identify the field.
  */
 const meta = {
   id: "ui-base-input",
   title: "atoms/Input",
   component: Input,
   tags: ["autodocs"],
-  argTypes: {},
   args: {
     type: "email",
-    placeholder: "Email",
+    placeholder: "name@example.com",
     disabled: false,
   },
   parameters: {
@@ -35,26 +34,27 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The default form of the input field.
+ * Give the field an accessible name even when the placeholder changes.
  */
-export const Default: Story = {};
+export const Default: Story = { args: { "aria-label": "Email" } };
 
 /**
- * Use the `disabled` prop to make the input non-interactive and appears faded,
- * indicating that input is not currently accepted.
+ * Disable the input while the form is unavailable.
  */
 export const Disabled: Story = {
-  args: { disabled: true },
+  args: { ...Default.args, disabled: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("textbox")).toBeDisabled();
+  },
 };
 
 /**
- * Use the `Label` component to includes a clear, descriptive label above or
- * alongside the input area to guide users.
+ * Keep the field name visible while the user types.
  */
 export const WithLabel: Story = {
   render: (args) => (
     <div className="grid items-center gap-1.5">
-      <Label htmlFor="email">{args.placeholder}</Label>
+      <Label htmlFor="email">Email</Label>
       <Input {...args} id="email" />
     </div>
   ),
@@ -66,7 +66,7 @@ export const WithLabel: Story = {
 export const WithHelperText: Story = {
   render: (args) => (
     <div className="grid items-center gap-1.5">
-      <Label htmlFor="email-2">{args.placeholder}</Label>
+      <Label htmlFor="email-2">Email</Label>
       <Input {...args} id="email-2" aria-describedby="email-2-help" />
       <p id="email-2-help" className="text-muted-foreground text-sm">
         Enter your email address.
@@ -95,11 +95,12 @@ export const WithButton: Story = {
 };
 
 export const ShouldEnterText: Story = {
-  name: "when user enters text, should see it in the input field",
+  ...Default,
+  name: "Accept an email address",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas, step }) => {
-    const input = await canvas.findByPlaceholderText(/email/i);
-    const mockedInput = "mocked@shadcn.com";
+  play: async ({ canvas, step, userEvent }) => {
+    const input = canvas.getByRole("textbox", { name: "Email" });
+    const mockedInput = "developer@example.com";
 
     await step("focus and type into the input field", async () => {
       await userEvent.click(input);

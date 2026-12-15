@@ -39,12 +39,10 @@ const SwatchList = ({ colors }: { colors: Record<string, string> }) => {
 /**
  * Color tokens for the design system
  */
-const meta: Meta<{
-  swatch: Array<Swatch>;
-}> = {
+const meta = {
   id: "design-base-color",
   title: "design/Color",
-  argTypes: {},
+  parameters: { controls: { disable: true } },
   render: (args) => (
     <Table>
       <TableHeader>
@@ -67,15 +65,16 @@ const meta: Meta<{
       </TableBody>
     </Table>
   ),
-};
+} satisfies Meta<{
+  swatch: Array<Swatch>;
+}>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
 /**
- * Functional color tokens are used to define the core colors of the design system.
- * These colors are used throughout the application for backgrounds, text, borders, etc.
+ * Pair each background with its foreground when switching between light and dark themes.
  */
 export const Functional: Story = {
   args: {
@@ -127,8 +126,7 @@ export const Functional: Story = {
 };
 
 /**
- * Component color tokens are used to define the colors of specific components in the design system.
- * These colors are used to style components like buttons, inputs, and alerts.
+ * Compare the colors used by cards, inputs, popovers, charts, and the sidebar.
  */
 export const Component: Story = {
   args: {

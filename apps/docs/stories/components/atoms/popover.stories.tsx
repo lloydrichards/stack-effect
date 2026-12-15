@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import {
   Popover,
@@ -51,20 +51,17 @@ export const Default: Story = {};
 export const ShouldOpenClose: Story = {
   name: "Open and close from the trigger",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvasElement, step }) => {
+  play: async ({ canvas, canvasElement, step, userEvent }) => {
+    const trigger = canvas.getByRole("button", { name: "Open popover" });
     const canvasBody = within(canvasElement.ownerDocument.body);
 
     await step("click the trigger to open the popover", async () => {
-      await userEvent.click(
-        await canvasBody.findByRole("button", { name: /open/i }),
-      );
+      await userEvent.click(trigger);
       await expect(await canvasBody.findByRole("dialog")).toBeInTheDocument();
     });
 
     await step("click the trigger to close the popover", async () => {
-      await userEvent.click(
-        await canvasBody.findByRole("button", { name: /open/i }),
-      );
+      await userEvent.click(trigger);
       await waitFor(() =>
         expect(canvasBody.queryByRole("dialog")).not.toBeInTheDocument(),
       );

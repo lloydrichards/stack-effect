@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Bold, Italic, Underline } from "lucide-react";
+import { expect } from "storybook/test";
 import { ToggleGroup, ToggleGroupItem } from "~/components/atoms/toggle-group";
 
 /**
@@ -45,13 +46,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The default form of the toggle group.
+ * Select multiple formatting options at once.
  */
 export const Default: Story = {};
 
 /**
- * Use the `outline` variant to emphasizing the individuality of each button
- * while keeping them visually cohesive.
+ * Use an outline to separate the group from adjacent controls.
  */
 export const Outline: Story = {
   args: {
@@ -60,8 +60,7 @@ export const Outline: Story = {
 };
 
 /**
- * Use the `single` type to create exclusive selection within the button
- * group, allowing only one button to be active at a time.
+ * Set `multiple={false}` when choosing one option should clear the previous selection.
  */
 export const Single: Story = {
   args: {
@@ -95,5 +94,19 @@ export const Large: Story = {
 export const Disabled: Story = {
   args: {
     disabled: true,
+  },
+};
+
+export const ShouldReplaceSingleSelection: Story = {
+  ...Single,
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvas, userEvent }) => {
+    const bold = canvas.getByRole("button", { name: "Toggle bold" });
+    const italic = canvas.getByRole("button", { name: "Toggle italic" });
+    await userEvent.click(bold);
+    await expect(bold).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(italic);
+    await expect(italic).toHaveAttribute("aria-pressed", "true");
+    await expect(bold).toHaveAttribute("aria-pressed", "false");
   },
 };

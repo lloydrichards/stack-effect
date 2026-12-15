@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent } from "storybook/test";
 import { CopyButton } from "~/components/atoms/copy-button";
 
 /**
@@ -11,6 +12,7 @@ const meta = {
   component: CopyButton,
   tags: ["autodocs"],
   args: { getValue: () => "bun install", reveal: "hover" },
+  parameters: { controls: { include: ["reveal"] } },
   render: (args) => {
     const command = args.getValue();
 
@@ -34,3 +36,19 @@ export const Default: Story = { name: "Reveal on hover or focus" };
 
 /** Use `reveal="always"` when the copy action should be visible at rest. */
 export const AlwaysVisible: Story = { args: { reveal: "always" } };
+
+export const ShouldCopyWithKeyboard: Story = {
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvas }) => {
+    const copy = canvas.getByRole("button", { name: "Copy code" });
+    const user = userEvent.setup({ document: copy.ownerDocument });
+    await user.tab();
+    await expect(copy).toHaveFocus();
+    await expect(copy).toBeVisible();
+    await user.keyboard("{Enter}");
+    await canvas.findByRole("button", { name: "Code copied" });
+    await expect(
+      copy.ownerDocument.defaultView?.navigator.clipboard.readText(),
+    ).resolves.toBe("bun install");
+  },
+};

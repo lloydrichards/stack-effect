@@ -15,7 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { expect, fireEvent, userEvent } from "storybook/test";
+import { expect, fireEvent } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import { Checkbox } from "~/components/atoms/checkbox";
 import { Input } from "~/components/atoms/input";
@@ -499,7 +499,7 @@ export const WithLinks: Story = {
 export const ShouldDiscloseBranchLinksWithArrowKeys: Story = {
   ...WithLinks,
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const reference = canvas.getByRole("treeitem", { name: "Reference" });
     const hash = window.location.hash;
 
@@ -521,7 +521,7 @@ export const ShouldDiscloseBranchLinksWithArrowKeys: Story = {
 export const ShouldKeepSelectionOnModifiedLinkClicks: Story = {
   ...WithLinks,
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await userEvent.tab();
     await userEvent.keyboard("{ArrowDown}{ArrowRight}");
     const rows = canvas.getByRole("treeitem", { name: "Rows" });
@@ -736,7 +736,7 @@ export const ShouldConnectRootGuides = {
     defaultValue: undefined,
   },
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const tree = canvas.getByRole("tree", { name: "Files" });
     const root = canvas.getByRole("treeitem", { name: "project" });
     const child = canvas.getByRole("treeitem", { name: "src" });
@@ -779,7 +779,7 @@ export const ShouldJoinNodeIconsToGuides = {
     rowSize: "sm",
   },
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const tree = canvas.getByRole("tree", { name: "Files" });
     const services = canvas.getByRole("treeitem", { name: "services" });
     const api = canvas.getByRole("treeitem", { name: "api.ts" });
@@ -875,7 +875,7 @@ export const ShouldKeepRailThroughMissingBranch = {
     branchVariant: "line",
   },
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const file = canvas.getByRole("treeitem", { name: "package.json" });
     const omitted = file.closest('[data-slot="tree-item"]');
     const following = canvas.getByRole("treeitem", { name: "README.md" });
@@ -918,7 +918,7 @@ export const ShouldKeepRailThroughMissingBranch = {
 export const ShouldAlignBranchWithDisclosure = {
   ...WithGuidesAndDisclosure,
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const disclosure = canvas.getByRole("button", {
       name: "Toggle src folder",
     });
@@ -1121,7 +1121,7 @@ export const Recursive: Story = {
 export const ShouldSaveOrCancelInlineEditing: Story = {
   ...WithInlineEditing,
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const edit = canvas.getByRole("button", { name: "Edit filename" });
 
     await userEvent.click(edit);

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import {
   Sheet,
@@ -13,15 +13,15 @@ import {
 } from "~/components/atoms/sheet";
 
 /**
- * Extends the Dialog component to display content that complements the main
- * content of the screen.
+ * Keep the current page in view while a side panel shows workspace details.
  */
-const meta: Meta<typeof SheetContent> = {
+const meta = {
   id: "ui-base-sheet",
   title: "atoms/Sheet",
-  component: Sheet,
+  component: SheetContent,
   tags: ["autodocs"],
   argTypes: {
+    showCloseButton: { control: "boolean" },
     side: {
       options: ["top", "bottom", "left", "right"],
       control: {
@@ -31,6 +31,7 @@ const meta: Meta<typeof SheetContent> = {
   },
   args: {
     side: "right",
+    showCloseButton: true,
   },
   render: (args) => (
     <Sheet>
@@ -56,7 +57,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The default form of the sheet.
+ * Open workspace details from the right edge.
  */
 export const Default: Story = {};
 
@@ -64,7 +65,7 @@ export const Default: Story = {};
 export const WithoutCloseButton: Story = {
   name: "Without Close Button",
   args: { showCloseButton: false },
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     const canvasBody = within(canvasElement.ownerDocument.body);
     const trigger = canvas.getByRole("button", { name: "Open" });
     await userEvent.click(trigger);
@@ -87,15 +88,13 @@ export const WithoutCloseButton: Story = {
 export const ShouldOpenCloseWithClose: Story = {
   name: "when clicking Close icon, should close the sheet",
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvasElement, step }) => {
+  play: async ({ canvas, canvasElement, step, userEvent }) => {
     const canvasBody = within(canvasElement.ownerDocument.body);
 
     await step("open the sheet", async () => {
-      await userEvent.click(
-        await canvasBody.findByRole("button", { name: /open/i }),
-      );
+      await userEvent.click(canvas.getByRole("button", { name: "Open" }));
       const sheet = await canvasBody.findByRole("dialog");
-      await waitFor(() => expect(sheet).toHaveAttribute("data-open"));
+      await waitFor(() => expect(sheet).toBeVisible());
     });
 
     await step("close the sheet", async () => {
