@@ -2,7 +2,17 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it, layer } from "@effect/vitest";
 import * as Catalog from "@stack-effect/author";
 import { templates } from "@stack-effect/author/Template";
-import { Effect, FileSystem, Path, Predicate, Ref, Schema, pipe } from "effect";
+import {
+  Context,
+  Effect,
+  FileSystem,
+  Path,
+  Predicate,
+  Ref,
+  Schema,
+  Tuple,
+  pipe,
+} from "effect";
 import { build, root, target } from "./fixtures/catalog";
 
 const templateContents = Effect.fnUntraced(function* (relative: string) {
@@ -153,6 +163,51 @@ layer(NodeServices.layer)("published contributions", (it) => {
           "../src",
           "fixtures/../Template.test.ts",
           "fixtures/missing.ts",
+        ],
+      );
+    }),
+  );
+
+  it.effect(
+    "renders files from features that require different publisher services",
+    Effect.fnUntraced(function* () {
+      class Greeting extends Context.Service<Greeting, string>()(
+        "test/Greeting",
+      ) {}
+
+      class Farewell extends Context.Service<Farewell, string>()(
+        "test/Farewell",
+      ) {}
+
+      const greeting = Catalog.target({
+        kind: "greeting",
+        title: "Greeting",
+        description: "Welcome message",
+        contributions: [Catalog.file("hello.txt", Effect.service(Greeting))],
+      });
+
+      const farewell = Catalog.target({
+        kind: "farewell",
+        title: "Farewell",
+        description: "Closing message",
+        contributions: [Catalog.file("bye.txt", Effect.service(Farewell))],
+      });
+
+      const features = Tuple.make(greeting, farewell);
+
+      const { document } = yield* build(
+        Effect.all(features, { discard: true }),
+        { order: "declaration" },
+      ).pipe(
+        Effect.provideService(Greeting, "Hello"),
+        Effect.provideService(Farewell, "Goodbye"),
+      );
+
+      assert.deepEqual(
+        document.targets.flatMap((entry) => entry.contributions),
+        [
+          { _tag: "file", path: "hello.txt", contents: "Hello" },
+          { _tag: "file", path: "bye.txt", contents: "Goodbye" },
         ],
       );
     }),
