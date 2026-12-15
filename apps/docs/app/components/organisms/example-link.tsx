@@ -6,15 +6,12 @@ import { docsOrigin } from "~/lib/docs-manifest";
 // Prerender with the public registry, then use the docs host that served the page.
 const subscribe = () => () => {};
 
-const useDocsOrigin = () =>
+export const useDocsOrigin = () =>
   useSyncExternalStore(
     subscribe,
     () => import.meta.env["VITE_DOCS_ORIGIN"] ?? window.location.origin,
     () => docsOrigin,
   );
-
-export const useExampleText = (command: string) =>
-  command.replaceAll(docsOrigin, useDocsOrigin());
 
 export const ExampleLink = ({
   href,

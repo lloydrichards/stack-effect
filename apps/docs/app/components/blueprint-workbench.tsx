@@ -246,7 +246,7 @@ const StepContent = ({
         <TerminalStep
           eyebrow="File changes"
           title="Preview what Apply would change."
-          detail={`In an empty directory, the CLI reports ${recipe.totals}. A dry run leaves the directory untouched.`}
+          detail={`In an empty directory, the CLI reports ${recipe.totals}. Builder also counts stack.effect.json, which the CLI writes after Apply. A dry run leaves the directory untouched.`}
           terminalTitle="stack-effect · apply preview"
           output={recipe.apply}
         />
