@@ -1,5 +1,22 @@
 # stack-effect
 
+## 0.30.0
+
+### Minor Changes
+
+- e719846: Build a TypeScript catalog entry on Node or Bun with `stack-effect catalog build`. The command validates the entry and writes v1 catalog JSON to stdout, ready to host as a catalog source. Effect logs and build errors go to stderr.
+  
+  ```sh
+  stack-effect catalog build registry.ts > catalog.json
+  ```
+  
+  See the [catalog publishing walkthrough](https://stack-effect.lloydrichards.dev/author/publish) for a complete example.
+
+### Patch Changes
+
+- 73a46b1: CLI help now lists the required inputs for `create`, shows how to pass a saved selection to `plan`, and warns that `catalog workspace reset` deletes local edits.
+- 151c17a: Interactive setup now offers the workspace tools from the catalogs you selected. When you leave a tool unspecified, Stack Effect uses the catalog’s default for your runtime, if one is defined.
+
 ## 0.29.0
 
 ### Minor Changes

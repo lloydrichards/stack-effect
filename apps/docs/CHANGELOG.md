@@ -1,5 +1,13 @@
 # @stack-effect/docs
 
+## 0.11.0
+
+### Minor Changes
+
+- 73c8a86: The [Author docs](https://stack-effect.lloydrichards.dev/author) bring together the catalog publishing walkthrough, guides to targets and modules, and the generated `@stack-effect/author` API reference. Existing guide links redirect to the corresponding articles.
+- fdadd40: Open recipes from the homepage and guides in Recipe Builder to preview their generated files. Use the Explorer links to inspect the selected targets, modules, and their dependencies. The guides’ Markdown exports include the same links.
+- 769f43a: The docs site now publishes [Storybook](https://stack-effect.lloydrichards.dev/storybook/). Browse the web components in isolation and share a direct link to an example or its component documentation.
+
 ## 0.10.2
 
 ### Patch Changes
