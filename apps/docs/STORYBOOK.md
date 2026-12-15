@@ -2,6 +2,8 @@
 
 Use a story to make one design intention independently reviewable. Give the story a name that tells readers when to use the example. Add a short description when the reason for the pattern needs context.
 
+Use the [Stack Effect Storybook skill](../../.agents/skills/stack-effect-storybook/SKILL.md) when writing, refactoring, or auditing web and terminal stories.
+
 ## Change the UI
 
 For visual changes to components, stories, styles, themes, or design tokens, run Storybook commands from the owning workspace. Use `apps/docs` for the docs site and Recipe Builder, and `apps/cli` for the CLI and shared terminal components in `packages/tui`.
