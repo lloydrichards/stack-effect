@@ -12,3 +12,5 @@ export default Catalog.define("my-catalog", {}, Effect.gen(function* () {
 ```
 
 Use `order: "declaration"` to preserve the order of a published catalog. Pass `previousContents: Catalog.template(path)` and `conflictOnModify: true` to `Catalog.copy` to update an earlier template while protecting user edits.
+
+The generated registry starter now uses `Catalog.define`. Use `Catalog.packageName` in a file to insert the package name chosen by the person creating the project.

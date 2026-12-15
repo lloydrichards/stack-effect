@@ -10,6 +10,12 @@ sources:
     resource: ../../catalogs/author/src/targets.ts
   - id: modules
     resource: ../../catalogs/author/src/modules.ts
+  - id: entry
+    resource: ../../catalogs/author/templates/catalog/catalog/index.ts
+  - id: starter
+    resource: ../../catalogs/author/templates/catalog-starter/catalog/starter.ts
+  - id: scripts
+    resource: ../../catalogs/author/templates/catalog/scripts/platform.ts
   - id: e2e
     resource: ../../apps/cli/e2e/registry-project.test.ts
   - id: staging
@@ -24,7 +30,7 @@ sources:
     resource: ../../.github/scripts/registry-release.sh
   - id: escape
     resource: https://github.com/lloydrichards/stack-effect/issues/304
-generated: { by: codex, at: "2026-12-13T17:55:44+01:00" }
+generated: { by: codex, at: "2026-12-15T18:20:47+01:00" }
 ---
 
 # Catalog registry project
@@ -42,8 +48,10 @@ The author catalog declares `requires: ["official"]` and defines no `workspace` 
 ## Split tooling from the example
 
 - The `catalog` target (default name `registry`, so `apps/catalog-registry`) contributes the tooling. This covers `package.json`, `tsconfig.json`, the README, `catalog/index.ts`, and the `build`, `validate`, and `preview` scripts. It supports Bun and Node. The end-to-end test covers Bun. Node with npm, pnpm, turbo, and nx was checked by hand.
-- The required `catalog-starter` module contributes the example definitions and template files. It adds its definition groups to `catalog/index.ts` through `ts-call-arg` on `Array.of`, so later modules can add their own groups the same way.
+- The required `catalog-starter` module contributes the example definitions and template files. Its `starter` program yields `Workspace`, `App` and `Greeting`. A `ts-call-arg` contribution adds the program to `Array.of` in `catalog/index.ts`. Later modules can register additional programs in the same call. [^starter]
 - The generated catalog is standalone. It supplies its own `workspace` target, an `app` target, and one module with one plain template file. Its `catalogId` is the project name, and its build writes `dist/registry/v1/catalog.json`.
+
+The default export in `catalog/index.ts` uses `Catalog.define` with declaration order and `BuildRoot.layer("..")`. The three scripts share a `buildEntry` call that resolves the entry relative to `scripts/platform.ts`. Running `stack-effect catalog build catalog/index.ts` from the registry package prints the same bytes as the build script writes. [^entry] [^scripts] [^e2e]
 
 ## Depend only on published packages
 
@@ -71,9 +79,9 @@ The build embeds each template file byte for byte. If a formatter or linter rewr
 
 Tests keep the repeated oxfmt and dprint configs equal to the official ones. The end-to-end test checks that a format run between two builds leaves the document identical.
 
-## Build token text at runtime
+## Keep the consumer’s target identity
 
-Stack Effect resolves every known token in every file it creates, including the registry project's own definitions. v1 has no escape syntax. Literal token text in the starter would therefore be resolved against the author's project and bake wrong paths into their catalog. The starter builds token text in `catalog/tokens.ts` from repeated single braces. Its template files contain no tokens. Any file that needs a token, such as the app's `package.json` with its package name, is written in the definition instead of a template file. The same limit rejects other double-brace text in templates, such as JSX style objects. Remove the helper once v1 accepts an escape.
+When Stack Effect creates the registry project it resolves tokens in the starter’s own source files. The starter calls `Catalog.targetPath` and uses `Catalog.packageName` to produce those tokens during the later catalog build. The resulting JSON keeps the tokens until a consumer chooses a target name. For example, previewing `app/web:app-greeting` writes `apps/web/src/greeting.ts` and sets the package name to `app-web`. [^starter]
 
 ## Alternatives not selected
 

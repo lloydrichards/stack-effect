@@ -233,6 +233,12 @@ export const packageJson = (destination: string): PackageEdits => {
   };
 };
 
+/** The selected target's package name, resolved when the consumer scaffolds the project. */
+export const packageName: ProjectText = {
+  [brand]: "project-text",
+  toString: () => "{{stack:packageName}}",
+};
+
 /** The local package version for the consumer’s package manager. */
 export const workspaceDependency: ProjectText = {
   [brand]: "project-text",

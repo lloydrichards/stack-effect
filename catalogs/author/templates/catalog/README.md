@@ -10,13 +10,19 @@ JSON document that any static host can serve.
   without writing them.
 - `{{stack:packageManager}} run build` writes `dist/registry/v1/catalog.json`.
 
-## Layout
+## How the catalog fits together
 
-- `catalog/index.ts` collects the definition groups and sets the catalog ID.
-- `catalog/starter.ts` defines a `workspace` target, an `app` target, and the
-  `app-greeting` module.
-- `templates/` holds the file contents. The build embeds each file byte for
-  byte, so the workspace formatter and linter skip this directory.
+- `catalog/index.ts` exports the catalog built with `Catalog.define`. The build
+  root is this package directory, one level above the entry.
+- `catalog/starter.ts` declares the workspace, an app, and a Greeting module.
+  `on: [App]` makes Greeting available to apps. The `starter` program registers
+  each declaration with `yield*`.
+- `templates/` holds the files that `Catalog.copy` reads. The build embeds each
+  file byte for byte, so the workspace formatter and linter skip this directory.
+
+To add a module, declare it alongside `Greeting` and yield it in `starter`.
+For a larger feature, put its declarations and registration program in a new
+file, then import the program and add it to `features` in `catalog/index.ts`.
 
 ## Change a template
 
@@ -29,49 +35,46 @@ JSON document that any static host can serve.
 
 ## Read a validation error
 
-Change the module's `supportedOn` kind in `catalog/starter.ts` from `app` to
-`ap`, then run `{{stack:packageManager}} run validate`. It exits with code 1 and names
-the definition source:
+Try changing `on: [App]` to `on: ["ap"]` in `catalog/starter.ts`. Run
+`{{stack:packageManager}} run validate`. It exits with code 1 and reports the location of the
+declaration in `catalog/starter.ts`.
 
 ```text
-Catalog build failed:
-  catalog/starter.ts: Module app-greeting references missing target ap
+Module app-greeting references unpublished Target ap
 ```
 
-Template problems also name the template file:
+Restore `on: [App]` and run validation again. If you mistype a template
+path, the error also names the file the build tried to read.
 
-```text
-Catalog build failed:
-  catalog/starter.ts template templates/app-greeting/src/missing.ts: Module app-greeting contribution 0 contents template was not found
-```
+## Paths and package names
 
-## Tokens
+`Catalog.targetPath("src/greeting.ts")` puts the file inside the selected app.
+`Catalog.packageName` supplies that app’s package name. Try
+`{{stack:packageManager}} run preview app/web:app-greeting` to see how both change when you
+name the app `web`.
 
-Contribution paths and contents can use Stack Effect directives. Import
-`targetPath` or `packageName` from `catalog/tokens.ts`. The starter builds
-directive text at runtime so it survives scaffolding and is available when
-someone consumes your catalog. Ordinary double braces pass through unchanged,
-including GitHub Actions and Handlebars expressions.
-
-See the [`@stack-effect/author` README](https://www.npmjs.com/package/@stack-effect/author)
+See the [catalog build contract](https://stack-effect.lloydrichards.dev/author/build-contract)
 for the authoring API.
 
 ## Publish
 
-Upload `dist/` to a static host that serves `application/json`. Consumers
-select the catalog on its own, because it supplies its own `workspace` target:
+Run `{{stack:packageManager}} run build` to write the catalog to disk. You can also run
+`stack-effect catalog build catalog/index.ts` with the local CLI to print the
+same JSON to standard output.
+
+Upload `dist/` to a static host that serves `application/json`. This catalog
+supplies its own `workspace` target, so consumers select it on its own.
 
 ```sh
 stack-effect create my-app --catalog mine=https://example.com/registry/v1/catalog.json --target app/:app-greeting
 ```
 
-## Extend the official catalog instead
+## Extend the official catalog
 
-To add modules to official targets rather than publish a standalone catalog:
-
-1. Remove the `workspace` target from `catalog/starter.ts`.
-2. Load the official document with `loadOfficialCatalog` from
-   `@stack-effect/author/Official`, and pass `requires: ["official"]` and
-   `official` to `buildCatalog` in each script.
-3. Add `--catalog=official` to the command in `scripts/preview.ts`.
-4. Consumers then select both: `--catalog official --catalog mine=<url>`.
+1. Remove the `Workspace` declaration and its `yield*` from `catalog/starter.ts`.
+2. Follow [References to Official](https://stack-effect.lloydrichards.dev/author/modules#references-to-official)
+   to supply the `official` option to `Catalog.define`. Set `requires: ["official"]`
+   if your declarations use only local targets and modules.
+3. Add `"--catalog=official"` before the custom catalog argument in
+   `scripts/preview.ts`. Consumers also select both catalogs with
+   `--catalog official --catalog mine=<url>`.

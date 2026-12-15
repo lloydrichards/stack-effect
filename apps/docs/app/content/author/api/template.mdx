@@ -116,7 +116,7 @@ type MergeLayerOptions = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L243)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L249)
 
 ## PackageEdits (type alias)
 
@@ -311,7 +311,7 @@ declare const mergeLayer: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L250)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L256)
 
 ## packageJson
 
@@ -324,6 +324,18 @@ declare const packageJson: (destination: string) => PackageEdits
 ```
 
 [Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L220)
+
+## packageName
+
+The selected target's package name, resolved when the consumer scaffolds the project.
+
+**Signature**
+
+```ts
+declare const packageName: ProjectText
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L237)
 
 ## readText
 
@@ -405,4 +417,4 @@ The local package version for the consumer’s package manager.
 declare const workspaceDependency: ProjectText
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L237)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L243)

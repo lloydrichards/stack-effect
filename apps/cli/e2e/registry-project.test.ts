@@ -203,6 +203,17 @@ describe("registry project", () => {
 
               yield* project.writeFile(greeting, unformatted);
               const first = yield* build;
+
+              const direct = yield* script(
+                0,
+                "stack-effect",
+                "catalog",
+                "build",
+                "catalog/index.ts",
+              );
+
+              assert.strictEqual(direct.stdout, first);
+
               yield* project.expectCommandSucceeds("Format", "bun", "format");
               assert.strictEqual(yield* read(`reg/${greeting}`), unformatted);
               assert.strictEqual(yield* build, first);
@@ -245,21 +256,29 @@ describe("registry project", () => {
                 'export const greeting = "Edited greeting";\n',
               );
               assert.include(yield* build, "Edited greeting");
-              const edited = yield* script(0, "preview", "app/:app-greeting");
+
+              const edited = yield* script(
+                0,
+                "preview",
+                "app/web:app-greeting",
+              );
+
+              assert.include(edited.stdout, "apps/web/src/greeting.ts");
+              assert.include(edited.stdout, '"name": "app-web"');
               assert.include(edited.stdout, "Edited greeting");
 
               // An invalid definition fails with the source that caused it.
               yield* project.writeFile(
                 "apps/catalog-registry/catalog/starter.ts",
                 (yield* read(`${registry}/catalog/starter.ts`)).replace(
-                  '_tag: "kind", kind: "app"',
-                  '_tag: "kind", kind: "ap"',
+                  "on: [App]",
+                  'on: ["ap"]',
                 ),
               );
               const invalid = yield* script(1, "validate");
-              assert.include(
+              assert.match(
                 invalid.stderr,
-                "catalog/starter.ts: Module app-greeting references missing target ap",
+                /catalog\/starter\.ts:\d+:\d+: Module app-greeting references unpublished Target ap/,
               );
             });
           }),

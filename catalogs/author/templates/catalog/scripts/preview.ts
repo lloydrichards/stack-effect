@@ -1,4 +1,3 @@
-import { buildCatalog } from "@stack-effect/author/Build";
 import {
   Array,
   Console,
@@ -13,8 +12,13 @@ import {
 import { HttpServer, HttpServerResponse } from "effect/http";
 import { ChildProcess } from "effect/process";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
-import { catalog, catalogId, root } from "../catalog/index.ts";
-import { LoopbackServer, reportError, runMain, Services } from "./platform.ts";
+import {
+  LoopbackServer,
+  build,
+  reportError,
+  runMain,
+  Services,
+} from "./platform.ts";
 
 class PreviewError extends Data.TaggedError("PreviewError")<{
   readonly message: string;
@@ -23,7 +27,7 @@ class PreviewError extends Data.TaggedError("PreviewError")<{
 const usage =
   "Usage: preview <target>/<name>[:<module>,...] [...], for example `preview app/:app-greeting`";
 
-const program = Effect.gen(function* () {
+const main = Effect.gen(function* () {
   // pnpm forwards the `--` separator to the script, so drop it.
   const targets = Array.filter(
     Array.drop(process.argv, 2),
@@ -32,7 +36,7 @@ const program = Effect.gen(function* () {
 
   if (targets.length === 0) return yield* new PreviewError({ message: usage });
 
-  const { json } = yield* buildCatalog(catalog, { catalogId, root });
+  const { json } = yield* build;
   yield* HttpServer.serveEffect(
     Effect.succeed(
       HttpServerResponse.text(json, { contentType: "application/json" }),
@@ -103,7 +107,7 @@ const program = Effect.gen(function* () {
 });
 
 runMain(
-  program.pipe(
+  main.pipe(
     Effect.scoped,
     Effect.tapError(reportError),
     Effect.provide(Layer.merge(LoopbackServer, Services)),

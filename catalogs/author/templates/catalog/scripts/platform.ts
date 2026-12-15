@@ -3,9 +3,14 @@
   NodeRuntime,
   NodeServices,
 } from "@effect/platform-node";
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layer requires the Node server factory.
+// @effect-diagnostics-next-line nodeBuiltinImport:off
 import { createServer } from "node:http";{{stack:/if}}
+import { buildEntry } from "@stack-effect/author";
 import { Array, Console } from "effect";
+
+export const build = buildEntry(
+  new URL("../catalog/index.ts", import.meta.url),
+);
 
 /** File system, path, and child process services for the catalog scripts. */
 export const Services = {{stack:#if runtime=bun}}BunServices{{stack:/if}}{{stack:#if runtime=node}}NodeServices{{stack:/if}}.layer;

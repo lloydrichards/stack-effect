@@ -14,6 +14,30 @@ const templateContents = Effect.fnUntraced(function* (relative: string) {
 
 layer(NodeServices.layer)("published contributions", (it) => {
   it.effect(
+    "leaves the target path and package name for the consumer to resolve",
+    Effect.fnUntraced(function* () {
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "An application",
+        contributions: [
+          Catalog.file(Catalog.targetPath("name.txt"), Catalog.packageName),
+        ],
+      });
+
+      const { document } = yield* build(app);
+
+      assert.deepEqual(document.targets[0]?.contributions, [
+        {
+          _tag: "file",
+          path: "{{stack:targetPath}}/name.txt",
+          contents: "{{stack:packageName}}",
+        },
+      ]);
+    }),
+  );
+
+  it.effect(
     "embeds both versions of a copied file and records their template paths",
     Effect.fnUntraced(function* () {
       const current = "fixtures/greeting/templates/hello.ts";

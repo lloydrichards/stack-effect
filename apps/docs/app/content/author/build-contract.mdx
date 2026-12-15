@@ -7,7 +7,7 @@
 | [Register declarations](#define-a-catalog) | `define`, `include` |
 | [Load an entry](#run-a-build-from-typescript) | `buildEntry`, `EntryDirectory`, `BuildRoot` |
 | [Select targets and modules](#targets-and-modules) | `target`, `module`, `external`, `.named` |
-| [Publish files](#files-and-publisher-services) | `file`, `copy`, `template`, `readText`, `targetPath` |
+| [Publish files](#files-and-publisher-services) | `file`, `copy`, `template`, `readText`, `targetPath`, `packageName` |
 | [Render for each runtime](#whole-file-runtime-variants) | `FileContext.config.byRuntime` |
 | [Use project settings](#conditions-and-plain-contribution-arrays) | `User`, `when` |
 | [Edit a manifest or TypeScript file](#package-and-typescript-edits) | `packageJson`, `workspaceDependency`, `mergeLayer` |
@@ -100,6 +100,7 @@ An explicit Official reference on a published declaration links Official. A refe
 | `template(source)` | Embed a file from the catalog root in a field such as `previousContents` or a Markdown section body. |
 | `readText(source)` | Read UTF-8 text under `BuildRoot`. Requires `FileSystem`, `Path`, and `BuildRoot`. Reports read errors through the Effect. |
 | `targetPath(relative)` | Place a destination inside the target the user selects. Plain destinations start at the generated workspace root. |
+| `packageName` | Insert the selected target’s package name in generated text. The name resolves when a developer creates the target. |
 
 For example, Official updates its Effect guide automatically if the file still matches the previous version. If the developer has edited it, `conflictOnModify` asks them to review the change.
 
