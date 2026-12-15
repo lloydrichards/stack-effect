@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useSelector } from "@tanstack/react-form";
 import { Schema } from "effect";
 import { ArrowRight } from "lucide-react";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import {
   DisclosurePanel,
@@ -116,7 +116,7 @@ export const ChooseTelemetrySignals: Story = {
   },
 };
 
-/** A narrow setup panel stacks the signal choices into full-width rows. */
+/** A narrow setup panel stacks the signal choices into separate rows. */
 export const NarrowTelemetrySignals: Story = {
   decorators: (Story) => (
     <div className="max-w-xs">
@@ -124,8 +124,13 @@ export const NarrowTelemetrySignals: Story = {
     </div>
   ),
   play: async ({ canvas, userEvent }) => {
+    let previousBottom = 0;
+
     for (const name of ["Traces", "Metrics", "Logs"]) {
       const signal = canvas.getByRole("checkbox", { name });
+      const bounds = signal.getBoundingClientRect();
+      await expect(bounds.top).toBeGreaterThanOrEqual(previousBottom);
+      previousBottom = bounds.bottom;
       await userEvent.click(signal);
       await expect(signal).toBeChecked();
     }
@@ -137,7 +142,7 @@ export const NarrowTelemetrySignals: Story = {
 /** Selecting Node reveals the package manager next to the other setup fields. */
 export const NodePackageManager: Story = {
   name: "Choose a Node package manager",
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Node" }));
     await expect(
       canvas.getByRole("combobox", { name: "Package manager" }),

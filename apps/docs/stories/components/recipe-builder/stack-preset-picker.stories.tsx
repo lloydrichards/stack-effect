@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect } from "storybook/test";
 import { StackPresetPicker } from "~/components/recipe-builder/stack-preset-picker";
 import { BuilderStoryState } from "../../../test/components/recipe-builder/builder-story-fixture";
 
@@ -23,8 +23,8 @@ export const Default: Story = {};
 
 /** Show the selected preset before the user makes further changes to the recipe. */
 export const WithPreset: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByText("CAFE Starter", { exact: true }));
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("radio", { name: "CAFE Starter" }));
     await expect(
       canvas.getByRole("radio", { name: "CAFE Starter" }),
     ).toBeChecked();

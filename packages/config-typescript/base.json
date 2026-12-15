@@ -159,6 +159,8 @@
           "effect/process/ChildProcessSpawner#makeHandle",
           "effect/reactivity/AsyncResult#AsyncResult",
           "effect/reactivity/AsyncResult#builder",
+          "effect/reactivity/AsyncResult#fail",
+          "effect/reactivity/AsyncResult#initial",
           "effect/reactivity/AsyncResult#isFailure",
           "effect/reactivity/AsyncResult#isInitial",
           "effect/reactivity/AsyncResult#isSuccess",

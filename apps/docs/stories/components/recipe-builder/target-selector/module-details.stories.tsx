@@ -41,6 +41,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+/** Show which server supplies the endpoints required by the client. */
 export const WithTargetRequirement: Story = {
   args: {
     title: "HTTP API Endpoints",

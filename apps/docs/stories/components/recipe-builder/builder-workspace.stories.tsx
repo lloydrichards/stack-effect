@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { BuilderWorkspace } from "~/components/recipe-builder/builder-workspace";
 import { BuilderStoryState } from "../../../test/components/recipe-builder/builder-story-fixture";
 
@@ -31,7 +31,7 @@ export const TargetsAndFiles: Story = {
       <Story />
     </BuilderStoryState>
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const repository = canvas.getByRole("button", {
       name: /Generated repository/,
     });
@@ -66,7 +66,7 @@ export const TargetsAndFiles: Story = {
 export const KeyboardStepNavigation: Story = {
   ...Default,
   tags: ["!dev", "!autodocs"],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const steps = within(
       canvas.getByRole("navigation", { name: "Builder steps" }),
     );
@@ -110,6 +110,7 @@ export const KeyboardStepNavigation: Story = {
   },
 };
 
+/** With every telemetry signal off, the exporter stays inactive until you enable a signal and add it again. */
 export const InactiveServerExporter: Story = {
   decorators: (Story) => (
     <BuilderStoryState
