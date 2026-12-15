@@ -44,6 +44,8 @@ export default Catalog.define("my-catalog", {}, Effect.gen(function* () {
 
 ### Run a build from TypeScript
 
+Run the example below from [Greeting’s catalog directory](/author/publish#create-the-catalog-project). For the [Vite example](/author/modules#build-a-catalog-for-the-vite-preset), use `"./src/registry.ts"` instead.
+
 `Catalog.buildEntry(entry: string | URL)` runs the default export and returns an `Effect<BuildCatalogResult, CatalogBuildError, FileSystem | Path>`. Pass a file URL or a path relative to the working directory. The CLI command `stack-effect catalog build <entry>` provides both platform services. Its stdout contains the serialized document. Diagnostics go to stderr.
 
 ```ts
@@ -52,7 +54,7 @@ import { NodeServices } from "@effect/platform-node"
 import { Effect } from "effect"
 
 const { document, json, provenance } = await Effect.runPromise(
-  Catalog.buildEntry("./src/registry.ts").pipe(Effect.provide(NodeServices.layer)),
+  Catalog.buildEntry("./registry.ts").pipe(Effect.provide(NodeServices.layer)),
 )
 ```
 
@@ -100,18 +102,26 @@ An explicit Official reference on a published declaration links Official. A refe
 `Text` is a string or a `ProjectText` value such as `Catalog.User.runtime`. The `Contents<E, R>` type also accepts an `Effect<Text | RuntimeFileBody, E, R>` or a callback that returns one. A callback receives the absolute catalog directory as `ctx.root`. It can also use the publisher's services.
 
 ```ts
-const index = Catalog.file(Catalog.targetPath("src/index.ts"), Effect.fnUntraced(function* (ctx) {
-  const generator = yield* SchemaGenerator
-  return yield* generator.renderIndex(ctx.root)
-}))
+const index = Catalog.file(
+  Catalog.targetPath("src/index.ts"),
+  Effect.fnUntraced(function* (ctx) {
+    const generator = yield* SchemaGenerator
+    return yield* generator.renderIndex(ctx.root)
+  }),
+)
 ```
 
 Provide a custom service around the entire build. This keeps it available when the builder renders deferred file bodies. Provide the root layer last so that the custom layer can read `yield* Catalog.BuildRoot` during startup.
 
 ```ts
+import { Layer } from "effect"
+
+const services = SchemaGenerator.layer.pipe(
+  Layer.provideMerge(Catalog.BuildRoot.layer(".")),
+)
+
 export default Catalog.define("my-catalog", {}, declarations).pipe(
-  Effect.provide(SchemaGenerator.layer),
-  Effect.provide(Catalog.BuildRoot.layer(".")),
+  Effect.provide(services),
 )
 ```
 
@@ -192,10 +202,15 @@ const libraryEdits = [
 A binding can move to another target of the same kind. A named target dependency can also use `fromModule` without `cardinality` to follow a single incoming connection. List the dependency in every module that uses its typed reference, including through string interpolation. For a v1 dependency-package token, the owning module ID and role must use lowercase ASCII letters, digits, or hyphens.
 
 ```ts
-const backend = Catalog.requiresTarget(Server.named("api"), { role: "backend" })
+const backend = Catalog.requiresTarget(Server.named("api"), {
+  role: "backend",
+})
+
 const fields = {
   dependencies: [backend],
-  contributions: [Catalog.file(Catalog.targetPath("backend.txt"), backend.packageName)],
+  contributions: [
+    Catalog.file(Catalog.targetPath("backend.txt"), backend.packageName),
+  ],
 }
 ```
 
@@ -205,13 +220,14 @@ Existing v1 template text can use `{{stack:dependencyPackage=server-todo-persist
 
 ## Workspace tool choices
 
-A workspace module can use `configures: ToolChoice` to offer a value for a project setting. An explicit user choice takes precedence over a runtime default.
+A workspace module can use `configures: ToolChoice` to offer a value for a project setting. An explicit user choice takes precedence over a runtime default. See the [TypeScript 6 module](/author/modules#workspace-tool-choices) for a complete example.
 
 ```ts
-const toolFields = {
-  supportedRuntimes: ["bun", "node", "deno"],
-  configures: { setting: "typescript", value: "6", defaultFor: ["deno"] },
-} as const
+const typescript: Catalog.ToolChoice = {
+  setting: "typescript",
+  value: "6",
+  defaultFor: ["deno"],
+}
 ```
 
 `typescript` accepts `"6"` or `"7"`. The tool settings `lint`, `format`, `test`, and `monorepo` take string values. Omit `defaultFor` to offer an option without claiming a default. The builder derives the tool category from `setting`. A lint tool and a format tool can both have the `quality` category. A module that configures `lint` cannot also list `format` as a category because v1 would offer it under both settings.
