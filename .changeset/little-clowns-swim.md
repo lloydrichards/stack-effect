@@ -2,4 +2,4 @@
 "@stack-effect/docs": minor
 ---
 
-Open a guide’s example in Builder to preview the generated files, or follow its targets and required modules in Explorer. Markdown exports include the same links.
+Open recipes from the homepage and guides in Recipe Builder to preview their generated files. Use the Explorer links to inspect the selected targets, modules, and their dependencies. The guides’ Markdown exports include the same links.

@@ -1,5 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "entry": [".changeset/changelog.mjs"],
   "ignorePatterns": [
     ".reference/**",
     "workspace/**",
@@ -17,6 +18,10 @@
   },
   "publicPackages": ["@stack-effect/author"],
   "ignoreExports": [
+    {
+      "file": ".changeset/changelog.mjs",
+      "exports": ["default"]
+    },
     {
       "file": "apps/docs/app/content/**/*.mdx",
       "exports": ["cafe", "counter", "labs", "mcp"]

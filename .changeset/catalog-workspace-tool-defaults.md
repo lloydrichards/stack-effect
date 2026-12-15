@@ -2,4 +2,4 @@
 "stack-effect": patch
 ---
 
-During interactive setup, offer the selected catalog's workspace tools and use its runtime default when the user has not chosen a tool.
+Interactive setup now offers the workspace tools from the catalogs you selected. When you leave a tool unspecified, Stack Effect uses the catalog’s default for your runtime, if one is defined.
