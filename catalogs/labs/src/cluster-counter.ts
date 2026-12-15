@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { labsGuideSection } from "./workspaceGuides";
 
 const Official = Catalog.external("official");
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 const domain = Official.target("package").named("domain");
 const api = Official.target("server").named("api");
 
@@ -113,7 +113,7 @@ const CounterCli = Catalog.module("cli-cluster-counter", {
       "templates/cli-cluster-counter/src/commands/counter.ts",
       Catalog.targetPath("src/commands/counter.ts"),
     ),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     {
       _tag: "ts-call-arg",
       path: Catalog.targetPath("src/index.ts"),

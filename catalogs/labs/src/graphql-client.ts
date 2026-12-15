@@ -5,7 +5,7 @@ import { GraphQLQuery } from "./graphql-query";
 import { labsGuideSection } from "./workspaceGuides";
 
 const Official = Catalog.external("official");
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 const domain = Official.target("package").named("domain");
 const api = Official.target("server").named("api");
 

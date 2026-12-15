@@ -7,7 +7,7 @@ import { mcp, workspaceGuide } from "../workspaceGuides";
 import * as Domain from "./domain";
 import * as Packages from "./packages";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const aiTarget = Targets.AiPackage.named("ai");
 
@@ -86,7 +86,7 @@ const ToolkitDatetime = Catalog.module("mcp-toolkit-datetime", {
     }),
   ],
   contributions: [
-    pkg.dependency("@repo/ai", Catalog.workspaceDependency),
+    pkg.workspace("@repo/ai"),
     {
       _tag: "ts-call-arg",
       path: Catalog.targetPath("src/index.ts"),
@@ -113,7 +113,7 @@ const ToolkitMath = Catalog.module("mcp-toolkit-math", {
     }),
   ],
   contributions: [
-    pkg.dependency("@repo/ai", Catalog.workspaceDependency),
+    pkg.workspace("@repo/ai"),
     {
       _tag: "ts-call-arg",
       path: Catalog.targetPath("src/index.ts"),
@@ -193,7 +193,7 @@ const PromptHello = Catalog.module("mcp-prompt-hello", {
     }),
   ],
   contributions: [
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     Catalog.copy(
       "templates/mcp-prompt-hello/src/prompts/HelloPrompt.ts",
       Catalog.targetPath("src/prompts/HelloPrompt.ts"),
@@ -243,7 +243,7 @@ const PromptBriefing = Catalog.module("mcp-prompt-briefing", {
       "templates/mcp-prompt-briefing/src/prompts/BriefingPrompt.ts",
       Catalog.targetPath("src/prompts/BriefingPrompt.ts"),
     ),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "McpCapabilities",
       from: "./prompts/BriefingPrompt",

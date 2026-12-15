@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { labsGuideSection } from "./workspaceGuides";
 
 const Official = Catalog.external("official");
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const cliGuide = labsGuideSection(
   "workflows",
@@ -85,7 +85,7 @@ const ReceiptWorkflow = Catalog.module("package-receipt-workflow", {
   on: [workflow],
   dependencies: [workflowEffectApis.dependency, receiptContracts],
   contributions: [
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     Catalog.copyAll("templates/package-receipt-workflow"),
     ...["Receipt", "ReceiptRuntime"].map((file) =>
       pkg.export(
@@ -136,9 +136,9 @@ const ReceiptCli = Catalog.module("cli-workflow-receipt", {
       "src/commands/workflow.ts",
       "src/workflows/ReceiptRuntime.ts",
     ]),
-    ...["@repo/db", "@repo/domain", "@repo/workflow"].map((name) =>
-      pkg.dependency(name, Catalog.workspaceDependency),
-    ),
+    pkg.workspace("@repo/db"),
+    pkg.workspace("@repo/domain"),
+    pkg.workspace("@repo/workflow"),
     {
       _tag: "ts-call-arg",
       path: Catalog.targetPath("src/index.ts"),

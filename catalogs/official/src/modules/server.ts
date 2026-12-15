@@ -7,7 +7,7 @@ import { chatMcpChildren } from "./chat-mcp";
 import * as Domain from "./domain";
 import * as Packages from "./packages";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const domainTarget = Targets.Package.named("domain");
 
@@ -147,7 +147,7 @@ const HttpApi = Catalog.module("server-http-api", {
         namedImports: ["HelloGroup"],
       },
     },
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
   ],
   nextSteps: [
     "To limit GET /hello, set HELLO_RATE_LIMIT to the requests per minute allowed per server process. The default is 0, which disables the limit.",
@@ -219,7 +219,7 @@ const HttpRpc = Catalog.module("server-http-rpc", {
       "templates/server-http-rpc/src/Rpc/Event.ts",
       Catalog.targetPath("src/rpc/Event.ts"),
     ),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "AllRouters",
       from: "./rpc/Event",
@@ -269,7 +269,7 @@ const TodoPersistence = Catalog.module("server-todo-persistence", {
         moduleId: "package-db-postgres",
       },
     })),
-    pkg.dependency(database.packageName, Catalog.workspaceDependency),
+    pkg.workspace(database.packageName),
     Catalog.copy(
       "templates/server-todo-repository/src/Services/TodoRepository.ts",
       Catalog.targetPath("src/services/TodoRepository.ts"),
@@ -368,8 +368,8 @@ const ChatRpc = Catalog.module("server-chat-rpc", {
       "src/runtime/ChatSessions.ts",
       "src/runtime/ChatRuntime.ts",
     ]),
-    pkg.dependency("@repo/ai", Catalog.workspaceDependency),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/ai"),
+    pkg.workspace("@repo/domain"),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "AllRouters",
       from: "./rpc/Chat",
@@ -410,8 +410,8 @@ const WsPresence = Catalog.module("server-ws-presence", {
       "templates/server-ws-presence/src/Rpc/Presence.ts",
       Catalog.targetPath("src/rpc/Presence.ts"),
     ),
-    pkg.dependency("@repo/presence", Catalog.workspaceDependency),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/presence"),
+    pkg.workspace("@repo/domain"),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "AllRouters",
       from: "./rpc/Presence",

@@ -200,20 +200,21 @@ If your client uses an inline `plugins: [...]` array, first move those plugins i
 
 ### Add entries to package.json
 
-Choose the manifest once with `Catalog.packageJson`. Vite edits a shared manifest at a fixed workspace path. A library module can use `Catalog.targetPath` to edit whichever library the user selects.
+Use `Catalog.packageJson()` to edit the selected target’s manifest. Pass an explicit path for a shared package, as the Vite preset does with `Catalog.packageJson("packages/config-typescript/package.json")`.
 
 ```ts
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"))
+const pkg = Catalog.packageJson()
 
 const libraryEdits = [
   pkg.export(".", "./dist/index.js"),
   pkg.script("build", "tsc -p tsconfig.build.json"),
   pkg.dependency("effect", "^4.2.0"),
+  pkg.workspace("@repo/domain"),
   pkg.devDependency("typescript", "^6.0.0"),
 ]
 ```
 
-Spread `...libraryEdits` into the module's contributions. Each call adds one entry to the corresponding `exports`, `scripts`, `dependencies`, or `devDependencies` object in that manifest. The module publishes those edits in array order.
+Spread `...libraryEdits` into the module's contributions. Each call adds one entry to the manifest in array order. Use `pkg.workspace` when the project already includes the local package. To make sure the project includes it, [declare the dependency](#targets-dependencies-and-connections) on the target or module that provides it.
 
 ## Files and project settings
 
@@ -391,12 +392,12 @@ const backend = Catalog.requiresTarget(Official.Server.named("api"), {
   role: "backend",
 })
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"))
+const pkg = Catalog.packageJson()
 
 const backendFields = {
   dependencies: [backend],
   contributions: [
-    pkg.dependency(backend.packageName, Catalog.workspaceDependency),
+    pkg.workspace(backend.packageName),
     Catalog.file(Catalog.targetPath("backend.txt"), backend.packageName),
     Catalog.file("README.md", `Connect to ${backend.packageName}.`),
   ],

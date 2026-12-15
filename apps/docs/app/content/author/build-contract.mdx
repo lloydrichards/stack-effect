@@ -177,7 +177,7 @@ A variant's destination cannot already contain an `#if`. An infallible renderer 
 
 ```ts
 const bun = Catalog.User.runtime.is("bun")
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"))
+const pkg = Catalog.packageJson()
 
 const bunEdits = Catalog.when(bun, [
   Catalog.file(Catalog.targetPath("bunfig.toml"), "[run]\nbun = true\n"),
@@ -191,19 +191,21 @@ The builder skips a group before reading any templates if its runtime guard excl
 
 ## Package and TypeScript edits
 
-`Catalog.packageJson(destination)` returns a `PackageEdits` for that manifest. Each method contributes one entry.
+`Catalog.packageJson()` edits the selected target’s manifest. Pass `"package.json"` to edit the workspace root or another workspace-relative path to edit a shared package. Each method contributes one entry.
 
 ```ts
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"))
+const pkg = Catalog.packageJson()
 const libraryEdits = [
   pkg.export(".", "./dist/index.js"),
   pkg.script("build", "tsc"),
-  pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+  pkg.workspace("@repo/domain"),
   pkg.devDependency("typescript", "^6.0.0"),
 ]
 ```
 
-`export` and `script` take a string name and a `Text` value. `dependency` and `devDependency` accept `Text` for both the name and version, including a bound role's `packageName`. The scaffolder renders `workspaceDependency` as `*` for npm and `workspace:*` for Bun, Deno, and pnpm.
+`pkg.workspace(name)` adds a local package to `dependencies`. The name can be a string or a bound role’s `packageName`. The scaffolder uses `*` for npm and `workspace:*` for Bun, Deno, and pnpm. To add a local development dependency, use `pkg.devDependency(name, Catalog.workspaceDependency)`.
+
+`export` and `script` take a string name and a `Text` value. `dependency` and `devDependency` accept `Text` for both the name and version.
 
 `Catalog.mergeLayer(path, { into, from, name })` imports a named export from `from` and adds it to the existing `Layer.mergeAll` call assigned to `into`. Its piped form is `pipe(path, Catalog.mergeLayer(options))`. For other TypeScript calls or insertion rules, supply a typed v1 edit. See the [before-and-after example](/author/modules#merge-an-imported-layer).
 

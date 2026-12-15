@@ -4,7 +4,7 @@ import * as Targets from "../targetRegistry";
 import { mcp, workspaceGuide } from "../workspaceGuides";
 import * as Domain from "./domain";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const connectionGuide = workspaceGuide(
   mcp,
@@ -110,9 +110,7 @@ const McpTelemetryWiring = Catalog.module("chat-mcp-telemetry-wiring", {
       on: Targets.Package.named("observability"),
     }),
   ],
-  contributions: [
-    pkg.dependency("@repo/observability", Catalog.workspaceDependency),
-  ],
+  contributions: [pkg.workspace("@repo/observability")],
 });
 
 const ConnectionGuide = Catalog.module(

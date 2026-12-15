@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { labsGuideSection } from "./workspaceGuides";
 
 const Official = Catalog.external("official");
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const slackGuide = labsGuideSection(
   "webhooks",
@@ -104,7 +104,7 @@ const SlackBot = Catalog.module("server-slack-bot", {
     ...["effect", "@effect/chat-slack"].map((name) =>
       pkg.dependency(name, EFFECT_VERSION),
     ),
-    pkg.dependency("@repo/chat-bot", Catalog.workspaceDependency),
+    pkg.workspace("@repo/chat-bot"),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "AllRouters",
       from: "./webhooks/slack",

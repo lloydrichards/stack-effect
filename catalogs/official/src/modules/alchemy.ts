@@ -13,7 +13,7 @@ import * as Worker from "./cloudflare-worker";
 import * as Config from "./config";
 import * as WorkerClients from "./worker-http-client";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const workspace = Targets.Workspace.named("root");
 

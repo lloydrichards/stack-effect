@@ -18,7 +18,7 @@ import { receiptWorkflow } from "./receipt-workflow";
 import { slackBot } from "./slack-bot";
 
 const Official = Catalog.external("official");
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 const domain = Official.target("package").named("domain");
 
 const queueEffectApis = workspaceEffectApis(
@@ -74,9 +74,8 @@ const PersistedQueue = Catalog.module("cli-persisted-queue", {
         namedImports: [command],
       },
     })),
-    ...["@repo/db", "@repo/domain"].map((name) =>
-      pkg.dependency(name, Catalog.workspaceDependency),
-    ),
+    pkg.workspace("@repo/db"),
+    pkg.workspace("@repo/domain"),
   ],
   nextSteps: [
     'Persisted Queue: From the workspace root, run `bun {{stack:targetPath}}/src/index.ts enqueue --id demo-1 "Effect queues persist jobs"`, then `bun {{stack:targetPath}}/src/index.ts consume-once`. Both use the same SQLite file. The consumer waits for a job if the queue is empty.',

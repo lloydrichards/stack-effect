@@ -17,7 +17,7 @@ import {
 import { labsGuideSection } from "./workspaceGuides";
 
 const Official = Catalog.external("official");
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 const domain = Official.target("package").named("domain");
 
 const mcpGuide = labsGuideSection(
@@ -83,7 +83,7 @@ const CounterApp = Catalog.module("server-mcp-counter-app", {
       "templates/server-mcp-counter-app/src/apps/CounterApp.ts",
       Catalog.targetPath("src/apps/CounterApp.ts"),
     ),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "McpCapabilities",
       from: "./apps/CounterApp",

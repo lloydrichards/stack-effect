@@ -421,10 +421,10 @@ layer(NodeServices.layer)("published contributions", (it) => {
   );
 
   it.effect(
-    "adds entries to the selected manifest in author order",
+    "defaults to the target manifest and keeps explicit workspace edits in author order",
     Effect.fnUntraced(function* () {
-      const path = Catalog.targetPath("package.json");
-      const pkg = Catalog.packageJson(path);
+      const pkg = Catalog.packageJson();
+      const rootPackage = Catalog.packageJson("package.json");
 
       const library = Catalog.target({
         kind: "library",
@@ -433,8 +433,9 @@ layer(NodeServices.layer)("published contributions", (it) => {
         contributions: [
           pkg.export(".", "./dist/index.js"),
           pkg.script("build", "tsc"),
-          pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+          pkg.workspace("@repo/domain"),
           pkg.devDependency("typescript", "^6.0.0"),
+          rootPackage.workspace("@repo/tools"),
         ],
       });
 
@@ -450,11 +451,19 @@ layer(NodeServices.layer)("published contributions", (it) => {
           ],
       );
 
+      const path = "{{stack:targetPath}}/package.json";
+
       assert.deepEqual(entries, [
         [path, "exports", ".", "./dist/index.js"],
         [path, "scripts", "build", "tsc"],
         [path, "dependencies", "@repo/domain", "{{stack:workspaceDependency}}"],
         [path, "devDependencies", "typescript", "^6.0.0"],
+        [
+          "package.json",
+          "dependencies",
+          "@repo/tools",
+          "{{stack:workspaceDependency}}",
+        ],
       ]);
     }),
   );

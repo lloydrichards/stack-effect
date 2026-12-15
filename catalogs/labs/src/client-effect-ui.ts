@@ -4,7 +4,7 @@ import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 
 const Official = Catalog.external("official");
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 const runtimes = ["bun", "node"] as const;
 
 const effectUiApis = workspaceEffectApis(
@@ -109,7 +109,7 @@ const EffectUiHttpApi = Catalog.module("client-effect-ui-http-api", {
       "templates/client-effect-ui-http-api/src/hello.ts",
       Catalog.targetPath("src/hello.ts"),
     ),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     {
       _tag: "ts-call-arg",
       path: Catalog.targetPath("src/app.ts"),

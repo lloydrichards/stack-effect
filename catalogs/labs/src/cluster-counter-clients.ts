@@ -4,7 +4,7 @@ import { counterContracts, counterServer } from "./cluster-counter";
 import { labsGuideSection } from "./workspaceGuides";
 
 const Official = Catalog.external("official");
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const browserGuide = labsGuideSection(
   "cluster",
@@ -20,7 +20,7 @@ const dependencies = [
 ] as const;
 
 export const browserContributions = [
-  pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+  pkg.workspace("@repo/domain"),
   ...Catalog.copyFiles("templates/cluster-counter-client", [
     "src/lib/counter-client.ts",
     "src/lib/counter-history.ts",

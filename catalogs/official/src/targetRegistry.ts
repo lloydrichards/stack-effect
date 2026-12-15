@@ -9,7 +9,7 @@ import {
   workspaceGuideSection,
 } from "./workspaceGuides";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const denoFfiScript = (moduleId: string, name: string, value: string) =>
   [

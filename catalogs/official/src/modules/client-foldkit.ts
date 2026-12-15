@@ -5,7 +5,7 @@ import { browserChatSource } from "./browser-chat-telemetry";
 import { browserPresenceSource } from "./browser-presence-telemetry";
 import * as Domain from "./domain";
 
-const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const pkg = Catalog.packageJson();
 
 const domainTarget = Targets.Package.named("domain");
 
@@ -44,7 +44,7 @@ export const foldkitHttpApi = {
       "templates/client-foldkit-http-api/src/features/rest.ts",
       Catalog.targetPath("src/features/rest.ts"),
     ),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     {
       _tag: "ts-object-field",
       path: Catalog.targetPath("src/main.ts"),
@@ -171,7 +171,7 @@ const HttpRpc = Catalog.module("client-foldkit-http-rpc", {
     }),
     foldkitSubscriptionDependency,
     Catalog.copyAll("templates/client-foldkit-http-rpc"),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     {
       _tag: "ts-object-field",
       path: Catalog.targetPath("src/main.ts"),
@@ -281,7 +281,7 @@ const WsPresence = Catalog.module("client-foldkit-ws-presence", {
     browserPresenceSource("client-foldkit", {
       createOnly: true,
     }),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     {
       _tag: "ts-object-field",
       path: Catalog.targetPath("src/main.ts"),
@@ -394,7 +394,7 @@ const Chat = Catalog.module("client-foldkit-chat", {
       "templates/client-foldkit-http-rpc/src/services/rpc-client.ts",
       Catalog.targetPath("src/services/rpc-client.ts"),
     ),
-    pkg.dependency("@repo/domain", Catalog.workspaceDependency),
+    pkg.workspace("@repo/domain"),
     {
       _tag: "ts-object-field",
       path: Catalog.targetPath("src/main.ts"),
