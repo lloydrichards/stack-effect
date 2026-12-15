@@ -102,7 +102,7 @@ try {
   mkdirSync(stubDirectory);
 
   // Exercise CLI file application without running generated-project installs.
-  for (const binary of ["bun", "npm", "npx", "node", "deno", "git"]) {
+  for (const binary of ["bun", "bunx", "npm", "npx", "node", "deno", "git"]) {
     const stub = join(stubDirectory, binary);
     writeFileSync(stub, "#!/bin/sh\nexit 0\n");
     chmodSync(stub, 0o755);
