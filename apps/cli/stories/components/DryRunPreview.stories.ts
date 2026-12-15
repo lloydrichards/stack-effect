@@ -26,16 +26,17 @@ const apply = new ApplyResult({
   failed: [],
 });
 
+const previewInputs = { blueprint, plan, finalize };
+
 export const Preview = meta.story({
   render: ({ width }) =>
-    DryRunPreview({ blueprint, plan, changes: { apply }, finalize, width }),
+    DryRunPreview({ ...previewInputs, changes: { apply }, width }),
 });
 
 export const WithGeneratedFiles = meta.story({
   render: ({ width }) =>
     DryRunPreview({
-      blueprint,
-      plan,
+      ...previewInputs,
       changes: {
         apply,
         generatedFiles: [
@@ -48,7 +49,6 @@ export const WithGeneratedFiles = meta.story({
           },
         ],
       },
-      finalize,
       width,
     }),
 });
@@ -56,8 +56,7 @@ export const WithGeneratedFiles = meta.story({
 export const FailedWrite = meta.story({
   render: ({ width }) =>
     DryRunPreview({
-      blueprint,
-      plan,
+      ...previewInputs,
       changes: {
         apply: new ApplyResult({
           created: [],
@@ -72,7 +71,6 @@ export const FailedWrite = meta.story({
           ],
         }),
       },
-      finalize,
       width,
     }),
 });
