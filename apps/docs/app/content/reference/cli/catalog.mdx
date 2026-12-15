@@ -33,6 +33,14 @@ stack-effect catalog build [flags] <entry>
 | --- | --- | --- |
 | `entry` | `string` | Required. |
 
+### Examples
+
+Build the entry in the current directory
+
+```sh
+stack-effect catalog build registry.ts > catalog.json
+```
+
 ## stack-effect catalog workspace
 
 Create and inspect an editable generated catalog workspace.
@@ -53,7 +61,7 @@ stack-effect catalog workspace <subcommand> [flags]
 
 ## stack-effect catalog workspace reset
 
-Reset an editable generated catalog workspace and commit a git baseline.
+Reset deletes the contents of a recognized generated workspace, including local edits. Save your changes first. It refuses unrelated nonempty directories. After rebuilding, it commits a Git baseline.
 
 ### Usage
 
@@ -66,7 +74,7 @@ stack-effect catalog workspace reset [flags]
 | Option | Description |
 | --- | --- |
 | `--format string` | Override the default format tool |
-| `--root, -r <dir>` | Root directory of the repository (defaults to cwd) |
+| `--root, -r <dir>` | Generated workspace directory (defaults to workspace/catalog-built) |
 | `--target <targetKind>/<targetName>:<moduleId>[,...]` | Target spec as &lt;targetKind&gt;/&lt;targetName&gt;:&lt;moduleId&gt;[,&lt;moduleId&gt;...] |
 | `--runtime choice` | Runtime to use (choices: bun, deno, node) |
 | `--typescript choice` | TypeScript major version to configure (choices: 6, 7) |
@@ -86,11 +94,11 @@ stack-effect catalog workspace diff [flags]
 
 | Option | Description |
 | --- | --- |
-| `--root, -r <dir>` | Root directory of the repository (defaults to cwd) |
+| `--root, -r <dir>` | Generated workspace directory (defaults to workspace/catalog-built) |
 
 ## stack-effect catalog workspace validate
 
-Run generated catalog workspace format, lint, and type-check commands.
+In a Deno workspace, run deno task type-check:all, test:all, and build:all. Otherwise, use Bun to run format:check, lint, and type-check.
 
 ### Usage
 
@@ -102,4 +110,4 @@ stack-effect catalog workspace validate [flags]
 
 | Option | Description |
 | --- | --- |
-| `--root, -r <dir>` | Root directory of the repository (defaults to cwd) |
+| `--root, -r <dir>` | Generated workspace directory (defaults to workspace/catalog-built) |

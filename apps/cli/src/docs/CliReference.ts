@@ -128,31 +128,42 @@ const flagReference = (flag: HelpDoc.FlagDoc): CliReferenceFlag => ({
 const commandReference = (
   path: ReadonlyArray<string>,
   help: HelpDoc.HelpDoc,
-): CliReferenceCommand => ({
-  path,
-  description: help.description,
-  usage: help.usage,
-  flags: help.flags.map(flagReference),
-  globalFlags: (help.globalFlags ?? []).map(flagReference),
-  arguments: (help.args ?? []).map((argument) => ({
-    name: argument.name,
-    type: argument.type,
-    description: Option.getOrNull(argument.description),
-    required: argument.required,
-    variadic: argument.variadic,
-  })),
-  subcommands: (help.subcommands ?? []).flatMap((group) =>
-    group.commands.map((command) => ({
-      name: command.name,
-      shortDescription: command.shortDescription ?? null,
-      description: command.description,
+): CliReferenceCommand => {
+  // Create accepts missing inputs at parse time to report more specific errors.
+  const create = path[1] === "create";
+
+  return {
+    path,
+    description: help.description,
+    usage: create
+      ? `${path.join(" ")} <project-name> --target <spec> [flags]`
+      : help.usage,
+    flags: help.flags.map((flag) => ({
+      ...flagReference(flag),
+      required: flag.required || (create && flag.name === "target"),
     })),
-  ),
-  examples: (help.examples ?? []).map((example) => ({
-    command: example.command,
-    description: example.description ?? null,
-  })),
-});
+    globalFlags: (help.globalFlags ?? []).map(flagReference),
+    arguments: (help.args ?? []).map((argument) => ({
+      name: argument.name,
+      type: argument.type,
+      description: Option.getOrNull(argument.description),
+      required:
+        argument.required || (create && argument.name === "project-name"),
+      variadic: argument.variadic,
+    })),
+    subcommands: (help.subcommands ?? []).flatMap((group) =>
+      group.commands.map((command) => ({
+        name: command.name,
+        shortDescription: command.shortDescription ?? null,
+        description: command.description,
+      })),
+    ),
+    examples: (help.examples ?? []).map((example) => ({
+      command: example.command,
+      description: example.description ?? null,
+    })),
+  };
+};
 
 const collectCommandHelp = Effect.fnUntraced(function* <
   Name extends string,

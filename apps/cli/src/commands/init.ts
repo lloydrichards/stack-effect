@@ -460,7 +460,7 @@ export const init = Command.make(
     }),
 ).pipe(
   Command.withDescription(
-    "Scaffold a new Effect project in a subdirectory (or '.' for the current directory). Runs interactively unless --yes is passed.",
+    "Create a project interactively. With --yes, supply a project name or use . for the current directory. This accepts the defaults and runs setup commands without prompting.",
   ),
   Command.withShortDescription("Create a new project"),
   Command.withExamples([

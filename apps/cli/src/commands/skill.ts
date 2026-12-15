@@ -22,7 +22,10 @@ const read = Command.make("read", {}, () =>
     const markdown = yield* loadSkill;
     yield* Effect.sync(() => process.stdout.write(markdown));
   }),
-).pipe(Command.withDescription("Print the Stack Effect skill as Markdown."));
+).pipe(
+  Command.withDescription("Print the Stack Effect skill as Markdown."),
+  Command.withExamples([{ command: "stack-effect skill read" }]),
+);
 
 const write = Command.make(
   "write",
@@ -77,6 +80,7 @@ const write = Command.make(
   Command.withDescription(
     "Install the Stack Effect skill at .agents/skills/stack-effect/SKILL.md.",
   ),
+  Command.withExamples([{ command: "stack-effect skill write --path ." }]),
 );
 
 export const skill = Command.make("skill").pipe(

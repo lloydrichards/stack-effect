@@ -904,7 +904,7 @@ export const add = Command.make(
     ),
 ).pipe(
   Command.withDescription(
-    "Incrementally add targets and modules to a scaffolded project. Resolves dependencies and implications automatically.",
+    "Add targets and modules to an existing project. With --yes, specify at least one --target. Stack Effect resolves dependencies automatically.",
   ),
   Command.withShortDescription("Add targets or modules to an existing project"),
   Command.withExamples([

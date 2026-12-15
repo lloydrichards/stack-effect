@@ -41,7 +41,7 @@ import {
   Schema,
   Stream,
 } from "effect";
-import { Argument, Command } from "effect/cli";
+import { Argument, Command, Flag } from "effect/cli";
 import { ChildProcess } from "effect/process";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 import {
@@ -57,6 +57,13 @@ import { failedLines } from "../service/ScaffoldPipeline";
 import { commandServicesLayer } from "../services";
 
 const defaultWorkspaceRoot = "workspace/catalog-built";
+
+const workspaceRootFlag = rootFlag.pipe(
+  Flag.withDescription(
+    `Generated workspace directory (defaults to ${defaultWorkspaceRoot})`,
+  ),
+);
+
 const manifestFileName = ".catalog-build-manifest.json";
 
 const defaultTargetNames = new Map<string, string>([
@@ -665,7 +672,7 @@ const reset = Command.make(
   "reset",
   {
     format: formatFlag,
-    root: rootFlag,
+    root: workspaceRootFlag,
     target: recipeTargetFlag,
     runtime: runtimeFlag,
     typescript: typescriptFlag,
@@ -818,11 +825,11 @@ const reset = Command.make(
   ),
   Command.withShortDescription("Rebuild the generated catalog workspace"),
   Command.withDescription(
-    "Reset an editable generated catalog workspace and commit a git baseline.",
+    "Reset deletes the contents of a recognized generated workspace, including local edits. Save your changes first. It refuses unrelated nonempty directories. After rebuilding, it commits a Git baseline.",
   ),
 );
 
-const diff = Command.make("diff", { root: rootFlag }, (flags) =>
+const diff = Command.make("diff", { root: workspaceRootFlag }, (flags) =>
   Effect.gen(function* () {
     const path = yield* Path.Path;
 
@@ -840,44 +847,48 @@ const diff = Command.make("diff", { root: rootFlag }, (flags) =>
   ),
 );
 
-const validate = Command.make("validate", { root: rootFlag }, (flags) =>
-  Effect.gen(function* () {
-    const path = yield* Path.Path;
+const validate = Command.make(
+  "validate",
+  { root: workspaceRootFlag },
+  (flags) =>
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
 
-    const repositoryRoot = path.resolve(
-      Option.getOrElse(flags.root, () => defaultWorkspaceRoot),
-    );
-
-    const fs = yield* FileSystem.FileSystem;
-
-    const denoWorkspace = yield* fs
-      .exists(path.join(repositoryRoot, "deno.json"))
-      .pipe(Effect.orElseSucceed(() => false));
-
-    if (denoWorkspace) {
-      yield* Effect.forEach(
-        ["type-check:all", "test:all", "build:all"],
-        (task) => runValidationCommand(repositoryRoot, "deno", ["task", task]),
-        { concurrency: 1 },
+      const repositoryRoot = path.resolve(
+        Option.getOrElse(flags.root, () => defaultWorkspaceRoot),
       );
 
-      return;
-    }
+      const fs = yield* FileSystem.FileSystem;
 
-    yield* Effect.forEach(
-      [
-        ["run", "format:check"],
-        ["run", "lint"],
-        ["run", "type-check"],
-      ] as const,
-      (args) => runValidationCommand(repositoryRoot, "bun", args),
-      { concurrency: 1 },
-    );
-  }),
+      const denoWorkspace = yield* fs
+        .exists(path.join(repositoryRoot, "deno.json"))
+        .pipe(Effect.orElseSucceed(() => false));
+
+      if (denoWorkspace) {
+        yield* Effect.forEach(
+          ["type-check:all", "test:all", "build:all"],
+          (task) =>
+            runValidationCommand(repositoryRoot, "deno", ["task", task]),
+          { concurrency: 1 },
+        );
+
+        return;
+      }
+
+      yield* Effect.forEach(
+        [
+          ["run", "format:check"],
+          ["run", "lint"],
+          ["run", "type-check"],
+        ] as const,
+        (args) => runValidationCommand(repositoryRoot, "bun", args),
+        { concurrency: 1 },
+      );
+    }),
 ).pipe(
   Command.withShortDescription("Validate the generated catalog workspace"),
   Command.withDescription(
-    "Run generated catalog workspace format, lint, and type-check commands.",
+    "In a Deno workspace, run deno task type-check:all, test:all, and build:all. Otherwise, use Bun to run format:check, lint, and type-check.",
   ),
 );
 
@@ -904,6 +915,12 @@ const build = Command.make(
   Command.withDescription(
     "Run the catalog entry and write the validated v1 catalog JSON to standard output.",
   ),
+  Command.withExamples([
+    {
+      command: "stack-effect catalog build registry.ts > catalog.json",
+      description: "Build the entry in the current directory",
+    },
+  ]),
 );
 
 export const catalog = Command.make("catalog").pipe(
