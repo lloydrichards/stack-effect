@@ -1,9 +1,9 @@
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
+import { exportSource } from "@repo/catalog-official/package-exports";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { labsGuideSection } from "./workspaceGuides";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 const domain = Official.target("package").named("domain");
 
@@ -18,7 +18,6 @@ const graphqlEffectApis = workspaceEffectApis(
   "server-graphql-query",
   "GraphQL Query Effect APIs",
   ["effect/http/HttpServerRequest", "effect/http/HttpServerResponse"],
-  Official.target("workspace"),
 );
 
 const GraphqlEffectApis = Catalog.module(graphqlEffectApis);
@@ -37,7 +36,7 @@ const GraphQLItem = Catalog.module("domain-graphql-item", {
       "templates/domain-graphql-item/src/CatalogItem.ts",
       Catalog.targetPath("src/CatalogItem.ts"),
     ),
-    pkg.export("./CatalogItem", "./src/CatalogItem.ts"),
+    exportSource("CatalogItem"),
   ],
 });
 

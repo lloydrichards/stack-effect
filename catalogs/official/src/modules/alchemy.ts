@@ -2,11 +2,10 @@ import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { EFFECT_VERSION } from "../dependencies";
 import * as Targets from "../targetRegistry";
+import { workerTracingGuide, workspaceGuide } from "../workspace";
 import {
   database,
   deployment,
-  workerTracingGuide,
-  workspaceGuide,
   workspaceGuideSection,
 } from "../workspaceGuides";
 import * as Worker from "./cloudflare-worker";

@@ -1,9 +1,8 @@
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 
 const effectUiApis = workspaceEffectApis(
@@ -18,7 +17,6 @@ const effectUiApis = workspaceEffectApis(
     "effect/ui/html/HtmlServerHttp",
     "effect/ui/html/HtmlServerVite",
   ],
-  Official.target("workspace"),
 );
 
 const helloEffectApis = workspaceEffectApis(
@@ -31,7 +29,6 @@ const helloEffectApis = workspaceEffectApis(
     "effect/ui/Mount",
     "effect/ui/UiSchema",
   ],
-  Official.target("workspace"),
 );
 
 export const EffectUi = Catalog.target({

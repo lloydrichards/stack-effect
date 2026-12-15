@@ -1,5 +1,6 @@
+import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
+import { exportSource } from "@repo/catalog-official/package-exports";
 import { buildOfficialCatalog } from "@repo/catalog-official/service";
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { effectUiModules, EffectUi } from "./client-effect-ui";
@@ -17,7 +18,6 @@ import { receiptApp } from "./receipt-app";
 import { receiptWorkflow } from "./receipt-workflow";
 import { slackBot } from "./slack-bot";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 const domain = Official.target("package").named("domain");
 
@@ -25,7 +25,6 @@ const queueEffectApis = workspaceEffectApis(
   "cli-persisted-queue",
   "Persisted Queue Effect APIs",
   ["effect/persistence/PersistedQueue"],
-  Official.target("workspace"),
 );
 
 const QueueEffectApis = Catalog.module(queueEffectApis);
@@ -41,7 +40,7 @@ const SummaryJob = Catalog.module("domain-summary-job", {
       "templates/domain-summary-job/src/SummaryJob.ts",
       Catalog.targetPath("src/SummaryJob.ts"),
     ),
-    pkg.export("./SummaryJob", "./src/SummaryJob.ts"),
+    exportSource("SummaryJob"),
   ],
 });
 

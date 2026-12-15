@@ -1,9 +1,9 @@
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
+import { exportSource } from "@repo/catalog-official/package-exports";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { labsGuideSection } from "./workspaceGuides";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 
 const cliGuide = labsGuideSection(
@@ -35,7 +35,7 @@ export const ReceiptApi = Catalog.module("domain-receipt-api", {
       `templates/domain-receipt-api/src/${file}.ts`,
       Catalog.targetPath(`src/${file}.ts`),
     ),
-    pkg.export(`./${file}`, `./src/${file}.ts`),
+    exportSource(file),
   ]),
 });
 
@@ -54,14 +54,12 @@ const workflowEffectApis = workspaceEffectApis(
     "effect/workflow/DurableClock",
     "effect/workflow/Workflow",
   ],
-  Official.target("workspace"),
 );
 
 const receiptCliEffectApis = workspaceEffectApis(
   "cli-workflow-receipt",
   "Receipt Command Effect APIs",
   ["effect/crypto/Digest", "effect/workflow/WorkflowEngine"],
-  Official.target("workspace"),
 );
 
 const CliGuide = Catalog.module(cliGuide);

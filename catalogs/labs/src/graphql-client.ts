@@ -1,10 +1,11 @@
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
+import { Official } from "@repo/catalog-official/linked";
+import { exportSource } from "@repo/catalog-official/package-exports";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { GraphQLQuery } from "./graphql-query";
 import { labsGuideSection } from "./workspaceGuides";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 const domain = Official.target("package").named("domain");
 const api = Official.target("server").named("api");
@@ -30,7 +31,7 @@ const UpstreamItem = Catalog.module("domain-upstream-item", {
       "templates/domain-upstream-item/src/UpstreamItem.ts",
       Catalog.targetPath("src/UpstreamItem.ts"),
     ),
-    pkg.export("./UpstreamItem", "./src/UpstreamItem.ts"),
+    exportSource("UpstreamItem"),
   ],
 });
 

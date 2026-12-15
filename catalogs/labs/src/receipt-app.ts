@@ -1,4 +1,5 @@
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
+import { exportSource } from "@repo/catalog-official/package-exports";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import {
@@ -9,7 +10,6 @@ import {
 } from "./receipt-workflow";
 import { labsGuideSection } from "./workspaceGuides";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 
 const apiGuide = labsGuideSection(
@@ -50,7 +50,6 @@ const receiptEffectApis = workspaceEffectApis(
   "server-workflow-receipt",
   "Receipt Endpoint Effect APIs",
   ["effect/crypto/Digest", "effect/workflow/WorkflowEngine"],
-  Official.target("workspace"),
 );
 
 const ApiGuide = Catalog.module(apiGuide);
@@ -77,7 +76,7 @@ const ReceiptDatabase = Catalog.module("package-db-receipt-workflow", {
       "templates/package-db-receipt-workflow/src/ReceiptDatabase.ts",
       Catalog.targetPath("src/ReceiptDatabase.ts"),
     ),
-    pkg.export("./ReceiptDatabase", "./src/ReceiptDatabase.ts"),
+    exportSource("ReceiptDatabase"),
   ],
 });
 

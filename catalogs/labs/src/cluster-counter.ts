@@ -1,10 +1,10 @@
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
+import { exportSource } from "@repo/catalog-official/package-exports";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { labsGuideSection } from "./workspaceGuides";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 const domain = Official.target("package").named("domain");
 const api = Official.target("server").named("api");
@@ -31,7 +31,6 @@ const counterEffectApis = workspaceEffectApis(
     "effect/cluster/SingleRunner",
     "effect/crypto/Digest",
   ],
-  Official.target("workspace"),
 );
 
 const ApiGuide = Catalog.module(apiGuide);
@@ -48,9 +47,9 @@ const CounterContracts = Catalog.module("domain-counter-contracts", {
   on: [domain],
   contributions: [
     Catalog.copyAll("templates/domain-counter-contracts"),
-    pkg.export("./Counter", "./src/Counter.ts"),
-    pkg.export("./CounterApi", "./src/CounterApi.ts"),
-    pkg.export("./CounterRpc", "./src/CounterRpc.ts"),
+    exportSource("Counter"),
+    exportSource("CounterApi"),
+    exportSource("CounterRpc"),
   ],
 });
 

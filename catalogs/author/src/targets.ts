@@ -1,5 +1,13 @@
 import * as Catalog from "@stack-effect/author";
 
+const toolConfig = (condition: Catalog.Condition, destination: string) =>
+  Catalog.when(condition, [
+    Catalog.copy(
+      `templates/catalog/${destination.replace(/^\./, "_")}`,
+      Catalog.targetPath(destination),
+    ),
+  ]);
+
 export const Registry = Catalog.target({
   kind: "catalog",
   supportedRuntimes: Catalog.bunAndNode,
@@ -29,36 +37,11 @@ export const Registry = Catalog.target({
     ]),
     // Template files are embedded byte for byte, so workspace tools must not
     // rewrite them. Each tool reads a nested config or ignore file here.
-    ...Catalog.when(Catalog.User.format.is("oxfmt"), [
-      Catalog.copy(
-        "templates/catalog/_oxfmtrc.jsonc",
-        Catalog.targetPath(".oxfmtrc.jsonc"),
-      ),
-    ]),
-    ...Catalog.when(Catalog.User.format.is("dprint"), [
-      Catalog.copy(
-        "templates/catalog/dprint.json",
-        Catalog.targetPath("dprint.json"),
-      ),
-    ]),
-    ...Catalog.when(Catalog.User.lint.is("oxlint"), [
-      Catalog.copy(
-        "templates/catalog/_eslintignore",
-        Catalog.targetPath(".eslintignore"),
-      ),
-    ]),
-    ...Catalog.when(Catalog.User.lint.is("biome"), [
-      Catalog.copy(
-        "templates/catalog/biome.jsonc",
-        Catalog.targetPath("biome.jsonc"),
-      ),
-    ]),
-    ...Catalog.when(Catalog.User.format.is("biome"), [
-      Catalog.copy(
-        "templates/catalog/biome.jsonc",
-        Catalog.targetPath("biome.jsonc"),
-      ),
-    ]),
+    ...toolConfig(Catalog.User.format.is("oxfmt"), ".oxfmtrc.jsonc"),
+    ...toolConfig(Catalog.User.format.is("dprint"), "dprint.json"),
+    ...toolConfig(Catalog.User.lint.is("oxlint"), ".eslintignore"),
+    ...toolConfig(Catalog.User.lint.is("biome"), "biome.jsonc"),
+    ...toolConfig(Catalog.User.format.is("biome"), "biome.jsonc"),
   ],
   nextSteps: [
     "Catalog: in {{stack:targetPath}}, run `{{stack:packageManager}} run validate`, `{{stack:packageManager}} run preview app/:app-greeting`, and `{{stack:packageManager}} run build`",

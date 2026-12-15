@@ -1,8 +1,10 @@
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { EFFECT_VERSION } from "../dependencies";
+import { exportSource } from "../packageExports";
 import * as Targets from "../targetRegistry";
-import { database, workspaceGuide } from "../workspaceGuides";
+import { workspaceGuide } from "../workspace";
+import { database } from "../workspaceGuides";
 import * as Domain from "./domain";
 
 const pkg = Catalog.packageJson();
@@ -87,7 +89,7 @@ const AiCore = Catalog.module("package-ai-core", {
     pkg.dependency("@effect/ai-anthropic", EFFECT_VERSION),
     pkg.dependency("effect", EFFECT_VERSION),
     pkg.workspace("@repo/domain"),
-    pkg.export("./LanguageModel", "./src/LanguageModel.ts"),
+    exportSource("LanguageModel"),
   ],
 });
 
@@ -364,9 +366,9 @@ const DbSqlite = Catalog.module("package-db-sqlite", {
       }),
       "^26.6.6",
     ),
-    pkg.export("./Database", "./src/Database.ts"),
-    pkg.export("./HealthCheck", "./src/HealthCheck.ts"),
-    pkg.export("./Migrations", "./src/Migrations.ts"),
+    exportSource("Database"),
+    exportSource("HealthCheck"),
+    exportSource("Migrations"),
     pkg.script(
       "db:migrate",
       Catalog.byRuntime({
@@ -452,9 +454,9 @@ const DbPostgres = Catalog.module("package-db-postgres", {
     ...Catalog.when(Catalog.User.runtime.is("node"), [
       pkg.devDependency("@types/node", "^24.0.0"),
     ]),
-    pkg.export("./Database", "./src/Database.ts"),
-    pkg.export("./HealthCheck", "./src/HealthCheck.ts"),
-    pkg.export("./Migrations", "./src/Migrations.ts"),
+    exportSource("Database"),
+    exportSource("HealthCheck"),
+    exportSource("Migrations"),
     pkg.script(
       "db:migrate",
       Catalog.byRuntime({
@@ -494,7 +496,7 @@ export const DbTodoRepository = Catalog.module("package-db-todo-repository", {
   ],
   contributions: [
     Catalog.copyAll("templates/package-db-todo-repository"),
-    pkg.export("./TodoRepository", "./src/TodoRepository.ts"),
+    exportSource("TodoRepository"),
     pkg.workspace("@repo/domain"),
     pkg.devDependency("@effect/sql-sqlite-node", EFFECT_VERSION),
     pkg.devDependency("@effect/sql-pg", EFFECT_VERSION),

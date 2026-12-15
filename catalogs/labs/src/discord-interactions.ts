@@ -1,9 +1,9 @@
-import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
+import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
+import { exportSource } from "@repo/catalog-official/package-exports";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { labsGuideSection } from "./workspaceGuides";
 
-const Official = Catalog.external("official");
 const pkg = Catalog.packageJson();
 
 const discordGuide = labsGuideSection(
@@ -30,7 +30,6 @@ const discordEffectApis = workspaceEffectApis(
     "effect/http/HttpServerRequest",
     "effect/http/HttpServerResponse",
   ],
-  Official.target("workspace"),
 );
 
 const DiscordEffectApis = Catalog.module(discordEffectApis);
@@ -48,7 +47,7 @@ const DiscordContracts = Catalog.module("domain-discord-interactions", {
       "templates/domain-discord-interactions/src/DiscordInteraction.ts",
       Catalog.targetPath("src/DiscordInteraction.ts"),
     ),
-    pkg.export("./DiscordInteraction", "./src/DiscordInteraction.ts"),
+    exportSource("DiscordInteraction"),
   ],
 });
 
