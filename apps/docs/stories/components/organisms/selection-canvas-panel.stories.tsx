@@ -7,6 +7,10 @@ import {
   selectionPaths,
 } from "~/components/catalog-graph/selection-projection";
 import { SelectionCanvasPanel } from "~/components/organisms/selection-canvas-panel";
+import {
+  webFetchGraph,
+  webFetchIds,
+} from "../../../test/components/catalog-graph/web-fetch-selection";
 
 const graph: GraphData = {
   nodes: [
@@ -82,6 +86,7 @@ const meta = {
   ],
   render: function Render(args) {
     const [ids, setIds] = useState(args.ids);
+    const adjacency = indexSelectionEdges(args.graph.links);
     const [inspected, inspect] = useState<string>();
     const [focused, focusNode] = useState<string>();
 
@@ -89,7 +94,7 @@ const meta = {
       <SelectionCanvasPanel
         {...args}
         ids={ids}
-        pathLinks={selectionPaths(edges, ids)}
+        pathLinks={selectionPaths(adjacency, ids)}
         remove={(id) => {
           args.remove(id);
           setIds(new Set([...ids].filter((value) => value !== id)));
@@ -100,7 +105,7 @@ const meta = {
         }}
         reset={() => {
           args.reset?.();
-          setIds(recipe);
+          setIds(args.ids.size === 0 ? recipe : args.ids);
         }}
         hovered={inspected ?? focused}
         reveal={focused}
@@ -129,6 +134,13 @@ export const Default: Story = {
     ).toBeNull();
 
     await expect(canvas.queryByRole("region", { name: "Explorer" })).toBeNull();
+  },
+};
+
+export const WebFetch: Story = {
+  args: {
+    graph: webFetchGraph,
+    ids: webFetchIds,
   },
 };
 

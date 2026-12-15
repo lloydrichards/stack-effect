@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useRef, useState } from "react";
 import { expect } from "storybook/test";
 import type { GraphData, GraphNode } from "~/components/catalog-graph/data";
 import {
   indexSelectionEdges,
+  projectSelection,
   selectionPaths,
 } from "~/components/catalog-graph/selection-projection";
-import { SelectionCanvasPanel } from "~/components/organisms/selection-canvas-panel";
+import { SelectionTree } from "~/components/molecules/selection-tree";
 
 const CLI = "target:cli";
 const REACT = "target:client-react";
@@ -77,40 +77,30 @@ const examples = {
   sharedRequirement: [CLI, REACT, DOCS, WORKSPACE, QUEUE],
 };
 
-const SelectionPreview = ({ example }: { example: keyof typeof examples }) => {
-  const [ids, setIds] = useState(() => new Set(examples[example]));
-  const [hovered, setHovered] = useState<string>();
-  const catalogTrigger = useRef<HTMLButtonElement>(null);
+const selection = (example: keyof typeof examples) => {
+  const selected = new Set(examples[example]);
+  const paths = selectionPaths(adjacency, selected);
 
-  return (
-    <div className="w-72 max-w-full">
-      <SelectionCanvasPanel
-        ids={ids}
-        graph={graph}
-        pathLinks={selectionPaths(adjacency, ids)}
-        remove={(id) =>
-          setIds(new Set([...ids].filter((value) => value !== id)))
-        }
-        clear={() => setIds(new Set())}
-        reset={() => setIds(new Set(examples[example]))}
-        inspect={setHovered}
-        focusNode={setHovered}
-        hovered={hovered}
-        reveal={undefined}
-        catalogTrigger={catalogTrigger}
-      />
-    </div>
-  );
+  return { selected, ...projectSelection(graph, selected, paths) };
 };
 
 const meta = {
   id: "explorer-selection-layouts",
-  title: "Components/Organisms/Selection Layouts",
-  component: SelectionPreview,
-  args: { example: "branches" },
-  globals: { theme: "dark" },
+  title: "molecules/SelectionTree",
+  component: SelectionTree,
+  args: selection("branches"),
+  render: ({ selected, required, routes }) => (
+    <SelectionTree selected={selected} required={required} routes={routes} />
+  ),
+  decorators: [
+    (Story) => (
+      <div className="w-72 max-w-full">
+        <Story />
+      </div>
+    ),
+  ],
   parameters: { layout: "padded" },
-} satisfies Meta<typeof SelectionPreview>;
+} satisfies Meta<typeof SelectionTree>;
 
 export default meta;
 
@@ -149,7 +139,7 @@ export const ContinuousMainGuide: Story = {
 
 export const StraightPath: Story = {
   name: "Straight selection, one level",
-  args: { example: "straight" },
+  args: selection("straight"),
   play: async ({ canvas }) => {
     const tree = canvas.getByRole("list", { name: "Selection branches" });
 
@@ -160,7 +150,7 @@ export const StraightPath: Story = {
 };
 
 export const SharedRequirement: Story = {
-  args: { example: "sharedRequirement" },
+  args: selection("sharedRequirement"),
   play: async ({ canvas }) => {
     await expect(canvas.getAllByText("Vite TypeScript Preset")).toHaveLength(1);
   },

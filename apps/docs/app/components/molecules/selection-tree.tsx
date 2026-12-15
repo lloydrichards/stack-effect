@@ -1,6 +1,5 @@
-import { LockKeyhole, X } from "lucide-react";
-import { useMemo, type Ref } from "react";
-import { Button } from "~/components/atoms/button";
+import { LockKeyhole } from "lucide-react";
+import type { HTMLAttributes, ReactNode } from "react";
 import {
   Tree,
   TreeGroup,
@@ -8,21 +7,17 @@ import {
   TreeLabel,
   TreeRow,
 } from "~/components/atoms/tree";
-import type { GraphData, GraphLink } from "~/components/catalog-graph/data";
-import {
-  projectSelection,
-  type Branch,
-  type SelectionRoute,
+import type {
+  Branch,
+  SelectionRoute,
 } from "~/components/catalog-graph/selection-projection";
 import { cn } from "~/lib/utils";
 
 type SelectionRows = {
   selected: ReadonlySet<string>;
   required: ReadonlySet<string>;
-  remove: (id: string, keyboard: boolean) => void;
-  focusNode: (id: string | undefined) => void;
-  inspect: (id: string | undefined) => void;
-  hovered: string | undefined;
+  rowProps?: (id: string) => HTMLAttributes<HTMLDivElement>;
+  renderAside?: (node: Branch["node"]) => ReactNode;
 };
 
 type GuideProps = {
@@ -85,33 +80,7 @@ const SelectionItems = ({
     return (
       <TreeItem key={node.id} className="relative">
         <VerticalGuide branch={parentGuide} className="inset-y-0 -start-2" />
-        <TreeRow
-          size="sm"
-          data-node-id={node.id}
-          data-hovered={rows.hovered === node.id}
-          tabIndex={selected ? undefined : 0}
-          onPointerEnter={(event) => {
-            if (event.pointerType !== "touch") rows.inspect(node.id);
-          }}
-          onPointerLeave={() => rows.inspect(undefined)}
-          onFocus={() => rows.focusNode(node.id)}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget))
-              rows.focusNode(undefined);
-          }}
-          onClick={(event) => {
-            if (
-              event.nativeEvent instanceof PointerEvent &&
-              event.nativeEvent.pointerType === "touch" &&
-              !(
-                event.target instanceof Element &&
-                event.target.closest("button")
-              )
-            ) {
-              rows.inspect(node.id);
-            }
-          }}
-        >
+        <TreeRow size="sm" data-node-id={node.id} {...rows.rowProps?.(node.id)}>
           <span aria-hidden="true" className="pointer-events-none w-4 shrink-0">
             <VerticalGuide
               branch={incoming && !startsFork ? branch : undefined}
@@ -130,7 +99,7 @@ const SelectionItems = ({
               )}
             />
           </span>
-          <span className="flex min-w-11 flex-1 flex-wrap items-center gap-x-1 rounded-sm in-data-[hovered=true]:bg-accent in-data-[hovered=true]:text-accent-foreground">
+          <span className="flex min-w-11 flex-1 flex-wrap items-center gap-x-1 @min-[14rem]/selection:flex-nowrap rounded-sm in-data-[hovered=true]:bg-accent in-data-[hovered=true]:text-accent-foreground">
             <TreeLabel variant={selected ? undefined : "muted"}>
               {selected ? (
                 <strong className="font-semibold">{node.title}</strong>
@@ -148,17 +117,7 @@ const SelectionItems = ({
                 </span>
               )}
             </TreeLabel>
-            {selected && (
-              <Button
-                type="button"
-                variant="ghost-destructive"
-                size="icon-compact"
-                aria-label={`Remove ${node.title}`}
-                onClick={(event) => rows.remove(node.id, event.detail === 0)}
-              >
-                <X aria-hidden="true" />
-              </Button>
-            )}
+            {rows.renderAside?.(node)}
           </span>
         </TreeRow>
         {forks.length > 0 && (
@@ -177,39 +136,19 @@ const SelectionItems = ({
     );
   });
 
-export const SelectionBranches = ({
-  graph,
-  diagramRef,
-  pathLinks,
+/** Shows selected items in bold and locks their automatic requirements. Rows are read-only by default. */
+export const SelectionTree = ({
+  routes,
   ...rows
-}: Omit<SelectionRows, "required"> & {
-  graph: GraphData;
-  diagramRef: Ref<HTMLDivElement>;
-  pathLinks: ReadonlySet<GraphLink>;
-}) => {
-  const { routes, required } = useMemo(
-    () => projectSelection(graph, rows.selected, pathLinks),
-    [graph, rows.selected, pathLinks],
-  );
-
-  return (
-    <div ref={diagramRef} className="min-h-0 overflow-auto p-2">
-      {rows.selected.size === 0 ? (
-        <p className="px-2 py-1 text-sm text-muted-foreground">
-          No targets or modules selected.
-        </p>
-      ) : (
-        <Tree mode="list" indentation={0} aria-label="Selection branches">
-          {routes.map((route) => (
-            <SelectionItems
-              key={route.branch.node.id}
-              route={route}
-              required={required}
-              {...rows}
-            />
-          ))}
-        </Tree>
-      )}
-    </div>
-  );
-};
+}: SelectionRows & { routes: ReadonlyArray<SelectionRoute> }) => (
+  <Tree
+    className="@container/selection"
+    mode="list"
+    indentation={0}
+    aria-label="Selection branches"
+  >
+    {routes.map((route) => (
+      <SelectionItems key={route.branch.node.id} route={route} {...rows} />
+    ))}
+  </Tree>
+);
