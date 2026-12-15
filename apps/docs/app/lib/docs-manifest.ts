@@ -1,7 +1,7 @@
 export const docsOrigin = "https://stack-effect.lloydrichards.dev";
 
 export const docSections = [
-  "Tutorials",
+  "Getting started",
   "How-to guides",
   "Explanation",
   "Catalog author guides",
@@ -75,12 +75,34 @@ export const docPages: ReadonlyArray<DocPage> = [
     group: "Start here",
   },
   {
+    route: "/docs",
+    source: "docs.mdx",
+    title: "Stack Effect overview",
+    summary: "Choose a starting point for creating or extending a project.",
+    group: "Getting started",
+  },
+  {
     route: "/getting-started",
     source: "getting-started.mdx",
     title: "Build your first Stack Effect project",
     summary:
       "Create a workspace and connect a React client to an Effect HTTP API.",
-    group: "Tutorials",
+    group: "Getting started",
+  },
+  {
+    route: "/author",
+    source: "author.mdx",
+    title: "Catalog authoring overview",
+    summary: "Write and publish catalog entries with @stack-effect/author.",
+    group: "Getting started",
+  },
+  {
+    route: "/author/publish",
+    source: "author/publish.mdx",
+    title: "Publish your own catalog",
+    summary:
+      "Build Greeting and preview the generated files on Bun, Node, and Deno.",
+    group: "Getting started",
   },
   {
     route: "/how-it-works",
@@ -96,21 +118,6 @@ export const docPages: ReadonlyArray<DocPage> = [
     summary:
       "Source selection, current definitions, compatible caches, and configuration.",
     group: "Explanation",
-  },
-  {
-    route: "/author",
-    source: "author.mdx",
-    title: "Catalog author documentation",
-    summary: "Write and publish catalog entries with @stack-effect/author.",
-    group: "Catalog author guides",
-  },
-  {
-    route: "/author/publish",
-    source: "author/publish.mdx",
-    title: "Publish your own catalog",
-    summary:
-      "Build Greeting and preview the generated files on Bun, Node, and Deno.",
-    group: "Catalog author guides",
   },
   {
     route: "/author/modules",
