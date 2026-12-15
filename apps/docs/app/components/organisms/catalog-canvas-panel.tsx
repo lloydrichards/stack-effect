@@ -30,6 +30,7 @@ const catalogTitles = new Map([
   ["official", "Official"],
   ["labs", "Labs"],
   ["author", "Author"],
+  ["greeting", "Greeting"],
 ]);
 
 const catalogTitle = (name: string) => catalogTitles.get(name) ?? name;
@@ -163,7 +164,10 @@ export const CatalogCanvasPanel = ({
               <span className="font-mono text-xs text-muted-foreground">
                 {counts && (
                   <>
-                    {counts.targets} targets · {counts.modules} modules
+                    {counts.targets}{" "}
+                    {counts.targets === 1 ? "target" : "targets"} ·{" "}
+                    {counts.modules}{" "}
+                    {counts.modules === 1 ? "module" : "modules"}
                   </>
                 )}
               </span>

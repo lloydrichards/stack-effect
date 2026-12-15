@@ -17,7 +17,7 @@ import {
 import { Button, buttonVariants } from "~/components/atoms/button";
 import { CatalogCanvas } from "~/components/catalog-graph/catalog-canvas";
 import {
-  catalogNodeId,
+  recipeNodeIds,
   catalogUrls,
   type loadExplorerGraph,
 } from "~/components/catalog-graph/data";
@@ -56,6 +56,12 @@ const catalogRows = (
     ...defaultCatalogSources,
     { name: "labs", url: urls.labs },
     { name: "author", url: urls.author },
+    ...requested.filter(
+      (source) =>
+        source.name === "greeting" &&
+        "url" in source &&
+        source.url === urls.greeting,
+    ),
   ]);
 
   const builtInSources = Option.getOrElse(
@@ -107,18 +113,7 @@ const initialExplorer = (urls: RegistryUrls, search: string) => {
   const valid = decoded.issue === undefined;
   const recipe = toRecipePreviewInput(decoded.initialValues).recipe;
 
-  const selection =
-    valid && hasRecipe
-      ? new Set([
-          ...recipe.targets.flatMap(({ target, modules }) => [
-            catalogNodeId("target", target.kind),
-            ...modules.map((module) => catalogNodeId("module", module)),
-          ]),
-          ...(recipe.bindings ?? []).map(({ target }) =>
-            catalogNodeId("target", target.kind),
-          ),
-        ])
-      : undefined;
+  const selection = valid && hasRecipe ? recipeNodeIds(recipe) : undefined;
 
   return {
     rows: catalogRows(

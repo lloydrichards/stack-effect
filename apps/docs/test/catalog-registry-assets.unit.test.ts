@@ -9,6 +9,7 @@ import {
   CATALOG_ASSET_PATH,
   CONFIG_SCHEMA_ASSET_PATH,
   generateCatalogRegistryAssets,
+  GREETING_CATALOG_ASSET_PATH,
   LABS_CATALOG_ASSET_PATH,
   publishableCatalog,
   type PublishedCatalog,
@@ -29,7 +30,7 @@ describe("catalog registry assets", () => {
     ),
   );
 
-  // Generating all three catalogs reads their templates from disk and can
+  // Generating the catalogs reads their templates from disk and can
   // exceed the default test timeout on a busy CI runner.
   beforeAll(() => Effect.asVoid(registryAssets), 30_000);
 
@@ -44,6 +45,10 @@ describe("catalog registry assets", () => {
       },
     },
     { asset: AUTHOR_CATALOG_ASSET_PATH, ids: publishedAuthorIds },
+    {
+      asset: GREETING_CATALOG_ASSET_PATH,
+      ids: { targets: ["workspace", "app"], modules: ["app-greeting"] },
+    },
   ] as const)(
     "should still publish every previously published identifier when $asset is generated",
     ({ asset, ids }) =>
@@ -57,11 +62,11 @@ describe("catalog registry assets", () => {
         // Previously published IDs remain available except for the explicit Labs moves.
         assert.includeMembers(
           catalog.targets.map((target) => target.kind),
-          ids.targets,
+          [...ids.targets],
         );
         assert.includeMembers(
           catalog.modules.map((module) => module.id),
-          ids.modules,
+          [...ids.modules],
         );
       }),
   );

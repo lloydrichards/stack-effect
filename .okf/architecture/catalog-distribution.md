@@ -22,11 +22,15 @@ sources:
     resource: ../../packages/scaffold/src/Catalog.ts
   - id: registry-release
     resource: ../../apps/docs/REGISTRY-DEPLOYMENT.md
+  - id: greeting
+    resource: ../../packages/author/test/fixtures/greeting/registry.ts
+  - id: registry-assets
+    resource: ../../apps/docs/scripts/catalog-registry-assets.ts
   - id: labs
     resource: ../../catalogs/labs/src/service.ts
   - id: qualification
     resource: https://github.com/lloydrichards/stack-effect/issues/275
-generated: { by: codex, at: "2026-12-14T10:58:35+01:00" }
+generated: { by: codex, at: "2026-12-15T12:20:00+01:00" }
 ---
 
 # Catalog distribution and freshness
@@ -36,6 +40,8 @@ Status: Implemented.
 ## Separate content delivery from engine releases
 
 Serve the official catalog as a Stack Effect-owned JSON document at `https://stack-effect.lloydrichards.dev/registry/v1/catalog.json`. The docs origin hosts public assets; `public` is a build-source directory and is not part of the URL.
+
+The docs build publishes the Greeting tutorial entry separately at `/registry/v1/greeting.json`. Select Greeting alone to try the tutorial. The Author catalog at `/registry/v1/author.json` supplies a catalog starter and requires Official.
 
 The v1 path identifies a protocol family, not an immutable content release. New definitions and template fixes may replace the document while preserving existing identifiers and supported interpreter operations. A catalog source move preserves the ID but changes which source must supply it. During beta, keep one public registry path. Breaking interpreter changes require an explicit release and an actionable compatibility failure.
 

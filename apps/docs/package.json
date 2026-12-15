@@ -72,6 +72,7 @@
     "@repo/catalog-labs": "workspace:*",
     "@repo/catalog-official": "workspace:*",
     "@repo/config-typescript": "workspace:*",
+    "@stack-effect/author": "workspace:*",
     "@storybook/addon-a11y": "11.0.2",
     "@storybook/addon-docs": "11.0.2",
     "@storybook/addon-vitest": "11.0.2",

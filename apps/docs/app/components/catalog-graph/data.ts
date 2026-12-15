@@ -1,7 +1,9 @@
+import type { CatalogReader } from "@repo/catalog/Catalog";
 import { type CatalogSources, Contribution } from "@repo/domain/Catalog";
+import type { RecipeSpec } from "@repo/domain/Recipe";
 import { CatalogLoader } from "@repo/scaffold/Catalog";
 import { Effect, Graph, Option, Predicate } from "effect";
-import { registryUrl } from "~/workers/recipe-builder/registry-url";
+import { registryUrl } from "../../workers/recipe-builder/registry-url";
 
 export type GraphNode = {
   id: string;
@@ -21,23 +23,24 @@ export const catalogUrls = (origin: string) => ({
   official: registryUrl(origin, import.meta.env.BASE_URL),
   labs: registryUrl(origin, import.meta.env.BASE_URL, "labs"),
   author: registryUrl(origin, import.meta.env.BASE_URL, "author"),
+  greeting: registryUrl(origin, import.meta.env.BASE_URL, "greeting"),
 });
 
-export const catalogNodeId = (kind: GraphNode["kind"], id: string) =>
-  `${kind}:${id}`;
+const catalogNodeId = (kind: GraphNode["kind"], id: string) => `${kind}:${id}`;
 
-const readCatalogGraph = Effect.fnUntraced(function* (
-  sources: CatalogSources,
-  officialUrl: string,
-) {
-  const loader = yield* CatalogLoader;
+export const recipeNodeIds = (recipe: RecipeSpec) =>
+  new Set([
+    ...recipe.targets.flatMap(({ target, modules }) => [
+      catalogNodeId("target", target.kind),
+      ...modules.map((module) => catalogNodeId("module", module)),
+    ]),
+    ...(recipe.bindings ?? []).map(({ target }) =>
+      catalogNodeId("target", target.kind),
+    ),
+  ]);
 
-  const loaded = yield* loader.loadSources({
-    sources,
-    officialUrl,
-  });
-
-  const graph = loaded.catalog.toGraph;
+export const catalogGraph = (reader: CatalogReader["Service"]): GraphData => {
+  const graph = reader.toGraph;
 
   const byIndex = new Map(
     [...Graph.entries(Graph.nodes(graph))].map(([index, node]) => {
@@ -72,7 +75,7 @@ const readCatalogGraph = Effect.fnUntraced(function* (
           description,
           templateLines,
           internal: node.definition.visibility === "internal",
-          source: Option.getOrUndefined(loaded.catalog.getSource(subject)),
+          source: Option.getOrUndefined(reader.getSource(subject)),
         } satisfies GraphNode,
       ] as const;
     }),
@@ -89,7 +92,7 @@ const readCatalogGraph = Effect.fnUntraced(function* (
         : [],
   );
 
-  const catalog: GraphData = {
+  return {
     nodes: [...byIndex.values()],
     links: [
       ...[...Graph.entries(Graph.edges(graph))].flatMap(([, edge]) => {
@@ -103,14 +106,14 @@ const readCatalogGraph = Effect.fnUntraced(function* (
       ...targetRequirements,
     ],
   };
+};
 
-  return { loaded, catalog };
-});
-
-export const loadExplorerGraph = (
+export const loadExplorerGraph = Effect.fnUntraced(function* (
   sources: CatalogSources,
   officialUrl: string,
-) =>
-  readCatalogGraph(sources, officialUrl).pipe(
-    Effect.map(({ catalog, loaded }) => ({ catalog, sources: loaded.sources })),
-  );
+) {
+  const loader = yield* CatalogLoader;
+  const loaded = yield* loader.loadSources({ sources, officialUrl });
+
+  return { catalog: catalogGraph(loaded.catalog), sources: loaded.sources };
+});
