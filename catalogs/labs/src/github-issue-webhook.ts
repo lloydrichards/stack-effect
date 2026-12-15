@@ -66,16 +66,11 @@ const GitHubWebhook = Catalog.module("server-github-issue-label", {
       group: "GitHub",
       value: "<SECRET-KEY>",
     }),
-    ...[
+    ...Catalog.copyFiles("templates/server-github-issue-label", [
       "src/webhooks/github.ts",
       "src/webhooks/issue-label.ts",
       "src/fixtures/github-issue.ts",
-    ].map((file) =>
-      Catalog.copy(
-        `templates/server-github-issue-label/${file}`,
-        Catalog.targetPath(file),
-      ),
-    ),
+    ]),
     pkg.script(
       "fixture:github",
       "{{stack:#if runtime=bun}}bun{{stack:/if}}{{stack:#if runtime=node}}tsx{{stack:/if}}{{stack:#if runtime=deno}}deno run{{stack:/if}} src/fixtures/github-issue.ts",

@@ -364,14 +364,10 @@ const ChatRpc = Catalog.module("server-chat-rpc", {
       "templates/server-chat-rpc/src/Rpc/Chat.ts",
       Catalog.targetPath("src/rpc/Chat.ts"),
     ),
-    Catalog.copy(
-      "templates/server-chat-rpc/src/runtime/ChatSessions.ts",
-      Catalog.targetPath("src/runtime/ChatSessions.ts"),
-    ),
-    Catalog.copy(
-      "templates/server-chat-rpc/src/runtime/ChatRuntime.ts",
-      Catalog.targetPath("src/runtime/ChatRuntime.ts"),
-    ),
+    ...Catalog.copyFiles("templates/server-chat-rpc", [
+      "src/runtime/ChatSessions.ts",
+      "src/runtime/ChatRuntime.ts",
+    ]),
     pkg.dependency("@repo/ai", Catalog.workspaceDependency),
     pkg.dependency("@repo/domain", Catalog.workspaceDependency),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {

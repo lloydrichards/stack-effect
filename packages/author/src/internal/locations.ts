@@ -1,5 +1,64 @@
-import { Effect, FileSystem, Path, Predicate } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  FileSystem,
+  Order,
+  Path,
+  Predicate,
+} from "effect";
 import type { CatalogBuildIssue } from "../Build";
+
+const isTemplatePath = (value: string) =>
+  !value.includes("\\") &&
+  !value.includes(":") &&
+  !value.includes("{{") &&
+  value
+    .split("/")
+    .every((part) => part !== "" && part !== "." && part !== "..");
+
+const listFiles = Effect.fnUntraced(function* (
+  fs: FileSystem.FileSystem,
+  path: Path.Path,
+  root: string,
+  directory: string,
+) {
+  // Check each component before descending so a link cannot lead the walk outside the root.
+  let base = root;
+
+  for (const part of directory.split("/")) {
+    base = path.join(base, part);
+
+    if ((yield* fs.lstat(base)).type !== "Directory")
+      return yield* Effect.fail(
+        `Expected a directory without symlinks at ${directory}`,
+      );
+  }
+
+  const pending = [""];
+  const files: Array<string> = [];
+
+  for (const prefix of pending) {
+    const names = yield* fs.readDirectory(path.join(base, prefix));
+
+    for (const name of Arr.sort(names, Order.String)) {
+      const relative = prefix + name;
+
+      if (!isTemplatePath(relative))
+        return yield* Effect.fail(`Invalid template path ${relative}`);
+
+      const info = yield* fs.lstat(path.join(base, relative));
+
+      if (info.type === "Directory") pending.push(relative + "/");
+      else if (info.type === "File") files.push(relative);
+      else return yield* Effect.fail(`Cannot copy ${info.type} at ${relative}`);
+    }
+  }
+
+  if (!files.length)
+    return yield* Effect.fail("The template directory contains no files");
+
+  return Arr.sort(files, Order.String);
+});
 
 /** @internal */
 export const decodeUtf8 = (bytes: Uint8Array) =>
@@ -87,7 +146,27 @@ export const makeLocations = Effect.fn("Authoring.locations")(function* (
   const fromRoot = (source: string) =>
     withinRoot(path.resolve(rootPath, source));
 
-  return { withinRoot, fromRoot };
+  const filesIn = (directory: string, relative: string | undefined) => {
+    if (
+      !isTemplatePath(directory) ||
+      (relative !== undefined && !isTemplatePath(relative))
+    )
+      return Effect.fail("Expected a relative template path without traversal");
+
+    if (relative !== undefined) return Effect.succeed([relative]);
+
+    return listFiles(fs, path, rootPath, directory).pipe(
+      Effect.mapError((reason) => {
+        if (Predicate.isString(reason)) return reason;
+
+        return Predicate.isTagged(reason.reason, "NotFound")
+          ? "Template directory was not found"
+          : "Template directory could not be read";
+      }),
+    );
+  };
+
+  return { withinRoot, fromRoot, filesIn };
 });
 
 /** @internal */

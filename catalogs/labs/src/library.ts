@@ -42,18 +42,16 @@ export const PublishLibrary = Catalog.module("package-library-publish", {
     "A small ESM library with compiled JavaScript and TypeScript declarations",
   on: [Library],
   contributions: [
-    ...[
-      "src/index.ts",
-      "tsconfig.build.json",
-      "scripts/clean.mjs",
-      "scripts/example.mjs",
-      "README.md",
-    ].map((file) =>
-      Catalog.copy(
-        `templates/library-publish/${file}`,
-        Catalog.targetPath(file),
-        { conflictOnModify: true },
-      ),
+    ...Catalog.copyFiles(
+      "templates/library-publish",
+      [
+        "src/index.ts",
+        "tsconfig.build.json",
+        "scripts/clean.mjs",
+        "scripts/example.mjs",
+        "README.md",
+      ],
+      { conflictOnModify: true },
     ),
     pkg.export(".", "./dist/index.js"),
     pkg.script("build", "node scripts/clean.mjs && tsc -p tsconfig.build.json"),

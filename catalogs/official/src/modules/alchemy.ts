@@ -72,16 +72,9 @@ const Cloudflare = Catalog.module("alchemy-cloudflare", {
       "alchemy-cloudflare",
       "./alchemy/workspace/deploying.md",
     ),
-    Catalog.copy(
-      "templates/alchemy/workspace/alchemy.run.ts",
-      Catalog.targetPath("alchemy.run.ts"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/alchemy/workspace/tsconfig.infra.json",
-      Catalog.targetPath("tsconfig.infra.json"),
+    ...Catalog.copyFiles(
+      "templates/alchemy/workspace",
+      ["alchemy.run.ts", "tsconfig.infra.json"],
       {
         conflictOnModify: true,
       },
@@ -234,16 +227,9 @@ const WorkerD1 = Catalog.module("alchemy-worker-d1", {
   ],
   contributions: [
     pkg.dependency("@alchemy.run/cloudflare", "2.0.0-beta.87"),
-    Catalog.copy(
-      "templates/alchemy/cloudflare-worker/src/Database.ts",
-      Catalog.targetPath("src/Database.ts"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/alchemy/cloudflare-worker/migrations/0001_create_db_health.sql",
-      Catalog.targetPath("migrations/0001_create_db_health.sql"),
+    ...Catalog.copyFiles(
+      "templates/alchemy/cloudflare-worker",
+      ["src/Database.ts", "migrations/0001_create_db_health.sql"],
       {
         conflictOnModify: true,
       },

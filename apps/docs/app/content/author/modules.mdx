@@ -225,6 +225,22 @@ Spread `...libraryEdits` into the module's contributions. Each call adds one ent
 
 A plain destination starts at the generated workspace root. `Catalog.targetPath("src/main.ts")` places a file under the selected target, such as `apps/api/src/main.ts`. Pass `{ createOnly: true }` as the third argument to `copy` to seed a missing file and preserve an existing one.
 
+### Copy a directory into a target
+
+If your templates already match the layout you want, use `Catalog.copyAll("templates/server")`. A file at `templates/server/src/main.ts` lands at `src/main.ts` inside the selected server. The build includes every file, including dotfiles, in alphabetical order by relative path. Keep only files you intend to publish in that directory.
+
+Use `Catalog.copyFiles` when you want to choose the files or set their order. For example, this list publishes the README first and protects user edits to both files.
+
+```ts
+const files = Catalog.copyFiles(
+  "templates/server",
+  ["README.md", "src/main.ts"],
+  { conflictOnModify: true },
+)
+```
+
+Spread `...files` into `contributions` alongside other edits. Keep individual `Catalog.copy` calls for files that need a different name or a separate overwrite policy.
+
 ### Merge an imported layer
 
 `Catalog.mergeLayer` adds one named import and uses it as an argument to an existing `Layer.mergeAll` call. Set `into` to the variable that holds the call. Write `from` as it should appear in the generated file.

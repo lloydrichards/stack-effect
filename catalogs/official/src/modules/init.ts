@@ -32,14 +32,10 @@ const NixFlake = Catalog.module("workspace-devenv-nix-flake", {
   on: [Targets.Workspace],
   dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
   contributions: [
-    Catalog.copy(
-      "templates/workspace-devenv-nix-flake/flake.nix",
-      Catalog.targetPath("flake.nix"),
-    ),
-    Catalog.copy(
-      "templates/workspace-devenv-nix-flake/.envrc",
-      Catalog.targetPath(".envrc"),
-    ),
+    ...Catalog.copyFiles("templates/workspace-devenv-nix-flake", [
+      "flake.nix",
+      ".envrc",
+    ]),
   ],
   nextSteps: [
     "Nix Flake: Install Nix with flakes enabled (https://github.com/DeterminateSystems/nix-installer)",
@@ -259,14 +255,7 @@ const Nx = Catalog.module("workspace-monorepo-nx", {
     // Nx source analysis imports TypeScript's JavaScript API, which native TS7 does
     // not expose. Generated projects declare cross-project dependencies in package
     // manifests, so Nx can build the project graph without source analysis.
-    Catalog.copy(
-      "templates/workspace-monorepo-nx/nx.json",
-      Catalog.targetPath("nx.json"),
-    ),
-    Catalog.copy(
-      "templates/workspace-monorepo-nx/scripts/hash-env.mjs",
-      Catalog.targetPath("scripts/hash-env.mjs"),
-    ),
+    Catalog.copyAll("templates/workspace-monorepo-nx"),
     // Nx 24.0.7 declares a peer range that excludes TypeScript 7.
     pkg.devDependency("nx", "24.0.6"),
     pkg.script("build", "nx run-many -t build"),
@@ -323,14 +312,10 @@ const Biome = Catalog.module("workspace-quality-biome", {
   on: [Targets.Workspace],
   dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
   contributions: [
-    Catalog.copy(
-      "templates/workspace-quality-biome/biome.jsonc",
-      Catalog.targetPath("biome.jsonc"),
-    ),
-    Catalog.copy(
-      "templates/workspace-quality-biome/.vscode/settings.json",
-      Catalog.targetPath(".vscode/settings.json"),
-    ),
+    ...Catalog.copyFiles("templates/workspace-quality-biome", [
+      "biome.jsonc",
+      ".vscode/settings.json",
+    ]),
     pkg.devDependency("@biomejs/biome", "2.6.7"),
   ],
 });

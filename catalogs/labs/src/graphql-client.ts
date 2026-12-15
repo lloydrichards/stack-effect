@@ -49,14 +49,10 @@ const GraphQLClient = Catalog.module("server-graphql-client", {
       group: "GraphQL",
     }),
     pkg.dependency("effect", EFFECT_VERSION),
-    Catalog.copy(
-      "templates/server-graphql-client/src/graphql/Items.ts",
-      Catalog.targetPath("src/graphql/Items.ts"),
-    ),
-    Catalog.copy(
-      "templates/server-graphql-client/src/api/UpstreamItems.ts",
-      Catalog.targetPath("src/api/UpstreamItems.ts"),
-    ),
+    ...Catalog.copyFiles("templates/server-graphql-client", [
+      "src/graphql/Items.ts",
+      "src/api/UpstreamItems.ts",
+    ]),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "AllRouters",
       from: "./api/UpstreamItems",

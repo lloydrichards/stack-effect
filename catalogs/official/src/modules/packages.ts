@@ -42,37 +42,15 @@ const Library = Catalog.module("package-library", {
     "A small ESM library with compiled JavaScript and TypeScript declarations",
   on: [Targets.Package],
   contributions: [
-    Catalog.copy(
-      "templates/package-library/src/index.ts",
-      Catalog.targetPath("src/index.ts"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/package-library/tsconfig.build.json",
-      Catalog.targetPath("tsconfig.build.json"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/package-library/scripts/clean.mjs",
-      Catalog.targetPath("scripts/clean.mjs"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/package-library/scripts/example.mjs",
-      Catalog.targetPath("scripts/example.mjs"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/package-library/README.md",
-      Catalog.targetPath("README.md"),
+    ...Catalog.copyFiles(
+      "templates/package-library",
+      [
+        "src/index.ts",
+        "tsconfig.build.json",
+        "scripts/clean.mjs",
+        "scripts/example.mjs",
+        "README.md",
+      ],
       {
         conflictOnModify: true,
       },
@@ -99,14 +77,7 @@ const AiCore = Catalog.module("package-ai-core", {
     }),
   ],
   contributions: [
-    Catalog.copy(
-      "templates/package-ai-core/src/LanguageModel.ts",
-      Catalog.targetPath("src/LanguageModel.ts"),
-    ),
-    Catalog.copy(
-      "templates/package-ai-core/src/workflow/MailboxEvents.ts",
-      Catalog.targetPath("src/workflow/MailboxEvents.ts"),
-    ),
+    Catalog.copyAll("templates/package-ai-core"),
     pkg.dependency("@effect/ai-anthropic", EFFECT_VERSION),
     pkg.dependency("effect", EFFECT_VERSION),
     pkg.dependency("@repo/domain", Catalog.workspaceDependency),
@@ -366,39 +337,19 @@ const DbSqlite = Catalog.module("package-db-sqlite", {
         Catalog.targetPath("src/DenoSqliteCompat.ts"),
       ),
     ]),
-    Catalog.copy(
-      "templates/package-db-sqlite/src/Database.ts",
-      Catalog.targetPath("src/Database.ts"),
-    ),
-    Catalog.copy(
-      "templates/package-db-sqlite/src/RuntimePaths.ts",
-      Catalog.targetPath("src/RuntimePaths.ts"),
-    ),
-    Catalog.copy(
-      "templates/package-db-sqlite/src/Migrations.ts",
-      Catalog.targetPath("src/Migrations.ts"),
-    ),
+    ...Catalog.copyFiles("templates/package-db-sqlite", [
+      "src/Database.ts",
+      "src/RuntimePaths.ts",
+      "src/Migrations.ts",
+    ]),
     migrationTelemetry,
-    Catalog.copy(
-      "templates/package-db-sqlite/src/HealthCheck.ts",
-      Catalog.targetPath("src/HealthCheck.ts"),
-    ),
-    Catalog.copy(
-      "templates/package-db-sqlite/src/migrations/0001_create_db_health.ts",
-      Catalog.targetPath("src/migrations/0001_create_db_health.ts"),
-    ),
-    Catalog.copy(
-      "templates/package-db-sqlite/scripts/migrate.ts",
-      Catalog.targetPath("scripts/migrate.ts"),
-    ),
-    Catalog.copy(
-      "templates/package-db-sqlite/scripts/tsconfig.json",
-      Catalog.targetPath("scripts/tsconfig.json"),
-    ),
-    Catalog.copy(
-      "templates/package-db-sqlite/scripts/health.ts",
-      Catalog.targetPath("scripts/health.ts"),
-    ),
+    ...Catalog.copyFiles("templates/package-db-sqlite", [
+      "src/HealthCheck.ts",
+      "src/migrations/0001_create_db_health.ts",
+      "scripts/migrate.ts",
+      "scripts/tsconfig.json",
+      "scripts/health.ts",
+    ]),
     pkg.dependency(
       "{{stack:#if runtime=bun}}@effect/platform-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/platform-node{{stack:/if}}{{stack:#if runtime=deno}}@effect/platform-deno{{stack:/if}}",
       EFFECT_VERSION,
@@ -448,14 +399,10 @@ const DbPostgres = Catalog.module("package-db-postgres", {
   on: [Targets.DatabasePackage],
   dependencies: [postgresGuide.dependency],
   contributions: [
-    Catalog.copy(
-      "templates/package-db-postgres/src/Database.ts",
-      Catalog.targetPath("src/Database.ts"),
-    ),
-    Catalog.copy(
-      "templates/package-db-postgres/src/Migrations.ts",
-      Catalog.targetPath("src/Migrations.ts"),
-    ),
+    ...Catalog.copyFiles("templates/package-db-postgres", [
+      "src/Database.ts",
+      "src/Migrations.ts",
+    ]),
     migrationTelemetry,
     Catalog.copy(
       "templates/package-db-sqlite/src/HealthCheck.ts",
@@ -465,18 +412,11 @@ const DbPostgres = Catalog.module("package-db-postgres", {
       "templates/package-db-postgres/src/migrations/0001_create_db_health.ts",
       Catalog.targetPath("src/migrations/0001_create_db_health.ts"),
     ),
-    Catalog.copy(
-      "templates/package-db-sqlite/scripts/migrate.ts",
-      Catalog.targetPath("scripts/migrate.ts"),
-    ),
-    Catalog.copy(
-      "templates/package-db-sqlite/scripts/tsconfig.json",
-      Catalog.targetPath("scripts/tsconfig.json"),
-    ),
-    Catalog.copy(
-      "templates/package-db-sqlite/scripts/health.ts",
-      Catalog.targetPath("scripts/health.ts"),
-    ),
+    ...Catalog.copyFiles("templates/package-db-sqlite", [
+      "scripts/migrate.ts",
+      "scripts/tsconfig.json",
+      "scripts/health.ts",
+    ]),
     Catalog.envExample("DATABASE_URL", {
       group: "Database",
       value: "postgres://stack_effect:stack_effect@localhost:5432/stack_effect",
@@ -541,14 +481,7 @@ export const DbTodoRepository = Catalog.module("package-db-todo-repository", {
     }),
   ],
   contributions: [
-    Catalog.copy(
-      "templates/package-db-todo-repository/src/TodoRepository.ts",
-      Catalog.targetPath("src/TodoRepository.ts"),
-    ),
-    Catalog.copy(
-      "templates/package-db-todo-repository/src/migrations/0002_create_todos.ts",
-      Catalog.targetPath("src/migrations/0002_create_todos.ts"),
-    ),
+    Catalog.copyAll("templates/package-db-todo-repository"),
     pkg.export("./TodoRepository", "./src/TodoRepository.ts"),
     pkg.dependency("@repo/domain", Catalog.workspaceDependency),
     pkg.devDependency("@effect/sql-sqlite-node", EFFECT_VERSION),
@@ -569,14 +502,7 @@ export const PresenceService = Catalog.module("package-presence-service", {
     }),
   ],
   contributions: [
-    Catalog.copy(
-      "templates/package-presence-service/src/services/ClientGenerator.ts",
-      Catalog.targetPath("src/services/ClientGenerator.ts"),
-    ),
-    Catalog.copy(
-      "templates/package-presence-service/src/services/PresenceService.ts",
-      Catalog.targetPath("src/services/PresenceService.ts"),
-    ),
+    Catalog.copyAll("templates/package-presence-service"),
     pkg.dependency("@repo/domain", Catalog.workspaceDependency),
     pkg.dependency("effect", EFFECT_VERSION),
     pkg.export("./ClientGenerator", "./src/services/ClientGenerator.ts"),

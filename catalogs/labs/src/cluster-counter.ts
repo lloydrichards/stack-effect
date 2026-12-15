@@ -50,18 +50,7 @@ const CounterContracts = Catalog.module("domain-counter-contracts", {
   supportedRuntimes: ["bun", "node", "deno"],
   on: [domain],
   contributions: [
-    Catalog.copy(
-      "templates/domain-counter-contracts/src/Counter.ts",
-      Catalog.targetPath("src/Counter.ts"),
-    ),
-    Catalog.copy(
-      "templates/domain-counter-contracts/src/CounterApi.ts",
-      Catalog.targetPath("src/CounterApi.ts"),
-    ),
-    Catalog.copy(
-      "templates/domain-counter-contracts/src/CounterRpc.ts",
-      Catalog.targetPath("src/CounterRpc.ts"),
-    ),
+    Catalog.copyAll("templates/domain-counter-contracts"),
     pkg.export("./Counter", "./src/Counter.ts"),
     pkg.export("./CounterApi", "./src/CounterApi.ts"),
     pkg.export("./CounterRpc", "./src/CounterRpc.ts"),
@@ -89,18 +78,11 @@ const CounterServer = Catalog.module("server-cluster-counter", {
       group: "Cluster",
       value: ".cache/cluster-counter.sqlite",
     }),
-    Catalog.copy(
-      "templates/server-cluster-counter/src/cluster/Counter.ts",
-      Catalog.targetPath("src/cluster/Counter.ts"),
-    ),
-    Catalog.copy(
-      "templates/server-cluster-counter/src/cluster/Runner.ts",
-      Catalog.targetPath("src/cluster/Runner.ts"),
-    ),
-    Catalog.copy(
-      "templates/server-cluster-counter/src/api/Counter.ts",
-      Catalog.targetPath("src/api/Counter.ts"),
-    ),
+    ...Catalog.copyFiles("templates/server-cluster-counter", [
+      "src/cluster/Counter.ts",
+      "src/cluster/Runner.ts",
+      "src/api/Counter.ts",
+    ]),
     pkg.dependency("effect", EFFECT_VERSION),
     pkg.dependency(
       "{{stack:#if runtime=bun}}@effect/sql-sqlite-bun{{stack:/if}}{{stack:#if runtime=node}}@effect/sql-sqlite-node{{stack:/if}}{{stack:#if runtime=deno}}@effect/sql-sqlite-node{{stack:/if}}",

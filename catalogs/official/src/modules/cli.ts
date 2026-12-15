@@ -52,18 +52,11 @@ const ChatDriver = Catalog.module("cli-chat-driver", {
       group: "AI chat",
       value: "<SECRET-KEY>",
     }),
-    Catalog.copy(
-      "templates/cli-chat-driver/src/chat/ChatDriver.ts",
-      Catalog.targetPath("src/chat/ChatDriver.ts"),
-    ),
-    Catalog.copy(
-      "templates/cli-chat-driver/src/chat/ChatCommand.ts",
-      Catalog.targetPath("src/chat/ChatCommand.ts"),
-    ),
-    Catalog.copy(
-      "templates/cli-chat-driver/src/chat/ChatCommandConfiguration.ts",
-      Catalog.targetPath("src/chat/ChatCommandConfiguration.ts"),
-    ),
+    ...Catalog.copyFiles("templates/cli-chat-driver", [
+      "src/chat/ChatDriver.ts",
+      "src/chat/ChatCommand.ts",
+      "src/chat/ChatCommandConfiguration.ts",
+    ]),
     pkg.dependency("@repo/ai", Catalog.workspaceDependency),
     pkg.dependency("@repo/domain", Catalog.workspaceDependency),
   ],
@@ -106,14 +99,10 @@ const CommandChatTerminal = Catalog.module("cli-command-chat-terminal", {
   dependencies: [Catalog.requiresModule(ChatDriver)],
   children: chatMcpChildren("cli"),
   contributions: [
-    Catalog.copy(
-      "templates/cli-command-chat-terminal/src/commands/chat.ts",
-      Catalog.targetPath("src/commands/chat.ts"),
-    ),
-    Catalog.copy(
-      "templates/cli-command-chat-terminal/src/chat/TerminalChat.ts",
-      Catalog.targetPath("src/chat/TerminalChat.ts"),
-    ),
+    ...Catalog.copyFiles("templates/cli-command-chat-terminal", [
+      "src/commands/chat.ts",
+      "src/chat/TerminalChat.ts",
+    ]),
     pkg.dependency("effect-boxes", "^0.18.1"),
     {
       _tag: "ts-call-arg",

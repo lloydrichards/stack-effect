@@ -86,14 +86,7 @@ const ReceiptWorkflow = Catalog.module("package-receipt-workflow", {
   dependencies: [workflowEffectApis.dependency, receiptContracts],
   contributions: [
     pkg.dependency("@repo/domain", Catalog.workspaceDependency),
-    Catalog.copy(
-      "templates/package-receipt-workflow/src/Receipt.ts",
-      Catalog.targetPath("src/Receipt.ts"),
-    ),
-    Catalog.copy(
-      "templates/package-receipt-workflow/src/ReceiptRuntime.ts",
-      Catalog.targetPath("src/ReceiptRuntime.ts"),
-    ),
+    Catalog.copyAll("templates/package-receipt-workflow"),
     ...["Receipt", "ReceiptRuntime"].map((file) =>
       pkg.export(
         `./${file}`,
@@ -139,14 +132,10 @@ const ReceiptCli = Catalog.module("cli-workflow-receipt", {
         "deno run --env-file=.env --allow-env --allow-net --allow-read --allow-write --allow-ffi src/index.ts",
       ),
     ]),
-    Catalog.copy(
-      "templates/cli-workflow-receipt/src/commands/workflow.ts",
-      Catalog.targetPath("src/commands/workflow.ts"),
-    ),
-    Catalog.copy(
-      "templates/cli-workflow-receipt/src/workflows/ReceiptRuntime.ts",
-      Catalog.targetPath("src/workflows/ReceiptRuntime.ts"),
-    ),
+    ...Catalog.copyFiles("templates/cli-workflow-receipt", [
+      "src/commands/workflow.ts",
+      "src/workflows/ReceiptRuntime.ts",
+    ]),
     ...["@repo/db", "@repo/domain", "@repo/workflow"].map((name) =>
       pkg.dependency(name, Catalog.workspaceDependency),
     ),

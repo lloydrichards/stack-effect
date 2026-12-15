@@ -19,30 +19,14 @@ export const Registry = Catalog.target({
       Catalog.targetPath("tsconfig.json"),
       { conflictOnModify: true },
     ),
-    Catalog.copy(
-      "templates/catalog/README.md",
-      Catalog.targetPath("README.md"),
-    ),
-    Catalog.copy(
-      "templates/catalog/catalog/index.ts",
-      Catalog.targetPath("catalog/index.ts"),
-    ),
-    Catalog.copy(
-      "templates/catalog/scripts/platform.ts",
-      Catalog.targetPath("scripts/platform.ts"),
-    ),
-    Catalog.copy(
-      "templates/catalog/scripts/build.ts",
-      Catalog.targetPath("scripts/build.ts"),
-    ),
-    Catalog.copy(
-      "templates/catalog/scripts/validate.ts",
-      Catalog.targetPath("scripts/validate.ts"),
-    ),
-    Catalog.copy(
-      "templates/catalog/scripts/preview.ts",
-      Catalog.targetPath("scripts/preview.ts"),
-    ),
+    ...Catalog.copyFiles("templates/catalog", [
+      "README.md",
+      "catalog/index.ts",
+      "scripts/platform.ts",
+      "scripts/build.ts",
+      "scripts/validate.ts",
+      "scripts/preview.ts",
+    ]),
     // Template files are embedded byte for byte, so workspace tools must not
     // rewrite them. Each tool reads a nested config or ignore file here.
     ...Catalog.when(Catalog.User.format.is("oxfmt"), [

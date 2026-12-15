@@ -14,6 +14,151 @@ const templateContents = Effect.fnUntraced(function* (relative: string) {
 
 layer(NodeServices.layer)("published contributions", (it) => {
   it.effect(
+    "copies a tree in relative path order and keeps each source beside its contribution",
+    Effect.fnUntraced(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const dir = yield* fs.makeTempDirectoryScoped({ directory: root });
+      const source = path.relative(root, dir);
+      const files = [".config", "a.txt", "a/nested.txt", "z.txt"];
+
+      yield* fs.makeDirectory(path.join(dir, "a"));
+      yield* Effect.forEach(files.toReversed(), (name) =>
+        fs.writeFileString(path.join(dir, name), name + "\r\n"),
+      );
+
+      const publish = (edits: ReadonlyArray<Catalog.Edit>) =>
+        build(
+          Catalog.target({
+            kind: "app",
+            title: "App",
+            description: "Application",
+            contributions: [
+              Catalog.file("first.txt", "first"),
+              ...Catalog.when(Catalog.User.runtime.is("bun"), edits),
+              Catalog.file("last.txt", "last"),
+            ],
+          }),
+        );
+
+      const options = { conflictOnModify: true };
+
+      const expected = yield* publish(
+        files.map((name) =>
+          Catalog.copy(source + "/" + name, Catalog.targetPath(name), options),
+        ),
+      );
+
+      const actual = yield* publish([
+        Catalog.copyAll("./" + source + "/", options),
+      ]);
+
+      assert.equal(actual.json, expected.json);
+      assert.deepEqual(actual.provenance, expected.provenance);
+    }),
+  );
+
+  it.effect(
+    "copies only the selected files in declaration order with a shared overwrite policy",
+    Effect.fnUntraced(function* () {
+      const files = ["roots/label.txt", "greeting/templates/hello.ts"] as const;
+
+      const { document, provenance } = yield* build(
+        Catalog.target({
+          kind: "app",
+          title: "App",
+          description: "Application",
+          contributions: Catalog.copyFiles("fixtures", files, {
+            createOnly: true,
+          }),
+        }),
+      );
+
+      assert.deepEqual(document.targets[0]?.contributions, [
+        {
+          _tag: "file",
+          path: Catalog.targetPath(files[0]),
+          contents: yield* templateContents(files[0]),
+          createOnly: true,
+        },
+        {
+          _tag: "file",
+          path: Catalog.targetPath(files[1]),
+          contents: yield* templateContents(files[1]),
+          createOnly: true,
+        },
+      ]);
+      assert.deepEqual(
+        provenance[0]?.templates.map((t) => t.template),
+        files.map((name) => "fixtures/" + name),
+      );
+    }),
+  );
+
+  it.effect(
+    "rejects an empty directory and refuses to follow links during discovery",
+    Effect.fnUntraced(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const dir = yield* fs.makeTempDirectoryScoped({ directory: root });
+      const source = path.relative(root, dir);
+
+      const publish = build(
+        Catalog.target({
+          kind: "app",
+          title: "App",
+          description: "Application",
+          contributions: [Catalog.copyAll(source)],
+        }),
+      );
+
+      const empty = yield* Effect.flip(publish);
+      assert.include(empty.message, "contains no files");
+      yield* fs.symlink(
+        path.join(root, "fixtures/roots/label.txt"),
+        path.join(dir, "link.txt"),
+      );
+
+      const linked = yield* Effect.flip(publish);
+      assert.include(linked.message, "link.txt");
+      assert.deepInclude(linked.issues[0], {
+        code: "invalid-template",
+        template: source,
+      });
+    }),
+  );
+
+  it.effect(
+    "reports invalid paths and missing selections alongside invalid discovered templates",
+    Effect.fnUntraced(function* () {
+      const app = Catalog.target({
+        kind: "app",
+        title: "App",
+        description: "Application",
+        contributions: [
+          Catalog.copyAll("fixtures/invalid"),
+          Catalog.copyAll("../src"),
+          ...Catalog.copyFiles("fixtures", [
+            "../Template.test.ts",
+            "missing.ts",
+          ]),
+        ],
+      });
+
+      const error = yield* Effect.flip(build(app));
+      assert.sameMembers(
+        error.issues.map((issue) => issue.template),
+        [
+          "fixtures/invalid/invalid-utf8.txt",
+          "../src",
+          "fixtures/../Template.test.ts",
+          "fixtures/missing.ts",
+        ],
+      );
+    }),
+  );
+
+  it.effect(
     "leaves the target path and package name for the consumer to resolve",
     Effect.fnUntraced(function* () {
       const app = Catalog.target({
@@ -375,6 +520,7 @@ layer(NodeServices.layer)("published contributions", (it) => {
         contributions: [
           ...Catalog.when(Catalog.User.runtime.is("deno"), [
             Catalog.copy("missing.ts", "never.ts"),
+            Catalog.copyAll("missing"),
           ]),
           ...Catalog.when(bun, [
             Catalog.file("RUN.md", (ctx) =>

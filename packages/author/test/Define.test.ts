@@ -789,6 +789,7 @@ layer(NodeServices.layer)("dependencies and project choices", (it) => {
 
       const adjacent = Catalog.forEach(peers, (p) => [
         Catalog.file(path, p.packageName),
+        Catalog.copyAll("fixtures/greeting/templates"),
       ]);
 
       const { document } = yield* entry([
@@ -802,9 +803,13 @@ layer(NodeServices.layer)("dependencies and project choices", (it) => {
 
       assert.deepEqual(
         edits?.map((edit) => edit.forEach),
-        ["clients", "peers"],
+        ["clients", "peers", "peers", "peers"],
       );
       assert.equal(edits?.[1]?.when, "telemetryMetrics");
+      assert.deepEqual(
+        edits?.slice(2).map((edit) => edit.when),
+        ["telemetryMetrics", "telemetryMetrics"],
+      );
       assert.deepInclude(edits?.[0], {
         _tag: "file",
         forEach: "clients",

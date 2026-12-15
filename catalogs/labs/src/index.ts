@@ -62,14 +62,7 @@ const PersistedQueue = Catalog.module("cli-persisted-queue", {
     }),
   ],
   contributions: [
-    Catalog.copy(
-      "templates/cli-persisted-queue/src/commands/queue.ts",
-      Catalog.targetPath("src/commands/queue.ts"),
-    ),
-    Catalog.copy(
-      "templates/cli-persisted-queue/src/jobs/SummaryQueue.ts",
-      Catalog.targetPath("src/jobs/SummaryQueue.ts"),
-    ),
+    Catalog.copyAll("templates/cli-persisted-queue"),
     ...["enqueue", "consumeOnce"].map((command): Catalog.Edit => ({
       _tag: "ts-call-arg",
       path: Catalog.targetPath("src/index.ts"),

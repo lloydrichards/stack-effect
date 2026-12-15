@@ -125,28 +125,92 @@ export const file = <E = never, R = never>(
 ): NoInfer<GeneratedEdit<E, R>> =>
   new EditDescriptor({ destination, contents });
 
+/** How to handle an existing destination. The same policy applies to every file in a group. */
+export type CopyOptions = {
+  readonly createOnly?: boolean;
+  readonly existingOnly?: boolean;
+  readonly conflictOnModify?: boolean;
+  readonly previousContents?: string | TemplateRef;
+};
+
+const copiedFile = (
+  source: string,
+  destination: string,
+  options: CopyOptions,
+): ContributionInput => ({
+  _tag: "file",
+  path: destination,
+  contents: template(source),
+  ...Struct.pick(options, [
+    "createOnly",
+    "existingOnly",
+    "conflictOnModify",
+    "previousContents",
+  ]),
+});
+
 /** Copy a catalog file. Use `previousContents` with {@link template} to replace an earlier version while protecting user edits. */
 export const copy = (
   source: string,
   destination: string,
-  options: {
-    readonly createOnly?: boolean;
-    readonly existingOnly?: boolean;
-    readonly conflictOnModify?: boolean;
-    readonly previousContents?: string | TemplateRef;
-  } = {},
+  options: CopyOptions = {},
 ): GeneratedEdit<never, never> =>
-  new EditDescriptor({
-    _tag: "file",
-    path: destination,
-    contents: template(source),
-    ...Struct.pick(options, [
-      "createOnly",
-      "existingOnly",
-      "conflictOnModify",
-      "previousContents",
-    ]),
+  new EditDescriptor(copiedFile(source, destination, options));
+
+/** Make a destination relative to the selected target in the generated workspace. */
+export const targetPath = (relative: string): string =>
+  `{{stack:targetPath}}/${relative}`;
+
+const mirror = (directory: string, options: CopyOptions, relative?: string) =>
+  new EditDescriptor<never, never>({
+    directory: directory.replace(/^(?:\.\/)+|\/+$/g, ""),
+    destination: "{{stack:targetPath}}",
+    relative,
+    file: (source, path) => copiedFile(source, targetPath(path), options),
   });
+
+/**
+ * Copy every UTF-8 file under a template directory to the same path in the target.
+ *
+ * **Details**
+ *
+ * At build time, files including dotfiles are sorted by their full relative paths
+ * using `/` separators. Empty trees, symlinks and special files fail the build.
+ * Use {@link copyFiles} to select files or control their order.
+ *
+ * **Example**
+ *
+ * ```ts
+ * import * as Catalog from "@stack-effect/author"
+ *
+ * const contributions = [Catalog.copyAll("templates/package-ai-core")]
+ * ```
+ */
+export const copyAll = (
+  directory: string,
+  options: CopyOptions = {},
+): GeneratedEdit<never, never> => mirror(directory, options);
+
+/**
+ * Copy selected paths from a template directory into the target in the given order.
+ * Spread the edits into a contribution list. Use {@link copy} for renamed files.
+ *
+ * **Example**
+ *
+ * ```ts
+ * import * as Catalog from "@stack-effect/author"
+ *
+ * const contributions = [
+ *   ...Catalog.copyFiles("templates/catalog", ["README.md", "scripts/build.ts"]),
+ * ]
+ * ```
+ */
+export const copyFiles = (
+  directory: string,
+  files: ReadonlyArray<string>,
+  options: CopyOptions = {},
+): ReadonlyArray<GeneratedEdit<never, never>> =>
+  files.map((relative) => mirror(directory, options, relative));
 
 /** Read a UTF-8 file relative to the catalog root using the provided filesystem. */
 export const readText = (
@@ -156,10 +220,6 @@ export const readText = (
   PlatformError.PlatformError,
   BuildRoot | FileSystem.FileSystem | Path.Path
 > => readSource(source);
-
-/** Make a destination relative to the selected target in the generated workspace. */
-export const targetPath = (relative: string): string =>
-  `{{stack:targetPath}}/${relative}`;
 
 /** A predicate on the project choices the scaffolder will receive. */
 export type Condition = Opaque<"condition"> & { readonly [clause]: Clause };

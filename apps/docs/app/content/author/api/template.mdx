@@ -17,7 +17,7 @@ A predicate on the project choices the scaffolder will receive.
 type Condition = Opaque<"condition"> & { readonly [clause]: Clause }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L165)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L225)
 
 ## Contents (type alias)
 
@@ -33,6 +33,23 @@ type Contents<E, R> =
 ```
 
 [Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L116)
+
+## CopyOptions (type alias)
+
+How to handle an existing destination. The same policy applies to every file in a group.
+
+**Signature**
+
+```ts
+type CopyOptions = {
+  readonly createOnly?: boolean
+  readonly existingOnly?: boolean
+  readonly conflictOnModify?: boolean
+  readonly previousContents?: string | TemplateRef
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L129)
 
 ## Edit (type alias)
 
@@ -116,7 +133,7 @@ type MergeLayerOptions = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L249)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L309)
 
 ## PackageEdits (type alias)
 
@@ -133,7 +150,7 @@ type PackageEdits = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L212)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L272)
 
 ## ProjectText (type alias)
 
@@ -201,7 +218,7 @@ type Setting<T extends string> = ProjectText & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L168)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L228)
 
 ## TemplateRef (type alias)
 
@@ -250,7 +267,7 @@ declare const User: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L173)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L233)
 
 ## copy
 
@@ -259,19 +276,61 @@ Copy a catalog file. Use `previousContents` with `template` to replace an earlie
 **Signature**
 
 ```ts
-declare const copy: (
-  source: string,
-  destination: string,
-  options?: {
-    readonly createOnly?: boolean
-    readonly existingOnly?: boolean
-    readonly conflictOnModify?: boolean
-    readonly previousContents?: string | TemplateRef
-  }
-) => GeneratedEdit<never, never>
+declare const copy: (source: string, destination: string, options?: CopyOptions) => GeneratedEdit<never, never>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L129)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L153)
+
+## copyAll
+
+Copy every UTF-8 file under a template directory to the same path in the target.
+
+**Details**
+
+At build time, files including dotfiles are sorted by their full relative paths
+using `/` separators. Empty trees, symlinks and special files fail the build.
+Use `copyFiles` to select files or control their order.
+
+**Example**
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+const contributions = [Catalog.copyAll("templates/package-ai-core")]
+```
+
+**Signature**
+
+```ts
+declare const copyAll: (directory: string, options?: CopyOptions) => GeneratedEdit<never, never>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L189)
+
+## copyFiles
+
+Copy selected paths from a template directory into the target in the given order.
+Spread the edits into a contribution list. Use `copy` for renamed files.
+
+**Example**
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+const contributions = [...Catalog.copyFiles("templates/catalog", ["README.md", "scripts/build.ts"])]
+```
+
+**Signature**
+
+```ts
+declare const copyFiles: (
+  directory: string,
+  files: ReadonlyArray<string>,
+  options?: CopyOptions
+) => ReadonlyArray<GeneratedEdit<never, never>>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L208)
 
 ## file
 
@@ -311,7 +370,7 @@ declare const mergeLayer: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L256)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L316)
 
 ## packageJson
 
@@ -323,7 +382,7 @@ Select a package.json destination for related exports, scripts, and dependencies
 declare const packageJson: (destination: string) => PackageEdits
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L220)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L280)
 
 ## packageName
 
@@ -335,7 +394,7 @@ The selected target's package name, resolved when the consumer scaffolds the pro
 declare const packageName: ProjectText
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L237)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L297)
 
 ## readText
 
@@ -349,7 +408,7 @@ declare const readText: (
 ) => Effect.Effect<string, PlatformError.PlatformError, BuildRoot | FileSystem.FileSystem | Path.Path>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L152)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L216)
 
 ## targetPath
 
@@ -405,7 +464,7 @@ declare const when: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L202)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L262)
 
 ## workspaceDependency
 
@@ -417,4 +476,4 @@ The local package version for the consumer’s package manager.
 declare const workspaceDependency: ProjectText
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L243)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L303)

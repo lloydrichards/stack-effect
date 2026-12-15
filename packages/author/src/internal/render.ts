@@ -21,7 +21,7 @@ import type {
 import { applyConditions, eligibleRuntimes, type Clause } from "./conditions";
 import { brand, type editTypes } from "./contract";
 import { bindReferences, requirement } from "./dependencies";
-import { decodeUtf8, makeLocations } from "./locations";
+import { decodeUtf8, makeLocations, type Locations } from "./locations";
 
 const edit = Symbol.for("@stack-effect/author/edit");
 const variants = Symbol.for("@stack-effect/author/variants");
@@ -39,6 +39,12 @@ export type ManifestField = Extract<
 
 type EditDescription<E, R> =
   | ContributionInput
+  | {
+      readonly directory: string;
+      readonly relative: string | undefined;
+      readonly destination: string;
+      readonly file: (source: string, relative: string) => ContributionInput;
+    }
   | {
       readonly destination: string;
       readonly field: ManifestField;
@@ -65,6 +71,8 @@ export class EditDescriptor<E, R> {
 /** Check inline edit diagnostics without running generators or reading copies. @internal */
 export const isInlineEdit = <E, R>(input: Edit<E, R>) => {
   const description = edit in input ? input[edit] : input;
+
+  if ("directory" in description) return false;
 
   return !(
     "contents" in description &&
@@ -182,6 +190,13 @@ const fileContext = (
   return { root, config: { byRuntime } };
 };
 
+type EditOwner = {
+  subject: CatalogIssueSubject;
+  source: string;
+  locations: Locations;
+  roles: ReadonlyMap<string, string>;
+};
+
 type PublishedEdit = {
   contribution: ContributionInput;
   runtime?: RuntimeName;
@@ -190,15 +205,39 @@ type PublishedEdit = {
 const materialize = Effect.fnUntraced(function* <E, R>(
   description: EditDescription<E, R>,
   ctx: FileContext,
-  subject: CatalogIssueSubject,
-  source: string,
+  owner: EditOwner,
 ): Effect.fn.Return<
   ReadonlyArray<PublishedEdit>,
   ReadonlyArray<CatalogBuildIssue>,
   R
 > {
   if ("_tag" in description) return [{ contribution: description }];
+  const { locations, subject, source } = owner;
   const path = description.destination;
+
+  if ("directory" in description) {
+    const { directory, relative, file } = description;
+
+    const invalid = (message: string): ReadonlyArray<CatalogBuildIssue> => [
+      {
+        subject,
+        sources: [source],
+        code: "invalid-template",
+        message,
+        template:
+          relative === undefined ? directory : directory + "/" + relative,
+        destination: relative === undefined ? path : path + "/" + relative,
+      },
+    ];
+
+    const files = yield* locations
+      .filesIn(directory, relative)
+      .pipe(Effect.mapError(invalid));
+
+    return files.map((name) => ({
+      contribution: file(directory + "/" + name, name),
+    }));
+  }
 
   if ("field" in description) {
     return [
@@ -255,11 +294,7 @@ const materialize = Effect.fnUntraced(function* <E, R>(
 /** @internal */
 export const renderEdits = Effect.fnUntraced(function* <E, R>(
   edits: ReadonlyArray<Edit<E, R>>,
-  owner: {
-    subject: CatalogIssueSubject;
-    source: string;
-    roles: ReadonlyMap<string, string>;
-  },
+  owner: EditOwner,
   runtimes: ReadonlyArray<RuntimeName> = ["bun", "node"],
 ) {
   const { subject, source, roles } = owner;
@@ -328,8 +363,7 @@ export const renderEdits = Effect.fnUntraced(function* <E, R>(
       const items = yield* materialize(
         description,
         fileContext(root, supported),
-        subject,
-        source,
+        owner,
       );
 
       return yield* Effect.forEach(items, (item) =>

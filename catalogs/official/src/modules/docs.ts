@@ -11,20 +11,9 @@ const Mermaid = Catalog.module("docs-mermaid", {
   supportedRuntimes: ["bun"],
   on: [Targets.Docs],
   contributions: [
-    Catalog.copy(
-      "templates/docs-mermaid/app/components/mermaid.tsx",
-      Catalog.targetPath("app/components/mermaid.tsx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs-mermaid/app/content/diagrams.mdx",
-      Catalog.targetPath("app/content/diagrams.mdx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
+    Catalog.copyAll("templates/docs-mermaid", {
+      conflictOnModify: true,
+    }),
     pkg.dependency("mermaid", "^12.3.0"),
     pkg.dependency("mdx-mermaid", "^2.0.4"),
     {
@@ -69,30 +58,14 @@ const ApiReference = Catalog.module("docs-api-reference", {
   supportedRuntimes: ["bun"],
   on: [Targets.Docs],
   contributions: [
-    Catalog.copy(
-      "templates/docs-api-reference/app/content/reference/api.mdx",
-      Catalog.targetPath("app/content/reference/api.mdx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs-api-reference/app/components/api-exports.tsx",
-      Catalog.targetPath("app/components/api-exports.tsx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs-api-reference/app/lib/api-exports.json",
-      Catalog.targetPath("app/lib/api-exports.json"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs-api-reference/scripts/generate-api-reference.ts",
-      Catalog.targetPath("scripts/generate-api-reference.ts"),
+    ...Catalog.copyFiles(
+      "templates/docs-api-reference",
+      [
+        "app/content/reference/api.mdx",
+        "app/components/api-exports.tsx",
+        "app/lib/api-exports.json",
+        "scripts/generate-api-reference.ts",
+      ],
       {
         conflictOnModify: true,
       },
@@ -119,16 +92,9 @@ const HeaderPages = Catalog.module("docs-header-pages", {
   supportedRuntimes: ["bun"],
   on: [Targets.Docs],
   contributions: [
-    Catalog.copy(
-      "templates/docs-header-pages/app/routes/product-home.tsx",
-      Catalog.targetPath("app/routes/product-home.tsx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs-header-pages/app/routes/about.tsx",
-      Catalog.targetPath("app/routes/about.tsx"),
+    ...Catalog.copyFiles(
+      "templates/docs-header-pages",
+      ["app/routes/product-home.tsx", "app/routes/about.tsx"],
       {
         conflictOnModify: true,
       },
@@ -159,30 +125,14 @@ const WorkerDemo = Catalog.module("docs-worker-demo", {
   supportedRuntimes: ["bun"],
   on: [Targets.Docs],
   contributions: [
-    Catalog.copy(
-      "templates/docs-worker-demo/app/content/worker-demo.mdx",
-      Catalog.targetPath("app/content/worker-demo.mdx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs-worker-demo/app/components/import-validation-demo.tsx",
-      Catalog.targetPath("app/components/import-validation-demo.tsx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs-worker-demo/app/lib/import-validation-worker.ts",
-      Catalog.targetPath("app/lib/import-validation-worker.ts"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs-worker-demo/app/workers/import-validation/domain.ts",
-      Catalog.targetPath("app/workers/import-validation/domain.ts"),
+    ...Catalog.copyFiles(
+      "templates/docs-worker-demo",
+      [
+        "app/content/worker-demo.mdx",
+        "app/components/import-validation-demo.tsx",
+        "app/lib/import-validation-worker.ts",
+        "app/workers/import-validation/domain.ts",
+      ],
       {
         conflictOnModify: true,
       },

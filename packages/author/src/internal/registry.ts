@@ -434,7 +434,7 @@ export const publish = Effect.fnUntraced(function* <A, E, R, OE, OR>(
 
     const { failures } = yield* renderEdits(
       (record.options.contributions ?? []).filter(isInlineEdit),
-      { subject, source, roles },
+      { subject, source, roles, locations },
       record.options.supportedRuntimes,
     );
 
@@ -469,6 +469,7 @@ export const publish = Effect.fnUntraced(function* <A, E, R, OE, OR>(
       {
         subject,
         source: entry.source,
+        locations,
         roles: packageRoles(
           record.type === "module" ? (record.options.dependencies ?? []) : [],
         ),

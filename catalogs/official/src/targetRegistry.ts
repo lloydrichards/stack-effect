@@ -147,14 +147,10 @@ export const Workspace = Catalog.target({
         Catalog.targetPath("bunfig.toml"),
       ),
     ]),
-    Catalog.copy(
-      "templates/workspace/tsconfig.json",
-      Catalog.targetPath("tsconfig.json"),
-    ),
-    Catalog.copy(
-      "templates/workspace/packages/config-typescript/base.json",
-      Catalog.targetPath("packages/config-typescript/base.json"),
-    ),
+    ...Catalog.copyFiles("templates/workspace", [
+      "tsconfig.json",
+      "packages/config-typescript/base.json",
+    ]),
     {
       _tag: "tsconfig-effect-unstable-apis",
       path: Catalog.targetPath("packages/config-typescript/base.json"),
@@ -186,14 +182,10 @@ export const CloudflareWorker = Catalog.target({
         conflictOnModify: true,
       },
     ),
-    Catalog.copy(
-      "templates/cloudflare-worker/package.json",
-      Catalog.targetPath("package.json"),
-    ),
-    Catalog.copy(
-      "templates/cloudflare-worker/tsconfig.json",
-      Catalog.targetPath("tsconfig.json"),
-    ),
+    ...Catalog.copyFiles("templates/cloudflare-worker", [
+      "package.json",
+      "tsconfig.json",
+    ]),
   ],
 });
 
@@ -216,42 +208,17 @@ export const React = Catalog.target({
         conflictOnModify: true,
       },
     ),
-    Catalog.copy(
-      "templates/client-react/package.json",
-      Catalog.targetPath("package.json"),
-    ),
-    Catalog.copy(
-      "templates/client-react/index.html",
-      Catalog.targetPath("index.html"),
-    ),
-    Catalog.copy(
-      "templates/client-react/components.json",
-      Catalog.targetPath("components.json"),
-    ),
-    Catalog.copy(
-      "templates/client-react/src/main.tsx",
-      Catalog.targetPath("src/main.tsx"),
-    ),
-    Catalog.copy(
-      "templates/client-react/src/app.tsx",
-      Catalog.targetPath("src/app.tsx"),
-    ),
-    Catalog.copy(
-      "templates/client-react/src/index.css",
-      Catalog.targetPath("src/index.css"),
-    ),
-    Catalog.copy(
-      "templates/client-react/vite.config.ts",
-      Catalog.targetPath("vite.config.ts"),
-    ),
-    Catalog.copy(
-      "templates/client-react/tsconfig.config.json",
-      Catalog.targetPath("tsconfig.config.json"),
-    ),
-    Catalog.copy(
-      "templates/client-react/src/lib/utils.ts",
-      Catalog.targetPath("src/lib/utils.ts"),
-    ),
+    ...Catalog.copyFiles("templates/client-react", [
+      "package.json",
+      "index.html",
+      "components.json",
+      "src/main.tsx",
+      "src/app.tsx",
+      "src/index.css",
+      "vite.config.ts",
+      "tsconfig.config.json",
+      "src/lib/utils.ts",
+    ]),
     Catalog.copy(
       "templates/client-react/src/lib/atom.ts",
       Catalog.targetPath("src/lib/atom.ts"),
@@ -259,14 +226,10 @@ export const React = Catalog.target({
         createOnly: true,
       },
     ),
-    Catalog.copy(
-      "templates/client-react/src/components/theme-toggle.tsx",
-      Catalog.targetPath("src/components/theme-toggle.tsx"),
-    ),
-    Catalog.copy(
-      "templates/client-react/src/vite-env.d.ts",
-      Catalog.targetPath("src/vite-env.d.ts"),
-    ),
+    ...Catalog.copyFiles("templates/client-react", [
+      "src/components/theme-toggle.tsx",
+      "src/vite-env.d.ts",
+    ]),
     Catalog.copy(
       "templates/client-react/tsconfig.json",
       Catalog.targetPath("tsconfig.json"),
@@ -311,149 +274,31 @@ export const Docs = Catalog.target({
         conflictOnModify: true,
       },
     ),
-    Catalog.copy(
-      "templates/docs/package.json",
-      Catalog.targetPath("package.json"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/tsconfig.json",
-      Catalog.targetPath("tsconfig.json"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/components.json",
-      Catalog.targetPath("components.json"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/vite.config.ts",
-      Catalog.targetPath("vite.config.ts"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/react-router.config.ts",
-      Catalog.targetPath("react-router.config.ts"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/app.css",
-      Catalog.targetPath("app/app.css"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/typeset.css",
-      Catalog.targetPath("app/typeset.css"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/components/callout.tsx",
-      Catalog.targetPath("app/components/callout.tsx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/components/code-block.tsx",
-      Catalog.targetPath("app/components/code-block.tsx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/components/theme-toggle.tsx",
-      Catalog.targetPath("app/components/theme-toggle.tsx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/components/ui/button.tsx",
-      Catalog.targetPath("app/components/ui/button.tsx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/content/getting-started.mdx",
-      Catalog.targetPath("app/content/getting-started.mdx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/content/index.mdx",
-      Catalog.targetPath("app/content/index.mdx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/docs-pages.ts",
-      Catalog.targetPath("app/docs-pages.ts"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/site-pages.ts",
-      Catalog.targetPath("app/site-pages.ts"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/lib/rehype-toc.ts",
-      Catalog.targetPath("app/lib/rehype-toc.ts"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/lib/utils.ts",
-      Catalog.targetPath("app/lib/utils.ts"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/root.tsx",
-      Catalog.targetPath("app/root.tsx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/routes.ts",
-      Catalog.targetPath("app/routes.ts"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/routes/docs.tsx",
-      Catalog.targetPath("app/routes/docs.tsx"),
-      {
-        conflictOnModify: true,
-      },
-    ),
-    Catalog.copy(
-      "templates/docs/app/routes/home.tsx",
-      Catalog.targetPath("app/routes/home.tsx"),
+    ...Catalog.copyFiles(
+      "templates/docs",
+      [
+        "package.json",
+        "tsconfig.json",
+        "components.json",
+        "vite.config.ts",
+        "react-router.config.ts",
+        "app/app.css",
+        "app/typeset.css",
+        "app/components/callout.tsx",
+        "app/components/code-block.tsx",
+        "app/components/theme-toggle.tsx",
+        "app/components/ui/button.tsx",
+        "app/content/getting-started.mdx",
+        "app/content/index.mdx",
+        "app/docs-pages.ts",
+        "app/site-pages.ts",
+        "app/lib/rehype-toc.ts",
+        "app/lib/utils.ts",
+        "app/root.tsx",
+        "app/routes.ts",
+        "app/routes/docs.tsx",
+        "app/routes/home.tsx",
+      ],
       {
         conflictOnModify: true,
       },
@@ -483,42 +328,17 @@ export const Foldkit = Catalog.target({
         conflictOnModify: true,
       },
     ),
-    Catalog.copy(
-      "templates/client-foldkit/package.json",
-      Catalog.targetPath("package.json"),
-    ),
-    Catalog.copy(
-      "templates/client-foldkit/index.html",
-      Catalog.targetPath("index.html"),
-    ),
-    Catalog.copy(
-      "templates/client-foldkit/public/theme-init.js",
-      Catalog.targetPath("public/theme-init.js"),
-    ),
-    Catalog.copy(
-      "templates/client-foldkit/src/entry.ts",
-      Catalog.targetPath("src/entry.ts"),
-    ),
-    Catalog.copy(
-      "templates/client-foldkit/src/main.ts",
-      Catalog.targetPath("src/main.ts"),
-    ),
-    Catalog.copy(
-      "templates/client-foldkit/src/features/theme.ts",
-      Catalog.targetPath("src/features/theme.ts"),
-    ),
-    Catalog.copy(
-      "templates/client-foldkit/src/lib/compose.ts",
-      Catalog.targetPath("src/lib/compose.ts"),
-    ),
-    Catalog.copy(
-      "templates/client-foldkit/src/styles.css",
-      Catalog.targetPath("src/styles.css"),
-    ),
-    Catalog.copy(
-      "templates/client-foldkit/vite.config.ts",
-      Catalog.targetPath("vite.config.ts"),
-    ),
+    ...Catalog.copyFiles("templates/client-foldkit", [
+      "package.json",
+      "index.html",
+      "public/theme-init.js",
+      "src/entry.ts",
+      "src/main.ts",
+      "src/features/theme.ts",
+      "src/lib/compose.ts",
+      "src/styles.css",
+      "vite.config.ts",
+    ]),
     Catalog.copy(
       "templates/client-react/tsconfig.config.json",
       Catalog.targetPath("tsconfig.config.json"),
@@ -575,18 +395,11 @@ export const Server = Catalog.target({
         conflictOnModify: true,
       },
     ),
-    Catalog.copy(
-      "templates/server/package.json",
-      Catalog.targetPath("package.json"),
-    ),
-    Catalog.copy(
-      "templates/server/src/index.ts",
-      Catalog.targetPath("src/index.ts"),
-    ),
-    Catalog.copy(
-      "templates/server/src/ServerConfig.ts",
-      Catalog.targetPath("src/ServerConfig.ts"),
-    ),
+    ...Catalog.copyFiles("templates/server", [
+      "package.json",
+      "src/index.ts",
+      "src/ServerConfig.ts",
+    ]),
     Catalog.copy(
       "templates/server/tsconfig.json",
       Catalog.targetPath("tsconfig.json"),
@@ -734,14 +547,7 @@ export const Cli = Catalog.target({
     Catalog.copy("templates/cli/README.md", Catalog.targetPath("README.md"), {
       conflictOnModify: true,
     }),
-    Catalog.copy(
-      "templates/cli/package.json",
-      Catalog.targetPath("package.json"),
-    ),
-    Catalog.copy(
-      "templates/cli/src/index.ts",
-      Catalog.targetPath("src/index.ts"),
-    ),
+    ...Catalog.copyFiles("templates/cli", ["package.json", "src/index.ts"]),
     Catalog.copy(
       "templates/server/tsconfig.json",
       Catalog.targetPath("tsconfig.json"),

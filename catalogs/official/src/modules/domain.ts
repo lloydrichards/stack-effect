@@ -93,14 +93,10 @@ export const ChatContracts = Catalog.module("domain-chat-contracts", {
       },
     ),
     pkg.export("./ChatTurnOptions", "./src/ChatTurnOptions.ts"),
-    Catalog.copy(
-      "templates/domain-chat-contracts/src/Chat.ts",
-      Catalog.targetPath("src/Chat.ts"),
-    ),
-    Catalog.copy(
-      "templates/domain-chat-contracts/src/ChatRpc.ts",
-      Catalog.targetPath("src/ChatRpc.ts"),
-    ),
+    ...Catalog.copyFiles("templates/domain-chat-contracts", [
+      "src/Chat.ts",
+      "src/ChatRpc.ts",
+    ]),
     pkg.export("./Chat", "./src/Chat.ts"),
     pkg.export("./ChatRpc", "./src/ChatRpc.ts"),
   ],

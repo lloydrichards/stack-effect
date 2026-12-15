@@ -124,16 +124,7 @@ const ReactCounter = Catalog.module("mcp-ui-react-counter", {
   contributions: [
     ...browserContributions,
     ...reactFormContributions,
-    ...[
-      "src/components/counter-view.tsx",
-      "src/lib/atoms/counter-atom.ts",
-      "src/mcp-app/tool-view.tsx",
-    ].map((file) =>
-      Catalog.copy(
-        `templates/mcp-ui-react-counter/${file}`,
-        Catalog.targetPath(file),
-      ),
-    ),
+    Catalog.copyAll("templates/mcp-ui-react-counter"),
     {
       _tag: "jsx-slot",
       path: Catalog.targetPath("src/app.tsx"),
@@ -160,16 +151,7 @@ const LitCounter = Catalog.module("mcp-ui-lit-counter", {
       "templates/mcp-ui-react-counter/src/lib/atoms/counter-atom.ts",
       Catalog.targetPath("src/lib/atoms/counter-atom.ts"),
     ),
-    ...[
-      "src/components/counter-form.ts",
-      "src/components/counter-view.ts",
-      "src/mcp-app/tool-view.ts",
-    ].map((file) =>
-      Catalog.copy(
-        `templates/mcp-ui-lit-counter/${file}`,
-        Catalog.targetPath(file),
-      ),
-    ),
+    Catalog.copyAll("templates/mcp-ui-lit-counter"),
     // Lit templates have no JSX, so the view joins the `views` list in `app.ts`.
     {
       _tag: "ts-call-arg",

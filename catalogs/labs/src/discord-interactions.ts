@@ -65,12 +65,10 @@ const DiscordWebhook = Catalog.module("server-discord-interactions", {
       group: "Discord",
       value: "<DISCORD-PUBLIC-KEY>",
     }),
-    ...["src/webhooks/discord.ts", "src/fixtures/discord-ping.ts"].map((file) =>
-      Catalog.copy(
-        `templates/server-discord-interactions/${file}`,
-        Catalog.targetPath(file),
-      ),
-    ),
+    ...Catalog.copyFiles("templates/server-discord-interactions", [
+      "src/webhooks/discord.ts",
+      "src/fixtures/discord-ping.ts",
+    ]),
     pkg.script(
       "fixture:discord",
       "{{stack:#if runtime=bun}}bun{{stack:/if}}{{stack:#if runtime=node}}tsx{{stack:/if}}{{stack:#if runtime=deno}}deno run{{stack:/if}} src/fixtures/discord-ping.ts",

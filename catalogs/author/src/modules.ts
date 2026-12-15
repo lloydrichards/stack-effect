@@ -30,18 +30,11 @@ export const Starter = Catalog.module("catalog-starter", {
     Catalog.requiresModule(StarterEffectApis, { on: Workspace.named("root") }),
   ],
   contributions: [
-    Catalog.copy(
-      "templates/catalog-starter/catalog/starter.ts",
-      Catalog.targetPath("catalog/starter.ts"),
-    ),
-    Catalog.copy(
-      "templates/catalog-starter/templates/workspace/package.json",
-      Catalog.targetPath("templates/workspace/package.json"),
-    ),
-    Catalog.copy(
-      "templates/catalog-starter/templates/app-greeting/src/greeting.ts",
-      Catalog.targetPath("templates/app-greeting/src/greeting.ts"),
-    ),
+    ...Catalog.copyFiles("templates/catalog-starter", [
+      "catalog/starter.ts",
+      "templates/workspace/package.json",
+      "templates/app-greeting/src/greeting.ts",
+    ]),
     {
       _tag: "ts-call-arg",
       path: Catalog.targetPath("catalog/index.ts"),

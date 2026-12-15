@@ -127,14 +127,10 @@ const ReceiptServer = Catalog.module("server-workflow-receipt", {
       ...entry,
       whenDependency: { role: "database", moduleId: "package-db-postgres" },
     })),
-    Catalog.copy(
-      "templates/server-workflow-receipt/src/api/Receipt.ts",
-      Catalog.targetPath("src/api/Receipt.ts"),
-    ),
-    Catalog.copy(
-      "templates/server-workflow-receipt/src/workflows/ReceiptRuntime.ts",
-      Catalog.targetPath("src/workflows/ReceiptRuntime.ts"),
-    ),
+    ...Catalog.copyFiles("templates/server-workflow-receipt", [
+      "src/api/Receipt.ts",
+      "src/workflows/ReceiptRuntime.ts",
+    ]),
     ...["@repo/workflow", "@repo/db"].map(workspaceDependency),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "AllRouters",
