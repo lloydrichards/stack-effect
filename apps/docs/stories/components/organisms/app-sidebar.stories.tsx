@@ -21,24 +21,29 @@ const sidebarAt = (pathname: string) => (
   </MemoryRouter>
 );
 
-export const Projects: Story = {
+export const Stack: Story = {
   render: () => sidebarAt("/getting-started"),
 };
 
 /** Switching sections opens its overview and replaces the reference links. */
-export const CatalogAuthors: Story = {
+export const Author: Story = {
   render: () => sidebarAt("/getting-started"),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
-      canvas.getByRole("link", { name: "Catalog authors" }),
-    );
+    const stack = canvas.getByRole("link", { name: "Stack" });
+    const author = canvas.getByRole("link", { name: "Author" });
+    await expect(stack.offsetWidth).toEqual(author.offsetWidth);
+    await userEvent.click(author);
     await expect(
       canvas.getByRole("link", { current: "location" }),
-    ).toHaveAccessibleName("Catalog authors");
+    ).toHaveAccessibleName("Author");
     await expect(
       canvas.getByRole("link", { current: "page" }),
-    ).toHaveAccessibleName("Catalog authoring overview");
-    await expect(canvas.getByText("Author API reference")).toBeVisible();
-    await expect(canvas.queryByText("CLI Reference")).not.toBeInTheDocument();
+    ).toHaveAccessibleName("Overview");
+    await expect(canvas.getByRole("link", { current: "page" })).toHaveAttribute(
+      "href",
+      "/author",
+    );
+    await expect(canvas.getByText("API reference")).toBeVisible();
+    await expect(canvas.queryByText("CLI reference")).not.toBeInTheDocument();
   },
 };
