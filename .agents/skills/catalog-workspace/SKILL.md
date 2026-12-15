@@ -93,6 +93,8 @@ It is ignored by the parent repository and has its own internal git baseline.
 
    Reset creates a new Git baseline. Compare regenerated file contents, including new paths and expected deletions, to verify that the catalog reproduces the change.
 
+   When a change affects a file shared by several modules or targets, start a fixture with the earlier contributor installed. Run `stack-effect add` for the changed contributor. Verify that the new content appears and that existing contributions and supported user edits survive. Repeat the add to check that the file stays stable.
+
 8. Run repo checks before finishing:
 
    ```bash
