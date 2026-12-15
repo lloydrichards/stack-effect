@@ -120,7 +120,47 @@ describe("documentation text HTTP responses", () => {
     },
   );
 
-  it("keeps production discovery headers and missing-text rules ahead of the SPA fallback", () => {
+  it("adds a trailing slash to Storybook links once and preserves the selected story", async () => {
+    const query = "?path=/story/recipe-builder-generatedrepository--loading";
+
+    const response = await fetch(origin + "/storybook" + query, {
+      redirect: "manual",
+    });
+
+    assert.strictEqual(response.status, 308);
+    assert.strictEqual(response.headers.get("location"), "/storybook/" + query);
+
+    const destination = await fetch(origin + "/storybook/" + query, {
+      redirect: "manual",
+    });
+
+    assert.isNull(destination.headers.get("location"));
+  });
+
+  it("routes both Storybook entry points before the filesystem and docs fallback", () => {
+    const beforeFiles = vercel.routes.slice(
+      0,
+      vercel.routes.findIndex((route) => "handle" in route),
+    );
+
+    const match = (path: string) =>
+      beforeFiles.find(
+        (route) => "src" in route && new RegExp(`^${route.src}$`).test(path),
+      );
+
+    assert.deepEqual(match("/storybook"), {
+      src: "/storybook",
+      status: 308,
+      headers: { Location: "/storybook/" },
+    });
+    assert.deepEqual(match("/storybook/"), {
+      src: "/storybook/",
+      dest: "/storybook/index.html",
+    });
+    assert.isUndefined(match("/storybook/iframe.html"));
+  });
+
+  it("keeps production discovery headers and missing assets ahead of the SPA fallback", () => {
     docPages.forEach((page) => {
       const headers = vercel.headers.find(
         (entry) => entry.source === page.route,
@@ -136,20 +176,22 @@ describe("documentation text HTTP responses", () => {
       (route) => "dest" in route && route.dest === "/index.html",
     );
 
-    ["/missing.md", "/llms-full.txt"].forEach((path) => {
-      const missing = vercel.routes.findIndex(
-        (route) =>
-          "src" in route &&
-          "status" in route &&
-          route.status === 404 &&
-          new RegExp(`^${route.src}$`).test(path),
-      );
+    ["/missing.md", "/llms-full.txt", "/storybook/missing.js"].forEach(
+      (path) => {
+        const missing = vercel.routes.findIndex(
+          (route) =>
+            "src" in route &&
+            "status" in route &&
+            route.status === 404 &&
+            new RegExp(`^${route.src}$`).test(path),
+        );
 
-      assert.isAbove(
-        missing,
-        vercel.routes.findIndex((route) => "handle" in route),
-      );
-      assert.isBelow(missing, fallback);
-    });
+        assert.isAbove(
+          missing,
+          vercel.routes.findIndex((route) => "handle" in route),
+        );
+        assert.isBelow(missing, fallback);
+      },
+    );
   });
 });

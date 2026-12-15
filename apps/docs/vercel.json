@@ -459,6 +459,15 @@
   ],
   "routes": [
     {
+      "src": "/storybook",
+      "status": 308,
+      "headers": { "Location": "/storybook/" }
+    },
+    {
+      "src": "/storybook/",
+      "dest": "/storybook/index.html"
+    },
+    {
       "src": "/(registry/v1/catalog|registry/v1/author|registry/v1/labs|registry/v1/greeting|schemas/v1/stack\\.effect\\.schema)\\.json",
       "methods": ["GET", "HEAD"],
       "headers": {
@@ -528,6 +537,10 @@
     },
     {
       "handle": "filesystem"
+    },
+    {
+      "src": "/storybook/.*",
+      "status": 404
     },
     {
       "src": "/registry/.*",
