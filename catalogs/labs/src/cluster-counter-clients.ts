@@ -21,14 +21,10 @@ const dependencies = [
 
 export const browserContributions = [
   pkg.dependency("@repo/domain", Catalog.workspaceDependency),
-  Catalog.copy(
-    "templates/cluster-counter-client/src/lib/counter-client.ts",
-    Catalog.targetPath("src/lib/counter-client.ts"),
-  ),
-  Catalog.copy(
-    "templates/cluster-counter-client/src/lib/counter-history.ts",
-    Catalog.targetPath("src/lib/counter-history.ts"),
-  ),
+  ...Catalog.copyFiles("templates/cluster-counter-client", [
+    "src/lib/counter-client.ts",
+    "src/lib/counter-history.ts",
+  ]),
 ] as const;
 
 // The MCP App view reuses the form and supplies its own `counter-atom`.

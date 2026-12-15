@@ -2,6 +2,16 @@
   "outDir": ".temp/docgen",
   "exclude": ["src/index.ts", "src/internal/**"],
   "enforceVersion": false,
+  "examplesCompilerOptions": {
+    "noEmit": true,
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "target": "esnext",
+    "strict": true,
+    "skipLibCheck": true,
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
   "srcLink": "https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/",
   "parseCompilerOptions": {
     "module": "preserve",

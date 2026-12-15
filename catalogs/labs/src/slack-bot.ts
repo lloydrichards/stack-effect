@@ -97,12 +97,10 @@ const SlackBot = Catalog.module("server-slack-bot", {
       group: "Slack",
       value: "<SECRET-KEY>",
     }),
-    ...["src/webhooks/slack.ts", "slack-app.yml"].map((path) =>
-      Catalog.copy(
-        `templates/server-slack-bot/${path}`,
-        Catalog.targetPath(path),
-      ),
-    ),
+    ...Catalog.copyFiles("templates/server-slack-bot", [
+      "src/webhooks/slack.ts",
+      "slack-app.yml",
+    ]),
     ...["effect", "@effect/chat-slack"].map((name) =>
       pkg.dependency(name, EFFECT_VERSION),
     ),

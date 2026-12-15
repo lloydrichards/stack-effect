@@ -146,18 +146,16 @@ const WorkshopTools = Catalog.module("mcp-workshop-tools", {
       "workshop:schedule",
       "{{stack:#if runtime=bun}}bun run src/clients/WorkshopSchedule.ts{{stack:/if}}{{stack:#if runtime=node}}tsx src/clients/WorkshopSchedule.ts{{stack:/if}}{{stack:#if runtime=deno}}deno run --allow-env --allow-net src/clients/WorkshopSchedule.ts{{stack:/if}}",
     ),
-    ...[
-      "src/clients/WorkshopSchedule.ts",
-      "src/tools/WorkshopTools.ts",
-      "workshop/handout.md",
-    ].map((path) =>
-      Catalog.copy(
-        `templates/mcp-workshop-tools/${path}`,
-        Catalog.targetPath(path),
-        {
-          conflictOnModify: true,
-        },
-      ),
+    ...Catalog.copyFiles(
+      "templates/mcp-workshop-tools",
+      [
+        "src/clients/WorkshopSchedule.ts",
+        "src/tools/WorkshopTools.ts",
+        "workshop/handout.md",
+      ],
+      {
+        conflictOnModify: true,
+      },
     ),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "McpCapabilities",

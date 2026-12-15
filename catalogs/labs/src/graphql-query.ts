@@ -57,16 +57,11 @@ export const GraphQLQuery = Catalog.module("server-graphql-query", {
     Catalog.requiresModule(GraphQLItem, { on: domain }),
   ],
   contributions: [
-    ...[
+    ...Catalog.copyFiles("templates/server-graphql-query", [
       "src/api/GraphQL.ts",
       "src/graphql/schema.ts",
       "src/services/CatalogItems.ts",
-    ].map((file) =>
-      Catalog.copy(
-        `templates/server-graphql-query/${file}`,
-        Catalog.targetPath(file),
-      ),
-    ),
+    ]),
     pkg.dependency("graphql", "16.15.0"),
     Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
       into: "AllRouters",

@@ -39,6 +39,10 @@ node "$cli" catalog build registry.ts > catalog.json
 
 The [Greeting tutorial](https://stack-effect.lloydrichards.dev/author/publish) includes the target declarations, template files, checkout setup, and preview commands for Bun, Node, and Deno. New catalogs use `Catalog.define`. The definition-group builder is deprecated. To migrate an existing catalog, [include its groups in a programmatic entry](https://stack-effect.lloydrichards.dev/author/modules#migrate-a-module-and-interpret-build-errors).
 
+## Copy several templates
+
+Use `Catalog.copyAll("templates/app")` as one contribution to mirror a directory under the selected target. Every file, including dotfiles, goes into the published catalog. Use `...Catalog.copyFiles("templates/app", ["README.md", "src/main.ts"])` to choose files and preserve their order. Both helpers accept the same overwrite options as `Catalog.copy`.
+
 ## Package and runtime
 
 The workspace tutorial uses the dependencies installed by `bun install` at the repository root. For a separate project, choose an author package release and install its exact Effect peer version. Match the platform package to Effect. This checkout pins `effect` and `@effect/platform-node` to `4.2.0`.

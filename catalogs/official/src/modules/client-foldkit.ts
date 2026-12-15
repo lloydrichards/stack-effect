@@ -170,14 +170,7 @@ const HttpRpc = Catalog.module("client-foldkit-http-rpc", {
       comment: "Defaults to VITE_SERVER_URL.",
     }),
     foldkitSubscriptionDependency,
-    Catalog.copy(
-      "templates/client-foldkit-http-rpc/src/features/ticks.ts",
-      Catalog.targetPath("src/features/ticks.ts"),
-    ),
-    Catalog.copy(
-      "templates/client-foldkit-http-rpc/src/services/rpc-client.ts",
-      Catalog.targetPath("src/services/rpc-client.ts"),
-    ),
+    Catalog.copyAll("templates/client-foldkit-http-rpc"),
     pkg.dependency("@repo/domain", Catalog.workspaceDependency),
     {
       _tag: "ts-object-field",

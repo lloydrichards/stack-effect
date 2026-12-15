@@ -132,7 +132,7 @@ export const ReactRenderer = Catalog.module("mcp-ui-react", {
   supportedRuntimes: ["bun", "node"],
   on: [McpUi],
   provides: [renderer],
-  contributions: [
+  contributions: Catalog.copyFiles("templates/mcp-ui-react", [
     "package.json",
     "components.json",
     "tsconfig.json",
@@ -143,9 +143,7 @@ export const ReactRenderer = Catalog.module("mcp-ui-react", {
     "src/app.tsx",
     "src/lib/atom.ts",
     "src/mcp-app/host.ts",
-  ].map((file) =>
-    Catalog.copy(`templates/mcp-ui-react/${file}`, Catalog.targetPath(file)),
-  ),
+  ]),
   scripts: [
     {
       label: "Install shadcn MCP UI components",
@@ -163,7 +161,7 @@ export const LitRenderer = Catalog.module("mcp-ui-lit", {
   provides: [renderer],
   dependencies: [litEffectApis.dependency],
   contributions: [
-    ...[
+    ...Catalog.copyFiles("templates/mcp-ui-lit", [
       "package.json",
       "tsconfig.json",
       "vite.config.ts",
@@ -171,13 +169,13 @@ export const LitRenderer = Catalog.module("mcp-ui-lit", {
       "src/main.ts",
       "src/app.ts",
       "src/lib/atom-controller.ts",
-    ].map((file) =>
-      Catalog.copy(`templates/mcp-ui-lit/${file}`, Catalog.targetPath(file)),
-    ),
+    ]),
     // The host seam, atoms, and theme are framework-neutral, so Lit shares React's.
-    ...["src/index.css", "src/lib/atom.ts", "src/mcp-app/host.ts"].map((file) =>
-      Catalog.copy(`templates/mcp-ui-react/${file}`, Catalog.targetPath(file)),
-    ),
+    ...Catalog.copyFiles("templates/mcp-ui-react", [
+      "src/index.css",
+      "src/lib/atom.ts",
+      "src/mcp-app/host.ts",
+    ]),
   ],
   nextSteps,
 });
@@ -189,7 +187,7 @@ export const FoldkitRenderer = Catalog.module("mcp-ui-foldkit", {
   on: [McpUi],
   provides: [renderer],
   contributions: [
-    ...[
+    ...Catalog.copyFiles("templates/mcp-ui-foldkit", [
       "package.json",
       "tsconfig.json",
       "vite.config.ts",
@@ -197,17 +195,13 @@ export const FoldkitRenderer = Catalog.module("mcp-ui-foldkit", {
       "src/entry.ts",
       "src/main.ts",
       "src/mcp-app/host-resource.ts",
-    ].map((file) =>
-      Catalog.copy(
-        `templates/mcp-ui-foldkit/${file}`,
-        Catalog.targetPath(file),
-      ),
-    ),
+    ]),
     // The host theme and the ext-apps seam are framework-agnostic, and a
     // target has one renderer, so Foldkit shares the React templates.
-    ...["src/index.css", "src/mcp-app/host.ts"].map((file) =>
-      Catalog.copy(`templates/mcp-ui-react/${file}`, Catalog.targetPath(file)),
-    ),
+    ...Catalog.copyFiles("templates/mcp-ui-react", [
+      "src/index.css",
+      "src/mcp-app/host.ts",
+    ]),
   ],
   nextSteps,
 });

@@ -46,14 +46,10 @@ export const reactHttpApi = {
         namedImports: ["FetchHttpClient"],
       },
     },
-    Catalog.copy(
-      "templates/client-react-http-api/src/lib/atoms/hello-atom.ts",
-      Catalog.targetPath("src/lib/atoms/hello-atom.ts"),
-    ),
-    Catalog.copy(
-      "templates/client-react-http-api/src/components/rest-card.tsx",
-      Catalog.targetPath("src/components/rest-card.tsx"),
-    ),
+    ...Catalog.copyFiles("templates/client-react-http-api", [
+      "src/lib/atoms/hello-atom.ts",
+      "src/components/rest-card.tsx",
+    ]),
     pkg.dependency("@repo/domain", Catalog.workspaceDependency),
     {
       _tag: "jsx-slot",
@@ -115,14 +111,10 @@ const HttpApiTodos = Catalog.module("client-react-http-api-todos", {
       group: "Client",
       value: "http://localhost:9000",
     }),
-    Catalog.copy(
-      "templates/client-react-http-api-todos/src/lib/atoms/todo-atom.ts",
-      Catalog.targetPath("src/lib/atoms/todo-atom.ts"),
-    ),
-    Catalog.copy(
-      "templates/client-react-http-api-todos/src/components/todo-card.tsx",
-      Catalog.targetPath("src/components/todo-card.tsx"),
-    ),
+    ...Catalog.copyFiles("templates/client-react-http-api-todos", [
+      "src/lib/atoms/todo-atom.ts",
+      "src/components/todo-card.tsx",
+    ]),
     pkg.dependency("@repo/domain", Catalog.workspaceDependency),
     {
       _tag: "jsx-slot",
@@ -165,18 +157,11 @@ const HttpRpc = Catalog.module("client-react-http-rpc", {
       group: "Client",
       comment: "Defaults to VITE_SERVER_URL.",
     }),
-    Catalog.copy(
-      "templates/client-react-http-rpc/src/lib/rpc-client.ts",
-      Catalog.targetPath("src/lib/rpc-client.ts"),
-    ),
-    Catalog.copy(
-      "templates/client-react-http-rpc/src/lib/atoms/tick-atom.ts",
-      Catalog.targetPath("src/lib/atoms/tick-atom.ts"),
-    ),
-    Catalog.copy(
-      "templates/client-react-http-rpc/src/components/rpc-card.tsx",
-      Catalog.targetPath("src/components/rpc-card.tsx"),
-    ),
+    ...Catalog.copyFiles("templates/client-react-http-rpc", [
+      "src/lib/rpc-client.ts",
+      "src/lib/atoms/tick-atom.ts",
+      "src/components/rpc-card.tsx",
+    ]),
     pkg.dependency("@repo/domain", Catalog.workspaceDependency),
     {
       _tag: "jsx-slot",

@@ -64,14 +64,10 @@ const WebWorker = Catalog.module("client-react-web-worker", {
         "src/workers/import-validation/import-validation.worker.ts",
       ),
     ),
-    Catalog.copy(
-      "templates/client-react-web-worker/src/lib/import-validation-worker.ts",
-      Catalog.targetPath("src/lib/import-validation-worker.ts"),
-    ),
-    Catalog.copy(
-      "templates/client-react-web-worker/src/components/import-validation-card.tsx",
-      Catalog.targetPath("src/components/import-validation-card.tsx"),
-    ),
+    ...Catalog.copyFiles("templates/client-react-web-worker", [
+      "src/lib/import-validation-worker.ts",
+      "src/components/import-validation-card.tsx",
+    ]),
     pkg.dependency("@effect/platform-browser", EFFECT_VERSION),
     {
       _tag: "jsx-slot",
@@ -132,14 +128,10 @@ const TaskPlan = Catalog.module("package-task-plan", {
   on: [Library],
   dependencies: [taskPlanEffectApis.dependency],
   contributions: [
-    Catalog.copy(
-      "templates/package-task-plan/src/TaskPlan.ts",
-      Catalog.targetPath("src/TaskPlan.ts"),
-    ),
-    Catalog.copy(
-      "templates/package-task-plan/scratchpad.ts",
-      Catalog.targetPath("scratchpad.ts"),
-    ),
+    ...Catalog.copyFiles("templates/package-task-plan", [
+      "src/TaskPlan.ts",
+      "scratchpad.ts",
+    ]),
     pkg.export(
       "./TaskPlan",
       "{{stack:#if module=package-library-publish}}./dist/TaskPlan.js{{stack:/if}}{{stack:#if noModule=package-library-publish}}./src/TaskPlan.ts{{stack:/if}}",
