@@ -3,6 +3,9 @@ import type { ComponentProps } from "react";
 import type { HighlightedSource } from "~/lib/syntax-highlighter";
 import { cn } from "~/lib/utils";
 
+const block =
+  "overflow-x-auto p-4 font-mono text-sm text-code-block-foreground";
+
 const codeSurfaceVariants = cva(
   [
     "data-[wrap]:whitespace-pre-wrap data-[wrap]:wrap-anywhere",
@@ -14,8 +17,11 @@ const codeSurfaceVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          "overflow-x-auto rounded-sm border border-code-block-border bg-code-block p-4 font-mono text-sm text-code-block-foreground",
+        default: [
+          block,
+          "rounded-sm border border-code-block-border bg-code-block",
+        ],
+        embedded: block,
         pane: "overflow-auto p-3 font-terminal text-xs leading-6",
       },
     },
@@ -102,6 +108,20 @@ export const CodeSurfaceHeader = ({
     data-slot="code-surface-header"
     className={cn(
       "flex min-h-12 min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-2 font-mono text-xs",
+      className,
+    )}
+    {...props}
+  />
+);
+
+export const CodeSurfaceFooter = ({
+  className,
+  ...props
+}: ComponentProps<"div">) => (
+  <div
+    data-slot="code-surface-footer"
+    className={cn(
+      "flex flex-wrap items-center justify-between gap-1 rounded-b-sm border-t bg-background p-2",
       className,
     )}
     {...props}
