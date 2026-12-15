@@ -1,6 +1,6 @@
 /**
- * Catalog builds: turn authored definitions and their template files into a
- * deterministic v1 catalog document, with located issues and provenance.
+ * Build a v1 catalog document from declarations and templates. Trace each
+ * contribution or build error back to its source file.
  */
 import * as Domain from "@repo/domain/Catalog";
 import { catalogIssueLabel, CatalogIssueSubject } from "@repo/domain/Catalog";
@@ -68,7 +68,11 @@ const formatIssue = (issue: CatalogBuildIssue): string => {
   return location ? `${location}: ${issue.message}` : issue.message;
 };
 
-/** A failed build. Each issue identifies a problem the author can correct. */
+/**
+ * Read `error.issues` to inspect every reported problem in a failed build.
+ * For example, `error.issues.map((issue) => issue.message)` returns the individual messages.
+ * Use `error.message` for a summary that includes the available source locations.
+ */
 export class CatalogBuildError extends Schema.TaggedError<
   CatalogBuildError,
   { readonly brand: unique symbol }
@@ -158,7 +162,9 @@ export class EntryDirectory extends Context.Service<EntryDirectory, string>()(
 
 /**
  * The absolute directory used by template reads and file generators.
- * Provide `BuildRoot.layer("..")` to use the parent of the entry directory.
+ * `BuildRoot.layer(relative)` returns a layer that requires `EntryDirectory` and `Path.Path`.
+ * The CLI provides both. Use `BuildRoot.layer(".")` for templates beside the entry or
+ * `BuildRoot.layer("..")` for templates in its parent directory.
  * Provide this layer last so publisher layers can use the root during startup.
  */
 export class BuildRoot extends Context.Service<BuildRoot, string>()(

@@ -1,8 +1,10 @@
-# @stack-effect/author/Define
+# Define
 
-Declare targets, modules, and their dependencies, and collect yielded
-declarations into a catalog. The v1 helpers group JSON-shaped definitions
-by source file for use with buildCatalog or include.
+Import from `@stack-effect/author/Define`.
+
+Declare targets, modules, and dependencies. In `define`, use `yield*` to
+publish each declaration. Use `include` to keep existing definition groups
+while you migrate a catalog.
 
 
 ## CatalogInput (type alias)
@@ -33,7 +35,7 @@ type Connection = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L247)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L253)
 
 ## ContributionInput (type alias)
 
@@ -74,7 +76,7 @@ type Dependency = Opaque<"dependency"> & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L231)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L237)
 
 ## ExactTarget (type alias)
 
@@ -89,7 +91,7 @@ type ExactTarget = Opaque<"exact-target"> & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L141)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L147)
 
 ## ManyDependency (type alias)
 
@@ -104,7 +106,7 @@ type ManyDependency = Dependency & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L241)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L247)
 
 ## ModuleDeclaration (type alias)
 
@@ -116,7 +118,7 @@ A module reference that registers its definition when yielded.
 type ModuleDeclaration<R> = ModuleRef & Effect.Effect<void, never, Registration<R>>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L160)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L166)
 
 ## ModuleInput (type alias)
 
@@ -150,7 +152,7 @@ type ModuleOptions<L extends EditList> = Omit<
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L173)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L179)
 
 ## ModuleRef (type alias)
 
@@ -162,7 +164,7 @@ A reference to a module by stable ID.
 type ModuleRef = Opaque<"module-ref"> & { readonly id: string }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L147)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L153)
 
 ## ModuleSelector (type alias)
 
@@ -174,7 +176,7 @@ A declaration reference or an ID resolved in the linked catalogs.
 type ModuleSelector = string | ModuleRef
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L153)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L159)
 
 ## NamedDependency (type alias)
 
@@ -188,7 +190,7 @@ type NamedDependency = Dependency & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L236)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L242)
 
 ## Registration (type alias)
 
@@ -200,7 +202,7 @@ Services needed later to materialize the declarations yielded by a feature.
 type Registration<R> = { readonly [registry]: R }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L127)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L133)
 
 ## Selector (type alias)
 
@@ -212,7 +214,7 @@ A local kind, linked target reference, or exact named target.
 type Selector = string | TargetRef | ExactTarget
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L150)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L156)
 
 ## TargetDeclaration (type alias)
 
@@ -224,7 +226,7 @@ A target selector that registers its definition when yielded.
 type TargetDeclaration<R> = TargetRef & Effect.Effect<void, never, Registration<R>>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L156)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L162)
 
 ## TargetInput (type alias)
 
@@ -253,7 +255,7 @@ type TargetOptions<L extends EditList> = Omit<TargetInput, "requiredModules" | "
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L164)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L170)
 
 ## TargetRef (type alias)
 
@@ -268,7 +270,7 @@ type TargetRef = Opaque<"target-ref"> & {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L135)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L141)
 
 ## ToolChoice (type alias)
 
@@ -280,7 +282,7 @@ A project tool setting, the value offered, and the runtimes that should default 
 type ToolChoice = typeof Configuration.ToolChoice.Type
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L319)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L325)
 
 ## define
 
@@ -296,7 +298,7 @@ declare const define: <A, E, R, OE = never, OR = never>(
 ) => CatalogProgram<E | OE, BuildServices<R> | OR>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L327)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L333)
 
 ## defineModules (deprecated)
 
@@ -311,7 +313,7 @@ declare const defineModules: (
 ) => DefinitionGroup<ModuleInput>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L104)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L110)
 
 ## defineTargets (deprecated)
 
@@ -326,11 +328,15 @@ declare const defineTargets: (
 ) => DefinitionGroup<TargetInput>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L116)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L122)
 
 ## envExample
 
-Document a local configuration key. Omit the value for a commented placeholder.
+Document a local configuration key. Pass a comment and an optional default value,
+or use an options object with a required `group` string. The `comment` and `value`
+strings and the `commented` boolean are optional. For example,
+`envExample("PORT", { group: "Server", value: "9000", commented: true })`
+shows the suggested port as a comment.
 
 **Signature**
 
@@ -352,7 +358,7 @@ declare const envExample: (
     }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L72)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L78)
 
 ## forEach
 
@@ -367,7 +373,7 @@ declare const forEach: <const L extends EditList>(
 ) => Grouped<L>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L303)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L309)
 
 ## include
 
@@ -379,7 +385,7 @@ Register released definition groups with their original source locations.
 declare const include: (groups: CatalogInput) => Effect.Effect<void, never, Registration<never>>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L130)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L136)
 
 ## module
 
@@ -394,7 +400,7 @@ declare const module: <const L extends EditList = readonly []>(
 ) => ModuleDeclaration<ServicesOf<L[number]>>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L208)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L214)
 
 ## requiresModule
 
@@ -409,7 +415,7 @@ declare const requiresModule: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L263)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L269)
 
 ## requiresTarget
 
@@ -431,7 +437,7 @@ declare const requiresTarget: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L291)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L297)
 
 ## target
 
@@ -445,4 +451,4 @@ declare const target: <const L extends EditList = readonly []>(
 ) => TargetDeclaration<ServicesOf<L[number]>>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L191)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Define.ts#L197)

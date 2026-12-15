@@ -1,4 +1,6 @@
-# @stack-effect/author/Official
+# Official
+
+Import from `@stack-effect/author/Official`.
 
 Link a catalog to Official and load the document used to resolve its references.
 
@@ -15,7 +17,9 @@ declare const OFFICIAL_CATALOG_URL: "https://stack-effect.lloydrichards.dev/regi
 
 ## OfficialCatalogUnavailable (class)
 
-The official catalog could not be fetched or is not a valid v1 document.
+The Official catalog could not be fetched or decoded. Read `error.url` for the
+requested URL and `error.message` for the summary. When available, `error.cause`
+contains the underlying request or validation error.
 
 **Signature**
 
@@ -23,11 +27,14 @@ The official catalog could not be fetched or is not a valid v1 document.
 declare class OfficialCatalogUnavailable
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Official.ts#L16)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Official.ts#L20)
 
 ## external
 
-Select targets and modules supplied by the linked Official catalog.
+Use `const official = external("official")` to reference a linked catalog.
+`official.target(kind)` returns a `TargetRef`, such as `official.target("client-react")`.
+`official.module(id)` returns a `ModuleRef`, such as `official.module("server-http-api")`.
+Both resolve against the same Official document during the build.
 
 **Signature**
 
@@ -35,7 +42,7 @@ Select targets and modules supplied by the linked Official catalog.
 declare const external: (source: "official") => ExternalCatalog
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Official.ts#L65)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Official.ts#L74)
 
 ## loadOfficialCatalog
 
@@ -51,4 +58,4 @@ declare const loadOfficialCatalog: (
 ) => Effect.Effect<CatalogDocument, OfficialCatalogUnavailable, HttpClient.HttpClient>
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Official.ts#L30)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Official.ts#L34)

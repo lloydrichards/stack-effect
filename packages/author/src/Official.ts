@@ -12,7 +12,11 @@ import { sourceCatalog, targetRef } from "./internal/selectors";
 
 export { OFFICIAL_CATALOG_URL };
 
-/** The official catalog could not be fetched or is not a valid v1 document. */
+/**
+ * The Official catalog could not be fetched or decoded. Read `error.url` for the
+ * requested URL and `error.message` for the summary. When available, `error.cause`
+ * contains the underlying request or validation error.
+ */
 export class OfficialCatalogUnavailable extends Schema.TaggedError<
   OfficialCatalogUnavailable,
   { readonly brand: unique symbol }
@@ -61,7 +65,12 @@ type ExternalCatalog = {
   module(id: string): ModuleRef;
 };
 
-/** Select targets and modules supplied by the linked Official catalog. */
+/**
+ * Use `const official = external("official")` to reference a linked catalog.
+ * `official.target(kind)` returns a `TargetRef`, such as `official.target("client-react")`.
+ * `official.module(id)` returns a `ModuleRef`, such as `official.module("server-http-api")`.
+ * Both resolve against the same Official document during the build.
+ */
 export const external = (source: "official"): ExternalCatalog => ({
   target: (kind) => targetRef(kind, { [sourceCatalog]: source }),
   module: (id) => ({ [brand]: "module-ref", [sourceCatalog]: source, id }),
