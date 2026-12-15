@@ -48,8 +48,10 @@ The author catalog declares `requires: ["official"]` and defines no `workspace` 
 ## Split tooling from the example
 
 - The `catalog` target (default name `registry`, so `apps/catalog-registry`) contributes the tooling. This covers `package.json`, `tsconfig.json`, the README, `catalog/index.ts`, and the `build`, `validate`, and `preview` scripts. It supports Bun and Node. The end-to-end test covers Bun. Node with npm, pnpm, turbo, and nx was checked by hand.
-- The required `catalog-starter` module contributes the example definitions and template files. Its `starter` program yields `Workspace`, `App` and `Greeting`. A `ts-call-arg` contribution adds the program to `Array.of` in `catalog/index.ts`. Later modules can register additional programs in the same call. [^starter]
+- The required `catalog-starter` module contributes the example definitions and template files. Its `starter` program yields `Workspace`, `App` and `Greeting`. The entry imports the required program directly. Later modules can append programs to `Tuple.make(starter)` with `ts-call-arg`. Each program retains its own service requirements. [^starter]
 - The generated catalog is standalone. It supplies its own `workspace` target, an `app` target, and one module with one plain template file. Its `catalogId` is the project name, and its build writes `dist/registry/v1/catalog.json`.
+
+Re-adding the registry seeds missing starter files with `createOnly`. It preserves the existing manifest, README, catalog code, scripts and templates so an older entry keeps the scripts that understand its exports. [^targets] [^modules]
 
 The default export in `catalog/index.ts` uses `Catalog.define` with declaration order and `BuildRoot.layer("..")`. The three scripts share a `buildEntry` call that resolves the entry relative to `scripts/platform.ts`. Running `stack-effect catalog build catalog/index.ts` from the registry package prints the same bytes as the build script writes. [^entry] [^scripts] [^e2e]
 

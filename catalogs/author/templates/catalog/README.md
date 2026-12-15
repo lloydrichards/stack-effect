@@ -22,7 +22,9 @@ JSON document that any static host can serve.
 
 To add a module, declare it alongside `Greeting` and yield it in `starter`.
 For a larger feature, put its declarations and registration program in a new
-file, then import the program and add it to `features` in `catalog/index.ts`.
+file. Import the program in `catalog/index.ts` and add it after `starter`, as in
+`Tuple.make(starter, notifications)`. Each program can use its own services.
+Provide those services alongside `Catalog.BuildRoot` at the entry point.
 
 ## Change a template
 

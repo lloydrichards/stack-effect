@@ -22,18 +22,14 @@ export const Starter = Catalog.module("catalog-starter", {
   on: [Registry],
   dependencies: [previewEffectApis.dependency],
   contributions: [
-    ...Catalog.copyFiles("templates/catalog-starter", [
-      "catalog/starter.ts",
-      "templates/workspace/package.json",
-      "templates/app-greeting/src/greeting.ts",
-    ]),
-    Catalog.typescript(Catalog.targetPath("catalog/index.ts"), {
-      from: "./starter.ts",
-      named: ["starter"],
-    }).callArgument({
-      target: "features",
-      call: "Array.of",
-      argument: "starter",
-    }),
+    ...Catalog.copyFiles(
+      "templates/catalog-starter",
+      [
+        "catalog/starter.ts",
+        "templates/workspace/package.json",
+        "templates/app-greeting/src/greeting.ts",
+      ],
+      { createOnly: true },
+    ),
   ],
 });

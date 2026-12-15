@@ -19,22 +19,24 @@ export const Registry = Catalog.target({
   requiredModules: ["catalog-starter"],
   contributions: [
     Catalog.copy(
-      "templates/catalog/package.json",
-      Catalog.targetPath("package.json"),
-    ),
-    Catalog.copy(
       "templates/catalog/tsconfig.json",
       Catalog.targetPath("tsconfig.json"),
       { conflictOnModify: true },
     ),
-    ...Catalog.copyFiles("templates/catalog", [
-      "README.md",
-      "catalog/index.ts",
-      "scripts/platform.ts",
-      "scripts/build.ts",
-      "scripts/validate.ts",
-      "scripts/preview.ts",
-    ]),
+    // Existing registries may use a different entry format and matching scripts.
+    ...Catalog.copyFiles(
+      "templates/catalog",
+      [
+        "package.json",
+        "README.md",
+        "catalog/index.ts",
+        "scripts/platform.ts",
+        "scripts/build.ts",
+        "scripts/validate.ts",
+        "scripts/preview.ts",
+      ],
+      { createOnly: true },
+    ),
     // Template files are embedded byte for byte, so workspace tools must not
     // rewrite them. Each tool reads a nested config or ignore file here.
     ...toolConfig(Catalog.User.format.is("oxfmt"), ".oxfmtrc.jsonc"),
