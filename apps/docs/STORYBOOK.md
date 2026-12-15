@@ -4,6 +4,12 @@ Use a story to make one design intention independently reviewable. Give the stor
 
 Use the [Stack Effect Storybook skill](../../.agents/skills/stack-effect-storybook/SKILL.md) when writing, refactoring, or auditing web and terminal stories.
 
+## Share a story
+
+Open [Storybook](https://stack-effect.lloydrichards.dev/storybook/), select a story or its Docs page, and copy the browser URL. To share a change before release, open `/storybook/` on the pull request’s Vercel preview. Reviewers need access to that preview.
+
+Run `bun run --cwd apps/docs build` from the repository root to build both sites. React Router writes the docs to `build/client` first, then Storybook writes to `build/client/storybook`. Keep the trailing slash in links so the browser loads Storybook’s scripts from the same directory.
+
 ## Change the UI
 
 For visual changes to components, stories, styles, themes, or design tokens, run Storybook commands from the owning workspace. Use `apps/docs` for the docs site and Recipe Builder, and `apps/cli` for the CLI and shared terminal components in `packages/tui`.

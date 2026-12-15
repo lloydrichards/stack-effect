@@ -57,6 +57,10 @@ const storyPathAliases = new Map([
     "/story/recipe-builder-generatedrepository--default",
   ],
   [
+    "/docs/recipe-builder-repositoryexplorer--docs",
+    "/docs/recipe-builder-generatedrepository--docs",
+  ],
+  [
     "/story/recipe-builder-repositoryexplorer--default",
     "/story/recipe-builder-generatedrepository--default",
   ],
@@ -86,22 +90,37 @@ const storyPathAliases = new Map([
   ],
 ]);
 
+// Only redirect retired feature docs. Shared components still use some recipe-builder IDs.
+for (const component of [
+  "addtargetpicker",
+  "builderworkspace",
+  "catalogsourcebadge",
+  "moduledetails",
+  "projectsetup",
+  "providerchoices",
+  "recipecommand",
+  "setupsummary",
+  "stackpresetpicker",
+  "targetcard",
+  "targetmoduletree",
+  "targetoverview",
+  "targetpanel",
+  "targetselectionnotice",
+]) {
+  storyPathAliases.set(
+    `/docs/recipe-builder-${component}--docs`,
+    `/story/recipe-builder-${component}--default`,
+  );
+}
+
 const url = new URL(window.location.href);
 const path = url.searchParams.get("path");
-
-const recipeBuilderDocs = path?.match(
-  /^\/docs\/(recipe-builder-[\w-]+)--docs$/,
-);
-
-const recipeBuilderComponent = recipeBuilderDocs?.[1];
 
 // Storybook opens the selected story's group, so start outside the collapsed roots.
 const nextPath =
   path === null
     ? "/docs/molecules-codeblock--docs"
-    : recipeBuilderComponent
-      ? `/story/${recipeBuilderComponent}--default`
-      : storyPathAliases.get(path);
+    : storyPathAliases.get(path);
 
 if (nextPath !== undefined) {
   url.searchParams.set("path", nextPath);
