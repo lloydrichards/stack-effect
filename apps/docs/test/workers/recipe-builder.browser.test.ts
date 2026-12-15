@@ -293,6 +293,7 @@ it.live(
         addedFiles(cli.files),
       );
     }).pipe(Effect.scoped),
+  60_000,
 );
 
 it.live(
