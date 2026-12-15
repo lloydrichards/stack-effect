@@ -200,6 +200,8 @@ Do not log lifecycle or per-call progress, such as "Starting the RPC implementat
 
 ## Public module docs
 
+For `@stack-effect/author`, follow the [JSDoc skill](skills/stack-effect-jsdocs/SKILL.md) to write examples and check the generated reference.
+
 Open each public module with a header saying what it is for. Give every public declaration its own summary. Use **Details** for behavior or limitations that need more than a sentence. Include an **Example** when the caller needs to see how to use the API. Use short prose when a separate section would repeat the summary. Omit Effect's release and navigation tags (`@since`, `@category`, `@stability`).
 
 A schema value and its decoded type document different things, even when they share a name. On the schema, describe the accepted input and any meaningful validation, defaults, or encoding. On the type, link to the schema with `{@link Name}` and explain what the decoded value represents or how callers use it. Keep list-wide or cross-field guarantees with the operation or schema that actually checks them. For an error model, name the condition that raises it and explain any payload convention callers rely on.
