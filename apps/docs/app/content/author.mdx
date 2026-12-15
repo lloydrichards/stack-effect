@@ -14,6 +14,10 @@ Three declarations in the tutorial show how a catalog works.
 - A **module** lists the targets it supports and the changes it makes. Greeting copies a script and generates a `RUN.md` file.
 - A **catalog entry** registers the targets and modules you want to publish. Inside `Catalog.define`, use `yield* Greeting` to include the module.
 
+Open the bundled example in Explorer to see how **Greeting** connects to the **App** target.
+
+<ExplorerSelection name="hello" catalogs={["greeting"]} targets={["app/demo:app-greeting"]} />
+
 The build prepares all three versions of the instructions. When a developer creates an app, Stack Effect selects the instructions for their runtime.
 
 ## Work on an existing catalog

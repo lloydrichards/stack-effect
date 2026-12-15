@@ -301,6 +301,33 @@
       ]
     },
     {
+      "source": "/organize-targets",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</organize-targets.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/local-telemetry",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</local-telemetry.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/document-http-api",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</document-http-api.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
       "source": "/publish-library",
       "headers": [
         {

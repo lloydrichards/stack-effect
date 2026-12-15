@@ -1,58 +1,43 @@
 # How Stack Effect changes your repository
 
-Before Stack Effect changes a generated file, it shows you two things: the complete project shape it resolved and the repository changes it plans to make. You approve each separately. Only then does Apply write files, followed by any Finalize setup commands you choose to run.
+When you run `add` interactively, you review the project shape first and the file changes second. After Stack Effect writes the files, you can choose which setup commands to run.
 
-Follow an HTTP API through that lifecycle to see what Stack Effect reads, what it writes, and where it waits for you.
+```mermaid
+flowchart TD
+  accTitle: From selection to setup, with approvals before changes
+  S[Selection] -->|Resolve dependencies| B[Blueprint]
+  B -->|Approve project shape| P[Plan]
+  P -->|Approve file changes| A[Apply]
+  A -->|Choose setup commands| F[Finalize]
+```
 
 ## Follow one change through Stack Effect
 
-Start with an initialized Stack Effect repository and run the interactive add flow:
+From a Stack Effect workspace, run the interactive command.
 
 ```sh
-stack-effect add
+bunx stack-effect@latest add
 ```
 
-Choose the `server` target, name it `api`, and add its HTTP API module. That request is equivalent to `server/api:server-http-api`. A new server goes in `apps/api`. Leaving the name blank with `server/:server-http-api` selects the same package, `server-api`, and uses `apps/server-api` for a new server.
+Choose **Server**, name it `api`, and select **HTTP API Endpoints**. The equivalent flag is `--target server/api:server-http-api`.
 
-A **target** owns a location in the repository. A **module** adds a capability to its target. If that capability needs something elsewhere, Stack Effect models it as a dependency instead of letting one module write into an unrelated target.
-
-The HTTP API needs shared domain contracts, so your server request also brings in `domain-api-contracts` on a domain target. Stack Effect shows you that complete shape before it examines any files.
-
-## Place a target in nested directories
-
-Use slash-separated names for grouping. For example:
-
-```sh
-stack-effect add --target server/sdk/api:server-http-api
-```
-
-The name `sdk/api` creates the server at `apps/sdk/api`, with `server-sdk-api` in `package.json`. Use the same target argument when adding another module to that server. For packages, `package/sdk/client` creates `packages/sdk/client`, with the npm name `@repo/sdk-client`.
-
-Stack Effect looks for the target’s package name in `apps/` and `packages/` before choosing a directory. If `server-api` already lives at `apps/backend/api`, a later add uses that directory. The same rule applies to dependency targets.
-
-Catalogs can set a default directory for unnamed targets. An unnamed React or Foldkit client suggests `apps/client`. If another package already owns that directory, name the new client. For example, `client-foldkit/admin` suggests `apps/admin`. If multiple installed packages share a name, resolve the conflict in the repository before running `add` again.
-
-To create a package with compiled JavaScript and declarations for npm, use the `package-library` module. See [Create a publishable library](/publish-library).
-
-For an existing React or Foldkit package named with the old `web` default, use `client-react/web` or `client-foldkit/web` to target it by its existing package name.
-
-Required dependencies use the names declared by the catalog. To move a dependency with a named role, use a target binding. See the [CAFE example](/alchemy#select-applications). A capability provider on an app whose catalog name differs from the target kind's default uses the named folder so the copied command can replay the provider choice.
+The server is the **target**. It gives the new app a home in `apps/api`. HTTP API Endpoints is a **module**. It adds routes to the server and requires a separate package for the API contracts.
 
 ## First, Stack Effect resolves the project shape
 
-The read-only **Catalog** lists the available targets and modules, where each module can attach, and which dependencies it requires.
+Your **Selection** records what you asked for, in this case the `api` server and its HTTP API. Stack Effect reads your workspace settings from `stack.effect.json` and looks up the module’s dependencies in the **catalog**.
 
-Your choices become a **Selection**. In this example, that means the `api` server target and its HTTP API module. The `add` command also includes workspace choices already recorded in `stack.effect.json`. Required dependencies are not part of the Selection yet.
+The **Blueprint** shows the complete project, including those dependencies. Look for the `domain` package with `domain-api-contracts` alongside your server. A client can use the same contracts later.
 
-Stack Effect resolves those dependencies into a **Blueprint**. Because the HTTP API needs `domain-api-contracts`, the Blueprint adds the domain target and that module. Dependency resolution happens in memory. Apart from loading the workspace configuration, Stack Effect has not inspected the planned scaffold paths or written any files yet.
+In Explorer, follow **HTTP API Endpoints** to **HTTP API Contracts**. The lock shows that the server needs the contracts even though you selected only the endpoints.
 
-The CLI shows the Blueprint at **Continue with these changes?**. This is your first checkpoint:
+<ExplorerSelection targets={["server/api:server-http-api"]} />
 
-> Is this the project shape I want, including the required dependencies?
+At **Continue with these changes?**, check that you want both parts. Stack Effect hasn’t written any files yet.
 
 ## Then it compares that shape with your repository
 
-Once you approve the Blueprint, Stack Effect reads the repository as it exists at that moment and builds a **Plan**. The Plan remains read-only. It classifies every intended path:
+After you approve the Blueprint, Stack Effect checks the files in your repository. The **Plan** shows what would happen to each path.
 
 | Classification | Meaning                                                                                            |
 | -------------- | -------------------------------------------------------------------------------------------------- |
@@ -61,70 +46,29 @@ Once you approve the Blueprint, Stack Effect reads the repository as it exists a
 | `unchanged`    | The repository already contains the intended result.                                               |
 | `conflict`     | Stack Effect cannot safely choose the resulting content. The CLI displays this as **needs merge**. |
 
-The CLI shows these outcomes at **Apply changes?**. This is a different decision from approving the Blueprint:
-
-> Are these the file changes I want in this repository?
+For example, you might see `create` for `apps/api/src/index.ts` and `modify` for an existing `packages/domain/package.json`. At **Apply changes?**, check the paths and review any conflicts.
 
 Use `--dry-run` to inspect the Blueprint and Plan without writing files or running setup commands. Add `--show-files` when you also want to see the proposed contents. The generated [`add` reference](/reference/cli/add) documents the exact flags.
 
 ## Only Apply writes files
 
-Once you approve the planned outcomes, the workflow crosses its write boundary. **Apply** creates and updates files according to the Plan. Its **ApplyResult** records what was actually created, modified, skipped, or failed.
+If you’ve edited a file such as `apps/api/src/index.ts` and Stack Effect can’t merge the changes, the CLI shows a diff before you confirm. Choose `skip` to keep your file or `override` to write the proposed version. With `--yes`, the CLI skips these conflicts. Conflicting versions of a required dependency stop the command in either mode.
 
-Plan classifications and ApplyResult outcomes answer different questions. An `unchanged` path needs no write, so Apply reports it as skipped. A conflict you choose to leave alone is also skipped. A planned write can still fail while it is being performed.
+Once you confirm, **Apply** writes the files. Its report counts files created, modified, skipped, or failed. An unchanged file counts as skipped because it needs no write. A file you chose to keep also counts as skipped.
 
-If the Plan contains a conflict, the interactive CLI asks what to do with that path before the final Apply confirmation:
-
-- `skip` leaves the path untouched.
-- `override` writes the proposed content shown in the diff.
-
-The Plan records each conflict and identifies the target or module that contributed to it. Apply uses your decision to determine what it can write. `--yes` skips ordinary file conflicts. A required dependency conflict stops the command before Apply in both interactive and automatic modes. Resolve the dependency versions before adding the modules.
-
-A Plan only describes the repository snapshot it inspected. If a person, editor, or another process changes a relevant file before Apply, plan again instead of relying on stale outcomes.
+If a file changes after the preview, run the plan again before you apply it.
 
 ## Finalize runs setup commands separately
 
-Writing files is not always the last step. Modules can also provide setup commands, such as installing dependencies, formatting generated files, or completing project setup. These run during **Finalize**, after Apply has written the files.
-
-In an interactive run, the CLI shows a preselected list before running anything. You can change that selection. A dry run previews the commands without running them.
+After Apply, **Finalize** can install dependencies and format files. Review the selected commands and clear any you don’t want to run. A dry run lists the commands without running them.
 
 `--yes` skips the prompt. With the official catalog alone, it runs all Finalize commands. With any custom catalog loaded, including Labs, it skips every Finalize command and prints the commands as next steps. Official setup commands can run scripts from the generated project too.
 
 When a custom catalog is loaded, the interactive prompt starts with every command unselected. Review the commands and select the ones you want to run. Use `--trust` to run all Finalize commands without a prompt.
 
-The **FinalizeReport** records which attempted commands succeeded or failed. It is not a build report and does not prove that the generated application works. ApplyResult tells you what happened to the files; FinalizeReport tells you what happened to the commands.
-
-Your third checkpoint is therefore:
-
-> Am I comfortable running these setup commands?
-
-## The lifecycle in one view
-
-```mermaid
-flowchart TD
-
-  classDef Catalog fill:#272b31,stroke:#717780,color:#f3f4f6,stroke-width:1px;
-  classDef Scaffold fill:#16443a,stroke:#66cdb1,color:#e7faf5,stroke-width:1px;
-
-  A(Catalog):::Catalog
-  B([Selection])
-  C(Blueprint):::Scaffold
-  D(Plan):::Scaffold
-  E(Apply):::Scaffold
-  F[ApplyResult]
-  G(Finalize):::Scaffold
-  H[FinalizeReport]
-
-  A --> B -->|resolve dependencies| C -->|read repository| D -->|approve file changes| E --> F
-  C -.->|provide setup commands| G
-  E -->|approve setup commands| G --> H
-```
-
-The main file-change path is `Catalog -> Selection -> Blueprint -> Plan -> Apply -> ApplyResult`. Finalize uses the script definitions from the Blueprint, but it crosses a separate command-execution boundary after Apply.
+The **FinalizeReport** lists which commands succeeded or failed. Start the server and make a request to check that the app works.
 
 ## What changes during init and create?
-
-The same lifecycle powers `init` and `create`, with a few entry-point details worth knowing.
 
 `init` saves `stack.effect.json` after Apply succeeds. With the official catalog and `--yes`, it accepts the default configuration, runs Finalize commands without another prompt, and initializes, stages, and commits a Git repository by default. Run `init my-app` interactively to choose the configuration and review those commands. Add `--no-git` when you do not want Stack Effect to initialize and commit the repository. The generated [`init` reference](/reference/cli/init) lists every option.
 
@@ -132,12 +76,12 @@ The [`create` command](/reference/cli/create) combines project configuration wit
 
 ## Review before you continue
 
-Before approving a Stack Effect change, ask:
+Check each decision before continuing.
 
 1. Is the resolved Blueprint the project shape I expected?
 2. Are the planned file outcomes safe, including every conflict decision?
 3. Am I comfortable running the selected Finalize commands?
 
-After Apply, check the repository diff and run the generated project. The reports tell you what Stack Effect did; the diff and application tell you whether the result is what you wanted.
+After Apply, check the repository diff and run the generated project.
 
-Use the [Builder](/builder) to explore available targets and modules without changing a repository. For machine-readable discovery, the [`schema` command](/reference/cli/schema) exposes the current Catalog and planning input. When you are ready to scaffold a project yourself, continue with [Getting started](/getting-started).
+Use the [Builder](/builder) to explore available targets and modules without changing a repository. For machine-readable discovery, the [`schema` command](/reference/cli/schema) exposes the current Catalog and planning input. To [choose a directory or bind a dependency](/organize-targets), use target names. When you are ready to scaffold a project yourself, continue with [Getting started](/getting-started).

@@ -1,0 +1,51 @@
+# Organize targets and bind dependencies
+
+## Place a target in nested directories
+
+From an existing Stack Effect workspace, add a server named `sdk/api`.
+
+```sh
+bunx stack-effect@latest add --target server/sdk/api:server-http-api
+```
+
+The name `sdk/api` creates the server at `apps/sdk/api`, with `server-sdk-api` in `package.json`. Use the same target argument when adding another module to that server. For packages, `package/sdk/client` creates `packages/sdk/client`, with the npm name `@repo/sdk-client`.
+
+To check the directory before adding a server, open this preview of a new project in Builder. Expand `apps/sdk/api` and check the name in `package.json`.
+
+<BuilderCommand
+  name="my-app"
+  targets={["server/sdk/api:server-http-api"]}
+  flags={{ dryRun: true }}
+/>
+
+Stack Effect looks for the target’s package name in `apps/` and `packages/` before choosing a directory. If `server-api` already lives at `apps/backend/api`, a later add uses that directory. The same rule applies to dependency targets.
+
+Catalogs can set a default directory for unnamed targets. An unnamed React or Foldkit client suggests `apps/client`. If another package already owns that directory, name the new client. For example, `client-foldkit/admin` suggests `apps/admin`. If multiple installed packages share a name, resolve the conflict in the repository before running `add` again.
+
+To create a package with compiled JavaScript and declarations for npm, use the `package-library` module. See [Create a publishable library](/publish-library).
+
+For an existing React or Foldkit package named with the old `web` default, use `client-react/web` or `client-foldkit/web` to target it by its existing package name.
+
+Required dependencies use the names declared by the catalog. To move a dependency with a named role, use a target binding. See the [CAFE example](/alchemy#select-applications).
+
+## Use a named database for Todo List
+
+Todo List uses the Database Package selected by the server's `database` role. The role defaults to `package-db/db`. Bind it to another Database Package with `--bind-target`.
+
+For a new project, run this command outside your current workspace. The binding tells the `api` server to use the SQLite package in `packages/team/tasks`.
+
+<BuilderCommand
+  name="todo-app"
+  targets={[
+    "client-react/web:client-react-http-api-todos",
+    "server/api:server-http-api-todos",
+    "package-db/team/tasks:package-db-sqlite",
+  ]}
+  bindings={[{
+    from: "server/api:server-todo-persistence",
+    role: "database",
+    to: "package-db/team/tasks",
+  }]}
+/>
+
+In Builder, select `team/tasks` and switch from SQLite to Postgres. The server still uses the same package. In the CLI, replace `package-db-sqlite` with `package-db-postgres` and keep the binding.

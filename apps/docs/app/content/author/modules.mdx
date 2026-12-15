@@ -80,6 +80,17 @@ export const Vite = Catalog.module("config-typescript-vite", {
 })
 ```
 
+Compare the three targets in `on` with the **Vite TypeScript Preset** in Official. Explorer shows the published preset, so you can check the relationship before you build your own catalog.
+
+<ExplorerSelection
+  name="vite-catalog"
+  targets={[
+    "client-react/web:config-typescript-vite",
+    "client-foldkit/shop:config-typescript-vite",
+    "docs/site:config-typescript-vite",
+  ]}
+/>
+
 **`presets/vite.json`** holds the file body. This example uses a minimal Vite configuration.
 
 ```json

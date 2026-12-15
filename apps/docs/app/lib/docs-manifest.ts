@@ -53,6 +53,30 @@ export const docPages: ReadonlyArray<DocPage> = [
     group: "Guides",
   },
   {
+    route: "/organize-targets",
+    source: "organize-targets.mdx",
+    title: "Organize targets and bind dependencies",
+    summary:
+      "Put a server in a nested directory and connect Todo List to a named SQLite package.",
+    group: "Guides",
+  },
+  {
+    route: "/document-http-api",
+    source: "document-http-api.mdx",
+    title: "Document your HTTP API",
+    summary:
+      "Add an OpenAPI document and a Scalar reference to an HTTP server.",
+    group: "Guides",
+  },
+  {
+    route: "/local-telemetry",
+    source: "local-telemetry.mdx",
+    title: "Inspect local telemetry",
+    summary:
+      "Trace a rate-limited request through Grafana metrics, traces, and logs.",
+    group: "Guides",
+  },
+  {
     route: "/alchemy",
     source: "alchemy.mdx",
     title: "Deploy with Alchemy",

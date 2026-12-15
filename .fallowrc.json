@@ -18,6 +18,10 @@
   "publicPackages": ["@stack-effect/author"],
   "ignoreExports": [
     {
+      "file": "apps/docs/app/content/**/*.mdx",
+      "exports": ["cafe", "counter", "labs", "mcp"]
+    },
+    {
       "file": "apps/docs/app/components/atoms/**",
       "exports": ["*"]
     }
