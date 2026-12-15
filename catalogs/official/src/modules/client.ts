@@ -35,32 +35,24 @@ export const reactHttpApi = {
       group: "Client",
       comment: "Defaults to VITE_SERVER_URL.",
     }),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/lib/atom.ts"),
-      targetVariable: "RuntimeLayer",
-      functionName: "Layer.mergeAll",
+    Catalog.typescript(Catalog.targetPath("src/lib/atom.ts"), {
+      from: "effect/http",
+      named: ["FetchHttpClient"],
+    }).callArgument({
+      target: "RuntimeLayer",
+      call: "Layer.mergeAll",
       argument: "FetchHttpClient.layer",
-      import: {
-        moduleSpecifier: "effect/http",
-        namedImports: ["FetchHttpClient"],
-      },
-    },
+    }),
     ...Catalog.copyFiles("templates/client-react-http-api", [
       "src/lib/atoms/hello-atom.ts",
       "src/components/rest-card.tsx",
     ]),
     pkg.workspace("@repo/domain"),
-    {
-      _tag: "jsx-slot",
-      path: Catalog.targetPath("src/app.tsx"),
-      slotId: "components",
-      content: "<RestCard />",
-      import: {
-        moduleSpecifier: "./components/rest-card",
-        namedImports: ["RestCard"],
-      },
-    },
+    Catalog.jsxSlot(Catalog.targetPath("src/app.tsx"), {
+      slot: "components",
+      from: "./components/rest-card",
+      name: "RestCard",
+    }),
   ],
 } as const;
 
@@ -110,16 +102,11 @@ const HttpApiTodos = Catalog.module("client-react-http-api-todos", {
       "src/components/todo-card.tsx",
     ]),
     pkg.workspace("@repo/domain"),
-    {
-      _tag: "jsx-slot",
-      path: Catalog.targetPath("src/app.tsx"),
-      slotId: "components",
-      content: "<TodoCard />",
-      import: {
-        moduleSpecifier: "./components/todo-card",
-        namedImports: ["TodoCard"],
-      },
-    },
+    Catalog.jsxSlot(Catalog.targetPath("src/app.tsx"), {
+      slot: "components",
+      from: "./components/todo-card",
+      name: "TodoCard",
+    }),
   ],
   nextSteps: [
     "Todo app commands: see the Persistent Todo app example in the stack-effect README.",
@@ -157,16 +144,11 @@ const HttpRpc = Catalog.module("client-react-http-rpc", {
       "src/components/rpc-card.tsx",
     ]),
     pkg.workspace("@repo/domain"),
-    {
-      _tag: "jsx-slot",
-      path: Catalog.targetPath("src/app.tsx"),
-      slotId: "components",
-      content: "<RpcCard />",
-      import: {
-        moduleSpecifier: "./components/rpc-card",
-        namedImports: ["RpcCard"],
-      },
-    },
+    Catalog.jsxSlot(Catalog.targetPath("src/app.tsx"), {
+      slot: "components",
+      from: "./components/rpc-card",
+      name: "RpcCard",
+    }),
   ],
 });
 
@@ -205,17 +187,14 @@ const Chat = Catalog.module("client-react-chat", {
       "templates/client-react-chat/src/lib/chat-rpc-client.ts",
       Catalog.targetPath("src/lib/chat-rpc-client.ts"),
     ),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/lib/atom.ts"),
-      targetVariable: "RuntimeLayer",
-      functionName: "Layer.mergeAll",
+    Catalog.typescript(Catalog.targetPath("src/lib/atom.ts"), {
+      from: "./chat-rpc-client",
+      named: ["ChatRpcClient"],
+    }).callArgument({
+      target: "RuntimeLayer",
+      call: "Layer.mergeAll",
       argument: "ChatRpcClient.layer",
-      import: {
-        moduleSpecifier: "./chat-rpc-client",
-        namedImports: ["ChatRpcClient"],
-      },
-    },
+    }),
     browserChatSource("client-react", {
       createOnly: true,
     }),
@@ -226,16 +205,11 @@ const Chat = Catalog.module("client-react-chat", {
     pkg.workspace("@repo/domain"),
     pkg.dependency("@effect/platform-browser", EFFECT_VERSION),
     pkg.dependency("@shadcn/react", "^0.3.1"),
-    {
-      _tag: "jsx-slot",
-      path: Catalog.targetPath("src/app.tsx"),
-      slotId: "components",
-      content: "<ChatBox />",
-      import: {
-        moduleSpecifier: "./components/chat-box",
-        namedImports: ["ChatBox"],
-      },
-    },
+    Catalog.jsxSlot(Catalog.targetPath("src/app.tsx"), {
+      slot: "components",
+      from: "./components/chat-box",
+      name: "ChatBox",
+    }),
   ],
   scripts: [
     {
@@ -285,16 +259,12 @@ const WsPresence = Catalog.module("client-react-ws-presence", {
     ),
     pkg.workspace("@repo/domain"),
     pkg.dependency("@effect/platform-browser", EFFECT_VERSION),
-    {
-      _tag: "jsx-slot",
-      path: Catalog.targetPath("src/app.tsx"),
-      slotId: "components",
+    Catalog.jsxSlot(Catalog.targetPath("src/app.tsx"), {
+      slot: "components",
+      from: "./components/presence-panel",
+      name: "PresencePanel",
       content: `<PresencePanel className="h-full" />`,
-      import: {
-        moduleSpecifier: "./components/presence-panel",
-        namedImports: ["PresencePanel"],
-      },
-    },
+    }),
   ],
 });
 

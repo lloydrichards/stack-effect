@@ -115,17 +115,14 @@ const CounterCli = Catalog.module("cli-cluster-counter", {
       Catalog.targetPath("src/commands/counter.ts"),
     ),
     pkg.workspace("@repo/domain"),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/index.ts"),
-      targetVariable: "AllCommands",
-      functionName: "Command.withSubcommands",
+    Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+      from: "./commands/counter",
+      named: ["counter"],
+    }).callArgument({
+      target: "AllCommands",
+      call: "Command.withSubcommands",
       argument: "counter",
-      import: {
-        moduleSpecifier: "./commands/counter",
-        namedImports: ["counter"],
-      },
-    },
+    }),
   ],
 });
 

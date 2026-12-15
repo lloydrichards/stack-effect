@@ -65,17 +65,14 @@ export const GraphQLQuery = Catalog.module("server-graphql-query", {
       from: "./api/GraphQL",
       name: "GraphQLRoutes",
     }),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/index.ts"),
-      targetVariable: "RouterDependencies",
-      functionName: "Layer.mergeAll",
+    Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+      from: "./services/CatalogItems",
+      named: ["CatalogItems"],
+    }).callArgument({
+      target: "RouterDependencies",
+      call: "Layer.mergeAll",
       argument: "CatalogItems.layerMemory",
-      import: {
-        moduleSpecifier: "./services/CatalogItems",
-        namedImports: ["CatalogItems"],
-      },
-    },
+    }),
   ],
 });
 

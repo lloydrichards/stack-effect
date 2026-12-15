@@ -199,17 +199,14 @@ const AiChatToolkitDatetime = Catalog.module(
       }),
     ],
     contributions: [
-      {
-        _tag: "ts-call-arg",
-        path: Catalog.targetPath("src/services/AiChatService.ts"),
-        targetVariable: "ChatToolkit",
-        functionName: "Toolkit.merge",
+      Catalog.typescript(Catalog.targetPath("src/services/AiChatService.ts"), {
+        from: "../toolkits/DateTimeToolkit",
+        named: ["DateTimeToolkit"],
+      }).callArgument({
+        target: "ChatToolkit",
+        call: "Toolkit.merge",
         argument: "DateTimeToolkit",
-        import: {
-          moduleSpecifier: "../toolkits/DateTimeToolkit",
-          namedImports: ["DateTimeToolkit"],
-        },
-      },
+      }),
       Catalog.mergeLayer(Catalog.targetPath("src/services/AiChatService.ts"), {
         into: "ChatToolkitHandlers",
         from: "../toolkits/DateTimeToolkit",
@@ -234,17 +231,14 @@ const AiChatToolkitMath = Catalog.module("package-ai-chat-toolkit-math", {
     }),
   ],
   contributions: [
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/services/AiChatService.ts"),
-      targetVariable: "ChatToolkit",
-      functionName: "Toolkit.merge",
+    Catalog.typescript(Catalog.targetPath("src/services/AiChatService.ts"), {
+      from: "../toolkits/MathToolkit",
+      named: ["MathToolkit"],
+    }).callArgument({
+      target: "ChatToolkit",
+      call: "Toolkit.merge",
       argument: "MathToolkit",
-      import: {
-        moduleSpecifier: "../toolkits/MathToolkit",
-        namedImports: ["MathToolkit"],
-      },
-    },
+    }),
     Catalog.mergeLayer(Catalog.targetPath("src/services/AiChatService.ts"), {
       into: "ChatToolkitHandlers",
       from: "../toolkits/MathToolkit",
@@ -264,17 +258,14 @@ const AiToolkitMemory = Catalog.module("package-ai-toolkit-memory", {
       Catalog.targetPath("src/toolkits/MemoryToolkit.ts"),
     ),
     pkg.export("./MemoryToolkit", "./src/toolkits/MemoryToolkit.ts"),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/services/AiChatService.ts"),
-      targetVariable: "ChatToolkit",
-      functionName: "Toolkit.merge",
+    Catalog.typescript(Catalog.targetPath("src/services/AiChatService.ts"), {
+      from: "../toolkits/MemoryToolkit",
+      named: ["MemoryToolkit"],
+    }).callArgument({
+      target: "ChatToolkit",
+      call: "Toolkit.merge",
       argument: "MemoryToolkit",
-      import: {
-        moduleSpecifier: "../toolkits/MemoryToolkit",
-        namedImports: ["MemoryToolkit"],
-      },
-    },
+    }),
     Catalog.mergeLayer(Catalog.targetPath("src/services/AiChatService.ts"), {
       into: "ChatToolkitHandlers",
       from: "../toolkits/MemoryToolkit",
@@ -295,17 +286,14 @@ const AiToolkitPlan = Catalog.module("package-ai-toolkit-plan", {
       Catalog.targetPath("src/toolkits/PlanToolkit.ts"),
     ),
     pkg.export("./PlanToolkit", "./src/toolkits/PlanToolkit.ts"),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/services/AiChatService.ts"),
-      targetVariable: "ChatToolkit",
-      functionName: "Toolkit.merge",
+    Catalog.typescript(Catalog.targetPath("src/services/AiChatService.ts"), {
+      from: "../toolkits/PlanToolkit",
+      named: ["PlanToolkit"],
+    }).callArgument({
+      target: "ChatToolkit",
+      call: "Toolkit.merge",
       argument: "PlanToolkit",
-      import: {
-        moduleSpecifier: "../toolkits/PlanToolkit",
-        namedImports: ["PlanToolkit"],
-      },
-    },
+    }),
     Catalog.mergeLayer(Catalog.targetPath("src/services/AiChatService.ts"), {
       into: "ChatToolkitHandlers",
       from: "../toolkits/PlanToolkit",

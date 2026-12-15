@@ -164,7 +164,7 @@ Expect `src/Vite.ts` and `presets/vite.json`. The publisher keeps those paths. C
 
 The preset above configures TypeScript. To change the plugins that Vite runs, edit the client’s `vite.config.ts`. This example assumes the client already exports `inspectBuild` from `src/inspect-build.ts` and declares its plugins with `const plugins = Array.of<PluginOption>(react(), tailwindcss())`.
 
-Add this module alongside `Vite` in `src/Vite.ts`. The `ts-call-arg` contribution identifies the variable and call to edit. It also adds the import for the new argument.
+Add this module alongside `Vite` in `src/Vite.ts`. The `plugins` variable tells Stack Effect which `Array.of` call to edit. The scaffolder imports `inspectBuild` and appends `inspectBuild()` to that call.
 
 ```ts
 export const InspectBuild = Catalog.module("client-inspect-build", {
@@ -173,17 +173,14 @@ export const InspectBuild = Catalog.module("client-inspect-build", {
   on: [React],
   supportedRuntimes: Catalog.allRuntimes,
   contributions: [
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("vite.config.ts"),
-      targetVariable: "plugins",
-      functionName: "Array.of",
+    Catalog.typescript(Catalog.targetPath("vite.config.ts"), {
+      from: "./src/inspect-build",
+      named: ["inspectBuild"],
+    }).callArgument({
+      target: "plugins",
+      call: "Array.of",
       argument: "inspectBuild()",
-      import: {
-        moduleSpecifier: "./src/inspect-build",
-        namedImports: ["inspectBuild"],
-      },
-    },
+    }),
   ],
 })
 ```

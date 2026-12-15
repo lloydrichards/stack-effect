@@ -106,14 +106,14 @@ const EffectUiHttpApi = Catalog.module("client-effect-ui-http-api", {
       Catalog.targetPath("src/hello.ts"),
     ),
     pkg.workspace("@repo/domain"),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/app.ts"),
-      targetVariable: "App",
-      functionName: "h.main",
+    Catalog.typescript(Catalog.targetPath("src/app.ts"), {
+      from: "./hello",
+      named: ["HelloPanel"],
+    }).callArgument({
+      target: "App",
+      call: "h.main",
       argument: "HelloPanel(h, {})",
-      import: { moduleSpecifier: "./hello", namedImports: ["HelloPanel"] },
-    },
+    }),
   ],
   nextSteps: [
     "See `{{stack:targetPath}}/README.md` to connect the Effect UI client to a local or existing Hello API.",

@@ -29,10 +29,10 @@ const mcpGuide = labsGuideSection(
 
 const foldkitMain = Catalog.targetPath("src/main.ts");
 
-const foldkitCounter = {
-  moduleSpecifier: "./features/counter",
-  namespaceImport: "Counter",
-};
+const foldkitFeature = Catalog.typescript(foldkitMain, {
+  from: "./features/counter",
+  namespace: "Counter",
+});
 
 const McpGuide = Catalog.module(mcpGuide);
 
@@ -125,16 +125,11 @@ const ReactCounter = Catalog.module("mcp-ui-react-counter", {
     ...browserContributions,
     ...reactFormContributions,
     Catalog.copyAll("templates/mcp-ui-react-counter"),
-    {
-      _tag: "jsx-slot",
-      path: Catalog.targetPath("src/app.tsx"),
-      slotId: "views",
-      content: "<CounterView />",
-      import: {
-        moduleSpecifier: "./components/counter-view",
-        namedImports: ["CounterView"],
-      },
-    },
+    Catalog.jsxSlot(Catalog.targetPath("src/app.tsx"), {
+      slot: "views",
+      from: "./components/counter-view",
+      name: "CounterView",
+    }),
   ],
 });
 
@@ -153,17 +148,14 @@ const LitCounter = Catalog.module("mcp-ui-lit-counter", {
     ),
     Catalog.copyAll("templates/mcp-ui-lit-counter"),
     // Lit templates have no JSX, so the view joins the `views` list in `app.ts`.
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/app.ts"),
-      targetVariable: "views",
-      functionName: "Array.of",
+    Catalog.typescript(Catalog.targetPath("src/app.ts"), {
+      from: "./components/counter-view",
+      named: ["counterView"],
+    }).callArgument({
+      target: "views",
+      call: "Array.of",
       argument: "counterView",
-      import: {
-        moduleSpecifier: "./components/counter-view",
-        namedImports: ["counterView"],
-      },
-    },
+    }),
   ],
 });
 
@@ -180,37 +172,26 @@ const FoldkitCounter = Catalog.module("mcp-ui-foldkit-counter", {
       "templates/mcp-ui-foldkit-counter/src/features/counter.ts",
       Catalog.targetPath("src/features/counter.ts"),
     ),
-    {
-      _tag: "ts-object-field",
-      path: foldkitMain,
-      targetVariable: "Model",
-      functionName: "S.Struct",
+    foldkitFeature.objectField({
+      target: "Model",
+      call: "S.Struct",
       field: "counter",
       value: "Counter.Model",
-      import: foldkitCounter,
-    },
-    {
-      _tag: "ts-call-arg",
-      path: foldkitMain,
-      targetVariable: "Message",
-      functionName: "S.Union",
+    }),
+    foldkitFeature.callArgument({
+      target: "Message",
+      call: "S.Union",
       argument: "Counter.GotMessage",
-      import: foldkitCounter,
-    },
-    {
-      _tag: "ts-object-field",
-      path: foldkitMain,
-      targetVariable: "init",
-      functionName: "Model.make",
+    }),
+    foldkitFeature.objectField({
+      target: "init",
+      call: "Model.make",
       field: "counter",
       value: "Counter.init()",
-      import: foldkitCounter,
-    },
-    {
-      _tag: "ts-object-field",
-      path: foldkitMain,
-      targetVariable: "update",
-      functionName: "M.tagsExhaustive",
+    }),
+    foldkitFeature.objectField({
+      target: "update",
+      call: "M.tagsExhaustive",
       field: "GotCounterMessage",
       value: `({ message }) => {
           const [counter, commands] = Counter.update(model.counter, message);
@@ -219,25 +200,18 @@ const FoldkitCounter = Catalog.module("mcp-ui-foldkit-counter", {
             commands: Command.mapMessages(commands, (message) => Counter.GotMessage({ message })),
           };
         }`,
-      import: foldkitCounter,
-    },
-    {
-      _tag: "ts-call-arg",
-      path: foldkitMain,
-      targetVariable: "subscriptions",
-      functionName: "Subscription.aggregate",
+    }),
+    foldkitFeature.callArgument({
+      target: "subscriptions",
+      call: "Subscription.aggregate",
       argument: "Counter.subscriptions",
-      import: foldkitCounter,
-    },
-    {
-      _tag: "ts-call-arg",
-      path: foldkitMain,
-      targetVariable: "view",
-      functionName: "Array.of",
+    }),
+    foldkitFeature.callArgument({
+      target: "view",
+      call: "Array.of",
       argument:
         "Counter.view(model.counter, (message) => Counter.GotMessage({ message }), h)",
-      import: foldkitCounter,
-    },
+    }),
   ],
 });
 

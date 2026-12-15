@@ -119,6 +119,33 @@ type Grouped<L extends EditList> = ReadonlyArray<Edit<ErrorOf<L[number]>, Servic
 
 [Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L118)
 
+## JsxSlotOptions (type alias)
+
+A named component with optional custom markup, or explicit JSX with an optional import.
+
+**Signature**
+
+```ts
+type JsxSlotOptions = {
+  readonly slot: string
+} & (
+  | {
+      readonly from: string
+      readonly name: string
+      readonly content?: string | TemplateRef
+      readonly import?: never
+    }
+  | {
+      readonly content: string | TemplateRef
+      readonly import?: SourceImport
+      readonly name?: never
+      readonly from?: never
+    }
+)
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L476)
+
 ## MergeLayerOptions (type alias)
 
 Identify the layer collection to update and the import to add.
@@ -133,7 +160,7 @@ type MergeLayerOptions = {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L362)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L531)
 
 ## PackageEdits (type alias)
 
@@ -222,6 +249,34 @@ type Setting<T extends string> = ProjectText & {
 
 [Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L264)
 
+## SourceImport (type alias)
+
+Import a default binding, named exports or a namespace for a TypeScript or JSX edit.
+
+**Signature**
+
+```ts
+type SourceImport = { readonly from: string } & (
+  | {
+      readonly named: ReadonlyArray<string>
+      readonly default?: string
+      readonly namespace?: never
+    }
+  | {
+      readonly default: string
+      readonly named?: never
+      readonly namespace?: never
+    }
+  | {
+      readonly namespace: string
+      readonly default?: string
+      readonly named?: never
+    }
+)
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L362)
+
 ## TemplateRef (type alias)
 
 A generated-file body kept in an ordinary file and embedded at build time.
@@ -249,6 +304,35 @@ type Text = string | ProjectText
 ```
 
 [Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L72)
+
+## TypeScriptEdits (type alias)
+
+Edits to a call in a variable's initializer. Each method contributes one edit.
+
+**Signature**
+
+```ts
+type TypeScriptEdits = {
+  /** Add an argument, optionally after an anchor or subject to a sibling call check. */
+  callArgument(options: {
+    readonly target: string
+    readonly call: string
+    readonly argument: string | TemplateRef
+    readonly requiredCall?: NonNullable<Extract<ContributionInput, { _tag: "ts-call-arg" }>["requiredCall"]>
+    readonly afterArgument?: string
+    readonly allowFollowingArguments?: true
+  }): GeneratedEdit<never, never>
+  /** Add a property to the object passed to the call. */
+  objectField(options: {
+    readonly target: string
+    readonly call: string
+    readonly field: string
+    readonly value: string | TemplateRef
+  }): GeneratedEdit<never, never>
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L392)
 
 ## User
 
@@ -386,6 +470,31 @@ declare const isTemplateRef: (value: unknown) => value is TemplateRef
 
 [Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L40)
 
+## jsxSlot
+
+Insert JSX at an `@slot` marker. Supply a named component to insert `<Name />`
+or pass `content` for markup with props or children.
+
+**Example**
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+const card = Catalog.jsxSlot(Catalog.targetPath("src/app.tsx"), {
+  slot: "components",
+  from: "./components/rest-card",
+  name: "RestCard"
+})
+```
+
+**Signature**
+
+```ts
+declare const jsxSlot: (path: string, options: JsxSlotOptions) => GeneratedEdit<never, never>
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L509)
+
 ## mergeLayer
 
 Add a layer import and register it in the selected destination.
@@ -399,7 +508,7 @@ declare const mergeLayer: {
 }
 ```
 
-[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L369)
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L538)
 
 ## packageJson
 
@@ -487,6 +596,37 @@ declare const templates: (base: URL | string) => (path: string) => TemplateRef
 ```
 
 [Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L58)
+
+## typescript
+
+Share a destination and import across TypeScript edits. Omit the import when
+adding fields that only use bindings already in the file.
+
+**Example**
+
+```ts
+import * as Catalog from "@stack-effect/author"
+
+const main = Catalog.typescript(Catalog.targetPath("src/main.ts"), {
+  from: "./features/rest",
+  namespace: "Rest"
+})
+const contributions = [
+  main.objectField({ target: "Model", call: "S.Struct", field: "rest", value: "Rest.Model" }),
+  main.callArgument({ target: "Message", call: "S.Union", argument: "Rest.GotMessage" })
+]
+```
+
+**Signature**
+
+```ts
+declare const typescript: {
+  (path: string, source: SourceImport): TypeScriptEdits
+  (path: string): Pick<TypeScriptEdits, "objectField">
+}
+```
+
+[Source](https://github.com/lloydrichards/stack-effect/blob/main/packages/author/src/Template.ts#L434)
 
 ## when
 

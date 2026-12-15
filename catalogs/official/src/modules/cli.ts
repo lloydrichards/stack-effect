@@ -18,17 +18,14 @@ const CommandHello = Catalog.module("cli-command-hello", {
       "templates/cli-command-hello/src/commands/hello.ts",
       Catalog.targetPath("src/commands/hello.ts"),
     ),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/index.ts"),
-      targetVariable: "AllCommands",
-      functionName: "Command.withSubcommands",
+    Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+      from: "./commands/hello",
+      named: ["hello"],
+    }).callArgument({
+      target: "AllCommands",
+      call: "Command.withSubcommands",
       argument: "hello",
-      import: {
-        moduleSpecifier: "./commands/hello",
-        namedImports: ["hello"],
-      },
-    },
+    }),
   ],
 });
 
@@ -77,17 +74,14 @@ const CommandChatAsk = Catalog.module("cli-command-chat-ask", {
       "templates/cli-command-chat-ask/src/commands/ask.ts",
       Catalog.targetPath("src/commands/ask.ts"),
     ),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/index.ts"),
-      targetVariable: "AllCommands",
-      functionName: "Command.withSubcommands",
+    Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+      from: "./commands/ask",
+      named: ["ask"],
+    }).callArgument({
+      target: "AllCommands",
+      call: "Command.withSubcommands",
       argument: "ask",
-      import: {
-        moduleSpecifier: "./commands/ask",
-        namedImports: ["ask"],
-      },
-    },
+    }),
   ],
 });
 
@@ -104,17 +98,14 @@ const CommandChatTerminal = Catalog.module("cli-command-chat-terminal", {
       "src/chat/TerminalChat.ts",
     ]),
     pkg.dependency("effect-boxes", "^0.18.1"),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/index.ts"),
-      targetVariable: "AllCommands",
-      functionName: "Command.withSubcommands",
+    Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+      from: "./commands/chat",
+      named: ["chat"],
+    }).callArgument({
+      target: "AllCommands",
+      call: "Command.withSubcommands",
       argument: "chat",
-      import: {
-        moduleSpecifier: "./commands/chat",
-        namedImports: ["chat"],
-      },
-    },
+    }),
   ],
 });
 

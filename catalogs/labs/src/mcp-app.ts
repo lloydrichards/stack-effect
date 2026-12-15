@@ -66,18 +66,15 @@ const McpApps = Catalog.module("server-mcp-apps", {
       "templates/server-mcp-apps/src/apps/McpApp.ts",
       Catalog.targetPath("src/apps/McpApp.ts"),
     ),
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("src/index.ts"),
-      targetVariable: "main",
-      functionName: "McpServer.layerHttp",
+    Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+      from: "./apps/McpApp",
+      named: ["McpAppExtensions"],
+    }).objectField({
+      target: "main",
+      call: "McpServer.layerHttp",
       field: "extensions",
       value: "McpAppExtensions",
-      import: {
-        moduleSpecifier: "./apps/McpApp",
-        namedImports: ["McpAppExtensions"],
-      },
-    },
+    }),
   ],
 });
 
@@ -96,17 +93,14 @@ export const AppView = Catalog.module("server-mcp-app-view", {
     ),
     ...Catalog.forEach(views, (view) => [
       pkg.workspace(view.packageName),
-      {
-        _tag: "ts-call-arg",
-        path: Catalog.targetPath("src/index.ts"),
-        targetVariable: "McpCapabilities",
-        functionName: "Layer.mergeAll",
+      Catalog.typescript(Catalog.targetPath("src/index.ts"), {
+        from: "./apps/AppView",
+        named: ["appView"],
+      }).callArgument({
+        target: "McpCapabilities",
+        call: "Layer.mergeAll",
         argument: `appView("${view.packageName.toString()}")`,
-        import: {
-          moduleSpecifier: "./apps/AppView",
-          namedImports: ["appView"],
-        },
-      },
+      }),
     ]),
   ],
 });

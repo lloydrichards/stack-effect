@@ -18,6 +18,19 @@ export const guide = Catalog.module({
         "guide.md",
         Generator.use((g) => Effect.succeed(g.text)),
       ),
+      Catalog.typescript("pages.ts", {
+        from: "./guide",
+        named: ["guidePage"],
+      }).callArgument({
+        target: "pages",
+        call: "Array.of",
+        argument: "guidePage",
+      }),
+      Catalog.jsxSlot("app.tsx", {
+        slot: "navigation",
+        from: "./GuideLink",
+        name: "GuideLink",
+      }),
     ],
   },
 });

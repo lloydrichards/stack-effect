@@ -117,18 +117,15 @@ export const ChatMcpOptions = Catalog.module("domain-chat-mcp-options", {
     }),
   ],
   contributions: [
-    {
-      _tag: "ts-object-field",
-      path: Catalog.targetPath("src/ChatTurnOptions.ts"),
-      targetVariable: "ChatTurnOptions",
-      functionName: "Schema.Struct",
+    Catalog.typescript(Catalog.targetPath("src/ChatTurnOptions.ts"), {
+      from: "./McpPrompt",
+      named: ["McpPromptSelection"],
+    }).objectField({
+      target: "ChatTurnOptions",
+      call: "Schema.Struct",
       field: "prompt",
       value: "Schema.optional(McpPromptSelection)",
-      import: {
-        moduleSpecifier: "./McpPrompt",
-        namedImports: ["McpPromptSelection"],
-      },
-    },
+    }),
   ],
 });
 
@@ -239,17 +236,14 @@ export const TodoRpcContracts = Catalog.module("domain-todo-rpc-contracts", {
       "templates/domain-todo-rpc-contracts/src/TodoRpc.ts",
       Catalog.targetPath("src/TodoRpc.ts"),
     ),
-    {
-      _tag: "ts-call-arg",
-      path: Catalog.targetPath("src/Rpc.ts"),
-      targetVariable: "RpcApi",
-      functionName: "EventRpc.merge",
+    Catalog.typescript(Catalog.targetPath("src/Rpc.ts"), {
+      from: "./TodoRpc",
+      named: ["TodoRpc"],
+    }).callArgument({
+      target: "RpcApi",
+      call: "EventRpc.merge",
       argument: "TodoRpc",
-      import: {
-        moduleSpecifier: "./TodoRpc",
-        namedImports: ["TodoRpc"],
-      },
-    },
+    }),
     pkg.export("./TodoRpc", "./src/TodoRpc.ts"),
   ],
 });

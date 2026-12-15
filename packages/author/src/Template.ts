@@ -358,6 +358,175 @@ export const workspaceDependency: ProjectText = {
   toString: () => "{{stack:workspaceDependency}}",
 };
 
+/** Import a default binding, named exports or a namespace for a TypeScript or JSX edit. */
+export type SourceImport = { readonly from: string } & (
+  | {
+      readonly named: ReadonlyArray<string>;
+      readonly default?: string;
+      readonly namespace?: never;
+    }
+  | {
+      readonly default: string;
+      readonly named?: never;
+      readonly namespace?: never;
+    }
+  | {
+      readonly namespace: string;
+      readonly default?: string;
+      readonly named?: never;
+    }
+);
+
+const sourceImport = (source: SourceImport) =>
+  Struct.renameKeys(
+    Struct.pick(source, ["from", "named", "default", "namespace"]),
+    {
+      from: "moduleSpecifier",
+      named: "namedImports",
+      default: "defaultImport",
+      namespace: "namespaceImport",
+    },
+  );
+
+/** Edits to a call in a variable's initializer. Each method contributes one edit. */
+export type TypeScriptEdits = {
+  /** Add an argument, optionally after an anchor or subject to a sibling call check. */
+  callArgument(options: {
+    readonly target: string;
+    readonly call: string;
+    readonly argument: string | TemplateRef;
+    readonly requiredCall?: NonNullable<
+      Extract<ContributionInput, { _tag: "ts-call-arg" }>["requiredCall"]
+    >;
+    readonly afterArgument?: string;
+    readonly allowFollowingArguments?: true;
+  }): GeneratedEdit<never, never>;
+  /** Add a property to the object passed to the call. */
+  objectField(options: {
+    readonly target: string;
+    readonly call: string;
+    readonly field: string;
+    readonly value: string | TemplateRef;
+  }): GeneratedEdit<never, never>;
+};
+
+/**
+ * Share a destination and import across TypeScript edits. Omit the import when
+ * adding fields that only use bindings already in the file.
+ *
+ * **Example**
+ *
+ * ```ts
+ * import * as Catalog from "@stack-effect/author"
+ *
+ * const main = Catalog.typescript(Catalog.targetPath("src/main.ts"), {
+ *   from: "./features/rest",
+ *   namespace: "Rest",
+ * })
+ * const contributions = [
+ *   main.objectField({ target: "Model", call: "S.Struct", field: "rest", value: "Rest.Model" }),
+ *   main.callArgument({ target: "Message", call: "S.Union", argument: "Rest.GotMessage" }),
+ * ]
+ * ```
+ */
+export function typescript(path: string, source: SourceImport): TypeScriptEdits;
+export function typescript(path: string): Pick<TypeScriptEdits, "objectField">;
+export function typescript(
+  path: string,
+  source?: SourceImport,
+): TypeScriptEdits | Pick<TypeScriptEdits, "objectField"> {
+  const objectField: TypeScriptEdits["objectField"] = ({
+    target,
+    call,
+    field,
+    value,
+  }) =>
+    new EditDescriptor({
+      _tag: "ts-object-field",
+      path,
+      targetVariable: target,
+      functionName: call,
+      field,
+      value,
+      ...(source && { import: sourceImport(source) }),
+    });
+
+  if (source === undefined) return { objectField };
+
+  return {
+    objectField,
+    callArgument: (options) =>
+      new EditDescriptor({
+        _tag: "ts-call-arg",
+        path,
+        targetVariable: options.target,
+        functionName: options.call,
+        ...Struct.pick(options, [
+          "requiredCall",
+          "afterArgument",
+          "allowFollowingArguments",
+        ]),
+        argument: options.argument,
+        import: sourceImport(source),
+      }),
+  };
+}
+
+/** A named component with optional custom markup, or explicit JSX with an optional import. */
+export type JsxSlotOptions = {
+  readonly slot: string;
+} & (
+  | {
+      readonly from: string;
+      readonly name: string;
+      readonly content?: string | TemplateRef;
+      readonly import?: never;
+    }
+  | {
+      readonly content: string | TemplateRef;
+      readonly import?: SourceImport;
+      readonly name?: never;
+      readonly from?: never;
+    }
+);
+
+/**
+ * Insert JSX at an `@slot` marker. Supply a named component to insert `<Name />`
+ * or pass `content` for markup with props or children.
+ *
+ * **Example**
+ *
+ * ```ts
+ * import * as Catalog from "@stack-effect/author"
+ *
+ * const card = Catalog.jsxSlot(Catalog.targetPath("src/app.tsx"), {
+ *   slot: "components",
+ *   from: "./components/rest-card",
+ *   name: "RestCard",
+ * })
+ * ```
+ */
+export const jsxSlot = (
+  path: string,
+  options: JsxSlotOptions,
+): GeneratedEdit<never, never> => {
+  const source =
+    options.name !== undefined
+      ? { from: options.from, named: [options.name] }
+      : options.import;
+
+  return new EditDescriptor({
+    _tag: "jsx-slot",
+    path,
+    slotId: options.slot,
+    content:
+      options.name !== undefined
+        ? (options.content ?? `<${options.name} />`)
+        : options.content,
+    ...(source && { import: sourceImport(source) }),
+  });
+};
+
 /** Identify the layer collection to update and the import to add. */
 export type MergeLayerOptions = {
   readonly into: string;
@@ -369,15 +538,10 @@ export type MergeLayerOptions = {
 export const mergeLayer: {
   (path: string, options: MergeLayerOptions): GeneratedEdit<never, never>;
   (options: MergeLayerOptions): (path: string) => GeneratedEdit<never, never>;
-} = Function.dual(
-  2,
-  (path: string, { into, from, name }: MergeLayerOptions) =>
-    new EditDescriptor<never, never>({
-      _tag: "ts-call-arg",
-      path,
-      targetVariable: into,
-      functionName: "Layer.mergeAll",
-      argument: name,
-      import: { moduleSpecifier: from, namedImports: [name] },
-    }),
+} = Function.dual(2, (path: string, { into, from, name }: MergeLayerOptions) =>
+  typescript(path, { from, named: [name] }).callArgument({
+    target: into,
+    call: "Layer.mergeAll",
+    argument: name,
+  }),
 );
