@@ -1,43 +1,22 @@
-import { defineModules } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
+import * as Catalog from "@stack-effect/author";
+import * as Targets from "../targetRegistry";
 
-const template = templates(new URL("../../templates/", import.meta.url));
+const configPackage = Catalog.packageJson(
+  "packages/config-typescript/package.json",
+);
 
-export const configModules = defineModules(import.meta.url, [
-  {
-    id: "config-typescript-vite",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "Vite TypeScript Preset",
-    description: "Vite TypeScript preset for client applications",
-    visibility: "internal",
-    supportedOn: [
-      { _tag: "kind", kind: "client-react" },
-      { _tag: "kind", kind: "client-foldkit" },
-      { _tag: "kind", kind: "docs" },
-    ],
-    dependencies: [],
-    contributions: [
-      {
-        _tag: "file",
-        path: "packages/config-typescript/vite.json",
-        contents: template(
-          "./config-typescript-vite/packages/config-typescript/vite.json",
-        ),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "packages/config-typescript/package.json",
-        field: "exports",
-        name: "./base.json",
-        value: "./base.json",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "packages/config-typescript/package.json",
-        field: "exports",
-        name: "./vite.json",
-        value: "./vite.json",
-      },
-    ],
-  },
-]);
+export const VitePreset = Catalog.module("config-typescript-vite", {
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "Vite TypeScript Preset",
+  description: "Vite TypeScript preset for client applications",
+  visibility: "internal",
+  on: [Targets.React, Targets.Foldkit, Targets.Docs],
+  contributions: [
+    Catalog.copy(
+      "templates/config-typescript-vite/packages/config-typescript/vite.json",
+      "packages/config-typescript/vite.json",
+    ),
+    configPackage.export("./base.json", "./base.json"),
+    configPackage.export("./vite.json", "./vite.json"),
+  ],
+});

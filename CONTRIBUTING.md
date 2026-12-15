@@ -99,13 +99,13 @@ For Official or Labs modules, start in the [generated catalog workspace](.agents
 After validating the generated change, port it back to the owning catalog. For an Official module, use these files.
 
 1. **Templates** — put each generated file body in `catalogs/official/templates/<module-id>/<path>` (store names that Git, Oxfmt, or Oxlint read, such as `.gitignore`, as `_gitignore`)
-2. **Module definition** — add a plain definition to the `defineModules(import.meta.url, [...])` group in the appropriate file under `catalogs/official/src/modules/` (organized by target kind: `client.ts`, `server.ts`, `domain.ts`, `packages.ts`), referencing templates with `template("./<module-id>/<path>")`
-3. **Registry** — if you created a new module file, add its group to `catalogs/official/src/moduleRegistry.ts`
+2. **Module definition** — declare the module with `Catalog.module(id, options)` in the relevant file under `catalogs/official/src/modules/`. Use `Catalog.copy("templates/<module-id>/<path>", Catalog.targetPath("<path>"))` for files owned by the target.
+3. **Registry** — yield the module in its feature's `Effect.gen`. Register any new feature in `catalogs/official/src/moduleRegistry.ts`. The order of the yields determines the order in the published JSON.
 
-Each module definition specifies:
+See [Add a catalog module](.okf/guides/add-new-module.md) for a complete example. Each module specifies its ID and options.
 
-- `id`, `title`, `description`
-- `supportedOn` — which target kinds can use this module
+- `title` and `description`
+- `on` — the target kinds or named targets that can use this module
 - `dependencies` — other modules that must be present
 - `implies` — modules auto-added to other targets when this one is selected
 - `contributions` — files and package.json entries this module produces
@@ -113,7 +113,7 @@ Each module definition specifies:
 Use `markdown-section` when several modules contribute to one project guide. Use `pkg-json-entry` for a package's public `exports` subpaths. See the [contribution contract](.okf/domain/contributions.md) for the supported contribution types.
 
 ```bash
-bun run test --filter=@repo/catalog
+bun run test --filter=@repo/catalog-official --filter=@repo/catalog-official-integration
 bun run type-check
 ```
 

@@ -1,12 +1,26 @@
-import type { CatalogInput } from "@stack-effect/author/Define";
-import { moduleGroups } from "./moduleRegistry";
-import { targetGroup } from "./targetRegistry";
+import { OFFICIAL_CATALOG_ID } from "@repo/domain/Catalog";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
+import { modules } from "./moduleRegistry";
+import * as Targets from "./targetRegistry";
 
-/** The official Stack Effect catalog, authored like any external catalog. */
-export const officialCatalog: CatalogInput = {
-  targets: [targetGroup],
-  modules: moduleGroups,
-};
+/** The official Stack Effect catalog, in published declaration order. */
+export default Catalog.define(
+  OFFICIAL_CATALOG_ID,
+  { finalizeScripts: "allow", order: "declaration" },
+  Effect.gen(function* () {
+    yield* Targets.Workspace;
+    yield* Targets.CloudflareWorker;
+    yield* Targets.React;
+    yield* Targets.Docs;
+    yield* Targets.Foldkit;
+    yield* Targets.Server;
+    yield* Targets.McpServer;
+    yield* Targets.Cli;
+    yield* Targets.Package;
+    yield* Targets.AiPackage;
+    yield* Targets.DatabasePackage;
 
-/** Directory that official source and template paths are reported against. */
-export const officialCatalogRoot = new URL("../", import.meta.url);
+    yield* modules;
+  }),
+).pipe(Effect.provide(Catalog.BuildRoot.layer("..")));

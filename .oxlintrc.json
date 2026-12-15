@@ -205,7 +205,13 @@
       }
     },
     {
-      "files": ["**/test/**", "**/e2e/**", "**/*.test.ts", "**/*.test.tsx"],
+      "files": [
+        "**/test/**",
+        "**/e2e/**",
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "catalogs/*/src/index.ts"
+      ],
       "rules": {
         "effecttsgo/strict-effect-provide": "off"
       }

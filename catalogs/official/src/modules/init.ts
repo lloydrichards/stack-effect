@@ -1,27 +1,18 @@
-import { defineModules, type ModuleInput } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
+import * as Targets from "../targetRegistry";
 import { localGrafanaSection, testing } from "../workspaceGuides";
 
-const template = templates(new URL("../../templates/", import.meta.url));
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
 
-const gitInitModule: ModuleInput = {
-  id: "workspace-devenv-git",
+const Git = Catalog.module("workspace-devenv-git", {
   supportedRuntimes: ["bun", "node", "deno"],
   title: "Git",
   description: "Initialize a git repository with an initial commit",
   visibility: "internal",
   categories: ["git"],
-  supportedOn: [{ _tag: "kind", kind: "workspace" }],
-  dependencies: [
-    {
-      _tag: "required-target",
-      identity: {
-        kind: "workspace",
-        name: "root",
-      },
-    },
-  ],
-  contributions: [],
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
   scripts: [
     {
       label: "Initialize git repository and create initial commit",
@@ -30,178 +21,117 @@ const gitInitModule: ModuleInput = {
       phase: "post-finalize",
     },
   ],
-};
+});
 
-const nixFlakeModule: ModuleInput = {
-  id: "workspace-devenv-nix-flake",
+const NixFlake = Catalog.module("workspace-devenv-nix-flake", {
   supportedRuntimes: ["bun", "node", "deno"],
   title: "Nix Flake",
   description: "Declarative development environment with Nix",
   visibility: "internal",
   categories: ["devenv"],
-  supportedOn: [{ _tag: "kind", kind: "workspace" }],
-  dependencies: [
-    {
-      _tag: "required-target",
-      identity: {
-        kind: "workspace",
-        name: "root",
-      },
-    },
-  ],
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
   contributions: [
-    {
-      _tag: "file",
-      path: "{{stack:targetPath}}/flake.nix",
-      contents: template("./workspace-devenv-nix-flake/flake.nix"),
-    },
-    {
-      _tag: "file",
-      path: "{{stack:targetPath}}/.envrc",
-      contents: template("./workspace-devenv-nix-flake/.envrc"),
-    },
+    Catalog.copy(
+      "templates/workspace-devenv-nix-flake/flake.nix",
+      Catalog.targetPath("flake.nix"),
+    ),
+    Catalog.copy(
+      "templates/workspace-devenv-nix-flake/.envrc",
+      Catalog.targetPath(".envrc"),
+    ),
   ],
   nextSteps: [
     "Nix Flake: Install Nix with flakes enabled (https://github.com/DeterminateSystems/nix-installer)",
     "Nix Flake: Run `git add flake.nix .envrc` then `nix develop` to enter the dev shell",
     "Nix Flake: Or use direnv: install direnv, then run `direnv allow`",
   ],
-};
+});
 
-const devcontainerModule: ModuleInput = {
-  id: "workspace-devenv-devcontainer",
+const DevContainer = Catalog.module("workspace-devenv-devcontainer", {
   supportedRuntimes: ["bun", "node", "deno"],
   title: "Dev Container",
   description: "VS Code/GitHub Codespaces development container",
   visibility: "internal",
   categories: ["devenv"],
-  supportedOn: [{ _tag: "kind", kind: "workspace" }],
-  dependencies: [
-    {
-      _tag: "required-target",
-      identity: {
-        kind: "workspace",
-        name: "root",
-      },
-    },
-  ],
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
   contributions: [
-    {
-      _tag: "file",
-      path: "{{stack:targetPath}}/.devcontainer/devcontainer.json",
-      contents: template(
-        "./workspace-devenv-devcontainer/.devcontainer/devcontainer.json",
-      ),
-    },
+    Catalog.copy(
+      "templates/workspace-devenv-devcontainer/.devcontainer/devcontainer.json",
+      Catalog.targetPath(".devcontainer/devcontainer.json"),
+    ),
   ],
   nextSteps: [
     "Dev Container: Open in VS Code and run 'Dev Containers: Reopen in Container'",
     "Dev Container: Or create a GitHub Codespace from the repository",
   ],
-};
+});
 
-const localGrafanaModule: ModuleInput = {
-  id: "workspace-telemetry-lgtm",
+const LocalGrafana = Catalog.module("workspace-telemetry-lgtm", {
   supportedRuntimes: ["bun", "node", "deno"],
   title: "Local Grafana",
   description:
     "Inspect OTLP traces, metrics, and logs in a local Grafana container",
   categories: ["devenv"],
-  supportedOn: [{ _tag: "kind", kind: "workspace" }],
-  dependencies: [],
+  on: [Targets.Workspace],
   contributions: [
-    {
-      _tag: "file",
-      path: "{{stack:targetPath}}/tools/telemetry/compose.telemetry.yaml",
-      contents: template("./workspace-telemetry-lgtm/compose.telemetry.yaml"),
-      conflictOnModify: true,
-    },
-    {
-      _tag: "file",
-      path: "{{stack:targetPath}}/tools/telemetry/telemetry-compose.sh",
-      contents: template("./workspace-telemetry-lgtm/telemetry-compose.sh"),
-      conflictOnModify: true,
-    },
-    {
-      _tag: "pkg-json-entry",
-      path: "{{stack:targetPath}}/package.json",
-      field: "scripts",
-      name: "telemetry:up",
-      value: "bash tools/telemetry/telemetry-compose.sh up -d --wait",
-    },
-    {
-      _tag: "pkg-json-entry",
-      path: "{{stack:targetPath}}/package.json",
-      field: "scripts",
-      name: "telemetry:down",
-      value: "bash tools/telemetry/telemetry-compose.sh down",
-    },
+    Catalog.copy(
+      "templates/workspace-telemetry-lgtm/compose.telemetry.yaml",
+      Catalog.targetPath("tools/telemetry/compose.telemetry.yaml"),
+      {
+        conflictOnModify: true,
+      },
+    ),
+    Catalog.copy(
+      "templates/workspace-telemetry-lgtm/telemetry-compose.sh",
+      Catalog.targetPath("tools/telemetry/telemetry-compose.sh"),
+      {
+        conflictOnModify: true,
+      },
+    ),
+    pkg.script(
+      "telemetry:up",
+      "bash tools/telemetry/telemetry-compose.sh up -d --wait",
+    ),
+    pkg.script(
+      "telemetry:down",
+      "bash tools/telemetry/telemetry-compose.sh down",
+    ),
     localGrafanaSection,
   ],
   nextSteps: [
     "Start Local Grafana from the workspace root with `{{stack:runCommand}} telemetry:up`. See .docs/development/telemetry.md for the OTLP endpoint and shutdown command.",
   ],
-};
+});
 
-const huskyModule: ModuleInput = {
-  id: "workspace-devenv-husky",
+const Husky = Catalog.module("workspace-devenv-husky", {
   supportedRuntimes: ["bun", "node", "deno"],
   title: "Husky + lint-staged",
   description: "Run staged-file format and lint tasks before each commit",
   visibility: "internal",
   categories: ["devenv"],
-  supportedOn: [{ _tag: "kind", kind: "workspace" }],
-  dependencies: [
-    {
-      _tag: "required-module",
-      target: "self",
-      moduleId: "workspace-devenv-git",
-    },
-  ],
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresModule(Git)],
   contributions: [
-    {
-      _tag: "file",
-      path: "{{stack:targetPath}}/.husky/pre-commit",
-      contents: template("./workspace-devenv-husky/.husky/pre-commit"),
-    },
-    {
-      _tag: "file",
-      path: "{{stack:#if runtime=bun}}{{stack:targetPath}}/.lintstagedrc.json{{stack:/if}}{{stack:#if runtime=node}}{{stack:targetPath}}/.lintstagedrc.json{{stack:/if}}",
-      contents: template("./workspace-devenv-husky/.lintstagedrc.json"),
-    },
-    {
-      _tag: "file",
-      path: "{{stack:#if runtime=deno}}{{stack:targetPath}}/.lintstagedrc.json{{stack:/if}}",
-      contents: template("./workspace-devenv-husky/.lintstagedrc.deno.json"),
-    },
-    {
-      _tag: "pkg-json-entry",
-      path: "{{stack:targetPath}}/package.json",
-      field: "devDependencies",
-      name: "husky",
-      value: "9.1.7",
-    },
-    {
-      _tag: "pkg-json-entry",
-      path: "{{stack:targetPath}}/package.json",
-      field: "devDependencies",
-      name: "lint-staged",
-      value: "17.6.0",
-    },
-    {
-      _tag: "pkg-json-entry",
-      path: "{{stack:targetPath}}/package.json",
-      field: "scripts",
-      name: "postprepare",
-      value: "husky",
-    },
-    {
-      _tag: "pkg-json-entry",
-      path: "{{stack:targetPath}}/package.json",
-      field: "scripts",
-      name: "lint-staged",
-      value: "lint-staged",
-    },
+    Catalog.copy(
+      "templates/workspace-devenv-husky/.husky/pre-commit",
+      Catalog.targetPath(".husky/pre-commit"),
+    ),
+    Catalog.copy(
+      "templates/workspace-devenv-husky/.lintstagedrc.json",
+      "{{stack:#if runtime=bun}}{{stack:targetPath}}/.lintstagedrc.json{{stack:/if}}{{stack:#if runtime=node}}{{stack:targetPath}}/.lintstagedrc.json{{stack:/if}}",
+    ),
+    ...Catalog.when(Catalog.User.runtime.is("deno"), [
+      Catalog.copy(
+        "templates/workspace-devenv-husky/.lintstagedrc.deno.json",
+        Catalog.targetPath(".lintstagedrc.json"),
+      ),
+    ]),
+    pkg.devDependency("husky", "9.1.7"),
+    pkg.devDependency("lint-staged", "17.6.0"),
+    pkg.script("postprepare", "husky"),
+    pkg.script("lint-staged", "lint-staged"),
   ],
   scripts: [
     {
@@ -211,667 +141,394 @@ const huskyModule: ModuleInput = {
       phase: "post-finalize",
     },
   ],
-};
+});
 
-export const initModules = defineModules(import.meta.url, [
-  {
-    id: "workspace-agents-md",
-    title: "Agent Instructions",
-    description:
-      "Point agents to workspace checks and installed project guides",
-    visibility: "internal",
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    supportedRuntimes: ["bun", "node", "deno"],
-    dependencies: [],
-    contributions: [
+const AgentsMd = Catalog.module("workspace-agents-md", {
+  title: "Agent Instructions",
+  description: "Point agents to workspace checks and installed project guides",
+  visibility: "internal",
+  on: [Targets.Workspace],
+  supportedRuntimes: ["bun", "node", "deno"],
+  contributions: [
+    Catalog.copy(
+      "templates/workspace-agents-md/AGENTS.md",
+      Catalog.targetPath("AGENTS.md"),
       {
-        _tag: "file",
-        path: "{{stack:targetPath}}/AGENTS.md",
-        contents: template("./workspace-agents-md/AGENTS.md"),
         previousContents: "",
       },
+    ),
+    Catalog.copy(
+      "templates/workspace-agents-md/effect-guidance.md",
+      Catalog.targetPath(".docs/agents/effect-guidance.md"),
       {
-        _tag: "file",
-        path: "{{stack:targetPath}}/.docs/agents/effect-guidance.md",
-        contents: template("./workspace-agents-md/effect-guidance.md"),
-        previousContents: template(
-          "./workspace-agents-md/effect-guidance.before-ignore-instructions.md",
+        previousContents: Catalog.template(
+          "templates/workspace-agents-md/effect-guidance.before-ignore-instructions.md",
         ),
         conflictOnModify: true,
       },
-    ],
+    ),
+  ],
+});
+
+const TypeScript6 = Catalog.module("workspace-typescript-6", {
+  configures: {
+    setting: "typescript",
+    value: "6",
+    defaultFor: ["deno"],
   },
-  {
-    id: "workspace-typescript-6",
-    configurationValue: "6",
-    configurationDefaults: ["deno"],
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "TypeScript 6",
-    description: "TypeScript 6 with the Effect language-service plugin",
-    visibility: "internal",
-    categories: ["typescript"],
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    dependencies: [
-      {
-        _tag: "required-target",
-        identity: {
-          kind: "workspace",
-          name: "root",
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "TypeScript 6",
+  description: "TypeScript 6 with the Effect language-service plugin",
+  visibility: "internal",
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
+  contributions: [
+    pkg.devDependency("@effect/language-service", "^0.87.5"),
+    pkg.devDependency("typescript", "6.0.3"),
+    pkg.script("prepare", "effect-language-service patch"),
+  ],
+});
+
+const TypeScript7 = Catalog.module("workspace-typescript-7", {
+  configures: {
+    setting: "typescript",
+    value: "7",
+    defaultFor: ["bun", "node"],
+  },
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "TypeScript 7",
+  description: "TypeScript 7 with the native Effect TypeScript-Go server",
+  visibility: "internal",
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
+  contributions: [
+    pkg.devDependency("@effect/tsgo", "0.74.1"),
+    pkg.devDependency("typescript", "7.0.2"),
+    pkg.script(
+      "prepare",
+      "effect-tsgo patch{{stack:#if effectOxlint}} --oxlint{{stack:/if}}",
+    ),
+  ],
+  nextSteps: [
+    "TypeScript 7: Configure your editor to use Effect TSGo as its sole TypeScript language server.",
+  ],
+});
+
+const Turbo = Catalog.module("workspace-monorepo-turbo", {
+  configures: {
+    setting: "monorepo",
+    value: "turbo",
+  },
+  title: "Turborepo",
+  description: "Monorepo build orchestration with caching",
+  visibility: "internal",
+  conflictsWith: ["workspace-monorepo-vite-plus", "workspace-monorepo-nx"],
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
+  contributions: [
+    Catalog.copy(
+      "templates/workspace-monorepo-turbo/turbo.json",
+      Catalog.targetPath("turbo.json"),
+    ),
+    pkg.devDependency("turbo", "^2.11.11"),
+    pkg.script("build", "turbo run build"),
+    pkg.script("dev", "turbo run dev"),
+    pkg.script("type-check", "turbo run type-check"),
+    pkg.script(
+      "clean",
+      "turbo run clean && git clean -xdf node_modules .cache .turbo dist tsconfig.tsbuildinfo",
+    ),
+  ],
+});
+
+const Nx = Catalog.module("workspace-monorepo-nx", {
+  configures: {
+    setting: "monorepo",
+    value: "nx",
+  },
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "Nx",
+  description: "Package-based monorepo task orchestration and caching with Nx",
+  visibility: "internal",
+  conflictsWith: ["workspace-monorepo-turbo", "workspace-monorepo-vite-plus"],
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
+  contributions: [
+    // Bun recipes hash the lockfile through sharedGlobals so lockfile changes
+    // invalidate every task without Nx lockfile analysis.
+    // Nx source analysis imports TypeScript's JavaScript API, which native TS7 does
+    // not expose. Generated projects declare cross-project dependencies in package
+    // manifests, so Nx can build the project graph without source analysis.
+    Catalog.copy(
+      "templates/workspace-monorepo-nx/nx.json",
+      Catalog.targetPath("nx.json"),
+    ),
+    Catalog.copy(
+      "templates/workspace-monorepo-nx/scripts/hash-env.mjs",
+      Catalog.targetPath("scripts/hash-env.mjs"),
+    ),
+    // Nx 24.0.7 declares a peer range that excludes TypeScript 7.
+    pkg.devDependency("nx", "24.0.6"),
+    pkg.script("build", "nx run-many -t build"),
+    pkg.script("dev", "nx run-many -t dev"),
+    pkg.script("type-check", "nx run-many -t type-check"),
+    pkg.script(
+      "clean",
+      "nx reset && nx run-many -t clean && git clean -xdf node_modules .cache .nx/cache .nx/workspace-data dist tsconfig.tsbuildinfo",
+    ),
+  ],
+});
+
+const VitePlus = Catalog.module("workspace-monorepo-vite-plus", {
+  configures: {
+    setting: "monorepo",
+    value: "vite-plus",
+    defaultFor: ["bun", "node"],
+  },
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "Vite+",
+  description: "Monorepo task orchestration and caching with Vite+",
+  visibility: "internal",
+  conflictsWith: ["workspace-monorepo-turbo", "workspace-monorepo-nx"],
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
+  contributions: [
+    Catalog.copy(
+      "templates/workspace-monorepo-vite-plus/vite.config.ts",
+      Catalog.targetPath("vite.config.ts"),
+    ),
+    pkg.devDependency("vite-plus", "1.6.0"),
+    pkg.script("build", "vp run -r build"),
+    // Keep the recursive root scripts out of both package selections.
+    pkg.script(
+      "dev",
+      'vp run --filter "mcp-ui*..." --filter "!./" build && vp run --filter "*" --filter "!./" --parallel --no-cache dev',
+    ),
+    pkg.script("type-check", "vp run -r type-check"),
+    pkg.script(
+      "clean",
+      'vp cache clean && vp run --no-cache --filter "./apps/**" --filter "./packages/**" clean && git clean -xdf node_modules .cache dist tsconfig.tsbuildinfo',
+    ),
+  ],
+  nextSteps: [
+    "Vite+: Install the separate global `vp` executable (https://viteplus.dev/guide/)",
+  ],
+});
+
+const Biome = Catalog.module("workspace-quality-biome", {
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "Biome Configuration",
+  description: "Shared Biome dependency and configuration",
+  visibility: "internal",
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
+  contributions: [
+    Catalog.copy(
+      "templates/workspace-quality-biome/biome.jsonc",
+      Catalog.targetPath("biome.jsonc"),
+    ),
+    Catalog.copy(
+      "templates/workspace-quality-biome/.vscode/settings.json",
+      Catalog.targetPath(".vscode/settings.json"),
+    ),
+    pkg.devDependency("@biomejs/biome", "2.6.7"),
+  ],
+});
+
+const BiomeLint = Catalog.module("workspace-quality-biome-lint", {
+  configures: {
+    setting: "lint",
+    value: "biome",
+  },
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "Biome Linting",
+  description: "Fast linter with recommended defaults",
+  visibility: "internal",
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresModule(Biome)],
+  contributions: [pkg.script("lint", "biome lint")],
+});
+
+const BiomeFormat = Catalog.module("workspace-quality-biome-format", {
+  configures: {
+    setting: "format",
+    value: "biome",
+  },
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "Biome Formatting",
+  description: "Fast formatter with recommended defaults",
+  visibility: "internal",
+  conflictsWith: ["workspace-quality-dprint", "workspace-quality-oxfmt"],
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresModule(Biome)],
+  contributions: [
+    pkg.script("format", "biome check --write"),
+    pkg.script("format:check", "biome check"),
+  ],
+});
+
+const Oxfmt = Catalog.module("workspace-quality-oxfmt", {
+  configures: {
+    setting: "format",
+    value: "oxfmt",
+    defaultFor: ["bun", "node"],
+  },
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "oxfmt",
+  description: "High-performance formatter for the JavaScript ecosystem",
+  visibility: "internal",
+  conflictsWith: ["workspace-quality-biome-format", "workspace-quality-dprint"],
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
+  contributions: [
+    Catalog.copy(
+      "templates/workspace-quality-oxfmt/_oxfmtrc.jsonc",
+      Catalog.targetPath(".oxfmtrc.jsonc"),
+    ),
+    Catalog.copy(
+      "templates/workspace-quality-biome/.vscode/settings.json",
+      Catalog.targetPath(".vscode/settings.json"),
+    ),
+    Catalog.copy(
+      "templates/workspace-quality-oxfmt/.vscode/extensions.json",
+      Catalog.targetPath(".vscode/extensions.json"),
+    ),
+    pkg.devDependency("oxfmt", "^0.78.0"),
+    pkg.script("format", "oxfmt"),
+    pkg.script("format:check", "oxfmt --check"),
+  ],
+});
+
+const Dprint = Catalog.module("workspace-quality-dprint", {
+  configures: {
+    setting: "format",
+    value: "dprint",
+  },
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "dprint",
+  description: "Fast pluggable formatter used by the Effect team",
+  visibility: "internal",
+  conflictsWith: ["workspace-quality-biome-format", "workspace-quality-oxfmt"],
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
+  contributions: [
+    Catalog.copy(
+      "templates/workspace-quality-dprint/dprint.json",
+      Catalog.targetPath("dprint.json"),
+    ),
+    Catalog.copy(
+      "templates/workspace-quality-biome/.vscode/settings.json",
+      Catalog.targetPath(".vscode/settings.json"),
+    ),
+    pkg.devDependency("dprint", "^0.64.3"),
+    pkg.script("format", "dprint fmt"),
+    pkg.script("format:check", "dprint check"),
+  ],
+});
+
+const Oxlint = Catalog.module("workspace-quality-oxlint", {
+  configures: {
+    setting: "lint",
+    value: "oxlint",
+    defaultFor: ["bun", "node"],
+  },
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "oxlint",
+  description: "Fast Rust-based linter used by the Effect team",
+  visibility: "internal",
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
+  contributions: [
+    ...Catalog.when(Catalog.User.monorepo.is("vite-plus"), [
+      Catalog.copy(
+        "templates/workspace-quality-oxlint/_oxlint.config.ts",
+        Catalog.targetPath("oxlint.config.ts"),
+        {
+          conflictOnModify: true,
         },
-      },
-    ],
-    contributions: [
+      ),
+    ]),
+    Catalog.copy(
+      "templates/workspace-quality-oxlint/_oxlintrc.json",
+      "{{stack:#if standaloneOxlint}}{{stack:targetPath}}/.oxlintrc.json{{stack:/if}}",
       {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "@effect/language-service",
-        value: "^0.87.5",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "typescript",
-        value: "6.0.3",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "prepare",
-        value: "effect-language-service patch",
-      },
-    ],
-  },
-  {
-    id: "workspace-typescript-7",
-    configurationValue: "7",
-    configurationDefaults: ["bun", "node"],
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "TypeScript 7",
-    description: "TypeScript 7 with the native Effect TypeScript-Go server",
-    visibility: "internal",
-    categories: ["typescript"],
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    dependencies: [
-      {
-        _tag: "required-target",
-        identity: {
-          kind: "workspace",
-          name: "root",
-        },
-      },
-    ],
-    contributions: [
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "@effect/tsgo",
-        value: "0.74.1",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "typescript",
-        value: "7.0.2",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "prepare",
-        value:
-          "effect-tsgo patch{{stack:#if effectOxlint}} --oxlint{{stack:/if}}",
-      },
-    ],
-    nextSteps: [
-      "TypeScript 7: Configure your editor to use Effect TSGo as its sole TypeScript language server.",
-    ],
-  },
-  {
-    id: "workspace-monorepo-turbo",
-    configurationValue: "turbo",
-    title: "Turborepo",
-    description: "Monorepo build orchestration with caching",
-    visibility: "internal",
-    categories: ["monorepo"],
-    conflictsWith: ["workspace-monorepo-vite-plus", "workspace-monorepo-nx"],
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    dependencies: [
-      {
-        _tag: "required-target",
-        identity: {
-          kind: "workspace",
-          name: "root",
-        },
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/turbo.json",
-        contents: template("./workspace-monorepo-turbo/turbo.json"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "turbo",
-        value: "^2.11.11",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "build",
-        value: "turbo run build",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "dev",
-        value: "turbo run dev",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "type-check",
-        value: "turbo run type-check",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "clean",
-        value:
-          "turbo run clean && git clean -xdf node_modules .cache .turbo dist tsconfig.tsbuildinfo",
-      },
-    ],
-  },
-  {
-    id: "workspace-monorepo-nx",
-    configurationValue: "nx",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "Nx",
-    description:
-      "Package-based monorepo task orchestration and caching with Nx",
-    visibility: "internal",
-    categories: ["monorepo"],
-    conflictsWith: ["workspace-monorepo-turbo", "workspace-monorepo-vite-plus"],
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    dependencies: [
-      {
-        _tag: "required-target",
-        identity: {
-          kind: "workspace",
-          name: "root",
-        },
-      },
-    ],
-    contributions: [
-      // Bun recipes hash the lockfile through sharedGlobals so lockfile changes
-      // invalidate every task without Nx lockfile analysis.
-      // Nx source analysis imports TypeScript's JavaScript API, which native TS7 does
-      // not expose. Generated projects declare cross-project dependencies in package
-      // manifests, so Nx can build the project graph without source analysis.
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/nx.json",
-        contents: template("./workspace-monorepo-nx/nx.json"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/scripts/hash-env.mjs",
-        contents: template("./workspace-monorepo-nx/scripts/hash-env.mjs"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "nx",
-        // Nx 24.0.7 declares a peer range that excludes TypeScript 7.
-        value: "24.0.6",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "build",
-        value: "nx run-many -t build",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "dev",
-        value: "nx run-many -t dev",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "type-check",
-        value: "nx run-many -t type-check",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "clean",
-        value:
-          "nx reset && nx run-many -t clean && git clean -xdf node_modules .cache .nx/cache .nx/workspace-data dist tsconfig.tsbuildinfo",
-      },
-    ],
-  },
-  {
-    id: "workspace-monorepo-vite-plus",
-    configurationValue: "vite-plus",
-    configurationDefaults: ["bun", "node"],
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "Vite+",
-    description: "Monorepo task orchestration and caching with Vite+",
-    visibility: "internal",
-    categories: ["monorepo"],
-    conflictsWith: ["workspace-monorepo-turbo", "workspace-monorepo-nx"],
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    dependencies: [
-      {
-        _tag: "required-target",
-        identity: {
-          kind: "workspace",
-          name: "root",
-        },
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/vite.config.ts",
-        contents: template("./workspace-monorepo-vite-plus/vite.config.ts"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "vite-plus",
-        value: "1.6.0",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "build",
-        value: "vp run -r build",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "dev",
-        // Keep the recursive root scripts out of both package selections.
-        value:
-          'vp run --filter "mcp-ui*..." --filter "!./" build && vp run --filter "*" --filter "!./" --parallel --no-cache dev',
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "type-check",
-        value: "vp run -r type-check",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "clean",
-        value:
-          'vp cache clean && vp run --no-cache --filter "./apps/**" --filter "./packages/**" clean && git clean -xdf node_modules .cache dist tsconfig.tsbuildinfo',
-      },
-    ],
-    nextSteps: [
-      "Vite+: Install the separate global `vp` executable (https://viteplus.dev/guide/)",
-    ],
-  },
-  {
-    id: "workspace-quality-biome",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "Biome Configuration",
-    description: "Shared Biome dependency and configuration",
-    visibility: "internal",
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    dependencies: [
-      {
-        _tag: "required-target",
-        identity: {
-          kind: "workspace",
-          name: "root",
-        },
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/biome.jsonc",
-        contents: template("./workspace-quality-biome/biome.jsonc"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/.vscode/settings.json",
-        contents: template("./workspace-quality-biome/.vscode/settings.json"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "@biomejs/biome",
-        value: "2.6.7",
-      },
-    ],
-  },
-  {
-    id: "workspace-quality-biome-lint",
-    configurationValue: "biome",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "Biome Linting",
-    description: "Fast linter with recommended defaults",
-    visibility: "internal",
-    categories: ["lint"],
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    dependencies: [
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "workspace-quality-biome",
-      },
-    ],
-    contributions: [
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "lint",
-        value: "biome lint",
-      },
-    ],
-  },
-  {
-    id: "workspace-quality-biome-format",
-    configurationValue: "biome",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "Biome Formatting",
-    description: "Fast formatter with recommended defaults",
-    visibility: "internal",
-    categories: ["format"],
-    conflictsWith: ["workspace-quality-dprint", "workspace-quality-oxfmt"],
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    dependencies: [
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "workspace-quality-biome",
-      },
-    ],
-    contributions: [
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "format",
-        value: "biome check --write",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "format:check",
-        value: "biome check",
-      },
-    ],
-  },
-  {
-    id: "workspace-quality-oxfmt",
-    configurationValue: "oxfmt",
-    configurationDefaults: ["bun", "node"],
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "oxfmt",
-    description: "High-performance formatter for the JavaScript ecosystem",
-    visibility: "internal",
-    categories: ["format"],
-    conflictsWith: [
-      "workspace-quality-biome-format",
-      "workspace-quality-dprint",
-    ],
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    dependencies: [
-      {
-        _tag: "required-target",
-        identity: {
-          kind: "workspace",
-          name: "root",
-        },
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/.oxfmtrc.jsonc",
-        contents: template("./workspace-quality-oxfmt/_oxfmtrc.jsonc"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/.vscode/settings.json",
-        contents: template("./workspace-quality-biome/.vscode/settings.json"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/.vscode/extensions.json",
-        contents: template("./workspace-quality-oxfmt/.vscode/extensions.json"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "oxfmt",
-        value: "^0.78.0",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "format",
-        value: "oxfmt",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "format:check",
-        value: "oxfmt --check",
-      },
-    ],
-  },
-  {
-    id: "workspace-quality-dprint",
-    configurationValue: "dprint",
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "dprint",
-    description: "Fast pluggable formatter used by the Effect team",
-    visibility: "internal",
-    categories: ["format"],
-    conflictsWith: [
-      "workspace-quality-biome-format",
-      "workspace-quality-oxfmt",
-    ],
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    dependencies: [
-      {
-        _tag: "required-target",
-        identity: {
-          kind: "workspace",
-          name: "root",
-        },
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/dprint.json",
-        contents: template("./workspace-quality-dprint/dprint.json"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/.vscode/settings.json",
-        contents: template("./workspace-quality-biome/.vscode/settings.json"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "dprint",
-        value: "^0.64.3",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "format",
-        value: "dprint fmt",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "format:check",
-        value: "dprint check",
-      },
-    ],
-  },
-  {
-    id: "workspace-quality-oxlint",
-    configurationValue: "oxlint",
-    configurationDefaults: ["bun", "node"],
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "oxlint",
-    description: "Fast Rust-based linter used by the Effect team",
-    visibility: "internal",
-    categories: ["lint"],
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    dependencies: [
-      {
-        _tag: "required-target",
-        identity: {
-          kind: "workspace",
-          name: "root",
-        },
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:#if monorepo=vite-plus}}{{stack:targetPath}}/oxlint.config.ts{{stack:/if}}",
-        contents: template("./workspace-quality-oxlint/_oxlint.config.ts"),
         conflictOnModify: true,
       },
+    ),
+    Catalog.copy(
+      "templates/workspace-quality-oxlint/oxlint.rules.txt",
+      Catalog.targetPath(
+        "tools/oxlint.rules.{{stack:#if standaloneOxlint}}json{{stack:/if}}{{stack:#if monorepo=vite-plus}}ts{{stack:/if}}",
+      ),
       {
-        _tag: "file",
-        path: "{{stack:#if standaloneOxlint}}{{stack:targetPath}}/.oxlintrc.json{{stack:/if}}",
-        contents: template("./workspace-quality-oxlint/_oxlintrc.json"),
         conflictOnModify: true,
       },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/tools/oxlint.rules.{{stack:#if standaloneOxlint}}json{{stack:/if}}{{stack:#if monorepo=vite-plus}}ts{{stack:/if}}",
-        contents: template("./workspace-quality-oxlint/oxlint.rules.txt"),
-        conflictOnModify: true,
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "oxlint",
-        value: "1.93.0",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "{{stack:#if effectOxlint}}oxlint-tsgolint{{stack:/if}}",
-        value: "7.0.2006",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "lint",
-        value:
-          "{{stack:#if monorepo=vite-plus}}vp lint{{stack:/if}}{{stack:#if standaloneOxlint}}oxlint{{stack:/if}}",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "lint:fix",
-        value:
-          "{{stack:#if monorepo=vite-plus}}vp lint --fix{{stack:/if}}{{stack:#if standaloneOxlint}}oxlint --fix{{stack:/if}}",
-      },
-    ],
+    ),
+    pkg.devDependency("oxlint", "1.93.0"),
+    pkg.devDependency(
+      "{{stack:#if effectOxlint}}oxlint-tsgolint{{stack:/if}}",
+      "7.0.2006",
+    ),
+    pkg.script(
+      "lint",
+      "{{stack:#if monorepo=vite-plus}}vp lint{{stack:/if}}{{stack:#if standaloneOxlint}}oxlint{{stack:/if}}",
+    ),
+    pkg.script(
+      "lint:fix",
+      "{{stack:#if monorepo=vite-plus}}vp lint --fix{{stack:/if}}{{stack:#if standaloneOxlint}}oxlint --fix{{stack:/if}}",
+    ),
+  ],
+});
+
+const Vitest = Catalog.module("workspace-test-vitest", {
+  configures: {
+    setting: "test",
+    value: "vitest",
+    defaultFor: ["bun", "node", "deno"],
   },
-  {
-    id: "workspace-test-vitest",
-    configurationValue: "vitest",
-    configurationDefaults: ["bun", "node", "deno"],
-    supportedRuntimes: ["bun", "node", "deno"],
-    title: "Vitest",
-    description: "Unit and integration testing framework",
-    visibility: "internal",
-    categories: ["test"],
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
-    dependencies: [
+  supportedRuntimes: ["bun", "node", "deno"],
+  title: "Vitest",
+  description: "Unit and integration testing framework",
+  visibility: "internal",
+  on: [Targets.Workspace],
+  dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
+  contributions: [
+    Catalog.copy(
+      "templates/workspace-test-vitest/testing.md",
+      Catalog.targetPath(`.docs/${testing.path}`),
       {
-        _tag: "required-target",
-        identity: {
-          kind: "workspace",
-          name: "root",
-        },
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: `{{stack:targetPath}}/.docs/${testing.path}`,
-        contents: template("./workspace-test-vitest/testing.md"),
         conflictOnModify: true,
       },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/vitest.config.ts",
-        contents: template("./workspace-test-vitest/vitest.config.ts"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "devDependencies",
-        name: "vitest",
-        value: "^5.1.0",
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "{{stack:#if runtime=bun}}test{{stack:/if}}{{stack:#if runtime=node}}test{{stack:/if}}",
-        value:
-          "{{stack:#if monorepo=turbo}}turbo run test{{stack:/if}}{{stack:#if monorepo=vite-plus}}vp run -r test{{stack:/if}}{{stack:#if monorepo=nx}}nx run-many -t test{{stack:/if}}",
-      },
-    ],
-  },
-  gitInitModule,
-  nixFlakeModule,
-  devcontainerModule,
-  localGrafanaModule,
-  huskyModule,
-]);
+    ),
+    Catalog.copy(
+      "templates/workspace-test-vitest/vitest.config.ts",
+      Catalog.targetPath("vitest.config.ts"),
+    ),
+    pkg.devDependency("vitest", "^5.1.0"),
+    pkg.script(
+      "{{stack:#if runtime=bun}}test{{stack:/if}}{{stack:#if runtime=node}}test{{stack:/if}}",
+      "{{stack:#if monorepo=turbo}}turbo run test{{stack:/if}}{{stack:#if monorepo=vite-plus}}vp run -r test{{stack:/if}}{{stack:#if monorepo=nx}}nx run-many -t test{{stack:/if}}",
+    ),
+  ],
+});
+
+export const initModules = Effect.gen(function* () {
+  yield* AgentsMd;
+  yield* TypeScript6;
+  yield* TypeScript7;
+  yield* Turbo;
+  yield* Nx;
+  yield* VitePlus;
+  yield* Biome;
+  yield* BiomeLint;
+  yield* BiomeFormat;
+  yield* Oxfmt;
+  yield* Dprint;
+  yield* Oxlint;
+  yield* Vitest;
+  yield* Git;
+  yield* NixFlake;
+  yield* DevContainer;
+  yield* LocalGrafana;
+  yield* Husky;
+});

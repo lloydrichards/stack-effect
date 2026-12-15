@@ -1,11 +1,5 @@
 import type { MarkdownGuideLink } from "@repo/domain/Catalog";
-import type {
-  ContributionInput,
-  ModuleInput,
-} from "@stack-effect/author/Define";
-import { templates, type TemplateRef } from "@stack-effect/author/Template";
-
-const template = templates(new URL("../templates/", import.meta.url));
+import * as Catalog from "@stack-effect/author";
 
 export const database = {
   sectionId: "database",
@@ -78,13 +72,16 @@ export const labsGuides = {
 export const workspaceGuideSection = (
   guide: typeof MarkdownGuideLink.Type,
   sectionId: string,
-  source: string | TemplateRef,
-): ContributionInput => ({
+  source: string | Catalog.TemplateRef,
+): Catalog.ContributionInput => ({
   _tag: "markdown-section",
-  path: `{{stack:targetPath}}/.docs/${guide.path}`,
+  path: Catalog.targetPath(`.docs/${guide.path}`),
   title: guide.label,
   sectionId,
-  contents: typeof source === "string" ? template(source) : source,
+  contents:
+    typeof source === "string"
+      ? Catalog.template(`templates/${source}`)
+      : source,
 });
 
 export const localGrafanaSection = workspaceGuideSection(
@@ -97,24 +94,24 @@ export const workspaceGuide = (
   guide: typeof MarkdownGuideLink.Type,
   sectionId: string,
   title: string,
-  source: string | TemplateRef,
+  source: string | Catalog.TemplateRef,
+  workspace?: Catalog.TargetRef,
 ) => {
   const id = `workspace-${sectionId}-guide`;
 
-  const module: ModuleInput = {
-    id,
+  const options = {
     title,
     description: `Add the feature's instructions to the workspace ${guide.label.toLowerCase()} guide`,
     visibility: "internal",
-    supportedOn: [{ _tag: "kind", kind: "workspace" }],
+    on: [workspace ?? "workspace"],
     supportedRuntimes: ["bun", "node", "deno"],
-    dependencies: [],
     contributions: [workspaceGuideSection(guide, sectionId, source)],
     nextSteps: [`Read .docs/${guide.path} in the workspace root.`],
-  };
+  } satisfies Catalog.ModuleOptions<ReadonlyArray<Catalog.ContributionInput>>;
 
   return {
-    module,
+    id,
+    options,
     dependency: {
       _tag: "required-module" as const,
       target: { kind: "workspace", name: "root" },

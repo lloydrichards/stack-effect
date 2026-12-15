@@ -1,19 +1,13 @@
 import { NodeServices } from "@effect/platform-node";
 import { CatalogReader } from "@repo/catalog/Catalog";
-import { OFFICIAL_CATALOG_ID } from "@repo/domain/Catalog";
-import { buildCatalog } from "@stack-effect/author/Build";
+import * as Catalog from "@stack-effect/author";
 import { Effect, Layer } from "effect";
-import { officialCatalog, officialCatalogRoot } from "./index";
+import officialCatalog from "./index";
 
-/**
- * Build the official catalog for repository tooling and tests. Only this
- * application-owned wiring allows Finalize scripts; loaders decide trust.
- */
-export const buildOfficialCatalog = buildCatalog(officialCatalog, {
-  catalogId: OFFICIAL_CATALOG_ID,
-  root: officialCatalogRoot,
-  finalizeScripts: "allow",
-});
+/** Build the repository entry point with the same root as the CLI loader. */
+export const buildOfficialCatalog = officialCatalog.pipe(
+  Effect.provideService(Catalog.EntryDirectory, import.meta.dirname),
+);
 
 /** The official v1 catalog document as published JSON. */
 export const exportOfficialCatalog = buildOfficialCatalog.pipe(

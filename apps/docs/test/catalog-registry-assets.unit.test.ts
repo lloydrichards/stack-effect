@@ -2,6 +2,7 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, beforeAll, describe, it } from "@effect/vitest";
 import { CatalogDocument } from "@repo/domain/Catalog";
 import { STACK_CONFIG_SCHEMA_URL } from "@repo/domain/StackConfig";
+import { buildEntry } from "@stack-effect/author/Build";
 import Ajv2020 from "ajv/dist/2020.js";
 import { Effect, Option, Schema } from "effect";
 import {
@@ -13,6 +14,7 @@ import {
   LABS_CATALOG_ASSET_PATH,
   publishableCatalog,
   type PublishedCatalog,
+  publishedCatalogs,
 } from "../scripts/catalog-registry-assets";
 import publishedAuthorIds from "./fixtures/published-author-catalog-ids.json";
 import publishedIds from "./fixtures/published-catalog-ids.json";
@@ -33,6 +35,26 @@ describe("catalog registry assets", () => {
   // Generating the catalogs reads their templates from disk and can
   // exceed the default test timeout on a busy CI runner.
   beforeAll(() => Effect.asVoid(registryAssets), 30_000);
+
+  it.effect.each(publishedCatalogs)(
+    "builds the published $asset byte for byte from the public $workspace entry",
+    ({ asset, workspace }) =>
+      Effect.gen(function* () {
+        const assets = yield* registryAssets;
+
+        const entry = new URL(
+          `../../../${workspace}/src/index.ts`,
+          import.meta.url,
+        );
+
+        const { json } = yield* buildEntry(entry).pipe(
+          Effect.provide(NodeServices.layer),
+        );
+
+        assert.strictEqual(json, assets[asset]);
+      }),
+    30_000,
+  );
 
   it.effect.each([
     {

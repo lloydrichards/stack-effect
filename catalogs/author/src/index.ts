@@ -1,14 +1,22 @@
-import type { CatalogInput } from "@stack-effect/author/Define";
-import { moduleGroup } from "./modules";
-import { targetGroup } from "./targets";
-
-/** The author catalog, which creates a standalone catalog registry project. */
-export const authorCatalog: CatalogInput = {
-  targets: [targetGroup],
-  modules: [moduleGroup],
-};
-
-export const authorCatalogRoot = new URL("../", import.meta.url);
+import { buildOfficialCatalog } from "@repo/catalog-official/service";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
+import { Starter, StarterEffectApis } from "./modules";
+import { Registry } from "./targets";
 
 /** The catalog ID of the published `author.json` document. */
-export const AUTHOR_CATALOG_ID = "stack-effect-author";
+const AUTHOR_CATALOG_ID = "stack-effect-author";
+
+/** The author catalog, which creates a standalone catalog registry project. */
+export default Catalog.define(
+  AUTHOR_CATALOG_ID,
+  {
+    official: buildOfficialCatalog.pipe(Effect.map(({ document }) => document)),
+    order: "declaration",
+  },
+  Effect.gen(function* () {
+    yield* Registry;
+    yield* StarterEffectApis;
+    yield* Starter;
+  }),
+).pipe(Effect.provide(Catalog.BuildRoot.layer("..")));

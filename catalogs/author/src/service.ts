@@ -1,23 +1,11 @@
-import { buildOfficialCatalog } from "@repo/catalog-official/service";
-import { buildCatalog } from "@stack-effect/author/Build";
+import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
-import { AUTHOR_CATALOG_ID, authorCatalog, authorCatalogRoot } from "./index";
+import authorCatalog from "./index";
 
-/**
- * Build the author catalog. Its registry project lives in the official
- * workspace, so it requires the official catalog and validates against the
- * local official definitions, which the output never embeds.
- */
-const buildAuthorCatalog = Effect.gen(function* () {
-  const { document: official } = yield* buildOfficialCatalog;
-
-  return yield* buildCatalog(authorCatalog, {
-    catalogId: AUTHOR_CATALOG_ID,
-    root: authorCatalogRoot,
-    requires: ["official"],
-    official,
-  });
-});
+/** Validate the registry project against the local Official catalog without publishing its definitions. */
+const buildAuthorCatalog = authorCatalog.pipe(
+  Effect.provideService(Catalog.EntryDirectory, import.meta.dirname),
+);
 
 /** The author v1 catalog document as published JSON. */
 export const exportAuthorCatalog = buildAuthorCatalog.pipe(

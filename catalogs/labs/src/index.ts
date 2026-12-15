@@ -1,7 +1,8 @@
+import { buildOfficialCatalog } from "@repo/catalog-official/service";
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
-import { defineModules, type CatalogInput } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
-import { effectUiModules, effectUiTarget } from "./client-effect-ui";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
+import { effectUiModules, EffectUi } from "./client-effect-ui";
 import { clusterCounter } from "./cluster-counter";
 import { counterClients } from "./cluster-counter-clients";
 import { counterMcpApp } from "./counter-mcp-app";
@@ -10,122 +11,116 @@ import { experiments } from "./experiments";
 import { githubIssueWebhook } from "./github-issue-webhook";
 import { graphqlClient } from "./graphql-client";
 import { graphqlQuery } from "./graphql-query";
-import { libraryPublish, libraryTarget } from "./library";
-import { mcpApp, mcpUiTarget } from "./mcp-app";
+import { PublishLibrary, Library } from "./library";
+import { mcpApp, McpUi } from "./mcp-app";
 import { receiptApp } from "./receipt-app";
 import { receiptWorkflow } from "./receipt-workflow";
 import { slackBot } from "./slack-bot";
 
-const template = templates(new URL("../templates/", import.meta.url));
-const domain = { kind: "package", name: "domain" };
+const Official = Catalog.external("official");
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
+const domain = Official.target("package").named("domain");
 
 const queueEffectApis = workspaceEffectApis(
   "cli-persisted-queue",
   "Persisted Queue Effect APIs",
   ["effect/persistence/PersistedQueue"],
+  Official.target("workspace"),
 );
 
-const persistedQueue = defineModules(import.meta.url, [
-  queueEffectApis.module,
-  {
-    id: "domain-summary-job",
-    title: "Text Summary Job",
-    description: "Shared payload and result for the persisted queue example",
-    visibility: "internal",
-    supportedRuntimes: ["bun"],
-    supportedOn: [{ _tag: "identity", identity: domain }],
-    dependencies: [],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/SummaryJob.ts",
-        contents: template("./domain-summary-job/src/SummaryJob.ts"),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "exports",
-        name: "./SummaryJob",
-        value: "./src/SummaryJob.ts",
-      },
-    ],
-  },
-  {
-    id: "cli-persisted-queue",
-    title: "Persisted Queue",
-    description:
-      "Enqueue and consume a text summary in separate CLI processes using SQLite",
-    supportedRuntimes: ["bun"],
-    supportedOn: [{ _tag: "kind", kind: "cli" }],
-    dependencies: [
-      queueEffectApis.dependency,
-      {
-        _tag: "required-module",
-        target: domain,
-        moduleId: "domain-summary-job",
-      },
-      {
-        _tag: "required-module",
-        target: { kind: "package-db", name: "db" },
-        moduleId: "package-db-sqlite",
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/commands/queue.ts",
-        contents: template("./cli-persisted-queue/src/commands/queue.ts"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/jobs/SummaryQueue.ts",
-        contents: template("./cli-persisted-queue/src/jobs/SummaryQueue.ts"),
-      },
-      ...["enqueue", "consumeOnce"].map((command) => ({
-        _tag: "ts-call-arg" as const,
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "AllCommands",
-        functionName: "Command.withSubcommands",
-        argument: command,
-        import: {
-          moduleSpecifier: "./commands/queue",
-          namedImports: [command],
-        },
-      })),
-      ...["@repo/db", "@repo/domain"].map((name) => ({
-        _tag: "pkg-json-entry" as const,
-        path: "{{stack:targetPath}}/package.json",
-        field: "dependencies" as const,
-        name,
-        value: "{{stack:workspaceDependency}}",
-      })),
-    ],
-    nextSteps: [
-      'Persisted Queue: From the workspace root, run `bun {{stack:targetPath}}/src/index.ts enqueue --id demo-1 "Effect queues persist jobs"`, then `bun {{stack:targetPath}}/src/index.ts consume-once`. Both use the same SQLite file. The consumer waits for a job if the queue is empty.',
-    ],
-  },
-]);
+const QueueEffectApis = Catalog.module(
+  queueEffectApis.id,
+  queueEffectApis.options,
+);
 
-export const labsCatalog: CatalogInput = {
-  targets: [libraryTarget, mcpUiTarget, effectUiTarget],
-  modules: [
-    persistedQueue,
-    experiments,
-    effectUiModules,
-    libraryPublish,
-    graphqlQuery,
-    graphqlClient,
-    clusterCounter,
-    counterClients,
-    mcpApp,
-    counterMcpApp,
-    receiptWorkflow,
-    receiptApp,
-    discordInteractions,
-    githubIssueWebhook,
-    slackBot,
+const SummaryJob = Catalog.module("domain-summary-job", {
+  title: "Text Summary Job",
+  description: "Shared payload and result for the persisted queue example",
+  visibility: "internal",
+  supportedRuntimes: ["bun"],
+  on: [domain],
+  contributions: [
+    Catalog.copy(
+      "templates/domain-summary-job/src/SummaryJob.ts",
+      Catalog.targetPath("src/SummaryJob.ts"),
+    ),
+    pkg.export("./SummaryJob", "./src/SummaryJob.ts"),
   ],
-};
+});
 
-export const labsCatalogRoot = new URL("../", import.meta.url);
-export const LABS_CATALOG_ID = "stack-effect-labs";
+const PersistedQueue = Catalog.module("cli-persisted-queue", {
+  title: "Persisted Queue",
+  description:
+    "Enqueue and consume a text summary in separate CLI processes using SQLite",
+  supportedRuntimes: ["bun"],
+  on: [Official.target("cli")],
+  dependencies: [
+    queueEffectApis.dependency,
+    Catalog.requiresModule(SummaryJob, { on: domain }),
+    Catalog.requiresModule(Official.module("package-db-sqlite"), {
+      on: Official.target("package-db").named("db"),
+    }),
+  ],
+  contributions: [
+    Catalog.copy(
+      "templates/cli-persisted-queue/src/commands/queue.ts",
+      Catalog.targetPath("src/commands/queue.ts"),
+    ),
+    Catalog.copy(
+      "templates/cli-persisted-queue/src/jobs/SummaryQueue.ts",
+      Catalog.targetPath("src/jobs/SummaryQueue.ts"),
+    ),
+    ...["enqueue", "consumeOnce"].map((command): Catalog.Edit => ({
+      _tag: "ts-call-arg",
+      path: Catalog.targetPath("src/index.ts"),
+      targetVariable: "AllCommands",
+      functionName: "Command.withSubcommands",
+      argument: command,
+      import: {
+        moduleSpecifier: "./commands/queue",
+        namedImports: [command],
+      },
+    })),
+    ...["@repo/db", "@repo/domain"].map((name) =>
+      pkg.dependency(name, Catalog.workspaceDependency),
+    ),
+  ],
+  nextSteps: [
+    'Persisted Queue: From the workspace root, run `bun {{stack:targetPath}}/src/index.ts enqueue --id demo-1 "Effect queues persist jobs"`, then `bun {{stack:targetPath}}/src/index.ts consume-once`. Both use the same SQLite file. The consumer waits for a job if the queue is empty.',
+  ],
+});
+
+const LABS_CATALOG_ID = "stack-effect-labs";
+
+/** The Labs catalog extends the locally built Official catalog. */
+export default Catalog.define(
+  LABS_CATALOG_ID,
+  {
+    official: buildOfficialCatalog.pipe(Effect.map(({ document }) => document)),
+    finalizeScripts: "allow",
+    order: "declaration",
+  },
+  Effect.gen(function* () {
+    yield* Library;
+    yield* McpUi;
+    yield* EffectUi;
+
+    yield* QueueEffectApis;
+    yield* SummaryJob;
+    yield* PersistedQueue;
+    yield* experiments;
+    yield* effectUiModules;
+    yield* PublishLibrary;
+    yield* graphqlQuery;
+    yield* graphqlClient;
+    yield* clusterCounter;
+    yield* counterClients;
+    yield* mcpApp;
+    yield* counterMcpApp;
+    yield* receiptWorkflow;
+    yield* receiptApp;
+    yield* discordInteractions;
+    yield* githubIssueWebhook;
+    yield* slackBot;
+  }),
+).pipe(Effect.provide(Catalog.BuildRoot.layer("..")));

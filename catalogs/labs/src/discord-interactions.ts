@@ -1,44 +1,19 @@
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
-import { defineModules, envExample } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
 import { labsGuideSection } from "./workspaceGuides";
 
-const template = templates(new URL("../templates/", import.meta.url));
+const Official = Catalog.external("official");
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
 
 const discordGuide = labsGuideSection(
   "webhooks",
   "discord-interactions",
   "Discord Webhook Guide",
-  template("./server-discord-interactions/webhooks.md"),
+  Catalog.template("templates/server-discord-interactions/webhooks.md"),
 );
 
-const domain = { kind: "package", name: "domain" };
-
-const httpApi = {
-  _tag: "required-module",
-  target: "self",
-  moduleId: "server-http-api",
-} as const;
-
-const files = (moduleId: string, paths: ReadonlyArray<string>) =>
-  paths.map((path) => ({
-    _tag: "file" as const,
-    path: `{{stack:targetPath}}/${path}`,
-    contents: template(`./${moduleId}/${path}`),
-  }));
-
-const serverLayer = (
-  targetVariable: "AllRouters",
-  argument: string,
-  moduleSpecifier: string,
-) => ({
-  _tag: "ts-call-arg" as const,
-  path: "{{stack:targetPath}}/src/index.ts",
-  targetVariable,
-  functionName: "Layer.mergeAll",
-  argument,
-  import: { moduleSpecifier, namedImports: [argument] },
-});
+const domain = Official.target("package").named("domain");
 
 const discordEffectApis = workspaceEffectApis(
   "server-discord-interactions",
@@ -49,65 +24,68 @@ const discordEffectApis = workspaceEffectApis(
     "effect/http/HttpServerRequest",
     "effect/http/HttpServerResponse",
   ],
+  Official.target("workspace"),
 );
 
-export const discordInteractions = defineModules(import.meta.url, [
-  discordEffectApis.module,
-  discordGuide.module,
-  {
-    id: "domain-discord-interactions",
-    title: "Discord Interaction Contracts",
-    description: "Discord PING and PONG contracts",
-    visibility: "internal",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "identity", identity: domain }],
-    dependencies: [],
-    contributions: [
-      ...files("domain-discord-interactions", ["src/DiscordInteraction.ts"]),
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "exports",
-        name: "./DiscordInteraction",
-        value: "./src/DiscordInteraction.ts",
-      },
-    ],
-  },
-  {
-    id: "server-discord-interactions",
-    title: "Discord Interaction Webhook",
-    description:
-      "Verify a signed Discord interaction and answer a protocol PING",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "kind", kind: "server" }],
-    dependencies: [
-      discordEffectApis.dependency,
-      discordGuide.dependency,
-      httpApi,
-      {
-        _tag: "required-module",
-        target: domain,
-        moduleId: "domain-discord-interactions",
-      },
-    ],
-    contributions: [
-      envExample("DISCORD_PUBLIC_KEY", {
-        group: "Discord",
-        value: "<DISCORD-PUBLIC-KEY>",
-      }),
-      ...files("server-discord-interactions", [
-        "src/webhooks/discord.ts",
-        "src/fixtures/discord-ping.ts",
-      ]),
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "fixture:discord",
-        value:
-          "{{stack:#if runtime=bun}}bun{{stack:/if}}{{stack:#if runtime=node}}tsx{{stack:/if}}{{stack:#if runtime=deno}}deno run{{stack:/if}} src/fixtures/discord-ping.ts",
-      },
-      serverLayer("AllRouters", "DiscordInteractions", "./webhooks/discord"),
-    ],
-  },
-]);
+const DiscordEffectApis = Catalog.module(
+  discordEffectApis.id,
+  discordEffectApis.options,
+);
+
+const DiscordGuide = Catalog.module(discordGuide.id, discordGuide.options);
+
+const DiscordContracts = Catalog.module("domain-discord-interactions", {
+  title: "Discord Interaction Contracts",
+  description: "Discord PING and PONG contracts",
+  visibility: "internal",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [domain],
+  contributions: [
+    Catalog.copy(
+      "templates/domain-discord-interactions/src/DiscordInteraction.ts",
+      Catalog.targetPath("src/DiscordInteraction.ts"),
+    ),
+    pkg.export("./DiscordInteraction", "./src/DiscordInteraction.ts"),
+  ],
+});
+
+const DiscordWebhook = Catalog.module("server-discord-interactions", {
+  title: "Discord Interaction Webhook",
+  description: "Verify a signed Discord interaction and answer a protocol PING",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [Official.target("server")],
+  dependencies: [
+    discordEffectApis.dependency,
+    discordGuide.dependency,
+    Catalog.requiresModule(Official.module("server-http-api")),
+    Catalog.requiresModule(DiscordContracts, { on: domain }),
+  ],
+  contributions: [
+    Catalog.envExample("DISCORD_PUBLIC_KEY", {
+      group: "Discord",
+      value: "<DISCORD-PUBLIC-KEY>",
+    }),
+    ...["src/webhooks/discord.ts", "src/fixtures/discord-ping.ts"].map((file) =>
+      Catalog.copy(
+        `templates/server-discord-interactions/${file}`,
+        Catalog.targetPath(file),
+      ),
+    ),
+    pkg.script(
+      "fixture:discord",
+      "{{stack:#if runtime=bun}}bun{{stack:/if}}{{stack:#if runtime=node}}tsx{{stack:/if}}{{stack:#if runtime=deno}}deno run{{stack:/if}} src/fixtures/discord-ping.ts",
+    ),
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "AllRouters",
+      from: "./webhooks/discord",
+      name: "DiscordInteractions",
+    }),
+  ],
+});
+
+export const discordInteractions = Effect.gen(function* () {
+  yield* DiscordEffectApis;
+  yield* DiscordGuide;
+  yield* DiscordContracts;
+  yield* DiscordWebhook;
+});

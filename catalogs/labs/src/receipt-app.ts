@@ -1,333 +1,275 @@
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
-import { defineModules, envExample } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
-import { receiptPollInterval } from "./receipt-workflow";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
+import {
+  ReceiptApi,
+  receiptContracts,
+  receiptPollInterval,
+  receiptWorkflowDependency,
+} from "./receipt-workflow";
 import { labsGuideSection } from "./workspaceGuides";
 
-const template = templates(new URL("../templates/", import.meta.url));
+const Official = Catalog.external("official");
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
 
 const apiGuide = labsGuideSection(
   "workflows",
   "receipt-api",
   "Receipt API Guide",
-  template("./server-workflow-receipt/workflows.md"),
+  Catalog.template("templates/server-workflow-receipt/workflows.md"),
 );
 
 const browserGuide = labsGuideSection(
   "workflows",
   "receipt-browser",
   "Browser Receipt Guide",
-  template("./workflow-receipt-client/workflows.md"),
+  Catalog.template("templates/workflow-receipt-client/workflows.md"),
 );
 
-const domain = { kind: "package", name: "domain" };
-const server = { kind: "server", name: "api" };
-const database = { kind: "package-db", name: "db" };
+const server = Official.target("server").named("api");
+const database = Official.target("package-db").named("db");
 
-const contracts = {
-  _tag: "required-module",
-  target: domain,
-  moduleId: "domain-receipt-api",
-} as const;
+const workspaceDependency = (name: string) =>
+  pkg.dependency(name, Catalog.workspaceDependency);
 
-const workflowServer = {
-  _tag: "required-module",
-  target: server,
-  moduleId: "server-workflow-receipt",
-} as const;
+const browserClient = Catalog.copy(
+  "templates/workflow-receipt-client/src/lib/receipt-client.ts",
+  Catalog.targetPath("src/lib/receipt-client.ts"),
+);
 
-const workspaceDependency = (name: string) => ({
-  _tag: "pkg-json-entry" as const,
-  path: "{{stack:targetPath}}/package.json",
-  field: "dependencies" as const,
-  name,
-  value: "{{stack:workspaceDependency}}",
-});
-
-const browserClient = {
-  _tag: "file",
-  path: "{{stack:targetPath}}/src/lib/receipt-client.ts",
-  contents: template("./workflow-receipt-client/src/lib/receipt-client.ts"),
-} as const;
-
-const browserHistory = {
-  _tag: "file" as const,
-  path: "{{stack:targetPath}}/src/lib/receipt-history.ts",
-  contents: template("./workflow-receipt-client/src/lib/receipt-history.ts"),
-} as const;
+const browserHistory = Catalog.copy(
+  "templates/workflow-receipt-client/src/lib/receipt-history.ts",
+  Catalog.targetPath("src/lib/receipt-history.ts"),
+);
 
 const foldkitImport = {
   moduleSpecifier: "./features/receipt",
   namespaceImport: "Receipt",
 };
 
-const foldkitMain = "{{stack:targetPath}}/src/main.ts";
+const foldkitMain = Catalog.targetPath("src/main.ts");
 
 const receiptEffectApis = workspaceEffectApis(
   "server-workflow-receipt",
   "Receipt Endpoint Effect APIs",
   ["effect/crypto/Digest", "effect/workflow/WorkflowEngine"],
+  Official.target("workspace"),
 );
 
-export const receiptApp = defineModules(import.meta.url, [
-  apiGuide.module,
-  browserGuide.module,
-  receiptEffectApis.module,
-  {
-    id: "domain-receipt-api",
-    title: "Receipt Workflow Contracts",
-    description: "Shared receipt submission and execution status schemas",
-    visibility: "internal",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "identity", identity: domain }],
-    dependencies: [],
-    contributions: ["Receipt", "ReceiptApi"].flatMap((file) => [
-      {
-        _tag: "file" as const,
-        path: `{{stack:targetPath}}/src/${file}.ts`,
-        contents: template(`./domain-receipt-api/src/${file}.ts`),
-      },
-      {
-        _tag: "pkg-json-entry" as const,
-        path: "{{stack:targetPath}}/package.json",
-        field: "exports" as const,
-        name: `./${file}`,
-        value: `./src/${file}.ts`,
-      },
-    ]),
-  },
-  {
-    id: "package-db-receipt-workflow",
-    title: "Receipt Workflow Database",
-    description: "SQL storage configuration for the receipt workflow",
-    visibility: "internal",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "identity", identity: database }],
-    dependencies: [
-      {
-        _tag: "required-capability",
-        target: database,
-        capability: "db-sql",
-      },
-    ],
-    contributions: [
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/ReceiptDatabase.ts",
-        contents: template(
-          "./package-db-receipt-workflow/src/ReceiptDatabase.ts",
-        ),
-      },
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "exports",
-        name: "./ReceiptDatabase",
-        value: "./src/ReceiptDatabase.ts",
-      },
-    ],
-  },
-  {
-    id: "server-workflow-receipt",
-    title: "Receipt Workflow API",
-    description:
-      "Start and poll a receipt workflow through the existing HTTP server",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "kind", kind: "server" }],
-    dependencies: [
-      apiGuide.dependency,
-      receiptEffectApis.dependency,
-      contracts,
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "server-http-api",
-      },
-      {
-        _tag: "required-module",
-        target: "self",
-        moduleId: "server-sqlite-dev-permission",
-      },
-      {
-        _tag: "required-module",
-        target: { kind: "package", name: "workflow" },
-        moduleId: "package-receipt-workflow",
-      },
-      {
-        _tag: "required-module",
-        target: database,
-        role: "database",
-        moduleId: "package-db-receipt-workflow",
-      },
-    ],
-    contributions: [
-      receiptPollInterval,
-      {
-        ...envExample("WORKFLOW_DATABASE_FILE", {
-          group: "Workflows",
-        }),
-        whenDependency: { role: "database", moduleId: "package-db-sqlite" },
-      },
-      ...[
-        envExample("DATABASE_URL", {
-          group: "Database",
-          value:
-            "postgres://stack_effect:stack_effect@localhost:5432/stack_effect",
-        }),
-        envExample("DATABASE_MAX_CONNECTIONS", {
-          group: "Database",
-          value: "10",
-        }),
-      ].map((entry) => ({
-        ...entry,
-        whenDependency: { role: "database", moduleId: "package-db-postgres" },
-      })),
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/api/Receipt.ts",
-        contents: template("./server-workflow-receipt/src/api/Receipt.ts"),
-      },
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/workflows/ReceiptRuntime.ts",
-        contents: template(
-          "./server-workflow-receipt/src/workflows/ReceiptRuntime.ts",
-        ),
-      },
-      ...["@repo/workflow", "@repo/db"].map(workspaceDependency),
-      {
-        _tag: "ts-call-arg",
-        path: "{{stack:targetPath}}/src/index.ts",
-        targetVariable: "AllRouters",
-        functionName: "Layer.mergeAll",
-        argument: "ReceiptRoutes",
-        import: {
-          moduleSpecifier: "./api/Receipt",
-          namedImports: ["ReceiptRoutes"],
-        },
-      },
-    ],
-  },
-  {
-    id: "client-react-workflow-receipt",
-    title: "Receipt Workflow Form",
-    description:
-      "Submit a receipt and recover its workflow status after refresh",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "kind", kind: "client-react" }],
-    dependencies: [browserGuide.dependency, contracts, workflowServer],
-    contributions: [
-      envExample("VITE_SERVER_URL", {
-        group: "Client",
-        value: "http://localhost:9000",
+const ApiGuide = Catalog.module(apiGuide.id, apiGuide.options);
+
+const BrowserGuide = Catalog.module(browserGuide.id, browserGuide.options);
+
+const ReceiptEffectApis = Catalog.module(
+  receiptEffectApis.id,
+  receiptEffectApis.options,
+);
+
+const ReceiptDatabase = Catalog.module("package-db-receipt-workflow", {
+  title: "Receipt Workflow Database",
+  description: "SQL storage configuration for the receipt workflow",
+  visibility: "internal",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [database],
+  dependencies: [
+    {
+      _tag: "required-capability",
+      target: { kind: database.kind, name: database.name },
+      capability: "db-sql",
+    },
+  ],
+  contributions: [
+    Catalog.copy(
+      "templates/package-db-receipt-workflow/src/ReceiptDatabase.ts",
+      Catalog.targetPath("src/ReceiptDatabase.ts"),
+    ),
+    pkg.export("./ReceiptDatabase", "./src/ReceiptDatabase.ts"),
+  ],
+});
+
+const ReceiptServer = Catalog.module("server-workflow-receipt", {
+  title: "Receipt Workflow API",
+  description:
+    "Start and poll a receipt workflow through the existing HTTP server",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [Official.target("server")],
+  dependencies: [
+    apiGuide.dependency,
+    receiptEffectApis.dependency,
+    receiptContracts,
+    Catalog.requiresModule(Official.module("server-http-api")),
+    Catalog.requiresModule(Official.module("server-sqlite-dev-permission")),
+    receiptWorkflowDependency,
+    Catalog.requiresModule(ReceiptDatabase, {
+      on: database,
+      role: "database",
+    }),
+  ],
+  contributions: [
+    receiptPollInterval,
+    {
+      ...Catalog.envExample("WORKFLOW_DATABASE_FILE", {
+        group: "Workflows",
       }),
-      workspaceDependency("@repo/domain"),
-      browserClient,
-      browserHistory,
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/components/receipt-form.tsx",
-        contents: template(
-          "./client-react-workflow-receipt/src/components/receipt-form.tsx",
-        ),
-      },
-      {
-        _tag: "jsx-slot",
-        path: "{{stack:targetPath}}/src/app.tsx",
-        slotId: "components",
-        content: "<ReceiptForm />",
-        import: {
-          moduleSpecifier: "./components/receipt-form",
-          namedImports: ["ReceiptForm"],
-        },
-      },
-    ],
-  },
-  {
-    id: "client-foldkit-workflow-receipt",
-    title: "Receipt Workflow Form",
-    description: "Submit and follow a receipt workflow using Foldkit commands",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "kind", kind: "client-foldkit" }],
-    dependencies: [browserGuide.dependency, contracts, workflowServer],
-    contributions: [
-      envExample("VITE_SERVER_URL", {
-        group: "Client",
-        value: "http://localhost:9000",
+      whenDependency: { role: "database", moduleId: "package-db-sqlite" },
+    },
+    ...[
+      Catalog.envExample("DATABASE_URL", {
+        group: "Database",
+        value:
+          "postgres://stack_effect:stack_effect@localhost:5432/stack_effect",
       }),
-      workspaceDependency("@repo/domain"),
-      browserClient,
-      browserHistory,
-      {
-        _tag: "file",
-        path: "{{stack:targetPath}}/src/features/receipt.ts",
-        contents: template(
-          "./client-foldkit-workflow-receipt/src/features/receipt.ts",
-        ),
+      Catalog.envExample("DATABASE_MAX_CONNECTIONS", {
+        group: "Database",
+        value: "10",
+      }),
+    ].map((entry) => ({
+      ...entry,
+      whenDependency: { role: "database", moduleId: "package-db-postgres" },
+    })),
+    Catalog.copy(
+      "templates/server-workflow-receipt/src/api/Receipt.ts",
+      Catalog.targetPath("src/api/Receipt.ts"),
+    ),
+    Catalog.copy(
+      "templates/server-workflow-receipt/src/workflows/ReceiptRuntime.ts",
+      Catalog.targetPath("src/workflows/ReceiptRuntime.ts"),
+    ),
+    ...["@repo/workflow", "@repo/db"].map(workspaceDependency),
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "AllRouters",
+      from: "./api/Receipt",
+      name: "ReceiptRoutes",
+    }),
+  ],
+});
+
+const workflowServer = Catalog.requiresModule(ReceiptServer, {
+  on: server,
+});
+
+const ReactReceipt = Catalog.module("client-react-workflow-receipt", {
+  title: "Receipt Workflow Form",
+  description: "Submit a receipt and recover its workflow status after refresh",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [Official.target("client-react")],
+  dependencies: [browserGuide.dependency, receiptContracts, workflowServer],
+  contributions: [
+    Catalog.envExample("VITE_SERVER_URL", {
+      group: "Client",
+      value: "http://localhost:9000",
+    }),
+    workspaceDependency("@repo/domain"),
+    browserClient,
+    browserHistory,
+    Catalog.copy(
+      "templates/client-react-workflow-receipt/src/components/receipt-form.tsx",
+      Catalog.targetPath("src/components/receipt-form.tsx"),
+    ),
+    {
+      _tag: "jsx-slot",
+      path: Catalog.targetPath("src/app.tsx"),
+      slotId: "components",
+      content: "<ReceiptForm />",
+      import: {
+        moduleSpecifier: "./components/receipt-form",
+        namedImports: ["ReceiptForm"],
       },
-      {
-        _tag: "ts-object-field",
-        path: foldkitMain,
-        targetVariable: "Model",
-        functionName: "S.Struct",
-        field: "receipt",
-        value: "Receipt.Model",
-        import: foldkitImport,
-      },
-      {
-        _tag: "ts-call-arg",
-        path: foldkitMain,
-        targetVariable: "Message",
-        functionName: "S.Union",
-        argument: "Receipt.GotMessage",
-        import: foldkitImport,
-      },
-      {
-        _tag: "ts-object-field",
-        path: foldkitMain,
-        targetVariable: "update",
-        functionName: "M.tagsExhaustive",
-        field: "GotReceiptMessage",
-        value: `({ message }) => {
+    },
+  ],
+});
+
+const FoldkitReceipt = Catalog.module("client-foldkit-workflow-receipt", {
+  title: "Receipt Workflow Form",
+  description: "Submit and follow a receipt workflow using Foldkit commands",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [Official.target("client-foldkit")],
+  dependencies: [browserGuide.dependency, receiptContracts, workflowServer],
+  contributions: [
+    Catalog.envExample("VITE_SERVER_URL", {
+      group: "Client",
+      value: "http://localhost:9000",
+    }),
+    workspaceDependency("@repo/domain"),
+    browserClient,
+    browserHistory,
+    Catalog.copy(
+      "templates/client-foldkit-workflow-receipt/src/features/receipt.ts",
+      Catalog.targetPath("src/features/receipt.ts"),
+    ),
+    {
+      _tag: "ts-object-field",
+      path: foldkitMain,
+      targetVariable: "Model",
+      functionName: "S.Struct",
+      field: "receipt",
+      value: "Receipt.Model",
+      import: foldkitImport,
+    },
+    {
+      _tag: "ts-call-arg",
+      path: foldkitMain,
+      targetVariable: "Message",
+      functionName: "S.Union",
+      argument: "Receipt.GotMessage",
+      import: foldkitImport,
+    },
+    {
+      _tag: "ts-object-field",
+      path: foldkitMain,
+      targetVariable: "update",
+      functionName: "M.tagsExhaustive",
+      field: "GotReceiptMessage",
+      value: `({ message }) => {
           const [receipt, commands] = Receipt.update(model.receipt, message);
           return {
             model: { ...model, receipt },
             commands: Command.mapMessages(commands, (message) => Receipt.GotMessage({ message })),
           };
         }`,
-        import: foldkitImport,
-      },
-      {
-        _tag: "ts-call-arg",
-        path: foldkitMain,
-        targetVariable: "init",
-        functionName: "Init.compose",
-        argument: `Init.child(Receipt, "receipt", Receipt.GotMessage)`,
-        import: foldkitImport,
-      },
-      {
-        _tag: "ts-call-arg",
-        path: foldkitMain,
-        targetVariable: "subscriptions",
-        functionName: "Subscription.aggregate",
-        argument: `Subscription.lift(Receipt.subscriptions)<Model, Message>({
+      import: foldkitImport,
+    },
+    {
+      _tag: "ts-call-arg",
+      path: foldkitMain,
+      targetVariable: "init",
+      functionName: "Init.compose",
+      argument: `Init.child(Receipt, "receipt", Receipt.GotMessage)`,
+      import: foldkitImport,
+    },
+    {
+      _tag: "ts-call-arg",
+      path: foldkitMain,
+      targetVariable: "subscriptions",
+      functionName: "Subscription.aggregate",
+      argument: `Subscription.lift(Receipt.subscriptions)<Model, Message>({
           read: (model) => Option.some(model.receipt),
           toParentMessage: (message) => Receipt.GotMessage({ message }),
         })`,
-        import: {
-          moduleSpecifier: "effect",
-          namedImports: ["Option"],
-        },
+      import: {
+        moduleSpecifier: "effect",
+        namedImports: ["Option"],
       },
-      {
-        _tag: "ts-call-arg",
-        path: foldkitMain,
-        targetVariable: "view",
-        functionName: "Views.compose",
-        argument:
-          "Receipt.view(model.receipt, (message) => Receipt.GotMessage({ message }), h)",
-        import: foldkitImport,
-      },
-    ],
-  },
-]);
+    },
+    {
+      _tag: "ts-call-arg",
+      path: foldkitMain,
+      targetVariable: "view",
+      functionName: "Views.compose",
+      argument:
+        "Receipt.view(model.receipt, (message) => Receipt.GotMessage({ message }), h)",
+      import: foldkitImport,
+    },
+  ],
+});
+
+export const receiptApp = Effect.gen(function* () {
+  yield* ApiGuide;
+  yield* BrowserGuide;
+  yield* ReceiptEffectApis;
+  yield* ReceiptApi;
+  yield* ReceiptDatabase;
+  yield* ReceiptServer;
+  yield* ReactReceipt;
+  yield* FoldkitReceipt;
+});

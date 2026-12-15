@@ -8,9 +8,11 @@ sources:
     resource: ../../packages/domain/src/Catalog.ts
   - id: source-2
     resource: ../../catalogs/official/src/targetRegistry.ts
+  - id: entry
+    resource: ../../catalogs/official/src/index.ts
   - id: source-3
     resource: ../../apps/cli/src/authoring.ts
-generated: { by: codex, at: "2026-11-21T18:01:47+00:00" }
+generated: { by: codex, at: "2026-12-15T17:03:57+01:00" }
 ---
 
 # Add a catalog target
@@ -19,26 +21,24 @@ Start with the [catalog authoring workflow](catalog-authoring.md "validates gene
 
 ## Register the definition
 
-`TargetKind` accepts custom strings, so a new kind does not require adding a schema literal. Add a plain definition to the `defineTargets(import.meta.url, [...])` group in `catalogs/official/src/targetRegistry.ts`, with file bodies in `catalogs/official/templates/<kind>/`.
+Declare the target in `catalogs/official/src/targetRegistry.ts` and keep its file bodies in `catalogs/official/templates/<kind>/`. `TargetKind` accepts custom strings.
 
 ```typescript
-{
+import * as Catalog from "@stack-effect/author";
+
+export const Worker = Catalog.target({
   kind: "worker",
   title: "Worker",
   description: "A background worker",
   defaultName: "jobs",
   requiredModules: [],
   contributions: [
-    {
-      _tag: "file",
-      path: "{{stack:targetPath}}/src/index.ts",
-      contents: template("./worker/src/index.ts"),
-    },
+    Catalog.copy("templates/worker/src/index.ts", Catalog.targetPath("src/index.ts")),
   ],
-}
+});
 ```
 
-This illustrates the definition shape. Add the package manifest, scripts, dependencies, and TypeScript configuration needed by the validated prototype. They are tagged contributions, not separate contribution buckets. Use existing target definitions to identify shared modules rather than duplicating their setup.
+Register `yield* Targets.Worker` alongside the other targets in `catalogs/official/src/index.ts`. Add the package manifest, scripts, dependencies, and TypeScript configuration needed by the validated prototype. Check existing targets for modules you can reuse.
 
 `requiredModules` lists modules that Blueprint must attach whenever the target is selected. Each module must exist and support the target. `defaultName` supplies a name when a recipe omits it or when a dependency creates an implicit target. See [catalog definitions](../domain/catalog-definitions.md "defines kind and title") for the distinction between `kind` and `title`.
 
@@ -65,6 +65,6 @@ bun apps/cli/src/authoring.ts init test-app --yes --root "$TMP_REPO"
 bun apps/cli/src/authoring.ts add --yes --root "$TMP_REPO/test-app" --target worker/jobs --dry-run
 ```
 
-For a missing target, check registration and visibility. For incompatible modules, check their `supportedOn` rules. For a missing required module, check the exact ModuleId and that `moduleRegistry.ts` includes its group.
+For a missing target, check registration and visibility. For incompatible modules, check their `on` selectors. For a missing required module, check the exact ModuleId and that `moduleRegistry.ts` registers its feature.
 
 See [identity contracts](../domain/identity.md "defines path behavior") and [catalog architecture](../architecture/catalog.md "owns target definitions").

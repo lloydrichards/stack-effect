@@ -1,45 +1,19 @@
 import { workspaceEffectApis } from "@repo/catalog-official/workspace-effect-apis";
-import { defineModules, envExample } from "@stack-effect/author/Define";
-import { templates } from "@stack-effect/author/Template";
+import * as Catalog from "@stack-effect/author";
+import { Effect } from "effect";
 import { labsGuideSection } from "./workspaceGuides";
 
-const template = templates(new URL("../templates/", import.meta.url));
+const Official = Catalog.external("official");
+const pkg = Catalog.packageJson(Catalog.targetPath("package.json"));
 
 const githubGuide = labsGuideSection(
   "webhooks",
   "github-issue-label",
   "GitHub Webhook Guide",
-  template("./server-github-issue-label/webhooks.md"),
+  Catalog.template("templates/server-github-issue-label/webhooks.md"),
 );
 
-const domain = { kind: "package", name: "domain" };
-
-const httpApi = {
-  _tag: "required-module",
-  target: "self",
-  moduleId: "server-http-api",
-} as const;
-
-const files = (moduleId: string, paths: ReadonlyArray<string>) =>
-  paths.map((path) => ({
-    _tag: "file" as const,
-    path: `{{stack:targetPath}}/${path}`,
-    contents: template(`./${moduleId}/${path}`),
-  }));
-
-const serverLayer = (
-  targetVariable: "AllRouters" | "RouterDependencies",
-  argument: string,
-  moduleSpecifier: string,
-  importName = argument,
-) => ({
-  _tag: "ts-call-arg" as const,
-  path: "{{stack:targetPath}}/src/index.ts",
-  targetVariable,
-  functionName: "Layer.mergeAll",
-  argument,
-  import: { moduleSpecifier, namedImports: [importName] },
-});
+const domain = Official.target("package").named("domain");
 
 const githubEffectApis = workspaceEffectApis(
   "server-github-issue-label",
@@ -50,72 +24,84 @@ const githubEffectApis = workspaceEffectApis(
     "effect/http/HttpServerRequest",
     "effect/http/HttpServerResponse",
   ],
+  Official.target("workspace"),
 );
 
-export const githubIssueWebhook = defineModules(import.meta.url, [
-  githubEffectApis.module,
-  githubGuide.module,
-  {
-    id: "domain-github-issue-webhook",
-    title: "GitHub Issue Webhook Contracts",
-    description: "GitHub issue delivery and label decision contracts",
-    visibility: "internal",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "identity", identity: domain }],
-    dependencies: [],
-    contributions: [
-      ...files("domain-github-issue-webhook", ["src/GitHubIssueEvent.ts"]),
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "exports",
-        name: "./GitHubIssueEvent",
-        value: "./src/GitHubIssueEvent.ts",
-      },
-    ],
-  },
-  {
-    id: "server-github-issue-label",
-    title: "GitHub Issue Label Webhook",
-    description:
-      "Verify a signed issue delivery and apply one allowlisted label through an injected client",
-    supportedRuntimes: ["bun", "node", "deno"],
-    supportedOn: [{ _tag: "kind", kind: "server" }],
-    dependencies: [
-      githubEffectApis.dependency,
-      githubGuide.dependency,
-      httpApi,
-      {
-        _tag: "required-module",
-        target: domain,
-        moduleId: "domain-github-issue-webhook",
-      },
-    ],
-    contributions: [
-      envExample("GITHUB_WEBHOOK_SECRET", {
-        group: "GitHub",
-        value: "<SECRET-KEY>",
-      }),
-      ...files("server-github-issue-label", [
-        "src/webhooks/github.ts",
-        "src/webhooks/issue-label.ts",
-        "src/fixtures/github-issue.ts",
-      ]),
-      {
-        _tag: "pkg-json-entry",
-        path: "{{stack:targetPath}}/package.json",
-        field: "scripts",
-        name: "fixture:github",
-        value:
-          "{{stack:#if runtime=bun}}bun{{stack:/if}}{{stack:#if runtime=node}}tsx{{stack:/if}}{{stack:#if runtime=deno}}deno run{{stack:/if}} src/fixtures/github-issue.ts",
-      },
-      serverLayer("AllRouters", "GitHubIssueWebhook", "./webhooks/github"),
-      serverLayer(
-        "RouterDependencies",
-        "GitHubLabels.layer",
-        "./webhooks/issue-label",
-        "GitHubLabels",
+const GithubEffectApis = Catalog.module(
+  githubEffectApis.id,
+  githubEffectApis.options,
+);
+
+const GithubGuide = Catalog.module(githubGuide.id, githubGuide.options);
+
+const GitHubContracts = Catalog.module("domain-github-issue-webhook", {
+  title: "GitHub Issue Webhook Contracts",
+  description: "GitHub issue delivery and label decision contracts",
+  visibility: "internal",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [domain],
+  contributions: [
+    Catalog.copy(
+      "templates/domain-github-issue-webhook/src/GitHubIssueEvent.ts",
+      Catalog.targetPath("src/GitHubIssueEvent.ts"),
+    ),
+    pkg.export("./GitHubIssueEvent", "./src/GitHubIssueEvent.ts"),
+  ],
+});
+
+const GitHubWebhook = Catalog.module("server-github-issue-label", {
+  title: "GitHub Issue Label Webhook",
+  description:
+    "Verify a signed issue delivery and apply one allowlisted label through an injected client",
+  supportedRuntimes: ["bun", "node", "deno"],
+  on: [Official.target("server")],
+  dependencies: [
+    githubEffectApis.dependency,
+    githubGuide.dependency,
+    Catalog.requiresModule(Official.module("server-http-api")),
+    Catalog.requiresModule(GitHubContracts, { on: domain }),
+  ],
+  contributions: [
+    Catalog.envExample("GITHUB_WEBHOOK_SECRET", {
+      group: "GitHub",
+      value: "<SECRET-KEY>",
+    }),
+    ...[
+      "src/webhooks/github.ts",
+      "src/webhooks/issue-label.ts",
+      "src/fixtures/github-issue.ts",
+    ].map((file) =>
+      Catalog.copy(
+        `templates/server-github-issue-label/${file}`,
+        Catalog.targetPath(file),
       ),
-    ],
-  },
-]);
+    ),
+    pkg.script(
+      "fixture:github",
+      "{{stack:#if runtime=bun}}bun{{stack:/if}}{{stack:#if runtime=node}}tsx{{stack:/if}}{{stack:#if runtime=deno}}deno run{{stack:/if}} src/fixtures/github-issue.ts",
+    ),
+    Catalog.mergeLayer(Catalog.targetPath("src/index.ts"), {
+      into: "AllRouters",
+      from: "./webhooks/github",
+      name: "GitHubIssueWebhook",
+    }),
+    {
+      _tag: "ts-call-arg",
+      path: Catalog.targetPath("src/index.ts"),
+      targetVariable: "RouterDependencies",
+      functionName: "Layer.mergeAll",
+      argument: "GitHubLabels.layer",
+      import: {
+        moduleSpecifier: "./webhooks/issue-label",
+        namedImports: ["GitHubLabels"],
+      },
+    },
+  ],
+});
+
+export const githubIssueWebhook = Effect.gen(function* () {
+  yield* GithubEffectApis;
+  yield* GithubGuide;
+  yield* GitHubContracts;
+  yield* GitHubWebhook;
+});
