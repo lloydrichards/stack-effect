@@ -48,6 +48,7 @@ const graph: GraphData = {
 const edges = indexSelectionEdges(graph.links);
 const recipe = new Set(["cli", "mcp"]);
 
+/** Show the paths between selected targets and modules, including their locked requirements. */
 const meta = {
   title: "organisms/SelectionCanvasPanel",
   // Preserve the existing direct Storybook links.
@@ -68,6 +69,8 @@ const meta = {
   },
   parameters: {
     layout: "centered",
+    // Selection, focus and path links all come from the same graph fixture.
+    controls: { disable: true },
     viewport: {
       options: {
         phone: {
@@ -105,12 +108,26 @@ const meta = {
         }}
         reset={() => {
           args.reset?.();
-          setIds(args.ids.size === 0 ? recipe : args.ids);
+          setIds(
+            args.ids.size === 0
+              ? new Set(
+                  args.graph.nodes
+                    .filter(({ kind }) => kind === "target")
+                    .map(({ id }) => id),
+                )
+              : args.ids,
+          );
         }}
         hovered={inspected ?? focused}
         reveal={focused}
-        inspect={inspect}
-        focusNode={focusNode}
+        inspect={(id) => {
+          args.inspect(id);
+          inspect(id);
+        }}
+        focusNode={(id) => {
+          args.focusNode(id);
+          focusNode(id);
+        }}
       />
     );
   },
@@ -120,6 +137,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** Readers can remove selected items while their requirements stay locked. */
 export const Default: Story = {
   name: "Selected route and automatic requirement",
   play: async ({ canvas }) => {
@@ -137,7 +155,9 @@ export const Default: Story = {
   },
 };
 
+/** Web Fetch connects modules from two catalogs in one recipe. */
 export const WebFetch: Story = {
+  tags: ["!manifest"],
   args: {
     graph: webFetchGraph,
     ids: webFetchIds,
@@ -149,7 +169,10 @@ export const KeyboardRemoval: Story = {
   play: async ({ args, canvas, userEvent }) => {
     const remove = canvas.getByRole("button", { name: "Remove MCP Server" });
 
+    await userEvent.hover(remove);
+    await expect(args.inspect).toHaveBeenCalledWith("mcp");
     remove.focus();
+    await expect(args.focusNode).toHaveBeenCalledWith("mcp");
     await userEvent.keyboard("{Enter}");
     await expect(remove).not.toBeInTheDocument();
     await expect(args.remove).toHaveBeenCalledWith("mcp");
@@ -159,6 +182,7 @@ export const KeyboardRemoval: Story = {
   },
 };
 
+/** Keep each branch legible when the Explorer rail narrows on a phone. */
 export const NarrowRail: Story = {
   decorators: [
     (Story) => (
@@ -206,6 +230,7 @@ export const NarrowRail: Story = {
   },
 };
 
+/** Clearing the selection keeps the original recipe available to restore. */
 export const ClearedRecipe: Story = {
   args: { ids: new Set(), pathLinks: new Set() },
   play: async ({ args, canvas, userEvent }) => {

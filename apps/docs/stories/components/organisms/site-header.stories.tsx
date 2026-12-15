@@ -9,6 +9,7 @@ import {
   SiteHeader,
 } from "~/components/organisms/site-header";
 
+/** Use the site header for top-level routes and the documentation header to add a sidebar toggle. */
 const meta = {
   title: "organisms/SiteHeader",
   component: SiteHeader,
@@ -47,12 +48,17 @@ export const MobileSite: Story = {
     const docs = canvas.getByRole("link", { name: "Docs" });
     await userEvent.click(docs);
     await expect(docs).toHaveAttribute("aria-current", "page");
+    const explorer = canvas.getByRole("link", { name: "Explorer" });
+    await userEvent.click(explorer);
+    await expect(explorer).toHaveAttribute("aria-current", "page");
   },
 };
 
 /** The sidebar and theme controls flank the links even at 320px. */
 export const MobileDocumentation: Story = {
   name: "Open the Docs sidebar on mobile",
+  // The fixed sidebar needs its own viewport on a wide Docs page.
+  parameters: { docs: { story: { inline: false, height: "320px" } } },
   globals: { viewport: { value: "mobile1", isRotated: false } },
   render: () => (
     <MemoryRouter initialEntries={["/catalog-registry"]}>

@@ -16,11 +16,12 @@ const pathInHeader = (preview: HTMLElement) => {
   return path;
 };
 
+/** Select a generated file in the tree to read its source and full path in the preview. */
 const meta = {
   id: "recipe-builder-generatedrepository",
   title: "organisms/RepositoryWorkspace",
   component: RepositoryWorkspace,
-  tags: ["!autodocs"],
+  argTypes: { placeholder: { control: false } },
   parameters: {
     layout: "padded",
     viewport: {
@@ -73,7 +74,16 @@ type Story = StoryObj<typeof meta>;
 /** Follow the guided tree and read the selected file's full path. */
 export const Default: Story = {
   globals: { viewport: { value: "desktop", isRotated: false } },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole("button", {
+      name: /Generated repository/,
+    });
+
+    await expect(trigger).toHaveTextContent("4 files");
+    await userEvent.click(trigger);
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(trigger);
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
     const file = canvas.getByRole("treeitem", { name: "app.tsx" });
     await userEvent.click(file);
     await expect(file).toHaveAttribute("aria-selected", "true");
@@ -117,7 +127,7 @@ export const CopyFeedbackFollowsSelection: Story = {
 export const MobilePreview: Story = {
   name: "Open a file in the mobile preview",
   globals: { viewport: { value: "mobile", isRotated: false } },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const filesTab = canvas.getByRole("tab", { name: "Files" });
     const previewTab = canvas.getByRole("tab", { name: "Preview" });
     const appFile = canvas.getByRole("treeitem", { name: "app.tsx" });
@@ -185,6 +195,11 @@ export const NarrowFile: Story = {
     changes: [],
     highlightedFolder: undefined,
   },
+};
+
+export const ShouldWrapAndCopy: Story = {
+  ...NarrowFile,
+  tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas }) => {
     const file = args.files?.[0];
 
@@ -193,6 +208,10 @@ export const NarrowFile: Story = {
     const user = userEvent.setup({
       document: canvas.getByRole("tree").ownerDocument,
     });
+
+    await expect(
+      canvas.getByRole("button", { name: /Generated repository/ }),
+    ).toHaveTextContent(/1 file$/u);
 
     await user.click(canvas.getByRole("treeitem", { name: "config.ts" }));
 
@@ -236,5 +255,53 @@ export const NarrowFile: Story = {
     await expect(
       preview.ownerDocument.defaultView?.navigator.clipboard.readText(),
     ).resolves.toBe(file.contents);
+  },
+};
+
+/** While the first preview runs, the file count is unknown. */
+export const Loading: Story = {
+  args: {
+    files: undefined,
+    changes: [],
+    highlightedFolder: undefined,
+    placeholder: <p role="status">Generating the repository preview…</p>,
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /Generated repository/ }),
+    ).not.toHaveTextContent("files");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Generating");
+  },
+};
+
+/** A completed preview can produce an empty repository. */
+export const Empty: Story = {
+  args: {
+    files: [],
+    changes: [],
+    highlightedFolder: undefined,
+    placeholder: <p>The preview completed without generating any files.</p>,
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /Generated repository/ }),
+    ).toHaveTextContent("0 files");
+    await expect(canvas.queryByRole("tree")).not.toBeInTheDocument();
+  },
+};
+
+/** Keep the error visible in place of the file tree when generation fails. */
+export const ErrorState: Story = {
+  name: "Error",
+  args: {
+    files: undefined,
+    changes: [],
+    highlightedFolder: undefined,
+    placeholder: (
+      <p role="alert">
+        The repository preview is unavailable. Check the project settings and
+        try again.
+      </p>
+    ),
   },
 };

@@ -4,32 +4,52 @@ import { expect } from "storybook/test";
 import { SidebarProvider } from "~/components/atoms/sidebar";
 import { AppSidebar } from "~/components/organisms/app-sidebar";
 
+/** The router selects the Stack or Author navigation. SidebarProvider controls the mobile drawer. */
 const meta = {
   title: "organisms/AppSidebar",
   id: "components-organisms-app-sidebar",
   component: AppSidebar,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    docs: { story: { inline: false, height: "672px" } },
+  },
 } satisfies Meta<typeof AppSidebar>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const sidebarAt = (pathname: string) => (
-  <MemoryRouter initialEntries={[pathname]}>
-    <SidebarProvider>
-      <AppSidebar />
-    </SidebarProvider>
-  </MemoryRouter>
-);
-
+/** Show the active tutorial within the project guides. */
 export const Stack: Story = {
-  render: () => sidebarAt("/getting-started"),
+  render: () => (
+    <MemoryRouter initialEntries={["/getting-started"]}>
+      <SidebarProvider>
+        <AppSidebar />
+      </SidebarProvider>
+    </MemoryRouter>
+  ),
 };
 
-/** Switching sections opens its overview and replaces the reference links. */
+/** Catalog authors start on the overview with the API reference below the guides. */
 export const Author: Story = {
-  render: () => sidebarAt("/getting-started"),
+  render: () => (
+    <MemoryRouter initialEntries={["/author"]}>
+      <SidebarProvider>
+        <AppSidebar />
+      </SidebarProvider>
+    </MemoryRouter>
+  ),
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("link", { current: "location" }),
+    ).toHaveAccessibleName("Author");
+    await expect(canvas.getByText("API reference")).toBeVisible();
+  },
+};
+
+export const ShouldSwitchSections: Story = {
+  ...Stack,
+  tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
     const stack = canvas.getByRole("link", { name: "Stack" });
     const author = canvas.getByRole("link", { name: "Author" });

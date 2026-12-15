@@ -9,6 +9,8 @@ import webFetchSource from "./__fixtures__/web-fetch.mdx?raw";
 /** Show selected targets and their automatic requirements, then open the same selection in Explorer. */
 const meta = {
   title: "organisms/ExplorerSelection",
+  // The manifest would show private fixture imports instead of the authored MDX.
+  tags: ["!manifest"],
   parameters: { layout: "padded", controls: { disable: true } },
   decorators: [withDocProse],
 } satisfies Meta;
@@ -17,6 +19,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** Show how a Labs module pulls in requirements from Official. */
 export const Default: Story = {
   name: "Web Fetch across catalogs",
   parameters: { docs: { source: { language: "mdx", code: webFetchSource } } },
@@ -36,6 +39,7 @@ export const Default: Story = {
   },
 };
 
+/** Compare the targets that use the same Vite configuration. */
 export const SharedPreset: Story = {
   name: "One preset, three targets",
   parameters: { docs: { source: { language: "mdx", code: viteSource } } },
