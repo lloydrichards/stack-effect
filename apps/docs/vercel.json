@@ -179,6 +179,15 @@
       ]
     },
     {
+      "source": "/docs",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</docs.md>; rel=\"alternate\"; type=\"text/markdown\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
       "source": "/getting-started",
       "headers": [
         {

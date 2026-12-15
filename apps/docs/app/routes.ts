@@ -10,6 +10,7 @@ export default [
   route("builder/:concept?", "routes/builder.tsx"),
   route("explorer", "routes/catalog-explorer.tsx"),
   route("alchemy", "content/alchemy.mdx"),
+  route("docs", "content/docs.mdx"),
   route("getting-started", "content/getting-started.mdx"),
   route("how-it-works", "content/how-it-works.mdx"),
   route("catalog-registry", "content/catalog-registry.mdx"),

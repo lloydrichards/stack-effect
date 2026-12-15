@@ -19,7 +19,7 @@ export const primaryNavigation: Array<NavItem> = [
   { label: "Home", href: "/" },
   { label: "Builder", href: "/builder" },
   { label: "Explorer", href: catalogExplorerPath },
-  { label: "Documentation", href: "/getting-started" },
+  { label: "Documentation", href: "/docs" },
 ];
 
 export const isBuilderPath = (pathname: string) =>
@@ -36,19 +36,19 @@ export const isPrimaryNavigationActive = (pathname: string, href: string) =>
           !isCatalogExplorerPath(pathname) &&
           !isBuilderPath(pathname);
 
-const navigation: Array<NavSection> = docSections.map((title) => ({
-  title,
-  items: docPages
-    .filter((page) => page.group === title)
-    .map((page) => ({ label: page.title, href: page.route })),
-}));
-
 export const isAuthorDoc = (pathname: string) =>
   pathname === "/author" || pathname.startsWith("/author/");
 
-export const navigationFor = (pathname: string) =>
-  navigation.filter((section) =>
-    section.items.some(
-      (item) => isAuthorDoc(item.href) === isAuthorDoc(pathname),
-    ),
-  );
+export const navigationFor = (pathname: string): Array<NavSection> => {
+  const author = isAuthorDoc(pathname);
+  const pages = docPages.filter((page) => isAuthorDoc(page.route) === author);
+
+  return docSections
+    .map((title) => ({
+      title,
+      items: pages
+        .filter((page) => page.group === title)
+        .map((page) => ({ label: page.title, href: page.route })),
+    }))
+    .filter((section) => section.items.length > 0);
+};

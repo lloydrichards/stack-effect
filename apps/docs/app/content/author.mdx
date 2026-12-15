@@ -1,22 +1,36 @@
-# Catalog author documentation
+# Get started with catalog authoring
 
-Use `@stack-effect/author` to publish targets, modules, and templates that other projects can select in the CLI or Recipe Builder. To create a project from an existing catalog, follow [Build your first Stack Effect project](/getting-started).
+A catalog lets other developers add your team’s setup to their projects. For example, you can package a Vite preset once and let developers select it for a React client, a Foldkit client, or a docs site.
 
-## Write a catalog
+Use `@stack-effect/author` to describe that setup in TypeScript. The CLI builds a JSON file you can host and share. Developers can then select your modules in Recipe Builder or the CLI.
 
-- [Publish your own catalog](/author/publish). Declare a Greeting module, build the JSON, and preview the files a user gets.
-- [Work with catalog modules](/author/modules). Copy a Vite preset, connect targets, or link your catalog to Official.
-- [Catalog build contract](/author/build-contract). Check what runs during publication and what runs when a user scaffolds a project.
+## Build your first catalog
 
-Start new entries with `Catalog.define`. The definition-group builder used by the existing catalog starter is deprecated. If you already have groups, [register them with `Catalog.include`](/author/modules#migrate-only-the-labs-entry) and migrate one module at a time.
+Start with [Publish your own catalog](/author/publish). You’ll build **Greeting**, a module that adds a script and instructions for running it. You can preview the result locally on Bun, Node, and Deno before you publish anything.
+
+Three declarations in the tutorial show how a catalog works.
+
+- A **target** defines where a feature can go. Greeting uses an app target.
+- A **module** lists the targets it supports and the changes it makes. Greeting copies a script and generates a `RUN.md` file.
+- A **catalog entry** registers the targets and modules you want to publish. Inside `Catalog.define`, use `yield* Greeting` to include the module.
+
+The build prepares all three versions of the instructions. When a developer creates an app, Stack Effect selects the instructions for their runtime.
+
+## Work on an existing catalog
+
+[Work with catalog modules](/author/modules) shows how to copy a Vite preset, connect targets, and extend Official. The [catalog build contract](/author/build-contract) explains when templates are read and how the build reports errors.
+
+If you use the deprecated definition-group builder, [register your groups with `Catalog.include`](/author/modules#migrate-only-the-labs-entry) and migrate one module at a time.
 
 ## API reference
 
-These pages are generated from the public TypeScript modules. The package root re-exports all four.
+You can import the full API from `@stack-effect/author` or use one of these modules.
 
-| Import | Use it to |
+| Module | Use it to |
 | --- | --- |
-| [`@stack-effect/author/Define`](/author/api/define) | Declare and register targets, modules, and their dependencies. |
-| [`@stack-effect/author/Template`](/author/api/template) | Copy templates, generate files, and contribute package entries. |
-| [`@stack-effect/author/Build`](/author/api/build) | Run an entry, set its root, and inspect validation errors and provenance. |
-| [`@stack-effect/author/Official`](/author/api/official) | Load Official and refer to its targets and modules. |
+| [Define](/author/api/define) | Declare and register targets, modules, and their dependencies. |
+| [Template](/author/api/template) | Copy templates, generate files, and edit package manifests. |
+| [Build](/author/api/build) | Run an entry, set its root, and trace errors back to their source. |
+| [Official](/author/api/official) | Load Official and refer to its targets and modules. |
+
+To create an app from an existing catalog, switch to [Projects](/docs).

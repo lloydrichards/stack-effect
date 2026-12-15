@@ -46,15 +46,10 @@ describe("published documentation Markdown", () => {
       section.items.map((item) => item.href),
     );
 
-    assert.includeMembers(authorPages, [
-      "/author",
-      "/author/publish",
-      "/author/api/define",
-    ]);
-    assert.includeMembers(projectPages, [
-      "/getting-started",
-      "/catalog-registry",
-    ]);
+    assert.deepEqual(authorPages.slice(0, 2), ["/author", "/author/publish"]);
+    assert.include(authorPages, "/author/api/define");
+    assert.deepEqual(projectPages.slice(0, 2), ["/docs", "/getting-started"]);
+    assert.include(projectPages, "/catalog-registry");
     assert.isEmpty(authorPages.filter((path) => projectPages.includes(path)));
   });
 

@@ -1,4 +1,4 @@
-import { Package } from "lucide-react";
+import { Folder, Layers, Package } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router";
 import { GithubIcon } from "~/components/atoms/icons";
@@ -21,7 +21,8 @@ import { isAuthorDoc, navigationFor } from "~/nav.config";
 export const AppSidebar = () => {
   const location = useLocation();
   const { isMobile, setOpenMobile } = useSidebar();
-  const pathname = location.pathname;
+  const pathname = normalizePath(location.pathname);
+  const author = isAuthorDoc(pathname);
   const hash = location.hash;
   const renderedPathname = useRef(pathname);
   const renderedHash = useRef(hash);
@@ -49,38 +50,58 @@ export const AppSidebar = () => {
               </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              render={
-                <Link
-                  to={isAuthorDoc(pathname) ? "/getting-started" : "/author"}
-                />
-              }
-            >
-              {isAuthorDoc(pathname)
-                ? "Project documentation"
-                : "Catalog author documentation"}
-            </SidebarMenuButton>
-          </SidebarMenuItem>
         </SidebarMenu>
+        <nav
+          aria-label="Documentation audience"
+          className="grid grid-cols-[auto_1fr] gap-1 rounded-lg border border-sidebar-border bg-muted/50 p-1"
+        >
+          <SidebarMenuButton
+            render={
+              <Link
+                to="/docs"
+                aria-current={!author ? "location" : undefined}
+              />
+            }
+            className="justify-center"
+            isActive={!author}
+          >
+            <Folder aria-hidden="true" />
+            Projects
+          </SidebarMenuButton>
+          <SidebarMenuButton
+            render={
+              <Link
+                to="/author"
+                aria-current={author ? "location" : undefined}
+              />
+            }
+            className="justify-center"
+            isActive={author}
+          >
+            <Layers aria-hidden="true" />
+            Catalog authors
+          </SidebarMenuButton>
+        </nav>
       </SidebarHeader>
 
       <SidebarContent>
         {navigationFor(pathname).map((section) => (
-          <SidebarGroup
-            key={section.title}
-            className={
-              section.title === "CLI Reference" ? "mt-auto" : undefined
-            }
-          >
+          <SidebarGroup key={section.title} className="last:mt-auto">
             <SidebarGroupLabel>{section.title}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {section.items.map((item) => (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
-                      render={<Link to={item.href} />}
-                      isActive={normalizePath(pathname) === item.href}
+                      render={
+                        <Link
+                          to={item.href}
+                          aria-current={
+                            pathname === item.href ? "page" : undefined
+                          }
+                        />
+                      }
+                      isActive={pathname === item.href}
                     >
                       {item.label}
                     </SidebarMenuButton>

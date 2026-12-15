@@ -1,0 +1,27 @@
+# Get started with Stack Effect
+
+Stack Effect helps you create a TypeScript project with Effect and add features as you go. You can start with a server today and add a React client later. Both can share the same API contract.
+
+## Build your first project
+
+[Build your first Stack Effect project](/getting-started) takes you from an empty directory to a browser calling a local HTTP API. You’ll need Bun and Git. The tutorial shows you how to preview the files Stack Effect plans to change before you add the client.
+
+Prefer to explore first? Open [Recipe Builder](/builder) to choose what goes into your project and preview the generated files in your browser.
+
+## How the pieces fit together
+
+A **target** is a part of your project, such as a server, client, or shared package. A **module** adds a feature to a target. For example, when you add HTTP API Endpoints to a server, Stack Effect also adds the shared package that defines the API contract.
+
+A **catalog** lists the targets and modules you can choose. Stack Effect uses the Official catalog by default. [Explore the catalog](/explorer) to see which modules work together.
+
+## Extend an existing project
+
+From the directory containing `stack.effect.json`, run the interactive command to select a target and its modules.
+
+```sh
+bunx stack-effect@latest add
+```
+
+Review the [proposed changes](/how-it-works) before you apply them. For a specific command or flag, see the [CLI reference](/reference/cli).
+
+To share your own targets and modules with other projects, switch to [Catalog authors](/author).
