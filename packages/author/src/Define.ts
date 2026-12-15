@@ -6,7 +6,7 @@
 
 import type {
   Contribution,
-  ModuleDefinition,
+  ModuleDefinition as DomainModule,
   TargetDefinition,
 } from "@repo/domain/Catalog";
 import { Predicate, type Effect } from "effect";
@@ -38,10 +38,9 @@ type WithTemplates<C> = C extends unknown
 export type ContributionInput = WithTemplates<typeof Contribution.Encoded>;
 
 /** A module definition in its JSON shape, with template-backed contributions. */
-export type ModuleInput = Omit<
-  typeof ModuleDefinition.Encoded,
-  "contributions"
-> & { readonly contributions: ReadonlyArray<ContributionInput> };
+export type ModuleInput = Omit<typeof DomainModule.Encoded, "contributions"> & {
+  readonly contributions: ReadonlyArray<ContributionInput>;
+};
 
 /** A target definition in its JSON shape, with template-backed contributions. */
 export type TargetInput = Omit<
@@ -166,6 +165,12 @@ export type TargetDeclaration<R> = TargetRef &
 export type ModuleDeclaration<R> = ModuleRef &
   Effect.Effect<void, never, Registration<R>>;
 
+/** Explicit support for Bun and Node. Use this when a feature excludes Deno. */
+export const bunAndNode = Object.freeze(["bun", "node"] as const);
+
+/** All three v1 runtimes, in publication order. New runtimes require an explicit opt-in. */
+export const allRuntimes = Object.freeze([...bunAndNode, "deno"] as const);
+
 /** Metadata, requirements, and ordered edits for a target kind. */
 export type TargetOptions<L extends EditList> = Omit<
   TargetInput,
@@ -210,11 +215,31 @@ export const target = <const L extends EditList = readonly []>(
   );
 };
 
-/** Yield the returned module to publish it on its declared targets. */
-export const module = <const L extends EditList = readonly []>(
+/** A reusable module ID and its options. Pass the pair to {@link module} where you register it. */
+export type ModuleDefinition<L extends EditList> = {
+  readonly id: string;
+  readonly options: ModuleOptions<L>;
+};
+
+/**
+ * Declare a module by ID and options, or pass a reusable definition with both fields.
+ * The call site supplies the source location. Yield the declaration to publish it.
+ */
+export function module<const L extends EditList = readonly []>(
+  definition: ModuleDefinition<L>,
+): ModuleDeclaration<ServicesOf<L[number]>>;
+export function module<const L extends EditList = readonly []>(
   id: string,
   options: ModuleOptions<L>,
-): ModuleDeclaration<ServicesOf<L[number]>> => {
+): ModuleDeclaration<ServicesOf<L[number]>>;
+export function module<const L extends EditList>(
+  ...args:
+    | [definition: ModuleDefinition<L>]
+    | [id: string, options: ModuleOptions<L>]
+): ModuleDeclaration<ServicesOf<L[number]>> {
+  const { id, options } =
+    args.length === 1 ? args[0] : { id: args[0], options: args[1] };
+
   const identity = Symbol(id);
 
   return Object.assign(
@@ -231,7 +256,7 @@ export const module = <const L extends EditList = readonly []>(
       id,
     },
   );
-};
+}
 
 /** A module or target requirement to list in the owning declaration. */
 export type Dependency = Opaque<"dependency"> & {

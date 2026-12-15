@@ -7,7 +7,7 @@ export const Vite = Catalog.module("config-typescript-vite", {
   title: "Vite TypeScript Preset",
   description: "Vite TypeScript preset for client applications",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [React, Foldkit, Docs],
   contributions: [
     Catalog.copy("presets/vite.json", "packages/config-typescript/vite.json"),

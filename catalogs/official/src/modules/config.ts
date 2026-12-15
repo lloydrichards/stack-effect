@@ -6,7 +6,7 @@ const configPackage = Catalog.packageJson(
 );
 
 export const VitePreset = Catalog.module("config-typescript-vite", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Vite TypeScript Preset",
   description: "Vite TypeScript preset for client applications",
   visibility: "internal",

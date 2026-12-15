@@ -2,7 +2,7 @@ import * as Catalog from "@stack-effect/author";
 
 export const Registry = Catalog.target({
   kind: "catalog",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   title: "Catalog Registry",
   description:
     "A standalone Stack Effect catalog: TypeScript definitions and template files that build a v1 JSON document for a static host",

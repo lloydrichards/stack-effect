@@ -7,7 +7,7 @@ export const Library = Catalog.target({
   title: "Library",
   description: "A reusable TypeScript library with optional npm publishing",
   defaultName: "sdk",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   contributions: [
     Catalog.copy(
       "templates/library/README.md",
@@ -36,7 +36,7 @@ export const Library = Catalog.target({
 });
 
 export const PublishLibrary = Catalog.module("package-library-publish", {
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   title: "Publishable Library",
   description:
     "A small ESM library with compiled JavaScript and TypeScript declarations",

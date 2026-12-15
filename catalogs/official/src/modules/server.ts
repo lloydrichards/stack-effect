@@ -59,7 +59,7 @@ const database = Catalog.requiresModule(Packages.DbTodoRepository, {
   role: "database",
 });
 
-const DevToolsGuide = Catalog.module(devToolsGuide.id, devToolsGuide.options);
+const DevToolsGuide = Catalog.module(devToolsGuide);
 
 const HttpApiEffectApis = Catalog.module(httpApiEffectApis.id, {
   ...httpApiEffectApis.options,
@@ -77,15 +77,9 @@ const HttpApiEffectApis = Catalog.module(httpApiEffectApis.id, {
   ],
 });
 
-const OpenApiEffectApis = Catalog.module(
-  openApiEffectApis.id,
-  openApiEffectApis.options,
-);
+const OpenApiEffectApis = Catalog.module(openApiEffectApis);
 
-const HttpDocsEffectApis = Catalog.module(
-  httpDocsEffectApis.id,
-  httpDocsEffectApis.options,
-);
+const HttpDocsEffectApis = Catalog.module(httpDocsEffectApis);
 
 const RpcMetricsEffectApis = Catalog.module(rpcMetricsEffectApis.id, {
   ...rpcMetricsEffectApis.options,
@@ -99,12 +93,12 @@ const SqliteDevPermission = Catalog.module("server-sqlite-dev-permission", {
   title: "SQLite FFI Permission (Deno)",
   description: "Enable SQLite FFI access in generated Deno server scripts",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Targets.Server],
 });
 
 const HttpApi = Catalog.module("server-http-api", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "HTTP API Endpoints",
   description: "REST API endpoints with Effect HTTP",
   on: [Targets.Server],
@@ -155,7 +149,7 @@ const HttpApi = Catalog.module("server-http-api", {
 });
 
 const HttpApiOpenapi = Catalog.module("server-http-api-openapi", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "OpenAPI Document",
   description:
     "Serve the OpenAPI document for the server's typed HTTP APIs at /openapi.json",
@@ -178,7 +172,7 @@ const HttpApiOpenapi = Catalog.module("server-http-api-openapi", {
 });
 
 const HttpApiDocs = Catalog.module("server-http-api-docs", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Scalar API Reference",
   description:
     "Interactive Scalar API reference for the server's typed HTTP APIs at /docs",
@@ -204,7 +198,7 @@ const HttpApiDocs = Catalog.module("server-http-api-docs", {
 });
 
 const HttpRpc = Catalog.module("server-http-rpc", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "HTTP RPC Streaming Handler",
   description: "RPC streaming server with tick handler",
   on: [Targets.Server],
@@ -233,7 +227,7 @@ const TodoPersistence = Catalog.module("server-todo-persistence", {
   description:
     "Loads the Todo repository and migrations from the selected database package",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Targets.Server],
   dependencies: [database],
   contributions: [
@@ -283,7 +277,7 @@ const TodoPersistence = Catalog.module("server-todo-persistence", {
 });
 
 const HttpApiTodos = Catalog.module("server-http-api-todos", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Todo Endpoints (HTTP API)",
   description: "Persistent Todo CRUD endpoints over Effect HTTP API",
   on: [Targets.Server],
@@ -317,7 +311,7 @@ const HttpApiTodos = Catalog.module("server-http-api-todos", {
 });
 
 const HttpRpcTodos = Catalog.module("server-http-rpc-todos", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Todo Operations (HTTP RPC)",
   description: "Persistent Todo CRUD operations on the shared HTTP RPC route",
   on: [Targets.Server],
@@ -342,7 +336,7 @@ const HttpRpcTodos = Catalog.module("server-http-rpc-todos", {
 });
 
 const ChatRpc = Catalog.module("server-chat-rpc", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "AI Chat Handler",
   description: "AI chat RPC handler with tool support",
   on: [Targets.Server],
@@ -393,7 +387,7 @@ const ChatRpc = Catalog.module("server-chat-rpc", {
 });
 
 const WsPresence = Catalog.module("server-ws-presence", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "WebSocket Presence Handler",
   description: "Real-time presence tracking over WebSocket RPC",
   on: [Targets.Server],
@@ -421,7 +415,7 @@ const WsPresence = Catalog.module("server-ws-presence", {
 });
 
 const Devtools = Catalog.module("server-devtools", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Effect DevTools",
   description: "Optional Effect DevTools tracer layer for server apps",
   on: [Targets.Server],

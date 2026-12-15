@@ -104,7 +104,7 @@ export const workspaceGuide = (
     description: `Add the feature's instructions to the workspace ${guide.label.toLowerCase()} guide`,
     visibility: "internal",
     on: [workspace ?? "workspace"],
-    supportedRuntimes: ["bun", "node", "deno"],
+    supportedRuntimes: Catalog.allRuntimes,
     contributions: [workspaceGuideSection(guide, sectionId, source)],
     nextSteps: [`Read .docs/${guide.path} in the workspace root.`],
   } satisfies Catalog.ModuleOptions<ReadonlyArray<Catalog.ContributionInput>>;

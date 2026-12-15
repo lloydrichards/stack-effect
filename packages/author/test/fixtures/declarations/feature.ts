@@ -6,6 +6,22 @@ export class Generator extends Context.Service<
   { readonly text: string }
 >()("publisher/Generator") {}
 
+export const guide = Catalog.module({
+  id: "generated-guide",
+  options: {
+    title: "Generated guide",
+    description: "Documentation",
+    on: ["docs"],
+    supportedRuntimes: Catalog.allRuntimes,
+    contributions: [
+      Catalog.file(
+        "guide.md",
+        Generator.use((g) => Effect.succeed(g.text)),
+      ),
+    ],
+  },
+});
+
 export const feature = Effect.gen(function* () {
   const docs = Catalog.target({
     kind: "docs",

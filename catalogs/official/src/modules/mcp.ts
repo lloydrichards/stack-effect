@@ -37,25 +37,16 @@ const briefingGuide = workspaceGuide(
   "./mcp-prompt-briefing/mcp.md",
 );
 
-const WorkshopToolsGuide = Catalog.module(
-  workshopToolsGuide.id,
-  workshopToolsGuide.options,
-);
+const WorkshopToolsGuide = Catalog.module(workshopToolsGuide);
 
-const BriefingGuide = Catalog.module(briefingGuide.id, briefingGuide.options);
+const BriefingGuide = Catalog.module(briefingGuide);
 
-const WorkshopEffectApis = Catalog.module(
-  workshopEffectApis.id,
-  workshopEffectApis.options,
-);
+const WorkshopEffectApis = Catalog.module(workshopEffectApis);
 
-const ChecklistEffectApis = Catalog.module(
-  checklistEffectApis.id,
-  checklistEffectApis.options,
-);
+const ChecklistEffectApis = Catalog.module(checklistEffectApis);
 
 const Tools = Catalog.module("mcp-tools", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Tool Publishing",
   description: "Expose Effect AI toolkits through the MCP server",
   on: [Targets.McpServer],
@@ -76,7 +67,7 @@ const Tools = Catalog.module("mcp-tools", {
 });
 
 const ToolkitDatetime = Catalog.module("mcp-toolkit-datetime", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Date and Time Toolkit",
   description: "Expose the shared date and time toolkit through MCP",
   on: [Targets.McpServer],
@@ -103,7 +94,7 @@ const ToolkitDatetime = Catalog.module("mcp-toolkit-datetime", {
 });
 
 const ToolkitMath = Catalog.module("mcp-toolkit-math", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Math Toolkit",
   description: "Expose the shared deterministic math toolkit through MCP",
   on: [Targets.McpServer],
@@ -130,7 +121,7 @@ const ToolkitMath = Catalog.module("mcp-toolkit-math", {
 });
 
 const WorkshopTools = Catalog.module("mcp-workshop-tools", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Workshop Tools",
   description:
     "Publish a time-zone-aware schedule and serve the workshop handout while it is available",
@@ -170,7 +161,7 @@ const WorkshopTools = Catalog.module("mcp-workshop-tools", {
 });
 
 const Prompts = Catalog.module("mcp-prompts", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Prompt Publishing",
   description: "Add reusable prompt templates to the MCP server",
   on: [Targets.McpServer],
@@ -187,7 +178,7 @@ const Prompts = Catalog.module("mcp-prompts", {
 });
 
 const PromptHello = Catalog.module("mcp-prompt-hello", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Hello Prompt",
   description: "Example parameterized MCP greeting prompt",
   on: [Targets.McpServer],
@@ -211,7 +202,7 @@ const PromptHello = Catalog.module("mcp-prompt-hello", {
 });
 
 const ResourcePrimer = Catalog.module("mcp-resource-primer", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Primer Resource",
   description: "Example static text resource describing the generated server",
   on: [Targets.McpServer],
@@ -232,7 +223,7 @@ const PromptBriefing = Catalog.module("mcp-prompt-briefing", {
   title: "Workshop Briefing Prompt",
   description:
     "Combine a selected prompt, primer resource, and remote calculator in one chat task",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Targets.McpServer],
   dependencies: [
     briefingGuide.dependency,
@@ -257,7 +248,7 @@ const PromptBriefing = Catalog.module("mcp-prompt-briefing", {
 });
 
 const Resources = Catalog.module("mcp-resources", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Resource Publishing",
   description: "Publish static and templated content through MCP",
   on: [Targets.McpServer],
@@ -270,7 +261,7 @@ const Resources = Catalog.module("mcp-resources", {
 });
 
 const Skills = Catalog.module("mcp-skills", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Skill Publishing",
   description: "Publish agent skills through the MCP server",
   on: [Targets.McpServer],
@@ -283,7 +274,7 @@ const Skills = Catalog.module("mcp-skills", {
 });
 
 const SkillWorkshopChecklist = Catalog.module("mcp-skill-workshop-checklist", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Workshop Checklist Skill",
   description:
     "Teach an agent to prepare a materials checklist for a group workshop",

@@ -1,6 +1,6 @@
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
-import { App, runtimes } from "./targets";
+import { App } from "./targets";
 
 const command = {
   bun: "bun src/hello.ts",
@@ -14,7 +14,7 @@ export const Greeting = Catalog.module("app-greeting", {
   title: "Greeting",
   description: "Print a greeting and explain how to run it",
   on: [App],
-  supportedRuntimes: runtimes,
+  supportedRuntimes: Catalog.allRuntimes,
   contributions: [
     Catalog.copy("templates/hello.ts", Catalog.targetPath("src/hello.ts")),
     Catalog.file(

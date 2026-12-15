@@ -10,7 +10,7 @@ const workerApi = {
   implies: [
     { targetKind: CloudflareWorker.kind, moduleId: "cloudflare-worker-http" },
   ],
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
 } as const;
 
 const ReactWorkerApi = Catalog.module("client-react-http-api-worker", {

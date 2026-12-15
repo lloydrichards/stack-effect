@@ -70,11 +70,14 @@ A statically imported entry keeps its typed errors and service requirements. To 
 | --- | --- | --- |
 | `target(options)` | `TargetDeclaration<R>` | `kind`, `title`, `description` |
 | `module(id, options)` | `ModuleDeclaration<R>` | `title`, `description`, a nonempty `on` list |
+| `module(definition)` | `ModuleDeclaration<R>` | An object with `id` and `options` |
 | `external("official").target(kind)` | `TargetRef` | Kind declared in Official |
 | `external("official").module(id)` | `ModuleRef` | Module ID declared in Official |
 | `targetRef.named(name)` | `ExactTarget` | Target name, or `""` for the default name |
 
 `TargetOptions` accepts target metadata from `TargetInput`, an ordered `contributions` array, and optional `requiredModules`. Omit `requiredModules` to leave it out of the JSON, or pass `[]` to publish an empty list. `ModuleOptions` accepts module metadata from `ModuleInput`, plus `on`, `dependencies`, `contributions`, and `configures`. Omitted contribution and dependency arrays default to empty.
+
+Set `supportedRuntimes` to `Catalog.allRuntimes` for Bun, Node and Deno, or `Catalog.bunAndNode` for Bun and Node. Both lists are fixed. For a narrower selection, pass a list such as `["bun"]`. If you omit the field, the scaffolder assumes Bun and Node.
 
 A selector in `on` can be a kind string, a target reference, or an exact named target. A local declaration reference requires that same object to be published. A bare kind or module ID resolves by name among the catalogs already linked. An unresolved reference fails the build.
 
@@ -82,13 +85,22 @@ A selector in `on` can be a kind string, a target reference, or an exact named t
 const Official = Catalog.external("official")
 const Package = Official.target("package")
 
-const DomainDocs = Catalog.module("domain-docs", {
-  title: "Domain docs",
-  description: "Add a README to the domain package",
-  on: [Package.named("domain")],
-  contributions: [Catalog.copy("domain.md", Catalog.targetPath("README.md"))],
+const packageDocs = (name: string) => ({
+  id: `${name}-docs`,
+  options: {
+    title: `${name} docs`,
+    description: `Add a README to the ${name} package`,
+    on: [Package.named(name)] as const,
+    supportedRuntimes: Catalog.allRuntimes,
+    contributions: [Catalog.copy(`${name}.md`, Catalog.targetPath("README.md"))],
+  },
 })
+
+const DomainDocs = Catalog.module(packageDocs("domain"))
+const ApiDocs = Catalog.module(packageDocs("api"))
 ```
+
+When a helper returns `{ id, options }`, pass it directly to `Catalog.module`. Build errors point to the file that calls `Catalog.module`. Each call creates a new declaration, so reuse that declaration when another module depends on it.
 
 An explicit Official reference on a published declaration links Official. A reference imported from another package can carry the same origin. Both forms use the entry's `official` document, which must have `catalogId: "stack-effect-official"`. Supplying `official` alone leaves its loader unevaluated. A bare ID never initiates a fetch. The extension JSON declares `requires: ["official"]` and contains only local definitions. See [References to Official](/author/modules#references-to-official).
 

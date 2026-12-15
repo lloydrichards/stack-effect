@@ -36,22 +36,16 @@ const slackEffectApis = workspaceEffectApis(
   Official.target("workspace"),
 );
 
-const ChatBotEffectApis = Catalog.module(
-  chatBotEffectApis.id,
-  chatBotEffectApis.options,
-);
+const ChatBotEffectApis = Catalog.module(chatBotEffectApis);
 
-const SlackEffectApis = Catalog.module(
-  slackEffectApis.id,
-  slackEffectApis.options,
-);
+const SlackEffectApis = Catalog.module(slackEffectApis);
 
-const SlackGuide = Catalog.module(slackGuide.id, slackGuide.options);
+const SlackGuide = Catalog.module(slackGuide);
 
 const ChatBot = Catalog.module("package-chat-bot", {
   title: "Chat Bot",
   description: "Bot replies shared by messaging integrations",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [chatBot],
   dependencies: [chatBotEffectApis.dependency],
   contributions: [
@@ -68,7 +62,7 @@ const ChatBot = Catalog.module("package-chat-bot", {
 const SlackBot = Catalog.module("server-slack-bot", {
   title: "Slack Integration",
   description: "Connect the Chat Bot to Slack’s Events API",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Official.target("server")],
   dependencies: [
     slackEffectApis.dependency,

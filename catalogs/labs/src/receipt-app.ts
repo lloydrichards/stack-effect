@@ -53,20 +53,17 @@ const receiptEffectApis = workspaceEffectApis(
   Official.target("workspace"),
 );
 
-const ApiGuide = Catalog.module(apiGuide.id, apiGuide.options);
+const ApiGuide = Catalog.module(apiGuide);
 
-const BrowserGuide = Catalog.module(browserGuide.id, browserGuide.options);
+const BrowserGuide = Catalog.module(browserGuide);
 
-const ReceiptEffectApis = Catalog.module(
-  receiptEffectApis.id,
-  receiptEffectApis.options,
-);
+const ReceiptEffectApis = Catalog.module(receiptEffectApis);
 
 const ReceiptDatabase = Catalog.module("package-db-receipt-workflow", {
   title: "Receipt Workflow Database",
   description: "SQL storage configuration for the receipt workflow",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [database],
   dependencies: [
     {
@@ -88,7 +85,7 @@ const ReceiptServer = Catalog.module("server-workflow-receipt", {
   title: "Receipt Workflow API",
   description:
     "Start and poll a receipt workflow through the existing HTTP server",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Official.target("server")],
   dependencies: [
     apiGuide.dependency,
@@ -145,7 +142,7 @@ const workflowServer = Catalog.requiresModule(ReceiptServer, {
 const ReactReceipt = Catalog.module("client-react-workflow-receipt", {
   title: "Receipt Workflow Form",
   description: "Submit a receipt and recover its workflow status after refresh",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Official.target("client-react")],
   dependencies: [browserGuide.dependency, receiptContracts, workflowServer],
   contributions: [
@@ -176,7 +173,7 @@ const ReactReceipt = Catalog.module("client-react-workflow-receipt", {
 const FoldkitReceipt = Catalog.module("client-foldkit-workflow-receipt", {
   title: "Receipt Workflow Form",
   description: "Submit and follow a receipt workflow using Foldkit commands",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Official.target("client-foldkit")],
   dependencies: [browserGuide.dependency, receiptContracts, workflowServer],
   contributions: [

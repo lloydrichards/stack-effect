@@ -31,7 +31,7 @@ const ChatObserver = Catalog.module("package-observability-browser-chat", {
   title: "Browser Chat Stream Observer",
   description: "Shared Effect stream instrumentation for browser chat",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [observabilityTarget],
   dependencies: [
     Catalog.requiresModule(Domain.ChatContracts, {
@@ -52,7 +52,7 @@ const chatTelemetry = (kind: keyof typeof sourcePaths) =>
   Catalog.module(`${kind}-chat-telemetry`, {
     title: "Browser Chat Telemetry",
     description: "Record stream outcomes and time to first text for AI Chat",
-    supportedRuntimes: ["bun", "node", "deno"],
+    supportedRuntimes: Catalog.allRuntimes,
     on: [kind],
     dependencies: [
       Catalog.requiresModule(`${kind}-chat`),

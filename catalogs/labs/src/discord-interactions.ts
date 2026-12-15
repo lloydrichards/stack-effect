@@ -33,18 +33,15 @@ const discordEffectApis = workspaceEffectApis(
   Official.target("workspace"),
 );
 
-const DiscordEffectApis = Catalog.module(
-  discordEffectApis.id,
-  discordEffectApis.options,
-);
+const DiscordEffectApis = Catalog.module(discordEffectApis);
 
-const DiscordGuide = Catalog.module(discordGuide.id, discordGuide.options);
+const DiscordGuide = Catalog.module(discordGuide);
 
 const DiscordContracts = Catalog.module("domain-discord-interactions", {
   title: "Discord Interaction Contracts",
   description: "Discord PING and PONG contracts",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [domain],
   contributions: [
     Catalog.copy(
@@ -58,7 +55,7 @@ const DiscordContracts = Catalog.module("domain-discord-interactions", {
 const DiscordWebhook = Catalog.module("server-discord-interactions", {
   title: "Discord Interaction Webhook",
   description: "Verify a signed Discord interaction and answer a protocol PING",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Official.target("server")],
   dependencies: [
     discordEffectApis.dependency,

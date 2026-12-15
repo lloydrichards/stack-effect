@@ -34,13 +34,13 @@ const foldkitCounter = {
   namespaceImport: "Counter",
 };
 
-const McpGuide = Catalog.module(mcpGuide.id, mcpGuide.options);
+const McpGuide = Catalog.module(mcpGuide);
 
 const CounterMcpContract = Catalog.module("domain-counter-mcp-app", {
   title: "Cluster Counter MCP Tool",
   description: "Shared MCP tool for incrementing a cluster counter",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   on: [domain],
   dependencies: [counterContracts],
   contributions: [
@@ -61,7 +61,7 @@ const CounterApp = Catalog.module("server-mcp-counter-app", {
   description:
     "Increment a cluster counter from an MCP tool that the app page renders",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   on: [Official.target("server-mcp")],
   dependencies: [
     mcpGuide.dependency,
@@ -97,7 +97,7 @@ const CounterView = Catalog.module("mcp-ui-counter-view", {
   description:
     "Connect an MCP UI's counter form to the increment tool on its server",
   visibility: "internal",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   on: [McpUi],
   dependencies: [
     Catalog.requiresModule(ConnectMcpServer),
@@ -118,7 +118,7 @@ const ReactCounter = Catalog.module("mcp-ui-react-counter", {
   title: "Cluster Counter Form (React)",
   description:
     "Show the cluster counter form when an MCP host renders the increment tool",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   on: [McpUi],
   dependencies: [Catalog.requiresModule(ReactRenderer), counterView],
   contributions: [
@@ -142,7 +142,7 @@ const LitCounter = Catalog.module("mcp-ui-lit-counter", {
   title: "Cluster Counter Form (Lit)",
   description:
     "Show the cluster counter form when an MCP host renders the increment tool",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   on: [McpUi],
   dependencies: [Catalog.requiresModule(LitRenderer), counterView],
   contributions: [
@@ -171,7 +171,7 @@ const FoldkitCounter = Catalog.module("mcp-ui-foldkit-counter", {
   title: "Cluster Counter Form (Foldkit)",
   description:
     "Show the cluster counter form when an MCP host renders the increment tool",
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   on: [McpUi],
   dependencies: [Catalog.requiresModule(FoldkitRenderer), counterView],
   contributions: [

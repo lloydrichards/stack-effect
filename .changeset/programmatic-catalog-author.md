@@ -20,3 +20,5 @@ Mirror a template directory into the selected target with `Catalog.copyAll`, or 
 Use `Catalog.packageJson()` to edit the selected target’s manifest and `pkg.workspace(name)` to add a local dependency using the project’s package manager.
 
 Choose a dependency name, script command or other inline text with `Catalog.byRuntime({ bun, node, deno })`. Set a runtime to `null` to omit its text.
+
+Pass a reusable `{ id, options }` definition to `Catalog.module`. Use `Catalog.allRuntimes` for Bun, Node and Deno or `Catalog.bunAndNode` for Bun and Node.

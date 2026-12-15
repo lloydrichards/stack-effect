@@ -42,12 +42,12 @@ const foldkitImport = {
   namespaceImport: "Counter",
 };
 
-const BrowserGuide = Catalog.module(browserGuide.id, browserGuide.options);
+const BrowserGuide = Catalog.module(browserGuide);
 
 const ReactCounter = Catalog.module("client-react-cluster-counter", {
   title: "Cluster Counter Form",
   description: "Increment a server-side counter by ID from a React form",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Official.target("client-react")],
   dependencies,
   contributions: [
@@ -89,7 +89,7 @@ const FoldkitCounter = Catalog.module("client-foldkit-cluster-counter", {
   title: "Cluster Counter Form",
   description:
     "Increment a server-side counter by ID through a Foldkit command",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Official.target("client-foldkit")],
   dependencies,
   contributions: [

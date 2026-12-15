@@ -43,28 +43,19 @@ const website = Catalog.requiresModule(WorkerClients.FoldkitWorkerApi, {
   role: "website",
 });
 
-const WorkerD1Guide = Catalog.module(workerD1Guide.id, workerD1Guide.options);
+const WorkerD1Guide = Catalog.module(workerD1Guide);
 
-const WorkerDeploymentGuide = Catalog.module(
-  workerDeploymentGuide.id,
-  workerDeploymentGuide.options,
-);
+const WorkerDeploymentGuide = Catalog.module(workerDeploymentGuide);
 
-const WebsiteDeploymentGuide = Catalog.module(
-  websiteDeploymentGuide.id,
-  websiteDeploymentGuide.options,
-);
+const WebsiteDeploymentGuide = Catalog.module(websiteDeploymentGuide);
 
-const WorkerTracingGuide = Catalog.module(
-  workerTracingGuide.id,
-  workerTracingGuide.options,
-);
+const WorkerTracingGuide = Catalog.module(workerTracingGuide);
 
 const Cloudflare = Catalog.module("alchemy-cloudflare", {
   title: "Alchemy Cloudflare Setup",
   description: "Editable root Stack and Cloudflare deployment commands",
   on: [workspace],
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   categories: ["deployment"],
   contributions: [
     workspaceGuideSection(
@@ -117,7 +108,7 @@ const websiteDeployment = (kind: "client-foldkit" | "client-react") =>
     description:
       "Cloudflare Website declaration with application environment inputs",
     on: [kind],
-    supportedRuntimes: ["bun", "node"],
+    supportedRuntimes: Catalog.bunAndNode,
     dependencies: [root, websiteDeploymentGuide.dependency],
     contributions: [
       ...(kind === "client-foldkit"
@@ -141,7 +132,7 @@ const WorkerDeployment = Catalog.module("alchemy-worker-deployment", {
   title: "Alchemy Worker Deployment",
   description: "Deploy the target's Effect HTTP API through Cloudflare",
   on: [Targets.CloudflareWorker],
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   dependencies: [root, workerDeploymentGuide.dependency],
   contributions: [
     pkg.dependency("alchemy", "2.0.0-beta.87"),
@@ -166,7 +157,7 @@ const CafeStarter = Catalog.module("workspace-alchemy-cafe", {
   description:
     "Connect a Foldkit Website and typed Effect API on Cloudflare with Alchemy",
   on: [workspace],
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   categories: ["deployment", "preset"],
   dependencies: [
     website,
@@ -196,7 +187,7 @@ const WorkerTracing = Catalog.module("alchemy-worker-tracing", {
   description:
     "Mirror the Worker's Effect spans into Cloudflare Workers Observability traces",
   on: [Targets.CloudflareWorker],
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   dependencies: [
     workerTracingGuide.dependency,
     Catalog.requiresModule(WorkerDeployment),
@@ -224,7 +215,7 @@ const WorkerD1 = Catalog.module("alchemy-worker-d1", {
   description:
     "Worker-owned Cloudflare D1 database with Alchemy migrations and an example query",
   on: [Targets.CloudflareWorker],
-  supportedRuntimes: ["bun", "node"],
+  supportedRuntimes: Catalog.bunAndNode,
   dependencies: [
     workerD1Guide.dependency,
     Catalog.requiresModule(WorkerDeployment),

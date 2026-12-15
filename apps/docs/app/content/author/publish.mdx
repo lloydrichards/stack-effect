@@ -43,7 +43,7 @@ export const Workspace = Catalog.target({
   description: "The repository root",
   visibility: "internal",
   requiredModules: [],
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   contributions: [
     Catalog.file(
       "package.json",
@@ -57,7 +57,7 @@ export const App = Catalog.target({
   title: "App",
   description: "An application with a greeting",
   requiredModules: [],
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   contributions: [
     Catalog.file(
       Catalog.targetPath("package.json"),
@@ -100,7 +100,7 @@ export const Greeting = Catalog.module("app-greeting", {
   title: "Greeting",
   description: "Print a greeting and explain how to run it",
   on: [App],
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   contributions: [
     Catalog.copy("templates/hello.ts", Catalog.targetPath("src/hello.ts")),
     Catalog.file(

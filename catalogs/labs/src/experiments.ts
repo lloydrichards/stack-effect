@@ -14,13 +14,10 @@ const taskPlanEffectApis = workspaceEffectApis(
   Official.target("workspace"),
 );
 
-const TaskPlanEffectApis = Catalog.module(
-  taskPlanEffectApis.id,
-  taskPlanEffectApis.options,
-);
+const TaskPlanEffectApis = Catalog.module(taskPlanEffectApis);
 
 const ManagedChatRuntime = Catalog.module("server-chat-runtime-managed", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Managed Chat Runtime",
   description: "In-memory managed chat send, watch, and interrupt runtime",
   on: [Official.target("server")],
@@ -48,7 +45,7 @@ const ManagedChatRuntime = Catalog.module("server-chat-runtime-managed", {
 });
 
 const WebWorker = Catalog.module("client-react-web-worker", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Web Worker RPC",
   description:
     "Browser Worker RPC with Effect Schema, Stream, Schedule, and Atom RPC",
@@ -85,7 +82,7 @@ const WebWorker = Catalog.module("client-react-web-worker", {
 const ai = Official.target("package-ai").named("ai");
 
 const WebFetchToolkit = Catalog.module("package-ai-toolkit-webfetch", {
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   title: "Web Fetch Toolkit",
   description:
     "URL content retrieval with HTML stripping for retrieval-augmented workflows",
@@ -130,7 +127,7 @@ const TaskPlan = Catalog.module("package-task-plan", {
   title: "Graph Task Planner",
   description:
     "Order tasks by prerequisite and report missing prerequisites or cycles",
-  supportedRuntimes: ["bun", "node", "deno"],
+  supportedRuntimes: Catalog.allRuntimes,
   on: [Library],
   dependencies: [taskPlanEffectApis.dependency],
   contributions: [
