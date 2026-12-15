@@ -280,6 +280,42 @@ describe("registry project", () => {
                 invalid.stderr,
                 /catalog\/starter\.ts:\d+:\d+: Module app-greeting references unpublished Target ap/,
               );
+
+              // Older registries used named exports. Their scripts and entry must
+              // keep working together when the same target is requested again.
+              const legacy = {
+                "catalog/starter.ts":
+                  'export const starterModules = ["app-greeting"];',
+                "catalog/index.ts": `import { starterModules } from "./starter.ts";
+export const catalog = { modules: starterModules };`,
+                "scripts/validate.ts": `import { catalog } from "../catalog/index.ts";
+console.log(catalog.modules.join(","));`,
+              };
+
+              for (const [file, source] of Object.entries(legacy)) {
+                yield* project.writeFile(
+                  `apps/catalog-registry/${file}`,
+                  source,
+                );
+              }
+
+              yield* cli
+                .run(
+                  "add",
+                  "--root",
+                  path.join(cli.workdir, "reg"),
+                  "--target",
+                  "catalog/",
+                  "--yes",
+                )
+                .pipe(
+                  Effect.flatMap(expectExit("re-add an existing registry")),
+                );
+              assert.strictEqual(
+                (yield* script(0, "validate")).stdout.trim(),
+                "app-greeting",
+              );
+              assert.include(yield* read(`reg/${greeting}`), "Edited greeting");
             });
           }),
         { timeout: 600_000 },

@@ -1,8 +1,9 @@
 import * as Catalog from "@stack-effect/author";
-import { Effect } from "effect";
+import { Effect, Tuple } from "effect";
+import { starter } from "./starter.ts";
 
 // Add more features here in the order you want to publish them.
-const features = Array.of();
+const features = Tuple.make(starter);
 
 export default Catalog.define(
   "{{stack:projectName}}",
