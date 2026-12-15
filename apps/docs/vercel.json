@@ -1,48 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": { "main": false } },
-  "redirects": [
-    {
-      "source": "/publish-catalog-released",
-      "destination": "/author/publish",
-      "permanent": true
-    },
-    {
-      "source": "/publish-catalog-released.md",
-      "destination": "/author/publish.md",
-      "permanent": true
-    },
-    {
-      "source": "/publish-catalog-registry",
-      "destination": "/author/publish",
-      "permanent": true
-    },
-    {
-      "source": "/publish-catalog-registry.md",
-      "destination": "/author/publish.md",
-      "permanent": true
-    },
-    {
-      "source": "/programmatic-catalogs",
-      "destination": "/author/modules",
-      "permanent": true
-    },
-    {
-      "source": "/programmatic-catalogs.md",
-      "destination": "/author/modules.md",
-      "permanent": true
-    },
-    {
-      "source": "/reference/catalog-authoring",
-      "destination": "/author/build-contract",
-      "permanent": true
-    },
-    {
-      "source": "/reference/catalog-authoring.md",
-      "destination": "/author/build-contract.md",
-      "permanent": true
-    }
-  ],
   "headers": [
     {
       "source": "/registry/v1/catalog.json",
@@ -471,6 +429,46 @@
         "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
         "Access-Control-Allow-Headers": "If-None-Match, If-Modified-Since"
       }
+    },
+    {
+      "src": "/publish-catalog-released/?",
+      "status": 308,
+      "headers": { "Location": "/author/publish" }
+    },
+    {
+      "src": "/publish-catalog-released\\.md/?",
+      "status": 308,
+      "headers": { "Location": "/author/publish.md" }
+    },
+    {
+      "src": "/publish-catalog-registry/?",
+      "status": 308,
+      "headers": { "Location": "/author/publish" }
+    },
+    {
+      "src": "/publish-catalog-registry\\.md/?",
+      "status": 308,
+      "headers": { "Location": "/author/publish.md" }
+    },
+    {
+      "src": "/programmatic-catalogs/?",
+      "status": 308,
+      "headers": { "Location": "/author/modules" }
+    },
+    {
+      "src": "/programmatic-catalogs\\.md/?",
+      "status": 308,
+      "headers": { "Location": "/author/modules.md" }
+    },
+    {
+      "src": "/reference/catalog-authoring/?",
+      "status": 308,
+      "headers": { "Location": "/author/build-contract" }
+    },
+    {
+      "src": "/reference/catalog-authoring\\.md/?",
+      "status": 308,
+      "headers": { "Location": "/author/build-contract.md" }
     },
     {
       "handle": "filesystem"

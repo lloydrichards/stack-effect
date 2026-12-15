@@ -12,6 +12,17 @@ const markdownPages = new Map(
   docPages.map((page) => [docMarkdownPath(page.route), page]),
 );
 
+const redirects = vercel.routes.flatMap((route) =>
+  "headers" in route && "Location" in route.headers && route.status === 308
+    ? [
+        {
+          source: new RegExp(`^${route.src}$`),
+          destination: route.headers.Location,
+        },
+      ]
+    : [],
+);
+
 const discoveryLink = (pathname: string) => {
   const page = docPages.find((entry) => entry.route === pathname);
 
@@ -28,11 +39,10 @@ const markdownMiddleware =
       "http://localhost",
     );
 
-    const path = pathname.replace(/\/$/, "");
-    const redirect = vercel.redirects.find((rule) => rule.source === path);
+    const redirect = redirects.find((rule) => rule.source.test(pathname));
 
     if (redirect) {
-      response.writeHead(redirect.permanent ? 308 : 307, {
+      response.writeHead(308, {
         Location: redirect.destination + search,
       });
 
