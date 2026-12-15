@@ -1,11 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Check } from "lucide-react";
 import { expect, fn } from "storybook/test";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import { Button, buttonVariants } from "~/components/atoms/button";
 import { InlineMetadata } from "~/components/atoms/inline-metadata";
 import { SetupSummary } from "~/components/recipe-builder/setup-summary";
-import renderSources from "./setup-summary.stories.tsx?story-renders";
+import preview from "../../../.storybook/preview";
+import { renderSource } from "./setup-summary.stories.tsx?story-renders";
 
 type StoryArgs = {
   projectName: string;
@@ -13,7 +13,7 @@ type StoryArgs = {
   onEditSetup: () => void;
 };
 
-const meta = {
+const meta = preview.type<{ args: StoryArgs }>().meta({
   title: "recipe-builder/SetupSummary",
   tags: ["!autodocs"],
   parameters: {
@@ -28,7 +28,7 @@ const meta = {
         },
       },
     },
-    docs: { source: { code: renderSources["RenderSetupSummary"] } },
+    docs: { source: { code: renderSource("RenderSetupSummary") } },
   },
   args: { projectName: "my-effect-app", runtime: "bun", onEditSetup: fn() },
   render: function RenderSetupSummary({ projectName, runtime, onEditSetup }) {
@@ -59,23 +59,19 @@ const meta = {
       </SetupSummary>
     );
   },
-} satisfies Meta<StoryArgs>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Review project setup beside the generated repository. */
-export const Default: Story = {
+export const Default = meta.story({
   globals: { viewport: { value: "desktop", isRotated: false } },
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Edit setup" }));
     await expect(args.onEditSetup).toHaveBeenCalledOnce();
   },
-};
+});
 
 /** Keep the runtime and actions visible beside a long name on mobile. */
-export const Mobile: Story = {
+export const Mobile = meta.story({
   globals: { viewport: { value: "mobile", isRotated: false } },
   args: { projectName: "my-effect-app-with-a-long-project-name" },
   decorators: (Story) => (
@@ -86,4 +82,4 @@ export const Mobile: Story = {
       </h2>
     </>
   ),
-};
+});

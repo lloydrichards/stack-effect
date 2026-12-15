@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AlertCircle } from "lucide-react";
 import { expect } from "storybook/test";
 import {
@@ -8,32 +7,29 @@ import {
   AlertTitle,
 } from "~/components/atoms/alert";
 import { Button } from "~/components/atoms/button";
+import preview from "../../../.storybook/preview";
 
 /** Draw attention to a short message. */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-alert",
   title: "atoms/Alert",
   component: Alert,
   tags: ["autodocs"],
   parameters: { layout: "padded", docs: { source: { type: "dynamic" } } },
-} satisfies Meta<typeof Alert>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Pair a short title with details when readers need more context. */
-export const Default: Story = {
+export const Default = meta.story({
   render: () => (
     <Alert>
       <AlertTitle>Changes saved</AlertTitle>
       <AlertDescription>Your preferences are up to date.</AlertDescription>
     </Alert>
   ),
-};
+});
 
 /** Use the destructive variant to call out a problem. */
-export const Destructive: Story = {
+export const Destructive = meta.story({
   render: () => (
     <Alert variant="destructive">
       <AlertCircle aria-hidden="true" />
@@ -41,10 +37,10 @@ export const Destructive: Story = {
       <AlertDescription>Sign in again to continue.</AlertDescription>
     </Alert>
   ),
-};
+});
 
 /** Use AlertAction to place a compact action at the end of the alert. */
-export const Action: Story = {
+export const Action = meta.story({
   render: () => (
     <Alert>
       <AlertTitle>Updates paused</AlertTitle>
@@ -68,4 +64,4 @@ export const Action: Story = {
     await expect(action.left).toBeGreaterThanOrEqual(title.right);
     await expect(action.top).toBeCloseTo(title.top);
   },
-};
+});

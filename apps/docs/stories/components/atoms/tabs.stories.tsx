@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 import {
   Tabs,
@@ -6,11 +5,12 @@ import {
   TabsList,
   TabsTrigger,
 } from "~/components/atoms/tabs";
+import preview from "../../../.storybook/preview";
 
 /**
  * Switch between related views of the same project.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-tabs",
   title: "atoms/Tabs",
   component: Tabs,
@@ -34,18 +34,14 @@ const meta = {
   parameters: {
     layout: "centered",
   },
-} satisfies Meta<typeof Tabs>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Open the modules tab to see which features the targets use.
  */
-export const Default: Story = {};
+export const Default = meta.story({});
 
-export const ShouldChangeTabs: Story = {
+export const ShouldChangeTabs = meta.story({
   name: "should change the content when clicking a tab",
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, step, userEvent }) => {
@@ -78,4 +74,4 @@ export const ShouldChangeTabs: Story = {
       });
     }
   },
-};
+});

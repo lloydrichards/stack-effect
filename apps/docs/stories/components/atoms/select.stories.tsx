@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Fragment } from "react";
 import { expect, fn, waitFor, within } from "storybook/test";
 import {
@@ -11,11 +10,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/atoms/select";
+import preview from "../../../.storybook/preview";
 
 /**
  * Choose a target from a grouped list.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-select",
   title: "atoms/Select",
   component: Select,
@@ -74,18 +74,14 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof Select>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Group related options and mark individual choices as unavailable with `disabled`.
  */
-export const Default: Story = {};
+export const Default = meta.story({});
 
-export const ShouldSelectOption: Story = {
+export const ShouldSelectOption = meta.story({
   name: "when an option is selected, should be checked",
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, canvasElement, step, userEvent }) => {
@@ -129,4 +125,4 @@ export const ShouldSelectOption: Story = {
       await waitFor(() => expect(select).toHaveFocus());
     });
   },
-};
+});

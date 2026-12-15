@@ -7,15 +7,21 @@ import type { StorybookConfig } from "@storybook/react-vite";
 import type { Manifests } from "storybook/internal/types";
 import { rehypeCode } from "../scripts/rehype-code.ts";
 import { remarkExamples } from "../scripts/remark-examples.ts";
-import { indexSharedStories } from "./story-policy.ts";
+import {
+  factoryDescription,
+  indexSharedStories,
+  withFactoryDocs,
+} from "./story-policy.ts";
 
 const config: StorybookConfig & {
+  experimental_enrichCsf: typeof withFactoryDocs;
   experimental_manifests: (
     manifests: Manifests | undefined,
   ) => Promise<Manifests | undefined>;
 } = {
   stories: ["../stories/**/*.stories.@(ts|tsx)"],
   experimental_indexers: indexSharedStories,
+  experimental_enrichCsf: withFactoryDocs,
   features: { componentsManifest: true },
   addons: [
     {
@@ -44,6 +50,9 @@ const config: StorybookConfig & {
         .filter(({ path }) => path.startsWith("./stories/components/"))
         .map(async (component) => {
           const source = await readFile(component.path, "utf8");
+          const description = factoryDescription(source, component.path);
+
+          if (description) component.description = description;
 
           const ast = parse(source, {
             sourceType: "module",

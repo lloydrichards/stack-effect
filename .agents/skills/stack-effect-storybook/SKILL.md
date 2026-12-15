@@ -13,8 +13,10 @@ For an audit, leave files unchanged. Identify the story, what a reader sees, and
 
 Run Storybook commands in the owning workspace. For changes, follow the [UI workflow](../../../apps/docs/STORYBOOK.md#change-the-ui). Use [component-docs](../component-docs/SKILL.md) to find existing examples and [write-stories](../write-stories/SKILL.md) for the installed version's authoring rules.
 
-- **Web** — In `apps/docs`, mirror `app/components/` under `stories/components/`. Keep token comparisons in `stories/design/`. The [web preview](../../../apps/docs/.storybook/preview.tsx) uses CSF 3. Import `Meta` and `StoryObj` as types from `@storybook/react-vite`. Use `const meta = { … } satisfies Meta<typeof Component>`, then `export default meta` and `type Story = StoryObj<typeof meta>`. Use `satisfies Story` when another story reuses an inferred play function.
-- **Terminal** — In `apps/cli`, cover CLI and `packages/tui` output with the [terminal preview](../../../apps/cli/.storybook/preview.ts) and CSF factories. Use `preview.meta()` and `meta.story()`. Give each prompt state or CLI path a public story ready for input. Put automated keyboard sequences in separate stories with `tags: ["!dev", "!manifest"]`. Use `terminalFor` to send keys and check output. See [AddTarget](../../../apps/cli/stories/commands/AddTarget.stories.ts) and the [CLI workflow](../../../apps/cli/AGENTS.md#preview-the-terminal-ui).
+Both workspaces use CSF 4. Import the workspace preview by relative path. Define metadata with `const meta = preview.meta({ … })` and export each story with `export const Default = meta.story({ … })`. The preview owns the default export.
+
+- **Web** — In `apps/docs`, use the [web preview](../../../apps/docs/.storybook/preview.tsx). Mirror `app/components/` under `stories/components/`. Keep token comparisons in `stories/design/`.
+- **Terminal** — In `apps/cli`, use the [terminal preview](../../../apps/cli/.storybook/preview.ts) for CLI and `packages/tui` output. Give each prompt state or CLI path a public story ready for input. Put automated keyboard sequences in separate stories with `tags: ["!dev", "!manifest"]`. Use `terminalFor` to send keys and check output. See [AddTarget](../../../apps/cli/stories/commands/AddTarget.stories.ts) and the [CLI workflow](../../../apps/cli/AGENTS.md#preview-the-terminal-ui).
 
 ## Organize web examples
 
@@ -25,8 +27,9 @@ Run Storybook commands in the owning workspace. For changes, follow the [UI work
 
 ## Choose args, render, or decorators
 
-- **Prop variants** — Put shared defaults in `meta.args`. Override only what changes. Use realistic values and named variants. See [Badge](../../../apps/docs/stories/components/atoms/badge.stories.tsx).
-- **Compound components** — Show child slots in a shared `render(args)`. Type extra inputs from the part that owns them. Use decorators for routers, providers, and width constraints. Keep reusable visual treatments in the component. See [DisclosurePanel](../../../apps/docs/stories/components/atoms/disclosure-panel.stories.tsx).
+- **Prop variants** — Put shared defaults in the `args` field of `preview.meta()`. Override only what changes. Use realistic values and named variants. See [Badge](../../../apps/docs/stories/components/atoms/badge.stories.tsx).
+- **Compound components** — Show child slots in a shared `render(args)`. Let `component` infer its props. For extra controls use `preview.type<{ args: StoryArgs }>().meta({ … })` and derive the extra fields from the parts that own them. Use decorators for routers, providers, and width constraints. Keep reusable visual treatments in the component. See [DisclosurePanel](../../../apps/docs/stories/components/atoms/disclosure-panel.stories.tsx).
+- **Related stories** — Use `Default.extend({ … })` to inherit a story’s args, render, and setup. Check the agent snippet when a public variant inherits a custom render. Put a shared render on the metadata or reference the same function explicitly on both stories if the manifest omits it. See [SiteHeader](../../../apps/docs/stories/components/organisms/site-header.stories.tsx) and [Tree](../../../apps/docs/stories/components/atoms/tree.stories.tsx).
 - **Editable state** — Use serializable args. Map simple choices to JSX or construct sets in the render. Use `useArgs` from `storybook/preview-api` to synchronize interactions with Controls. Keep React hooks in a separate component if the render uses Storybook hooks.
 - **Fixed compositions** — Expose only controls that change the result. Use `control: false` to retain a documented prop and `table.disable: true` to hide the row. See [Tree](../../../apps/docs/stories/components/atoms/tree.stories.tsx).
 

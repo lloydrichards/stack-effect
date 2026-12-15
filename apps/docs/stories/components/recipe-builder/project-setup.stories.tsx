@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useSelector } from "@tanstack/react-form";
 import { Schema } from "effect";
 import { ArrowRight } from "lucide-react";
@@ -22,16 +21,17 @@ import {
   ProjectFields,
   ToolingFields,
 } from "~/components/recipe-builder/stack-configurator";
+import preview from "../../../.storybook/preview";
 import { BuilderStoryState } from "../../../test/components/recipe-builder/builder-story-fixture";
-import renderSources from "./project-setup.stories.tsx?story-renders";
+import { renderSource } from "./project-setup.stories.tsx?story-renders";
 
-const meta = {
+const meta = preview.type<{ args: { onContinue: () => void } }>().meta({
   title: "recipe-builder/ProjectSetup",
   tags: ["!autodocs"],
   parameters: {
     layout: "padded",
     controls: { disableSaveFromUI: false },
-    docs: { source: { code: renderSources["RenderProjectSetup"] } },
+    docs: { source: { code: renderSource("RenderProjectSetup") } },
   },
   args: { onContinue: fn() },
   decorators: (Story) => (
@@ -82,14 +82,10 @@ const meta = {
       </ProjectSetup>
     );
   },
-} satisfies Meta<{ onContinue: () => void }>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Show the default tooling for a new Bun project. */
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("combobox", { name: "Monorepo" }),
@@ -98,10 +94,10 @@ export const Default: Story = {
       canvas.queryByText(/is unavailable\. Choose another option\./),
     ).not.toBeInTheDocument();
   },
-};
+});
 
 /** Signals can be selected independently and are off by default. */
-export const ChooseTelemetrySignals: Story = {
+export const ChooseTelemetrySignals = meta.story({
   play: async ({ canvas, userEvent }) => {
     const metrics = canvas.getByRole("checkbox", { name: "Metrics" });
     await expect(metrics).not.toBeChecked();
@@ -114,10 +110,10 @@ export const ChooseTelemetrySignals: Story = {
       canvas.getByRole("checkbox", { name: "Logs" }),
     ).not.toBeChecked();
   },
-};
+});
 
 /** A narrow setup panel stacks the signal choices into separate rows. */
-export const NarrowTelemetrySignals: Story = {
+export const NarrowTelemetrySignals = meta.story({
   decorators: (Story) => (
     <div className="max-w-xs">
       <Story />
@@ -137,10 +133,10 @@ export const NarrowTelemetrySignals: Story = {
 
     await expect(canvas.getByRole("checkbox", { name: "Git" })).toBeChecked();
   },
-};
+});
 
 /** Selecting Node reveals the package manager next to the other setup fields. */
-export const NodePackageManager: Story = {
+export const NodePackageManager = meta.story({
   name: "Choose a Node package manager",
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Node" }));
@@ -148,4 +144,4 @@ export const NodePackageManager: Story = {
       canvas.getByRole("combobox", { name: "Package manager" }),
     ).toBeVisible();
   },
-};
+});

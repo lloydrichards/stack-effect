@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import {
   RadioGroup,
@@ -6,23 +5,20 @@ import {
   RadioGroupChoiceDescription,
   RadioGroupChoiceLabel,
 } from "~/components/atoms/radio-group";
-import renderSources from "./radio-group.stories.tsx?story-renders";
+import preview from "../../../.storybook/preview";
+import { renderSource } from "./radio-group.stories.tsx?story-renders";
 
 /** Use one choice per row when the selected option needs an explanation. Use a compact layout for short labels. */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-radiogroup",
   title: "atoms/RadioGroup",
   component: RadioGroup,
   tags: ["autodocs"],
-} satisfies Meta<typeof RadioGroup<string>>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Make each row clickable and show details when it is selected. */
-export const Default: Story = {
-  parameters: { docs: { source: { code: renderSources["RenderDefault"] } } },
+export const Default = meta.story({
+  parameters: { docs: { source: { code: renderSource("RenderDefault") } } },
   render: function RenderDefault(args) {
     return (
       <RadioGroup aria-label="Delivery method" layout="list" {...args}>
@@ -41,12 +37,12 @@ export const Default: Story = {
       </RadioGroup>
     );
   },
-};
+});
 
 /** Place short choices next to each other and wrap them when space runs out. */
-export const Inline: Story = {
+export const Inline = meta.story({
   args: { defaultValue: "standard" },
-  parameters: { docs: { source: { code: renderSources["RenderInline"] } } },
+  parameters: { docs: { source: { code: renderSource("RenderInline") } } },
   render: function RenderInline(args) {
     return (
       <RadioGroup aria-label="Delivery method" layout="inline" {...args}>
@@ -59,10 +55,9 @@ export const Inline: Story = {
       </RadioGroup>
     );
   },
-};
+});
 
-export const ShouldToggleRadio: Story = {
-  ...Default,
+export const ShouldToggleRadio = Default.extend({
   name: "Select one option at a time",
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
@@ -92,4 +87,4 @@ export const ShouldToggleRadio: Story = {
       "Arrives in three to five days.",
     );
   },
-};
+});

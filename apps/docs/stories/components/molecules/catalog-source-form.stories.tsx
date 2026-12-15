@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 import { CatalogSourceForm } from "~/components/molecules/catalog-source-form";
+import preview from "../../../.storybook/preview";
 
-const meta = {
+const meta = preview.meta({
   title: "molecules/CatalogSourceForm",
   component: CatalogSourceForm,
   parameters: {
@@ -26,14 +26,10 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof CatalogSourceForm>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Keep both fields and the action on one row when the panel is wide enough. */
-export const Default: Story = {
+export const Default = meta.story({
   name: "Add a catalog in a single row",
   args: { onAdd: fn(() => undefined) },
   globals: { viewport: { value: "builderPanel", isRotated: false } },
@@ -67,15 +63,15 @@ export const Default: Story = {
     await expect(name).toHaveValue("");
     await expect(url).toHaveValue("");
   },
-};
+});
 
 /** Stack the inputs in a narrow rail, even when the form has room for one row. */
-export const Stacked: Story = {
+export const Stacked = meta.story({
   args: { layout: "stacked", noValidate: false, onAdd: fn(() => undefined) },
-};
+});
 
 /** Submit `team` to see a duplicate name error. Change the name to retry with the same URL. */
-export const CorrectRejectedEntry: Story = {
+export const CorrectRejectedEntry = meta.story({
   name: "Correct a rejected catalog entry",
   globals: { viewport: { value: "builderPanel", isRotated: false } },
   args: {
@@ -108,4 +104,4 @@ export const CorrectRejectedEntry: Story = {
     await expect(name).toHaveValue("");
     await expect(url).toHaveValue("");
   },
-};
+});

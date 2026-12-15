@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Calendar, Home, Inbox, Search, Settings } from "lucide-react";
 import { expect, waitFor } from "storybook/test";
 import {
@@ -15,11 +14,12 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "~/components/atoms/sidebar";
+import preview from "../../../.storybook/preview";
 
 /**
  * A composable, themeable and customizable sidebar component.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-sidebar",
   title: "atoms/Sidebar",
   component: Sidebar,
@@ -46,16 +46,12 @@ const meta = {
   parameters: {
     layout: "fullscreen",
   },
-} satisfies Meta<typeof Sidebar>;
-
-export default meta;
-
-type Story = StoryObj<typeof Sidebar>;
+});
 
 /**
  * A simple sidebar with a group of menu items.
  */
-export const Simple: Story = {
+export const Simple = meta.story({
   render: (args) => {
     const items = [
       { title: "Home", url: "#", icon: Home },
@@ -97,10 +93,9 @@ export const Simple: Story = {
       </SidebarProvider>
     );
   },
-};
+});
 
-export const ShouldCloseOpen: Story = {
-  ...Simple,
+export const ShouldCloseOpen = Simple.extend({
   name: "Collapse and expand the sidebar",
   tags: ["!dev", "!autodocs"],
   parameters: {
@@ -142,4 +137,4 @@ export const ShouldCloseOpen: Story = {
       await waitFor(() => expect(label).toBeVisible());
     });
   },
-};
+});

@@ -1,10 +1,10 @@
 import { TargetKind } from "@repo/domain/Catalog";
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, within } from "storybook/test";
 import { AddTargetPicker } from "~/components/recipe-builder/target-selector/target-options";
+import preview from "../../../../.storybook/preview";
 import { recipeCatalogFixture } from "../../../../test/components/recipe-builder/recipe-fixtures";
 
-const meta = {
+const meta = preview.meta({
   title: "recipe-builder/AddTargetPicker",
   component: AddTargetPicker,
   tags: ["!autodocs"],
@@ -60,20 +60,16 @@ const meta = {
     onAddTarget: fn(),
     runtime: "bun",
   },
-} satisfies Meta<typeof AddTargetPicker>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Search for a target by title or description before choosing its directory. */
-export const Default: Story = {
+export const Default = meta.story({
   tags: ["manifest"],
   parameters: { controls: { disableSaveFromUI: true } },
-};
+});
 
 /** Review an optional target name and its destination before adding it to the Selection. */
-export const PreviewTargetPath: Story = {
+export const PreviewTargetPath = meta.story({
   name: "Name a target before adding",
   tags: ["manifest"],
   parameters: { controls: { disableSaveFromUI: true } },
@@ -96,9 +92,9 @@ export const PreviewTargetPath: Story = {
     ).toBeEnabled();
     await expect(args.onAddTarget).not.toHaveBeenCalled();
   },
-};
+});
 
-export const ShouldUseTheCatalogDefaultWhenNameIsBlank: Story = {
+export const ShouldUseTheCatalogDefaultWhenNameIsBlank = meta.story({
   tags: ["!dev", "!autodocs"],
   args: {
     catalog: {
@@ -135,10 +131,10 @@ export const ShouldUseTheCatalogDefaultWhenNameIsBlank: Story = {
       "shared-package",
     );
   },
-};
+});
 
 /** Distinguish targets with the same title from different catalogs. */
-export const CatalogSources: Story = {
+export const CatalogSources = meta.story({
   args: {
     catalog: {
       ...recipeCatalogFixture,
@@ -186,10 +182,10 @@ export const CatalogSources: Story = {
       "",
     );
   },
-};
+});
 
 /** Keep incompatible results visible and explain why they are unavailable. */
-export const IncompatibleRuntime: Story = {
+export const IncompatibleRuntime = meta.story({
   name: "Explain an incompatible runtime",
   args: {
     runtime: "deno",
@@ -215,14 +211,14 @@ export const IncompatibleRuntime: Story = {
     await expect(docs).toHaveAttribute("aria-disabled", "true");
     await expect(within(docs).getByText("Unavailable on deno.")).toBeVisible();
   },
-};
+});
 
 /** Wait for catalog data before offering a search field. */
-export const Loading: Story = {
+export const Loading = meta.story({
   args: { catalog: undefined },
-};
+});
 
 /** A catalog can supply modules without declaring any application targets. */
-export const EmptyCatalog: Story = {
+export const EmptyCatalog = meta.story({
   args: { catalog: { ...recipeCatalogFixture, targets: [] } },
-};
+});

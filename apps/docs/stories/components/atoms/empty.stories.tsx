@@ -1,23 +1,19 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileCode2 } from "lucide-react";
 import { Empty, EmptyDescription, EmptyMedia } from "~/components/atoms/empty";
 import { Spinner } from "~/components/atoms/spinner";
+import preview from "../../../.storybook/preview";
 
 /** Explain why a region has no content and what the user can expect next. */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-empty",
   title: "atoms/Empty",
   component: Empty,
   tags: ["autodocs"],
   parameters: { layout: "padded" },
-} satisfies Meta<typeof Empty>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Tell the user what they need to complete before the preview can start. */
-export const Default: Story = {
+export const Default = meta.story({
   name: "Missing selection",
   render: () => (
     <Empty role="status" aria-live="polite" aria-busy={false}>
@@ -29,10 +25,10 @@ export const Default: Story = {
       </EmptyDescription>
     </Empty>
   ),
-};
+});
 
 /** Use a spinner and mark the status as busy while the preview is generating. */
-export const GeneratingPreview: Story = {
+export const GeneratingPreview = meta.story({
   render: () => (
     <Empty role="status" aria-live="polite" aria-busy>
       <EmptyMedia variant="icon">
@@ -41,10 +37,10 @@ export const GeneratingPreview: Story = {
       <EmptyDescription>Generating the repository preview…</EmptyDescription>
     </Empty>
   ),
-};
+});
 
 /** Explain the result when the preview finishes with no generated files. */
-export const NoFilesGenerated: Story = {
+export const NoFilesGenerated = meta.story({
   render: () => (
     <Empty>
       <EmptyMedia variant="icon">
@@ -55,4 +51,4 @@ export const NoFilesGenerated: Story = {
       </EmptyDescription>
     </Empty>
   ),
-};
+});

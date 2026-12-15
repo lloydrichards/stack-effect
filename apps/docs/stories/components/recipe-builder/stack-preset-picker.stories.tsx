@@ -1,9 +1,9 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { StackPresetPicker } from "~/components/recipe-builder/stack-preset-picker";
+import preview from "../../../.storybook/preview";
 import { BuilderStoryState } from "../../../test/components/recipe-builder/builder-story-fixture";
 
-const meta = {
+const meta = preview.meta({
   title: "recipe-builder/StackPresetPicker",
   component: StackPresetPicker,
   tags: ["!autodocs"],
@@ -13,16 +13,12 @@ const meta = {
       <Story />
     </BuilderStoryState>
   ),
-} satisfies Meta<typeof StackPresetPicker>;
+});
 
-export default meta;
-
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /** Show the selected preset before the user makes further changes to the recipe. */
-export const WithPreset: Story = {
+export const WithPreset = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "CAFE Starter" }));
     await expect(
@@ -30,4 +26,4 @@ export const WithPreset: Story = {
     ).toBeChecked();
     await expect(canvas.getByRole("radio", { name: "None" })).not.toBeChecked();
   },
-};
+});

@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import {
@@ -9,12 +8,13 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "~/components/atoms/popover";
-import renderSources from "./popover.stories.tsx?story-renders";
+import preview from "../../../.storybook/preview";
+import { renderSource } from "./popover.stories.tsx?story-renders";
 
 /**
  * Displays rich content in a portal, triggered by a button.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-popover",
   title: "atoms/Popover",
   component: Popover,
@@ -38,17 +38,13 @@ const meta = {
   },
   parameters: {
     layout: "centered",
-    docs: { source: { code: renderSources["RenderPopover"] } },
+    docs: { source: { code: renderSource("RenderPopover") } },
   },
-} satisfies Meta<typeof Popover>;
+});
 
-export default meta;
+export const Default = meta.story({});
 
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {};
-
-export const ShouldOpenClose: Story = {
+export const ShouldOpenClose = meta.story({
   name: "Open and close from the trigger",
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, canvasElement, step, userEvent }) => {
@@ -67,4 +63,4 @@ export const ShouldOpenClose: Story = {
       );
     });
   },
-};
+});

@@ -1,9 +1,9 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent } from "storybook/test";
 import { DocMarkdownActions } from "~/components/organisms/doc-markdown-actions";
+import preview from "../../../.storybook/preview";
 
 /** Offer the current guide as Markdown for a reader or coding agent. */
-const meta = {
+const meta = preview.meta({
   title: "organisms/DocMarkdownActions",
   component: DocMarkdownActions,
   parameters: { layout: "padded", controls: { disable: true } },
@@ -11,23 +11,19 @@ const meta = {
   args: {
     href: "data:text/markdown;charset=utf-8,%23%20Build%20your%20first%20project",
   },
-} satisfies Meta<typeof DocMarkdownActions>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Readers can view the same source that the copy button puts on the clipboard. */
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ args, canvas }) => {
     await expect(
       canvas.getByRole("link", { name: "View Markdown" }),
     ).toHaveAttribute("href", args.href);
   },
-};
+});
 
 /** Use an isolated clipboard so the test never overwrites a reader’s clipboard. */
-export const ShouldCopyMarkdown: Story = {
+export const ShouldCopyMarkdown = meta.story({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvasElement, canvas }) => {
     const user = userEvent.setup({ document: canvasElement.ownerDocument });
@@ -42,10 +38,10 @@ export const ShouldCopyMarkdown: Story = {
       "# Build your first project",
     );
   },
-};
+});
 
 /** When the response is HTML, keep the fallback link available and offer a retry. */
-export const ShouldRejectHtml: Story = {
+export const ShouldRejectHtml = meta.story({
   tags: ["!dev", "!autodocs"],
   args: { href: "data:text/html,%3Cp%3EUnavailable%3C%2Fp%3E" },
   play: async ({ canvas, userEvent }) => {
@@ -62,4 +58,4 @@ export const ShouldRejectHtml: Story = {
       canvas.getByRole("link", { name: "View Markdown" }),
     ).toBeVisible();
   },
-};
+});

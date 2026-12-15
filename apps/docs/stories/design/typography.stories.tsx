@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import {
   Table,
@@ -8,6 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/atoms/table";
+import preview from "../../.storybook/preview";
 
 type TypographyProperty =
   | "fontFamily"
@@ -52,10 +52,16 @@ const TypographyRow = ({
   );
 };
 
+type StoryArgs = {
+  children: string;
+  styleKey: TypographyProperty;
+  property: Array<Typography>;
+};
+
 /**
  * Typography tokens for the design system.
  */
-const meta = {
+const meta = preview.type<{ args: StoryArgs }>().meta({
   id: "design-base-typography",
   title: "design/Typography",
   parameters: { controls: { include: ["children"] } },
@@ -87,20 +93,12 @@ const meta = {
       </TableBody>
     </Table>
   ),
-} satisfies Meta<{
-  children: string;
-  styleKey: TypographyProperty;
-  property: Array<Typography>;
-}>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Font family tokens for the design system.
  */
-export const FontFamily: Story = {
+export const FontFamily = meta.story({
   args: {
     styleKey: "fontFamily",
     property: [
@@ -111,12 +109,12 @@ export const FontFamily: Story = {
       { name: "mono", value: "--font-mono" },
     ],
   },
-};
+});
 
 /**
  * Font size tokens for the design system.
  */
-export const FontSize: Story = {
+export const FontSize = meta.story({
   args: {
     styleKey: "fontSize",
     property: [
@@ -132,12 +130,12 @@ export const FontSize: Story = {
       { name: "6xl", value: "--text-6xl" },
     ],
   },
-};
+});
 
 /**
  * Font weight tokens for the design system.
  */
-export const FontWeight: Story = {
+export const FontWeight = meta.story({
   args: {
     styleKey: "fontWeight",
     property: [
@@ -152,12 +150,12 @@ export const FontWeight: Story = {
       { name: "black", value: "--font-weight-black" },
     ],
   },
-};
+});
 
 /**
  * Letter Spacing tokens for the design system.
  */
-export const LetterSpacing: Story = {
+export const LetterSpacing = meta.story({
   args: {
     styleKey: "letterSpacing",
     property: [
@@ -169,4 +167,4 @@ export const LetterSpacing: Story = {
       { name: "widest", value: "--tracking-widest" },
     ],
   },
-};
+});

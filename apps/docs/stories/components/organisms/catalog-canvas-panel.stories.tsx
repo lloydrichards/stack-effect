@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, screen } from "storybook/test";
 import { CatalogCanvasPanel } from "~/components/organisms/catalog-canvas-panel";
+import preview from "../../../.storybook/preview";
 
 const rows = [
   {
@@ -29,7 +29,7 @@ const custom = {
 };
 
 /** Let readers highlight a catalog or inspect its source before enabling it in Explorer. */
-const meta = {
+const meta = preview.meta({
   title: "organisms/CatalogCanvasPanel",
   id: "components-organisms-catalog-canvas-panel",
   component: CatalogCanvasPanel,
@@ -96,14 +96,10 @@ const meta = {
       />
     );
   },
-} satisfies Meta<typeof CatalogCanvasPanel>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** A second click clears the highlight without disabling the catalog. */
-export const Default: Story = {
+export const Default = meta.story({
   name: "Highlight a catalog",
   play: async ({ args, canvas, userEvent }) => {
     const highlight = canvas.getByRole("button", { name: "Highlight Labs" });
@@ -114,16 +110,15 @@ export const Default: Story = {
     await userEvent.click(highlight);
     await expect(highlight).toHaveAttribute("aria-pressed", "false");
   },
-};
+});
 
 /** Shared recipes can include a registry URL that readers must approve first. */
-export const AwaitingApproval: Story = {
+export const AwaitingApproval = meta.story({
   name: "Review a custom catalog URL",
   args: { rows: [...rows, custom] },
-};
+});
 
-export const ShouldEnableReviewedCatalog: Story = {
-  ...AwaitingApproval,
+export const ShouldEnableReviewedCatalog = AwaitingApproval.extend({
   name: "Enable a reviewed catalog",
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, userEvent }) => {
@@ -152,4 +147,4 @@ export const ShouldEnableReviewedCatalog: Story = {
     await expect(args.onOpenChange).toHaveBeenCalledWith(false);
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
   },
-};
+});

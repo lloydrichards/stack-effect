@@ -1,5 +1,36 @@
 import { combineTags } from "storybook/internal/csf";
-import type { Indexer } from "storybook/internal/types";
+import {
+  type CsfFile,
+  enrichCsfMeta,
+  extractDescription,
+  loadCsf,
+} from "storybook/internal/csf-tools";
+import type { CsfEnricher, Indexer } from "storybook/internal/types";
+
+// Storybook 11.0.2 records the factory call but skips its declaration when
+// reading the JSDoc above preview.meta(). Both Autodocs and the manifest use it.
+const factoryStatement = (csf: CsfFile) =>
+  csf._metaFactoryCall && csf.editor.statementOf(csf._metaFactoryCall);
+
+export const withFactoryDocs =
+  (enrich?: CsfEnricher): CsfEnricher =>
+  async (csf, source) => {
+    if (!source._metaStatement && source._metaFactoryCall) {
+      source._metaStatement = factoryStatement(source);
+      enrichCsfMeta(csf, source);
+    }
+
+    await enrich?.(csf, source);
+  };
+
+export const factoryDescription = (source: string, fileName: string) => {
+  const csf = loadCsf(source, {
+    fileName,
+    makeTitle: (title) => title,
+  }).parse();
+
+  return extractDescription(factoryStatement(csf), csf.editor);
+};
 
 const sharedStory =
   /(?:^|[\\/])stories[\\/]components[\\/](atoms|molecules|organisms)[\\/]/;

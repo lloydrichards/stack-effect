@@ -1,5 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ComponentProps } from "react";
 import { expect } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import {
@@ -10,15 +8,16 @@ import { TargetCard } from "~/components/recipe-builder/target-selector/target-c
 import { ActiveTargetConfiguration } from "~/components/recipe-builder/target-selector/target-configuration";
 import { TargetOverviewList } from "~/components/recipe-builder/target-selector/target-overview";
 import { useTargetEditor } from "~/components/recipe-builder/target-selector/use-target-editor";
+import preview from "../../../../.storybook/preview";
 import { BuilderStoryState } from "../../../../test/components/recipe-builder/builder-story-fixture";
 import { clientTargetFixture } from "../../../../test/components/recipe-builder/recipe-fixtures";
-import renderSources from "./target-panel.stories.tsx?story-renders";
+import { renderSource } from "./target-panel.stories.tsx?story-renders";
 
-type StoryArgs = ComponentProps<typeof TargetPanel> & {
+type StoryArgs = {
   showChangeAction?: boolean;
 };
 
-const meta = {
+const meta = preview.type<{ args: StoryArgs }>().meta({
   id: "recipe-builder-targetpanel",
   title: "recipe-builder/Target configuration",
   component: TargetPanel,
@@ -26,7 +25,7 @@ const meta = {
   parameters: {
     layout: "padded",
     controls: { disableSaveFromUI: false },
-    docs: { source: { code: renderSources["RenderTargetPanel"] } },
+    docs: { source: { code: renderSource("RenderTargetPanel") } },
   },
   args: {
     id: clientTargetFixture.id,
@@ -77,16 +76,12 @@ const meta = {
       </TargetOverviewList>
     );
   },
-} satisfies Meta<StoryArgs>;
+});
 
-export default meta;
-
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /** Open one target to see its modules and settings together. */
-export const InlineConfiguration: Story = {
+export const InlineConfiguration = meta.story({
   name: "Configure a target inline",
   play: async ({ canvas, userEvent }) => {
     const target = canvas.getByRole("button", {
@@ -100,10 +95,10 @@ export const InlineConfiguration: Story = {
       canvas.getByText("HTTP API Client", { exact: true }),
     ).toBeVisible();
   },
-};
+});
 
 /** Place a separate action beside the card to open target settings directly. */
-export const WithChangeAction: Story = {
+export const WithChangeAction = meta.story({
   args: { showChangeAction: true },
   play: async ({ canvas, userEvent }) => {
     const trigger = canvas.getByRole("button", {
@@ -119,4 +114,4 @@ export const WithChangeAction: Story = {
       canvas.getByRole("textbox", { name: "Target name" }),
     ).toHaveFocus();
   },
-};
+});

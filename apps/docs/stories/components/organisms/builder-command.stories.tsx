@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent } from "storybook/test";
+import preview from "../../../.storybook/preview";
 import { withDocProse } from "../../../.storybook/with-doc-prose";
 import Cafe from "./__fixtures__/cafe.mdx";
 import cafeSource from "./__fixtures__/cafe.mdx?raw";
@@ -7,29 +7,25 @@ import Greeting from "./__fixtures__/greeting.mdx";
 import greetingSource from "./__fixtures__/greeting.mdx?raw";
 
 /** Preview a create command, copy it, or open its recipe in Builder. */
-const meta = {
+const meta = preview.meta({
   title: "organisms/BuilderCommand",
   // The manifest would show private fixture imports instead of the authored MDX.
   tags: ["!manifest"],
   parameters: { layout: "padded", controls: { disable: true } },
   decorators: [withDocProse],
-} satisfies Meta;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Preview the files without creating a project. */
-export const Default: Story = {
+export const Default = meta.story({
   name: "Preview the CAFE starter",
-  parameters: { docs: { source: { language: "mdx", code: cafeSource } } },
+  parameters: { docs: { source: { language: "md", code: cafeSource } } },
   render: () => <Cafe />,
-};
+});
 
 /** Reuse one local recipe for the command and its Explorer selection. */
-export const SharedRecipe: Story = {
+export const SharedRecipe = meta.story({
   name: "Greeting from a local recipe",
-  parameters: { docs: { source: { language: "mdx", code: greetingSource } } },
+  parameters: { docs: { source: { language: "md", code: greetingSource } } },
   render: () => <Greeting />,
   play: async ({ canvas }) => {
     await expect(
@@ -44,11 +40,10 @@ export const SharedRecipe: Story = {
       );
     }
   },
-};
+});
 
 /** Copy into an isolated clipboard and check the next keyboard destination. */
-export const ShouldCopyCommand: Story = {
-  ...Default,
+export const ShouldCopyCommand = Default.extend({
   name: "Copy the CAFE command",
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas }) => {
@@ -66,4 +61,4 @@ export const ShouldCopyCommand: Story = {
       canvas.getByRole("link", { name: "Open in Builder" }),
     ).toHaveFocus();
   },
-};
+});

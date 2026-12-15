@@ -1,5 +1,26 @@
 import { expect, test } from "@effect/vitest";
-import { indexSharedStories } from "../.storybook/story-policy";
+import {
+  factoryDescription,
+  indexSharedStories,
+} from "../.storybook/story-policy";
+
+test("agent examples use the introduction above typed factory metadata", () => {
+  const fileName = "stories/components/atoms/demo.stories.tsx";
+
+  const source = `
+    import preview from "../../../.storybook/preview";
+    /** Mark the current selection. */
+    const meta = preview.type<{ args: { label: string } }>().meta({
+      title: "atoms/Demo",
+    });
+    /** Choose a short label. */
+    export const Default = meta.story({ args: { label: "Current" } });
+  `;
+
+  expect(factoryDescription(source, fileName)).toBe(
+    "Mark the current selection.",
+  );
+});
 
 const isPublished = async (
   path: string,

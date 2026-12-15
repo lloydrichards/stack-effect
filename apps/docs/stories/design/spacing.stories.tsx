@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   Table,
   TableBody,
@@ -7,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/atoms/table";
+import preview from "../../.storybook/preview";
 
 type Spacing = {
   name: string;
@@ -33,10 +33,14 @@ const SpacingRow = ({ value, name }: Spacing) => {
   );
 };
 
+type StoryArgs = {
+  scale: Array<Spacing>;
+};
+
 /**
  * Spacing tokens for the design system
  */
-const meta = {
+const meta = preview.type<{ args: StoryArgs }>().meta({
   id: "design-base-spacing",
   title: "design/Spacing",
   parameters: { controls: { disable: true } },
@@ -59,18 +63,12 @@ const meta = {
       </TableBody>
     </Table>
   ),
-} satisfies Meta<{
-  scale: Array<Spacing>;
-}>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Spacing values used for padding, margins, and layout.
  */
-export const Core: Story = {
+export const Core = meta.story({
   args: {
     scale: [
       { name: "x-1", value: 1 },
@@ -96,4 +94,4 @@ export const Core: Story = {
       { name: "x-80", value: 80 },
     ],
   },
-};
+});

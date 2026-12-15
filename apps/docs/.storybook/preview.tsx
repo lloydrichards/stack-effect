@@ -1,7 +1,11 @@
-import type { Preview } from "@storybook/react-vite";
+import addonA11y from "@storybook/addon-a11y";
+import addonDocs from "@storybook/addon-docs";
+import addonVitest from "@storybook/addon-vitest";
+import { definePreview } from "@storybook/react-vite";
 import "./preview.css";
 
-const preview: Preview = {
+export default definePreview({
+  addons: [addonDocs(), addonA11y(), addonVitest()],
   parameters: {
     controls: {
       disableSaveFromUI: true,
@@ -38,6 +42,4 @@ const preview: Preview = {
     },
   ],
   tags: ["autodocs", "!manifest"],
-};
-
-export default preview;
+});

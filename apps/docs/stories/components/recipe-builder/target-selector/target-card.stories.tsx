@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ComponentProps } from "react";
 import { expect } from "storybook/test";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
@@ -9,16 +8,17 @@ import {
 } from "~/components/molecules/target-panel";
 import { TargetCard } from "~/components/recipe-builder/target-selector/target-card";
 import { TargetOverviewList } from "~/components/recipe-builder/target-selector/target-overview";
-import renderSources from "./target-card.stories.tsx?story-renders";
+import preview from "../../../../.storybook/preview";
+import { renderSource } from "./target-card.stories.tsx?story-renders";
 
-const meta = {
+const meta = preview.meta({
   title: "recipe-builder/TargetCard",
   component: TargetCard,
   tags: ["!autodocs"],
   parameters: {
     layout: "padded",
     controls: { disableSaveFromUI: false },
-    docs: { source: { code: renderSources["RenderTargetCard"] } },
+    docs: { source: { code: renderSource("RenderTargetCard") } },
     viewport: { options: { narrow: MINIMAL_VIEWPORTS.mobile1 } },
   },
   args: {
@@ -49,24 +49,20 @@ const meta = {
       </TargetOverviewList>
     );
   },
-} satisfies Meta<typeof TargetCard>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Identify the target and its directory before opening its modules. */
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /** Show which module included a target automatically. */
-export const IncludedAutomatically: Story = {
+export const IncludedAutomatically = meta.story({
   args: {
     origin: "Included by HTTP API Client in client-react/web",
   },
-};
+});
 
 /** Keep a validation error visible and associated with the Modules trigger. */
-export const InvalidName: Story = {
+export const InvalidName = meta.story({
   args: {
     displayName: "domain//shared",
     path: undefined,
@@ -91,7 +87,7 @@ export const InvalidName: Story = {
     await expect(modules).toHaveAttribute("aria-expanded", "false");
     await expect(modules).toHaveFocus();
   },
-};
+});
 
 const mobileTargets: ReadonlyArray<ComponentProps<typeof TargetCard>> = [
   {
@@ -119,12 +115,12 @@ const mobileTargets: ReadonlyArray<ComponentProps<typeof TargetCard>> = [
 ];
 
 /** Long identity, dependency reason, and both name errors in a narrow list. */
-export const MobileTargetNames: Story = {
+export const MobileTargetNames = meta.story({
   parameters: {
     controls: { disable: true },
     docs: {
       source: {
-        code: `const mobileTargets = ${JSON.stringify(mobileTargets, null, 2)};\n\n${renderSources["RenderMobileTargetNames"]}`,
+        code: `const mobileTargets = ${JSON.stringify(mobileTargets, null, 2)};\n\n${renderSource("RenderMobileTargetNames")}`,
       },
     },
   },
@@ -172,4 +168,4 @@ export const MobileTargetNames: Story = {
       }
     }
   },
-};
+});

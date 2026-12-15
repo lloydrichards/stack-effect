@@ -1,9 +1,9 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn } from "storybook/test";
 import { ProviderChoices } from "~/components/recipe-builder/provider-choices";
+import preview from "../../../.storybook/preview";
 
-const meta = {
+const meta = preview.meta({
   title: "recipe-builder/ProviderChoices",
   component: ProviderChoices,
   tags: ["!autodocs"],
@@ -40,16 +40,12 @@ const meta = {
       />
     );
   },
-} satisfies Meta<typeof ProviderChoices>;
+});
 
-export default meta;
-
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /** Keep a blocked choice visible so the reader can see what prevents selection. */
-export const Unavailable: Story = {
+export const Unavailable = meta.story({
   args: {
     choices: [
       { value: "sqlite", label: "SQLite" },
@@ -68,9 +64,9 @@ export const Unavailable: Story = {
     ).toHaveAttribute("aria-disabled", "true");
     await expect(canvas.getByText("Conflicts with SQLite.")).toBeVisible();
   },
-};
+});
 
-export const ShouldChooseWithArrowKeys: Story = {
+export const ShouldChooseWithArrowKeys = meta.story({
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.tab();
@@ -79,4 +75,4 @@ export const ShouldChooseWithArrowKeys: Story = {
     await expect(canvas.getByRole("radio", { name: "Postgres" })).toBeChecked();
     await expect(args.onSelect).toHaveBeenCalledWith("postgres");
   },
-};
+});

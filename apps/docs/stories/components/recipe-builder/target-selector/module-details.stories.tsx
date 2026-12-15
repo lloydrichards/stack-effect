@@ -1,18 +1,18 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
 import { ModuleRow } from "~/components/molecules/module-row";
 import { ModuleDetails } from "~/components/recipe-builder/target-selector/module-details";
-import renderSources from "./module-details.stories.tsx?story-renders";
+import preview from "../../../../.storybook/preview";
+import { renderSource } from "./module-details.stories.tsx?story-renders";
 
-const meta = {
+const meta = preview.meta({
   title: "recipe-builder/ModuleDetails",
   component: ModuleDetails,
   tags: ["!autodocs"],
   parameters: {
     layout: "centered",
     controls: { disableSaveFromUI: false },
-    docs: { source: { code: renderSources["RenderModuleDetails"] } },
+    docs: { source: { code: renderSource("RenderModuleDetails") } },
   },
   args: {
     title: "HTTP API Client",
@@ -33,26 +33,21 @@ const meta = {
       </ModuleRow>
     );
   },
-} satisfies Meta<typeof ModuleDetails>;
+});
 
-export default meta;
-
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /** Show which server supplies the endpoints required by the client. */
-export const WithTargetRequirement: Story = {
+export const WithTargetRequirement = meta.story({
   args: {
     title: "HTTP API Endpoints",
     description: "Expose typed HTTP endpoints from the server.",
     target: "server/api",
     requirement: "required",
   },
-};
+});
 
-export const ShouldOpenWithHoverAndKeyboard: Story = {
-  ...WithTargetRequirement,
+export const ShouldOpenWithHoverAndKeyboard = WithTargetRequirement.extend({
   tags: ["!dev", "!autodocs"],
   parameters: {
     viewport: {
@@ -102,4 +97,4 @@ export const ShouldOpenWithHoverAndKeyboard: Story = {
     );
     await expect(trigger).toHaveFocus();
   },
-};
+});

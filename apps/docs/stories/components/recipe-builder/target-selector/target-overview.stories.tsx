@@ -1,6 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Plus } from "lucide-react";
-import type { ComponentProps } from "react";
 import { expect, fn } from "storybook/test";
 import { Button } from "~/components/atoms/button";
 import {
@@ -14,31 +12,32 @@ import {
   TargetOverviewList,
 } from "~/components/recipe-builder/target-selector/target-overview";
 import { useTargetEditor } from "~/components/recipe-builder/target-selector/use-target-editor";
+import preview from "../../../../.storybook/preview";
 import { BuilderStoryState } from "../../../../test/components/recipe-builder/builder-story-fixture";
 import {
   clientModuleFixture,
   clientTargetFixture,
   serverTargetFixture,
 } from "../../../../test/components/recipe-builder/recipe-fixtures";
-import renderSources from "./target-overview.stories.tsx?story-renders";
+import { renderSource } from "./target-overview.stories.tsx?story-renders";
 
 const targets = [
   { ...clientTargetFixture, modules: [clientModuleFixture.id] },
   { ...serverTargetFixture, addedByDependency: true },
 ];
 
-type StoryArgs = ComponentProps<typeof TargetOverview> & {
+type StoryArgs = {
   onAddTarget: () => void;
 };
 
-const meta = {
+const meta = preview.type<{ args: StoryArgs }>().meta({
   title: "recipe-builder/TargetOverview",
   component: TargetOverview,
   tags: ["!autodocs"],
   parameters: {
     layout: "padded",
     controls: { disableSaveFromUI: false },
-    docs: { source: { code: renderSources["RenderTargetOverview"] } },
+    docs: { source: { code: renderSource("RenderTargetOverview") } },
   },
   args: { children: null, onAddTarget: fn() },
   argTypes: {
@@ -98,14 +97,10 @@ const meta = {
       </TargetOverview>
     );
   },
-} satisfies Meta<StoryArgs>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Show which target the user selected and why another target was included. */
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: "Configure modules for api, server" }),
@@ -113,10 +108,10 @@ export const Default: Story = {
       "apps/api Included by HTTP API Client in client-react/web",
     );
   },
-};
+});
 
 /** Close a target from its own trigger, then switch to another target. */
-export const SwitchTargetPanels: Story = {
+export const SwitchTargetPanels = meta.story({
   name: "Switch between target panels",
   play: async ({ args, canvas, userEvent }) => {
     const web = canvas.getByRole("button", {
@@ -153,4 +148,4 @@ export const SwitchTargetPanels: Story = {
     );
     await expect(args.onAddTarget).toHaveBeenCalledOnce();
   },
-};
+});

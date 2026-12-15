@@ -1,15 +1,15 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor } from "storybook/test";
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "~/components/atoms/resizable";
+import preview from "../../../.storybook/preview";
 
 /**
  * Accessible resizable panel groups and layouts with keyboard support.
  */
-const meta = {
+const meta = preview.meta({
   id: "ui-base-resizablepanelgroup",
   title: "atoms/ResizablePanelGroup",
   component: ResizablePanelGroup,
@@ -49,19 +49,15 @@ const meta = {
       </ResizablePanel>
     </ResizablePanelGroup>
   ),
-} satisfies Meta<typeof ResizablePanelGroup>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /**
  * Nest a vertical group inside a horizontal panel to create three adjustable views.
  */
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /** Use `withHandle` to show a grip on the divider. */
-export const VisibleHandle: Story = {
+export const VisibleHandle = meta.story({
   render: (args) => (
     <ResizablePanelGroup {...args}>
       <ResizablePanel defaultSize="50%">
@@ -77,10 +73,9 @@ export const VisibleHandle: Story = {
       </ResizablePanel>
     </ResizablePanelGroup>
   ),
-};
+});
 
-export const ShouldResizeWithKeyboard: Story = {
-  ...VisibleHandle,
+export const ShouldResizeWithKeyboard = VisibleHandle.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, userEvent }) => {
     const handle = canvas.getByRole("separator", { name: "Resize panels" });
@@ -94,4 +89,4 @@ export const ShouldResizeWithKeyboard: Story = {
     );
     await expect(args.onLayoutChange).toHaveBeenCalled();
   },
-};
+});

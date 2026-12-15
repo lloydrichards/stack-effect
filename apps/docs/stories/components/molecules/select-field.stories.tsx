@@ -1,11 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, waitFor, within } from "storybook/test";
 import { SelectField } from "~/components/molecules/select-field";
-import renderSources from "./select-field.stories.tsx?story-renders";
+import preview from "../../../.storybook/preview";
+import { renderSource } from "./select-field.stories.tsx?story-renders";
 
 /** Choose a value from a list. An empty string represents no selection. */
-const meta = {
+const meta = preview.meta({
   title: "molecules/SelectField",
   component: SelectField,
   argTypes: {
@@ -14,7 +14,7 @@ const meta = {
   },
   parameters: {
     layout: "padded",
-    docs: { source: { code: renderSources["RenderSelectField"] } },
+    docs: { source: { code: renderSource("RenderSelectField") } },
   },
   decorators: (Story, { args }) => (
     <div className="max-w-lg">
@@ -43,18 +43,14 @@ const meta = {
       />
     );
   },
-} satisfies Meta<typeof SelectField>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Set allowClear to let the reader return to None after choosing a linter. */
-export const Default: Story = {
+export const Default = meta.story({
   name: "None",
-};
+});
 
-export const ShouldChooseAndClear: Story = {
+export const ShouldChooseAndClear = meta.story({
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const field = canvas.getByRole("combobox", { name: args.label });
@@ -81,10 +77,10 @@ export const ShouldChooseAndClear: Story = {
     await expect(args.onChange).toHaveBeenLastCalledWith("");
     await expect(field).toHaveTextContent("None");
   },
-};
+});
 
 /** Keep a saved value visible when the available options change. */
-export const Unavailable: Story = {
+export const Unavailable = meta.story({
   args: { value: "biome" },
   play: async ({ args, canvas }) => {
     const field = canvas.getByRole("combobox", { name: args.label });
@@ -97,4 +93,4 @@ export const Unavailable: Story = {
       [args.description, error].filter(Boolean).join(" "),
     );
   },
-};
+});

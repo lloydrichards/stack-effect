@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import {
   Table,
@@ -9,9 +8,10 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/atoms/table";
+import preview from "../../../.storybook/preview";
 
 /** Compare structured values with a caption and explicit row and column headers. */
-const meta = {
+const meta = preview.meta({
   title: "atoms/Table",
   component: Table,
   parameters: { controls: { disable: true } },
@@ -43,16 +43,12 @@ const meta = {
       </TableBody>
     </Table>
   ),
-} satisfies Meta<typeof Table>;
+});
 
-export default meta;
-
-type Story = StoryObj<typeof meta>;
-
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /** Scroll the table horizontally when its columns need more room. */
-export const Narrow: Story = {
+export const Narrow = meta.story({
   decorators: [
     (Story) => (
       <div className="max-w-64">
@@ -66,4 +62,4 @@ export const Narrow: Story = {
     await userEvent.tab();
     await expect(region).toHaveFocus();
   },
-};
+});

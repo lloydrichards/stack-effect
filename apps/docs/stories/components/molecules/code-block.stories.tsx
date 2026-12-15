@@ -1,5 +1,4 @@
 import { MDXProvider } from "@mdx-js/react";
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent } from "storybook/test";
 import { buttonVariants } from "~/components/atoms/button";
 import { CodeSurfaceFooter } from "~/components/atoms/code-surface";
@@ -10,6 +9,7 @@ import {
 } from "~/components/molecules/code-block";
 import { proseComponents } from "~/components/prose-components";
 import { docsOrigin } from "~/lib/docs-manifest";
+import preview from "../../../.storybook/preview";
 import CodeBlockDiffExample from "./__fixtures__/code-block-diff.mdx";
 import diffSource from "./__fixtures__/code-block-diff.mdx?raw";
 import CodeBlockExample from "./__fixtures__/code-block.mdx";
@@ -19,7 +19,7 @@ import codeSource from "./__fixtures__/code-block.mdx?raw";
  * Put code in CodeBlockContent. Place CodeBlockCopyButton beside the content
  * for a floating icon, or in CodeSurfaceFooter alongside a related action.
  */
-const meta = {
+const meta = preview.meta({
   title: "molecules/CodeBlock",
   component: CodeBlock,
   args: { children: "export const port = 9000;" },
@@ -33,19 +33,15 @@ const meta = {
     </CodeBlock>
   ),
   parameters: { layout: "padded", controls: { include: ["children"] } },
-} satisfies Meta<typeof CodeBlock>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Place the copy action next to the code so it copies only the snippet. */
-export const Default: Story = {};
+export const Default = meta.story({});
 
 /** A language tag on an MDX fence enables syntax highlighting. */
-export const Highlighted: Story = {
+export const Highlighted = meta.story({
   tags: ["!manifest"],
-  parameters: { docs: { source: { language: "mdx", code: codeSource } } },
+  parameters: { docs: { source: { language: "md", code: codeSource } } },
   args: { children: null },
   argTypes: { children: { control: false } },
   render: () => (
@@ -74,15 +70,15 @@ export const Highlighted: Story = {
     await expect(copyBounds.bottom).toBeLessThanOrEqual(codeBounds.bottom);
     await expect(copyBounds.right).toBeLessThanOrEqual(codeBounds.right);
   },
-};
+});
 
 /** Use a single line for a short shell command. */
-export const Command: Story = {
+export const Command = meta.story({
   args: { children: "bunx stack-effect@latest init my-app --yes" },
-};
+});
 
 /** Keep the command and its actions visible together on narrow screens. */
-export const WithFooter: Story = {
+export const WithFooter = meta.story({
   args: { children: "bunx stack-effect@latest init my-app --yes\ncd my-app" },
   render: ({ children }) => (
     <CodeBlock>
@@ -100,10 +96,9 @@ export const WithFooter: Story = {
       </CodeSurfaceFooter>
     </CodeBlock>
   ),
-};
+});
 
-export const ShouldCopyCommands: Story = {
-  ...WithFooter,
+export const ShouldCopyCommands = WithFooter.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, canvasElement }) => {
     const user = userEvent.setup({ document: canvasElement.ownerDocument });
@@ -118,12 +113,12 @@ export const ShouldCopyCommands: Story = {
       canvas.getByRole("link", { name: "Read the init reference" }),
     ).toHaveFocus();
   },
-};
+});
 
 /** A numbered MDX snippet with additions and removals in a separate gutter. */
-export const NumberedDiff: Story = {
+export const NumberedDiff = meta.story({
   tags: ["!manifest"],
-  parameters: { docs: { source: { language: "mdx", code: diffSource } } },
+  parameters: { docs: { source: { language: "md", code: diffSource } } },
   args: { children: null },
   argTypes: { children: { control: false } },
   render: () => (
@@ -152,10 +147,9 @@ export const NumberedDiff: Story = {
       "counter(line)",
     );
   },
-};
+});
 
-export const ShouldCopyDiff: Story = {
-  ...NumberedDiff,
+export const ShouldCopyDiff = NumberedDiff.extend({
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, canvasElement }) => {
     const user = userEvent.setup({ document: canvasElement.ownerDocument });
@@ -168,4 +162,4 @@ export const ShouldCopyDiff: Story = {
       "export const config = {\n  port: 3000, \n  port: 8080, \n};",
     );
   },
-};
+});

@@ -1,18 +1,18 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn } from "storybook/test";
 import { FieldSet } from "~/components/atoms/field";
 import { Tree, TreeItem } from "~/components/atoms/tree";
 import { ModuleLegend, ModuleRow } from "~/components/molecules/module-row";
-import renderSources from "./module-row.stories.tsx?story-renders";
+import preview from "../../../.storybook/preview";
+import { renderSource } from "./module-row.stories.tsx?story-renders";
 
 /** Use a checkbox for optional modules. A lock marks requirements that the target includes automatically. */
-const meta = {
+const meta = preview.meta({
   title: "molecules/ModuleRow",
   component: ModuleRow,
   parameters: {
     layout: "padded",
-    docs: { source: { code: renderSources["RenderModuleRow"] } },
+    docs: { source: { code: renderSource("RenderModuleRow") } },
     controls: { include: ["children", "Initially checked"] },
   },
   decorators: (Story, { args }) => <Story key={String(args.checked)} />,
@@ -48,18 +48,14 @@ const meta = {
       </FieldSet>
     );
   },
-} satisfies Meta<typeof ModuleRow>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 /** Optional modules can be added or removed with the keyboard. */
-export const Default: Story = {
+export const Default = meta.story({
   name: "Optional module",
-};
+});
 
-export const ShouldToggleWithSpace: Story = {
+export const ShouldToggleWithSpace = meta.story({
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, userEvent }) => {
     const checkbox = canvas.getByRole("checkbox", {
@@ -75,10 +71,10 @@ export const ShouldToggleWithSpace: Story = {
     await expect(checkbox).not.toBeChecked();
     await expect(args.onToggle).toHaveBeenCalledTimes(2);
   },
-};
+});
 
 /** A locked requirement has no checkbox. */
-export const Required: Story = {
+export const Required = meta.story({
   args: { children: "Vite TypeScript Preset", required: true, checked: true },
   parameters: { controls: { include: ["children"] } },
   play: async ({ canvas }) => {
@@ -87,10 +83,10 @@ export const Required: Story = {
       canvas.getByText("(automatically included)"),
     ).toBeInTheDocument();
   },
-};
+});
 
 /** Explain which selection prevents the reader from enabling a conflicting module. */
-export const Conflict: Story = {
+export const Conflict = meta.story({
   args: {
     children: "Nx",
     conflict: true,
@@ -108,4 +104,4 @@ export const Conflict: Story = {
     await expect(checkbox).not.toBeChecked();
     await expect(args.onToggle).not.toHaveBeenCalled();
   },
-};
+});
