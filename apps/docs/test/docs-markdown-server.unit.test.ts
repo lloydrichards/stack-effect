@@ -88,6 +88,22 @@ describe("documentation text HTTP responses", () => {
     "redirects old browser and Markdown links for %s",
     async (oldPath, newPath) => {
       for (const suffix of ["", ".md"]) {
+        const beforeFiles = vercel.routes.slice(
+          0,
+          vercel.routes.findIndex((route) => "handle" in route),
+        );
+
+        const production = beforeFiles.find(
+          (route) =>
+            "src" in route &&
+            new RegExp(`^${route.src}$`).test(oldPath + suffix),
+        );
+
+        assert.deepInclude(production, {
+          status: 308,
+          headers: { Location: newPath + suffix },
+        });
+
         const response = await fetch(
           origin + oldPath + suffix + "?from=bookmark",
           {
