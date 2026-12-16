@@ -1,4 +1,4 @@
-import { chromium, type Browser, type Page } from "playwright";
+import { chromium, type Browser, type Locator, type Page } from "playwright";
 
 const baseUrl = "http://127.0.0.1:6007";
 const storyId = "components-textinput--project-name";
@@ -8,15 +8,18 @@ const viewports = [
   { name: "phone", width: 390, height: 844 },
 ] as const;
 
-const waitForTerminalText = async (page: Page, text: string) => {
+const waitForTerminalText = async (
+  root: Locator | ReturnType<Page["frameLocator"]>,
+  text: string | RegExp,
+) => {
   try {
-    await page
+    await root
       .locator("[data-terminal-session] .xterm-rows")
       .filter({ hasText: text })
       .first()
       .waitFor({ state: "visible", timeout: 15_000 });
   } catch {
-    throw new Error(`Timed out waiting for terminal text: ${text}`);
+    throw new Error(`Timed out waiting for terminal text: ${String(text)}`);
   }
 };
 
@@ -35,14 +38,15 @@ const checkViewport = async (
   });
 
   try {
-    await page.goto(`${baseUrl}/iframe.html?id=${storyId}&viewMode=story`, {
+    await page.goto(`${baseUrl}/?path=/story/${storyId}`, {
       waitUntil: "domcontentloaded",
     });
 
-    const terminal = page.locator("section.effect-boxes-program");
+    const preview = page.frameLocator("#storybook-preview-iframe");
+    const terminal = preview.locator("section.effect-boxes-program");
 
-    await terminal.waitFor({ state: "visible" });
-    await waitForTerminalText(page, "What is your project name?");
+    await terminal.waitFor({ state: "visible", timeout: 15_000 });
+    await waitForTerminalText(preview, "What is your project name?");
 
     const input = terminal.locator(".xterm-helper-textarea");
 
@@ -50,8 +54,10 @@ const checkViewport = async (
     await page.keyboard.type("my-app");
     await page.keyboard.press("Enter");
 
-    await waitForTerminalText(page, "my-app");
-    await waitForTerminalText(page, "✔");
+    await waitForTerminalText(
+      preview,
+      /✔\s+What is your project name\?\s+my-app/,
+    );
 
     const terminalError = terminal.locator('[role="alert"]');
 
@@ -61,7 +67,7 @@ const checkViewport = async (
       );
     }
 
-    const storybookError = page.locator("#error-message");
+    const storybookError = preview.locator("#error-message");
 
     if (await storybookError.isVisible()) {
       throw new Error(
