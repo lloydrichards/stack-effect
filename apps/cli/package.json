@@ -42,6 +42,7 @@
     "storybook": "storybook dev -p 6007",
     "build-storybook": "storybook build -o storybook-static",
     "test:storybook": "vitest run --project storybook",
+    "test:storybook:canvas": "bun scripts/smoke-storybook-canvas.ts",
     "type-check": "tsc --noEmit",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "verify:create-path": "bun scripts/verify-create-path.ts",

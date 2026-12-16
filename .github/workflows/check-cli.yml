@@ -50,6 +50,39 @@ jobs:
       - name: Build
         run: bun run build --filter=stack-effect
 
+  storybook-canvas:
+    name: "Storybook Canvas Smoke Test"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Install Dependencies
+        uses: ./.github/actions/setup
+
+      - name: Install Chromium
+        run: bun run --cwd apps/cli playwright install --with-deps chromium
+
+      - name: Smoke-test the Storybook canvas
+        run: |
+          bun run --cwd apps/cli storybook -- --ci --host 127.0.0.1 --port 6007 > /tmp/storybook.log 2>&1 &
+          storybook_pid=$!
+          trap 'kill "$storybook_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:6007/index.json > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          if ! curl -sf http://127.0.0.1:6007/index.json > /dev/null; then
+            cat /tmp/storybook.log
+            exit 1
+          fi
+          if ! bun run --cwd apps/cli test:storybook:canvas; then
+            cat /tmp/storybook.log
+            exit 1
+          fi
+
   package:
     name: "Author Package"
     needs:
