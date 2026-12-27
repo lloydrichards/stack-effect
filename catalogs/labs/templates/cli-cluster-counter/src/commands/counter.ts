@@ -23,5 +23,8 @@ export const counter = Command.make(
       const state = yield* client.counters.increment({ params: { id } });
 
       yield* Console.log(`${state.id}: ${state.count}`);
-    }).pipe(Effect.provide(FetchHttpClient.layer)),
-).pipe(Command.withDescription("Increment a server-side counter by ID"));
+    }),
+).pipe(
+  Command.provide(FetchHttpClient.layer),
+  Command.withDescription("Increment a server-side counter by ID"),
+);

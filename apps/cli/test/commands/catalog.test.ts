@@ -1,12 +1,57 @@
+import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { buildLabsCatalog } from "@repo/catalog-labs/service";
+import { officialCatalogLayerWith } from "@repo/catalog-official/service";
+import { Effect, FileSystem, Layer, Path } from "effect";
+import { CatalogProvider } from "../../src/service/CatalogProvider";
+import { ConfigureService } from "../../src/service/ConfigureService";
 import {
   catalogSourcesFixture,
   errorMessage,
+  recordingSpawner,
+  runCommand,
   withNodeServices,
 } from "../fixtures/catalogSources";
 
 describe("catalog workspace reset", () => {
+  it.effect(
+    "keeps only the first renderer and its counter in the default authoring workspace",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped();
+        const { document } = yield* buildLabsCatalog;
+
+        const authoring = CatalogProvider.authoring.pipe(
+          Layer.provide(officialCatalogLayerWith([document])),
+          Layer.merge(ConfigureService.layer),
+          Layer.merge(recordingSpawner([])),
+        );
+
+        yield* runCommand([
+          "catalog",
+          "workspace",
+          "reset",
+          "--root",
+          root,
+        ]).pipe(Effect.provide(authoring));
+
+        const manifest = yield* fs.readFileString(
+          path.join(root, ".catalog-build-manifest.json"),
+        );
+
+        assert.include(manifest, '"moduleId": "mcp-ui-react"');
+        assert.include(manifest, '"moduleId": "mcp-ui-react-counter"');
+        assert.notInclude(manifest, '"moduleId": "mcp-ui-lit');
+        assert.notInclude(manifest, '"moduleId": "mcp-ui-foldkit');
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
+      ),
+    60_000,
+  );
+
   it.effect(
     "should leave targets and modules Deno does not support out of the default workspace",
     () =>

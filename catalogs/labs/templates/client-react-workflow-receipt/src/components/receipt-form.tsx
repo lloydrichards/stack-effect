@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 import { ReceiptId } from "@repo/domain/Receipt";
-import { Effect, Match, Schema } from "effect";
+import { Array as Arr, Effect, Match, Schema, String as Str } from "effect";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { awaitReceipt, startReceipt } from "../lib/receipt-client";
 import {
@@ -102,7 +102,7 @@ export const ReceiptForm = () => {
     const sync = (event: StorageEvent) => {
       if (event.key === receiptHistoryKey) {
         const stored = loadReceipts();
-        setRows((current) => stored.reduce(upsertReceipt, current));
+        setRows((current) => Arr.reduce(stored, current, upsertReceipt));
       }
     };
     window.addEventListener("storage", sync);
@@ -111,7 +111,7 @@ export const ReceiptForm = () => {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const id = receiptId.trim();
+    const id = Str.trim(receiptId);
     if (starting || !Schema.is(ReceiptId)(id)) return;
     setError("");
     setStarting(true);
@@ -119,7 +119,7 @@ export const ReceiptForm = () => {
       .then(
         (executionId) => {
           updateRow({ receiptId: id, executionId, status: "Pending" });
-          setReceiptId((current) => (current.trim() === id ? "" : current));
+          setReceiptId((current) => (Str.trim(current) === id ? "" : current));
         },
         () => setError("Could not start the receipt. Try again."),
       )
@@ -140,7 +140,7 @@ export const ReceiptForm = () => {
             onChange={(event) => setReceiptId(event.target.value)}
             required
           />
-          <Button type="submit" disabled={starting || !receiptId.trim()}>
+          <Button type="submit" disabled={starting || !Str.trim(receiptId)}>
             {starting ? "Starting…" : "Start receipt"}
           </Button>
         </form>
@@ -176,7 +176,7 @@ export const ReceiptForm = () => {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {Arr.map(rows, (row) => (
                   <ReceiptStatusRow
                     key={row.executionId}
                     row={row}
