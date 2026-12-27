@@ -45,7 +45,7 @@ export const WithGeneratedFiles = meta.story({
             path: manifestPath,
             status: "modified",
             contents:
-              '{\n  "name": "@repo/api",\n  "dependencies": { "effect": "4.2.0", "@repo/domain": "workspace:*" }\n}',
+              '{\n  "name": "@repo/api",\n  "dependencies": { "effect": "4.2.2", "@repo/domain": "workspace:*" }\n}',
           },
         ],
       },
