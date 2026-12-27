@@ -57,6 +57,8 @@ sources:
   - id: provider-resolution
     resource: ../../packages/scaffold/src/internal/recipeResolver.ts
     title: Recipe capability provider resolution
+  - id: workspace-selection
+    resource: ../../apps/cli/src/commands/catalog.ts
   - id: recipe-errors
     resource: ../../packages/domain/src/Recipe.ts
     title: Provider strategy and provider errors
@@ -170,7 +172,7 @@ Capability requirements wait until the walk has reached every hard dependency: t
 Blueprint attaches one provider per target and capability, and every module that requires it there must be able to reference it. So recipe resolution decides once for each target and capability, for every requester queued at that point. The candidates are the catalog's `getCapabilityProviders` for that target with `requestingModuleIds`, in catalog order, that support the configured runtime and come from a source every requester may reference: its own source, or one its source declares in `requires`, as in catalog composition. Providers from other sources are neither added nor counted as alternatives. Provider errors carry the requesters as `requestingModuleIds`, sorted by id. The `providerStrategy` decides:
 
 - `fail-on-ambiguous` adds the only candidate and fails with `AmbiguousRecipeProvider`, listing every candidate, when there are several. `init`, `add`, `create`, `catalog workspace reset --target`, and Recipe Builder previews use it.
-- `first-provider` adds the first candidate. The catalog workspace uses it when it selects every module.
+- `first-provider` adds the first candidate. Without `--target`, `catalog workspace reset` keeps the first provider in catalog order for each capability on each target. It skips modules that directly or indirectly require a discarded provider through a `self` dependency. For example, the default MCP UI keeps React and its counter form and skips the Lit and Foldkit variants. [^workspace-selection]
 - `explicit` adds the provider it names for that target and capability when it is a candidate, fails with `InvalidRecipeProvider`, listing the candidates, when it is not, and otherwise behaves like `fail-on-ambiguous`.
 
 Every strategy fails with `MissingRecipeProvider` when there is no candidate. The provider joins the dependency target, and an absent target joins the Selection under the dependency's identity so Blueprint finds it. When the Selection already holds several providers, recipe resolution leaves them for Blueprint to reject. Identical recipes and catalogs give identical Selections. Candidates follow catalog order, and the provider choice for a target does not depend on the order the recipe lists its requesters.

@@ -3,7 +3,15 @@ import {
   ReceiptId,
   TerminalReceiptStatus,
 } from "@repo/domain/Receipt";
-import { Effect, Match, Schema, Stream } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Match,
+  Option,
+  Schema,
+  Stream,
+  String as Str,
+} from "effect";
 import { Command, Subscription } from "foldkit";
 import type { Html, HtmlBuilder } from "foldkit/html";
 import { taggedStruct as message } from "foldkit/schema";
@@ -104,9 +112,9 @@ export const init = (): Update => {
       unavailable: [],
       submission: Submission.cases.Idle.make({}),
     },
-    rows
-      .filter((row) => row.status === "Pending")
-      .map(({ executionId }) => Wait({ executionId })),
+    Arr.flatMap(rows, ({ status, executionId }) =>
+      status === "Pending" ? [Wait({ executionId })] : [],
+    ),
   ];
 };
 
@@ -115,16 +123,19 @@ const updateRow = (
   executionId: string,
   change: (row: ReceiptRow) => ReceiptRow,
 ): Update => {
-  const existing = model.rows.find((row) => row.executionId === executionId);
-  if (!existing) return [model, []];
-  if (existing.status !== "Pending") return [model, []];
+  const existing = Arr.findFirst(
+    model.rows,
+    (row) => row.executionId === executionId,
+  );
+  if (Option.isNone(existing) || existing.value.status !== "Pending")
+    return [model, []];
 
-  const row = change(existing);
+  const row = change(existing.value);
   return [
     {
       ...model,
       rows: upsertReceipt(model.rows, row),
-      unavailable: model.unavailable.filter((id) => id !== executionId),
+      unavailable: Arr.filter(model.unavailable, (id) => id !== executionId),
     },
     [Remember({ row })],
   ];
@@ -145,22 +156,22 @@ export const update = (model: Model, event: Message): Update =>
     Match.tagsExhaustive({
       HistorySaved: () => [model, []],
       HistoryChanged: ({ rows }) => [
-        { ...model, rows: rows.reduce(upsertReceipt, model.rows) },
-        rows
-          .filter(
-            (row) =>
-              row.status === "Pending" &&
-              !model.rows.some(
-                (previous) =>
-                  previous.executionId === row.executionId &&
-                  previous.status === "Pending",
-              ),
+        { ...model, rows: Arr.reduce(rows, model.rows, upsertReceipt) },
+        Arr.flatMap(rows, ({ status, executionId }) =>
+          status === "Pending" &&
+          !Arr.some(
+            model.rows,
+            (previous) =>
+              previous.executionId === executionId &&
+              previous.status === "Pending",
           )
-          .map(({ executionId }) => Wait({ executionId })),
+            ? [Wait({ executionId })]
+            : [],
+        ),
       ],
       InputChanged: ({ value }) => [{ ...model, receiptId: value }, []],
       Submitted: () => {
-        const receiptId = model.receiptId.trim();
+        const receiptId = Str.trim(model.receiptId);
         return model.submission._tag === "Starting" ||
           !Schema.is(ReceiptId)(receiptId)
           ? [model, []]
@@ -175,11 +186,11 @@ export const update = (model: Model, event: Message): Update =>
           rows: upsertReceipt(model.rows, row),
           submission: Submission.cases.Idle.make({}),
           receiptId:
-            model.receiptId.trim() === submittedId ? "" : model.receiptId,
+            Str.trim(model.receiptId) === submittedId ? "" : model.receiptId,
         };
         const commands =
           row.status === "Pending" &&
-          !model.rows.some((item) => item.executionId === row.executionId)
+          !Arr.some(model.rows, (item) => item.executionId === row.executionId)
             ? [Wait({ executionId: row.executionId })]
             : [];
 
@@ -207,7 +218,8 @@ export const update = (model: Model, event: Message): Update =>
         ),
       PollFailed: ({ executionId }) =>
         model.unavailable.includes(executionId) ||
-        !model.rows.some(
+        !Arr.some(
+          model.rows,
           (row) => row.executionId === executionId && row.status === "Pending",
         )
           ? [model, []]
@@ -217,13 +229,15 @@ export const update = (model: Model, event: Message): Update =>
             ],
       Retry: ({ executionId }) =>
         model.unavailable.includes(executionId) &&
-        model.rows.some(
+        Arr.some(
+          model.rows,
           (row) => row.executionId === executionId && row.status === "Pending",
         )
           ? [
               {
                 ...model,
-                unavailable: model.unavailable.filter(
+                unavailable: Arr.filter(
+                  model.unavailable,
                   (id) => id !== executionId,
                 ),
               },
@@ -261,7 +275,8 @@ const receiptForm = <ParentMessage>(
                 "inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
               ),
               h.Disabled(
-                model.submission._tag === "Starting" || !model.receiptId.trim(),
+                model.submission._tag === "Starting" ||
+                  !Str.trim(model.receiptId),
               ),
             ],
             [
@@ -372,7 +387,7 @@ const receiptHistory = <ParentMessage>(
                   ),
                   h.tbody(
                     [],
-                    model.rows.map((row) =>
+                    Arr.map(model.rows, (row) =>
                       receiptRow(
                         row,
                         row.status === "Pending" &&

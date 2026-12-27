@@ -2,6 +2,8 @@ import { CatalogReader } from "@repo/catalog/Catalog";
 import { Apply, ApplyError } from "@repo/domain/Apply";
 import type { Blueprint } from "@repo/domain/Blueprint";
 import {
+  type ModuleDefinition,
+  ModuleDependency,
   ModuleId,
   type SupportedOn,
   TargetIdentity,
@@ -167,6 +169,39 @@ const targetIdentityFrom = (
               supportedOn.kind),
       });
 
+type WorkspaceTarget = {
+  identity: TargetIdentity;
+  modules: Set<ModuleId>;
+  capabilities: Set<string>;
+  excluded: Set<ModuleId>;
+};
+
+const excludeProviderDependents = (
+  modules: ReadonlyArray<ModuleDefinition>,
+  targets: Iterable<WorkspaceTarget>,
+) => {
+  // A hard dependency on the same target would reattach a skipped provider.
+  const dependents = Map.groupBy(
+    modules.flatMap(({ id, dependencies }) =>
+      dependencies
+        .filter(ModuleDependency.guards["required-module"])
+        .filter(({ target }) => target === "self")
+        .map(({ moduleId }) => ({ required: moduleId, dependent: id })),
+    ),
+    ({ required }) => required,
+  );
+
+  // Visiting newly excluded modules also handles indirect dependencies.
+  for (const target of targets) {
+    for (const excluded of target.excluded) {
+      for (const { dependent } of dependents.get(excluded) ?? []) {
+        target.modules.delete(dependent);
+        target.excluded.add(dependent);
+      }
+    }
+  }
+};
+
 const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
   function* (
     config: StackConfig,
@@ -192,14 +227,7 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
       );
     }
 
-    const targets = new Map<
-      string,
-      {
-        identity: TargetIdentity;
-        modules: Set<ModuleId>;
-        capabilities: Set<string>;
-      }
-    >();
+    const targets = new Map<string, WorkspaceTarget>();
 
     const ensureTarget = (identity: TargetIdentity) => {
       const key = identity.toKey();
@@ -211,6 +239,7 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
         identity,
         modules: new Set<ModuleId>(),
         capabilities: new Set<string>(),
+        excluded: new Set<ModuleId>(),
       };
 
       targets.set(key, next);
@@ -269,22 +298,23 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
       initTarget.modules.add(moduleId);
     }
 
-    const placements = catalog
+    const modules = catalog
       .getModules()
       .filter(
         (module) =>
           module.supportedRuntimes === undefined ||
           module.supportedRuntimes.includes(config.runtime._tag),
-      )
-      .flatMap((module) =>
-        module.supportedOn
-          .filter(
-            (supportedOn) =>
-              !Predicate.isTagged(supportedOn, "kind") ||
-              supportedOn.kind !== "workspace",
-          )
-          .map((supportedOn) => ({ module, supportedOn })),
       );
+
+    const placements = modules.flatMap((module) =>
+      module.supportedOn
+        .filter(
+          (supportedOn) =>
+            !Predicate.isTagged(supportedOn, "kind") ||
+            supportedOn.kind !== "workspace",
+        )
+        .map((supportedOn) => ({ module, supportedOn })),
+    );
 
     // The first module to provide a capability on a target wins it.
     for (const { module, supportedOn } of placements) {
@@ -299,6 +329,7 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
       const provides = module.provides ?? [];
 
       if (provides.some((capability) => target.capabilities.has(capability))) {
+        target.excluded.add(module.id);
         continue;
       }
 
@@ -308,6 +339,8 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
         target.capabilities.add(capability);
       }
     }
+
+    excludeProviderDependents(modules, targets.values());
 
     return yield* recipes.resolve(
       {

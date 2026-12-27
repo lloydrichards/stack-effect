@@ -8,7 +8,8 @@ const client = HttpApiClient.make(ReceiptApi, {
   baseUrl: import.meta.env["VITE_SERVER_URL"] || "http://localhost:9000",
 }).pipe(
   Effect.provideService(HttpClient.TracerPropagationEnabled, false),
-  Effect.provide(FetchHttpClient.layer),
+{{stack:#if effectOxlint}}  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- React and Foldkit run these browser requests without an ambient HTTP client.
+{{stack:/if}}  Effect.provide(FetchHttpClient.layer),
 );
 
 export const startReceipt = Effect.fn("ReceiptClient.start")(function* (

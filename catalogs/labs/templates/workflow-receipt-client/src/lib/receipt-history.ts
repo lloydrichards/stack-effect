@@ -3,7 +3,7 @@ import {
   ReceiptId,
   ReceiptStatus,
 } from "@repo/domain/Receipt";
-import { Schema } from "effect";
+import { Array as Arr, Option, Schema } from "effect";
 
 export const ReceiptRow = Schema.Struct({
   receiptId: ReceiptId,
@@ -38,7 +38,7 @@ export const loadReceipts = (): ReadonlyArray<ReceiptRow> => {
 
   const result = decode(stored ?? "[]");
   return result._tag === "Some"
-    ? result.value.map((row): ReceiptRow => ({
+    ? Arr.map(result.value, (row): ReceiptRow => ({
         ...row,
         status: row.status === "Status unavailable" ? "Pending" : row.status,
       }))
@@ -49,11 +49,17 @@ export const upsertReceipt = (
   rows: ReadonlyArray<ReceiptRow>,
   row: ReceiptRow,
 ): ReadonlyArray<ReceiptRow> => {
-  const existing = rows.find((item) => item.executionId === row.executionId);
-  if (!existing) return [row, ...rows];
-  if (existing.status !== "Pending" || row.status === "Pending") return rows;
+  const existing = Arr.findFirst(
+    rows,
+    (item) => item.executionId === row.executionId,
+  );
+  if (Option.isNone(existing)) return [row, ...rows];
+  if (existing.value.status !== "Pending" || row.status === "Pending")
+    return rows;
 
-  return rows.map((item) => item.executionId === row.executionId ? row : item);
+  return Arr.map(rows, (item) =>
+    item.executionId === row.executionId ? row : item,
+  );
 };
 
 export const saveReceipt = (row: ReceiptRow): ReceiptRow => {
@@ -70,5 +76,8 @@ export const saveReceipt = (row: ReceiptRow): ReceiptRow => {
     }
   }
 
-  return updated.find((item) => item.executionId === row.executionId) ?? row;
+  return Option.getOrElse(
+    Arr.findFirst(updated, (item) => item.executionId === row.executionId),
+    () => row,
+  );
 };

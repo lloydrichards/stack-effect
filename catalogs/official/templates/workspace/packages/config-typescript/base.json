@@ -138,6 +138,32 @@
         },
         "overrides": [
           {{stack:#if typescript=7}}{
+            "include": [
+              "../../apps/**/src/app.ts",
+              "../../apps/**/src/client.ts",
+              "../../apps/**/src/hello.ts",
+              "../../apps/**/src/server.ts",
+              "../../apps/**/vite.config.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/Command#Service",
+                "effect/ui/Component#provide",
+                "effect/ui/Mount#make",
+                "effect/ui/Route#make",
+                "effect/ui/Route#redirect",
+                "effect/ui/Route#union",
+                "effect/ui/Router#props",
+                "effect/ui/UiSchema#TaggedEnum",
+                "effect/ui/html/BrowserRouter#layer",
+                "effect/ui/html/Html#component",
+                "effect/ui/html/HtmlHydrate#hydrate",
+                "effect/ui/html/HtmlServerHttp#layerHttp",
+                "effect/ui/html/HtmlServerVite#plugin"
+              ]
+            }
+          },
+          {
             "include": ["../../apps/*/src/api/UpstreamItems.ts"],
             "options": {
               "allowedUnstableApis": [
