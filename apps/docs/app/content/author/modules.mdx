@@ -205,7 +205,7 @@ const pkg = Catalog.packageJson()
 const libraryEdits = [
   pkg.export(".", "./dist/index.js"),
   pkg.script("build", "tsc -p tsconfig.build.json"),
-  pkg.dependency("effect", "^4.2.0"),
+  pkg.dependency("effect", "^4.2.2"),
   pkg.workspace("@repo/domain"),
   pkg.devDependency("typescript", "^6.0.0"),
 ]

@@ -2,7 +2,7 @@
   "name": "{{stack:packageName}}",
   "private": {{stack:#if module=package-library}}false{{stack:/if}}{{stack:#if noModule=package-library}}true{{stack:/if}},
 {{stack:#if module=package-library}}  "files": ["dist/**/*.js", "dist/**/*.d.ts"],
-  "peerDependencies": { "effect": "4.2.0" },
+  "peerDependencies": { "effect": "4.2.2" },
   "publishConfig": { "access": "public" },
 {{stack:/if}}
   "version": "0.0.0",
@@ -10,10 +10,10 @@
 {{stack:#if module=package-observability-browser-chat}}  "exports": { "./internal/*": null },
 {{stack:/if}}  "scripts": {},
   "dependencies": {
-{{stack:#if noModule=package-library}}    "effect": "4.2.0"{{stack:/if}}
+{{stack:#if noModule=package-library}}    "effect": "4.2.2"{{stack:/if}}
   },
   "devDependencies": {
-{{stack:#if module=package-library}}    "effect": "4.2.0",{{stack:/if}}
+{{stack:#if module=package-library}}    "effect": "4.2.2",{{stack:/if}}
     "@repo/config-typescript": "{{stack:workspaceDependency}}",
     "vitest": "^5.1.0"
   }

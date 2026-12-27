@@ -120,7 +120,7 @@ export const httpApiPlan = new Plan({
     PlanOutcome.cases.composed.make({
       path: manifestPath,
       classification: "modify",
-      seedContents: '{"name":"@repo/api","dependencies":{"effect":"4.2.0"}}',
+      seedContents: '{"name":"@repo/api","dependencies":{"effect":"4.2.2"}}',
       operations: [addDomainDependency],
     }),
   ],
@@ -145,7 +145,7 @@ export const dependencyConflictPlan = new Plan({
       path: manifestPath,
       classification: "conflict",
       seedContents:
-        '{"name":"@repo/api","dependencies":{"effect":"4.2.0","@repo/domain":"1.0.0"}}',
+        '{"name":"@repo/api","dependencies":{"effect":"4.2.2","@repo/domain":"1.0.0"}}',
       operations: [addDomainDependency],
     }),
   ],

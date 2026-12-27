@@ -45,13 +45,13 @@ Use `Catalog.copyAll("templates/app")` as one contribution to mirror a directory
 
 ## Package and runtime
 
-The workspace tutorial uses the dependencies installed by `bun install` at the repository root. For a separate project, choose an author package release and install its exact Effect peer version. Match the platform package to Effect. This checkout pins `effect` and `@effect/platform-node` to `4.2.0`.
+The workspace tutorial uses the dependencies installed by `bun install` at the repository root. For a separate project, choose an author package release and install its exact Effect peer version. Match the platform package to Effect. This checkout pins `effect` and `@effect/platform-node` to `4.2.2`.
 
 The CLI supplies `FileSystem` and `Path`. If you call `buildEntry` or `buildCatalog` directly, provide your runtime's platform layer. Keep the shared platform package aligned with Effect. For npm or Bun, add this to `package.json`:
 
 ```json
 {
-  "overrides": { "@effect/platform-node-shared": "4.2.0" }
+  "overrides": { "@effect/platform-node-shared": "4.2.2" }
 }
 ```
 
@@ -59,7 +59,7 @@ For pnpm, set the override in `pnpm-workspace.yaml`:
 
 ```yaml
 overrides:
-  "@effect/platform-node-shared": "4.2.0"
+  "@effect/platform-node-shared": "4.2.2"
 ```
 
 ## API
