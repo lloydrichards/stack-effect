@@ -21,6 +21,8 @@ import {
   type CatalogBuildIssue,
 } from "../Build";
 import type {
+  module,
+  target,
   ModuleOptions,
   TargetOptions,
   Registration,
@@ -121,7 +123,9 @@ export const includeGroups = (groups: CatalogInput) =>
 
 // Skip the public constructor and retain the publisher's call site, even after bundling.
 /** @internal */
-export const declarationSource = (constructor: Function) => {
+export const declarationSource = (
+  constructor: typeof target | typeof module,
+) => {
   const error = new Error();
   Error.captureStackTrace(error, constructor);
   const frame = error.stack?.split("\n")[1];
