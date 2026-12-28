@@ -12,6 +12,13 @@ runs:
       run: |
         echo "ANTI_SLOP_BASE=$ANTI_SLOP_BASE" >> "$GITHUB_ENV"
         bun tools/oxlint/check-integrity.mjs
+    - name: Validate knowledge bundle and links
+      shell: bash
+      run: |
+        bun run okf:check | jq -e '
+          .,
+          (.valid == true and all(.issues[]; .source != "graph" and .source != "index"))
+        '
     - run: bun run check
       shell: bash
     - run: bun run --cwd apps/docs playwright install chromium

@@ -246,7 +246,9 @@ export const lintIssues = (base, currentConfig, path = ".oxlintrc.json") => {
 export const scriptIssues = (before, after) =>
   entries(before.scripts)
     .filter(([name]) =>
-      /^(?:lint(?::.*)?|type-check|check|format:check|prepare)$/u.test(name),
+      /^(?:lint(?::.*)?|type-check|check|format:check|okf:check|prepare)$/u.test(
+        name,
+      ),
     )
     .filter(([name, command]) => {
       const next = after.scripts?.[name] ?? "";
