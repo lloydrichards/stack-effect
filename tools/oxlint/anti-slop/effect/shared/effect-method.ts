@@ -2,6 +2,8 @@ import type { ESTree, SourceCode } from "@oxlint/plugins";
 
 import { resolveVariable } from "../../shared/scope.ts";
 import { isStringLiteral } from "./tagged-values.ts";
+import { selection } from "./static-fields.ts";
+import { resolveConst } from "./static-values.ts";
 
 const importBinding = (sourceCode: SourceCode, node: ESTree.Expression) => {
   if (node.type !== "Identifier") return undefined;
@@ -21,7 +23,7 @@ const importedName = (specifier: ESTree.Node) => {
   return imported.type === "Literal" ? imported.value : imported.name;
 };
 
-const memberName = (member: ESTree.MemberExpression) => {
+export const memberName = (member: ESTree.MemberExpression) => {
   if (member.computed) {
     return isStringLiteral(member.property) ? member.property.value : undefined;
   }
@@ -29,21 +31,24 @@ const memberName = (member: ESTree.MemberExpression) => {
   return member.property.type === "Identifier" ? member.property.name : undefined;
 };
 
-const isEffectModule = (
+export const isEffectModule = (
   sourceCode: SourceCode,
   expression: ESTree.Expression,
   moduleName: string,
 ) => {
-  if (expression.type === "MemberExpression" && memberName(expression) === moduleName) {
+  const split = moduleName.lastIndexOf("/");
+  const barrel = split < 0 ? "effect" : "effect/" + moduleName.slice(0, split);
+  const name = moduleName.slice(split + 1);
+  if (expression.type === "MemberExpression" && memberName(expression) === name) {
     const binding = importBinding(sourceCode, expression.object);
 
-    return binding?.source === "effect" && binding.specifier.type === "ImportNamespaceSpecifier";
+    return binding?.source === barrel && binding.specifier.type === "ImportNamespaceSpecifier";
   }
 
   const binding = importBinding(sourceCode, expression);
 
   return (
-    (binding?.source === "effect" && importedName(binding.specifier) === moduleName) ||
+    (binding?.source === barrel && importedName(binding.specifier) === name) ||
     (binding?.source === `effect/${moduleName}` &&
       binding.specifier.type === "ImportNamespaceSpecifier")
   );
@@ -54,11 +59,19 @@ export const effectMethod = (
   callee: ESTree.Expression,
   moduleName = "Effect",
 ) => {
-  if (callee.type === "MemberExpression" && isEffectModule(sourceCode, callee.object, moduleName)) {
-    return memberName(callee);
+  const field = selection(sourceCode, callee);
+  if (field && isEffectModule(sourceCode, resolveConst(sourceCode, field.object), moduleName)) {
+    return field.key ?? undefined;
   }
 
   const binding = importBinding(sourceCode, callee);
 
   return binding?.source === `effect/${moduleName}` ? importedName(binding.specifier) : undefined;
 };
+
+/** The data-first pipe function from the barrel or the Function module. */
+export function isEffectPipe(source: SourceCode, callee: ESTree.Expression) {
+  const binding = importBinding(source, callee);
+  return (binding?.source === "effect" && importedName(binding.specifier) === "pipe")
+    || effectMethod(source, callee, "Function") === "pipe";
+}

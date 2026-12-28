@@ -23,6 +23,20 @@
     "import { makeSession } from './Session'",
     "import { Session } from './Session'"
   ],
+  "anti-slop-effect/no-unbounded-retry": [
+    "import { Effect as E, Schedule } from 'effect'; work.pipe(E.retry(Schedule.spaced(200)))",
+    "import { Effect as E, Schedule } from 'effect'; work.pipe(E.retry(Schedule.spaced(200)), E.timeout(5000))",
+    "import { Effect, Schedule } from 'effect'; const retry = Effect.retry; retry(work, Schedule.forever)",
+    "import { Effect, Schedule } from 'effect'; const run = (Effect) => Effect.retry(work, Schedule.forever)",
+    "import { Stream, Schedule } from 'effect'; Stream.retry(stream, Schedule.min([Schedule.forever, Schedule.recurs(2)]))",
+    "import { Stream, Schedule } from 'effect'; Stream.retry(stream, Schedule.max([Schedule.forever, Schedule.recurs(2)]))",
+    "import { Schedule } from 'effect'; import { HttpClient } from 'effect/http'; HttpClient.retry(client, Schedule.forever)",
+    "import { Schedule } from 'effect'; import { HttpClient } from 'effect/http'; HttpClient.retry(client, { schedule: Schedule.forever, times: 2 })",
+    "import { Effect, Schedule } from 'effect'; const pair = [Schedule.forever, Schedule.forever]; Effect.retry(job, Schedule.max(pair))",
+    "import { Effect, Schedule } from 'effect'; const pair = [Schedule.forever, Schedule.forever]; pair[1] = Schedule.once; Effect.retry(job, Schedule.max(pair))",
+    "import { retryOrElse } from 'effect/Effect'; import * as S from 'effect/Schedule'; retryOrElse(S.exponential(100), fallback)",
+    "import { retryOrElse } from 'effect/Effect'; import * as S from 'effect/Schedule'; retryOrElse(S.exponential(100).pipe(S.upTo({ times: 3 })), fallback)"
+  ],
   "anti-slop-effect/prefer-effect-match": [
     "x === 1 ? 'one' : x === 2 ? 'two' : 'other'",
     "x === 1 ? 'one' : 'other'"
