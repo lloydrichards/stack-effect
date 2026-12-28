@@ -13,7 +13,7 @@ import {
   type SupportedOn,
   type ModuleDefinition,
 } from "@repo/domain/Catalog";
-import { Effect, Graph, Option, Predicate, Result } from "effect";
+import { Effect, Graph, Option, Order, Predicate, Result } from "effect";
 import { testCatalog } from "./fixtures/testCatalog";
 
 const extraModule: ModuleDefinition = {
@@ -318,7 +318,7 @@ it.effect(
       assert.sameDeepMembers(
         builder.targetModules.map(({ owner, modules }) => ({
           name: owner.name,
-          modules: modules.map(({ id }) => String(id)).toSorted(),
+          modules: modules.map(({ id }) => String(id)).toSorted(Order.String),
           availableChildren: modules
             .find(({ id }) => id === parent.id)
             ?.children.map(({ moduleId }) => moduleId),

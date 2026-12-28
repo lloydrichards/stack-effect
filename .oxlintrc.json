@@ -106,7 +106,10 @@
     ],
     "typescript/prefer-optional-chain": "error",
     "typescript/prefer-promise-reject-errors": "error",
-    "typescript/require-array-sort-compare": "error",
+    "typescript/require-array-sort-compare": [
+      "error",
+      { "ignoreStringArrays": false }
+    ],
     "typescript/restrict-template-expressions": "error",
     "typescript/switch-exhaustiveness-check": "error",
     "typescript/use-unknown-in-catch-callback-variable": "error",
@@ -264,12 +267,6 @@
       ],
       "rules": {
         "typescript/no-misused-spread": "error",
-        "typescript/require-array-sort-compare": [
-          "error",
-          {
-            "ignoreStringArrays": false
-          }
-        ],
         "effecttsgo/run-effect-inside-effect": "error",
         "effecttsgo/try-catch-in-effect-gen": "error",
         "effecttsgo/leaking-requirements": "error",

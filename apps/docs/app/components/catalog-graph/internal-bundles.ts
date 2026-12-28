@@ -1,3 +1,4 @@
+import { Order } from "effect";
 import type { GraphData, GraphNode } from "./data";
 import { supportedTargets } from "./layout";
 
@@ -61,13 +62,13 @@ const findBundles = (graph: GraphData) => {
   const supports = supportedTargets(graph.links);
 
   const signature = (id: string) =>
-    JSON.stringify([...(supports.get(id) ?? [])].sort());
+    JSON.stringify([...(supports.get(id) ?? [])].sort(Order.String));
 
   const eligible = internalComponents(
     internals,
     moduleNeighbors(graph),
   ).flatMap(({ members, boundary }) => {
-    const root = [...boundary][0] ?? [...members].sort()[0];
+    const root = [...boundary][0] ?? [...members].sort(Order.String)[0];
 
     if (!root || boundary.size > 1 || !supports.get(root)?.size) return [];
 

@@ -11,7 +11,13 @@ const fullError = (setting) => {
   return strength(level) === 2 && options?.mode !== "changed";
 };
 
-const weaker = (before, after) => {
+const sortRule = "typescript/require-array-sort-compare";
+const allArrays = ["error", { ignoreStringArrays: false }];
+
+const includesStrings = (id, before, after) =>
+  id === sortRule && before === "error" && same(after, allArrays);
+
+const weaker = (id, before, after) => {
   const [old, ...was] = parts(before);
   const [level, ...options] = parts(after);
 
@@ -20,6 +26,8 @@ const weaker = (before, after) => {
   if (strength(level) < strength(old)) return true;
 
   if (same(was, options)) return false;
+
+  if (includesStrings(id, before, after)) return false;
 
   // Removing changed-line filtering preserves every semantic option.
   if (was[0]?.mode !== "changed" || !fullError(after)) return true;
@@ -36,7 +44,7 @@ const ruleIssues = (before = {}, after = {}) => {
   for (const [id, setting] of entries(before)) {
     if (after[id] === undefined) {
       if (strength(parts(setting)[0]) !== 0) issues.push("removed " + id);
-    } else if (weaker(setting, after[id]))
+    } else if (weaker(id, setting, after[id]))
       issues.push("weakened or reconfigured " + id);
   }
 
@@ -91,10 +99,7 @@ const remainingOverrides = (before, after) => {
 
     const remaining = entries(rules).filter(
       ([id, rule]) =>
-        scoped.has(id) ||
-        !same(shared.rules[id], rule) ||
-        !fullError(rule) ||
-        !same(after.rules?.[id], rule),
+        scoped.has(id) || !fullError(rule) || !same(after.rules?.[id], rule),
     );
 
     return remaining.length
@@ -103,9 +108,25 @@ const remainingOverrides = (before, after) => {
   });
 };
 
+// An override at error severity can still restore the string-array exemption.
+const sortIssues = (config) => {
+  if (!same(config.rules?.[sortRule], allArrays)) return [];
+
+  return (config.overrides ?? []).flatMap(({ rules }, index) =>
+    rules?.[sortRule] !== undefined && !same(rules[sortRule], allArrays)
+      ? [`weakened ${sortRule} in override ${index}`]
+      : [],
+  );
+};
+
 export const lintIssues = (before, after) => {
   const nextConfig = effective(after);
-  const issues = settings(effective(before), nextConfig);
+
+  const issues = [
+    ...settings(effective(before), nextConfig),
+    ...sortIssues(nextConfig),
+  ];
+
   const old = remainingOverrides(before, nextConfig);
   const current = after.overrides ?? [];
 

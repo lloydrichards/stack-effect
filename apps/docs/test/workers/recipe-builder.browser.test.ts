@@ -10,7 +10,7 @@ import {
 } from "@repo/domain/Catalog";
 import { RecipePreview, RecipePreviewInput } from "@repo/domain/Recipe";
 import { STACK_CONFIG_SCHEMA_URL, StackConfig } from "@repo/domain/StackConfig";
-import { Cause, Effect, Exit, Option, Predicate, Schema } from "effect";
+import { Cause, Effect, Exit, Option, Order, Predicate, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { AtomRegistry } from "effect/reactivity";
 import {
@@ -829,10 +829,10 @@ it.live(
         catalog.sources.map((source) => source.name),
         ["acme"],
       );
-      assert.deepEqual(catalog.targets.map((target) => target.kind).sort(), [
-        "api",
-        "workspace",
-      ]);
+      assert.deepEqual(
+        catalog.targets.map((target) => target.kind).sort(Order.String),
+        ["api", "workspace"],
+      );
 
       const input = customOnlyInput("acme-app", catalogs, [
         {

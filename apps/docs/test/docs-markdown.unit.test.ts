@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { assert, describe, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Order } from "effect";
 import {
   type DocPage,
   docMarkdownPath,
@@ -255,15 +255,15 @@ export const view = <Component value={1} />;
         );
 
         assert.deepStrictEqual(
-          docPages.map((page) => page.source).toSorted(),
-          files.filter((file) => file.endsWith(".mdx")).toSorted(),
+          docPages.map((page) => page.source).toSorted(Order.String),
+          files.filter((file) => file.endsWith(".mdx")).toSorted(Order.String),
         );
         const assets = yield* published;
         const paths = docPages.map((page) => docMarkdownPath(page.route));
         assert.strictEqual(new Set(paths).size, paths.length);
         assert.deepStrictEqual(
-          Object.keys(assets).toSorted(),
-          [...paths, "/llms.txt"].toSorted(),
+          Object.keys(assets).toSorted(Order.String),
+          [...paths, "/llms.txt"].toSorted(Order.String),
         );
         const index = assets["/llms.txt"];
 

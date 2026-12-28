@@ -26,6 +26,7 @@ import {
   Effect,
   FileSystem,
   Layer,
+  Order,
   Path,
   PlatformError,
   Predicate,
@@ -790,14 +791,17 @@ describe("Applier", () => {
           assert.include(written, legacyImport);
           assert.notInclude(written, "Layer.empty");
           assert.notInclude(written, '"@repo/ai/MathToolkit"');
-          assert.deepStrictEqual(importedNames(written).toSorted(), [
-            "DateTimeToolkit",
-            "DateTimeToolkitHandlers",
-            "Layer",
-            "MathToolkit",
-            "MathToolkitHandlers",
-            "Prompts",
-          ]);
+          assert.deepStrictEqual(
+            importedNames(written).toSorted(Order.String),
+            [
+              "DateTimeToolkit",
+              "DateTimeToolkitHandlers",
+              "Layer",
+              "MathToolkit",
+              "MathToolkitHandlers",
+              "Prompts",
+            ],
+          );
           assert.strictEqual(
             count(written, /McpServer\.toolkit\(MathToolkit\)/g),
             1,
@@ -2429,7 +2433,7 @@ describe("RecipePreviewer", () => {
 
         assert.deepStrictEqual(decoded, input);
         const filePaths = result.files.map(({ path }) => path);
-        assert.deepStrictEqual(filePaths, [...filePaths].sort());
+        assert.deepStrictEqual(filePaths, [...filePaths].sort(Order.String));
       }).pipe(Effect.provide(TestLayer)),
   );
 

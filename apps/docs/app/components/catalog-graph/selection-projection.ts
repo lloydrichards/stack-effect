@@ -1,3 +1,4 @@
+import { Order } from "effect";
 import type { GraphData, GraphLink, GraphNode } from "./data";
 
 export const indexSelectionEdges = (links: ReadonlyArray<GraphLink>) => {
@@ -58,7 +59,7 @@ export const selectionPaths = (
   const paths = new Set<GraphLink>();
 
   if (ids.size < 2) return paths;
-  const ordered = [...ids].sort();
+  const ordered = [...ids].sort(Order.String);
   const visited = new Set<string>();
 
   for (const root of ordered) {
@@ -106,7 +107,7 @@ const orientRoutes = (
     }
   };
 
-  for (const root of [...selected].sort()) {
+  for (const root of [...selected].sort(Order.String)) {
     if (route.has(root) && !visited.has(root)) visit(root);
   }
 
