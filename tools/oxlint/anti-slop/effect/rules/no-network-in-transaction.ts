@@ -25,10 +25,39 @@ const http = new Set([
   "options",
 ]);
 
-type Client = "sql/SqlClient" | "http/HttpClient";
+const drivers = [
+  "sql/SqlClient",
+  "@effect/sql-pg/PgClient",
+  "@effect/sql-sqlite-bun/SqliteClient",
+  "@effect/sql-sqlite-node/SqliteClient",
+] as const;
+
+type Client = (typeof drivers)[number] | "http/HttpClient";
+
+const transforms = new Set([
+  "filterStatusOk",
+  "filterStatus",
+  "followRedirects",
+  "retry",
+  "retryTransient",
+  "withScope",
+  "timeout",
+  "mapRequest",
+  "mapRequestEffect",
+  "transform",
+  "transformResponse",
+]);
+
+function httpTransform(source: SourceCode, arg: ESTree.Argument) {
+  if (arg.type === "SpreadElement") return false;
+  const step = resolveConst(source, arg);
+  const fn =
+    step.type === "CallExpression" ? resolveConst(source, step.callee) : step;
+  return transforms.has(effectMethod(source, fn, "http/HttpClient") ?? "");
+}
 
 function service(source: SourceCode, tag: ESTree.Expression, kind: Client) {
-  return effectMethod(source, tag, kind) === kind.split("/")[1];
+  return effectMethod(source, tag, kind) === kind.split("/").at(-1);
 }
 
 // Match a real client binding rather than relying on local names like sql or client.
@@ -44,17 +73,13 @@ function client(
   if (value.type === "YieldExpression" && value.delegate && value.argument)
     return service(source, resolveConst(source, value.argument), kind);
   if (value.type === "CallExpression" && kind === "http/HttpClient") {
-    const scoped = (arg: ESTree.Argument) =>
-      arg.type !== "SpreadElement" &&
-      effectMethod(source, resolveConst(source, arg), kind) === "withScope";
-    const steps = scoped(value.callee)
-      ? value.arguments
+    const [input, ...steps] = httpTransform(source, value.callee)
+      ? value.arguments.slice(0, 1)
       : pipeline(source, value);
-    const [input, ...transforms] = steps;
     return (
       !!input &&
       input.type !== "SpreadElement" &&
-      transforms.every(scoped) &&
+      steps.every((step) => httpTransform(source, step)) &&
       client(source, input, kind, seen)
     );
   }
@@ -67,7 +92,7 @@ function client(
     if (
       type.type === "TSQualifiedName" &&
       type.left.type === "Identifier" &&
-      type.right.name === kind.split("/")[1] &&
+      type.right.name === kind.split("/").at(-1) &&
       isEffectModule(source, type.left, kind)
     )
       return true;
@@ -85,26 +110,39 @@ function client(
   );
 }
 
+type Owner = { readonly driver: Client; readonly binding: ESTree.Node };
+
+function sameClient(left: Owner | undefined, right: Owner) {
+  return left?.driver === right.driver && left.binding === right.binding;
+}
+
 function sqlStep(source: SourceCode, step: ESTree.Expression, method: string) {
   const value = resolveConst(source, step);
-  if (
-    value.type !== "MemberExpression" ||
-    memberName(value) !== method ||
-    !client(source, value.object, "sql/SqlClient")
-  )
-    return;
+  if (value.type !== "MemberExpression" || memberName(value) !== method) return;
+  const driver = drivers.find((kind) => client(source, value.object, kind));
+  if (!driver) return;
   const owner = resolveConst(source, value.object);
-  return owner.type === "Identifier"
-    ? resolveIdentifier(source, owner)?.defs[0]?.name
-    : owner;
+  // Repeated yields of a service in one generator share its context.
+  if (owner.type === "YieldExpression") {
+    let parent: ESTree.Node | null = owner.parent;
+    while (parent && !isFunction(parent)) parent = parent.parent;
+    if (parent) return { driver, binding: parent };
+  }
+  const binding =
+    owner.type === "Identifier"
+      ? resolveIdentifier(source, owner)?.defs[0]?.name
+      : owner;
+  return binding && { driver, binding };
 }
 
 function network(source: SourceCode, method: ESTree.Expression) {
   if (http.has(effectMethod(source, method, "http/HttpClient") ?? ""))
     return true;
-  return method.type === "MemberExpression" &&
+  return (
+    method.type === "MemberExpression" &&
     http.has(memberName(method) ?? "") &&
-    client(source, method.object, "http/HttpClient");
+    client(source, method.object, "http/HttpClient")
+  );
 }
 
 function pipeline(source: SourceCode, call: ESTree.CallExpression) {
@@ -124,12 +162,12 @@ function pipeline(source: SourceCode, call: ESTree.CallExpression) {
 function duringTransaction(
   source: SourceCode,
   steps: readonly ESTree.Argument[],
-  owner: ESTree.Node,
+  owner: Owner,
 ) {
   const deferred = steps.findLastIndex(
     (step) =>
       step.type !== "SpreadElement" &&
-      sqlStep(source, step, "afterCommit") === owner,
+      sameClient(sqlStep(source, step, "afterCommit"), owner),
   );
   return steps.slice(deferred + 1);
 }
@@ -139,7 +177,7 @@ function duringTransaction(
 function requests(
   source: SourceCode,
   roots: readonly ESTree.Argument[],
-  owner: ESTree.Node,
+  owner: Owner,
 ) {
   const seen = new Set<ESTree.Node>();
   const found: ESTree.Node[] = [];
@@ -177,7 +215,7 @@ function requests(
       found.push(value);
       return;
     }
-    if (sqlStep(source, fn, "afterCommit") === owner) return;
+    if (sameClient(sqlStep(source, fn, "afterCommit"), owner)) return;
     const steps = pipeline(source, value);
     if (steps.length) {
       duringTransaction(source, steps, owner).forEach(visit);
@@ -223,10 +261,7 @@ export const noNetworkInTransaction = defineRule({
     return {
       CallExpression(call) {
         const source = context.sourceCode;
-        const check = (
-          body: readonly ESTree.Argument[],
-          owner: ESTree.Node,
-        ) => {
+        const check = (body: readonly ESTree.Argument[], owner: Owner) => {
           for (const node of requests(
             source,
             duringTransaction(source, body, owner),
