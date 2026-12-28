@@ -85,6 +85,18 @@ assert.ok(
   ).length,
 );
 
+const lint = "oxlint --threads=1 --type-aware .";
+const generate = "bun run --cwd apps/docs react-router typegen";
+const withTypes = { scripts: { lint: generate + " && " + lint } };
+
+assert.deepEqual(scriptIssues({ scripts: { lint } }, withTypes), []);
+
+assert.ok(scriptIssues(withTypes, { scripts: { lint } }).length);
+
+assert.ok(
+  scriptIssues({ scripts: { lint } }, { scripts: { lint: generate } }).length,
+);
+
 assert.ok(
   typeIssues(
     { compilerOptions: { strict: true } },
