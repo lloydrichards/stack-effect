@@ -78,17 +78,20 @@ const keys = files.flatMap((path) =>
   serviceKeys(path, readFileSync(resolve(root, path), "utf8")),
 );
 
+const attributed = (row) => ({
+  ...row,
+  contributors: owners.get(row.filename) ?? ["unattributed"],
+});
+
 const findings = [
   ...scan(files, root).filter(relevant),
   ...catalogKeyIssues(keys, paths).map((issue) => ({
     ...issue,
+    ...(issue.first && { first: attributed(issue.first) }),
     severity: "error",
     rule: "catalog/context-key",
   })),
-].map((row) => ({
-  ...row,
-  contributors: owners.get(row.filename) ?? ["unattributed"],
-}));
+].map(attributed);
 
 const write = (line) => process.stdout.write(line + "\n");
 

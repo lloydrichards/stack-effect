@@ -65,11 +65,21 @@ const declarations = (statement) => {
   if (node.type === "ClassDeclaration")
     return [[node.id?.name ?? "default", node.superClass]];
 
+  if (statement.type === "ExportDefaultDeclaration") return [["default", node]];
+
   if (node.type !== "VariableDeclaration") return [];
 
   return node.declarations.flatMap(({ id, init }) =>
     id.type === "Identifier" ? [[id.name, init]] : [],
   );
+};
+
+const returned = ({ body }) => {
+  if (body.type !== "BlockStatement") return body;
+
+  const [first, ...rest] = body.body;
+
+  if (!rest.length && first?.type === "ReturnStatement") return first.argument;
 };
 
 const serviceCall = (value) => {
@@ -79,7 +89,7 @@ const serviceCall = (value) => {
 
   // Authoring constructs a generic registry with a parameterless factory.
   if (node?.type === "ArrowFunctionExpression" && !node.params.length)
-    return unwrap(node.body);
+    return unwrap(returned(node));
 
   return node;
 };
@@ -141,11 +151,15 @@ export const serviceKeyIssues = (current, previous) => {
     const first = locations.get(key);
 
     if (first)
-      return issue(
-        `Duplicate Context key "${key}" first declared at ${first}.`,
-      );
+      return [
+        {
+          ...span,
+          first,
+          message: `Duplicate Context key "${key}" first declared at ${first.filename}:${first.line}.`,
+        },
+      ];
 
-    locations.set(key, `${span.filename}:${span.line}`);
+    locations.set(key, span);
     const original = baseline.get(owner);
 
     return original && original !== key

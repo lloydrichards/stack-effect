@@ -198,6 +198,21 @@ const otherKey = (argument) =>
 export const Another = Service(${argument});`,
   );
 
+for (const expression of [
+  'C.Service("app/cache")',
+  'C.Reference("app/cache", { defaultValue: () => 0 })',
+  '() => { return C.Service("app/cache"); }',
+]) {
+  const [key] = serviceKeys(
+    "src/default.ts",
+    `import { Context as C } from "effect"; export default ${expression};`,
+  );
+  assert.equal(key.owner, "src/default.ts#default");
+  assert.equal(key.key, "app/cache");
+}
+
+const { owner, key, ...first } = keys[0];
+
 const duplicate = serviceKeyIssues([...otherKey('"app/cache"'), ...keys], keys);
 
 assert.deepEqual(duplicate, [
@@ -207,6 +222,7 @@ assert.deepEqual(duplicate, [
     column: 32,
     offset: 73,
     length: 11,
+    first,
     message:
       'Duplicate Context key "app/cache" first declared at src/services.ts:5.',
   },
