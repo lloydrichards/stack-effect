@@ -137,6 +137,15 @@ export const scriptIssues = (before, after) =>
 
       if (name !== "lint" || command === next) return command !== next;
 
+      const lint = "oxlint --threads=1 --type-aware";
+
+      const withTypes = command.replace(
+        lint,
+        "bun run --cwd apps/docs react-router typegen && " + lint,
+      );
+
+      if (next === withTypes) return false;
+
       const original = command.replace(
         "oxlint --type-aware",
         "oxlint --threads=1 --type-aware",
