@@ -3,10 +3,25 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Order } from "effect";
+import { checksDirective } from "../../apps/cli/e2e/fixtures/catalog-directives.ts";
 import profile from "./anti-slop.json";
 import { parseDiff, overlaps } from "./anti-slop/modes/changed.ts";
 import examples from "./examples.json";
 import { scan, decodeReport } from "./scan.mjs";
+
+assert.ok(checksDirective("// oxlint-disable-next-line"));
+
+assert.ok(
+  checksDirective(
+    "// eslint-disable-line no-var, anti-slop-effect/no-manual-tag-comparison -- stale",
+  ),
+);
+
+assert.ok(
+  !checksDirective(
+    "// oxlint-disable-next-line effecttsgo/global-json -- native",
+  ),
+);
 
 const registered = [];
 

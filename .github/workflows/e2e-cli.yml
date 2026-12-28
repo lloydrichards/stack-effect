@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [add, project setup, generated projects]
+        group: [add, project setup, generated projects, catalog lint]
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -72,6 +72,15 @@ jobs:
           nix develop --command bash -lc '
             cd apps/cli
             bun build src/index.ts --outdir=dist --target=bun --minify --banner "#!/usr/bin/env bun"
+          '
+
+      - name: Audit the rendered catalog by contributor
+        if: ${{ matrix.group == 'catalog lint' }}
+        run: |
+          nix develop --command bash -lc '
+            set -e
+            bun run catalog:reset-workspace
+            bun run lint:catalog --report-only
           '
 
       - name: Test adding to existing projects
