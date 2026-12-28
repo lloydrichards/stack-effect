@@ -36,6 +36,20 @@ const probes = [
     "packages/demo/src/internal/import.ts",
     'import { x } from "./tagged";\nexport { x };\nexport { y } from "./alias";',
   ],
+  [
+    "packages/demo/src/internal/merged.ts",
+    "interface Item {}\n/** @internal */\nconst Item = 1;\nexport type { Item };",
+    4,
+  ],
+  [
+    "packages/demo/src/internal/value.ts",
+    'import type { Item } from "./tagged";\nconst Item = 1;\nexport { Item };',
+    3,
+  ],
+  [
+    "packages/demo/src/internal/typed.ts",
+    "/** @internal */\ninterface Item {}\nconst Item = 1;\nexport { type Item };",
+  ],
   ["packages/demo/src/public.ts", "export const x = 1;"],
 ];
 

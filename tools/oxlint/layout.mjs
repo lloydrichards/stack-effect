@@ -54,7 +54,13 @@ const requireInternalJsdoc = {
       if (value?.type === "Identifier") {
         const binding = sourceCode.getScope(value).set.get(value.name);
 
-        if (binding?.defs.some(documented)) return;
+        const typeOnly =
+          node.exportKind === "type" || node.parent?.exportKind === "type";
+        const exposed = binding?.defs.filter(
+          (def) => !typeOnly || def.isTypeDefinition,
+        );
+
+        if (exposed?.length && exposed.every(documented)) return;
       }
 
       context.report({ node, messageId: "missing" });
