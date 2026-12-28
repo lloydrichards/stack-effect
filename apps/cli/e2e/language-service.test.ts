@@ -81,6 +81,7 @@ export const requestInWrite = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql.withTransaction(HttpClient.get(url));
 });
+export const detached = Effect.forkDetach(Effect.void);
 export const unnamed = Effect.fn(function* () {
   throw new Error("probe");
 });

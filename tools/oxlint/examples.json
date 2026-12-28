@@ -1,4 +1,14 @@
 {
+  "anti-slop-effect/no-detached-fiber": [
+    "import { Effect } from 'effect'; Effect.forkDetach(work)",
+    "import { Effect } from 'effect'; Effect.forkIn(work, owner)",
+    "import { Effect as E } from 'effect'; const launch = E.forkDetach; work.pipe(launch)",
+    "import { Effect as E } from 'effect'; const launch = E.forkScoped; work.pipe(launch)",
+    "import { forkDetach as start } from 'effect/Effect'; use(start)",
+    "import { Effect } from 'effect'; function run(Effect) { return Effect.forkDetach(work) }",
+    "import { Effect } from 'effect'; const { forkDetach: run } = Effect; run(work)",
+    "import { Effect } from 'effect'; const { forkChild: run } = Effect; run(work)"
+  ],
   "anti-slop-effect/no-inline-schema-type-in-exports": [
     "import { Schema } from 'effect'; const Item = Schema.String; export const read = (x: typeof Item.Type) => x",
     "import { Schema } from 'effect'; const Item = Schema.String; type Item = typeof Item.Type; export const read = (x: Item) => x"
