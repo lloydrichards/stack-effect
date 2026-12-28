@@ -1,5 +1,15 @@
 import { resolve } from "node:path";
 import { Schema } from "effect";
+import { checksDirective } from "../../apps/cli/e2e/fixtures/catalog-directives.ts";
+
+// For a mixed disable, Oxlint can highlight a single unused rule name.
+// Directive-wide diagnostics include the full comment, including its reason.
+export const checksCatalogSpan = (span) =>
+  checksDirective(
+    /^[\w@./-]+$/u.test(span) && !/^(?:oxlint|eslint)-disable/u.test(span)
+      ? "// oxlint-disable-next-line " + span
+      : span,
+  );
 
 const Report = Schema.fromJsonString(
   Schema.Struct({

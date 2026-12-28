@@ -3,24 +3,27 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Order } from "effect";
-import { checksDirective } from "../../apps/cli/e2e/fixtures/catalog-directives.ts";
 import { checkAdvisory } from "../jev/check-examples.mjs";
 import profile from "./anti-slop.json";
 import { parseDiff, overlaps } from "./anti-slop/modes/changed.ts";
 import { checkInternalExports } from "./check-internal-exports.mjs";
 import examples from "./examples.json";
-import { scan, decodeReport } from "./scan.mjs";
+import { checksCatalogSpan, scan, decodeReport } from "./scan.mjs";
 
-assert.ok(checksDirective("// oxlint-disable-next-line"));
+assert.ok(checksCatalogSpan("// oxlint-disable-next-line"));
+
+assert.ok(!checksCatalogSpan("no-var"));
+
+assert.ok(checksCatalogSpan("anti-slop-effect/no-manual-tag-comparison"));
 
 assert.ok(
-  checksDirective(
+  checksCatalogSpan(
     "// eslint-disable-line no-var, anti-slop-effect/no-manual-tag-comparison -- stale",
   ),
 );
 
 assert.ok(
-  !checksDirective(
+  !checksCatalogSpan(
     "// oxlint-disable-next-line effecttsgo/global-json -- native",
   ),
 );

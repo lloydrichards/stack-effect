@@ -563,9 +563,9 @@ describe("CatalogProtocol", () => {
           .flatMap((module) => module.contributions)
           .find((item) => item.path === "extra.txt");
 
-        assert.isTrue(contribution?._tag === "file");
+        assert.isDefined(contribution);
+        assert(Contribution.guards.file(contribution));
 
-        if (contribution?._tag !== "file") return;
         assert.strictEqual(
           tokenContext.resolve(contribution.contents),
           literal + "\nname: my-project",

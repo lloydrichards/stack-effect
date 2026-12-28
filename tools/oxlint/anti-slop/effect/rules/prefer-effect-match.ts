@@ -37,15 +37,8 @@ export const preferEffectMatchRule = defineRule({
 				const value = comparedValue(node.test);
 				if (value === undefined) return;
 
-				let alternate = node.alternate;
-				let literalChecks = 1;
-				while (alternate.type === "ConditionalExpression") {
-					if (comparedValue(alternate.test) !== value) return;
-					literalChecks += 1;
-					alternate = alternate.alternate;
-				}
-
-				if (literalChecks > 1) {
+				const alternate = node.alternate;
+				if (alternate.type === "ConditionalExpression" && comparedValue(alternate.test) === value) {
 					context.report({ node, messageId: "preferMatch" });
 				}
 			},

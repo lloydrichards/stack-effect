@@ -1,7 +1,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer, vi } from "@effect/vitest";
 import * as Catalog from "@stack-effect/author";
-import { Effect, Ref, Schema } from "effect";
+import { Effect, Predicate, Ref, Schema } from "effect";
 import { build, root, target } from "./fixtures/catalog";
 
 layer(NodeServices.layer)("catalog registration", (it) => {
@@ -52,7 +52,10 @@ layer(NodeServices.layer)("catalog registration", (it) => {
 
       for (const issue of error.issues) {
         assert.equal(issue.code, "missing-reference");
-        assert.deepEqual(issue.subject, { _tag: "module", id: "reader" });
+        assert.isTrue(
+          Predicate.isTagged(issue.subject, "module") &&
+            issue.subject.id === "reader",
+        );
         assert.match(issue.sources[0] ?? "", /^Define\.test\.ts:\d+:\d+$/);
       }
     }),
@@ -605,10 +608,8 @@ layer(NodeServices.layer)("dependencies and project choices", (it) => {
         _tag: "required-module",
         target: "self",
       });
-      assert.equal(
-        dependency?._tag === "required-module" && String(dependency.moduleId),
-        "base",
-      );
+      assert(Predicate.isTagged(dependency, "required-module"));
+      assert.equal(String(dependency.moduleId), "base");
     }),
   );
 
@@ -711,19 +712,12 @@ layer(NodeServices.layer)("dependencies and project choices", (it) => {
       });
       const reader = document.modules[0];
       const selector = reader?.supportedOn[0];
-      assert.equal(selector?._tag, "identity");
-      assert.equal(
-        selector?._tag === "identity" && String(selector.identity.toKey()),
-        "client/shop",
-      );
+      assert(Predicate.isTagged(selector, "identity"));
+      assert.equal(String(selector.identity.toKey()), "client/shop");
       const dependency = reader?.dependencies[0];
-      assert.equal(dependency?._tag, "required-target");
-      assert.equal(
-        dependency?._tag === "required-target" &&
-          String(dependency.identity.toKey()),
-        "server/api",
-      );
-      assert.equal(dependency?.role, "backend");
+      assert(Predicate.isTagged(dependency, "required-target"));
+      assert.equal(String(dependency.identity.toKey()), "server/api");
+      assert.equal(dependency.role, "backend");
       assert.deepInclude(reader?.contributions[0], {
         _tag: "pkg-json-entry",
         field,

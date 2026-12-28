@@ -281,7 +281,7 @@ export const preserveDenoSqlitePermissions = (
   if (
     !Predicate.isTagged(planningPath, "packageJson") ||
     planningPath.scripts.length === 0 ||
-    snapshotPath?._tag !== "file"
+    !Predicate.isTagged(snapshotPath, "file")
   ) {
     return planningPath;
   }
@@ -408,7 +408,7 @@ type BuildConfig = typeof BuildConfig.Type;
 const isBuildConfig = Schema.is(BuildConfig);
 
 const readBuildConfig = (buildConfig: RepositoryEntry | undefined) => {
-  if (buildConfig?._tag !== "file") return undefined;
+  if (!Predicate.isTagged(buildConfig, "file")) return undefined;
 
   const parsed = ts.parseConfigFileTextToJson(
     buildConfig.path,
@@ -487,7 +487,7 @@ const packageExportCandidates = (
     intent.exports.map(({ value }) => value),
   );
 
-  if (manifestFile?._tag !== "file" || configPath === undefined)
+  if (!Predicate.isTagged(manifestFile, "file") || configPath === undefined)
     return undefined;
 
   const manifest = readPackageManifest(manifestFile.contents);
@@ -574,8 +574,8 @@ export const useCompiledPackageExports = Effect.fnUntraced(function* (
     if (packed !== true) return packed;
 
     // A nested ignore can override files. Leave that export to the package author.
-    return nestedPackIgnorePaths(intent.path, path).every(
-      (ignore) => snapshotPaths.get(ignore)?._tag === "missing",
+    return nestedPackIgnorePaths(intent.path, path).every((ignore) =>
+      Predicate.isTagged(snapshotPaths.get(ignore), "missing"),
     )
       ? true
       : undefined;
