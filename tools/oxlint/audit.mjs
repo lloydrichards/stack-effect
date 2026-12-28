@@ -1,9 +1,8 @@
-import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { Order } from "effect";
-import config from "../../.oxlintrc.json";
 import profile from "./anti-slop.json";
 import { scan } from "./scan.mjs";
+import { files } from "./sources.mjs";
 
 const { values } = parseArgs({
   args: Bun.argv.slice(2),
@@ -14,24 +13,6 @@ const { values } = parseArgs({
     json: { type: "boolean" },
   },
 });
-
-const ignored = config.ignorePatterns.map((pattern) => new Bun.Glob(pattern));
-
-const git = Bun.spawnSync(
-  ["git", "ls-files", "-co", "--exclude-standard", "-z"],
-  { stderr: "inherit" },
-);
-
-if (!git.success) throw new Error("Failed to enumerate repository files.");
-
-const paths = new Set(git.stdout.toString().split("\0"));
-
-const files = [...paths].filter(
-  (path) =>
-    /\.[cm]?[jt]sx?$/u.test(path) &&
-    !ignored.some((pattern) => pattern.match(path)) &&
-    existsSync(path),
-);
 
 const owner = (path) => {
   const [group, workspace, folder] = path.split("/");

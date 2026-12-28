@@ -32,7 +32,7 @@ sources:
 
 ## Run lint
 
-`bun run check` checks formatting, runs Oxlint and Fallow, then type-checks every workspace with a type-check task. Oxlint warnings and errors both fail the check. Use `bunx oxlint packages/scaffold/src` to check a smaller scope with the same config.
+`bun run check` checks formatting, runs Oxlint and Fallow, then type-checks every workspace with a type-check task. Oxlint warnings and errors both fail the check. Use `bunx oxlint --threads=1 packages/scaffold/src` to check a smaller scope with the same config.
 
 
 The required PR `Check` job and the Release validation job use the same action on Ubuntu 24.04. The action runs `bun run check`, installs Playwright’s Chromium build, runs the full repository test suite, and builds the repository. Release runs that validation again on `main` before versioning or publishing. Browser jobs rely on the Chromium system libraries in the Ubuntu 24.04 runner image. Version PRs also check the catalog starter and generated CLI reference.
@@ -47,7 +47,17 @@ The repository's shared TypeScript config lists accepted unstable Effect APIs in
 
 Use the `ratchet-anti-slop-rule` skill to expand enforcement and `maintain-anti-slop` to change plugins. Run `bun run lint:audit --json` for full-file counts per owner, including zeros. Use `bun run lint:ratchet --rule anti-slop-effect/no-manual-tagged-union --area catalog` for locations. The audit checks the shared profile independently of repository overrides, excluding ignored paths. Findings are informational. Invalid filters, empty or incomplete scans and malformed reports fail.
 
-The repository config owns promotion. Wrapped rules can use `mode: "changed"` while an area is being cleaned. They check edits against the merge base with `ANTI_SLOP_BASE` (default HEAD), including untracked files, and check every line on Git failure. Use the immediate parent SHA on a stack. Remove the option when the area is clean. Generated output always uses full files. `bun run lint:rules` checks plugin types, registration and paired examples during lint. Named Effect functions and throws in generators are now checked across the repository.
+The repository config owns promotion. Wrapped rules can use `mode: "changed"` while an area is being cleaned. They check edits against the merge base with `ANTI_SLOP_BASE` (default HEAD), including untracked files, and check every line on Git failure. Use one Oxlint worker to limit concurrent Git processes. Use the immediate parent SHA on a stack. Remove the option when the area is clean. Generated output always uses full files. `bun run lint:rules` checks plugin types, registration and paired examples during lint. Named Effect functions and throws in generators are now checked across the repository.
+
+The manual tagged-union rule checks changed lines in Author and Catalog source and CLI E2E. Clean package, app, catalog definition and tooling scopes use full-file errors.
+
+## Policy integrity
+
+`bun run lint:integrity` compares the working tree with the merge base of HEAD and `ANTI_SLOP_BASE`. The default is HEAD. Set the variable to the immediate parent SHA to include committed changes. PR and release validation fetch history and run the comparison independently before the package scripts. Missing history fails validation.
+
+The comparison reads JSON from Git without executing earlier code. It protects explicit Oxlint scopes and options, Fallow exclusions, check scripts, TypeScript project inputs and strictness. A change to an existing option or override scope needs a reviewed comparison and regression example. Plugin implementations, workflow changes and inherited preset contents still need review.
+
+`bun run lint:directives` parses comments in repository sources. Limit lint exceptions to the affected line with a rule name and a reason after ` -- `. Explain negative type tests with `@ts-expect-error`. Generated code has separate checks.
 
 ## Rule selection
 
