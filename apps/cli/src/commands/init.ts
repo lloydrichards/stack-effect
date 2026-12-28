@@ -10,7 +10,10 @@ import {
   TargetKind,
   selectsOfficialCatalog,
 } from "@repo/domain/Catalog";
-import { RecipeResolveOptions } from "@repo/domain/Recipe";
+import {
+  RecipeProviderStrategy,
+  RecipeResolveOptions,
+} from "@repo/domain/Recipe";
 import {
   defaultsForRuntime,
   Runtime,
@@ -449,7 +452,9 @@ export const init = Command.make(
         },
         RecipeResolveOptions.make({
           config,
-          providerStrategy: { _tag: "fail-on-ambiguous" },
+          providerStrategy: RecipeProviderStrategy.cases[
+            "fail-on-ambiguous"
+          ].make({}),
         }),
       );
 

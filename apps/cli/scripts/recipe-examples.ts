@@ -1,6 +1,9 @@
 import { OfficialCatalogLayer } from "@repo/catalog-official/service";
 import { CatalogReader } from "@repo/catalog/Catalog";
-import { RecipeTargetString } from "@repo/domain/Recipe";
+import {
+  RecipeProviderStrategy,
+  RecipeTargetString,
+} from "@repo/domain/Recipe";
 import { StackConfigDefaults } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { Finalizer } from "@repo/scaffold/Finalize";
@@ -71,7 +74,12 @@ const preview = Effect.fnUntraced(function* ({
         targets,
       ),
     },
-    { config, providerStrategy: { _tag: "fail-on-ambiguous" } },
+    {
+      config,
+      providerStrategy: RecipeProviderStrategy.cases["fail-on-ambiguous"].make(
+        {},
+      ),
+    },
   );
 
   const blueprint = yield* blueprints.resolve(selection, config);

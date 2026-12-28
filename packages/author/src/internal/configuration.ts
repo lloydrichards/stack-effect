@@ -1,4 +1,5 @@
 import {
+  CatalogIssueSubject,
   defaultSupportedRuntimes,
   SupportedRuntime,
 } from "@repo/domain/Catalog";
@@ -40,7 +41,7 @@ export const configurationIssues = (
   if (options.configures === undefined) return [];
 
   const issue = (reason: string): CatalogBuildIssue => ({
-    subject: { _tag: "module", id },
+    subject: CatalogIssueSubject.cases.module.make({ id }),
     sources: [source],
     code: "invalid-options",
     message: `Module ${id} ${reason}`,

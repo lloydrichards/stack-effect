@@ -1,5 +1,6 @@
 import { CatalogReader } from "@repo/catalog/Catalog";
 import {
+  CatalogIssueSubject,
   type CatalogEdge,
   type CatalogGraph,
   type CatalogNode,
@@ -355,8 +356,12 @@ export const graph = Command.make(
             Option.getOrElse(
               catalog.getSource(
                 Predicate.isTagged(node, "target")
-                  ? { _tag: "target", kind: node.definition.kind }
-                  : { _tag: "module", id: node.definition.id },
+                  ? CatalogIssueSubject.cases.target.make({
+                      kind: node.definition.kind,
+                    })
+                  : CatalogIssueSubject.cases.module.make({
+                      id: node.definition.id,
+                    }),
               ),
               () => "—",
             ),

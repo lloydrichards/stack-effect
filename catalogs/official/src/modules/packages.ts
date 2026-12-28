@@ -1,6 +1,7 @@
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 import { EFFECT_VERSION } from "../dependencies";
+import { contribution, dependency } from "../inputs";
 import { exportSource } from "../packageExports";
 import * as Targets from "../targetRegistry";
 import { workspaceGuide } from "../workspace";
@@ -29,14 +30,13 @@ const postgresGuide = workspaceGuide(
   "./package-db-postgres/database.md",
 );
 
-const migrationTelemetry = {
-  _tag: "file",
+const migrationTelemetry = contribution.file({
   path: Catalog.targetPath("src/internal/MigrationTelemetry.ts"),
   contents: Catalog.template(
     "templates/package-db-sqlite/src/internal/MigrationTelemetry.ts",
   ),
   when: "telemetryEnabled",
-} as const;
+});
 
 const SqliteGuide = Catalog.module(sqliteGuide);
 
@@ -485,11 +485,10 @@ export const DbTodoRepository = Catalog.module("package-db-todo-repository", {
   description: "Persistent Todo CRUD repository over the selected SQL database",
   on: [Targets.DatabasePackage],
   dependencies: [
-    {
-      _tag: "required-capability",
+    dependency["required-capability"]({
       target: "self",
       capability: "db-sql",
-    },
+    }),
     Catalog.requiresModule(Domain.TodoContracts, {
       on: Targets.Package.named("domain"),
     }),

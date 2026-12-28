@@ -1,4 +1,5 @@
 import * as Catalog from "@stack-effect/author";
+import { contribution } from "./inputs";
 import {
   database,
   deployment,
@@ -70,8 +71,7 @@ export const Workspace = Catalog.target({
         conflictOnModify: true,
       },
     ),
-    {
-      _tag: "markdown-index",
+    contribution["markdown-index"]({
       path: Catalog.targetPath(".docs/README.md"),
       contents: Catalog.template("templates/workspace/project-guides.md"),
       guides: [
@@ -82,7 +82,7 @@ export const Workspace = Catalog.target({
         testing,
         ...Object.values(labsGuides),
       ],
-    },
+    }),
     {
       ...workspaceGuideSection(
         telemetry,
@@ -151,11 +151,10 @@ export const Workspace = Catalog.target({
       "tsconfig.json",
       "packages/config-typescript/base.json",
     ]),
-    {
-      _tag: "tsconfig-effect-unstable-apis",
+    contribution["tsconfig-effect-unstable-apis"]({
       path: Catalog.targetPath("packages/config-typescript/base.json"),
       modules: [],
-    },
+    }),
     Catalog.copy(
       "templates/workspace/packages/config-typescript/package.json",
       Catalog.targetPath("packages/config-typescript/package.json"),

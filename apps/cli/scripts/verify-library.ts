@@ -3,7 +3,7 @@ import { NodeCrypto, NodeRuntime, NodeServices } from "@effect/platform-node";
 import { OfficialCatalogLayer } from "@repo/catalog-official/service";
 import { Apply } from "@repo/domain/Apply";
 import { ModuleId, TargetIdentity, TargetKind } from "@repo/domain/Catalog";
-import { StackConfig } from "@repo/domain/StackConfig";
+import { Runtime, StackConfig } from "@repo/domain/StackConfig";
 import { Applier } from "@repo/scaffold/Apply";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { Planner } from "@repo/scaffold/Plan";
@@ -84,8 +84,8 @@ const verify = Effect.fnUntraced(function* (runtime: "bun" | "node") {
     name: "library-proof",
     runtime:
       runtime === "bun"
-        ? { _tag: "bun" }
-        : { _tag: "node", packageManager: "npm" },
+        ? Runtime.cases.bun.make({})
+        : Runtime.cases.node.make({ packageManager: "npm" }),
     typescript: "7",
   });
 

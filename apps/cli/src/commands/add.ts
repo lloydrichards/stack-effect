@@ -16,6 +16,7 @@ import {
   TargetIdentity,
 } from "@repo/domain/Catalog";
 import {
+  RecipeProviderStrategy,
   parseRecipeTargetSpecs,
   RecipeResolveOptions,
   type RecipeTargetSpec,
@@ -812,7 +813,9 @@ const runAdd = Effect.fn("runAdd")(function* (
       : { targets: recipeTargets },
     RecipeResolveOptions.make({
       config,
-      providerStrategy: { _tag: "fail-on-ambiguous" },
+      providerStrategy: RecipeProviderStrategy.cases["fail-on-ambiguous"].make(
+        {},
+      ),
     }),
   );
 

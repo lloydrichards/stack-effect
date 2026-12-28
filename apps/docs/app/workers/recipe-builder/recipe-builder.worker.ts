@@ -5,6 +5,7 @@ import * as BrowserCrypto from "@effect/platform-browser/BrowserCrypto";
 import * as BrowserWorkerRunner from "@effect/platform-browser/BrowserWorkerRunner";
 import { CatalogReader } from "@repo/catalog/Catalog";
 import {
+  CatalogIssueSubject,
   ModuleCategory,
   defaultSupportedRuntimes,
   TargetIdentity,
@@ -249,14 +250,18 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
           sources: loaded.sources.map(toRpcSource),
           targets: projection.targets.map((target) => ({
             ...target,
-            ...sourceOf({ _tag: "target", kind: target.kind }),
+            ...sourceOf(
+              CatalogIssueSubject.cases.target.make({ kind: target.kind }),
+            ),
           })),
           targetModules: projection.targetModules.map((entry) => ({
             ...entry,
             modules: entry.modules.map((module) =>
               CatalogModule.make({
                 ...module,
-                ...sourceOf({ _tag: "module", id: module.id }),
+                ...sourceOf(
+                  CatalogIssueSubject.cases.module.make({ id: module.id }),
+                ),
               }),
             ),
           })),

@@ -21,7 +21,13 @@ import {
   setting,
   type Clause,
 } from "./internal/conditions";
-import { brand, type Opaque, type ServicesOf } from "./internal/contract";
+import {
+  brand,
+  contributionInput,
+  templateRef,
+  type Opaque,
+  type ServicesOf,
+} from "./internal/contract";
 import {
   EditDescriptor,
   groupEdits,
@@ -72,11 +78,11 @@ export {
  * })
  * ```
  */
-export const template = (source: string): TemplateRef => ({
-  _tag: "TemplateRef",
-  url: source,
-  relativeTo: "root",
-});
+export const template = (source: string): TemplateRef =>
+  templateRef({
+    url: source,
+    relativeTo: "root",
+  });
 
 /**
  * Returns a function that resolves template paths against a base URL.
@@ -94,10 +100,10 @@ export const template = (source: string): TemplateRef => ({
  */
 export const templates =
   (base: URL | string) =>
-  (path: string): TemplateRef => ({
-    _tag: "TemplateRef",
-    url: new URL(path, base).href,
-  });
+  (path: string): TemplateRef =>
+    templateRef({
+      url: new URL(path, base).href,
+    });
 
 /**
  * The project's JavaScript runtime. A target or module can limit these
@@ -315,17 +321,17 @@ const copiedFile = (
   source: string,
   destination: string,
   options: CopyOptions,
-): ContributionInput => ({
-  _tag: "file",
-  path: destination,
-  contents: template(source),
-  ...Struct.pick(options, [
-    "createOnly",
-    "existingOnly",
-    "conflictOnModify",
-    "previousContents",
-  ]),
-});
+): ContributionInput =>
+  contributionInput.file({
+    path: destination,
+    contents: template(source),
+    ...Struct.pick(options, [
+      "createOnly",
+      "existingOnly",
+      "conflictOnModify",
+      "previousContents",
+    ]),
+  });
 
 /**
  * Copies one UTF-8 file from the catalog to a destination in the generated
@@ -748,34 +754,36 @@ export function typescript(
     field,
     value,
   }) =>
-    new EditDescriptor({
-      _tag: "ts-object-field",
-      path,
-      targetVariable: target,
-      functionName: call,
-      field,
-      value,
-      ...(source && { import: sourceImport(source) }),
-    });
+    new EditDescriptor(
+      contributionInput["ts-object-field"]({
+        path,
+        targetVariable: target,
+        functionName: call,
+        field,
+        value,
+        ...(source && { import: sourceImport(source) }),
+      }),
+    );
 
   if (source === undefined) return { objectField };
 
   return {
     objectField,
     callArgument: (options) =>
-      new EditDescriptor({
-        _tag: "ts-call-arg",
-        path,
-        targetVariable: options.target,
-        functionName: options.call,
-        ...Struct.pick(options, [
-          "requiredCall",
-          "afterArgument",
-          "allowFollowingArguments",
-        ]),
-        argument: options.argument,
-        import: sourceImport(source),
-      }),
+      new EditDescriptor(
+        contributionInput["ts-call-arg"]({
+          path,
+          targetVariable: options.target,
+          functionName: options.call,
+          ...Struct.pick(options, [
+            "requiredCall",
+            "afterArgument",
+            "allowFollowingArguments",
+          ]),
+          argument: options.argument,
+          import: sourceImport(source),
+        }),
+      ),
   };
 }
 
@@ -830,16 +838,17 @@ export const jsxSlot = (
       ? { from: options.from, named: [options.name] }
       : options.import;
 
-  return new EditDescriptor({
-    _tag: "jsx-slot",
-    path,
-    slotId: options.slot,
-    content:
-      options.name !== undefined
-        ? (options.content ?? `<${options.name} />`)
-        : options.content,
-    ...(source && { import: sourceImport(source) }),
-  });
+  return new EditDescriptor(
+    contributionInput["jsx-slot"]({
+      path,
+      slotId: options.slot,
+      content:
+        options.name !== undefined
+          ? (options.content ?? `<${options.name} />`)
+          : options.content,
+      ...(source && { import: sourceImport(source) }),
+    }),
+  );
 };
 
 /**

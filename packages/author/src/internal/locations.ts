@@ -1,3 +1,4 @@
+import { CatalogIssueSubject } from "@repo/domain/Catalog";
 import {
   Array as Arr,
   Effect,
@@ -116,7 +117,7 @@ export const makeLocations = Effect.fn("Authoring.locations")(function* (
     ),
     Effect.mapError((reason): ReadonlyArray<CatalogBuildIssue> => [
       {
-        subject: { _tag: "document" },
+        subject: CatalogIssueSubject.cases.document.make({}),
         code: "invalid-options",
         message: `root ${String(root)} ${reason}`,
         sources: [],

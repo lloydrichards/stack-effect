@@ -388,7 +388,7 @@ const entryFailure = <E>(entry: string | URL, cause: Cause.Cause<E>) => {
     new CatalogBuildError({
       issues: [
         {
-          subject: { _tag: "document" },
+          subject: CatalogIssueSubject.cases.document.make({}),
           code: "invalid-options",
           sources: [String(entry)],
           message: Cause.pretty(cause),

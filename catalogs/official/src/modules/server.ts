@@ -1,5 +1,6 @@
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
+import { contribution } from "../inputs";
 import * as Targets from "../targetRegistry";
 import { devToolsGuide, workspaceEffectApis } from "../workspace";
 import { chatMcpChildren } from "./chat-mcp";
@@ -65,15 +66,14 @@ const HttpApiEffectApis = Catalog.module(httpApiEffectApis.id, {
   ...httpApiEffectApis.options,
   contributions: [
     ...httpApiEffectApis.options.contributions,
-    {
-      _tag: "tsconfig-effect-unstable-apis",
+    contribution["tsconfig-effect-unstable-apis"]({
       path: Catalog.targetPath("packages/config-typescript/base.json"),
       when: "telemetryMetrics",
       modules: [
         "effect/http/HttpMethod#isHttpMethod",
         "effect/http/HttpServerError#causeResponseStripped",
       ],
-    },
+    }),
   ],
 });
 

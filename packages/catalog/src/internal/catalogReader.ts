@@ -9,6 +9,7 @@ import type {
   Visibility,
 } from "@repo/domain/Catalog";
 import {
+  CatalogNode,
   CatalogNotFound,
   CatalogTree,
   ModuleDependency,
@@ -318,13 +319,13 @@ export const makeCatalogReader = ({
     const targetNodes = new Map(
       targetRegistry.map((definition) => [
         definition.kind,
-        Graph.addNode(graph, { _tag: "target", definition }),
+        Graph.addNode(graph, CatalogNode.cases.target.make({ definition })),
       ]),
     );
 
     const moduleNodes = moduleRegistry.map((definition) => ({
       definition,
-      node: Graph.addNode(graph, { _tag: "module", definition }),
+      node: Graph.addNode(graph, CatalogNode.cases.module.make({ definition })),
     }));
 
     const moduleNodeById = new Map(

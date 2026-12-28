@@ -1,5 +1,6 @@
 import type { MarkdownGuideLink } from "@repo/domain/Catalog";
 import * as Catalog from "@stack-effect/author";
+import { contribution } from "./inputs";
 import { workspaceGuideSection } from "./workspaceGuides";
 
 /** Use the same workspace reference for each module and its root dependency. */
@@ -36,11 +37,10 @@ export const workspaceModules = (workspace: Catalog.TargetRef) => {
         description:
           "Allow the unstable Effect APIs this feature uses in the workspace TypeScript config",
         contributions: [
-          {
-            _tag: "tsconfig-effect-unstable-apis",
+          contribution["tsconfig-effect-unstable-apis"]({
             path: Catalog.targetPath("packages/config-typescript/base.json"),
             modules,
-          },
+          }),
         ],
       }),
     workspaceGuide: (

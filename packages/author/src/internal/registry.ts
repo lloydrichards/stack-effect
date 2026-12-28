@@ -3,7 +3,7 @@ import {
   DependencyRole,
   catalogIssueKey,
   catalogIssueLabel,
-  type CatalogIssueSubject,
+  CatalogIssueSubject,
 } from "@repo/domain/Catalog";
 import {
   Array as Arr,
@@ -138,16 +138,18 @@ export const declarationSource = (constructor: Function) => {
 
 const subjectOf = (record: Registered): CatalogIssueSubject =>
   record.type === "target"
-    ? { _tag: "target", kind: record.options.kind }
-    : { _tag: "module", id: record.id };
+    ? CatalogIssueSubject.cases.target.make({ kind: record.options.kind })
+    : CatalogIssueSubject.cases.module.make({ id: record.id });
 
 const targetReference = (selector: Selector) => ({
-  subject: { _tag: "target", kind: targetKind(selector) } as const,
+  subject: CatalogIssueSubject.cases.target.make({
+    kind: targetKind(selector),
+  }),
   selector,
 });
 
 const moduleReference = (selector: ModuleSelector) => ({
-  subject: { _tag: "module", id: moduleId(selector) } as const,
+  subject: CatalogIssueSubject.cases.module.make({ id: moduleId(selector) }),
   selector,
 });
 
@@ -208,10 +210,10 @@ const resolveOfficial = Effect.fnUntraced(function* <E, R>(
 const officialKeys = (official: CatalogDocument | undefined) =>
   new Set([
     ...(official?.targets ?? []).map(({ kind }) =>
-      catalogIssueKey({ _tag: "target", kind }),
+      catalogIssueKey(CatalogIssueSubject.cases.target.make({ kind })),
     ),
     ...(official?.modules ?? []).map(({ id }) =>
-      catalogIssueKey({ _tag: "module", id }),
+      catalogIssueKey(CatalogIssueSubject.cases.module.make({ id })),
     ),
   ]);
 

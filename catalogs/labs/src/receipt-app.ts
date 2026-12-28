@@ -1,4 +1,8 @@
-import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
+import {
+  dependency,
+  Official,
+  workspaceEffectApis,
+} from "@repo/catalog-official/linked";
 import { exportSource } from "@repo/catalog-official/package-exports";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
@@ -65,11 +69,10 @@ const ReceiptDatabase = Catalog.module("package-db-receipt-workflow", {
   supportedRuntimes: Catalog.allRuntimes,
   on: [database],
   dependencies: [
-    {
-      _tag: "required-capability",
+    dependency["required-capability"]({
       target: { kind: database.kind, name: database.name },
       capability: "db-sql",
-    },
+    }),
   ],
   contributions: [
     Catalog.copy(
