@@ -719,6 +719,8 @@ const makeContributionResolver = Effect.gen(function* () {
  * **Gotchas**
  *
  * File contributions whose path resolves to an empty string are dropped.
+ *
+ * @internal
  */
 export class ContributionResolver extends Context.Service<
   ContributionResolver,

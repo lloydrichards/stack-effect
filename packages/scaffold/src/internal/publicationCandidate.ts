@@ -32,7 +32,11 @@ export const orderWrites = (
   ];
 };
 
-/** An invocation-local set of prepared write inputs and checkout guards. */
+/**
+ * An invocation-local set of prepared write inputs and checkout guards.
+ *
+ * @internal
+ */
 export class PublicationCandidate {
   readonly #publication: {
     readonly batch: WriteBatch;

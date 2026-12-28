@@ -608,6 +608,14 @@
         "typescript/no-unsafe-member-access": "error",
         "typescript/no-unsafe-return": "error"
       }
+    },
+    {
+      "files": [
+        "apps/*/src/**/internal/**",
+        "packages/*/src/**/internal/**",
+        "catalogs/*/src/**/internal/**"
+      ],
+      "rules": { "layout/require-internal-jsdoc": "error" }
     }
   ],
   "ignorePatterns": [

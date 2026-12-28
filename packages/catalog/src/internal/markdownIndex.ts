@@ -35,7 +35,11 @@ const availableIndexHeading = (headings: ReadonlyArray<Tokens.Heading>) => {
 
 const withoutTrailingNewlines = (text: string) => text.replace(/[\r\n]+$/u, "");
 
-/** Compile a catalog index template into a plain Markdown seed and an anchor. */
+/**
+ * Compile a catalog index template into a plain Markdown seed and an anchor.
+ *
+ * @internal
+ */
 export const readMarkdownIndexSeed = (contents: string) => {
   const tokens = seedTokens(contents);
 
@@ -111,7 +115,11 @@ const formatDefinition = <
   contributions: definition.contributions.map(formatV1Index),
 });
 
-/** Retain the v1 index seed format for readers released before plain Markdown composition. */
+/**
+ * Retain the v1 index seed format for readers released before plain Markdown composition.
+ *
+ * @internal
+ */
 export const withV1MarkdownIndexMarkers = (
   document: CatalogDocument,
 ): CatalogDocument => ({

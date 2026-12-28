@@ -54,13 +54,21 @@ const conditionalText = (text: string, comparison: string) => {
     : Effect.succeed(result);
 };
 
-/** Apply the guard after the v1 builder reads a template-backed path or manifest key. @internal */
+/**
+ * Apply the guard after the v1 builder reads a template-backed path or manifest key.
+ *
+ * @internal
+ */
 export const resolveTemplateKey = (ref: TemplateRef, text: string) =>
   Predicate.hasProperty(ref, keyGuard) && Predicate.isString(ref[keyGuard])
     ? conditionalText(text, ref[keyGuard])
     : Effect.succeed(text);
 
-/** Lower a conjunction to the v1 whole-edit guard and conditional path or package key. @internal */
+/**
+ * Lower a conjunction to the v1 whole-edit guard and conditional path or package key.
+ *
+ * @internal
+ */
 export const applyConditions = Effect.fnUntraced(function* (
   contribution: ContributionInput,
   guards: ReadonlyArray<Clause>,

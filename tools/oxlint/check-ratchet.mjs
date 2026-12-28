@@ -6,6 +6,7 @@ import { Order } from "effect";
 import { checksDirective } from "../../apps/cli/e2e/fixtures/catalog-directives.ts";
 import profile from "./anti-slop.json";
 import { parseDiff, overlaps } from "./anti-slop/modes/changed.ts";
+import { checkInternalExports } from "./check-internal-exports.mjs";
 import examples from "./examples.json";
 import { scan, decodeReport } from "./scan.mjs";
 
@@ -66,6 +67,8 @@ try {
 
     if (bad) assert.ok(hits[0].line > 0, rule);
   }
+
+  checkInternalExports(dir);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
@@ -96,4 +99,6 @@ assert.throws(() =>
 
 assert.throws(() => decodeReport({ exitCode: 0, stdout: "garbage" }, 1));
 
-process.stdout.write(`Verified ${registered.length} lint rules.\n`);
+process.stdout.write(
+  `Verified ${registered.length} shared lint rules and internal exports.\n`,
+);

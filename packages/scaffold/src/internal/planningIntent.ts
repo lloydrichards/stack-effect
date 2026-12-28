@@ -746,7 +746,11 @@ const derivePlanningIntentPath = Effect.fnUntraced(function* (
   }
 });
 
-/** Guide files whose presence affects an index, including guides outside this selection. @internal */
+/**
+ * Guide files whose presence affects an index, including guides outside this selection.
+ *
+ * @internal
+ */
 export const indexGuidePaths = (
   entry: PlanningIntentEntry,
 ): ReadonlyArray<RepositoryPath> =>

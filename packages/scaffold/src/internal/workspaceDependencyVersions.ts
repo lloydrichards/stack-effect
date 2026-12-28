@@ -92,7 +92,11 @@ const scopedNpmRequirements = (
     });
   });
 
-/** Checks the Effect release and npm peer overrides required by new workspace packages. @internal */
+/**
+ * Checks the Effect release and npm peer overrides required by new workspace packages.
+ *
+ * @internal
+ */
 export const validateWorkspaceDependencyVersions = Effect.fnUntraced(
   function* ({
     outcomes,

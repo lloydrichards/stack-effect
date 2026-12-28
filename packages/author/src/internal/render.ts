@@ -69,7 +69,11 @@ export class EditDescriptor<E, R> {
   }
 }
 
-/** Check inline edit diagnostics without running generators or reading copies. @internal */
+/**
+ * Check inline edit diagnostics without running generators or reading copies.
+ *
+ * @internal
+ */
 export const isInlineEdit = <E, R>(input: Edit<E, R>) => {
   const description = edit in input ? input[edit] : input;
 

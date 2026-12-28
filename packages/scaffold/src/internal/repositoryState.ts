@@ -40,7 +40,11 @@ export type RepositoryEntry = Data.TaggedEnum<{
 
 const RepositoryEntry = Data.taggedEnum<RepositoryEntry>();
 
-/** Read the existing text for composition, retaining the encoding mark when requested. @internal */
+/**
+ * Read the existing text for composition, retaining the encoding mark when requested.
+ *
+ * @internal
+ */
 export const readRepositoryText = (
   fs: FileSystem.FileSystem,
   path: string,
