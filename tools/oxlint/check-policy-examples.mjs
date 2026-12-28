@@ -46,6 +46,35 @@ assert.deepEqual(lintIssues(initial, full), []);
 
 assert.ok(lintIssues(full, initial).length);
 
+const depth = (limit) => ({ "max-depth": ["error", limit] });
+
+const callbacks = (limit) => ({
+  files: ["src/**"],
+  rules: { "max-nested-callbacks": ["error", limit] },
+});
+
+const limits = { rules: depth(3), overrides: [callbacks(4)] };
+
+for (const overrides of [
+  [callbacks(4), { files: ["src/**"], rules: depth(99) }],
+  [{ ...callbacks(4), rules: { ...callbacks(4).rules, ...depth(99) } }],
+  [callbacks(4), callbacks(10)],
+]) {
+  assert.ok(lintIssues(limits, { ...limits, overrides }).length);
+}
+
+assert.deepEqual(
+  lintIssues(limits, {
+    ...limits,
+    overrides: [
+      callbacks(4),
+      callbacks(3),
+      { files: ["src/**"], rules: depth(3) },
+    ],
+  }),
+  [],
+);
+
 const sort = "typescript/require-array-sort-compare";
 const allArrays = { [sort]: ["error", { ignoreStringArrays: false }] };
 
@@ -67,6 +96,15 @@ assert.ok(
     ...globalSort,
     overrides: [{ files: ["scripts/**"], rules: scopedSort.rules }],
   }).length,
+);
+
+const exempt = [{ files: ["scripts/**"], rules: scopedSort.rules }];
+
+assert.ok(
+  lintIssues(
+    { rules: scopedSort.rules, overrides: exempt },
+    { ...globalSort, overrides: exempt },
+  ).length,
 );
 
 const rule = "anti-slop-effect/no-manual-tagged-union";
