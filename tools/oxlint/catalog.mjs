@@ -3,7 +3,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { Schema } from "effect";
-import { checksCatalogSpan, scan } from "./scan.mjs";
+import {
+  checksDirective,
+  isUnusedDirective,
+} from "../../apps/cli/e2e/fixtures/catalog-directives.ts";
+import { scan } from "./scan.mjs";
 import { catalogKeyIssues, serviceKeys } from "./service-keys.mjs";
 
 const { values } = parseArgs({
@@ -65,12 +69,11 @@ for (const path of owners.keys()) {
 }
 
 const relevant = ({ filename, rule, message, offset, length }) => {
-  if (rule || !message.startsWith("Unused oxlint-disable directive"))
-    return true;
+  if (!isUnusedDirective(rule, message)) return true;
 
   const bytes = readFileSync(resolve(root, filename));
 
-  return checksCatalogSpan(bytes.subarray(offset, offset + length).toString());
+  return checksDirective(bytes.subarray(offset, offset + length).toString());
 };
 
 const keys = files.flatMap((path) =>
