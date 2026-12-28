@@ -5,6 +5,7 @@ import {
   lintIssues,
   scriptIssues,
   typeIssues,
+  typeProject,
 } from "./integrity.mjs";
 import { serviceKeys, serviceKeyIssues } from "./service-keys.mjs";
 import { files as sources } from "./sources.mjs";
@@ -30,18 +31,14 @@ const profiles = new Set([
 const compare = (path) => {
   if (profiles.has(path)) return lintIssues;
 
-  if (path === "packages/config-typescript/base.json") return typeIssues;
+  if (typeProject(path)) return typeIssues;
 
   if (path === ".fallowrc.json") return fallowIssues;
 
   if (
-    !/^(?:(?:packages|apps|catalogs|tools)\/[^/]+\/)?(?:package|tsconfig)\.json$/u.test(
-      path,
-    )
+    /^(?:(?:packages|apps|catalogs|tools)\/[^/]+\/)?package\.json$/u.test(path)
   )
-    return;
-
-  return path.endsWith("package.json") ? scriptIssues : typeIssues;
+    return scriptIssues;
 };
 
 for (const path of files) {
@@ -49,8 +46,9 @@ for (const path of files) {
 
   if (!check) continue;
 
-  const before = JSON.parse(git("show", base + ":" + path));
-  const after = JSON.parse(readFileSync(path, "utf8"));
+  const parse = check === typeIssues ? Bun.JSONC.parse : JSON.parse;
+  const before = parse(git("show", base + ":" + path));
+  const after = parse(readFileSync(path, "utf8"));
 
   for (const issue of check(before, after)) {
     process.stderr.write(`${path}: ${issue} since ${base}.\n`);
