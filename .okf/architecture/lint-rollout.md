@@ -5,6 +5,8 @@ sources:
   - resource: ../../.codex/lint-edit.mjs
   - resource: ../../.oxlintrc.json
   - resource: ../../tools/oxlint/shape.mjs
+  - resource: ../../tools/oxlint/service-keys.mjs
+  - resource: https://github.com/lloydrichards/effect-atproto/blob/b1cc3bb2f143dcc7d140d175e370dbf83369b971/tools/oxlint/service-keys.mjs
   - resource: ../../packages/config-typescript/base.json
   - resource: ../../catalogs/official/templates/workspace/packages/config-typescript/base.json
   - resource: ../../catalogs/official/templates/workspace-quality-oxlint/oxlint.rules.txt
@@ -56,6 +58,8 @@ The manual tagged-union and tag-comparison rules check complete files across the
 `bun run lint:integrity` compares the working tree with the merge base of HEAD and `ANTI_SLOP_BASE`. The default is HEAD. Set the variable to the immediate parent SHA to include committed changes. PR and release validation fetch history and run the comparison independently before the package scripts. Missing history fails validation.
 
 The comparison reads JSON from Git without executing earlier code. It protects explicit Oxlint scopes and options, Fallow exclusions, check scripts, TypeScript project inputs and strictness. A full-file error set globally or inherited from the shared profile can replace an identical scoped rule when no override still configures it. The comparison accepts enabling string array checks globally and rejects overrides that restore the exemption. Other changes to existing options or override scopes need a reviewed comparison and regression example. Plugin implementations, workflow changes and inherited preset contents still need review.
+
+Effect uses a string key to look up a service at runtime. The integrity check follows direct Effect imports of `Context.Service` and `Context.Reference` in app, package and catalog source and scripts. Give each top-level declaration a unique, nonempty string literal. The check also covers parameterless arrow factories such as the author registry. It compares the same declaration name in the same file against the PR base. Review moves, renames and indirect factory calls separately.
 
 `bun run lint:directives` parses comments in repository sources. Limit lint exceptions to the affected line with a rule name and a reason after ` -- `. Oxlint checks TypeScript directives across the repository. Explain negative type tests with `@ts-expect-error`. Generated code has separate checks.
 
