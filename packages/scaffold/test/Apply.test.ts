@@ -22,7 +22,15 @@ import { StackConfig } from "@repo/domain/StackConfig";
 import { Applier, RecipePreviewer } from "@repo/scaffold/Apply";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { Planner } from "@repo/scaffold/Plan";
-import { Effect, FileSystem, Layer, Path, PlatformError, Schema } from "effect";
+import {
+  Effect,
+  FileSystem,
+  Layer,
+  Path,
+  PlatformError,
+  Predicate,
+  Schema,
+} from "effect";
 import {
   app,
   apply,
@@ -1259,7 +1267,7 @@ describe("Applier", () => {
 
             const failure = yield* Effect.flip(apply(planned));
 
-            assert(failure._tag === "StalePlan");
+            assert(Predicate.isTagged(failure, "StalePlan"));
             assert.deepStrictEqual(failure.partialResult.created, []);
           }).pipe(Effect.provide(officialLayer)),
       );
@@ -1352,7 +1360,7 @@ describe("Applier", () => {
 
         const applyFailure = yield* Effect.flip(apply(planned));
 
-        assert(applyFailure._tag === "StalePlan");
+        assert(Predicate.isTagged(applyFailure, "StalePlan"));
         assert.deepInclude(applyFailure.changes, {
           path: "packages/app/src/a.txt",
           kind: "created",
@@ -1376,7 +1384,7 @@ describe("Applier", () => {
 
           const failure = yield* Effect.flip(apply(planned, [], "/other"));
 
-          assert(failure._tag === "StalePlan");
+          assert(Predicate.isTagged(failure, "StalePlan"));
           assert.deepInclude(failure.changes, {
             path: ".",
             kind: "rootChanged",
@@ -1393,7 +1401,7 @@ describe("Applier", () => {
 
         const second = yield* Effect.flip(apply(planned));
 
-        assert(second._tag === "StalePlan");
+        assert(Predicate.isTagged(second, "StalePlan"));
         assert.deepStrictEqual(second.partialResult.created, []);
       }).pipe(Effect.provide(testPipeline)),
     );
@@ -1425,7 +1433,7 @@ describe("Applier", () => {
             yield* writeFiles({ [path]: original });
             const restored = yield* apply(planned);
 
-            assert(failure._tag === "StalePlan");
+            assert(Predicate.isTagged(failure, "StalePlan"));
             assert.deepInclude(failure.changes, {
               path: RepositoryPath.make(path),
               kind,
@@ -1446,7 +1454,7 @@ describe("Applier", () => {
 
         const failure = yield* Effect.flip(apply(planned));
 
-        assert(failure._tag === "StalePlan");
+        assert(Predicate.isTagged(failure, "StalePlan"));
         assert.deepInclude(failure.changes, {
           path: "packages/app/src/a.txt",
           kind: "deleted",
@@ -1469,7 +1477,7 @@ describe("Applier", () => {
 
           const failure = yield* Effect.flip(fault.provide(apply(planned)));
 
-          assert(failure._tag === "StalePlan");
+          assert(Predicate.isTagged(failure, "StalePlan"));
           assert.deepStrictEqual(failure.changes, [
             { path, kind: "typeChanged" },
           ]);
@@ -1493,7 +1501,7 @@ describe("Applier", () => {
 
           const failure = yield* Effect.flip(apply(planned));
 
-          assert(failure._tag === "StalePlan");
+          assert(Predicate.isTagged(failure, "StalePlan"));
           assert.deepStrictEqual(failure.changes, [
             { path, kind: "typeChanged" },
           ]);
@@ -1521,7 +1529,7 @@ describe("Applier", () => {
 
           assert.isTrue(yield* fault.fired);
 
-          assert(failure._tag === "StalePlan");
+          assert(Predicate.isTagged(failure, "StalePlan"));
 
           for (const path of [
             "packages/app",
@@ -1554,7 +1562,7 @@ describe("Applier", () => {
           apply(planned, decideAll(planned, "skip")),
         );
 
-        assert(failure._tag === "StalePlan");
+        assert(Predicate.isTagged(failure, "StalePlan"));
         assert.deepInclude(failure.changes, {
           path: tsconfig,
           kind: "modified",
@@ -1605,7 +1613,7 @@ describe("Applier", () => {
           );
 
           assert.isTrue(yield* fault.fired);
-          assert(failure._tag === "StalePlan");
+          assert(Predicate.isTagged(failure, "StalePlan"));
           assert.deepInclude(failure.changes, { path: ".", kind: "modified" });
           assert.deepStrictEqual(
             failure.partialResult,
@@ -1646,7 +1654,7 @@ describe("Applier", () => {
           const failure = yield* Effect.flip(fault.provide(apply(planned)));
 
           assert.isTrue(yield* fault.fired);
-          assert(failure._tag === "StalePlan");
+          assert(Predicate.isTagged(failure, "StalePlan"));
           assert.deepInclude(failure.changes, {
             path: "packages/app/src/a.txt",
             kind: "created",
@@ -1754,7 +1762,7 @@ describe("Guarded checkout publication", () => {
           Effect.flip,
         );
 
-        assert(failure._tag === "PublicationError");
+        assert(Predicate.isTagged(failure, "PublicationError"));
         assert(stage !== undefined);
         assert(failure.cleanup !== undefined);
         assert.equal(
@@ -1800,7 +1808,7 @@ describe("Guarded checkout publication", () => {
         Effect.flip,
       );
 
-      assert(failure._tag === "PublicationError");
+      assert(Predicate.isTagged(failure, "PublicationError"));
       assert.deepStrictEqual(failure.partialResult.created, []);
       assert.isEmpty(failure.partialResult.failed);
       assert.deepInclude(failure.changes, { path: first, kind: "created" });
@@ -1829,7 +1837,7 @@ describe("Guarded checkout publication", () => {
 
         const failure = yield* Effect.flip(publish(resolved));
 
-        assert(failure._tag === "PublicationError");
+        assert(Predicate.isTagged(failure, "PublicationError"));
         assert.deepInclude(failure.changes, {
           path: skipped,
           kind: "modified",
@@ -1850,7 +1858,7 @@ describe("Guarded checkout publication", () => {
 
       const failure = yield* Effect.flip(publish(resolved));
 
-      assert(failure._tag === "PublicationError");
+      assert(Predicate.isTagged(failure, "PublicationError"));
       assert.deepInclude(failure.changes, { path: ".", kind: "rootChanged" });
       assert.deepStrictEqual(failure.partialResult.created, []);
       assert.deepStrictEqual(failure.unattempted, paths(second));
@@ -1885,7 +1893,7 @@ describe("Guarded checkout publication", () => {
           Effect.flip,
         );
 
-        assert(failure._tag === "PublicationError");
+        assert(Predicate.isTagged(failure, "PublicationError"));
         assert.deepStrictEqual(failure.partialResult.created, paths(manifest));
         assert.deepStrictEqual(
           failure.partialResult.failed.map(({ path }) => path),
@@ -1932,7 +1940,7 @@ describe("Guarded checkout publication", () => {
         Effect.flip,
       );
 
-      assert(failure._tag === "PublicationError");
+      assert(Predicate.isTagged(failure, "PublicationError"));
       assert.deepStrictEqual(failure.partialResult.created, paths(manifest));
       assert.deepStrictEqual(failure.partialResult.failed, []);
       assert.deepInclude(failure.changes, { path: first, kind: "created" });
@@ -1983,7 +1991,7 @@ describe("Guarded checkout publication", () => {
           Effect.flip,
         );
 
-        assert(failure._tag === "PublicationError");
+        assert(Predicate.isTagged(failure, "PublicationError"));
         assert.deepStrictEqual(failure.partialResult.created, paths(manifest));
         assert.isEmpty(failure.partialResult.failed);
         assert.deepInclude(failure.changes, { path: first, kind: "modified" });
@@ -2372,7 +2380,8 @@ describe("RecipePreviewer", () => {
         assert.isTrue(
           preview.blueprint.nodes.some(
             (node) =>
-              node._tag === "attached-module" && node.moduleId === extra.id,
+              Predicate.isTagged(node, "attached-module") &&
+              node.moduleId === extra.id,
           ),
         );
         assert.strictEqual(
@@ -2447,7 +2456,7 @@ describe("RecipePreviewer", () => {
           }),
         );
 
-        assert(failure._tag === "AmbiguousRecipeProvider");
+        assert(Predicate.isTagged(failure, "AmbiguousRecipeProvider"));
         assert.deepStrictEqual<ReadonlyArray<string>>(
           failure.requestingModuleIds,
           ["todo-repository"],

@@ -7,11 +7,11 @@ import {
   Effect,
   FileSystem,
   Path,
+  pipe,
   Predicate,
   Ref,
   Schema,
   Tuple,
-  pipe,
 } from "effect";
 import { build, root, target } from "./fixtures/catalog";
 
@@ -326,7 +326,7 @@ layer(NodeServices.layer)("published contributions", (it) => {
       assert.deepEqual(
         document.targets[0]?.contributions.map((e) => [
           e.path,
-          e._tag === "file" && e.contents,
+          Predicate.isTagged(e, "file") && e.contents,
         ]),
         [
           ["{{stack:#if runtime=bun}}RUN.md{{stack:/if}}", "outer\nbun"],
@@ -629,7 +629,7 @@ layer(NodeServices.layer)("published contributions", (it) => {
 
       const source = provenance.find(
         (p) =>
-          p.subject._tag === "module" &&
+          Predicate.isTagged(p.subject, "module") &&
           p.subject.id === "config-typescript-vite",
       );
 

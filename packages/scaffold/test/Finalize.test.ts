@@ -22,6 +22,7 @@ import { Finalizer, ScriptPlatform } from "@repo/scaffold/Finalize";
 import {
   Effect,
   Layer,
+  Predicate,
   Ref,
   Result,
   Schema,
@@ -581,7 +582,7 @@ describe("Finalizer", () => {
             finalizer.scripts(blueprint, makeConfig()),
           );
 
-          assert(error._tag === "CatalogValidationError");
+          assert(Predicate.isTagged(error, "CatalogValidationError"));
           assert.deepStrictEqual(
             error.details.map(({ code, message }) => ({ code, message })),
             [
@@ -623,7 +624,7 @@ describe("Finalizer", () => {
               ),
             );
 
-            assert(error._tag === "CatalogValidationError");
+            assert(Predicate.isTagged(error, "CatalogValidationError"));
             assert.deepStrictEqual(
               error.details.map(({ code, message }) => ({ code, message })),
               [
@@ -720,7 +721,7 @@ describe("Finalizer", () => {
               }),
             );
 
-            assert(error._tag === "CatalogValidationError");
+            assert(Predicate.isTagged(error, "CatalogValidationError"));
             assert.deepStrictEqual(
               error.details.map(({ message }) => message),
               [
@@ -755,7 +756,7 @@ describe("Finalizer", () => {
         Layer.succeed(
           ChildProcessSpawner,
           makeSpawner((command) => {
-            assert(command._tag === "StandardCommand");
+            assert(Predicate.isTagged(command, "StandardCommand"));
             assert.strictEqual(command.options.cwd, "/repo");
 
             return process.pipe(
@@ -916,7 +917,7 @@ describe("Finalizer", () => {
                 Layer.succeed(
                   ChildProcessSpawner,
                   makeSpawner((command) => {
-                    assert(command._tag === "StandardCommand");
+                    assert(Predicate.isTagged(command, "StandardCommand"));
                     assert.strictEqual(
                       command.options.cwd,
                       "/repo/apps/sdk/api",

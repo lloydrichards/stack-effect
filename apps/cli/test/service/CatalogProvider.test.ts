@@ -2,7 +2,15 @@ import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert, it } from "@effect/vitest";
 import { exportOfficialCatalog } from "@repo/catalog-official/service";
 import { CatalogDocument, OFFICIAL_CATALOG_URL } from "@repo/domain/Catalog";
-import { Effect, FileSystem, Layer, Path, Schema, Stream } from "effect";
+import {
+  Effect,
+  FileSystem,
+  Layer,
+  Path,
+  Predicate,
+  Schema,
+  Stream,
+} from "effect";
 import * as Stdio from "effect/Stdio";
 import {
   captureConsole,
@@ -66,7 +74,7 @@ it.effect(
           contributions:
             target.kind === "client-react"
               ? target.contributions.map((contribution) =>
-                  contribution._tag === "file" &&
+                  Predicate.isTagged(contribution, "file") &&
                   contribution.path === "{{stack:targetPath}}/src/main.tsx"
                     ? {
                         ...contribution,

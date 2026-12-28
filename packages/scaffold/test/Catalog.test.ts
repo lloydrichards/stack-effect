@@ -14,7 +14,15 @@ import {
   TargetKind,
 } from "@repo/domain/Catalog";
 import { CatalogCache, CatalogLoader } from "@repo/scaffold/Catalog";
-import { Deferred, Effect, Fiber, Layer, Option, Schema } from "effect";
+import {
+  Deferred,
+  Effect,
+  Fiber,
+  Layer,
+  Option,
+  Predicate,
+  Schema,
+} from "effect";
 import * as Digest from "effect/crypto/Digest";
 import {
   HttpClient,
@@ -633,7 +641,7 @@ describe("CatalogLoader", () => {
           }),
         );
 
-        assert(error._tag === "CatalogLoadError");
+        assert(Predicate.isTagged(error, "CatalogLoadError"));
         assert.strictEqual(error.reason._tag, "CatalogSourceInvalid");
         assert.strictEqual(error.sourceUrl, invalidUrl);
       }).pipe(
@@ -649,7 +657,7 @@ describe("CatalogLoader", () => {
     Effect.gen(function* () {
       const error = yield* Effect.flip(loadOne);
 
-      assert(error.reason._tag === "CatalogContentTypeInvalid");
+      assert(Predicate.isTagged(error.reason, "CatalogContentTypeInvalid"));
       assert.strictEqual(error.reason.contentType, "");
       assert.strictEqual(error.sourceUrl, sourceUrl);
     }).pipe(
@@ -790,7 +798,7 @@ describe("CatalogLoader", () => {
 
       return Effect.gen(function* () {
         const error = yield* Effect.flip(loadOne);
-        assert(error.reason._tag === "CatalogContentTooLarge");
+        assert(Predicate.isTagged(error.reason, "CatalogContentTooLarge"));
         assert.strictEqual(error.reason.maxBytes, 8 * 1024 * 1024);
         assert.isTrue(canceled);
       }).pipe(
@@ -882,7 +890,7 @@ describe("CatalogLoader", () => {
         assert.isTrue(yield* Deferred.isDone(finished));
         const error = yield* Fiber.join(fiber);
 
-        assert(error.reason._tag === "CatalogTimedOut");
+        assert(Predicate.isTagged(error.reason, "CatalogTimedOut"));
         assert.strictEqual(error.reason.timeoutMillis, 15_000);
         assert.strictEqual(requested, shouldFetch);
       }),
@@ -1248,10 +1256,10 @@ describe("CatalogLoader", () => {
           yield* TestClock.adjust(15_000);
           const error = yield* Fiber.join(load);
 
-          assert(error._tag === "CatalogLoadError");
+          assert(Predicate.isTagged(error, "CatalogLoadError"));
           assert.strictEqual(error.sourceName, "acme");
           assert.strictEqual(error.sourceUrl, urls.acme);
-          assert(error.reason._tag === "CatalogHttpStatusRejected");
+          assert(Predicate.isTagged(error.reason, "CatalogHttpStatusRejected"));
           assert.strictEqual(error.reason.status, 410);
         }),
     );

@@ -13,7 +13,7 @@ import {
   type SupportedOn,
   type ModuleDefinition,
 } from "@repo/domain/Catalog";
-import { Effect, Graph, Option, Result } from "effect";
+import { Effect, Graph, Option, Predicate, Result } from "effect";
 import { testCatalog } from "./fixtures/testCatalog";
 
 const extraModule: ModuleDefinition = {
@@ -290,13 +290,14 @@ it.effect(
       const docs = Graph.findNode(
         graph,
         (node) =>
-          node._tag === "module" && node.definition.id === "workspace-api-docs",
+          Predicate.isTagged(node, "module") &&
+          node.definition.id === "workspace-api-docs",
       );
 
       const contracts = Graph.findNode(
         graph,
         (node) =>
-          node._tag === "module" &&
+          Predicate.isTagged(node, "module") &&
           node.definition.id === "domain-api-contracts",
       );
 

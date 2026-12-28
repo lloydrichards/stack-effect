@@ -19,7 +19,7 @@ import type { Selection } from "@repo/domain/Selection";
 import { StackConfig, StackConfigDefaults } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Predicate, Schema } from "effect";
 import { module, ProviderCatalogLayer, target } from "./fixtures/scaffold";
 
 describe("RecipeResolver", () => {
@@ -165,7 +165,7 @@ describe("RecipeResolver", () => {
           blueprint.nodes
             .filter(
               (node) =>
-                node._tag === "attached-module" &&
+                Predicate.isTagged(node, "attached-module") &&
                 (node.moduleId === "page" || node.moduleId === "counter-tool"),
             )
             .map((node) => node.id),
@@ -494,7 +494,7 @@ describe("RecipeResolver", () => {
             }),
           );
 
-          assert(error._tag === "InvalidRecipeSpec");
+          assert(Predicate.isTagged(error, "InvalidRecipeSpec"));
           assert.deepStrictEqual(
             error.issues.map(({ path }) => path),
             [["config"]],
@@ -555,7 +555,7 @@ describe("RecipeResolver", () => {
 
           assert.strictEqual(error._tag, "AmbiguousRecipeProvider");
 
-          if (error._tag !== "AmbiguousRecipeProvider") return;
+          if (!Predicate.isTagged(error, "AmbiguousRecipeProvider")) return;
           assert.deepStrictEqual<ReadonlyArray<string>>(
             error.requestingModuleIds,
             ["todo-repository"],
@@ -579,7 +579,7 @@ describe("RecipeResolver", () => {
 
           assert.strictEqual(error._tag, "MissingRecipeProvider");
 
-          if (error._tag !== "MissingRecipeProvider") return;
+          if (!Predicate.isTagged(error, "MissingRecipeProvider")) return;
           assert.deepStrictEqual<ReadonlyArray<string>>(
             error.requestingModuleIds,
             ["metrics"],
@@ -666,7 +666,7 @@ describe("RecipeResolver", () => {
               }),
             );
 
-            assert(error._tag === "AmbiguousRecipeProvider");
+            assert(Predicate.isTagged(error, "AmbiguousRecipeProvider"));
             assert.strictEqual(error.target.toKey(), "package/db");
             assert.strictEqual(error.capability, "db-sql");
           }),
@@ -693,7 +693,7 @@ describe("RecipeResolver", () => {
 
           assert.strictEqual(error._tag, "InvalidRecipeProvider");
 
-          if (error._tag !== "InvalidRecipeProvider") return;
+          if (!Predicate.isTagged(error, "InvalidRecipeProvider")) return;
           assert.strictEqual(error.moduleId, "telemetry-deno");
           assert.deepStrictEqual(
             error.providers.map((provider) => provider.moduleId),
@@ -745,7 +745,7 @@ describe("RecipeResolver", () => {
           assert.isTrue(
             forward?.nodes.some(
               (node) =>
-                node._tag === "attached-module" &&
+                Predicate.isTagged(node, "attached-module") &&
                 node.moduleId === "sql-official",
             ),
           );
@@ -1410,7 +1410,7 @@ describe("RecipeResolver with the official catalog", () => {
 
         assert.strictEqual(error._tag, "InvalidRecipeSpec");
 
-        if (error._tag !== "InvalidRecipeSpec") {
+        if (!Predicate.isTagged(error, "InvalidRecipeSpec")) {
           assert.fail("Expected InvalidRecipeSpec.");
         }
 

@@ -6,7 +6,7 @@ import {
   external,
   loadOfficialCatalog,
 } from "@stack-effect/author/Official";
-import { Effect, Layer, Ref } from "effect";
+import { Effect, Layer, Predicate, Ref } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { build, target } from "./fixtures/catalog";
 import { Server, official } from "./fixtures/official";
@@ -218,7 +218,7 @@ layer(NodeServices.layer)("Official references", (it) => {
 
       assert.deepEqual(
         document.modules[0]?.supportedOn.map((rule) =>
-          rule._tag === "kind" ? rule.kind : rule.identity.toKey(),
+          Predicate.isTagged(rule, "kind") ? rule.kind : rule.identity.toKey(),
         ),
         ["server/api", "server", "server/billing"],
       );

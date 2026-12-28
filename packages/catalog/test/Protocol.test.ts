@@ -765,7 +765,7 @@ describe("CatalogProtocol", () => {
 
         const dependency = document.modules
           .flatMap((module) => module.dependencies)
-          .find((item) => item._tag === "required-module");
+          .find(ModuleDependency.guards["required-module"]);
 
         assert.isDefined(dependency);
         assert.strictEqual(dependency._tag, "required-module");
@@ -894,9 +894,7 @@ describe("CatalogProtocol", () => {
         const official = yield* decodedTestCatalog;
 
         const module = official.modules.find((item) =>
-          item.dependencies.some(
-            (dependency) => dependency._tag === "required-module",
-          ),
+          item.dependencies.some(ModuleDependency.guards["required-module"]),
         );
 
         assert.isDefined(module);

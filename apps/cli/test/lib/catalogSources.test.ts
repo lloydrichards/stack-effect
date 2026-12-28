@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { formatCatalogSource, LABS_CATALOG_URL } from "@repo/domain/Catalog";
-import { Effect, Option } from "effect";
+import { Effect, Option, Result } from "effect";
 import { selectionFromFlags } from "../../src/lib/catalogSources";
 
 describe("--catalog flag", () => {
@@ -27,7 +27,7 @@ describe("--catalog flag", () => {
         ),
       );
 
-      assert.isTrue(result._tag === "Failure");
+      assert.isTrue(Result.isFailure(result));
     }),
   );
 });

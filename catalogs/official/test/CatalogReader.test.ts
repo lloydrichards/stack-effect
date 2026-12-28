@@ -6,7 +6,7 @@ import {
   TargetIdentity,
   TargetKind,
 } from "@repo/domain/Catalog";
-import { Effect, Graph } from "effect";
+import { Effect, Graph, Predicate } from "effect";
 import { OfficialCatalogLayer, officialCatalogLayerWith } from "../src/service";
 
 const extra: ModuleDefinition = {
@@ -47,7 +47,8 @@ baseIt.effect(
       assert.isTrue(
         [...Graph.nodes(catalog.toGraph)].some(
           ([, node]) =>
-            node._tag === "module" && node.definition.id === extra.id,
+            Predicate.isTagged(node, "module") &&
+            node.definition.id === extra.id,
         ),
       );
     }).pipe(

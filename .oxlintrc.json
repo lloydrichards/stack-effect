@@ -141,7 +141,6 @@
     "oxc/no-accumulating-spread": "error",
     "typescript/no-explicit-any": "error",
     "anti-slop/no-runtime-typeof": "off",
-    "anti-slop-effect/no-manual-tag-comparison": "off",
     "anti-slop-effect/no-manual-tagged-construction": "off",
     "anti-slop-effect/no-service-constructor-imports": [
       "error",
@@ -523,18 +522,7 @@
           {
             "allowInTypeGuards": true
           }
-        ],
-        "anti-slop-effect/no-manual-tag-comparison": "error"
-      }
-    },
-    {
-      "files": [
-        "apps/docs/app/components/catalog-graph/**",
-        "apps/docs/app/components/recipe-builder/**",
-        "apps/docs/app/routes/catalog-explorer.tsx"
-      ],
-      "rules": {
-        "anti-slop-effect/no-manual-tag-comparison": "error"
+        ]
       }
     },
     {
