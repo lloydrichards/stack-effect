@@ -6,6 +6,7 @@ import { noManualEffectErrorTagRule } from "./rules/no-manual-effect-error-tag.t
 import { noManualTagComparisonRule } from "./rules/no-manual-tag-comparison.ts";
 import { noManualTaggedConstructionRule } from "./rules/no-manual-tagged-construction.ts";
 import { noManualTaggedUnionRule } from "./rules/no-manual-tagged-union.ts";
+import { noUnboundedRetryRule } from "./rules/no-unbounded-retry.ts";
 import { noServiceConstructorImportsRule } from "./rules/no-service-constructor-imports.ts";
 import { preferEffectMatchRule } from "./rules/prefer-effect-match.ts";
 import { requireNamedEffectFnRule } from "./rules/require-named-effect-fn.ts";
@@ -20,6 +21,7 @@ const antiSlopEffectPlugin = eslintCompatPlugin({
 		"no-manual-tag-comparison": noManualTagComparisonRule,
 		"no-manual-tagged-construction": noManualTaggedConstructionRule,
 		"no-manual-tagged-union": noManualTaggedUnionRule,
+		"no-unbounded-retry": noUnboundedRetryRule,
 		"no-service-constructor-imports": noServiceConstructorImportsRule,
 		"prefer-effect-match": preferEffectMatchRule,
 		"require-named-effect-fn": requireNamedEffectFnRule,

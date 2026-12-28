@@ -37,7 +37,7 @@ export const example = 1;
 const unusedSuppressionError =
   /unused-suppression\.ts.*Unused oxlint-disable directive.*\[Error\]/;
 
-const antiSlopProbe = `import { Data, Effect, Match, Schema } from "effect";
+const antiSlopProbe = `import { Data, Effect, Match, Schedule, Schema } from "effect";
 import { vi } from "vitest";
 import { makeSessionAi } from "./ChatSessions";
 
@@ -74,6 +74,7 @@ const Greeting = Schema.Struct({ greeting: Schema.String });
 export const greet = (input: typeof Greeting.Type) => input.greeting;
 export const nameColor = (value: number) => value === 1 ? "red" : value === 2 ? "blue" : "green";
 export const catchTag = Effect.catch((error) => error._tag === "Missing" ? Effect.void : Effect.fail(error));
+export const retryForever = Effect.retry(Effect.fail("offline"), Schedule.forever);
 export const unnamed = Effect.fn(function* () {
   throw new Error("probe");
 });

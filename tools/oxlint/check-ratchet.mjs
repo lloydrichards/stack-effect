@@ -49,13 +49,13 @@ const dir = mkdtempSync(join(tmpdir(), "stack-lint-rules-"));
 try {
   const probes = registered.flatMap((rule, index) => {
     const pair = examples[rule];
-    assert.equal(pair.length, 2, rule);
+    assert.ok(pair.length >= 2 && pair.length % 2 === 0, rule);
 
     return pair.map((source, i) => {
       const filename = join(dir, `probe-${index}-${i}.ts`);
       writeFileSync(filename, source);
 
-      return { rule, filename, bad: i === 0 };
+      return { rule, filename, bad: i % 2 === 0 };
     });
   });
 

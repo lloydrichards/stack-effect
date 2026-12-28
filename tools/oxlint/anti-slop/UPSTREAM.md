@@ -14,6 +14,8 @@ The local [`require-named-effect-fn` rule](effect/rules/require-named-effect-fn.
 
 The local [`no-inline-schema-type-in-exports` rule](effect/rules/no-inline-schema-type-in-exports.ts) checks `typeof X.Type` in directly exported signatures when the local value comes directly from the Effect Schema module. Same-name type aliases are the intended declaration form.
 
+The [retry rule](effect/rules/no-unbounded-retry.ts) and the static binding helpers come from [effect-atproto at b1cc3bb2](https://github.com/lloydrichards/effect-atproto/tree/b1cc3bb2f143dcc7d140d175e370dbf83369b971/tools/oxlint/anti-slop). The rule adapts [cevr/effect-oxlint](https://github.com/cevr/effect-oxlint) 0.32.4 under its [MIT license](vendor/effect-oxlint/LICENSE). This port also checks `HttpClient.retry`, skips forward references when resolving constants and keeps only the helpers used here. The syntax helpers in `effect-modules.ts` originate in the K-Mistele revision below.
+
 ## Incremental enforcement
 
 The mode wrappers in `modes/` and `shared/{error-message,report-location}.ts` come from [effect-atproto at 2e5a380e](https://github.com/lloydrichards/effect-atproto/tree/2e5a380ea212e9e8cc239250e990ca756aa16e9a/tools/oxlint/anti-slop), adapted from [K-Mistele/anti-slop at 82550e3](https://github.com/K-Mistele/anti-slop/tree/82550e3682368fc31b4490c3891f6c6c8e07436c/src) under the same MIT license. Both plugins retain full diagnostic spans. The audit and fixture runner adapt effect-atproto's workflow to Stack Effect's JSON profiles.
