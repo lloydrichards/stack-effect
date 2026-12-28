@@ -52,7 +52,7 @@ export const decodeReport = (result, expected) => {
   );
 };
 
-export const scan = (files) => {
+export const scan = (files, catalogRoot) => {
   if (!files.length) throw new Error("No source files selected.");
 
   const result = Bun.spawnSync(
@@ -62,18 +62,29 @@ export const scan = (files) => {
       "--disable-nested-config",
       "--no-ignore",
       "-c",
-      resolve(import.meta.dir, "audit.json"),
+      resolve(
+        import.meta.dir,
+        catalogRoot ? "generated-catalog.json" : "audit.json",
+      ),
       "--",
       ...files,
     ],
-    { stderr: "inherit", env: { ...Bun.env, ANTI_SLOP_MODE: "all" } },
+    {
+      cwd: catalogRoot,
+      stderr: "inherit",
+      env: { ...Bun.env, ANTI_SLOP_MODE: "all" },
+    },
   );
 
   const diagnostics = decodeReport(result, files.length);
   const targets = new Set(files);
 
   for (const row of diagnostics) {
-    if (!row.rule || !targets.has(row.filename) || row.severity !== "error")
+    if (
+      (!catalogRoot && !row.rule) ||
+      !targets.has(row.filename) ||
+      row.severity !== "error"
+    )
       throw new Error(
         `Unexpected diagnostic in ${row.filename}: ${row.message}`,
       );

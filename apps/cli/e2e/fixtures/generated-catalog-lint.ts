@@ -3,6 +3,7 @@ import { NodeServices } from "@effect/platform-node";
 import { assert } from "@effect/vitest";
 import { Array as Arr, Effect, FileSystem, Path, Schema } from "effect";
 import type { CommandResult } from "../harness";
+import { checksDirective } from "./catalog-directives";
 
 const quotedFile = (relativePath: string) =>
   "'" +
@@ -89,14 +90,7 @@ export const lintGeneratedCatalog = Effect.fnUntraced(
           bytes.subarray(span.offset, span.offset + span.length),
         );
 
-        const ruleList = comment
-          .split("--")[0]
-          ?.match(
-            /(?:oxlint|eslint)-disable(?:-next-line|-line)?[ \t]+([^\r\n*]+)/u,
-          )?.[1]
-          ?.trim();
-
-        return !ruleList || /(?:^|[ ,])anti-slop(?:-effect)?\//u.test(ruleList);
+        return checksDirective(comment);
       }),
     );
   },
