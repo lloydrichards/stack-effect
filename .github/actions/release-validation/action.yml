@@ -5,6 +5,13 @@ runs:
   using: composite
   steps:
     - uses: ./.github/actions/setup
+    - name: Check lint policy independently of package scripts
+      shell: bash
+      env:
+        ANTI_SLOP_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD' }}
+      run: |
+        echo "ANTI_SLOP_BASE=$ANTI_SLOP_BASE" >> "$GITHUB_ENV"
+        bun tools/oxlint/check-integrity.mjs
     - run: bun run check
       shell: bash
     - run: bun run --cwd apps/docs playwright install chromium

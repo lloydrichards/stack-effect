@@ -16,6 +16,7 @@
         "effect": "4.2.2",
         "fallow": "3.46.0",
         "okf-graph": "0.3.1",
+        "oxc-parser": "0.148.0",
         "oxfmt": "0.78.0",
         "oxlint": "1.93.0",
         "oxlint-tsgolint": "7.0.2006",

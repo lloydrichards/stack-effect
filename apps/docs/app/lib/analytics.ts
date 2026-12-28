@@ -6,8 +6,7 @@ type Umami = {
 };
 
 declare global {
-  // Augmenting the global Window requires declaration merging.
-  // oxlint-disable-next-line typescript/consistent-type-definitions
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- Augmenting Window requires declaration merging.
   interface Window {
     umami?: Umami;
   }
