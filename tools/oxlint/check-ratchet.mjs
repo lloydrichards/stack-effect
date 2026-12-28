@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Order } from "effect";
 import { checksDirective } from "../../apps/cli/e2e/fixtures/catalog-directives.ts";
+import { checkAdvisory } from "../jev/check-examples.mjs";
 import profile from "./anti-slop.json";
 import { parseDiff, overlaps } from "./anti-slop/modes/changed.ts";
 import { checkInternalExports } from "./check-internal-exports.mjs";
@@ -23,6 +24,8 @@ assert.ok(
     "// oxlint-disable-next-line effecttsgo/global-json -- native",
   ),
 );
+
+checkAdvisory();
 
 const registered = [];
 

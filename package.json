@@ -17,6 +17,7 @@
     "docs:generate": "bun run --cwd apps/cli docs:generate && bun run --cwd tools/author-docs generate",
     "lint:catalog": "bun tools/oxlint/catalog.mjs",
     "lint:audit": "bun tools/oxlint/audit.mjs",
+    "lint:jev": "bun tools/jev/main.mjs",
     "lint:ratchet": "bun tools/oxlint/audit.mjs --list",
     "lint:rules": "tsc --ignoreConfig --noEmit --skipLibCheck --module nodenext --target esnext --allowImportingTsExtensions --types bun tools/oxlint/anti-slop/index.ts tools/oxlint/anti-slop/effect/index.ts && bun tools/oxlint/check-ratchet.mjs",
     "lint:integrity": "bun tools/oxlint/check-integrity.mjs && bun tools/oxlint/check-policy-examples.mjs",
