@@ -79,6 +79,8 @@ The docs app uses the automatic JSX runtime. Storybook stories can import their 
 
 CLI and package source, Recipe Builder atoms, and workers reject nested Effect runtimes, native try/catch in Effect generators, leaking service requirements, and merging Layers with unsatisfied dependencies. App, package and catalog source and scripts, plus the author tests, reject misused spreads and check arguments, assignments, calls, member access and returns for inferred `any`.
 
+Keep block nesting to three levels across the repository. App, package and catalog source and scripts, plus repository tools, allow up to four nested callbacks. Test suites and stories can nest callbacks more deeply.
+
 Across the repository, use Effect matching or a lookup table for chains of literal comparisons against the same value.
 
 Runtime `typeof` checks are limited to explicit type guards and probes for undefined bindings. Use Effect predicates for known unions and decode external data at its boundary. The rule covers all linted files except `packages/scaffold/test/fixtures/**`. CI compares both the included and excluded paths of existing overrides.

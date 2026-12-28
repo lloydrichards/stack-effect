@@ -82,22 +82,22 @@ const readObject = (node: ObjectExpression, read: Read) => {
 export const exampleAttributes = (tree: Root) => {
   const declarations = new Map<string, Expression>();
 
-  for (const node of tree.children) {
-    if (node.type !== "mdxjsEsm") continue;
+  const statements = tree.children.flatMap((node) =>
+    node.type === "mdxjsEsm" ? (node.data?.estree?.body ?? []) : [],
+  );
 
-    for (const statement of node.data?.estree?.body ?? []) {
-      if (statement.type !== "ExportNamedDeclaration") continue;
-      const declaration = statement.declaration;
+  for (const statement of statements) {
+    if (statement.type !== "ExportNamedDeclaration") continue;
+    const declaration = statement.declaration;
 
-      if (
-        declaration?.type !== "VariableDeclaration" ||
-        declaration.kind !== "const"
-      )
-        continue;
+    if (
+      declaration?.type !== "VariableDeclaration" ||
+      declaration.kind !== "const"
+    )
+      continue;
 
-      for (const { id, init } of declaration.declarations) {
-        if (id.type === "Identifier" && init) declarations.set(id.name, init);
-      }
+    for (const { id, init } of declaration.declarations) {
+      if (id.type === "Identifier" && init) declarations.set(id.name, init);
     }
   }
 

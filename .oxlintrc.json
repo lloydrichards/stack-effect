@@ -47,6 +47,7 @@
     "typescript/no-unnecessary-type-constraint": "error",
     "typescript/no-useless-empty-export": "error",
     "eslint/no-console": "error",
+    "max-depth": ["error", 3],
     "eslint/eqeqeq": "error",
     "eslint/prefer-const": "error",
     "eslint/no-self-compare": "error",
@@ -297,7 +298,6 @@
       "rules": {
         "effecttsgo/global-json": "error",
         "no-nested-ternary": "error",
-        "max-depth": ["error", 3],
         "max-nested-callbacks": ["error", 4],
         "shape/max-inputs": [
           "error",
@@ -589,7 +589,10 @@
         "packages/*/{src,scripts}/**",
         "tools/**"
       ],
-      "rules": { "anti-slop-effect/no-manual-tagged-construction": "error" }
+      "rules": {
+        "anti-slop-effect/no-manual-tagged-construction": "error",
+        "max-nested-callbacks": ["error", 4]
+      }
     },
     {
       "files": [
