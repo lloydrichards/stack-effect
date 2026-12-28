@@ -1,3 +1,4 @@
+import { Predicate } from "effect";
 import { useState } from "react";
 import { expect, fn } from "storybook/test";
 import { FieldSet } from "~/components/atoms/field";
@@ -59,7 +60,7 @@ export const ShouldToggleWithSpace = meta.story({
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, userEvent }) => {
     const checkbox = canvas.getByRole("checkbox", {
-      name: typeof args.children === "string" ? args.children : /./,
+      name: Predicate.isString(args.children) ? args.children : /./,
     });
 
     await userEvent.tab();
@@ -96,7 +97,7 @@ export const Conflict = meta.story({
   parameters: { controls: { include: ["children", "reason"] } },
   play: async ({ args, canvas }) => {
     const checkbox = canvas.getByRole("checkbox", {
-      name: typeof args.children === "string" ? args.children : /./,
+      name: Predicate.isString(args.children) ? args.children : /./,
     });
 
     await expect(checkbox).toHaveAttribute("aria-disabled", "true");

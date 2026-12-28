@@ -113,7 +113,10 @@ export const lintIssues = (before, after) => {
   for (const [index, override] of old.entries()) {
     const next = current[index];
 
-    if (!same(override.files, next?.files))
+    if (
+      !same(override.files, next?.files) ||
+      !same(override.excludeFiles, next?.excludeFiles)
+    )
       issues.push(`changed scope of override ${index}`);
     else issues.push(...settings(override, next));
   }

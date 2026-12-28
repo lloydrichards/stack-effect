@@ -23,7 +23,7 @@ const expression = (program: Program | null | undefined) => {
 };
 
 const record = (value: Schema.Json): Schema.JsonObject => {
-  if (!value || typeof value !== "object" || Array.isArray(value))
+  if (!Predicate.isObjectKeyword(value) || Array.isArray(value))
     throw new Error("Expected a recipe object");
 
   return Object.fromEntries(Object.entries(value));
@@ -107,9 +107,9 @@ export const exampleAttributes = (tree: Root) => {
     if (node.type === "Literal") {
       if (
         node.value === null ||
-        typeof node.value === "string" ||
-        typeof node.value === "number" ||
-        typeof node.value === "boolean"
+        Predicate.isString(node.value) ||
+        Predicate.isNumber(node.value) ||
+        Predicate.isBoolean(node.value)
       )
         return node.value;
     }
@@ -165,9 +165,9 @@ export const exampleAttributes = (tree: Root) => {
         const value = attr.value;
         props.set(
           attr.name,
-          typeof value === "object" && value !== null
-            ? read(expression(value.data?.estree))
-            : (value ?? true),
+          value == null || Predicate.isString(value)
+            ? (value ?? true)
+            : read(expression(value.data?.estree)),
         );
       }
     }

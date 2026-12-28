@@ -237,10 +237,9 @@ const makeProjectContext = (
     expectFileContaining: (relativePath, pattern) =>
       fs.readFileString(path.join(projectDir, relativePath)).pipe(
         Effect.flatMap((content) => {
-          const matches =
-            typeof pattern === "string"
-              ? content.includes(pattern)
-              : pattern.test(content);
+          const matches = Predicate.isString(pattern)
+            ? content.includes(pattern)
+            : pattern.test(content);
 
           return matches
             ? Effect.void
@@ -256,10 +255,9 @@ const makeProjectContext = (
     expectFileNotContaining: (relativePath, pattern) =>
       fs.readFileString(path.join(projectDir, relativePath)).pipe(
         Effect.flatMap((content) => {
-          const matches =
-            typeof pattern === "string"
-              ? content.includes(pattern)
-              : pattern.test(content);
+          const matches = Predicate.isString(pattern)
+            ? content.includes(pattern)
+            : pattern.test(content);
 
           return matches
             ? Effect.die(
@@ -411,10 +409,9 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
         (relativePath: string, pattern: string | RegExp) =>
           fs.readFileString(path.join(workdir, relativePath)).pipe(
             Effect.flatMap((content) => {
-              const matches =
-                typeof pattern === "string"
-                  ? content.includes(pattern)
-                  : pattern.test(content);
+              const matches = Predicate.isString(pattern)
+                ? content.includes(pattern)
+                : pattern.test(content);
 
               return matches
                 ? Effect.void
@@ -438,8 +435,7 @@ export class CLI extends Context.Service<CLI>()("e2e/CLI", {
 
               for (const key of keys) {
                 if (
-                  current == null ||
-                  typeof current !== "object" ||
+                  !Predicate.isObjectOrArray(current) ||
                   !Predicate.hasProperty(current, key)
                 ) {
                   return Effect.die(

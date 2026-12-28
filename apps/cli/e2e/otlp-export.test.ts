@@ -4,7 +4,7 @@ import { createServer, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
 import { assert, expect, layer } from "@effect/vitest";
-import { Effect, FileSystem } from "effect";
+import { Effect, FileSystem, Predicate } from "effect";
 import { CLI } from "./harness";
 
 const guidePath = new URL(
@@ -77,7 +77,7 @@ const withCollector = async (
   await once(collector.listen(0, "127.0.0.1"), "listening");
   const address = collector.address();
 
-  if (address === null || typeof address === "string") {
+  if (address === null || Predicate.isString(address)) {
     throw new Error("Expected the collector to listen on a TCP port");
   }
 

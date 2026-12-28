@@ -1,5 +1,6 @@
 import type { MarkdownGuideLink } from "@repo/domain/Catalog";
 import * as Catalog from "@stack-effect/author";
+import { Predicate } from "effect";
 
 export const database = {
   sectionId: "database",
@@ -78,10 +79,9 @@ export const workspaceGuideSection = (
   path: Catalog.targetPath(`.docs/${guide.path}`),
   title: guide.label,
   sectionId,
-  contents:
-    typeof source === "string"
-      ? Catalog.template(`templates/${source}`)
-      : source,
+  contents: Predicate.isString(source)
+    ? Catalog.template(`templates/${source}`)
+    : source,
 });
 
 export const localGrafanaSection = workspaceGuideSection(

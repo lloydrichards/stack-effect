@@ -1,4 +1,5 @@
 import { project } from "@shadcn/lint";
+import * as Predicate from "effect/Predicate";
 
 const colorUtility =
   /^(?:.*:)?!?(?:accent|bg|border(?:-[trblxyse]|-[bi][se])?|caret|decoration|divide|drop-shadow|fill|from|inset-ring|inset-shadow|outline|placeholder|ring(?:-offset)?|shadow|stroke|text(?:-shadow)?|to|via)-(.+?)!?$/;
@@ -57,7 +58,7 @@ const classStrings = function* (node, sourceCode, visited) {
   if (node == null || visited.has(node)) return;
   visited.add(node);
 
-  if (node.type === "Literal" && typeof node.value === "string") {
+  if (node.type === "Literal" && Predicate.isString(node.value)) {
     yield [node, node.value];
 
     return;

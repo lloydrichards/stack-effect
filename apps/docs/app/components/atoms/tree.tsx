@@ -6,6 +6,7 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Predicate } from "effect";
 import { ChevronRight } from "lucide-react";
 import {
   type ComponentProps,
@@ -643,7 +644,7 @@ export const TreeRow = ({
     ...keyboardProps,
     "data-slot": "tree-row",
     "data-value": value,
-    children: typeof children === "function" ? children({ open }) : children,
+    children: Predicate.isFunction(children) ? children({ open }) : children,
     className: cn(treeRowVariants({ mode, size }), className),
   };
 

@@ -1,3 +1,4 @@
+import { Predicate } from "effect";
 import { type FormEvent, useId, useState } from "react";
 import { Button } from "~/components/atoms/button";
 import { FieldError } from "~/components/atoms/field";
@@ -31,8 +32,8 @@ export const CatalogSourceForm = ({
     const url = data.get("url");
 
     const issue = onAdd({
-      name: typeof name === "string" ? name.trim() : "",
-      url: typeof url === "string" ? url.trim() : "",
+      name: Predicate.isString(name) ? name.trim() : "",
+      url: Predicate.isString(url) ? url.trim() : "",
     });
 
     setError(issue);

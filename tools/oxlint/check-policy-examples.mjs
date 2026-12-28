@@ -31,6 +31,7 @@ for (const patch of [
   { ignorePatterns: ["apps/**"] },
   { options: { denyWarnings: false } },
   { overrides: [] },
+  { overrides: [{ ...initial.overrides[0], excludeFiles: ["apps/cli/**"] }] },
   { overrides: [...initial.overrides, { files: ["*"], rules: { a: "off" } }] },
 ])
   assert.ok(lintIssues(initial, { ...initial, ...patch }).length);
