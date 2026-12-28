@@ -6,6 +6,7 @@ import {
   scriptIssues,
   typeIssues,
 } from "./integrity.mjs";
+import { serviceKeys, serviceKeyIssues } from "./service-keys.mjs";
 
 const initial = {
   extends: ["preset"],
@@ -151,3 +152,68 @@ for (const source of [
 }
 
 assert.ok(fallowIssues({}, { production: { ignore: ["**"] } }).length);
+
+const serviceSource = [
+  'import { Context as C } from "effect";',
+  'import * as Fx from "effect";',
+  'import { Reference as ref } from "effect/Context";',
+  'import * as Context from "effect/Context";',
+  'export class Cache extends C.Service<Cache>()("app/cache") {}',
+  'export const Root = ref<string>("app/root", { defaultValue: () => "/" });',
+  'const registry = <T>() => Fx.Context.Service<T>("app/registry");',
+  'export const Query = Context["Service"]<string>(`app/query`);',
+].join("\n");
+
+const keys = serviceKeys("src/services.ts", serviceSource);
+
+assert.deepEqual(
+  keys.map(({ key }) => key),
+  ["app/cache", "app/root", "app/registry", "app/query"],
+);
+
+assert.deepEqual(serviceKeyIssues(keys, keys), []);
+
+assert.deepEqual(
+  serviceKeys(
+    "src/other.ts",
+    [
+      'import { Context } from "other";',
+      'import type { Service } from "effect/Context";',
+      'const unrelated = Context.Service("app/cache");',
+      'const text = "Context.Service(key)";',
+      'const local = (Context) => Context.Service("app/root");',
+    ].join("\n"),
+  ),
+  [],
+);
+
+const otherKey = (argument) =>
+  serviceKeys(
+    "src/other.ts",
+    `import { Service } from "effect/Context";
+export const Another = Service(${argument});`,
+  );
+
+const duplicate = serviceKeyIssues([...otherKey('"app/cache"'), ...keys], keys);
+
+assert.deepEqual(duplicate, [
+  {
+    filename: "src/other.ts",
+    line: 2,
+    column: 32,
+    message:
+      'Duplicate Context key "app/cache" first declared at src/services.ts:5.',
+  },
+]);
+
+for (const argument of ['"  "', "name", "`app/${name}`"]) {
+  assert.match(
+    serviceKeyIssues(otherKey(argument), [])[0].message,
+    /nonempty literal/u,
+  );
+}
+
+assert.match(
+  serviceKeyIssues(otherKey('"renamed"'), otherKey('"original"'))[0].message,
+  /Preserve Context key "original"/u,
+);

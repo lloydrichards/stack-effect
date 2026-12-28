@@ -6,6 +6,8 @@ import {
   scriptIssues,
   typeIssues,
 } from "./integrity.mjs";
+import { serviceKeys, serviceKeyIssues } from "./service-keys.mjs";
+import { files as sources } from "./sources.mjs";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
 
@@ -16,7 +18,7 @@ const base = git(
   "HEAD",
 ).trim();
 
-const files = git("ls-tree", "-rz", "--name-only", base).split("\0");
+const files = new Set(git("ls-tree", "-rz", "--name-only", base).split("\0"));
 
 const profiles = new Set([
   ".oxlintrc.json",
@@ -54,4 +56,27 @@ for (const path of files) {
     process.stderr.write(`${path}: ${issue} since ${base}.\n`);
     process.exitCode = 1;
   }
+}
+
+const current = [];
+const previous = [];
+
+for (const path of sources) {
+  if (!/^(?:apps|packages|catalogs)\/[^/]+\/(?:app|src|scripts)\//u.test(path))
+    continue;
+
+  const keys = serviceKeys(path, readFileSync(path, "utf8"));
+
+  if (!keys.length) continue;
+  current.push(...keys);
+
+  if (files.has(path))
+    previous.push(...serviceKeys(path, git("show", base + ":" + path)));
+}
+
+for (const issue of serviceKeyIssues(current, previous)) {
+  process.stderr.write(
+    `${issue.filename}:${issue.line}:${issue.column} ${issue.message}\n`,
+  );
+  process.exitCode = 1;
 }
