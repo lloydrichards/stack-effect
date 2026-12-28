@@ -49,13 +49,13 @@ Use the `ratchet-anti-slop-rule` skill to expand enforcement and `maintain-anti-
 
 The repository config owns promotion. Wrapped rules can use `mode: "changed"` while an area is being cleaned. They check edits against the merge base with `ANTI_SLOP_BASE` (default HEAD), including untracked files, and check every line on Git failure. Use one Oxlint worker to limit concurrent Git processes. Use the immediate parent SHA on a stack. Remove the option when the area is clean. Generated output always uses full files. `bun run lint:rules` checks plugin types, registration and paired examples during lint. Named Effect functions and throws in generators are now checked across the repository.
 
-The manual tagged-union rule checks changed lines in Author and Catalog source and CLI E2E. Clean package, app, catalog definition and tooling scopes use full-file errors.
+The manual tagged-union rule checks complete files across the repository. Use existing domain types for catalog variants and `Data.TaggedEnum` for private states.
 
 ## Policy integrity
 
 `bun run lint:integrity` compares the working tree with the merge base of HEAD and `ANTI_SLOP_BASE`. The default is HEAD. Set the variable to the immediate parent SHA to include committed changes. PR and release validation fetch history and run the comparison independently before the package scripts. Missing history fails validation.
 
-The comparison reads JSON from Git without executing earlier code. It protects explicit Oxlint scopes and options, Fallow exclusions, check scripts, TypeScript project inputs and strictness. A change to an existing option or override scope needs a reviewed comparison and regression example. Plugin implementations, workflow changes and inherited preset contents still need review.
+The comparison reads JSON from Git without executing earlier code. It protects explicit Oxlint scopes and options, Fallow exclusions, check scripts, TypeScript project inputs and strictness. A full-file error inherited from the shared profile can replace an identical scoped rule when no override still configures it. Other changes to existing options or override scopes need a reviewed comparison and regression example. Plugin implementations, workflow changes and inherited preset contents still need review.
 
 `bun run lint:directives` parses comments in repository sources. Limit lint exceptions to the affected line with a rule name and a reason after ` -- `. Explain negative type tests with `@ts-expect-error`. Generated code has separate checks.
 

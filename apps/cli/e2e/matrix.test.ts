@@ -3,11 +3,14 @@ import { OfficialCatalogLayer } from "@repo/catalog-official/service";
 import { CatalogReader } from "@repo/catalog/Catalog";
 import {
   bindModuleDependencyTarget,
+  type ModuleDefinition,
+  ModuleDependency,
   ModuleId,
+  type SupportedOn,
   TargetIdentity,
   TargetKind,
 } from "@repo/domain/Catalog";
-import { Config, Effect } from "effect";
+import { Config, Effect, Match } from "effect";
 import { CLI } from "./harness";
 
 /**
@@ -131,7 +134,7 @@ const requiredProviderSelections = (
     }
 
     for (const dependency of module.dependencies) {
-      if (dependency._tag === "required-module") {
+      if (ModuleDependency.guards["required-module"](dependency)) {
         visit(
           bindModuleDependencyTarget(owner, dependency.target),
           dependency.moduleId,
@@ -139,7 +142,7 @@ const requiredProviderSelections = (
         continue;
       }
 
-      if (dependency._tag !== "required-capability") continue;
+      if (!ModuleDependency.guards["required-capability"](dependency)) continue;
 
       const destination = bindModuleDependencyTarget(owner, dependency.target);
 
@@ -176,31 +179,28 @@ const requiredProviderArgs = (
     `${provider.target}:${provider.moduleId}`,
   ]);
 
-/**
- * Groups modules by their actual target identity (kind/name).
- * For identity-based supportedOn, uses the identity's name.
- * For kind-based supportedOn, uses the default name.
- */
+const matrixTarget = Match.typeTags<SupportedOn>()({
+  identity: ({ identity }) => ({
+    kind: identity.kind,
+    target: `${identity.kind}/${identity.name}`,
+  }),
+  kind: ({ kind }) => ({
+    kind,
+    target: `${kind}/${defaultTargetNames.get(kind) ?? kind}`,
+  }),
+});
+
 const groupModulesByTarget = (
   kind: TargetKind,
-  modules: ReadonlyArray<{
-    id: string;
-    supportedOn: ReadonlyArray<
-      | { _tag: "kind"; kind: string }
-      | { _tag: "identity"; identity: { kind: string; name: string } }
-    >;
-  }>,
+  modules: ReadonlyArray<ModuleDefinition>,
 ) => {
   const groups = new Map<string, Set<string>>();
 
   for (const mod of modules) {
-    for (const s of mod.supportedOn) {
-      if ((s._tag === "identity" ? s.identity.kind : s.kind) !== kind) continue;
+    for (const supported of mod.supportedOn) {
+      const { kind: supportedKind, target } = matrixTarget(supported);
 
-      const target =
-        s._tag === "identity"
-          ? `${s.identity.kind}/${s.identity.name}`
-          : `${s.kind}/${defaultTargetNames.get(s.kind) ?? s.kind}`;
+      if (supportedKind !== kind) continue;
 
       const group = groups.get(target) ?? new Set<string>();
       group.add(mod.id);
@@ -309,19 +309,10 @@ const generatedModuleExpectations = new Map<string, GeneratedModuleExpectation>(
   ),
 );
 
-const getModuleTarget = (mod: {
-  supportedOn: ReadonlyArray<
-    | { _tag: "kind"; kind: string }
-    | { _tag: "identity"; identity: { kind: string; name: string } }
-  >;
-}) => {
-  const s = mod.supportedOn[0];
+const getModuleTarget = (mod: ModuleDefinition) => {
+  const supported = mod.supportedOn[0];
 
-  if (!s) return "unknown/unknown";
-
-  return s._tag === "identity"
-    ? `${s.identity.kind}/${s.identity.name}`
-    : `${s.kind}/${defaultTargetNames.get(s.kind) ?? s.kind}`;
+  return supported ? matrixTarget(supported).target : "unknown/unknown";
 };
 
 const identityToTarget = (identity: { kind: string; name: string }) => {
@@ -386,7 +377,7 @@ const buildCapabilityMatrix = Effect.gen(function* () {
 
   for (const mod of allModules) {
     for (const dependency of mod.dependencies) {
-      if (dependency._tag !== "required-capability") continue;
+      if (!ModuleDependency.guards["required-capability"](dependency)) continue;
 
       const requiringTarget = getModuleTarget(mod);
 

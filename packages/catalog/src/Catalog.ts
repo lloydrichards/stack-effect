@@ -12,6 +12,7 @@ import {
 import type {
   CatalogFragment,
   CatalogGraph,
+  CatalogIssueSubject,
   CatalogNotFound,
   CatalogTree,
   CatalogValidationError,
@@ -152,9 +153,7 @@ export class CatalogReader extends Context.Service<
     ) => Effect.Effect<ReadonlySet<string>, CatalogNotFound>;
     /** The selected source that supplied a definition, when sources are named. */
     readonly getSource: (
-      subject:
-        | { readonly _tag: "target"; readonly kind: string }
-        | { readonly _tag: "module"; readonly id: string },
+      subject: Extract<CatalogIssueSubject, { _tag: "target" | "module" }>,
     ) => Option.Option<string>;
     readonly isSupportedOn: (
       moduleId: ModuleId,

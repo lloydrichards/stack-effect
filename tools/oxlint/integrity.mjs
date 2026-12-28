@@ -1,4 +1,5 @@
 import { isDeepStrictEqual as same } from "node:util";
+import shared from "./anti-slop.json";
 
 const entries = (value) => Object.entries(value ?? {});
 const parts = (value) => (Array.isArray(value) ? value : [value]);
@@ -72,9 +73,40 @@ const settings = (before, after) => {
   return issues;
 };
 
+// Only the final preset has unambiguous precedence over earlier presets.
+const effective = (config) =>
+  config.extends?.at(-1) === "./tools/oxlint/anti-slop.json"
+    ? { ...config, rules: { ...shared.rules, ...config.rules } }
+    : config;
+
+const remainingOverrides = (before, after) => {
+  const scoped = new Set(
+    (after.overrides ?? []).flatMap(({ rules }) => Object.keys(rules ?? {})),
+  );
+
+  return (before.overrides ?? []).flatMap((override) => {
+    const { files, rules, ...other } = override;
+
+    if (!rules || Object.keys(other).length) return [override];
+
+    const remaining = entries(rules).filter(
+      ([id, rule]) =>
+        scoped.has(id) ||
+        !same(shared.rules[id], rule) ||
+        !fullError(rule) ||
+        !same(after.rules?.[id], rule),
+    );
+
+    return remaining.length
+      ? [{ files, rules: Object.fromEntries(remaining) }]
+      : [];
+  });
+};
+
 export const lintIssues = (before, after) => {
-  const issues = settings(before, after);
-  const old = before.overrides ?? [];
+  const nextConfig = effective(after);
+  const issues = settings(effective(before), nextConfig);
+  const old = remainingOverrides(before, nextConfig);
   const current = after.overrides ?? [];
 
   // Preserve order because later overrides can shadow earlier ones.
