@@ -6,6 +6,16 @@ import { Button } from "~/components/atoms/button";
 import { useCopyToClipboard } from "~/hooks/use-copy-to-clipboard";
 import { cn } from "~/lib/utils";
 
+const commandFeedback = {
+  idle: { label: "Copy command", message: "" },
+  copied: { label: "Copied", message: "Command copied." },
+  error: {
+    label: "Try copying again",
+    message:
+      "Could not access the clipboard. Select the command and copy it manually.",
+  },
+};
+
 type CommandDockProps = {
   readonly command: string;
   readonly summary: ReactNode;
@@ -42,19 +52,7 @@ export const CommandDock = ({
     resetShareStatus();
   }, [command, reset, resetShareStatus, shareUrl]);
 
-  const copyLabel =
-    status === "copied"
-      ? "Copied"
-      : status === "error"
-        ? "Try copying again"
-        : "Copy command";
-
-  const statusMessage =
-    status === "copied"
-      ? "Command copied."
-      : status === "error"
-        ? "Could not access the clipboard. Select the command and copy it manually."
-        : "";
+  const { label: copyLabel, message: statusMessage } = commandFeedback[status];
 
   const copyCommand = async () => {
     if (await copy(command)) onCopySuccess?.();
@@ -71,12 +69,12 @@ export const CommandDock = ({
 
   const activeStatus = shareStatus === "idle" ? status : shareStatus;
 
-  const activeStatusMessage =
-    shareStatus === "copied"
-      ? "Recipe link copied."
-      : shareStatus === "error"
-        ? "Could not access the clipboard. Copy the URL from your browser instead."
-        : statusMessage;
+  const activeStatusMessage = {
+    idle: statusMessage,
+    copied: "Recipe link copied.",
+    error:
+      "Could not access the clipboard. Copy the URL from your browser instead.",
+  }[shareStatus];
 
   return (
     <aside

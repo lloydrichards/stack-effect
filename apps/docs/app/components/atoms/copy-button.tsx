@@ -23,6 +23,12 @@ export const CopyButton = ({
 }: CopyButtonProps) => {
   const { status, copy } = useCopyToClipboard();
 
+  const accessibleLabel = {
+    idle: label ?? "Copy code",
+    copied: label ? `${label} (copied)` : "Code copied",
+    error: "Copy failed; select the code manually",
+  }[status];
+
   const handleCopy = useCallback(() => {
     copy(getValue()).catch(reportError);
   }, [copy, getValue]);
@@ -41,15 +47,7 @@ export const CopyButton = ({
           "sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100",
         className,
       )}
-      aria-label={
-        status === "copied"
-          ? label
-            ? `${label} (copied)`
-            : "Code copied"
-          : status === "error"
-            ? "Copy failed; select the code manually"
-            : (label ?? "Copy code")
-      }
+      aria-label={accessibleLabel}
     >
       {status === "copied" ? (
         <Check className="size-3.5" />
