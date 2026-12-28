@@ -56,6 +56,7 @@ const requireInternalJsdoc = {
 
         const typeOnly =
           node.exportKind === "type" || node.parent?.exportKind === "type";
+
         const exposed = binding?.defs.filter(
           (def) => !typeOnly || def.isTypeDefinition,
         );
