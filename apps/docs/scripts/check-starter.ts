@@ -11,7 +11,7 @@ import {
 import { StackConfig } from "@repo/domain/StackConfig";
 import { RecipePreviewer } from "@repo/scaffold/Apply";
 import { file, semver } from "bun";
-import { Console, Effect, Layer, Path, Schema } from "effect";
+import { Console, Effect, Layer, Path, Result, Schema } from "effect";
 import {
   AUTHOR_CATALOG_ASSET_PATH,
   CATALOG_ASSET_PATH,
@@ -158,7 +158,7 @@ const result = await Layer.build(program).pipe(
   Effect.runPromise,
 );
 
-if (result._tag === "Failure") {
+if (Result.isFailure(result)) {
   process.stderr.write(`${result.failure.message}\n`);
   process.exitCode = 1;
 }

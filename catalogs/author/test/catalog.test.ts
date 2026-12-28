@@ -1,7 +1,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it, layer } from "@effect/vitest";
 import { CatalogDocument } from "@repo/domain/Catalog";
-import { Effect, FileSystem, Path, Schema } from "effect";
+import { Effect, FileSystem, Path, Predicate, Schema } from "effect";
 import { exportAuthorCatalog } from "../src/service";
 
 const authorDocument = exportAuthorCatalog.pipe(
@@ -21,7 +21,7 @@ const contentsOf = (path: string) =>
       [...document.targets, ...document.modules]
         .flatMap((definition) => definition.contributions)
         .flatMap((contribution) =>
-          contribution._tag === "file" && contribution.path === path
+          Predicate.isTagged(contribution, "file") && contribution.path === path
             ? [contribution.contents]
             : [],
         ),

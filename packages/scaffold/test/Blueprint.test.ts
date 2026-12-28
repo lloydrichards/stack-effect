@@ -3,6 +3,7 @@ import { OfficialCatalogLayer } from "@repo/catalog-official/service";
 import { CatalogReader } from "@repo/catalog/Catalog";
 import {
   type Blueprint,
+  BlueprintNode,
   makeBlueprintEdge,
   toAttachedModuleNodeId,
 } from "@repo/domain/Blueprint";
@@ -14,7 +15,7 @@ import {
 } from "@repo/domain/Catalog";
 import { StackConfig } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Predicate, Schema } from "effect";
 import {
   module,
   ProviderCatalogLayer,
@@ -48,7 +49,7 @@ describe("BlueprintResolver", () => {
   const getAttachedModule = (blueprint: Blueprint, id: string) => {
     const node = getNode(blueprint, id);
     assert(
-      node._tag === "attached-module",
+      Predicate.isTagged(node, "attached-module"),
       `Expected blueprint node ${id} to be an attached module`,
     );
 
@@ -101,7 +102,7 @@ describe("BlueprintResolver", () => {
           ],
         );
         const dependency = getNode(blueprint, backoffice.toKey());
-        assert(dependency._tag === "target");
+        assert(BlueprintNode.guards.target(dependency));
         assert.strictEqual(dependency.identity.toPath(), "apps/backoffice");
 
         const replay = yield* blueprints.resolve({
@@ -267,7 +268,7 @@ describe("BlueprintResolver", () => {
             }),
           );
 
-          assert(error._tag === "CatalogNotFound");
+          assert(Predicate.isTagged(error, "CatalogNotFound"));
           assert.strictEqual(error.catalog, "module");
           assert.strictEqual(error.entity, "module");
           assert.strictEqual(error.id, "missing-target-module");
@@ -320,7 +321,8 @@ describe("BlueprintResolver", () => {
             });
 
             const rootModuleIds = blueprint.nodes.flatMap((node) =>
-              node._tag === "attached-module" && node.targetId === "."
+              Predicate.isTagged(node, "attached-module") &&
+              node.targetId === "."
                 ? [node.moduleId]
                 : [],
             );
@@ -418,7 +420,7 @@ describe("BlueprintResolver", () => {
             assert.isFalse(
               blueprint.nodes.some(
                 (node) =>
-                  node._tag === "attached-module" &&
+                  Predicate.isTagged(node, "attached-module") &&
                   node.moduleId === "domain-todo-rpc-contracts",
               ),
             );
@@ -664,7 +666,7 @@ describe("BlueprintResolver", () => {
             // NOTE: This fixture checks the transitive module requirement chain.
             assert.deepStrictEqual(
               blueprint.nodes
-                .filter((node) => node._tag === "target")
+                .filter(BlueprintNode.guards.target)
                 .map((node) => node.id),
               [".", "client-react/api", "package/domain", "server/api"],
             );

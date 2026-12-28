@@ -1,5 +1,5 @@
 import { afterEach, assert, beforeEach, it } from "@effect/vitest";
-import { Blueprint } from "@repo/domain/Blueprint";
+import { Blueprint, BlueprintNode } from "@repo/domain/Blueprint";
 import {
   TargetIdentity,
   TargetKey,
@@ -10,7 +10,7 @@ import {
 } from "@repo/domain/Catalog";
 import { RecipePreview, RecipePreviewInput } from "@repo/domain/Recipe";
 import { STACK_CONFIG_SCHEMA_URL, StackConfig } from "@repo/domain/StackConfig";
-import { Cause, Effect, Exit, Option, Schema, Predicate } from "effect";
+import { Cause, Effect, Exit, Option, Predicate, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { AtomRegistry } from "effect/reactivity";
 import {
@@ -442,7 +442,7 @@ it.live(
       });
 
       const targetKeys = preview.preview.blueprint.nodes.flatMap((node) =>
-        node._tag === "target" ? [node.id] : [],
+        BlueprintNode.guards.target(node) ? [node.id] : [],
       );
 
       const paths = preview.preview.files.map((file) => file.path);

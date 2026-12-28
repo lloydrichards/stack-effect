@@ -18,7 +18,7 @@ import { Applier, RecipePreviewer } from "@repo/scaffold/Apply";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { Planner } from "@repo/scaffold/Plan";
 import { RecipeResolver } from "@repo/scaffold/Recipe";
-import { Effect, FileSystem, Layer, Path, Schema } from "effect";
+import { Effect, FileSystem, Layer, Path, Predicate, Schema } from "effect";
 
 const platform = Layer.merge(
   Layer.provideMerge(MemoryFileSystem.layer, BrowserCrypto.layer),
@@ -847,7 +847,7 @@ describe("Official catalog scaffolding", () => {
           assert.isTrue(
             plan.conflicts.some(
               (conflict) =>
-                conflict._tag === "dependencies" &&
+                Predicate.isTagged(conflict, "dependencies") &&
                 conflict.path === manifestPath &&
                 conflict.section === "dependencies" &&
                 conflict.name === "effect" &&

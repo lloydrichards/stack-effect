@@ -2,7 +2,7 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { EFFECT_VERSION } from "@repo/catalog-official/dependencies";
 import { buildOfficialCatalog } from "@repo/catalog-official/service";
-import { Array as Arr, Effect, FileSystem, Path } from "effect";
+import { Array as Arr, Effect, FileSystem, Path, Predicate } from "effect";
 
 // Git and the repository's formatter and linter read these names in nested
 // directories, so a template stored under one would change what they track or
@@ -127,7 +127,7 @@ layer(NodeServices.layer)("catalog templates", (it) => {
         ].flatMap((definition) => definition.contributions);
 
         const pins = contributions.flatMap((contribution) => {
-          if (contribution._tag === "pkg-json-entry") {
+          if (Predicate.isTagged(contribution, "pkg-json-entry")) {
             return effectPackages(contribution.name).map((pkg) => ({
               pkg,
               version: contribution.value,
@@ -135,7 +135,7 @@ layer(NodeServices.layer)("catalog templates", (it) => {
           }
 
           if (
-            contribution._tag === "file" &&
+            Predicate.isTagged(contribution, "file") &&
             /(package\.json|\.yaml)$/.test(contribution.path)
           ) {
             return [

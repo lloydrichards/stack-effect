@@ -10,7 +10,15 @@ import {
   type ModuleInput,
 } from "@stack-effect/author/Define";
 import { templates } from "@stack-effect/author/Template";
-import { Effect, FileSystem, Path, PlatformError, Ref, Schema } from "effect";
+import {
+  Effect,
+  FileSystem,
+  Path,
+  PlatformError,
+  Predicate,
+  Ref,
+  Schema,
+} from "effect";
 import { official } from "./fixtures/official";
 import { catalog, root } from "./fixtures/standalone/catalog";
 import { acmeTargets } from "./fixtures/standalone/targets";
@@ -217,7 +225,7 @@ layer(NodeServices.layer)("buildCatalog", (it) => {
       const contents = [...document.targets, ...document.modules]
         .flatMap((definition) => definition.contributions)
         .flatMap((contribution) =>
-          contribution._tag === "file"
+          Predicate.isTagged(contribution, "file")
             ? [[contribution.path, contribution.contents] as const]
             : [],
         );
@@ -1310,7 +1318,7 @@ layer(NodeServices.layer)("entry loading", (it) => {
 
       const contents = builds.map(({ document }) =>
         document.targets[0]?.contributions.map(
-          (c) => c._tag === "file" && c.contents,
+          (c) => Predicate.isTagged(c, "file") && c.contents,
         ),
       );
 

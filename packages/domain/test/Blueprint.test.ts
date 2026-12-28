@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import {
   Blueprint,
+  BlueprintNode,
   makeBlueprintEdge,
   toAttachedModuleNodeId,
 } from "@repo/domain/Blueprint";
@@ -10,7 +11,7 @@ import {
   TargetKey,
   TargetKind,
 } from "@repo/domain/Catalog";
-import { Effect, Schema, SchemaIssue } from "effect";
+import { Effect, Predicate, Schema, SchemaIssue } from "effect";
 
 const domainIdentity = new TargetIdentity({
   kind: TargetKind.make("package"),
@@ -169,7 +170,8 @@ describe("@repo/domain Blueprint", () => {
       name: "a non-canonical target ID",
       mutate: (blueprint: Blueprint) => ({
         nodes: blueprint.nodes.map((node) =>
-          node._tag === "target" && node.id === domainIdentity.toKey()
+          BlueprintNode.guards.target(node) &&
+          node.id === domainIdentity.toKey()
             ? { ...node, id: TargetKey.make("packages/not-domain") }
             : node,
         ),
@@ -181,7 +183,7 @@ describe("@repo/domain Blueprint", () => {
       name: "a non-canonical attached-module ID",
       mutate: (blueprint: Blueprint) => ({
         nodes: blueprint.nodes.map((node) =>
-          node._tag === "attached-module" &&
+          Predicate.isTagged(node, "attached-module") &&
           node.targetId === domainIdentity.toKey()
             ? {
                 ...node,
@@ -201,7 +203,10 @@ describe("@repo/domain Blueprint", () => {
       mutate: (blueprint: Blueprint) => ({
         nodes: blueprint.nodes.filter(
           (node) =>
-            !(node._tag === "target" && node.id === domainIdentity.toKey()),
+            !(
+              BlueprintNode.guards.target(node) &&
+              node.id === domainIdentity.toKey()
+            ),
         ),
         edges: blueprint.edges,
       }),

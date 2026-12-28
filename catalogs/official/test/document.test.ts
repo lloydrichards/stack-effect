@@ -6,7 +6,7 @@ import {
   Contribution,
   TargetIdentity,
 } from "@repo/domain/Catalog";
-import { Effect, Schema } from "effect";
+import { Effect, Predicate, Schema } from "effect";
 import { exportOfficialCatalog } from "../src/service";
 
 it.effect(
@@ -38,12 +38,12 @@ it.effect(
 
       const references = document.modules.flatMap((module) => [
         ...module.dependencies.map((dependency) =>
-          dependency._tag === "required-target"
+          Predicate.isTagged(dependency, "required-target")
             ? dependency.identity
             : dependency.target,
         ),
         ...module.supportedOn.flatMap((rule) =>
-          rule._tag === "identity" ? [rule.identity] : [],
+          Predicate.isTagged(rule, "identity") ? [rule.identity] : [],
         ),
       ]);
 

@@ -1,12 +1,12 @@
 import { assert, describe, it } from "@effect/vitest";
 import { OfficialCatalogLayer } from "@repo/catalog-official/service";
 import { CatalogReader } from "@repo/catalog/Catalog";
-import { ModuleId, TargetKey, type Contribution } from "@repo/domain/Catalog";
-import { type Plan, type PlanOutcome, RepositoryPath } from "@repo/domain/Plan";
+import { ModuleId, TargetKey, Contribution } from "@repo/domain/Catalog";
+import { type Plan, PlanOutcome, RepositoryPath } from "@repo/domain/Plan";
 import { StackConfig } from "@repo/domain/StackConfig";
 import { BlueprintResolver } from "@repo/scaffold/Blueprint";
 import { ContributionResolver } from "@repo/scaffold/Plan";
-import { Effect, FileSystem, Layer, Schema } from "effect";
+import { Effect, FileSystem, Layer, Predicate, Schema } from "effect";
 import {
   app,
   apply,
@@ -486,7 +486,9 @@ describe("ContributionResolver forEach", () => {
 
       assert.deepStrictEqual(
         view?.contributions.flatMap((contribution) =>
-          contribution._tag === "ts-call-arg" ? [contribution.argument] : [],
+          Contribution.guards["ts-call-arg"](contribution)
+            ? [contribution.argument]
+            : [],
         ),
         ["A__xb2_View"],
       );
@@ -547,7 +549,10 @@ describe("Planner", () => {
 
   const operationsAt = (planned: Plan, path: string) => {
     const outcome = outcomeAt(planned, path);
-    assert(outcome._tag === "composed", `Expected ${path} to be composed`);
+    assert(
+      PlanOutcome.guards.composed(outcome),
+      `Expected ${path} to be composed`,
+    );
 
     return outcome.operations;
   };
@@ -603,13 +608,17 @@ describe("Planner", () => {
 
           assert.deepInclude(
             manifest.flatMap((operation) =>
-              operation._tag === "json-pkg-exports" ? operation.entries : [],
+              Predicate.isTagged(operation, "json-pkg-exports")
+                ? operation.entries
+                : [],
             ),
             { name: "./Api", value: "./src/Api.ts" },
           );
           assert.deepInclude(
             manifest.flatMap((operation) =>
-              operation._tag === "json-pkg-scripts" ? operation.entries : [],
+              Predicate.isTagged(operation, "json-pkg-scripts")
+                ? operation.entries
+                : [],
             ),
             { name: "type-check", value: "tsc --noEmit" },
           );
@@ -636,7 +645,7 @@ describe("Planner", () => {
         assert.isTrue(
           operations.some(
             (operation) =>
-              operation._tag === "ts-add-import" &&
+              Predicate.isTagged(operation, "ts-add-import") &&
               operation.moduleSpecifier === "./rpc/Chat" &&
               operation.namedImports?.includes("ChatRpcRoutes") === true,
           ),
@@ -644,7 +653,7 @@ describe("Planner", () => {
         assert.isTrue(
           operations.some(
             (operation) =>
-              operation._tag === "ts-append-call-arg" &&
+              Predicate.isTagged(operation, "ts-append-call-arg") &&
               operation.targetVariable === "AllRouters" &&
               operation.functionName === "Layer.mergeAll" &&
               operation.argument === "ChatRpcRoutes",
@@ -742,7 +751,9 @@ describe("Planner", () => {
           assert.deepInclude(
             operationsAt(planned, "packages/ai/package.json").flatMap(
               (operation) =>
-                operation._tag === "json-pkg-exports" ? operation.entries : [],
+                Predicate.isTagged(operation, "json-pkg-exports")
+                  ? operation.entries
+                  : [],
             ),
             {
               name: "./DateTimeToolkit",
@@ -1060,7 +1071,8 @@ describe("Planner", () => {
           assert.isFalse(absent.outcomes.some(({ path }) => path === artifact));
           assert.isTrue(
             absent.baseline.paths.some(
-              (entry) => entry.path === artifact && entry._tag === "missing",
+              (entry) =>
+                entry.path === artifact && Predicate.isTagged(entry, "missing"),
             ),
           );
           yield* apply(absent);
@@ -1974,7 +1986,7 @@ describe("Planner", () => {
             );
 
             const outcome = outcomeAt(planned, path);
-            assert(outcome._tag === "complete");
+            assert(PlanOutcome.guards.complete(outcome));
             assert.strictEqual(outcome.classification, "conflict");
             assert.include(outcome.contents, "packages/app");
             assert.include(outcome.contents, "new");
