@@ -106,7 +106,7 @@ const readTree = Effect.gen(function* () {
   );
 
   return new Map(
-    yield* Effect.forEach(files.toSorted(), (path) =>
+    yield* Effect.forEach(files.toSorted(Order.String), (path) =>
       Effect.map(
         fs.readFileString(`${root}/${path}`),
         (contents) => [path, contents] as const,

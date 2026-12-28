@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from "@effect/vitest";
 import { CustomCatalogSource } from "@repo/domain/Catalog";
-import { Schema } from "effect";
+import { Order, Schema } from "effect";
 import {
   decodeRecipeBuilderUrl,
   encodeRecipeBuilderUrl,
@@ -46,7 +46,7 @@ describe("recipe builder URL", () => {
     assert.isUndefined(decoded.issue);
     expect(
       encodeRecipeBuilderUrl(decoded.initialValues).getAll("target"),
-    ).toEqual(params.getAll("target").sort());
+    ).toEqual(params.getAll("target").sort(Order.String));
   });
 
   it("numbers form target IDs without counting the workspace target", () => {

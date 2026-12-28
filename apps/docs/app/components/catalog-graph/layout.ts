@@ -1,4 +1,5 @@
 import type { SimulationNodeDatum } from "d3-force";
+import { Order } from "effect";
 import type { GraphData, GraphNode } from "./data";
 
 export const center = { x: 360, y: 310 };
@@ -151,7 +152,7 @@ export const catalogPositions = (
 
     const group = points
       .map(({ x, y }) => `${x},${y}`)
-      .sort()
+      .sort(Order.String)
       .join("|");
 
     const slot = moduleSlots.get(group) ?? 0;

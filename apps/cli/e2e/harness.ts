@@ -30,6 +30,7 @@ import {
   Effect,
   FileSystem,
   Layer,
+  Order,
   Path,
   Predicate,
   type Schema,
@@ -291,8 +292,8 @@ const makeProjectContext = (
     expectDirectoryExactly: (relativePath, entries) =>
       fs.readDirectory(path.join(projectDir, relativePath)).pipe(
         Effect.flatMap((dirEntries) => {
-          const actual = [...dirEntries].sort();
-          const expected = [...entries].sort();
+          const actual = [...dirEntries].sort(Order.String);
+          const expected = [...entries].sort(Order.String);
 
           const matches =
             actual.length === expected.length &&

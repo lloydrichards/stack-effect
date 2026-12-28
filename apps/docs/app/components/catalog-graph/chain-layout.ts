@@ -5,6 +5,7 @@ import {
   forceX,
   forceY,
 } from "d3-force";
+import { Order } from "effect";
 import type { GraphData, GraphLink } from "./data";
 import { forceDefaults, settle, type ForceSettings } from "./debug-forces";
 import { bendToward, interpolate } from "./dependency-path";
@@ -77,7 +78,7 @@ const chainLanes = (chains: Array<Chain>) => {
 
   for (const chain of chains) {
     const key = JSON.stringify(
-      [chain.source.target, chain.target.target].sort(),
+      [chain.source.target, chain.target.target].sort(Order.String),
     );
 
     const group = groups.get(key) ?? [];

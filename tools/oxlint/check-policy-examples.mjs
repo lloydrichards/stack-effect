@@ -40,6 +40,29 @@ assert.deepEqual(lintIssues(initial, full), []);
 
 assert.ok(lintIssues(full, initial).length);
 
+const sort = "typescript/require-array-sort-compare";
+const allArrays = { [sort]: ["error", { ignoreStringArrays: false }] };
+
+const scopedSort = {
+  rules: { [sort]: "error" },
+  overrides: [{ files: ["src/**"], rules: allArrays }],
+};
+
+const globalSort = { rules: allArrays };
+
+assert.deepEqual(lintIssues(scopedSort, globalSort), []);
+
+assert.ok(lintIssues(scopedSort, { rules: scopedSort.rules }).length);
+
+assert.ok(lintIssues(globalSort, scopedSort).length);
+
+assert.ok(
+  lintIssues(globalSort, {
+    ...globalSort,
+    overrides: [{ files: ["scripts/**"], rules: scopedSort.rules }],
+  }).length,
+);
+
 const rule = "anti-slop-effect/no-manual-tagged-union";
 const preset = { extends: ["./tools/oxlint/anti-slop.json"] };
 

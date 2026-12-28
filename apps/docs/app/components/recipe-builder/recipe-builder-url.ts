@@ -16,7 +16,7 @@ import {
   TelemetrySignal,
   telemetryFromSignals,
 } from "@repo/domain/StackConfig";
-import { Array as Arr, Option, Schema } from "effect";
+import { Array as Arr, Option, Order, Schema } from "effect";
 import {
   initialRecipeBuilderValues,
   ownerKey,
@@ -352,11 +352,11 @@ export const encodeRecipeBuilderUrl = (
     params.append("catalog", formatCatalogSource(source)),
   );
   encodeRecipeTargetSpecs(targets)
-    .sort()
+    .sort(Order.String)
     .forEach((target) => params.append("target", target));
   values.bindings
     ?.map((binding) => encodeBinding(binding))
-    .sort()
+    .sort(Order.String)
     .forEach((binding) => params.append("bind-target", binding));
   values.targets
     .flatMap((target) =>
@@ -380,7 +380,7 @@ export const encodeRecipeBuilderUrl = (
           : [];
       }),
     )
-    .sort()
+    .sort(Order.String)
     .forEach((edge) => params.append("dependency", edge));
 
   for (const signal of TelemetrySignal.literals) {
