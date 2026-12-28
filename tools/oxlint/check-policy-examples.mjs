@@ -110,6 +110,40 @@ assert.ok(
 const rule = "anti-slop-effect/no-manual-tagged-union";
 const preset = { extends: ["./tools/oxlint/anti-slop.json"] };
 
+const generatedPath = "tools/oxlint/generated-catalog.json";
+const sibling = { extends: ["./anti-slop.json"] };
+const constructorRule = "anti-slop-effect/no-service-constructor-imports";
+
+const narrowed = {
+  [constructorRule]: [
+    "error",
+    { protectedModules: [{ module: "one.ts", owner: "owner.ts" }] },
+  ],
+};
+
+for (const patch of [
+  { rules: narrowed },
+  { overrides: [{ files: ["apps/**"], rules: narrowed }] },
+  { extends: [...sibling.extends, "another-preset"] },
+])
+  assert.ok(
+    lintIssues(sibling, { ...sibling, ...patch }, generatedPath).length,
+  );
+
+assert.deepEqual(
+  lintIssues(
+    sibling,
+    {
+      ...sibling,
+      overrides: [
+        { files: ["apps/**"], rules: { [constructorRule]: "error" } },
+      ],
+    },
+    generatedPath,
+  ),
+  [],
+);
+
 const partial = {
   ...preset,
   rules: { [rule]: ["error", { mode: "changed" }] },
