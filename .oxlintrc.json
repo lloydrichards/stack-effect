@@ -585,6 +585,21 @@
         "tools/**"
       ],
       "rules": { "anti-slop-effect/no-manual-tagged-construction": "error" }
+    },
+    {
+      "files": [
+        "apps/*/{app,src,scripts}/**",
+        "catalogs/*/{src,scripts}/**",
+        "packages/*/scripts/**"
+      ],
+      "rules": {
+        "typescript/no-misused-spread": "error",
+        "typescript/no-unsafe-argument": "error",
+        "typescript/no-unsafe-assignment": "error",
+        "typescript/no-unsafe-call": "error",
+        "typescript/no-unsafe-member-access": "error",
+        "typescript/no-unsafe-return": "error"
+      }
     }
   ],
   "ignorePatterns": [

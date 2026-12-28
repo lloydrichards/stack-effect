@@ -1,4 +1,4 @@
-import { Predicate, type Schema } from "effect";
+import { Array as Arr, Predicate, type Schema } from "effect";
 import type {
   ArrayExpression,
   Expression,
@@ -40,7 +40,7 @@ const readArray = (node: ArrayExpression, read: Read) => {
     if (item.type === "SpreadElement") {
       const values = read(item.argument);
 
-      if (!Array.isArray(values))
+      if (!Arr.isArray<Schema.Json>(values))
         throw new Error("Expected an array to spread");
       result.push(...values);
     } else result.push(read(item));
