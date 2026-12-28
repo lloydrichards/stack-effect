@@ -17,6 +17,15 @@ const allArrays = ["error", { ignoreStringArrays: false }];
 const includesStrings = (id, before, after) =>
   id === sortRule && before === "error" && same(after, allArrays);
 
+const tighterLimit = (id, was, options) =>
+  (id === "max-depth" || id === "max-nested-callbacks") &&
+  was.length === 1 &&
+  options.length === 1 &&
+  Number.isInteger(was[0]) &&
+  Number.isInteger(options[0]) &&
+  options[0] >= 0 &&
+  options[0] < was[0];
+
 const weaker = (id, before, after) => {
   const [old, ...was] = parts(before);
   const [level, ...options] = parts(after);
@@ -27,8 +36,13 @@ const weaker = (id, before, after) => {
 
   if (same(was, options)) return false;
 
-  if (includesStrings(id, before, after)) return false;
+  if (includesStrings(id, before, after) || tighterLimit(id, was, options))
+    return false;
 
+  return changesOptions(was, options, after);
+};
+
+const changesOptions = (was, options, after) => {
   // Removing changed-line filtering preserves every semantic option.
   if (was[0]?.mode !== "changed" || !fullError(after)) return true;
 
@@ -108,26 +122,46 @@ const remainingOverrides = (before, after) => {
   });
 };
 
-// An override at error severity can still restore the string-array exemption.
-const sortIssues = (config) => {
-  if (!same(config.rules?.[sortRule], allArrays)) return [];
+// Later overrides can overlap earlier globs. Check new assignments against
+// every earlier setting, even when both use error severity.
+const alreadyScoped = (old, index, id, before, config) =>
+  old[index]?.rules?.[id] !== undefined &&
+  same(before.rules?.[id], config.rules?.[id]);
 
-  return (config.overrides ?? []).flatMap(({ rules }, index) =>
-    rules?.[sortRule] !== undefined && !same(rules[sortRule], allArrays)
-      ? [`weakened ${sortRule} in override ${index}`]
-      : [],
-  );
+const shadowIssues = (before, old, config) => {
+  const earlier = [config.rules];
+  const issues = [];
+
+  for (const [index, { rules }] of (config.overrides ?? []).entries()) {
+    for (const [id, setting] of entries(rules)) {
+      if (alreadyScoped(old, index, id, before, config)) continue;
+
+      if (
+        earlier.some(
+          (prior) =>
+            prior?.[id] !== undefined && weaker(id, prior[id], setting),
+        )
+      )
+        issues.push(`weakened ${id} in override ${index}`);
+    }
+
+    earlier.push(rules);
+  }
+
+  return issues;
 };
 
 export const lintIssues = (before, after) => {
+  const previous = effective(before);
   const nextConfig = effective(after);
 
+  const old = remainingOverrides(before, nextConfig);
+
   const issues = [
-    ...settings(effective(before), nextConfig),
-    ...sortIssues(nextConfig),
+    ...settings(previous, nextConfig),
+    ...shadowIssues(previous, old, nextConfig),
   ];
 
-  const old = remainingOverrides(before, nextConfig);
   const current = after.overrides ?? [];
 
   // Preserve order because later overrides can shadow earlier ones.
