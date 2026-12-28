@@ -5,6 +5,7 @@ import { GitHubIssueWebhook } from "../webhooks/github";
 import { GitHubLabels } from "../webhooks/issue-label";
 
 const secret = randomBytes(32).toString("hex");
+
 const app = HttpRouter.toWebHandler(
   GitHubIssueWebhook.pipe(
     Layer.provide(GitHubLabels.layer),
@@ -35,6 +36,7 @@ const deliver = Effect.fnUntraced(
         "x-hub-signature-256": `sha256=${signature}`,
       },
     });
+
     const response = yield* Effect.promise(() => app.handler(request));
 
     yield* Effect.promise(() => response.text());

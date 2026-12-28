@@ -10,7 +10,9 @@ export const incrementCounterAtom = runtime.fn(
     const id = yield* CounterId.makeEffect(input).pipe(
       Effect.mapError((cause) => new InvalidCounterId({ cause })),
     );
+
     const host = yield* McpAppHost;
+
     return yield* host.callTool(IncrementCounter, { id });
   }),
 );

@@ -18,16 +18,19 @@ export const ToolView = <S,>({
   const call = AsyncResult.value(useAtomValue(toolCallAtom)).pipe(
     Option.flatten,
   );
+
   if (Option.isNone(call)) return null;
 
   const result = Option.flatMap(
     call.value.result,
     Schema.decodeUnknownOption(tool.successSchema),
   );
+
   // Without a tool name from the host, a result this tool can decode identifies the call.
   const matches = Option.match(call.value.name, {
     onSome: (name) => name === tool.name,
     onNone: () => Option.isSome(result),
   });
+
   return matches ? children(result) : null;
 };

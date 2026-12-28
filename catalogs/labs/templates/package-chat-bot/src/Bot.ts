@@ -10,6 +10,7 @@ export const reply = Effect.fn("ChatBot.reply")(function* (
     message.mentions,
     (mention) => mention.isSelf,
   ).sort((left, right) => right.start - left.start);
+
   const text = String.trim(
     Arr.reduce(
       botMentions,
@@ -18,6 +19,7 @@ export const reply = Effect.fn("ChatBot.reply")(function* (
         String.slice(text, 0, mention.start) + String.slice(text, mention.end),
     ),
   );
+
   const markdown =
     String.toLowerCase(text) === "ping" ? "pong" : "Say `ping` to try the bot.";
 

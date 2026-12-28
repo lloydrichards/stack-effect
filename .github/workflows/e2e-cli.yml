@@ -80,7 +80,8 @@ jobs:
           nix develop --command bash -lc '
             set -e
             bun run catalog:reset-workspace
-            bun run lint:catalog --report-only
+            bun run lint:catalog
+            bun run catalog:validate-workspace
           '
 
       - name: Test adding to existing projects

@@ -105,13 +105,16 @@ export const ReceiptForm = () => {
         setRows((current) => Arr.reduce(stored, current, upsertReceipt));
       }
     };
+
     window.addEventListener("storage", sync);
+
     return () => window.removeEventListener("storage", sync);
   }, []);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const id = Str.trim(receiptId);
+
     if (starting || !Schema.is(ReceiptId)(id)) return;
     setError("");
     setStarting(true);

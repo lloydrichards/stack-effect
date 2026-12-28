@@ -3,7 +3,7 @@ import { Array as Arr, Option } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useEffect, useMemo, useState } from "react";
 import { importValidationAtom } from "@/lib/import-validation-worker";
-import type { ImportValidationEvent } from "@/workers/import-validation/domain";
+import { ImportValidationEvent } from "@/workers/import-validation/domain";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -26,6 +26,7 @@ export const ImportValidationCard = () => {
   const [content, setContent] = useState(sample);
   const [result, validate] = useAtom(importValidationAtom);
   const event = AsyncResult.getOrElse(result, () => undefined);
+
   const [events, setEvents] = useState<ReadonlyArray<ImportValidationEvent>>(
     [],
   );
@@ -33,38 +34,44 @@ export const ImportValidationCard = () => {
   useEffect(() => {
     if (event === undefined) return;
     setEvents((current) =>
-      event._tag === "started" ? [event] : [...current, event],
+      ImportValidationEvent.guards.started(event) ? [event] : [...current, event],
     );
   }, [event]);
+
   const summary = useMemo(
     () =>
       Option.getOrUndefined(
-        Arr.findLast(events, (event) => event._tag === "completed"),
+        Arr.findLast(events, ImportValidationEvent.guards.completed),
       ),
     [events],
   );
+
   const rows = useMemo(
     () =>
       Arr.filter(
         events,
-        (event) => event._tag === "accepted" || event._tag === "rejected",
+        ImportValidationEvent.isAnyOf(["accepted", "rejected"]),
       ),
     [events],
   );
+
   const total = useMemo(
     () =>
       Option.getOrUndefined(
-        Arr.findFirst(events, (event) => event._tag === "started"),
+        Arr.findFirst(events, ImportValidationEvent.guards.started),
       )?.total,
     [events],
   );
+
   const accepted = useMemo(
-    () => Arr.filter(rows, (row) => row._tag === "accepted").length,
+    () => Arr.filter(rows, ImportValidationEvent.guards.accepted).length,
     [rows],
   );
+
   const recentRows = useMemo(() => rows.slice(-5).reverse(), [rows]);
+
   const issues = useMemo(
-    () => Arr.filter(rows, (row) => row._tag === "rejected"),
+    () => Arr.filter(rows, ImportValidationEvent.guards.rejected),
     [rows],
   );
 

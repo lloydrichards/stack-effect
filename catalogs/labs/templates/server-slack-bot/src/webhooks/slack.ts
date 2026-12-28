@@ -7,6 +7,7 @@ import {
   Duration,
   Effect,
   Layer,
+  Predicate,
   Schema,
 } from "effect";
 import { Chat, ChatHandler, ChatMessage } from "effect/chat";
@@ -18,6 +19,7 @@ const SlackBotConfig = Config.all({
 });
 
 const SlackSecret = Schema.Redacted(Schema.NonEmptyString);
+
 const SlackCredentialsConfig = Config.all({
   appId: Config.NonEmptyString("SLACK_APP_ID"),
   teamId: Config.NonEmptyString("SLACK_TEAM_ID"),
@@ -26,6 +28,7 @@ const SlackCredentialsConfig = Config.all({
 });
 
 const SlackWebhookDeadline = Duration.millis(2_500);
+
 {{stack:#if telemetryMetrics}}const SlackReplyDuration = Metric.timer("slack.reply.duration", {
   description: "Time spent handling an admitted Slack mention",
   boundaries: [10, 50, 100, 250, 500, 1_000, 2_000, 2_500, 3_000],
@@ -34,7 +37,7 @@ const SlackWebhookDeadline = Duration.millis(2_500);
 {{stack:/if}}const MentionReplies = ChatHandler.layer(
   Effect.fn("SlackBot.reply")(function* (event) {
     if (
-      event._tag !== "MessageCreated" ||
+      !Predicate.isTagged(event, "MessageCreated") ||
       event.message.author.isBot ||
       !ChatMessage.mentionsSelf(event.message)
     ) {
@@ -88,9 +91,11 @@ const SlackWebhookDeadline = Duration.millis(2_500);
 export const SlackBotRoutes = Layer.unwrap(
   Effect.gen(function* () {
     const { enabled } = yield* SlackBotConfig;
+
     if (!enabled) return Layer.empty;
 
     const options = yield* SlackCredentialsConfig;
+
     return SlackChat.layerWebhook({
       ...options,
       path: "/webhooks/slack",

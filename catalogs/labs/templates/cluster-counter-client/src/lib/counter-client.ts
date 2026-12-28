@@ -1,6 +1,6 @@
 import { CounterId, InvalidCounterId } from "@repo/domain/Counter";
 import { CounterApi } from "@repo/domain/CounterApi";
-import { Config, ConfigProvider, Effect } from "effect";
+import { Config, ConfigProvider, Effect, Predicate } from "effect";
 import { HttpClient } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 
@@ -26,12 +26,13 @@ export const incrementCounter = Effect.fn("CounterClient.increment")(function* (
   );
 
   const client = yield* makeCounterClient;
+
   return yield* client.counters.increment({ params: { id } }).pipe(
     Effect.provideService(HttpClient.TracerPropagationEnabled, false),
   );
 });
 
-export const counterError = ({ _tag }: { readonly _tag: string }) =>
-  _tag === "InvalidCounterId"
+export const counterError = (failure: { readonly _tag: string } | undefined) =>
+  Predicate.isTagged(failure, "InvalidCounterId")
     ? "Start the ID with a letter or digit. Use only ASCII letters, digits, hyphens, and underscores."
     : "Could not increment the counter. Check the server and try again.";

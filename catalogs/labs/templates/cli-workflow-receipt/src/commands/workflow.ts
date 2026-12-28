@@ -23,6 +23,7 @@ export const workflow = Command.make(
         const status = yield* Effect.gen(function* () {
           while (true) {
             const status = yield* Receipt.poll(executionId);
+
             if (Option.isSome(status)) return status.value._tag;
             yield* Effect.sleep("100 millis");
           }
@@ -34,6 +35,7 @@ export const workflow = Command.make(
           yield* Receipt.execute({ id });
           yield* Console.log(`Confirmed ${id}`);
         }
+
         return;
       }
 

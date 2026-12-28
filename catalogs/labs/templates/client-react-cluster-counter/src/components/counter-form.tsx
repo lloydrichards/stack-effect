@@ -23,16 +23,19 @@ export const CounterForm = ({
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState(initial);
   const [error, setError] = useState("");
+
   const [counters, setCounters] = useState(() =>
     initial === undefined
       ? loadCounters()
       : upsertCounter(loadCounters(), initial),
   );
+
   // Each target provides the atom, so the form works over HTTP or through an MCP host.
   const increment = useAtomSet(incrementCounterAtom, { mode: "promiseExit" });
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
     if (pending || id === "") return;
 
     setPending(true);
@@ -50,9 +53,7 @@ export const CounterForm = ({
             setResult(undefined);
             setError(
               counterError(
-                Cause.findErrorOption(cause).pipe(
-                  Option.getOrElse(() => ({ _tag: "Defect" })),
-                ),
+                Option.getOrUndefined(Cause.findErrorOption(cause)),
               ),
             );
           },

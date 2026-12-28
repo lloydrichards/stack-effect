@@ -109,6 +109,7 @@ export const planTasks = Effect.fnUntraced(function* (
   for (const [taskId, { index, prerequisites }] of nodes) {
     for (const prerequisiteId of prerequisites) {
       const prerequisite = nodes.get(prerequisiteId);
+
       if (prerequisite === undefined)
         return yield* new MissingPrerequisite({ taskId, prerequisiteId });
       Graph.addEdge(mutable, prerequisite.index, index, undefined);
@@ -118,6 +119,7 @@ export const planTasks = Effect.fnUntraced(function* (
   const graph = Graph.endMutation(mutable);
 
   const cycle = Graph.findCycle(graph);
+
   if (Option.isSome(cycle)) {
     return yield* new TaskCycle({
       path: Arr.map(cycle.value.path, (index) =>

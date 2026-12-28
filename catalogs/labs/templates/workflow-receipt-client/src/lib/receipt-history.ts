@@ -14,20 +14,26 @@ export const ReceiptRow = Schema.Struct({
     ReceiptStatus.cases.Failed.fields._tag,
   ]),
 });
+
 export type ReceiptRow = typeof ReceiptRow.Type;
+
 const Rows = Schema.Array(ReceiptRow);
 const JsonRows = Schema.fromJsonString(Rows);
+
 const StoredRow = Schema.Struct({
   ...ReceiptRow.fields,
   status: Schema.Union([ReceiptRow.fields.status, Schema.Literal("Status unavailable")]),
 });
+
 const decode = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(StoredRow)));
+
 const encode = Schema.encodeOption(JsonRows);
 export const receiptHistoryKey = "stack-effect:receipt-history";
 const legacyHistoryKey = "stack-effect-receipt-preview-history";
 
 export const loadReceipts = (): ReadonlyArray<ReceiptRow> => {
   let stored: string | null;
+
   try {
     stored =
       localStorage.getItem(receiptHistoryKey) ??
@@ -37,7 +43,8 @@ export const loadReceipts = (): ReadonlyArray<ReceiptRow> => {
   }
 
   const result = decode(stored ?? "[]");
-  return result._tag === "Some"
+
+  return Option.isSome(result)
     ? Arr.map(result.value, (row): ReceiptRow => ({
         ...row,
         status: row.status === "Status unavailable" ? "Pending" : row.status,
@@ -53,7 +60,9 @@ export const upsertReceipt = (
     rows,
     (item) => item.executionId === row.executionId,
   );
+
   if (Option.isNone(existing)) return [row, ...rows];
+
   if (existing.value.status !== "Pending" || row.status === "Pending")
     return rows;
 
@@ -65,9 +74,11 @@ export const upsertReceipt = (
 export const saveReceipt = (row: ReceiptRow): ReceiptRow => {
   const stored = loadReceipts();
   const updated = upsertReceipt(stored, row);
+
   if (updated !== stored) {
     const encoded = encode(updated);
-    if (encoded._tag === "Some") {
+
+    if (Option.isSome(encoded)) {
       try {
         localStorage.setItem(receiptHistoryKey, encoded.value);
       } catch {

@@ -58,7 +58,7 @@ const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
     readonly send: (input: {
       readonly chatId: ChatId;
       readonly message: ChatMessage;
-      readonly options?: ChatTurnOptions;
+      readonly options?: ChatTurnOptions | undefined;
     }) => Effect.Effect<void, ChatNotFound | GenerationInProgress>;
     readonly watch: (
       chatId: ChatId,
@@ -71,12 +71,15 @@ const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
     Effect.gen(function* () {
       const runtime = yield* ChatRuntime;
       const sessions = yield* ChatSessions;
+
       const events = yield* Ref.make<
         HashMap.HashMap<ChatId, ReadonlyArray<ChatWatchEvent>>
       >(HashMap.empty());
+
       const messages = yield* Ref.make<
         HashMap.HashMap<ChatId, ReadonlyArray<ChatMessage>>
       >(HashMap.empty());
+
       const activeFibers = yield* FiberMap.make<ChatId, void>();
       const liveEvents = yield* PubSub.unbounded<LiveEvent>();
       const eventLock = yield* Semaphore.make(1);
@@ -128,6 +131,7 @@ const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
               const userEvent = ChatWatchEvent.cases["user-message"].make({
                 message,
               });
+
               yield* publish(chatId, userEvent);
 
               const history = yield* Ref.modify(messages, (current) => {
@@ -135,6 +139,7 @@ const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
                   ...Option.getOrElse(HashMap.get(current, chatId), Arr.empty),
                   message,
                 ];
+
                 return [
                   nextMessages,
                   HashMap.set(current, chatId, nextMessages),
@@ -170,15 +175,18 @@ const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
           Stream.unwrap(
             Effect.gen(function* () {
               yield* sessions.ensure(chatId);
+
               // Capture history and subscribe under the same lock so each event
               // is either in the snapshot or queued for live delivery.
               const { replay, subscription } = yield* eventLock.withPermit(
                 Effect.gen(function* () {
                   const current = yield* Ref.get(events);
+
                   const replay = Option.getOrElse(
                     HashMap.get(current, chatId),
                     () => [],
                   );
+
                   const subscription = yield* PubSub.subscribe(liveEvents);
 
                   return { replay, subscription };
@@ -192,7 +200,8 @@ const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
 {{stack:/if}}{{stack:#if telemetryTraces}}              yield* Effect.annotateCurrentSpan({
                 "chat.managed.replay.events": replay.length,
               });
-{{stack:/if}}              const live = Stream.fromSubscription(subscription).pipe(
+{{stack:/if}}
+              const live = Stream.fromSubscription(subscription).pipe(
                 Stream.filter(([eventChatId]) => eventChatId === chatId),
                 Stream.map(([, event]) => event),
               );

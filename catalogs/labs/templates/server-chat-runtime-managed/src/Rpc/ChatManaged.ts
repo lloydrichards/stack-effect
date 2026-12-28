@@ -9,13 +9,9 @@ const ChatManagedRpcHandlers = ChatManagedRpc.toLayer(
   Effect.gen(function* () {
     const runtime = yield* ChatManagedRuntime;
     yield* Effect.logInfo("Starting Chat Managed RPC Live Implementation");
+
     return ChatManagedRpc.of({
-      chat_send: ({ chatId, message, options }) =>
-        runtime.send({
-          chatId,
-          message,
-          ...(options === undefined ? {} : { options }),
-        }),
+      chat_send: (input) => runtime.send(input),
       chat_watch: ({ chatId }) => runtime.watch(chatId),
       chat_interrupt: ({ chatId }) => runtime.interrupt(chatId),
     });

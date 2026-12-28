@@ -17,6 +17,7 @@ const makeQueue = () =>
 const QueueStoreLayer = PersistedQueue.layerStoreSql().pipe(
   Layer.provide(SqliteLayer),
 );
+
 export const QueueLayer = PersistedQueue.layer.pipe(
   Layer.provide(QueueStoreLayer),
   Layer.provideMerge(SqliteLayer),
@@ -41,6 +42,7 @@ const WriteDuration = Metric.timer("summary_queue.result_write.duration", {
 {{stack:/if}}export const enqueueSummary = Effect.fn("SummaryQueue.enqueue")(
   function* (job: SummaryRequested) {
     const queue = yield* makeQueue();
+
     return yield* queue.offer(job, { id: job.jobId }){{stack:#if telemetryEnabled}}.pipe(
 {{stack:/if}}{{stack:#if telemetryMetrics}}      Effect.onExit((exit) =>
         Metric.update(
@@ -101,7 +103,8 @@ export const consumeSummary = Effect.fn("SummaryQueue.consume")(
               Duration.nanos(writeEnded - writeStarted),
             );
           });
-{{stack:/if}}          yield* sql`INSERT INTO text_summary_results (job_id, word_count)
+{{stack:/if}}
+          yield* sql`INSERT INTO text_summary_results (job_id, word_count)
           VALUES (${result.jobId}, ${result.wordCount})
           ON CONFLICT (job_id) DO UPDATE SET word_count = excluded.word_count`{{stack:#if telemetryEnabled}}.pipe(
 {{stack:/if}}{{stack:#if telemetryMetrics}}            Effect.onExit(recordWriteDuration),
@@ -116,6 +119,7 @@ export const consumeSummary = Effect.fn("SummaryQueue.consume")(
               ),
             ),
 {{stack:/if}}{{stack:#if telemetryEnabled}}          ){{stack:/if}};
+
           return result;
         }),
       ){{stack:#if telemetryLogs}}
