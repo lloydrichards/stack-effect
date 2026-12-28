@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { Schema } from "effect";
 import { checksDirective } from "../../apps/cli/e2e/fixtures/catalog-directives.ts";
 import { scan } from "./scan.mjs";
+import { catalogKeyIssues, serviceKeys } from "./service-keys.mjs";
 
 const { values } = parseArgs({
   args: Bun.argv.slice(2),
@@ -48,14 +49,14 @@ const production = (path) =>
   /\.[cm]?[jt]sx?$/u.test(path) && !/\.(test|spec)\.[^/]+$/u.test(path);
 
 // Include files added during Finalize, even if they have no manifest entry.
-const files = [
-  ...new Set(
-    execFileSync("git", ["ls-files", "-co", "--exclude-standard", "-z"], {
-      cwd: root,
-      encoding: "utf8",
-    }).split("\0"),
-  ),
-].filter(production);
+const paths = new Set(
+  execFileSync("git", ["ls-files", "-co", "--exclude-standard", "-z"], {
+    cwd: root,
+    encoding: "utf8",
+  }).split("\0"),
+);
+
+const files = [...paths].filter(production);
 
 const selected = new Set(files);
 
@@ -73,12 +74,21 @@ const relevant = ({ filename, rule, message, offset, length }) => {
   return checksDirective(bytes.subarray(offset, offset + length).toString());
 };
 
-const findings = scan(files, root)
-  .filter(relevant)
-  .map((row) => ({
-    ...row,
-    contributors: owners.get(row.filename) ?? ["unattributed"],
-  }));
+const keys = files.flatMap((path) =>
+  serviceKeys(path, readFileSync(resolve(root, path), "utf8")),
+);
+
+const findings = [
+  ...scan(files, root).filter(relevant),
+  ...catalogKeyIssues(keys, paths).map((issue) => ({
+    ...issue,
+    severity: "error",
+    rule: "catalog/context-key",
+  })),
+].map((row) => ({
+  ...row,
+  contributors: owners.get(row.filename) ?? ["unattributed"],
+}));
 
 const write = (line) => process.stdout.write(line + "\n");
 
