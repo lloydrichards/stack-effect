@@ -221,7 +221,8 @@ Export only what another module uses in production code. A test is not a caller.
 | `effecttsgo/effect-try-without-catch` | `.oxlintrc.json` | `Effect.try` without a `catch` that maps to a typed error |
 | `unicorn/prefer-array-flat-map` | `.oxlintrc.json` | `.map(…).flat()` |
 | `effecttsgo/global-json`, `no-nested-ternary` | `.oxlintrc.json`, `packages/domain/src`, `packages/scaffold/src`, `packages/catalog/src`, and `apps/cli/src` | `JSON.parse` or `JSON.stringify`, such as a string equality key, and a nested ternary. Use `Schema.fromJsonString`, `Equal` or a named `Equivalence`, and a lookup table or `Match` |
-| `max-depth` 3, `max-nested-callbacks` 4 | same scope | Blocks nested more than three deep and callback pyramids. Flatten with `flatMap` or a named step |
+| `max-depth` 3 | All linted files | Blocks nested more than three deep. Flatten branches with early returns. |
+| `max-nested-callbacks` 4 | App, package and catalog source and scripts, plus repository tools | More than four nested callbacks. Flatten with `flatMap` or a named step. |
 | `shape/max-inputs` 4 | [`tools/oxlint/shape.mjs`](../tools/oxlint/shape.mjs), same scope | A function with more than four inputs, counting destructured fields |
 | `shape/no-push-accumulator` | `shape.mjs`, same scope | An empty collection filled in a loop that never reads it, and `reduce` with a collection seed |
 | `shape/no-error-factory` | `shape.mjs`, same scope | A function whose body only constructs an `…Error` or `…Failure` |
