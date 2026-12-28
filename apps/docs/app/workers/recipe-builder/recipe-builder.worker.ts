@@ -40,6 +40,7 @@ import {
   RecipeBuilderRpc,
   RecipeBuilderRpcError,
 } from "./domain";
+import { launchWorker } from "./launch";
 
 type CatalogSession = {
   readonly id: number;
@@ -293,4 +294,4 @@ const WorkerLive = RpcServer.layer(RecipeBuilderRpc, {
   Layer.provide(BrowserWorkerRunner.layer),
 );
 
-Effect.runFork(Layer.launch(WorkerLive));
+Effect.runFork(launchWorker(WorkerLive, self));
