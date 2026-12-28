@@ -63,6 +63,7 @@ function limitsSchedule(source: SourceCode, options: ESTree.Expression | undefin
 	if (options === undefined) { return false; }
 	const value = resolveConst(source, options);
 	if (value.type !== "ObjectExpression") { return true; }
+	if (value.properties.some((property) => property.type === "SpreadElement" || property.computed)) { return true; }
 	return propertyValue(value, "times") !== null || propertyValue(value, "duration") !== null;
 }
 
@@ -121,6 +122,7 @@ function scheduleBound(source: SourceCode, expression: ESTree.Expression): Bound
 		}
 	}
 	// Data-first combinators take the schedule first: `Schedule.upTo(schedule, { times: 3 })`.
+	if (self && member === "jittered") { return scheduleBound(source, self); }
 	if (self === undefined || rest.length === 0) { return "unknown"; }
 	return applyCombinator(source, scheduleBound(source, self), member, rest);
 }
@@ -129,6 +131,7 @@ function scheduleBound(source: SourceCode, expression: ESTree.Expression): Bound
 interface RetryCall {
 	readonly policy: ESTree.Expression;
 	readonly timeoutApplies: boolean;
+	readonly transient: boolean;
 }
 
 function retryCall(call: ESTree.CallExpression, source: SourceCode): RetryCall | null {
@@ -145,16 +148,18 @@ function retryCall(call: ESTree.CallExpression, source: SourceCode): RetryCall |
 	// The data-first form takes the effect, stream, or client first.
 	const policy = args.length === arity ? args[0] : args[1];
 	if (policy === undefined) { return null; }
-	return { policy, timeoutApplies: effectMember !== undefined };
+	return { policy, timeoutApplies: effectMember !== undefined, transient: httpMember === "retryTransient" };
 }
 
-/** The schedule a policy retries on, or null when the policy bounds attempts with `times` or cannot be read. */
-function policySchedule(sourceCode: SourceCode, policy: ESTree.Expression): ESTree.Expression | null {
-	const value = resolveConst(sourceCode, policy);
-	if (value.type !== "ObjectExpression") { return value; }
-	if (value.properties.some((property) => property.type === "SpreadElement")) { return null; }
-	if (propertyValue(value, "times") !== null) { return null; }
-	return propertyValue(value, "schedule");
+function policyBound(source: SourceCode, retry: RetryCall): Bound {
+	const value = resolveConst(source, retry.policy);
+	if (value.type !== "ObjectExpression") { return scheduleBound(source, value); }
+	if (value.properties.some((property) => property.type === "SpreadElement" || property.computed)) { return "unknown"; }
+	if (propertyValue(value, "times") !== null) { return "bounded"; }
+	const schedule = propertyValue(value, "schedule");
+	if (schedule) { return scheduleBound(source, schedule); }
+	// HttpClient.retryTransient defaults to Schedule.forever.
+	return retry.transient ? "unbounded" : "unknown";
 }
 
 const isPipeMember = (callee: ESTree.Node): boolean =>
@@ -176,8 +181,9 @@ function isTimeoutOf(node: ESTree.CallExpression, inner: ESTree.Node, source: So
 
 /** Whether a later step of the pipeline that `call` runs in is an Effect timeout. */
 function hasLaterTimeout(call: ESTree.CallExpression, source: SourceCode): boolean {
-	const isTimeoutStep = (step: ESTree.Node): boolean => {
-		const value = unwrapNode(step);
+	const isTimeoutStep = (step: ESTree.Argument): boolean => {
+		if (step.type === "SpreadElement") { return false; }
+		const value = resolveConst(source, step);
 		if (value.type !== "CallExpression") { return false; }
 		const member = effectMethod(source, resolveConst(source, value.callee));
 		return member !== undefined && timeouts.has(member);
@@ -227,8 +233,7 @@ export const noUnboundedRetryRule = defineRule({
 			CallExpression(node) {
 				const retry = retryCall(node, source);
 				if (retry === null) { return; }
-				const schedule = policySchedule(source, retry.policy);
-				if (schedule === null || scheduleBound(source, schedule) !== "unbounded") { return; }
+				if (policyBound(source, retry) !== "unbounded") { return; }
 				if (retry.timeoutApplies && hasLaterTimeout(node, source)) { return; }
 				context.report({ node, messageId: "unboundedRetry" });
 			},

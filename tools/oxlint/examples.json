@@ -24,6 +24,14 @@
     "import { Session } from './Session'"
   ],
   "anti-slop-effect/no-unbounded-retry": [
+    "import { Effect, Schedule } from 'effect'; Effect.retry(job, Schedule.jittered(Schedule.exponential(100)))",
+    "import { Effect, Schedule } from 'effect'; Effect.retry(job, Schedule.jittered(Schedule.recurs(3)))",
+    "import { HttpClient } from 'effect/http'; HttpClient.retryTransient({ retryOn: 'response-only' })",
+    "import { HttpClient } from 'effect/http'; HttpClient.retryTransient({ retryOn: 'response-only', times: 2 })",
+    "import { Effect, Schedule } from 'effect'; const deadline = Effect.timeout(5000); job.pipe(deadline, Effect.retry(Schedule.forever))",
+    "import { Effect, Schedule } from 'effect'; const deadline = Effect.timeout(5000); job.pipe(Effect.retry(Schedule.forever), deadline)",
+    "import { Effect, Schedule } from 'effect'; Effect.retry(job, Schedule.forever.pipe(Schedule.upTo({})))",
+    "import { Effect, Schedule } from 'effect'; const limit = { times: 3 }; Effect.retry(job, Schedule.forever.pipe(Schedule.upTo({ ...limit })))",
     "import { Effect as E, Schedule } from 'effect'; work.pipe(E.retry(Schedule.spaced(200)))",
     "import { Effect as E, Schedule } from 'effect'; work.pipe(E.retry(Schedule.spaced(200)), E.timeout(5000))",
     "import { Effect, Schedule } from 'effect'; const retry = Effect.retry; retry(work, Schedule.forever)",
