@@ -19,6 +19,18 @@
     "type Item = { _tag: 'Ready' } | { _tag: 'Gone' }",
     "type Item = Data.TaggedEnum<{ Ready: {}; Gone: {} }>"
   ],
+  "anti-slop-effect/no-network-in-transaction": [
+    "import { Effect as E } from 'effect'; import { HttpClient as Http } from 'effect/http'; import { SqlClient } from 'effect/sql'; E.gen(function* () { const db = yield* SqlClient.SqlClient; yield* db.withTransaction(Http.get(url)) })",
+    "import { Effect as E } from 'effect'; import { HttpClient as Http } from 'effect/http'; import { SqlClient } from 'effect/sql'; E.gen(function* () { const db = yield* SqlClient.SqlClient; yield* work.pipe(db.withTransaction, E.andThen(Http.get(url))) })",
+    "import { Effect as E } from 'effect'; import { HttpClient as Http } from 'effect/http'; import { SqlClient } from 'effect/sql'; E.gen(function* () { const db = yield* SqlClient.SqlClient; const http = yield* Http.HttpClient; yield* http.post(url).pipe(db.withTransaction) })",
+    "import { Effect as E } from 'effect'; import { HttpClient as Http } from 'effect/http'; import { SqlClient } from 'effect/sql'; E.gen(function* () { const db = yield* SqlClient.SqlClient; const http = yield* Http.HttpClient; yield* db.withTransaction(db.afterCommit(http.post(url))) })",
+    "import { Effect as E } from 'effect'; import { HttpClient as Http } from 'effect/http'; import { SqlClient } from 'effect/sql'; E.gen(function* () { const db = yield* SqlClient.SqlClient; yield* db.withTransaction(E.gen(function* () { yield* Http.get(url) })) })",
+    "import { Effect as E } from 'effect'; import { HttpClient as Http } from 'effect/http'; import { SqlClient } from 'effect/sql'; E.gen(function* () { const db = yield* SqlClient.SqlClient; yield* db.withTransaction(E.gen(function* () { return Http.get(url) })) })",
+    "import { Effect as E } from 'effect'; import { HttpClient as Http } from 'effect/http'; import { SqlClient } from 'effect/sql'; E.gen(function* () { const db = yield* SqlClient.SqlClient; yield* E.all([work, Http.get(url)]).pipe(db.withTransaction) })",
+    "import { Effect as E } from 'effect'; import { HttpClient as Http } from 'effect/http'; import { SqlClient } from 'effect/sql'; E.gen(function* () { const db = yield* SqlClient.SqlClient; const run = Http => db.withTransaction(Http.get(url)) })",
+    "import { Effect as E } from 'effect'; import { HttpClient as Http } from 'effect/http'; import { SqlClient } from 'effect/sql'; E.gen(function* () { const db = yield* SqlClient.SqlClient; const other = yield* SqlClient.SqlClient; yield* db.withTransaction(other.afterCommit(Http.get(url))) })",
+    "import { Effect as E } from 'effect'; import { HttpClient as Http } from 'effect/http'; import { SqlClient } from 'effect/sql'; E.gen(function* () { const db = yield* SqlClient.SqlClient; yield* Http.get(url).pipe(db.afterCommit, db.withTransaction) })"
+  ],
   "anti-slop-effect/no-service-constructor-imports": [
     "import { makeSession } from './Session'",
     "import { Session } from './Session'"

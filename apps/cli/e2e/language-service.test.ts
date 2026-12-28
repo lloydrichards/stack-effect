@@ -38,6 +38,8 @@ const unusedSuppressionError =
   /unused-suppression\.ts.*Unused oxlint-disable directive.*\[Error\]/;
 
 const antiSlopProbe = `import { Data, Effect, Match, Schedule, Schema } from "effect";
+import { HttpClient } from "effect/http";
+import { SqlClient } from "effect/sql";
 import { vi } from "vitest";
 import { makeSessionAi } from "./ChatSessions";
 
@@ -75,6 +77,10 @@ export const greet = (input: typeof Greeting.Type) => input.greeting;
 export const nameColor = (value: number) => value === 1 ? "red" : value === 2 ? "blue" : "green";
 export const catchTag = Effect.catch((error) => error._tag === "Missing" ? Effect.void : Effect.fail(error));
 export const retryForever = Effect.retry(Effect.fail("offline"), Schedule.forever);
+export const requestInWrite = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql.withTransaction(HttpClient.get(url));
+});
 export const unnamed = Effect.fn(function* () {
   throw new Error("probe");
 });
