@@ -232,7 +232,7 @@ export const makePlanner = Effect.gen(function* () {
       );
 
       if (
-        configEntry?._tag !== "file" ||
+        !Predicate.isTagged(configEntry, "file") ||
         configEntry.contents !==
           PlanAssessment.withoutByteOrderMark(configContents)
       ) {
@@ -365,7 +365,7 @@ export const makePlanner = Effect.gen(function* () {
     const originalContents = (path: RepositoryPath) => {
       const entry = entries.find((entry) => entry.path === path);
 
-      return entry?._tag === "file" ? entry.contents : undefined;
+      return Predicate.isTagged(entry, "file") ? entry.contents : undefined;
     };
 
     return { plan, baseline, originalContents, resolve };

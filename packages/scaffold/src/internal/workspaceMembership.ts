@@ -5,7 +5,14 @@ import {
   PlanOutcome,
   RepositoryPath,
 } from "@repo/domain/Plan";
-import { Array as Arr, Effect, Equivalence, Order, Schema } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Equivalence,
+  Order,
+  Predicate,
+  Schema,
+} from "effect";
 import { isSeq, parseDocument } from "yaml";
 import { isRootManifest } from "./packageOwnership";
 
@@ -137,7 +144,7 @@ const registerJsonWorkspaces = Effect.fnUntraced(function* (
 
   const paths = mergeMembers(entries, members);
 
-  if (outcome?._tag === "complete") {
+  if (Predicate.isTagged(outcome, "complete")) {
     const encoded = yield* Schema.encodeEffect(jsonObject)({
       ...object,
       [field]: paths,
@@ -168,7 +175,7 @@ const registerJsonWorkspaces = Effect.fnUntraced(function* (
     path,
     seedContents: outcome?.seedContents,
     operations: [
-      ...(outcome?._tag === "composed" ? outcome.operations : []),
+      ...(Predicate.isTagged(outcome, "composed") ? outcome.operations : []),
       CompositionOperation.cases["json-workspace-members"].make({
         field,
         members: paths,
@@ -185,11 +192,13 @@ const registerManifest = Effect.fnUntraced(function* (
   existing: string | undefined,
   members: ReadonlyArray<string>,
 ) {
-  const seed =
-    outcome?._tag === "complete" ? outcome.contents : outcome?.seedContents;
+  const seed = Predicate.isTagged(outcome, "complete")
+    ? outcome.contents
+    : outcome?.seedContents;
 
   const contents =
-    outcome?._tag === "complete" && outcome.classification === "conflict"
+    Predicate.isTagged(outcome, "complete") &&
+    outcome.classification === "conflict"
       ? seed
       : (existing ?? seed);
 

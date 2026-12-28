@@ -273,10 +273,8 @@ layer(NodeServices.layer)("Official references", (it) => {
       )?.dependencies[0];
 
       assert.deepEqual(document.requires, ["official"]);
-      assert.equal(
-        dependency?._tag === "required-module" && String(dependency.moduleId),
-        "server-http",
-      );
+      assert(Predicate.isTagged(dependency, "required-module"));
+      assert.equal(String(dependency.moduleId), "server-http");
 
       const error = yield* Effect.flip(entry("base"));
       assert.include(error.message, "base");

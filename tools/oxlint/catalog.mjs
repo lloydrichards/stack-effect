@@ -3,8 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { Schema } from "effect";
-import { checksDirective } from "../../apps/cli/e2e/fixtures/catalog-directives.ts";
-import { scan } from "./scan.mjs";
+import { checksCatalogSpan, scan } from "./scan.mjs";
 import { catalogKeyIssues, serviceKeys } from "./service-keys.mjs";
 
 const { values } = parseArgs({
@@ -71,7 +70,7 @@ const relevant = ({ filename, rule, message, offset, length }) => {
 
   const bytes = readFileSync(resolve(root, filename));
 
-  return checksDirective(bytes.subarray(offset, offset + length).toString());
+  return checksCatalogSpan(bytes.subarray(offset, offset + length).toString());
 };
 
 const keys = files.flatMap((path) =>

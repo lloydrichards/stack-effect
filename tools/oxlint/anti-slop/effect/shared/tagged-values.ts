@@ -23,8 +23,10 @@ export const tagMemberFromComparison = (
 	node: ESTree.BinaryExpression,
 ): ESTree.MemberExpression | undefined => {
 	if (!equalityOperators.has(node.operator)) return undefined;
-	if (isTagMember(node.left) && isStringLiteral(node.right)) return node.left;
-	if (isTagMember(node.right) && isStringLiteral(node.left)) return node.right;
+	const left = node.left.type === "ChainExpression" ? node.left.expression : node.left;
+	const right = node.right.type === "ChainExpression" ? node.right.expression : node.right;
+	if (isTagMember(left) && isStringLiteral(right)) return left;
+	if (isTagMember(right) && isStringLiteral(left)) return right;
 	return undefined;
 };
 

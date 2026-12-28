@@ -758,7 +758,8 @@ export const useTargetEditor = () => {
             const source = blueprint?.nodes.find((node) => node.id === from);
 
             if (
-              source?._tag !== "attached-module" ||
+              source === undefined ||
+              !BlueprintNode.guards["attached-module"](source) ||
               source.targetId === id ||
               selectedPresets.includes(source.moduleId)
             )

@@ -1,3 +1,4 @@
+import { Match } from "effect";
 import { docPages, docSections } from "./lib/docs-manifest";
 
 export type NavItem = {
@@ -26,15 +27,17 @@ export const isBuilderPath = (pathname: string) =>
   pathname === "/builder" || pathname.startsWith("/builder/");
 
 export const isPrimaryNavigationActive = (pathname: string, href: string) =>
-  href === "/"
-    ? pathname === "/"
-    : href === "/builder"
-      ? isBuilderPath(pathname)
-      : href === catalogExplorerPath
-        ? isCatalogExplorerPath(pathname)
-        : pathname !== "/" &&
-          !isCatalogExplorerPath(pathname) &&
-          !isBuilderPath(pathname);
+  Match.value(href).pipe(
+    Match.when("/", () => pathname === "/"),
+    Match.when("/builder", () => isBuilderPath(pathname)),
+    Match.when(catalogExplorerPath, () => isCatalogExplorerPath(pathname)),
+    Match.orElse(
+      () =>
+        pathname !== "/" &&
+        !isCatalogExplorerPath(pathname) &&
+        !isBuilderPath(pathname),
+    ),
+  );
 
 export const isAuthorDoc = (pathname: string) =>
   pathname === "/author" || pathname.startsWith("/author/");

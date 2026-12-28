@@ -46,6 +46,9 @@ const ModuleContribution = Schema.Struct({
 
 type ModuleContribution = typeof ModuleContribution.Type;
 
+type MarkdownSectionContribution =
+  (typeof Contribution.cases)["markdown-section"]["Type"];
+
 /**
  * A Blueprint's resolved contributions, kept by the target or module that made
  * them so Plan conflicts can name their contributors.
@@ -55,9 +58,7 @@ type ModuleContribution = typeof ModuleContribution.Type;
 export type NormalizedContributions = {
   readonly targets: ReadonlyArray<TargetContribution>;
   readonly modules: ReadonlyArray<ModuleContribution>;
-  readonly knownMarkdownSections: ReadonlyArray<
-    (typeof Contribution.cases)["markdown-section"]["Type"]
-  >;
+  readonly knownMarkdownSections: ReadonlyArray<MarkdownSectionContribution>;
 };
 
 const resolveKnownMarkdownSections = (

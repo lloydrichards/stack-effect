@@ -63,7 +63,7 @@ Use the `ratchet-anti-slop-rule` skill to expand enforcement and `maintain-anti-
 
 The repository config owns promotion. Wrapped rules can use `mode: "changed"` while an area is being cleaned. They check edits against the merge base with `ANTI_SLOP_BASE` (default HEAD), including untracked files, and check every line on Git failure. Use one Oxlint worker to limit concurrent Git processes. Use the immediate parent SHA on a stack. Remove the option when the area is clean. Generated output always uses full files. `bun run lint:rules` checks plugin types, registration and paired examples during lint. Named Effect functions and throws in generators are now checked across the repository.
 
-The manual tagged-union and tag-comparison rules check complete files across the repository. For a single variant, prefer its schema guard or use `Predicate.isTagged` when no guard is available. Tests can still assert a serialized tag with `assert.strictEqual`. Use existing domain types for catalog variants and `Data.TaggedEnum` for private states.
+The manual tagged-union and tag-comparison rules check complete files across the repository, including optional access to `_tag`. Two consecutive literal comparisons on the same value in a ternary chain require Effect Match even if a later case uses a named constant. For a single variant, prefer its schema guard or use `Predicate.isTagged` when no guard is available. Tests can still assert a serialized tag with `assert.strictEqual`. Use existing domain types for catalog variants and `Data.TaggedEnum` for private states.
 
 ## Policy integrity
 
