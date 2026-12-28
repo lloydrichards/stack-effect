@@ -111,6 +111,7 @@ const FoldkitCounter = Catalog.module("client-foldkit-cluster-counter", {
       field: "GotCounterMessage",
       value: `({ message }) => {
           const [counter, commands] = Counter.update(model.counter, message);
+
           return {
             model: { ...model, counter },
             commands: Command.mapMessages(commands, (message) => Counter.GotMessage({ message })),

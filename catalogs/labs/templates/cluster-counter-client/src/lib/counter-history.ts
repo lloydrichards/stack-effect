@@ -1,5 +1,5 @@
 import { CounterHistory, type CounterState } from "@repo/domain/Counter";
-import { Array as Arr, Schema } from "effect";
+import { Array as Arr, Option, Schema } from "effect";
 import { counterBaseUrl } from "./counter-client";
 
 const key = `stack-effect:cluster-counter-history:${encodeURIComponent(counterBaseUrl)}`;
@@ -10,6 +10,7 @@ const encode = Schema.encodeOption(JsonRows);
 
 export const loadCounters = (): CounterHistory => {
   let stored: string | null;
+
   try {
     stored = localStorage.getItem(key);
   } catch {
@@ -17,7 +18,8 @@ export const loadCounters = (): CounterHistory => {
   }
 
   const result = decode(stored ?? "[]");
-  return result._tag === "Some" ? result.value : [];
+
+  return Option.getOrElse(result, Arr.empty);
 };
 
 export const upsertCounter = (
@@ -30,7 +32,8 @@ export const upsertCounter = (
 
 export const saveCounter = (result: CounterState) => {
   const encoded = encode(upsertCounter(loadCounters(), result));
-  if (encoded._tag === "None") return;
+
+  if (Option.isNone(encoded)) return;
 
   try {
     localStorage.setItem(key, encoded.value);

@@ -27,6 +27,7 @@ const defaultReceiptDatabase = DatabaseConfig.pipe(
 
 const workflowDatabaseProvider = Effect.gen(function* () {
   const { databaseFile } = yield* ReceiptDatabaseConfig;
+
   const filename = yield* Option.match(databaseFile, {
     onSome: Effect.succeed,
     onNone: () => defaultReceiptDatabase,

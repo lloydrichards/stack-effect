@@ -10,9 +10,11 @@ export const CounterState = Schema.Struct({
   id: CounterId,
   count: CounterCount,
 });
+
 export type CounterState = typeof CounterState.Type;
 
 export const CounterHistory = Schema.Array(CounterState);
+
 export type CounterHistory = typeof CounterHistory.Type;
 
 export class InvalidCounterId extends Schema.TaggedError<

@@ -68,6 +68,7 @@ const respond = (outcome: keyof typeof errorStatus | "pong") =>
     yield* router.add("POST", "/webhooks/discord", (request) =>
       Effect.gen(function* () {
         const timestamp = request.headers["x-signature-timestamp"];
+
         const signed = yield* hex(request.headers["x-signature-ed25519"]).pipe(
           Effect.option,
         );
@@ -88,6 +89,7 @@ const respond = (outcome: keyof typeof errorStatus | "pong") =>
           ),
 {{stack:#if telemetryEnabled}}          Effect.tapError(observeBodyReadFailure),
 {{stack:/if}}        );
+
         const prefix = new TextEncoder().encode(timestamp);
         const data = new Uint8Array(prefix.length + raw.byteLength);
         data.set(prefix);
@@ -100,6 +102,7 @@ const respond = (outcome: keyof typeof errorStatus | "pong") =>
         const ping = yield* decodePing(new TextDecoder().decode(raw)).pipe(
           Effect.option,
         );
+
         if (Option.isNone(ping)) {
           return yield* respond("invalid_ping");
         }

@@ -38,6 +38,7 @@ export const importValidationAtom: Atom.AtomResultFn<
   Stream.unwrap(
     Effect.gen(function* () {
       const client = yield* ImportValidationClient;
+
       return client("validate", { content });
     }),
   ),

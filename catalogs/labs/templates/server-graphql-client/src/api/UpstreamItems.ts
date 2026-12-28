@@ -2,7 +2,7 @@ import { UpstreamItemId } from "@repo/domain/UpstreamItem";
 import { Config, Effect, Layer, Option, Schema } from "effect";
 import { GraphQLProtocol } from "effect/graphql";
 import { FetchHttpClient, HttpRouter, HttpServerResponse } from "effect/http";
-import { makeItemLookup } from "../graphql/Items";
+import { itemLookup } from "../graphql/Items";
 import { ServerConfig } from "../ServerConfig";
 
 const GraphQLConfig = Config.all({
@@ -24,7 +24,7 @@ const UpstreamGraphQLLayer = Layer.unwrap(
 
 export const UpstreamItemsRoutes = HttpRouter.use((router) =>
   Effect.gen(function* () {
-    const lookup = yield* makeItemLookup;
+    const lookup = yield* itemLookup;
 
     yield* router.add(
       "GET",
@@ -33,6 +33,7 @@ export const UpstreamItemsRoutes = HttpRouter.use((router) =>
         const params = yield* HttpRouter.schemaPathParams(ItemParams).pipe(
           Effect.option,
         );
+
         if (Option.isNone(params)) {
           return yield* HttpServerResponse.json(
             { error: "InvalidItemId" },

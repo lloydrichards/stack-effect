@@ -1,7 +1,7 @@
 import { {{stack:#if telemetryEnabled}}Array as Arr, {{stack:/if}}{{stack:#if telemetryMetrics}}Clock, Duration, Metric, {{stack:/if}}Effect, Schema } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { {{stack:#if telemetryEnabled}}type ExecutionResult, {{stack:/if}}graphql } from "graphql";
-import { makeSchema } from "../graphql/schema";
+import { catalogSchema } from "../graphql/schema";
 import { CatalogItems } from "../services/CatalogItems";
 
 const GraphQLRequest = Schema.Struct({
@@ -41,7 +41,7 @@ const GraphQLRequest = Schema.Struct({
 
 {{stack:/if}}export const GraphQLRoutes = HttpRouter.use((router) =>
   Effect.gen(function* () {
-    const schema = makeSchema(yield* CatalogItems);
+    const schema = catalogSchema(yield* CatalogItems);
 
     yield* router.add(
       "POST",
@@ -62,7 +62,8 @@ const GraphQLRequest = Schema.Struct({
           }) {
             const context = yield* Effect.context();
 {{stack:#if telemetryMetrics}}            const start = yield* Clock.monotonicTimeNanos;
-{{stack:/if}}            const result = yield* Effect.promise((signal) =>
+{{stack:/if}}
+            const result = yield* Effect.promise((signal) =>
               graphql({
                 schema,
                 source: query,

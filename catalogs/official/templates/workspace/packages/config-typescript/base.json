@@ -153,6 +153,7 @@
                 "effect/ui/Route#make",
                 "effect/ui/Route#redirect",
                 "effect/ui/Route#union",
+                "effect/ui/Route#Union",
                 "effect/ui/Router#props",
                 "effect/ui/UiSchema#TaggedEnum",
                 "effect/ui/html/BrowserRouter#layer",

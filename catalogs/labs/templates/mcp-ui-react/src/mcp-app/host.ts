@@ -37,9 +37,11 @@ export type ToolCall = {
 
 const applyHostContext = (context: McpUiHostContext) => {
   if (context.theme !== undefined) applyDocumentTheme(context.theme);
+
   if (context.styles?.variables !== undefined) {
     applyHostStyleVariables(context.styles.variables);
   }
+
   if (context.styles?.css?.fonts !== undefined) {
     applyHostFonts(context.styles.css.fonts);
   }
@@ -80,6 +82,7 @@ export class McpAppHost extends Context.Service<
 
       const currentTool = () =>
         Option.fromNullishOr(app.getHostContext()?.toolInfo?.tool.name);
+
       const publish = (result: Option.Option<unknown>) =>
         run(
           SubscriptionRef.set(
@@ -96,6 +99,7 @@ export class McpAppHost extends Context.Service<
           publish(Option.fromNullishOr(successPayload(result)));
         }
       };
+
       app.onhostcontextchanged = (changed) => applyHostContext(changed);
 
       yield* Effect.tryPromise({
@@ -105,7 +109,9 @@ export class McpAppHost extends Context.Service<
       yield* Effect.addFinalizer(() => Effect.promise(() => app.close()));
 
       const initial = app.getHostContext();
+
       if (initial !== undefined) applyHostContext(initial);
+
       // Keep a result that arrived during the handshake.
       if (Option.isSome(currentTool())) {
         yield* SubscriptionRef.update(
@@ -129,6 +135,7 @@ export class McpAppHost extends Context.Service<
             (cause) => new McpToolCallError({ tool: tool.name, cause }),
           ),
         );
+
         const result = yield* Effect.tryPromise({
           try: () =>
             app.callServerTool({ name: tool.name, arguments: encoded }),
@@ -138,6 +145,7 @@ export class McpAppHost extends Context.Service<
         // Effect's McpServer sends a failure as the JSON text of its encoded value.
         if (result.isError === true) {
           const text = textContent(result) ?? "";
+
           const failure = yield* Schema.decodeEffect(
             Schema.fromJsonString(tool.failureSchema),
           )(text).pipe(
@@ -145,6 +153,7 @@ export class McpAppHost extends Context.Service<
               () => new McpToolCallError({ tool: tool.name, cause: text }),
             ),
           );
+
           return yield* Effect.fail(failure);
         }
 

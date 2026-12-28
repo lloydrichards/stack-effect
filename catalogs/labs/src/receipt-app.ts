@@ -199,6 +199,7 @@ const FoldkitReceipt = Catalog.module("client-foldkit-workflow-receipt", {
       field: "GotReceiptMessage",
       value: `({ message }) => {
           const [receipt, commands] = Receipt.update(model.receipt, message);
+
           return {
             model: { ...model, receipt },
             commands: Command.mapMessages(commands, (message) => Receipt.GotMessage({ message })),

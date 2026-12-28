@@ -98,7 +98,7 @@ export const HelloPanel = Html.component({
                 )
                 .onMount(EnableSend())
                 .on("click", Message.ClickedSend())
-                .disabled(sending || model._tag === "Hydrating")
+                .disabled(sending || Model.guards.Hydrating(model))
                 .children(sending ? "Sending…" : "Send request"),
             ),
           h.p

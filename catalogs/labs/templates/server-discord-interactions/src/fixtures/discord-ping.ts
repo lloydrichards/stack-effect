@@ -4,6 +4,7 @@ import { HttpRouter } from "effect/http";
 import { DiscordInteractions } from "../webhooks/discord";
 
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+
 const publicKeyHex = publicKey.export({ format: "der", type: "spki" }).subarray(
   -32,
 ).toString("hex");
@@ -25,6 +26,7 @@ const deliver = Effect.fnUntraced(
   function* (label: string, body: string, signedBody = body) {
     const now = yield* Clock.currentTimeMillis;
     const timestamp = String(Math.floor(now / 1000));
+
     const signature = sign(
       null,
       Buffer.from(timestamp + signedBody),
@@ -39,6 +41,7 @@ const deliver = Effect.fnUntraced(
         "x-signature-ed25519": signature,
       },
     });
+
     const response = yield* Effect.promise(() => app.handler(request));
 
     const result = yield* Effect.promise(() => response.text());

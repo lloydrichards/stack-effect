@@ -36,22 +36,28 @@ export const Model = Schema.Struct({
   unavailable: Schema.Array(ReceiptExecutionId),
   submission: Submission,
 });
+
 type Model = typeof Model.Type;
 
 const InputChanged = message("InputChanged", { value: Schema.String });
 const Submitted = message("Submitted");
 const Started = message("Started", { submittedId: ReceiptId, row: ReceiptRow });
 const StartFailed = message("StartFailed");
+
 const Finished = message("Finished", {
   executionId: ReceiptExecutionId,
   status: TerminalReceiptStatus,
 });
+
 const PollFailed = message("PollFailed", { executionId: ReceiptExecutionId });
 const HistorySaved = message("HistorySaved");
+
 const HistoryChanged = message("HistoryChanged", {
   rows: Schema.Array(ReceiptRow),
 });
+
 const Retry = message("Retry", { executionId: ReceiptExecutionId });
+
 const Message = Schema.Union([
   InputChanged,
   Submitted,
@@ -63,7 +69,9 @@ const Message = Schema.Union([
   HistorySaved,
   HistoryChanged,
 ]);
+
 type Message = typeof Message.Type;
+
 export const GotMessage = message("GotReceiptMessage", { message: Message });
 
 const Start = Command.define("StartReceipt", {
@@ -97,6 +105,7 @@ const Remember = Command.define("SaveReceiptHistory", {
   execute: ({ row }) =>
     Effect.sync(() => {
       saveReceipt(row);
+
       return HistorySaved();
     }),
 });
@@ -105,6 +114,7 @@ type Update = readonly [Model, ReadonlyArray<Command.Command<Message>>];
 
 export const init = (): Update => {
   const rows = loadReceipts();
+
   return [
     {
       receiptId: "",
@@ -127,10 +137,12 @@ const updateRow = (
     model.rows,
     (row) => row.executionId === executionId,
   );
+
   if (Option.isNone(existing) || existing.value.status !== "Pending")
     return [model, []];
 
   const row = change(existing.value);
+
   return [
     {
       ...model,
@@ -172,7 +184,8 @@ export const update = (model: Model, event: Message): Update =>
       InputChanged: ({ value }) => [{ ...model, receiptId: value }, []],
       Submitted: () => {
         const receiptId = Str.trim(model.receiptId);
-        return model.submission._tag === "Starting" ||
+
+        return Submission.guards.Starting(model.submission) ||
           !Schema.is(ReceiptId)(receiptId)
           ? [model, []]
           : [
@@ -188,6 +201,7 @@ export const update = (model: Model, event: Message): Update =>
           receiptId:
             Str.trim(model.receiptId) === submittedId ? "" : model.receiptId,
         };
+
         const commands =
           row.status === "Pending" &&
           !Arr.some(model.rows, (item) => item.executionId === row.executionId)
@@ -275,12 +289,12 @@ const receiptForm = <ParentMessage>(
                 "inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
               ),
               h.Disabled(
-                model.submission._tag === "Starting" ||
+                Submission.guards.Starting(model.submission) ||
                   !Str.trim(model.receiptId),
               ),
             ],
             [
-              model.submission._tag === "Starting"
+              Submission.guards.Starting(model.submission)
                 ? "Starting…"
                 : "Start receipt",
             ],

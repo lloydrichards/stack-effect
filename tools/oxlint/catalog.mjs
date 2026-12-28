@@ -11,7 +11,6 @@ const { values } = parseArgs({
   options: {
     root: { type: "string", default: "workspace/catalog-built" },
     json: { type: "boolean" },
-    "report-only": { type: "boolean" },
   },
 });
 
@@ -98,4 +97,4 @@ if (values.json) {
   );
 }
 
-if (findings.length && !values["report-only"]) process.exitCode = 1;
+if (findings.length) process.exitCode = 1;

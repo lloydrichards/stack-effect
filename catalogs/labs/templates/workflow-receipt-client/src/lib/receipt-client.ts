@@ -1,4 +1,4 @@
-import type { ReceiptExecutionId, ReceiptId } from "@repo/domain/Receipt";
+import { type ReceiptExecutionId, type ReceiptId, ReceiptStatus } from "@repo/domain/Receipt";
 import { ReceiptApi } from "@repo/domain/ReceiptApi";
 import { Effect } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
@@ -17,6 +17,7 @@ export const startReceipt = Effect.fn("ReceiptClient.start")(function* (
 ) {
   const api = yield* client;
   const { executionId } = yield* api.receipts.start({ payload: { receiptId } });
+
   return executionId;
 });
 
@@ -27,7 +28,7 @@ export const awaitReceipt = Effect.fn("ReceiptClient.await")(function* (
   const status = api.receipts.status({ params: { executionId } });
   let current = yield* status;
 
-  while (current._tag === "Pending") {
+  while (ReceiptStatus.guards.Pending(current)) {
     yield* Effect.sleep("500 millis");
     current = yield* status;
   }

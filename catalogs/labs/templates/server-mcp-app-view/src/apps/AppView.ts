@@ -8,6 +8,7 @@ export const appView = (page: string) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
+
       const file = yield* path.fromFileUrl(
         new URL(import.meta.resolve(`${page}/mcp-app.html`)),
       );

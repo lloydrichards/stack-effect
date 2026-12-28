@@ -27,6 +27,7 @@ const ImportValidationHandlers = ImportValidationRpc.toLayer(
           })),
           ({ line }) => Str.trim(line) !== "",
         );
+
         const rows = Stream.fromIterable(records).pipe(
           Stream.map(({ line, lineNumber }) =>
             parseImportRecord(line, lineNumber),

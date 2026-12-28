@@ -61,7 +61,7 @@ const resolveItem = (
   return Effect.runPromiseWith(context)(result, { signal });
 };
 
-export const makeSchema = ({ lookup }: typeof CatalogItems.Service) =>
+export const catalogSchema = ({ lookup }: typeof CatalogItems.Service) =>
   new GraphQLSchema({
     query: new GraphQLObjectType<unknown, GraphQLContext>({
       name: "Query",

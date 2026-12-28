@@ -17,6 +17,7 @@ export const Model = Schema.Struct({
   status: Schema.String,
   counters: CounterHistory,
 });
+
 type Model = typeof Model.Type;
 
 const InputChanged = message("InputChanged", { id: Schema.String });
@@ -24,6 +25,7 @@ const Submitted = message("Submitted");
 const Incremented = message("Incremented", { result: CounterState });
 const Failed = message("Failed", { error: Schema.String });
 const Message = Schema.Union([InputChanged, Submitted, Incremented, Failed]);
+
 type Message = typeof Message.Type;
 
 export const GotMessage = message("GotCounterMessage", { message: Message });

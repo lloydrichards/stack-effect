@@ -64,7 +64,7 @@ const FindItem = GraphQL.query("FindItem", {
   return yield* lookup.pipe(Effect.onExit(recordLookupOutcome));
 });
 
-{{stack:/if}}export const makeItemLookup = Effect.gen(function* () {
+{{stack:/if}}export const itemLookup = Effect.gen(function* () {
   const client = yield* GraphQLClient.make(GraphQLGroup.make(FindItem));
 
   return Effect.fn("GraphQLItems.lookup")(

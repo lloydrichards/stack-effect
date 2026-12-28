@@ -18,6 +18,7 @@ import { chooseIssueLabel, GitHubLabels } from "./issue-label";
 const decodeIssueEvent = Schema.decodeEffect(
   Schema.fromJsonString(GitHubIssueEvent),
 );
+
 const hex = Schema.decodeUnknownEffect(Schema.Uint8ArrayFromHex);
 
 const GitHubIssueWebhookConfig = Config.all({
@@ -78,11 +79,13 @@ const respond = (outcome: keyof typeof deliveryStatus) =>
     yield* router.add("POST", "/webhooks/github", (request) =>
       Effect.gen(function* () {
         const header = request.headers["x-hub-signature-256"];
+
         if (header === undefined || !String.startsWith(header, "sha256=")) {
           return yield* respond("auth_rejected");
         }
 
         const signed = yield* hex(String.slice(header, 7)).pipe(Effect.option);
+
         if (Option.isNone(signed)) {
           return yield* respond("auth_rejected");
         }
@@ -107,6 +110,7 @@ const respond = (outcome: keyof typeof deliveryStatus) =>
         const event = yield* decodeIssueEvent(
           new TextDecoder().decode(raw),
         ).pipe(Effect.option);
+
         if (Option.isNone(event)) {
           return yield* respond("invalid_payload");
         }
