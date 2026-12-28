@@ -10,6 +10,7 @@
     }
   ],
   "rules": {
+    "anti-slop-effect/no-detached-fiber": "error",
     "anti-slop-effect/no-inline-schema-type-in-exports": "error",
     "anti-slop-effect/no-manual-effect-error-tag": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",

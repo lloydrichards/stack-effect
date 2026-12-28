@@ -115,6 +115,7 @@ const replaced = () =>
 const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
   Effect.gen(function* () {
     const loader = yield* CatalogLoader;
+    const workerScope = yield* Effect.scope;
 
     const sessions = yield* SynchronizedRef.make<CatalogSession | undefined>(
       undefined,
@@ -135,9 +136,12 @@ const RecipeBuilderRpcHandlersLive = RecipeBuilderRpc.toLayer(
             : Effect.map(
                 // Script trust comes from source names inside the loader, never
                 // from this worker, so no URL is treated as official here.
-                // Detached so an interrupted request cannot cancel the session's
-                // load for the callers that join it later.
-                Effect.forkDetach(loader.loadSources({ sources, officialUrl })),
+                // The worker owns the load so interrupting one request leaves
+                // the session available to callers that join it later.
+                Effect.forkIn(
+                  loader.loadSources({ sources, officialUrl }),
+                  workerScope,
+                ),
                 (fiber) => {
                   const next = { id, key, load: Fiber.join(fiber) };
 
