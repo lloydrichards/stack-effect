@@ -1,0 +1,101 @@
+{
+  "anti-slop-effect/no-inline-schema-type-in-exports": [
+    "import { Schema } from 'effect'; const Item = Schema.String; export const read = (x: typeof Item.Type) => x",
+    "import { Schema } from 'effect'; const Item = Schema.String; type Item = typeof Item.Type; export const read = (x: Item) => x"
+  ],
+  "anti-slop-effect/no-manual-effect-error-tag": [
+    "import { Effect } from 'effect'; Effect.catch(e => e._tag === 'Gone' ? Effect.void : Effect.fail(e))",
+    "import { Effect } from 'effect'; Effect.catchTag('Gone', () => Effect.void)"
+  ],
+  "anti-slop-effect/no-manual-tag-comparison": [
+    "item._tag === 'Ready'",
+    "Predicate.isTagged(item, 'Ready')"
+  ],
+  "anti-slop-effect/no-manual-tagged-construction": [
+    "const item = { _tag: 'Ready' }",
+    "const item = Item.Ready()"
+  ],
+  "anti-slop-effect/no-manual-tagged-union": [
+    "type Item = { _tag: 'Ready' } | { _tag: 'Gone' }",
+    "type Item = Data.TaggedEnum<{ Ready: {}; Gone: {} }>"
+  ],
+  "anti-slop-effect/no-service-constructor-imports": [
+    "import { makeSession } from './Session'",
+    "import { Session } from './Session'"
+  ],
+  "anti-slop-effect/prefer-effect-match": [
+    "x === 1 ? 'one' : x === 2 ? 'two' : 'other'",
+    "x === 1 ? 'one' : 'other'"
+  ],
+  "anti-slop-effect/require-named-effect-fn": [
+    "import { Effect as E } from 'effect'; E.fn(function* () {})",
+    "import { Effect as E } from 'effect'; E.fn('Item.read')(function* () {})"
+  ],
+  "anti-slop-effect/throw-in-effect-gen": [
+    "import { Effect } from 'effect'; Effect.gen(function* () { throw cause })",
+    "import { Effect } from 'effect'; Effect.gen(function* () { return yield* Effect.fail(cause) })"
+  ],
+  "anti-slop/no-array-filter-map": [
+    "[1].filter(Boolean).map(String)",
+    "[1].flatMap(x => x ? [String(x)] : [])"
+  ],
+  "anti-slop/no-chained-type-assertions": [
+    "x as unknown as number",
+    "x as number"
+  ],
+  "anti-slop/no-conditional-empty-object-spread": [
+    "const opt = { ...(debug ? { debug } : {}) }",
+    "const opt = { debug }"
+  ],
+  "anti-slop/no-known-value-widening": [
+    "const port: unknown = 3000",
+    "const port = 3000"
+  ],
+  "anti-slop/no-module-mocking": [
+    "import { vi } from 'vitest'; vi.mock('./client')",
+    "import { vi } from 'vitest'; vi.fn()"
+  ],
+  "anti-slop/no-object-parameters": [
+    "(x: object) => x",
+    "(x: { id: string }) => x"
+  ],
+  "anti-slop/no-reduce-accumulator-copy": [
+    "[1].reduce((a, b) => a.concat(b), [])",
+    "[1].reduce((a, b) => a+b, 0)"
+  ],
+  "anti-slop/no-reflect-apply": ["Reflect.apply(f,null,[1])", "f(1)"],
+  "anti-slop/no-reflect-get": ["Reflect.get(x,'key')", "x.key"],
+  "anti-slop/no-runtime-typeof": [
+    "const kind = typeof x",
+    "const isText = (x: unknown): x is string => typeof x === 'string'"
+  ],
+  "anti-slop/no-shape-in-symbol-names": [
+    "type ItemShape = string",
+    "type Item = string"
+  ],
+  "anti-slop/no-unknown-parameters": [
+    "(x: unknown) => x",
+    "(cause: unknown) => cause"
+  ],
+  "anti-slop/no-unknown-returns": ["(): unknown => 1", "(): number => 1"],
+  "anti-slop/no-unknown-type-aliases": [
+    "type Input = unknown",
+    "type Input = string"
+  ],
+  "anti-slop/no-unsafe-dictionary-type": [
+    "const options: Record<string,unknown> = {}",
+    "const options: Record<string,string> = {}"
+  ],
+  "anti-slop/no-widen-then-assert": [
+    "const f = () => { const port: unknown = 3000; return port as number }",
+    "const f = () => { const port = 3000; return port }"
+  ],
+  "anti-slop/require-readable-spacing": [
+    "const f = () => { const n = 1;\nreturn n }",
+    "const f = () => { const n = 1;\n\nreturn n }"
+  ],
+  "anti-slop/require-safety-comment-for-type-assertion": [
+    "const n = x as number",
+    "// SAFETY: The caller validates x.\nconst n = x as number"
+  ]
+}

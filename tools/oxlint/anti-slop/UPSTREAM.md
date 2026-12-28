@@ -13,3 +13,7 @@ The local [`throw-in-effect-gen` rule](effect/rules/throw-in-effect-gen.ts) draw
 The local [`require-named-effect-fn` rule](effect/rules/require-named-effect-fn.ts) uses the same import resolution. It reports inline bodies, locally declared functions, inline `{ self }` options, and blank names supplied to `Effect.fn`.
 
 The local [`no-inline-schema-type-in-exports` rule](effect/rules/no-inline-schema-type-in-exports.ts) checks `typeof X.Type` in directly exported signatures when the local value comes directly from the Effect Schema module. Same-name type aliases are the intended declaration form.
+
+## Incremental enforcement
+
+The mode wrappers in `modes/` and `shared/{error-message,report-location}.ts` come from [effect-atproto at 2e5a380e](https://github.com/lloydrichards/effect-atproto/tree/2e5a380ea212e9e8cc239250e990ca756aa16e9a/tools/oxlint/anti-slop), adapted from [K-Mistele/anti-slop at 82550e3](https://github.com/K-Mistele/anti-slop/tree/82550e3682368fc31b4490c3891f6c6c8e07436c/src) under the same MIT license. Both plugins retain full diagnostic spans. The audit and fixture runner adapt effect-atproto's workflow to Stack Effect's JSON profiles.

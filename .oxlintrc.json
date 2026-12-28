@@ -146,8 +146,6 @@
     "anti-slop-effect/no-manual-tagged-construction": "off",
     "anti-slop-effect/no-manual-tagged-union": "off",
     "anti-slop-effect/prefer-effect-match": "off",
-    "anti-slop-effect/require-named-effect-fn": "off",
-    "anti-slop-effect/throw-in-effect-gen": "off",
     "anti-slop-effect/no-service-constructor-imports": [
       "error",
       {
@@ -314,9 +312,7 @@
         "packages/author/test/**"
       ],
       "rules": {
-        "effecttsgo/nested-effect-gen-yield": "error",
-        "anti-slop-effect/require-named-effect-fn": "error",
-        "anti-slop-effect/throw-in-effect-gen": "error"
+        "effecttsgo/nested-effect-gen-yield": "error"
       }
     },
     {
