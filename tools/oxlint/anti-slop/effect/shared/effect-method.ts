@@ -31,14 +31,17 @@ export const memberName = (member: ESTree.MemberExpression) => {
   return member.property.type === "Identifier" ? member.property.name : undefined;
 };
 
+const modulePath = (name: string) => name.startsWith("@effect/") ? name : "effect/" + name;
+
 export const isEffectModule = (
   sourceCode: SourceCode,
   expression: ESTree.Expression,
   moduleName: string,
 ) => {
-  const split = moduleName.lastIndexOf("/");
-  const barrel = split < 0 ? "effect" : "effect/" + moduleName.slice(0, split);
-  const name = moduleName.slice(split + 1);
+  const path = modulePath(moduleName);
+  const split = path.lastIndexOf("/");
+  const barrel = path.slice(0, split);
+  const name = path.slice(split + 1);
   if (expression.type === "MemberExpression" && memberName(expression) === name) {
     const binding = importBinding(sourceCode, expression.object);
 
@@ -49,7 +52,7 @@ export const isEffectModule = (
 
   return (
     (binding?.source === barrel && importedName(binding.specifier) === name) ||
-    (binding?.source === `effect/${moduleName}` &&
+    (binding?.source === path &&
       binding.specifier.type === "ImportNamespaceSpecifier")
   );
 };
@@ -66,7 +69,7 @@ export const effectMethod = (
 
   const binding = importBinding(sourceCode, callee);
 
-  return binding?.source === `effect/${moduleName}` ? importedName(binding.specifier) : undefined;
+  return binding?.source === modulePath(moduleName) ? importedName(binding.specifier) : undefined;
 };
 
 /** The data-first pipe function from the barrel or the Function module. */
