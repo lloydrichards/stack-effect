@@ -1,0 +1,158 @@
+[
+  {
+    "id": "anti-slop-effect-jev/single-use-abstraction",
+    "cutoff": 0.75,
+    "target": "file",
+    "question": "Does a one-use private helper or type only repackage fields or arguments, without validation, domain meaning or a clearer call site?"
+  },
+  {
+    "id": "anti-slop-effect-jev/error-as-value",
+    "cutoff": 0.75,
+    "target": "file",
+    "question": "Does a failure escape as a successful error value or missing result? Exclude expected absence, per-item outcomes and protocol responses."
+  },
+  {
+    "id": "anti-slop-effect-jev/shallow-service",
+    "cutoff": 0.75,
+    "target": "file",
+    "question": "Does an Effect service only forward a dependency call or expose its transport types without adding policy, validation or orchestration?"
+  },
+  {
+    "id": "anti-slop-effect-jev/swallow-without-capture",
+    "cutoff": 0.7,
+    "target": "file",
+    "question": "Does a fallback hide an unexpected failure without reporting the cause or mapping it to an explicit domain outcome?"
+  },
+  {
+    "id": "anti-slop-effect-jev/unbounded-retry",
+    "cutoff": 0.7,
+    "target": "file",
+    "question": "Can a retry run indefinitely or retry permanent failures? Check both the schedule and the error filter."
+  },
+  {
+    "id": "anti-slop-effect-jev/network-call-in-transaction",
+    "cutoff": 0.7,
+    "target": "file",
+    "question": "Does a database transaction hold resources across a remote request, message send or sleep?"
+  },
+  {
+    "id": "anti-slop-effect-jev/read-then-write-race",
+    "cutoff": 0.7,
+    "target": "file",
+    "question": "Can concurrent writers invalidate a decision between a read and a dependent write? Look for conditional updates, locks or uniqueness constraints."
+  },
+  {
+    "id": "anti-slop-effect-jev/unbounded-fanout",
+    "cutoff": 0.7,
+    "target": "file",
+    "question": "Does input of unknown size start parallel work without a concurrency bound?"
+  },
+  {
+    "id": "anti-slop-effect-jev/decode-after-status",
+    "cutoff": 0.7,
+    "target": "file",
+    "question": "Does an HTTP operation decode a success payload before checking the status or read a response body twice?"
+  },
+  {
+    "id": "anti-slop-effect-jev/cache-in-method",
+    "cutoff": 0.7,
+    "target": "file",
+    "question": "Does an operation recreate a reusable cache on every call or implement expiry and request sharing by hand?"
+  },
+  {
+    "id": "anti-slop-effect-jev/prefer-effect-module",
+    "cutoff": 0.75,
+    "target": "file",
+    "question": "Does code duplicate Effect helpers for byte sizes, dispatch, schema validation or filesystem paths? Preserve wire formats and repository keys."
+  },
+  {
+    "id": "anti-slop-effect-jev/service-argument",
+    "cutoff": 0.75,
+    "target": "file",
+    "question": "Does a domain operation thread a transport or service through its arguments when it could require the capability in its Effect environment? Exclude factories that bind a client."
+  },
+  {
+    "id": "anti-slop-effect-jev/repeated-layer-build",
+    "cutoff": 0.85,
+    "target": "file",
+    "question": "Does a loop or repeated operation rebuild a shared resource layer for every item? Exclude resources whose configuration varies per item."
+  },
+  {
+    "id": "anti-slop-effect-jev/test-cannot-fail",
+    "cutoff": 0.7,
+    "target": "test",
+    "question": "Would a test still pass if the behavior it names disappeared? Check the outcome, assertion reachability and failure path."
+  },
+  {
+    "id": "anti-slop-martinfowler-jev/mysterious-name",
+    "cutoff": 0.7,
+    "target": "function",
+    "question": "Does the function name hide a caller-visible operation such as a write, a retry or failure recovery?"
+  },
+  {
+    "id": "anti-slop-martinfowler-jev/feature-envy",
+    "cutoff": 0.75,
+    "target": "function",
+    "question": "Does this function implement rules owned by another module by reaching into its data?"
+  },
+  {
+    "id": "anti-slop-martinfowler-jev/data-clumps",
+    "cutoff": 0.7,
+    "target": "file",
+    "question": "Does one group of parameters travel through multiple declarations with a single domain meaning?"
+  },
+  {
+    "id": "anti-slop-martinfowler-jev/primitive-obsession",
+    "cutoff": 0.75,
+    "target": "function",
+    "question": "Could callers silently swap primitive identifiers, pass invalid states or confuse units because the function signature erases domain distinctions?"
+  },
+  {
+    "id": "anti-slop-martinfowler-jev/middle-man",
+    "cutoff": 0.75,
+    "target": "file",
+    "question": "Do most operations forward calls to another module without adding a useful boundary?"
+  },
+  {
+    "id": "anti-slop-martinfowler-jev/lazy-element",
+    "cutoff": 0.75,
+    "target": "file",
+    "question": "Would inlining a trivial wrapper clarify its one operation without hiding a domain concept or losing an error cause?"
+  },
+  {
+    "id": "anti-slop-martinfowler-jev/speculative-generality",
+    "cutoff": 0.75,
+    "target": "file",
+    "question": "Are there options, parameters or abstractions that no existing caller or supported contract needs?"
+  },
+  {
+    "id": "anti-slop-martinfowler-jev/temporary-field",
+    "cutoff": 0.75,
+    "target": "file",
+    "question": "Are fields valid only in some states, forcing readers to infer which combinations are safe?"
+  },
+  {
+    "id": "anti-slop-martinfowler-jev/insider-trading",
+    "cutoff": 0.75,
+    "target": "file",
+    "question": "Does the module rely on private implementation details of another module that should be behind an operation?"
+  },
+  {
+    "id": "anti-slop-martinfowler-jev/data-class",
+    "cutoff": 0.75,
+    "target": "file",
+    "question": "Does a class expose mutable data while independent consumers duplicate its validation or state transitions? Exclude immutable schema records."
+  },
+  {
+    "id": "anti-slop-martinfowler-jev/comments",
+    "cutoff": 0.7,
+    "target": "function",
+    "question": "Do comments narrate the function because its steps are unclear? Keep constraints, public documentation and explanations of intent."
+  },
+  {
+    "id": "anti-slop-martinfowler-jev/repeated-switches",
+    "cutoff": 0.7,
+    "target": "file",
+    "question": "Do multiple dispatch sites repeat the same case logic so that adding a variant requires synchronized edits?"
+  }
+]

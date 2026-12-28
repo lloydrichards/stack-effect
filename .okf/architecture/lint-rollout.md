@@ -46,6 +46,14 @@ Fix a rule's existing violations when enabling it as an error. Explain a necessa
 
 The repository's shared TypeScript config lists accepted unstable Effect APIs in `allowedUnstableApis`. Use exact `package/module#export` entries for repository code.
 
+## Advisory JEV review
+
+Use the [JEV review skill](../../.agents/skills/jev-review/SKILL.md) for judgments about Effect boundaries, design and tests. `bun run lint:jev --base <parent> --head <tip> --json` lists questions for changed TypeScript files and functions. Without a head it includes the working tree and untracked sources. Limit a pass with `--file` or `--rule`. Fixture and template directories are outside the review.
+
+The CLI reads local Git data and emits questions without source text. A reviewer reads the corresponding revision and supplies a JSON array of answers with `--scores <path>`. Each answer pairs a question ID with a probability from 0 to 1. IDs depend on the file contents, path, scope, anchor and question. The CLI rejects stale or duplicate answers and counts missing answers separately. Scores at or above the cutoff produce warnings. CI checks the review mechanics only. No model access or credentials are required.
+
+The [local questions](../../tools/jev/rules.json) retain the 26 rule IDs and cutoffs from [effect-atproto at b1cc3bb2](https://github.com/lloydrichards/effect-atproto/blob/b1cc3bb2f143dcc7d140d175e370dbf83369b971/tools/jev/Rules.ts), based on [K-Mistele/anti-slop](https://github.com/K-Mistele/anti-slop/tree/82550e3682368fc31b4490c3891f6c6c8e07436c). The prompts are specific to this repository. Oxc selects function ranges and the lint ratchet supplies changed lines.
+
 ## Incremental coverage
 
 Use the `ratchet-anti-slop-rule` skill to expand enforcement and `maintain-anti-slop` to change plugins. Run `bun run lint:audit --json` for full-file counts per owner, including zeros. Use `bun run lint:ratchet --rule anti-slop-effect/no-manual-tagged-union --area catalog` for locations. The audit checks the shared profile independently of repository overrides, excluding ignored paths. Findings are informational. Invalid filters, empty or incomplete scans and malformed reports fail.
