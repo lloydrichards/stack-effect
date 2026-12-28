@@ -4,6 +4,7 @@ import { NodeServices } from "@effect/platform-node";
 import { CatalogReader } from "@repo/catalog/Catalog";
 import { CatalogDocument, TargetIdentity } from "@repo/domain/Catalog";
 import {
+  RecipeProviderStrategy,
   encodeRecipeTargetSpecs,
   RecipeTargetString,
   type RecipePreviewInput,
@@ -224,7 +225,9 @@ const resolveExplorer = Effect.fnUntraced(function* (
 
   const selection = yield* recipes.resolve(input.recipe, {
     config: input.config,
-    providerStrategy: { _tag: "fail-on-ambiguous" },
+    providerStrategy: RecipeProviderStrategy.cases["fail-on-ambiguous"].make(
+      {},
+    ),
   });
 
   yield* blueprints.resolve(selection, input.config);

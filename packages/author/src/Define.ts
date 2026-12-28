@@ -10,7 +10,7 @@ import type {
   ModuleDefinition as DomainModule,
   TargetDefinition,
 } from "@repo/domain/Catalog";
-import { Predicate, type Effect } from "effect";
+import { Data, Predicate, type Effect } from "effect";
 import type { BuildOptions, CatalogProgram } from "./Build";
 import type * as Configuration from "./internal/configuration";
 import { brand, type Opaque, type ServicesOf } from "./internal/contract";
@@ -85,6 +85,15 @@ type EnvExampleOptions = {
   readonly commented?: boolean;
 };
 
+const envEntry = Data.taggedEnum<{
+  _tag: "env-example";
+  path: string;
+  name: string;
+  comment: string;
+  value: string;
+  commented: boolean;
+}>()["env-example"];
+
 /**
  * Adds a variable to the target's `.env.example`. The scaffolder preserves
  * existing assignments, including commented ones.
@@ -125,14 +134,13 @@ export const envExample = (
       }
     : commentOrOptions;
 
-  const entry = {
-    _tag: "env-example" as const,
+  const entry = envEntry({
     path: "{{stack:targetPath}}/.env.example",
     name,
     comment: comment ?? "",
     value: value ?? "",
     commented: commented ?? value === undefined,
-  };
+  });
 
   return group === undefined ? entry : { ...entry, group };
 };

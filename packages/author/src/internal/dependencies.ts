@@ -11,7 +11,7 @@ import type {
   NamedDependency,
 } from "../Define";
 import type { ProjectText } from "../Template";
-import { brand, isTemplateRef } from "./contract";
+import { brand, dependencyInput, isTemplateRef } from "./contract";
 
 /** @internal */
 export const requirement = Symbol.for("@stack-effect/author/requirement");
@@ -70,20 +70,18 @@ export const encodeDependency = (
   const role = spec.role === undefined ? {} : { role: spec.role };
 
   if ("module" in spec)
-    return {
-      _tag: "required-module",
+    return dependencyInput["required-module"]({
       moduleId: moduleId(spec.module),
       target: spec.on ? { kind: spec.on.kind, name: spec.on.name } : "self",
       ...role,
-    };
+    });
 
   const { target, fromModule, cardinality } = spec;
 
-  const encoded = {
-    _tag: "required-target",
+  const encoded = dependencyInput["required-target"]({
     identity: { kind: target.kind, name: target.name },
     ...role,
-  } as const;
+  });
 
   if (fromModule === undefined) return encoded;
   const incoming = { ...encoded, fromModule: moduleId(fromModule) };

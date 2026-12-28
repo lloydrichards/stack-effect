@@ -1,4 +1,4 @@
-import { Official } from "@repo/catalog-official/linked";
+import { dependency, Official } from "@repo/catalog-official/linked";
 import { exportSource } from "@repo/catalog-official/package-exports";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
@@ -102,13 +102,12 @@ const CounterView = Catalog.module("mcp-ui-counter-view", {
   on: [McpUi],
   dependencies: [
     Catalog.requiresModule(ConnectMcpServer),
-    {
-      _tag: "required-module",
+    dependency["required-module"]({
       target: { kind: mcpServer.kind, name: mcpServer.name },
       role: "server",
       bindingModule: ConnectMcpServer.id,
       moduleId: CounterApp.id,
-    },
+    }),
     counterMcpContract,
   ],
 });

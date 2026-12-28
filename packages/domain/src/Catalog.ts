@@ -856,7 +856,8 @@ export class CatalogCapabilityError extends Schema.TaggedError<
   }
 }
 
-const CatalogNode = Schema.TaggedUnion({
+/** A graph node holds one decoded target or module definition. */
+export const CatalogNode = Schema.TaggedUnion({
   target: {
     definition: TargetDefinition,
   },

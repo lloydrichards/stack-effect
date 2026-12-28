@@ -7,6 +7,7 @@ import {
   selectsOfficialCatalog,
 } from "@repo/domain/Catalog";
 import {
+  RecipeProviderStrategy,
   RecipeResolveOptions,
   RecipeSpec,
   type RecipeTargetSpec,
@@ -209,7 +210,9 @@ export const create = Command.make(
           : recipeSpec,
         RecipeResolveOptions.make({
           config,
-          providerStrategy: { _tag: "fail-on-ambiguous" },
+          providerStrategy: RecipeProviderStrategy.cases[
+            "fail-on-ambiguous"
+          ].make({}),
         }),
       );
 

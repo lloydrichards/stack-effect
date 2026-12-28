@@ -1,5 +1,9 @@
 import type { CatalogReader } from "@repo/catalog/Catalog";
-import { type CatalogSources, Contribution } from "@repo/domain/Catalog";
+import {
+  CatalogIssueSubject,
+  type CatalogSources,
+  Contribution,
+} from "@repo/domain/Catalog";
 import type { RecipeSpec } from "@repo/domain/Recipe";
 import { CatalogLoader } from "@repo/scaffold/Catalog";
 import { Effect, Graph, Option, Predicate } from "effect";
@@ -57,8 +61,8 @@ export const catalogGraph = (reader: CatalogReader["Service"]): GraphData => {
       }, 0);
 
       const subject = Predicate.isTagged(node, "target")
-        ? { _tag: node._tag, kind: node.definition.kind }
-        : { _tag: node._tag, id: node.definition.id };
+        ? CatalogIssueSubject.cases.target.make({ kind: node.definition.kind })
+        : CatalogIssueSubject.cases.module.make({ id: node.definition.id });
 
       const key = Predicate.isTagged(subject, "target")
         ? subject.kind

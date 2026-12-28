@@ -10,6 +10,7 @@ import {
   TargetKind,
 } from "@repo/domain/Catalog";
 import {
+  RecipeProviderStrategy,
   parseRecipeTargetSpecs,
   RecipeResolveOptions,
   type RecipeTargetSpec,
@@ -50,6 +51,7 @@ import {
   formatFlag,
   monorepoFlag,
   recipeTargetFlag,
+  RUNTIME_BY_PACKAGE_MANAGER,
   rootFlag,
   runtimeFlag,
   typescriptFlag,
@@ -222,7 +224,9 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
         },
         RecipeResolveOptions.make({
           config,
-          providerStrategy: { _tag: "fail-on-ambiguous" },
+          providerStrategy: RecipeProviderStrategy.cases[
+            "fail-on-ambiguous"
+          ].make({}),
         }),
       );
     }
@@ -359,7 +363,9 @@ const buildWorkspaceSelection = Effect.fn("catalog.workspace.buildSelection")(
       },
       RecipeResolveOptions.make({
         config,
-        providerStrategy: { _tag: "first-provider" },
+        providerStrategy: RecipeProviderStrategy.cases["first-provider"].make(
+          {},
+        ),
       }),
     );
   },
@@ -778,9 +784,7 @@ const reset = Command.make(
       const config = new StackConfig({
         name: "catalog-built",
         runtime:
-          runtime === "node"
-            ? { _tag: "node", packageManager: "pnpm" }
-            : { _tag: runtime },
+          RUNTIME_BY_PACKAGE_MANAGER[runtime === "node" ? "pnpm" : runtime],
         typescript: Option.getOrElse(
           flags.typescript,
           () => runtimeDefaults.typescript,

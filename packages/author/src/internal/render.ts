@@ -1,5 +1,6 @@
 import type { CatalogIssueSubject } from "@repo/domain/Catalog";
 import {
+  Data,
   Effect,
   FileSystem,
   Inspectable,
@@ -19,7 +20,7 @@ import type {
   Text,
 } from "../Template";
 import { applyConditions, eligibleRuntimes, type Clause } from "./conditions";
-import { brand, type editTypes } from "./contract";
+import { brand, contributionInput, type editTypes } from "./contract";
 import { bindReferences, requirement } from "./dependencies";
 import { decodeUtf8, makeLocations, type Locations } from "./locations";
 
@@ -123,6 +124,13 @@ export const readSource = Effect.fnUntraced(function* (source: string) {
   return text;
 });
 
+const runtimeErrors = <E>(
+  failures: RuntimeVariantErrors<E>["failures"],
+): RuntimeVariantErrors<E> =>
+  Data.taggedEnum<RuntimeVariantErrors<E>>().RuntimeVariantErrors({
+    failures: failures.map(({ runtime, cause }) => ({ runtime, cause })),
+  });
+
 const fileContext = (
   root: string,
   supported: ReadonlyArray<RuntimeName>,
@@ -154,15 +162,9 @@ const fileContext = (
 
     if (failures.length) {
       if (failures.every((failure) => !failure.defect))
-        return yield* Effect.fail({
-          _tag: "RuntimeVariantErrors",
-          failures: failures.map(({ runtime, cause }) => ({ runtime, cause })),
-        } satisfies RuntimeVariantErrors<E>);
+        return yield* Effect.fail(runtimeErrors<E>(failures));
 
-      return yield* Effect.die({
-        _tag: "RuntimeVariantErrors",
-        failures: failures.map(({ runtime, cause }) => ({ runtime, cause })),
-      } satisfies RuntimeVariantErrors<unknown>);
+      return yield* Effect.die(runtimeErrors(failures));
     }
 
     return {
@@ -242,13 +244,12 @@ const materialize = Effect.fnUntraced(function* <E, R>(
   if ("field" in description) {
     return [
       {
-        contribution: {
-          _tag: "pkg-json-entry",
+        contribution: contributionInput["pkg-json-entry"]({
           path,
           field: description.field,
           name: String(description.name),
           value: String(description.value),
-        },
+        }),
       },
     ];
   }
@@ -287,11 +288,13 @@ const materialize = Effect.fnUntraced(function* <E, R>(
   if (!Predicate.isString(body) && variants in body) {
     return body[variants].map(({ runtime, contents }) => ({
       runtime,
-      contribution: { _tag: "file", path, contents },
+      contribution: contributionInput.file({ path, contents }),
     }));
   }
 
-  return [{ contribution: { _tag: "file", path, contents: String(body) } }];
+  return [
+    { contribution: contributionInput.file({ path, contents: String(body) }) },
+  ];
 });
 
 /** @internal */

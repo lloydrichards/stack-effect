@@ -1,6 +1,6 @@
 import { Array as Arr, Equivalence, Predicate } from "effect";
 import type { ModuleInput, ModuleSelector, Selector } from "../Define";
-import { brand } from "./contract";
+import { brand, supportedOnInput } from "./contract";
 
 /** @internal */
 export const local = Symbol.for("@stack-effect/author/local");
@@ -49,9 +49,8 @@ export const supportedOn = (
 ): ModuleInput["supportedOn"] =>
   Arr.dedupeWith(selectors, sameTarget).map((selector) =>
     !Predicate.isString(selector) && "name" in selector
-      ? {
-          _tag: "identity",
+      ? supportedOnInput.identity({
           identity: { kind: selector.kind, name: selector.name },
-        }
-      : { _tag: "kind", kind: targetKind(selector) },
+        })
+      : supportedOnInput.kind({ kind: targetKind(selector) }),
   );

@@ -8,7 +8,7 @@ import {
   TargetIdentity,
   TargetKind,
 } from "@repo/domain/Catalog";
-import { StackConfig } from "@repo/domain/StackConfig";
+import { Runtime, StackConfig } from "@repo/domain/StackConfig";
 import { RecipePreviewer } from "@repo/scaffold/Apply";
 import { file, semver } from "bun";
 import { Console, Effect, Layer, Path, Result, Schema } from "effect";
@@ -78,7 +78,10 @@ const program = Layer.unwrap(
     );
 
     const check = Effect.forEach(
-      [{ _tag: "bun" }, { _tag: "node", packageManager: "npm" }] as const,
+      [
+        Runtime.cases.bun.make({}),
+        Runtime.cases.node.make({ packageManager: "npm" }),
+      ],
       (runtime) =>
         Effect.gen(function* () {
           const previewer = yield* RecipePreviewer;

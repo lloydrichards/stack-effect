@@ -1,4 +1,8 @@
-import { Official, workspaceEffectApis } from "@repo/catalog-official/linked";
+import {
+  dependency,
+  Official,
+  workspaceEffectApis,
+} from "@repo/catalog-official/linked";
 import * as Catalog from "@stack-effect/author";
 import { Effect } from "effect";
 
@@ -107,7 +111,7 @@ export const ConnectMcpServer = Catalog.module("mcp-ui-connect", {
   visibility: "internal",
   on: [McpUi],
   dependencies: [
-    { _tag: "required-capability", target: "self", capability: renderer },
+    dependency["required-capability"]({ target: "self", capability: renderer }),
     Catalog.requiresModule(AppView, {
       on: mcpServer,
       role: "server",

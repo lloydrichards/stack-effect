@@ -64,13 +64,13 @@ export const makeRuntime = (
   packageManager: PackageManagerName,
 ): Runtime =>
   Match.value(runtime).pipe(
-    Match.when("bun", () => ({ _tag: "bun" as const })),
-    Match.when("deno", () => ({ _tag: "deno" as const })),
-    Match.when("node", () => ({
-      _tag: "node" as const,
-      packageManager:
-        packageManager === "npm" ? ("npm" as const) : ("pnpm" as const),
-    })),
+    Match.when("bun", () => Runtime.cases.bun.make({})),
+    Match.when("deno", () => Runtime.cases.deno.make({})),
+    Match.when("node", () =>
+      Runtime.cases.node.make({
+        packageManager: packageManager === "npm" ? "npm" : "pnpm",
+      }),
+    ),
     Match.exhaustive,
   );
 

@@ -573,6 +573,15 @@
       "rules": {
         "anti-slop/no-runtime-typeof": ["error", { "allowInTypeGuards": true }]
       }
+    },
+    {
+      "files": [
+        "apps/*/{app,src,scripts}/**",
+        "catalogs/*/{src,scripts}/**",
+        "packages/*/{src,scripts}/**",
+        "tools/**"
+      ],
+      "rules": { "anti-slop-effect/no-manual-tagged-construction": "error" }
     }
   ],
   "ignorePatterns": [
