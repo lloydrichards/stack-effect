@@ -179,6 +179,18 @@ export const scriptIssues = (before, after) =>
     })
     .map(([name]) => "changed script " + name);
 
+export const typeProject = (path) =>
+  /^packages\/config-typescript\/(?:base|vite)\.json$/u.test(path) ||
+  /^(?:(?:apps|packages|catalogs|tools)\/(?:[^/]+\/)?)?tsconfig(?:\.[^/]+)?\.json$/u.test(
+    path,
+  );
+
+// An omitted flag may be inherited. Only an explicit tightening is safe.
+const flagIssues = (old, next, strictValue, flags) =>
+  flags
+    .filter((key) => old[key] !== next[key] && next[key] !== strictValue)
+    .map((key) => "changed " + key);
+
 export const typeIssues = (before, after) => {
   const issues = [
     "extends",
@@ -188,25 +200,41 @@ export const typeIssues = (before, after) => {
     "references",
   ].filter((key) => !same(before[key], after[key]));
 
-  const options = after.compilerOptions ?? {};
+  const old = before.compilerOptions ?? {};
+  const next = after.compilerOptions ?? {};
 
-  for (const key of [
-    "strict",
-    "noImplicitAny",
-    "strictNullChecks",
-    "exactOptionalPropertyTypes",
-    "noUncheckedIndexedAccess",
-    "noUnusedLocals",
-    "noUnusedParameters",
-    "noImplicitReturns",
-    "noImplicitOverride",
-    "noFallthroughCasesInSwitch",
-    "noCheck",
-    "plugins",
-  ]) {
-    if (!same(before.compilerOptions?.[key], options[key]))
-      issues.push("changed " + key);
-  }
+  if (!same(old.plugins, next.plugins)) issues.push("changed plugins");
+
+  issues.push(
+    ...flagIssues(old, next, true, [
+      "strict",
+      "alwaysStrict",
+      "noImplicitAny",
+      "noImplicitThis",
+      "strictBindCallApply",
+      "strictBuiltinIteratorReturn",
+      "strictFunctionTypes",
+      "strictNullChecks",
+      "strictPropertyInitialization",
+      "useUnknownInCatchVariables",
+      "exactOptionalPropertyTypes",
+      "noPropertyAccessFromIndexSignature",
+      "noUncheckedIndexedAccess",
+      "noUncheckedSideEffectImports",
+      "noUnusedLocals",
+      "noUnusedParameters",
+      "noImplicitReturns",
+      "noImplicitOverride",
+      "noFallthroughCasesInSwitch",
+    ]),
+  );
+  issues.push(
+    ...flagIssues(old, next, false, [
+      "noCheck",
+      "skipLibCheck",
+      "skipDefaultLibCheck",
+    ]),
+  );
 
   return issues;
 };

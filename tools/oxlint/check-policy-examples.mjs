@@ -5,6 +5,7 @@ import {
   lintIssues,
   scriptIssues,
   typeIssues,
+  typeProject,
 } from "./integrity.mjs";
 import {
   catalogKeyIssues,
@@ -134,6 +135,50 @@ assert.ok(
 
 assert.ok(
   typeIssues({ include: ["src", "test"] }, { include: ["src"] }).length,
+);
+
+for (const path of [
+  "tsconfig.json",
+  "packages/config-typescript/vite.json",
+  "packages/tsconfig.author-dts.json",
+  "apps/docs/tsconfig.json",
+  "tools/author-docs/tsconfig.build.json",
+])
+  assert.ok(typeProject(path), path);
+
+assert.ok(!typeProject("catalogs/official/templates/example/tsconfig.json"));
+
+assert.ok(!typeProject("packages/config-typescript/package.json"));
+
+const strict = { compilerOptions: { strict: true } };
+
+for (const key of [
+  "strictFunctionTypes",
+  "strictPropertyInitialization",
+  "useUnknownInCatchVariables",
+  "noImplicitThis",
+  "noPropertyAccessFromIndexSignature",
+])
+  assert.deepEqual(
+    typeIssues(strict, { compilerOptions: { strict: true, [key]: false } }),
+    ["changed " + key],
+  );
+
+assert.deepEqual(
+  typeIssues(strict, {
+    compilerOptions: { strict: true, strictFunctionTypes: true },
+  }),
+  [],
+);
+
+assert.ok(typeIssues({}, { compilerOptions: { skipLibCheck: true } }).length);
+
+assert.deepEqual(
+  typeIssues(
+    { compilerOptions: { noCheck: true } },
+    { compilerOptions: { noCheck: false } },
+  ),
+  [],
 );
 
 for (const source of [
