@@ -6,7 +6,11 @@ import {
   scriptIssues,
   typeIssues,
 } from "./integrity.mjs";
-import { serviceKeys, serviceKeyIssues } from "./service-keys.mjs";
+import {
+  catalogKeyIssues,
+  serviceKeys,
+  serviceKeyIssues,
+} from "./service-keys.mjs";
 
 const initial = {
   extends: ["preset"],
@@ -201,6 +205,8 @@ assert.deepEqual(duplicate, [
     filename: "src/other.ts",
     line: 2,
     column: 32,
+    offset: 73,
+    length: 11,
     message:
       'Duplicate Context key "app/cache" first declared at src/services.ts:5.',
   },
@@ -216,4 +222,29 @@ for (const argument of ['"  "', "name", "`app/${name}`"]) {
 assert.match(
   serviceKeyIssues(otherKey('"renamed"'), otherKey('"original"'))[0].message,
   /Preserve Context key "original"/u,
+);
+
+const generatedKeys = [
+  ...serviceKeys("apps/browser/src/cache.ts", serviceSource),
+  ...serviceKeys("apps/server/src/cache.ts", serviceSource),
+];
+
+const packages = new Set([
+  "apps/browser/package.json",
+  "apps/server/package.json",
+]);
+
+assert.deepEqual(catalogKeyIssues(generatedKeys, packages), []);
+
+const finalized = serviceKeys(
+  "apps/server/src/nested/extra.ts",
+  [
+    'import { Context } from "effect";',
+    'const Extra = Context.Service("app/cache");',
+  ].join("\n"),
+);
+
+assert.equal(
+  catalogKeyIssues([...generatedKeys, ...finalized], packages)[0].filename,
+  "apps/server/src/nested/extra.ts",
 );

@@ -114,6 +114,8 @@ export const serviceKeys = (path, source) => {
         filename: path,
         line,
         column: argument.start - prefix.lastIndexOf("\n"),
+        offset: Buffer.byteLength(prefix),
+        length: Buffer.byteLength(source.slice(argument.start, argument.end)),
         key: literal(argument),
       },
     ];
@@ -130,26 +132,42 @@ export const serviceKeyIssues = (current, previous) => {
     ({ owner, key }) => (baseline.get(owner) === key ? "existing" : "added"),
   );
 
-  return [...existing, ...added].flatMap(
-    ({ key, owner, filename, line, column }) => {
-      const issue = (message) => [{ filename, line, column, message }];
+  return [...existing, ...added].flatMap(({ key, owner, ...span }) => {
+    const issue = (message) => [{ ...span, message }];
 
-      if (!key?.trim())
-        return issue("Give the service a nonempty literal Context key.");
+    if (!key?.trim())
+      return issue("Give the service a nonempty literal Context key.");
 
-      const first = locations.get(key);
+    const first = locations.get(key);
 
-      if (first)
-        return issue(
-          `Duplicate Context key "${key}" first declared at ${first}.`,
-        );
+    if (first)
+      return issue(
+        `Duplicate Context key "${key}" first declared at ${first}.`,
+      );
 
-      locations.set(key, `${filename}:${line}`);
-      const original = baseline.get(owner);
+    locations.set(key, `${span.filename}:${span.line}`);
+    const original = baseline.get(owner);
 
-      return original && original !== key
-        ? issue(`Preserve Context key "${original}" for ${owner}.`)
-        : [];
-    },
+    return original && original !== key
+      ? issue(`Preserve Context key "${original}" for ${owner}.`)
+      : [];
+  });
+};
+
+// Generated apps can each own an RpcClient. Find the nearest package even
+// for files a finalizer added after the catalog wrote its manifest.
+export const catalogKeyIssues = (keys, paths) => {
+  const packages = Map.groupBy(keys, ({ filename }) => {
+    const parts = filename.split("/");
+    parts.pop();
+
+    while (parts.length && !paths.has(parts.join("/") + "/package.json"))
+      parts.pop();
+
+    return parts.join("/");
+  });
+
+  return Array.from(packages.values()).flatMap((group) =>
+    serviceKeyIssues(group, []),
   );
 };

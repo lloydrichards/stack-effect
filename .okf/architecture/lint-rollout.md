@@ -6,6 +6,7 @@ sources:
   - resource: ../../.oxlintrc.json
   - resource: ../../tools/oxlint/shape.mjs
   - resource: ../../tools/oxlint/service-keys.mjs
+  - resource: ../../tools/oxlint/catalog.mjs
   - resource: https://github.com/lloydrichards/effect-atproto/blob/b1cc3bb2f143dcc7d140d175e370dbf83369b971/tools/oxlint/service-keys.mjs
   - resource: ../../packages/config-typescript/base.json
   - resource: ../../catalogs/official/templates/workspace/packages/config-typescript/base.json
@@ -114,7 +115,7 @@ The docs workspace checks visual overrides at call sites for atoms, molecules, a
 
 The repository pass excludes raw catalog templates and authoring fixture templates. The repository and generated catalog extend the same anti-slop profile. Register a new rule in its plugin and select it in the shared profile. The repository config owns narrower scopes and implementation-module paths. The CLI E2E probe checks every registered rule for an error in the generated catalog profile.
 
-The CLI E2E workflow also builds the default authoring workspace with `bun run catalog:reset-workspace`. Run `bun run lint:catalog` to check the existing render or pass `--root <directory>` for a separate reset. Use `--json` for locations and file contributors from `.catalog-build-manifest.json`. Contributors identify the file owners, not the exact lines a contribution produced. The scan includes files added by Finalize and excludes test and spec files. Missing sources and incomplete scans fail. Any finding fails the job. The workflow also runs `bun run catalog:validate-workspace` to check formatting, lint, and types in the generated project.
+The CLI E2E workflow also builds the default authoring workspace with `bun run catalog:reset-workspace`. Run `bun run lint:catalog` to check the existing render or pass `--root <directory>` for a separate reset. Use `--json` for locations and file contributors from `.catalog-build-manifest.json`. Contributors identify the file owners, not the exact lines a contribution produced. The `catalog/context-key` check requires literal, nonempty Effect service keys and checks for duplicates within each generated package. The nearest `package.json` defines the boundary, so independent apps can reuse a key such as `RpcClient`. This scan has no historical baseline. The scan includes files added by Finalize and excludes test and spec files. Missing sources and incomplete scans fail. Any finding fails the job. The workflow also runs `bun run catalog:validate-workspace` to check formatting, lint, and types in the generated project.
 
 CLI E2E runs the anti-slop profile over the full generated tree, including root scripts and tooling, for the default Official project, an Official Nx recipe with a Worker client, Postgres, and telemetry, an Official Node recipe with SQLite, and the Deno catalog. It also checks the Labs receipt recipe and the Author registry starter. The workflow runs on pull requests that change catalog, scaffold, CLI, or lint inputs, including stacked pull requests. The extra pass excludes test and spec files so decoding tests can supply independent input. The Author starter uses literal tags for catalog declarations, so only that file is exempt from the tagged-construction rule. The generated-project linter checks its own disable directives. The catalog pass rejects unused anti-slop directives.
 
