@@ -55,7 +55,7 @@ const templateStrings = (node) =>
   });
 
 const classStrings = function* (node, sourceCode, visited) {
-  if (node == null || visited.has(node)) return;
+  if (Predicate.isNullish(node) || visited.has(node)) return;
   visited.add(node);
 
   if (node.type === "Literal" && Predicate.isString(node.value)) {

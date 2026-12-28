@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { parse } from "@babel/parser";
 import * as types from "@babel/types";
 import tailwindcss from "@tailwindcss/vite";
+import { Predicate } from "effect";
 import { defineConfig, type Plugin } from "vite";
 import { docsOrigin } from "../app/lib/docs-manifest.ts";
 
@@ -17,9 +18,10 @@ const returnedJsx = (render: types.FunctionExpression) => {
 };
 
 const authoredText = (source: string, node: types.Node | undefined) => {
-  if (node?.start == null || node.end == null) return;
+  const start = node?.start;
+  const end = node?.end;
 
-  const { start, end } = node;
+  if (Predicate.isNullish(start) || Predicate.isNullish(end)) return;
   const lineStart = source.lastIndexOf("\n", start) + 1;
   const indent = /^[ \t]*/.exec(source.slice(lineStart, start))?.[0] ?? "";
 

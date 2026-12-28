@@ -2,6 +2,7 @@
 
 import { Collapsible } from "@base-ui/react/collapsible";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Predicate } from "effect";
 import { ChevronDown } from "lucide-react";
 import {
   createContext,
@@ -88,7 +89,9 @@ const DisclosurePanelTrigger = ({
   ...props
 }: DisclosurePanelTriggerProps) => {
   const { titleId, variant } = useContext(DisclosurePanelContext);
-  const stackMeta = metaLayout === "stack-when-narrow" && meta != null;
+
+  const stackMeta =
+    metaLayout === "stack-when-narrow" && Predicate.isNotNullish(meta);
 
   return (
     <header
