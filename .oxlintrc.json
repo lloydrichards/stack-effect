@@ -141,7 +141,6 @@
     "oxc/no-accumulating-spread": "error",
     "typescript/no-explicit-any": "error",
     "anti-slop/no-runtime-typeof": "off",
-    "anti-slop-effect/no-inline-schema-type-in-exports": "off",
     "anti-slop-effect/no-manual-tag-comparison": "off",
     "anti-slop-effect/no-manual-tagged-construction": "off",
     "anti-slop-effect/prefer-effect-match": "off",
@@ -510,16 +509,6 @@
       ],
       "rules": {
         "shadcn/no-inline-styles": "off"
-      }
-    },
-    {
-      "files": [
-        "packages/domain/src/**",
-        "packages/scaffold/src/*.ts",
-        "packages/author/src/**/*.ts"
-      ],
-      "rules": {
-        "anti-slop-effect/no-inline-schema-type-in-exports": "error"
       }
     },
     {

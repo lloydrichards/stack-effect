@@ -36,11 +36,15 @@ const TargetContribution = Schema.Struct({
   contributions: Schema.Array(Contribution),
 });
 
+type TargetContribution = typeof TargetContribution.Type;
+
 const ModuleContribution = Schema.Struct({
   targetKey: TargetKey,
   moduleId: ModuleId,
   contributions: Schema.Array(Contribution),
 });
+
+type ModuleContribution = typeof ModuleContribution.Type;
 
 /**
  * A Blueprint's resolved contributions, kept by the target or module that made
@@ -49,8 +53,8 @@ const ModuleContribution = Schema.Struct({
  * @internal
  */
 export type NormalizedContributions = {
-  readonly targets: ReadonlyArray<typeof TargetContribution.Type>;
-  readonly modules: ReadonlyArray<typeof ModuleContribution.Type>;
+  readonly targets: ReadonlyArray<TargetContribution>;
+  readonly modules: ReadonlyArray<ModuleContribution>;
   readonly knownMarkdownSections: ReadonlyArray<
     (typeof Contribution.cases)["markdown-section"]["Type"]
   >;
