@@ -165,7 +165,7 @@ export const exampleAttributes = (tree: Root) => {
         const value = attr.value;
         props.set(
           attr.name,
-          value == null || Predicate.isString(value)
+          Predicate.isNullish(value) || Predicate.isString(value)
             ? (value ?? true)
             : read(expression(value.data?.estree)),
         );

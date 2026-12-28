@@ -1,3 +1,4 @@
+import { Predicate } from "effect";
 import { Ansi, Box } from "effect-boxes";
 import { dual } from "effect/Function";
 
@@ -70,7 +71,7 @@ export const Panel = {
       options?.padding,
       options?.border ?? Box.border<never>("rounded"),
       options?.margin,
-    ].filter((op) => op != null);
+    ].filter(Predicate.isNotNullish);
 
     return ops.reduce<Box.Box<A | B>>((box, op) => op(box), self);
   }),

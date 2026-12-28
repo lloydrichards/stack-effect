@@ -78,7 +78,7 @@ export const spawnCommand = (
         handle.exitCode,
       ]);
 
-      return { exitCode: exitCode, stdout, stderr };
+      return { exitCode, stdout, stderr };
     }),
   ).pipe(Effect.orDie);
 };
