@@ -3,7 +3,7 @@ import { NodeServices } from "@effect/platform-node";
 import { assert } from "@effect/vitest";
 import { Array as Arr, Effect, FileSystem, Path, Schema } from "effect";
 import type { CommandResult } from "../harness";
-import { checksDirective } from "./catalog-directives";
+import { checksDirective, isUnusedDirective } from "./catalog-directives";
 
 const quotedFile = (relativePath: string) =>
   "'" +
@@ -76,8 +76,7 @@ export const lintGeneratedCatalog = Effect.fnUntraced(
 
         if (
           span === undefined ||
-          diagnostic.code !== undefined ||
-          !diagnostic.message.startsWith("Unused oxlint-disable directive")
+          !isUnusedDirective(diagnostic.code, diagnostic.message)
         ) {
           return true;
         }

@@ -3,27 +3,29 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Order } from "effect";
+import {
+  checksDirective,
+  isUnusedDirective,
+} from "../../apps/cli/e2e/fixtures/catalog-directives.ts";
 import { checkAdvisory } from "../jev/check-examples.mjs";
 import profile from "./anti-slop.json";
 import { parseDiff, overlaps } from "./anti-slop/modes/changed.ts";
 import { checkInternalExports } from "./check-internal-exports.mjs";
 import examples from "./examples.json";
-import { checksCatalogSpan, scan, decodeReport } from "./scan.mjs";
+import { scan, decodeReport } from "./scan.mjs";
 
-assert.ok(checksCatalogSpan("// oxlint-disable-next-line"));
+assert.ok(checksDirective("// oxlint-disable-next-line"));
 
-assert.ok(!checksCatalogSpan("no-var"));
-
-assert.ok(checksCatalogSpan("anti-slop-effect/no-manual-tag-comparison"));
+assert.ok(checksDirective("anti-slop-effect/no-manual-tag-comparison"));
 
 assert.ok(
-  checksCatalogSpan(
+  checksDirective(
     "// eslint-disable-line no-var, anti-slop-effect/no-manual-tag-comparison -- stale",
   ),
 );
 
 assert.ok(
-  !checksCatalogSpan(
+  !checksDirective(
     "// oxlint-disable-next-line effecttsgo/global-json -- native",
   ),
 );
@@ -72,6 +74,21 @@ try {
     assert.equal(hits.length, bad ? 1 : 0, rule);
 
     if (bad) assert.ok(hits[0].line > 0, rule);
+  }
+
+  for (const name of ["oxlint", "eslint"]) {
+    const source = Buffer.from(
+      `// ${name}-disable-next-line no-var, anti-slop-effect/no-manual-tag-comparison -- legacy\nconst ready = item._tag === "Ready";`,
+    );
+
+    writeFileSync(join(dir, "mixed.ts"), source);
+    const findings = scan(["mixed.ts"], dir);
+    assert.equal(findings.length, 1);
+    const [row] = findings;
+    assert.ok(isUnusedDirective(row.rule, row.message));
+    const span = source.subarray(row.offset, row.offset + row.length);
+
+    assert.ok(!checksDirective(span.toString()));
   }
 
   checkInternalExports(dir);

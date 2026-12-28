@@ -78,6 +78,8 @@
     "import { retryOrElse } from 'effect/Effect'; import * as S from 'effect/Schedule'; retryOrElse(S.exponential(100).pipe(S.upTo({ times: 3 })), fallback)"
   ],
   "anti-slop-effect/prefer-effect-match": [
+    "href === explorer ? explore : href === '/' ? home : href === '/builder' ? build : docs",
+    "href === explorer ? explore : href === '/' ? home : name === '/builder' ? build : docs",
     "href === '/' ? home : href === '/builder' ? build : href === explorer ? explore : docs",
     "href === '/' ? home : href === explorer ? explore : docs",
     "x === 1 ? 'one' : x === 2 ? 'two' : 'other'",
