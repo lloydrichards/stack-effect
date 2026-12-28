@@ -207,11 +207,12 @@ for (const expression of [
     "src/default.ts",
     `import { Context as C } from "effect"; export default ${expression};`,
   );
+
   assert.equal(key.owner, "src/default.ts#default");
   assert.equal(key.key, "app/cache");
 }
 
-const { owner, key, ...first } = keys[0];
+const { owner: _owner, key: _key, ...first } = keys[0];
 
 const duplicate = serviceKeyIssues([...otherKey('"app/cache"'), ...keys], keys);
 
