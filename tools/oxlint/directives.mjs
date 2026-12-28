@@ -26,7 +26,14 @@ export const violations = (path, source) => {
     throw new Error(`Cannot inspect ${path}: ${errors[0].message}`);
 
   return comments.flatMap(({ value, start }) => {
-    const issue = problem(value.trim());
+    // TypeScript reads triple-slash comments and the final line of blocks.
+    const last = value
+      .split(/\r?\n/u)
+      .at(-1)
+      .replace(/^\s*[/*]?\s*/u, "");
+
+    const issue =
+      problem(value.trim()) ?? (last.startsWith("@ts-") && problem(last));
 
     return issue
       ? [`${path}:${source.slice(0, start).split("\n").length} ${issue}`]

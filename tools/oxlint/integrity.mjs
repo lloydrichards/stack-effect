@@ -18,14 +18,19 @@ const allArrays = ["error", { ignoreStringArrays: false }];
 const includesStrings = (id, before, after) =>
   id === sortRule && before === "error" && same(after, allArrays);
 
+const limit = ([value]) =>
+  value && Object.keys(value).length === 1 && Object.hasOwn(value, "max")
+    ? value.max
+    : value;
+
 const tighterLimit = (id, was, options) =>
   (id === "max-depth" || id === "max-nested-callbacks") &&
   was.length === 1 &&
   options.length === 1 &&
-  Number.isInteger(was[0]) &&
-  Number.isInteger(options[0]) &&
-  options[0] >= 0 &&
-  options[0] < was[0];
+  Number.isInteger(limit(was)) &&
+  Number.isInteger(limit(options)) &&
+  limit(options) >= 0 &&
+  limit(options) <= limit(was);
 
 const weaker = (id, before, after) => {
   const [old, ...was] = parts(before);
@@ -80,7 +85,11 @@ const settings = (before, after) => {
     ...ruleIssues(before.categories, after.categories),
   ];
 
-  for (const key of ["extends", "plugins", "jsPlugins"]) {
+  // An earlier preset can contribute scoped overrides even when the final
+  // preset owns the global rule. Review any change to the chain as a unit.
+  if (!same(before.extends, after.extends)) issues.push("changed extends");
+
+  for (const key of ["plugins", "jsPlugins"]) {
     if (removed(before[key], after[key])) issues.push("removed " + key);
   }
 
@@ -107,6 +116,18 @@ const effective = (config, path) => {
 };
 
 const remainingOverrides = (before, after) => {
+  if (
+    before.extends?.some(
+      (preset) =>
+        ![
+          "./node_modules/@effect/tsgo/oxlint-presets/strict.json",
+          "./tools/oxlint/anti-slop.json",
+          "./anti-slop.json",
+        ].includes(preset),
+    )
+  )
+    return before.overrides ?? [];
+
   const scoped = new Set(
     (after.overrides ?? []).flatMap(({ rules }) => Object.keys(rules ?? {})),
   );
@@ -156,7 +177,45 @@ const shadowIssues = (before, old, config) => {
   return issues;
 };
 
-export const lintIssues = (before, after, path = ".oxlintrc.json") => {
+const canonical = (id) => {
+  if (/^(?:@?typescript-eslint\/)?require-array-sort-compare$/u.test(id))
+    return sortRule;
+
+  return id.replace(/^eslint\/(?=max-(?:depth|nested-callbacks)$)/u, "");
+};
+
+const normalize = (config) => {
+  if (!config.rules) return config;
+  const rules = {};
+
+  for (const [id, value] of entries(config.rules)) {
+    const name = canonical(id);
+
+    if (Object.hasOwn(rules, name))
+      throw new Error("Duplicate rule alias for " + name);
+    rules[name] = value;
+  }
+
+  return { ...config, rules };
+};
+
+const profile = (config) => ({
+  ...normalize(config),
+  overrides: config.overrides?.map(normalize),
+});
+
+const sameExclusions = (before, after) =>
+  same(before.excludeFiles, after.excludeFiles) ||
+  (!after.excludeFiles?.length &&
+    Object.keys(after).every((key) => key === "files" || key === "rules") &&
+    same(before.rules, after.rules) &&
+    Object.values(after.rules).every(fullError));
+
+export const lintIssues = (base, currentConfig, path = ".oxlintrc.json") => {
+  const before = profile(base);
+  const after = profile(currentConfig);
+
+  if (!same(before.extends, after.extends)) return ["changed extends"];
   const previous = effective(before, path);
   const nextConfig = effective(after, path);
 
@@ -173,10 +232,7 @@ export const lintIssues = (before, after, path = ".oxlintrc.json") => {
   for (const [index, override] of old.entries()) {
     const next = current[index];
 
-    if (
-      !same(override.files, next?.files) ||
-      !same(override.excludeFiles, next?.excludeFiles)
-    )
+    if (!same(override.files, next?.files) || !sameExclusions(override, next))
       issues.push(`changed scope of override ${index}`);
     else issues.push(...settings(override, next));
   }
@@ -242,7 +298,9 @@ export const typeIssues = (before, after) => {
   const old = before.compilerOptions ?? {};
   const next = after.compilerOptions ?? {};
 
-  if (!same(old.plugins, next.plugins)) issues.push("changed plugins");
+  for (const key of ["plugins", "types"]) {
+    if (!same(old[key], next[key])) issues.push("changed " + key);
+  }
 
   issues.push(
     ...flagIssues(old, next, true, [

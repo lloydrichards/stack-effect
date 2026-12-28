@@ -75,6 +75,27 @@ assert.deepEqual(
   [],
 );
 
+for (const maximum of [2, 3])
+  assert.deepEqual(
+    lintIssues(limits, { ...limits, rules: depth({ max: maximum }) }),
+    [],
+  );
+
+for (const id of ["eslint/max-depth", "eslint/max-nested-callbacks"])
+  assert.ok(
+    lintIssues(limits, {
+      ...limits,
+      overrides: [
+        callbacks(4),
+        { files: ["src/**"], rules: { [id]: ["error", 99] } },
+      ],
+    }).length,
+  );
+
+const except = { ...full.overrides[0], excludeFiles: ["fixtures/**"] };
+
+assert.deepEqual(lintIssues({ ...full, overrides: [except] }, full), []);
+
 const sort = "typescript/require-array-sort-compare";
 const allArrays = { [sort]: ["error", { ignoreStringArrays: false }] };
 
@@ -97,6 +118,18 @@ assert.ok(
     overrides: [{ files: ["scripts/**"], rules: scopedSort.rules }],
   }).length,
 );
+
+for (const id of [
+  "require-array-sort-compare",
+  "typescript-eslint/require-array-sort-compare",
+  "@typescript-eslint/require-array-sort-compare",
+])
+  assert.ok(
+    lintIssues(globalSort, {
+      ...globalSort,
+      overrides: [{ files: ["src/**"], rules: { [id]: "error" } }],
+    }).length,
+  );
 
 const exempt = [{ files: ["scripts/**"], rules: scopedSort.rules }];
 
@@ -124,6 +157,7 @@ const narrowed = {
 for (const patch of [
   { rules: narrowed },
   { overrides: [{ files: ["apps/**"], rules: narrowed }] },
+  { extends: ["another-preset", ...sibling.extends] },
   { extends: [...sibling.extends, "another-preset"] },
 ])
   assert.ok(
@@ -156,6 +190,15 @@ const partial = {
 const promoted = { ...preset, overrides: full.overrides };
 
 assert.deepEqual(lintIssues(partial, promoted), []);
+
+const unknown = ["unknown", ...preset.extends];
+
+assert.ok(
+  lintIssues(
+    { ...partial, extends: unknown },
+    { ...promoted, extends: unknown },
+  ).length,
+);
 
 assert.ok(lintIssues(promoted, partial).length);
 
@@ -222,6 +265,8 @@ assert.ok(!typeProject("catalogs/official/templates/example/tsconfig.json"));
 
 assert.ok(!typeProject("packages/config-typescript/package.json"));
 
+assert.ok(typeIssues({ compilerOptions: { types: [] } }, {}).length);
+
 const strict = { compilerOptions: { strict: true } };
 
 for (const key of [
@@ -258,6 +303,8 @@ for (const source of [
   "/* eslint-disable-line no-var */",
   "// oxlint-disable-next-line -- blanket",
   "// @ts-ignore",
+  "/// @ts-ignore",
+  "/* explanation\n * @ts-expect-error */",
   "// @ts-expect-error",
 ]) {
   assert.equal(violations("example.ts", source).length, 1, source);
