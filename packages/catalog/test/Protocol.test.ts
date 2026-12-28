@@ -13,6 +13,7 @@ import {
   Contribution,
   DependencyRole,
   ModuleCapability,
+  ModuleDependency,
   ModuleId,
   TargetIdentity,
   TargetKind,
@@ -645,6 +646,20 @@ describe("CatalogProtocol", () => {
     name: "sdk/client",
   });
 
+  const dependencies = {
+    "required-target": ModuleDependency.cases["required-target"].make({
+      identity: owner,
+    }),
+    "required-module": ModuleDependency.cases["required-module"].make({
+      target: owner,
+      moduleId: ModuleId.make("domain-api-contracts"),
+    }),
+    "required-capability": ModuleDependency.cases["required-capability"].make({
+      target: owner,
+      capability: ModuleCapability.make("sql"),
+    }),
+  };
+
   for (const usage of [
     "default",
     "owner",
@@ -657,21 +672,6 @@ describe("CatalogProtocol", () => {
       () =>
         Effect.gen(function* () {
           const original = yield* decodedTestCatalog;
-
-          const dependency =
-            usage === "required-target"
-              ? { _tag: usage, identity: owner }
-              : usage === "required-module"
-                ? {
-                    _tag: usage,
-                    target: owner,
-                    moduleId: ModuleId.make("domain-api-contracts"),
-                  }
-                : {
-                    _tag: "required-capability" as const,
-                    target: owner,
-                    capability: ModuleCapability.make("sql"),
-                  };
 
           const document = {
             ...original,
@@ -691,7 +691,7 @@ describe("CatalogProtocol", () => {
                             { _tag: "identity" as const, identity: owner },
                           ],
                         }
-                      : { dependencies: [dependency] }),
+                      : { dependencies: [dependencies[usage]] }),
                   },
             ),
           };

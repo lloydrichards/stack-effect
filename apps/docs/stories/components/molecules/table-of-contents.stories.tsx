@@ -78,7 +78,7 @@ const meta = preview.meta({
           >
             <h1 className="mb-12 text-2xl font-semibold">Getting started</h1>
             {toc.map(({ id, value, depth }) => {
-              const Heading = depth === 4 ? "h4" : depth === 3 ? "h3" : "h2";
+              const Heading = (["h2", "h3", "h4"] as const)[depth - 2] ?? "h2";
 
               return (
                 <Heading

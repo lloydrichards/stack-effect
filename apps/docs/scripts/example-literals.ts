@@ -1,4 +1,4 @@
-import type { Schema } from "effect";
+import { Predicate, type Schema } from "effect";
 import type {
   ArrayExpression,
   Expression,
@@ -62,16 +62,17 @@ const readObject = (node: ObjectExpression, read: Read) => {
     if (prop.computed || prop.kind !== "init" || prop.method)
       throw new Error("Use plain recipe properties");
 
-    const key =
-      prop.key.type === "Identifier"
-        ? prop.key.name
-        : prop.key.type === "Literal"
-          ? prop.key.value
-          : undefined;
+    const { key } = prop;
 
-    if (typeof key !== "string")
+    if (key.type === "Identifier") {
+      entries.set(key.name, read(prop.value));
+      continue;
+    }
+
+    if (key.type !== "Literal" || !Predicate.isString(key.value))
       throw new Error("Expected a recipe property name");
-    entries.set(key, read(prop.value));
+
+    entries.set(key.value, read(prop.value));
   }
 
   return Object.fromEntries(entries);

@@ -79,6 +79,8 @@ The docs app uses the automatic JSX runtime. Storybook stories can import their 
 
 CLI and package source, Recipe Builder atoms, and workers reject nested Effect runtimes, native try/catch in Effect generators, leaking service requirements, and merging Layers with unsatisfied dependencies. In these scopes the type-aware TypeScript rules also check arguments, assignments, calls, member access, and returns for inferred `any`.
 
+Across the repository, use Effect matching or a lookup table for chains of literal comparisons against the same value.
+
 ## Effect and React scopes
 
 | Where | Convention |
@@ -88,7 +90,7 @@ CLI and package source, Recipe Builder atoms, and workers reject nested Effect r
 | Package and CLI source, Recipe Builder workers and atom state | Use Effect matching and allow explicit type guards. Misused spreads are errors here. Rebuild class instances with their constructors and fields. Use an explicit comparator for string arrays as well as other arrays. |
 | Scaffold source | Name traced Effect spans. Use `Effect.fnUntraced` where a span adds no value. Keep failures from inline Effect code in the typed channel and catch external exceptions at their boundary. Avoid bare nested generators. |
 | Domain and Scaffold source | Use Effect constructors for tagged values. Catalog declarations and fixtures can supply literal tagged data for authoring and decoding. |
-| Recipe Builder and Catalog Explorer | Use schema guards or Effect matching for tagged domain values. Ternaries remain useful for UI status labels. |
+| Recipe Builder and Catalog Explorer | Use schema guards or Effect matching for tagged domain values. A single ternary can choose between two UI labels. |
 | Docs app and Storybook | Keep hooks in call order with accurate dependencies. Memoize context objects, define components at module scope, and derive display values during render. Use stable data keys and explicit native button types. Document the positional keys of read-only text fragments that can repeat. Hook checks stay scoped because Effect service methods such as `CatalogCache.use` can look like hooks. |
 | Tests | Type `vi.fn` with the signature it replaces. Avoid Vitest and Jest module mocking, and explain specific exceptions such as CLI tests replacing command-owned services. Await `expect.poll` and give cases with different expected outcomes their own tests. |
 

@@ -143,7 +143,6 @@
     "anti-slop/no-runtime-typeof": "off",
     "anti-slop-effect/no-manual-tag-comparison": "off",
     "anti-slop-effect/no-manual-tagged-construction": "off",
-    "anti-slop-effect/prefer-effect-match": "off",
     "anti-slop-effect/no-service-constructor-imports": [
       "error",
       {
@@ -525,8 +524,7 @@
             "allowInTypeGuards": true
           }
         ],
-        "anti-slop-effect/no-manual-tag-comparison": "error",
-        "anti-slop-effect/prefer-effect-match": "error"
+        "anti-slop-effect/no-manual-tag-comparison": "error"
       }
     },
     {

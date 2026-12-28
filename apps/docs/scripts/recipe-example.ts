@@ -76,6 +76,8 @@ const displayBinding = Schema.encodeSync(
   Schema.fromJsonString(DependencyBinding, { space: 2 }),
 );
 
+const defaultRunner = { bun: "bunx", node: "npx", deno: "deno" } as const;
+
 const runners = {
   bunx: "bunx stack-effect@latest",
   npx: "npx stack-effect@latest",
@@ -92,11 +94,7 @@ const commandFor = (
   args: ReadonlyArray<string>,
   input: RecipePreviewInput,
 ) => {
-  const runtime = input.config.runtime._tag;
-
-  const runner =
-    props.runner ??
-    (runtime === "bun" ? "bunx" : runtime === "node" ? "npx" : "deno");
+  const runner = props.runner ?? defaultRunner[input.config.runtime._tag];
 
   const parts = [
     runners[runner] + " create " + quote(props.name),

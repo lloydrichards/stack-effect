@@ -376,6 +376,12 @@ const CopyCommandButton = ({
   );
 };
 
+const copyMessages = {
+  idle: null,
+  copied: "Command copied.",
+  error: "Couldn’t copy. Select the command manually.",
+};
+
 const CopyStatus = ({ status }: { status: CopyStatusValue }) => {
   return (
     <p
@@ -385,11 +391,7 @@ const CopyStatus = ({ status }: { status: CopyStatusValue }) => {
         status === "error" ? "text-destructive" : "text-muted-foreground",
       )}
     >
-      {status === "copied"
-        ? "Command copied."
-        : status === "error"
-          ? "Couldn’t copy. Select the command manually."
-          : null}
+      {copyMessages[status]}
     </p>
   );
 };

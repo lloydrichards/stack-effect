@@ -49,18 +49,19 @@ const entry = (
   value,
 });
 
+const buildCommands = {
+  deno: "deno run --allow-read --allow-write src/build.ts",
+  bun: "bun src/build.ts",
+  node: "node src/build.ts",
+};
+
 for (const mode of modes) {
   {
     const layout = "nested";
     const app = identity("server", "sdk/api");
     const client = identity("package", "sdk/client");
 
-    const command =
-      mode.runtime._tag === "deno"
-        ? "deno run --allow-read --allow-write src/build.ts"
-        : mode.runtime._tag === "bun"
-          ? "bun src/build.ts"
-          : "node src/build.ts";
+    const command = buildCommands[mode.runtime._tag];
 
     const modules: ReadonlyArray<ModuleDefinition> = [
       {
