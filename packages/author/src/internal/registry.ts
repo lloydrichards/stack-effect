@@ -141,17 +141,29 @@ const subjectOf = (record: Registered): CatalogIssueSubject =>
     ? CatalogIssueSubject.cases.target.make({ kind: record.options.kind })
     : CatalogIssueSubject.cases.module.make({ id: record.id });
 
-const targetReference = (selector: Selector) => ({
-  subject: CatalogIssueSubject.cases.target.make({
-    kind: targetKind(selector),
-  }),
-  selector,
-});
+const targetReference = (selector: Selector) => {
+  const kind = targetKind(selector);
 
-const moduleReference = (selector: ModuleSelector) => ({
-  subject: CatalogIssueSubject.cases.module.make({ id: moduleId(selector) }),
-  selector,
-});
+  return {
+    selector,
+    expected: "target",
+    subject: Predicate.isString(kind)
+      ? CatalogIssueSubject.cases.target.make({ kind })
+      : undefined,
+  };
+};
+
+const moduleReference = (selector: ModuleSelector) => {
+  const id = moduleId(selector);
+
+  return {
+    selector,
+    expected: "module",
+    subject: Predicate.isString(id)
+      ? CatalogIssueSubject.cases.module.make({ id })
+      : undefined,
+  };
+};
 
 const references = (record: Registered) => {
   if (record.type === "target")
@@ -284,6 +296,16 @@ const validate = Effect.fnUntraced(function* <E, R>(
       );
 
     for (const ref of refs) {
+      if (!ref.subject) {
+        issues.push({
+          subject,
+          sources: [site(owner)],
+          code: "missing-reference",
+          message: `${catalogIssueLabel(subject)} expected a ${ref.expected} reference`,
+        });
+        continue;
+      }
+
       const key = catalogIssueKey(ref.subject);
       const found = byKey[key]?.[0];
       const { selector } = ref;

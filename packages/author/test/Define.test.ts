@@ -33,6 +33,32 @@ layer(NodeServices.layer)("catalog registration", (it) => {
   );
 
   it.effect(
+    "locates swapped target and module references from JavaScript catalogs",
+    Effect.fnUntraced(function* () {
+      const app = target("app");
+      const fields = { title: "Guide", description: "Guide" };
+      const guide = Catalog.module("guide", { ...fields, on: [app] });
+
+      const reader = Catalog.module("reader", {
+        ...fields,
+        // @ts-expect-error JavaScript callers can supply a module where a target belongs.
+        on: [guide],
+        // @ts-expect-error JavaScript callers can supply a target where a module belongs.
+        dependencies: [Catalog.requiresModule(app)],
+      });
+
+      const error = yield* Effect.flip(build(Effect.all([app, guide, reader])));
+      assert.lengthOf(error.issues, 2);
+
+      for (const issue of error.issues) {
+        assert.equal(issue.code, "missing-reference");
+        assert.deepEqual(issue.subject, { _tag: "module", id: "reader" });
+        assert.match(issue.sources[0] ?? "", /^Define\.test\.ts:\d+:\d+$/);
+      }
+    }),
+  );
+
+  it.effect(
     "publishes a reusable module at its call site with the same edits as the two-argument form",
     Effect.fnUntraced(function* () {
       const app = Catalog.target({
