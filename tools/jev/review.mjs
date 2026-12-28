@@ -2,10 +2,10 @@ import { parseSync, Visitor } from "oxc-parser";
 import rules from "./rules.json";
 
 const testPath =
-  /\/(?:test|tests|e2e|__tests__)\/|\.(?:test|spec)\.[cm]?tsx?$/u;
+  /\/(?:test|tests|e2e|stories|__tests__)\/|\.(?:test|spec)\.[cm]?tsx?$/u;
 
 export const eligible = (path) =>
-  /^(?:apps|catalogs|packages)\/[^/]+\/(?:src|app|scripts|test|tests|e2e)\/.+\.[cm]?tsx?$/u.test(
+  /^(?:apps|catalogs|packages)\/[^/]+\/(?:src|app|scripts|test|tests|e2e|stories)\/.+\.[cm]?tsx?$/u.test(
     path,
   ) &&
   !/\/(?:fixtures?|__fixtures__|templates|generated|node_modules)\/|\.(?:fixture|generated|gen|d)\.[cm]?tsx?$/u.test(
@@ -21,13 +21,12 @@ export const selectRules = (id) => {
   return selected;
 };
 
-const firstChange = (lines, first, last) => {
-  if (lines === "all") return first;
-
-  for (const line of lines) {
-    if (line >= first && line <= last) return line;
-  }
-};
+const coverage = (lines, first, last) =>
+  lines === "all"
+    ? [first, "all"]
+    : Array.from(lines)
+        .filter((line) => line >= first && line <= last)
+        .sort((a, b) => a - b);
 
 const positions = (text) => {
   const starts = [0];
@@ -88,7 +87,7 @@ const functionScopes = (path, text, lines) => {
   const bind = (node) => {
     const value = implementation(node.init ?? node.value);
 
-    if (value) bindings.set(value.start, node.start);
+    if (value) bindings.set(value.start, node);
   };
 
   const visit = (node) => {
@@ -96,17 +95,17 @@ const functionScopes = (path, text, lines) => {
 
     const commented = consumeComments(remaining, node);
     const binding = bindings.get(node.start);
-    const start = position(binding ?? node.start);
-    const end = position(node.end - 1);
-    const line = firstChange(lines, start.line, end.line);
+    const start = position(binding?.start ?? node.start);
+    const end = position((binding?.end ?? node.end) - 1);
+    const changed = coverage(lines, start.line, end.line);
 
-    if (!line) return;
+    if (!changed.length) return;
 
     const name = `${start.line}:${start.column}-${end.line}:${end.column}`;
     const named = binding !== undefined || Boolean(node.id);
 
     const typed = node.params.some((param) => param.typeAnnotation);
-    scopes.push({ name, line, named, commented, typed });
+    scopes.push({ name, changed, named, commented, typed });
   };
 
   new Visitor({
@@ -137,16 +136,16 @@ const digest = (value) =>
   new Bun.CryptoHasher("sha256").update(value).digest("hex");
 
 export const questions = (path, text, lines, selected) => {
-  const line = firstChange(lines, 1, text.split("\n").length);
+  const changed = coverage(lines, 1, text.split("\n").length);
 
-  if (!line || !text.trim()) return [];
+  if (!changed.length || !text.trim()) return [];
   const test = testPath.test(path);
   const revision = digest(text);
 
   const item = (rule, scope, anchor) => ({
     id: digest(JSON.stringify([path, revision, rule, scope, anchor])),
     path,
-    line: anchor,
+    line: anchor[0],
     scope,
     rule: rule.id,
     question: rule.question,
@@ -155,7 +154,7 @@ export const questions = (path, text, lines, selected) => {
 
   const batch = selected
     .filter((r) => r.target === (test ? "test" : "file"))
-    .map((r) => item(r, "file", line));
+    .map((r) => item(r, "file", changed));
 
   const local = selected.filter((r) => r.target === "function");
 
@@ -163,7 +162,7 @@ export const questions = (path, text, lines, selected) => {
 
   for (const scope of functionScopes(path, text, lines)) {
     for (const rule of local.filter((r) => applies(r, scope)))
-      batch.push(item(rule, scope.name, scope.line));
+      batch.push(item(rule, scope.name, scope.changed));
   }
 
   return batch;
