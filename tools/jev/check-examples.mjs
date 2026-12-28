@@ -11,6 +11,7 @@ export const checkAdvisory = () => {
     "    // Fetch the record",
     "    return yield* fetchRecord();",
     "  },",
+    "  Effect.mapError(toError),",
     ");",
   ].join("\n");
 
@@ -34,7 +35,15 @@ export const checkAdvisory = () => {
   const batch = questions(path, text, changed, all);
   assert.equal(batch.length, 25);
   assert.ok(batch.every((q) => q.line === 5));
-  assert.equal(batch.filter((q) => q.scope === "2:7-6:3").length, 4);
+  assert.equal(batch.filter((q) => q.scope === "2:7-8:1").length, 4);
+  const transform = questions(path, text, new Set([7]), all);
+  assert.ok(
+    transform.some(
+      (q) => q.scope === "2:7-8:1" && q.rule.endsWith("/mysterious-name"),
+    ),
+  );
+  const expanded = questions(path, text, new Set([5, 7]), all);
+  assert.ok(expanded.every((q) => !batch.some((old) => old.id === q.id)));
   assert.deepEqual(questions(path, text, new Set(), all), []);
   assert.throws(() => questions(path, "const =", "all", all));
 
@@ -63,6 +72,13 @@ export const checkAdvisory = () => {
   assert.deepEqual(
     tests.map((q) => q.rule),
     ["anti-slop-effect-jev/test-cannot-fail"],
+  );
+
+  const story = "apps/docs/stories/Card.stories.tsx";
+  assert.ok(eligible(story));
+  assert.deepEqual(
+    questions(story, text, "all", all).map((q) => q.rule),
+    tests.map((q) => q.rule),
   );
 
   const [first, second] = batch;
