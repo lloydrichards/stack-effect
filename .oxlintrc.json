@@ -144,7 +144,6 @@
     "anti-slop-effect/no-inline-schema-type-in-exports": "off",
     "anti-slop-effect/no-manual-tag-comparison": "off",
     "anti-slop-effect/no-manual-tagged-construction": "off",
-    "anti-slop-effect/no-manual-tagged-union": ["error", { "mode": "changed" }],
     "anti-slop-effect/prefer-effect-match": "off",
     "anti-slop-effect/no-service-constructor-imports": [
       "error",
@@ -592,17 +591,6 @@
       "rules": {
         "typescript/no-unsafe-enum-assignment": "off"
       }
-    },
-    {
-      "files": [
-        "packages/{domain,scaffold,tui}/**",
-        "packages/{author,catalog}/test/**",
-        "apps/cli/{src,test,stories}/**",
-        "apps/docs/**",
-        "catalogs/**",
-        "tools/**"
-      ],
-      "rules": { "anti-slop-effect/no-manual-tagged-union": "error" }
     }
   ],
   "ignorePatterns": [

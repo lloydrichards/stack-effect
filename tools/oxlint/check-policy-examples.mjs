@@ -39,6 +39,39 @@ assert.deepEqual(lintIssues(initial, full), []);
 
 assert.ok(lintIssues(full, initial).length);
 
+const rule = "anti-slop-effect/no-manual-tagged-union";
+const preset = { extends: ["./tools/oxlint/anti-slop.json"] };
+
+const partial = {
+  ...preset,
+  rules: { [rule]: ["error", { mode: "changed" }] },
+  overrides: [
+    { files: ["src/**"], rules: { [rule]: "error" } },
+    ...full.overrides,
+  ],
+};
+
+const promoted = { ...preset, overrides: full.overrides };
+
+assert.deepEqual(lintIssues(partial, promoted), []);
+
+assert.ok(lintIssues(promoted, partial).length);
+
+for (const patch of [
+  { rules: partial.rules },
+  { rules: { [rule]: "off" } },
+  { extends: [...preset.extends, "another-preset"] },
+  { overrides: [] },
+  {
+    overrides: [
+      { files: ["src/**"], rules: { [rule]: "warn" } },
+      ...full.overrides,
+    ],
+  },
+]) {
+  assert.ok(lintIssues(partial, { ...promoted, ...patch }).length);
+}
+
 assert.deepEqual(
   lintIssues(initial, { ...initial, rules: { ...initial.rules, d: "error" } }),
   [],

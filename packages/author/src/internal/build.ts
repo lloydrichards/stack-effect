@@ -13,7 +13,7 @@ import {
 import {
   CatalogDocument,
   type CatalogIssue,
-  type CatalogIssueSubject,
+  CatalogIssueSubject,
   catalogIssueKey,
   catalogIssueLabel,
   ModuleDefinition,
@@ -22,6 +22,7 @@ import {
 } from "@repo/domain/Catalog";
 import {
   Array as Arr,
+  Data,
   Effect,
   FileSystem,
   Option,
@@ -64,11 +65,14 @@ type ResolvedTemplate = {
   readonly text: string;
 } & TemplateField;
 
-type Decoded =
-  | { readonly _tag: "target"; readonly target: TargetDefinition }
-  | { readonly _tag: "module"; readonly module: ModuleDefinition };
+type Decoded = Data.TaggedEnum<{
+  target: { target: TargetDefinition };
+  module: { module: ModuleDefinition };
+}>;
 
-const documentSubject: CatalogIssueSubject = { _tag: "document" };
+const Decoded = Data.taggedEnum<Decoded>();
+
+const documentSubject = CatalogIssueSubject.cases.document.make({});
 
 const fail = (issues: ReadonlyArray<CatalogBuildIssue>) => Effect.fail(issues);
 
@@ -158,8 +162,8 @@ const collectEntries = Effect.fn("Authoring.collectEntries")(function* (
         kind,
         subject:
           kind === "target"
-            ? { _tag: "target", kind: label }
-            : { _tag: "module", id: label },
+            ? CatalogIssueSubject.cases.target.make({ kind: label })
+            : CatalogIssueSubject.cases.module.make({ id: label }),
         source,
         input,
       };
@@ -325,10 +329,10 @@ const decodeEntries = Effect.fn("Authoring.decodeEntries")(function* (
       const decode: Effect.Effect<Decoded, Schema.SchemaError> =
         entry.kind === "target"
           ? Schema.decodeUnknownEffect(TargetDefinition)(input, options).pipe(
-              Effect.map((target) => ({ _tag: "target", target })),
+              Effect.map((target) => Decoded.target({ target })),
             )
           : Schema.decodeUnknownEffect(ModuleDefinition)(input, options).pipe(
-              Effect.map((module) => ({ _tag: "module", module })),
+              Effect.map((module) => Decoded.module({ module })),
             );
 
       return decode.pipe(

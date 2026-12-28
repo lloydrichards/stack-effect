@@ -18,6 +18,7 @@ import { Array as Arr, Effect, Graph, Option, Predicate } from "effect";
 import type {
   BuilderCatalog,
   BuilderCatalogModule,
+  CatalogReader,
   ComposedCatalog,
 } from "../Catalog";
 import { dependencyTarget, supportedOnTargetKind } from "./definitionTargets";
@@ -405,9 +406,7 @@ export const makeCatalogReader = ({
     })),
   });
 
-  const getSource = (
-    subject: { _tag: "target"; kind: string } | { _tag: "module"; id: string },
-  ) =>
+  const getSource: CatalogReader["Service"]["getSource"] = (subject) =>
     Option.fromUndefinedOr(
       Predicate.isTagged(subject, "target")
         ? origins?.targets.get(subject.kind)
