@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { isDeepStrictEqual as same } from "node:util";
 import shared from "./anti-slop.json";
 
@@ -96,10 +97,14 @@ const settings = (before, after) => {
 };
 
 // Only the final preset has unambiguous precedence over earlier presets.
-const effective = (config) =>
-  config.extends?.at(-1) === "./tools/oxlint/anti-slop.json"
+const effective = (config, path) => {
+  const preset = config.extends?.at(-1);
+
+  return preset &&
+    posix.join(posix.dirname(path), preset) === "tools/oxlint/anti-slop.json"
     ? { ...config, rules: { ...shared.rules, ...config.rules } }
     : config;
+};
 
 const remainingOverrides = (before, after) => {
   const scoped = new Set(
@@ -151,9 +156,9 @@ const shadowIssues = (before, old, config) => {
   return issues;
 };
 
-export const lintIssues = (before, after) => {
-  const previous = effective(before);
-  const nextConfig = effective(after);
+export const lintIssues = (before, after, path = ".oxlintrc.json") => {
+  const previous = effective(before, path);
+  const nextConfig = effective(after, path);
 
   const old = remainingOverrides(before, nextConfig);
 

@@ -50,7 +50,7 @@ for (const path of files) {
   const before = parse(git("show", base + ":" + path));
   const after = parse(readFileSync(path, "utf8"));
 
-  for (const issue of check(before, after)) {
+  for (const issue of check(before, after, path)) {
     process.stderr.write(`${path}: ${issue} since ${base}.\n`);
     process.exitCode = 1;
   }
