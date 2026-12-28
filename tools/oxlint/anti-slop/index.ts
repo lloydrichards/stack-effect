@@ -1,3 +1,4 @@
+import { withModes } from "./modes/wrap.ts";
 import { eslintCompatPlugin } from "@oxlint/plugins";
 
 import { noArrayFilterMapRule } from "./rules/no-array-filter-map.ts";
@@ -44,4 +45,4 @@ const antiSlopPlugin = eslintCompatPlugin({
 	},
 });
 
-export default antiSlopPlugin;
+export default withModes(antiSlopPlugin);

@@ -43,6 +43,12 @@ Fix a rule's existing violations when enabling it as an error. Explain a necessa
 
 The repository's shared TypeScript config lists accepted unstable Effect APIs in `allowedUnstableApis`. Use exact `package/module#export` entries for repository code.
 
+## Incremental coverage
+
+Use the `ratchet-anti-slop-rule` skill to expand enforcement and `maintain-anti-slop` to change plugins. Run `bun run lint:audit --json` for full-file counts per owner, including zeros. Use `bun run lint:ratchet --rule anti-slop-effect/no-manual-tagged-union --area catalog` for locations. The audit checks the shared profile independently of repository overrides, excluding ignored paths. Findings are informational. Invalid filters, empty or incomplete scans and malformed reports fail.
+
+The repository config owns promotion. Wrapped rules can use `mode: "changed"` while an area is being cleaned. They check edits against the merge base with `ANTI_SLOP_BASE` (default HEAD), including untracked files, and check every line on Git failure. Use the immediate parent SHA on a stack. Remove the option when the area is clean. Generated output always uses full files. `bun run lint:rules` checks plugin types, registration and paired examples during lint. Named Effect functions and throws in generators are now checked across the repository.
+
 ## Rule selection
 
 The repository uses the Effect strict preset and enables Oxlint’s correctness, suspicious, and performance categories as errors. It keeps explicit type-aware checks for misused promises and non-exhaustive switches. The category defaults also apply to plugins enabled in a file override. CI and the Codex edit hook use type-aware lint with nested configs disabled.

@@ -1,3 +1,4 @@
+import { withModes } from "../modes/wrap.ts";
 import { eslintCompatPlugin } from "@oxlint/plugins";
 
 import { noInlineSchemaTypeInExportsRule } from "./rules/no-inline-schema-type-in-exports.ts";
@@ -26,4 +27,4 @@ const antiSlopEffectPlugin = eslintCompatPlugin({
 	},
 });
 
-export default antiSlopEffectPlugin;
+export default withModes(antiSlopEffectPlugin);

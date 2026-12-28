@@ -1,0 +1,5 @@
+{
+  "extends": ["./anti-slop.json"],
+  "plugins": [],
+  "categories": { "correctness": "off" }
+}
