@@ -139,7 +139,7 @@ const serializeExpression: MarkdownHandle = (node) =>
 const convertDocMarkdown = Effect.fn("Docs.convertMarkdown")(function* (
   source: string,
   route: string,
-  filename = route,
+  filename: string = route,
 ) {
   return yield* Effect.tryPromise({
     try: async () => {
@@ -210,7 +210,7 @@ const defaultContentRoot = new URL("../app/content/", import.meta.url);
 
 export const loadDocMarkdown = Effect.fn("Docs.loadMarkdown")(function* (
   page: DocPage,
-  contentRoot = defaultContentRoot,
+  contentRoot: URL = defaultContentRoot,
 ) {
   const source = yield* Effect.tryPromise({
     try: () => readFile(new URL(page.source, contentRoot), "utf8"),

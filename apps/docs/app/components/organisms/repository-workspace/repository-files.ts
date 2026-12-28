@@ -74,7 +74,7 @@ export const fileTree = (
 
       const current = level.get(part) ?? {
         name: part,
-        ...(leaf ? { path } : { children: new Map() }),
+        ...(leaf ? { path } : { children: new Map<string, MutableNode>() }),
       };
 
       level.set(part, current);
