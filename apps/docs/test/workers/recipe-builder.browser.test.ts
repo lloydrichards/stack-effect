@@ -10,7 +10,7 @@ import {
 } from "@repo/domain/Catalog";
 import { RecipePreview, RecipePreviewInput } from "@repo/domain/Recipe";
 import { STACK_CONFIG_SCHEMA_URL, StackConfig } from "@repo/domain/StackConfig";
-import { Cause, Effect, Exit, Option, Schema } from "effect";
+import { Cause, Effect, Exit, Option, Schema, Predicate } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { AtomRegistry } from "effect/reactivity";
 import {
@@ -508,7 +508,7 @@ it.live(
       );
       assert.isTrue(
         targetModules.modules.every((module) =>
-          module.children.every((child) => typeof child.moduleId === "string"),
+          module.children.every((child) => Predicate.isString(child.moduleId)),
         ),
       );
       assert.isNotEmpty(result.catalog.configuration.monorepo);

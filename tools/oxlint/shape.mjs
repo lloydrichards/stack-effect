@@ -1,5 +1,5 @@
 // Function-shape rules from the taste guide that oxlint has no built-in rule for.
-
+import * as Predicate from "effect/Predicate";
 import { effectMethod } from "./anti-slop/effect/shared/effect-method.ts";
 
 const isFunction = (node) =>
@@ -221,7 +221,7 @@ const childNodes = (node) => {
     const value = node[key];
 
     for (const child of Array.isArray(value) ? value : [value]) {
-      if (child && typeof child.type === "string") children.push(child);
+      if (child && Predicate.isString(child.type)) children.push(child);
     }
   }
 

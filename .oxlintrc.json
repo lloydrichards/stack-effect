@@ -578,6 +578,13 @@
       "rules": {
         "typescript/no-unsafe-enum-assignment": "off"
       }
+    },
+    {
+      "files": ["**/*"],
+      "excludeFiles": ["packages/scaffold/test/fixtures/**"],
+      "rules": {
+        "anti-slop/no-runtime-typeof": ["error", { "allowInTypeGuards": true }]
+      }
     }
   ],
   "ignorePatterns": [

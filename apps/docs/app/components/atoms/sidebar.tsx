@@ -3,6 +3,7 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Predicate } from "effect";
 import { PanelLeftIcon } from "lucide-react";
 import * as React from "react";
 import { Button } from "~/components/atoms/button";
@@ -83,7 +84,7 @@ const SidebarProvider = ({
 
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
-      const openState = typeof value === "function" ? value(open) : value;
+      const openState = Predicate.isFunction(value) ? value(open) : value;
 
       if (setOpenProp) {
         setOpenProp(openState);
@@ -541,7 +542,7 @@ const SidebarMenuButton = ({
     return comp;
   }
 
-  if (typeof tooltip === "string") {
+  if (Predicate.isString(tooltip)) {
     tooltip = {
       children: tooltip,
     };

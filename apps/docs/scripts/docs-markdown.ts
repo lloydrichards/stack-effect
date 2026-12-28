@@ -1,6 +1,6 @@
 // Build-time adapter reads the documentation sources through Node filesystem APIs.
 import { readFile } from "node:fs/promises";
-import { Array as Arr, Data, Effect, Match, pipe } from "effect";
+import { Array as Arr, Data, Effect, Match, pipe, Predicate } from "effect";
 import type { Nodes } from "mdast";
 import type { Handle } from "mdast-util-to-markdown";
 import remarkGfm from "remark-gfm";
@@ -59,14 +59,14 @@ const literalAttribute = (node: JsxElement, name: string): string => {
   if (attribute?.type !== "mdxJsxAttribute")
     return unsupported(node, `Missing ${name} on ${node.name}`);
 
-  if (typeof attribute.value === "string") return attribute.value;
+  if (Predicate.isString(attribute.value)) return attribute.value;
   const expression = attribute.value?.data?.estree?.body[0];
 
   if (expression?.type !== "ExpressionStatement")
     return unsupported(node, `Expected literal ${name} on ${node.name}`);
   const value = expression.expression;
 
-  if (value.type === "Literal" && typeof value.value === "string")
+  if (value.type === "Literal" && Predicate.isString(value.value))
     return value.value;
 
   if (value.type === "TemplateLiteral" && value.expressions.length === 0) {

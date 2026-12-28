@@ -1,4 +1,5 @@
 import { afterAll, assert, beforeAll, describe, it } from "@effect/vitest";
+import { Predicate } from "effect";
 // These transport tests exercise Vite and native HTTP responses directly.
 // @effect-diagnostics asyncFunction:off globalFetch:off
 import { createServer, type ViteDevServer } from "vite";
@@ -20,7 +21,7 @@ describe("documentation text HTTP responses", () => {
     await server.listen();
     const address = server.httpServer?.address();
 
-    if (!address || typeof address === "string")
+    if (!address || Predicate.isString(address))
       throw new Error("Expected an HTTP address");
     origin = `http://127.0.0.1:${address.port}`;
   });

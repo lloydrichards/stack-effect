@@ -81,6 +81,8 @@ CLI and package source, Recipe Builder atoms, and workers reject nested Effect r
 
 Across the repository, use Effect matching or a lookup table for chains of literal comparisons against the same value.
 
+Runtime `typeof` checks are limited to explicit type guards and probes for undefined bindings. Use Effect predicates for known unions and decode external data at its boundary. The rule covers all linted files except `packages/scaffold/test/fixtures/**`. CI compares both the included and excluded paths of existing overrides.
+
 ## Effect and React scopes
 
 | Where | Convention |

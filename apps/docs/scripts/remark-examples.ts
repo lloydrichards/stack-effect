@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { Schema } from "effect";
+import { Schema, Predicate } from "effect";
 import { fromJs } from "esast-util-from-js";
 import type { List, Nodes, Root, RootContent } from "mdast";
 import { visit } from "unist-util-visit";
@@ -78,7 +78,7 @@ const markdown = (result: Example): Array<RootContent> => {
 
 const prepared = (result: Example): Element["attributes"] =>
   Object.entries(result).map(([name, data]) => {
-    if (typeof data === "string")
+    if (Predicate.isString(data))
       return { type: "mdxJsxAttribute", name, value: data };
 
     const value = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown))(
