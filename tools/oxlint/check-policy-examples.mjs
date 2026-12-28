@@ -224,6 +224,13 @@ assert.deepEqual(
 
 assert.ok(
   scriptIssues(
+    { scripts: { "okf:check": "okf-graph validate .okf --json" } },
+    { scripts: { "okf:check": "true" } },
+  ).length,
+);
+
+assert.ok(
+  scriptIssues(
     { scripts: { check: "bun run lint && tsc" } },
     { scripts: { check: "tsc" } },
   ).length,

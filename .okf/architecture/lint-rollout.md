@@ -4,6 +4,9 @@ sources:
   - resource: ../../.codex/config.toml
   - resource: ../../.codex/lint-edit.mjs
   - resource: ../../.oxlintrc.json
+  - resource: ../../.agents/skills/jev-review/SKILL.md
+  - resource: ../../tools/jev/rules.json
+  - resource: ../../tools/jev/main.mjs
   - resource: ../../tools/oxlint/shape.mjs
   - resource: ../../tools/oxlint/service-keys.mjs
   - resource: ../../tools/oxlint/catalog.mjs
@@ -38,7 +41,7 @@ sources:
 `bun run check` checks formatting, runs Oxlint and Fallow, then type-checks every workspace with a type-check task. Oxlint warnings and errors both fail the check. Use `bunx oxlint --threads=1 packages/scaffold/src` to check a smaller scope with the same config.
 
 
-The required PR `Check` job and the Release validation job use the same action on Ubuntu 24.04. The action runs `bun run check`, installs Playwright’s Chromium build, runs the full repository test suite, and builds the repository. Release runs that validation again on `main` before versioning or publishing. Browser jobs rely on the Chromium system libraries in the Ubuntu 24.04 runner image. Version PRs also check the catalog starter and generated CLI reference.
+The required PR `Check` job and the Release validation job use the same action on Ubuntu 24.04. The action validates the OKF knowledge bundle, runs `bun run check`, installs Playwright’s Chromium build, runs the full repository test suite, and builds the repository. Release runs that validation again on `main` before versioning or publishing. Browser jobs rely on the Chromium system libraries in the Ubuntu 24.04 runner image. Version PRs also check the catalog starter and generated CLI reference.
 
 The Codex post-edit hook runs the same Oxlint configuration on the JavaScript and TypeScript files touched by a patch. The full check covers cross-file changes, formatting, Fallow, and types before review.
 
@@ -48,11 +51,11 @@ The repository's shared TypeScript config lists accepted unstable Effect APIs in
 
 ## Advisory JEV review
 
-Use the [JEV review skill](../../.agents/skills/jev-review/SKILL.md) for judgments about Effect boundaries, design and tests. `bun run lint:jev --base <parent> --head <tip> --json` lists questions for changed TypeScript files and functions. Without a head it includes the working tree and untracked sources. Limit a pass with `--file` or `--rule`. Fixture and template directories are outside the review.
+Use the `jev-review` skill for judgments about Effect boundaries, design and tests. `bun run lint:jev --base <parent> --head <tip> --json` lists questions for changed TypeScript files and functions. Without a head it includes the working tree and untracked sources. Limit a pass with `--file` or `--rule`. Fixture and template directories are outside the review.
 
 The CLI reads local Git data and emits questions without source text. A reviewer reads the corresponding revision and supplies a JSON array of answers with `--scores <path>`. Each answer pairs a question ID with a probability from 0 to 1. IDs depend on the file contents, path, scope, anchor and question. The CLI rejects stale or duplicate answers and counts missing answers separately. Scores at or above the cutoff produce warnings. CI checks the review mechanics only. No model access or credentials are required.
 
-The [local questions](../../tools/jev/rules.json) retain the 26 rule IDs and cutoffs from [effect-atproto at b1cc3bb2](https://github.com/lloydrichards/effect-atproto/blob/b1cc3bb2f143dcc7d140d175e370dbf83369b971/tools/jev/Rules.ts), based on [K-Mistele/anti-slop](https://github.com/K-Mistele/anti-slop/tree/82550e3682368fc31b4490c3891f6c6c8e07436c). The prompts are specific to this repository. Oxc selects function ranges and the lint ratchet supplies changed lines.
+The local questions retain the 26 rule IDs and cutoffs from [effect-atproto at b1cc3bb2](https://github.com/lloydrichards/effect-atproto/blob/b1cc3bb2f143dcc7d140d175e370dbf83369b971/tools/jev/Rules.ts), based on [K-Mistele/anti-slop](https://github.com/K-Mistele/anti-slop/tree/82550e3682368fc31b4490c3891f6c6c8e07436c). The prompts are specific to this repository. Oxc selects function ranges and the lint ratchet supplies changed lines.
 
 ## Incremental coverage
 
