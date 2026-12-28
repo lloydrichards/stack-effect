@@ -195,6 +195,15 @@ const collectDescendants = <A>(
     Option.getOrElse(() => new Set([node.id])),
   );
 
+const selectedValues = <A>(
+  node: NestedModuleNode<A>,
+  selected: ReadonlySet<string>,
+): Array<A> => [
+  ...(selected.has(node.id) ? [node.value] : []),
+  ...(node.children?.flatMap((child) => selectedValues(child.node, selected)) ??
+    []),
+];
+
 const findNodeById = <A>(
   choices: ReadonlyArray<NestedModuleNode<A>>,
   id: string,
@@ -480,29 +489,11 @@ export const NestedMultiSelect = <A>(
         whenBinding(NestedSelectKeys.Submit, () => {
           if (state.selected.size < min) return Action.Beep();
 
-          const collectValues = (
-            nodes: ReadonlyArray<NestedModuleNode<A>>,
-          ): Array<A> =>
-            pipe(
-              nodes,
-              Arr.flatMap((node) => {
-                const nodeValue = state.selected.has(node.id)
-                  ? [node.value]
-                  : [];
-
-                const childValues = pipe(
-                  Option.fromNullishOr(node.children),
-                  Option.map((children) =>
-                    collectValues(Arr.map(children, (c) => c.node)),
-                  ),
-                  Option.getOrElse(Arr.empty<A>),
-                );
-
-                return [...nodeValue, ...childValues];
-              }),
-            );
-
-          return Action.Submit({ value: collectValues(choices) });
+          return Action.Submit({
+            value: choices.flatMap((node) =>
+              selectedValues(node, state.selected),
+            ),
+          });
         }),
 
         Match.orElse(() => next({})),

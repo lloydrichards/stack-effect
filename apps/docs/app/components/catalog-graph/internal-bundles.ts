@@ -30,9 +30,8 @@ const internalComponents = (
   adjacency: ReadonlyMap<string, Set<string>>,
 ) => {
   const unseen = new Set(internals);
-  const components = [];
 
-  for (const start of unseen) {
+  const takeComponent = (start: string) => {
     const members = [start];
     const boundary = new Set<string>();
     unseen.delete(start);
@@ -45,8 +44,12 @@ const internalComponents = (
       }
     }
 
-    components.push({ members, boundary });
-  }
+    return { members, boundary };
+  };
+
+  const components = [];
+
+  for (const start of unseen) components.push(takeComponent(start));
 
   return components;
 };
