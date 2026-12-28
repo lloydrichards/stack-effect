@@ -11,9 +11,78 @@ const story = /\.stories\.[cm]?[jt]sx?$/;
 const repositoryPath = (filename, cwd) =>
   path.relative(cwd, filename).split(path.sep).join("/");
 
+// Adapted from effect-atproto's internal-exports rule (b1cc3bb2).
+const internalTag = /^[\t ]*\*?[\t ]*@internal(?=\s|$)/mu;
+
+const requireInternalJsdoc = {
+  meta: {
+    type: "problem",
+    messages: {
+      missing: "Mark this internal export with JSDoc containing @internal.",
+    },
+  },
+  create(context) {
+    const { sourceCode } = context;
+
+    const tagged = (node) => {
+      const comment = sourceCode.getCommentsBefore(node).at(-1);
+      const previous = sourceCode.getTokenBefore(node)?.loc.end.line ?? 0;
+
+      return (
+        comment?.type === "Block" &&
+        comment.value.startsWith("*") &&
+        comment.loc.start.line > previous &&
+        internalTag.test(comment.value)
+      );
+    };
+
+    const documented = ({ type, node, parent }) => {
+      if (type === "ImportBinding") return true;
+
+      const declaration = type === "Variable" ? (parent ?? node) : node;
+
+      return tagged(
+        declaration.parent?.type === "ExportNamedDeclaration"
+          ? declaration.parent
+          : declaration,
+      );
+    };
+
+    const check = (node, value) => {
+      if (tagged(node)) return;
+
+      if (value?.type === "Identifier") {
+        const binding = sourceCode.getScope(value).set.get(value.name);
+
+        if (binding?.defs.some(documented)) return;
+      }
+
+      context.report({ node, messageId: "missing" });
+    };
+
+    return {
+      ExportNamedDeclaration(node) {
+        if (node.source || tagged(node)) return;
+
+        if (node.declaration) {
+          context.report({ node, messageId: "missing" });
+
+          return;
+        }
+
+        for (const specifier of node.specifiers)
+          check(specifier, specifier.local);
+      },
+      ExportDefaultDeclaration: (node) => check(node, node.declaration),
+      TSExportAssignment: (node) => check(node, node.expression),
+    };
+  },
+};
+
 export default {
   meta: { name: "layout" },
   rules: {
+    "require-internal-jsdoc": requireInternalJsdoc,
     "no-src-tests": {
       meta: {
         type: "problem",

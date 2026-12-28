@@ -57,7 +57,11 @@ type TemplateField = {
   readonly ref: TemplateRef;
 };
 
-/** A failed edit occupies a position before the next materialized contribution. @internal */
+/**
+ * A failed edit occupies a position before the next materialized contribution.
+ *
+ * @internal
+ */
 export type FileFailure = { contribution: number; issue: CatalogBuildIssue };
 
 type ResolvedTemplate = {
@@ -371,7 +375,11 @@ export const validateCatalogId = (id: string) =>
     ]),
   );
 
-/** Check the selected validation document before building the extension. @internal */
+/**
+ * Check the selected validation document before building the extension.
+ *
+ * @internal
+ */
 export const officialFragment = (
   catalogId: string,
   requires: BuildCatalogOptions["requires"],
@@ -474,7 +482,11 @@ const composeEntries = Effect.fnUntraced(function* (
   return { authored, composed, sourcesOf };
 });
 
-/** Check declaration metadata against the linked catalogs before opening templates. @internal */
+/**
+ * Check declaration metadata against the linked catalogs before opening templates.
+ *
+ * @internal
+ */
 export const validateMetadata = Effect.fnUntraced(function* (
   entries: ReadonlyArray<Entry>,
   options: BuildCatalogOptions,
