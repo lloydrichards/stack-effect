@@ -55,6 +55,22 @@
     "import { makeSession } from './Session'",
     "import { Session } from './Session'"
   ],
+  "anti-slop-effect/no-test-code-in-src": [
+    "import { layer as suite } from \"@effect/vitest\"",
+    "export const layerTest = Layer.succeed(Cache, fake)",
+    "export { mockStore as store } from \"../test/store\"",
+    "export { Store as store } from \"./store\"",
+    "const mod = await import(\"./api.spec.ts\")",
+    "const mod = await import(\"./specification.ts\")",
+    "const expect = require(\"node:test\")",
+    "const load = (require) => require(\"node:test\")",
+    "export * from \"../tests/helpers\"",
+    "export * from \"./testers\"",
+    "type Result = import(\"vitest\").Assertion",
+    "type Result = import(\"./assertions\").Result",
+    "const file = \"../e2e/factory\"; const loaded = await import(file)",
+    "const file = \"./factory\"; const loaded = await import(file)"
+  ],
   "anti-slop-effect/no-unbounded-retry": [
     "import { Effect, Schedule } from 'effect'; Effect.retry(job, Schedule.jittered(Schedule.exponential(100)))",
     "import { Effect, Schedule } from 'effect'; Effect.retry(job, Schedule.jittered(Schedule.recurs(3)))",

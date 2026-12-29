@@ -20,6 +20,8 @@ The [transaction rule](effect/rules/no-network-in-transaction.ts) adapts [effect
 
 The [detached fiber check](effect/rules/no-detached-fiber.ts) comes from [effect-atproto’s resource lifetime rules](https://github.com/lloydrichards/effect-atproto/blob/b1cc3bb2f143dcc7d140d175e370dbf83369b971/tools/oxlint/anti-slop/effect/rules/resource-lifetime.ts). The port uses the shared binding helpers above and omits the separate buffer capacity policy.
 
+The [no-test-code-in-src rule](effect/rules/no-test-code-in-src.ts) adapts [effect-atproto at 2d165106](https://github.com/lloydrichards/effect-atproto/blob/2d1651068f7eef9f00d7a7e65ff3e6a6537ce389/tools/oxlint/anti-slop/effect/rules/no-test-code-in-src.ts), originally from [K-Mistele/anti-slop at 82550e3](https://github.com/K-Mistele/anti-slop/tree/82550e3682368fc31b4490c3891f6c6c8e07436c/src) under the [MIT license](LICENSE). Uses source imports instead of export names, checks src/ and app/, and leaves filename checks to the layout plugin.
+
 ## Incremental enforcement
 
 The mode wrappers in `modes/` and `shared/{error-message,report-location}.ts` come from [effect-atproto at 2e5a380e](https://github.com/lloydrichards/effect-atproto/tree/2e5a380ea212e9e8cc239250e990ca756aa16e9a/tools/oxlint/anti-slop), adapted from [K-Mistele/anti-slop at 82550e3](https://github.com/K-Mistele/anti-slop/tree/82550e3682368fc31b4490c3891f6c6c8e07436c/src) under the same MIT license. Both plugins retain full diagnostic spans. The audit and fixture runner adapt effect-atproto's workflow to Stack Effect's JSON profiles.
