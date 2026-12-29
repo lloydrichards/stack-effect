@@ -117,6 +117,8 @@ In a single test file or suite callback, give `@effect/vitest` tests distinct st
 
 ## Effect and React scopes
 
+Yield a service at its call site. A static method on Context.Service that only fetches itself and forwards its parameters to an instance method hides the dependency.
+
 Keep test runners and imports from test suites out of src/ and app/. A service for an external system can expose a layerTest without importing its tests.
 
 | Where | Convention |

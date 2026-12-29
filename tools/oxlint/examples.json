@@ -55,6 +55,24 @@
     "import { makeSession } from './Session'",
     "import { Session } from './Session'"
   ],
+  "anti-slop-effect/no-static-effect-service-forwarders": [
+    "import { Context as C, Effect as E } from \"effect\"; class Store extends C.Service<Store>()(\"Example\") { static find = (id) => Store.use(store => store.find(id)) }",
+    "import { Context as C, Effect as E } from \"effect\"; class Store extends C.Service<Store>()(\"Example\") { static find = id => Store.use(store => store.find(id.trim())) }",
+    "import { Context as C, Effect as E } from \"effect\"; class Store extends C.Service<Store>()(\"Example\") { static find(id) { return this.use(({ find }) => find(id)) } }",
+    "import { Context as C, Effect as E } from \"effect\"; class Store extends C.Service<Store>()(\"Example\") { static find(Store) { return Store.use(store => store.find(Store)) } }",
+    "import { Context as C, Effect as E } from \"effect\"; class Store extends C.Service<Store>()(\"Example\") { static read = E.gen(function* () { const store = yield* Store; return yield* store.read() }) }",
+    "import { Context as C, Effect as E } from \"effect\"; class Store extends C.Service<Store>()(\"Example\") { static read = E.gen(function* () { const store = yield* Store; return yield* store.read().pipe(E.retry({ times: 2 })) }) }",
+    "import { Context as C, Effect as E } from \"effect\"; class Store extends C.Service<Store>()(\"Example\") { static find = E.fn('Store.find')(function* (id) { return yield* (yield* Store).find(id) }) }",
+    "import { Context as C, Effect as E } from \"effect\"; class Store extends C.Service<Store>()(\"Example\") { static read = () => Store.use(store => { log(); return store.read() }) }",
+    "import { Context as C, Effect as E } from \"effect\"; class Store extends C.Service<Store>()(\"Example\") { static find = id => Store.pipe(E.flatMap(s => s.find(id))) }",
+    "import { Context as C, Effect as E } from \"effect\"; class Store extends C.Service<Store>()(\"Example\") { static read = E => E.flatMap(Store, s => s.read()) }",
+    "import { Context, Effect, pipe } from \"effect\"; class Store extends Context.Service()(\"Store\") { static run = pipe(Store, Effect.andThen(s => s.run())) }",
+    "import { Context as C, Effect as E } from \"effect\"; class Store extends C.Service<Store>()(\"Example\") { static find = id => Store.use(id => id.find(id)) }",
+    "import { Context as C, Effect as E } from \"effect\"; class Store extends C.Service<Store>()(\"Example\") { static find = (...keys) => E.flatMap(Store, s => s.find(...keys)) }",
+    "import { Context } from \"unrelated\"; class Store extends Context.Service()(\"Store\") { static read = Store.use(s => s.read()) }",
+    "import { Service } from \"effect/Context\"; class Users extends Service()(\"Users\") { static read = Users.use(s => s.read()) }",
+    "import { Context } from \"effect\"; function factory(Context) { return class Users extends Context.Service()(\"Users\") { static read = Users.use(s => s.read()) } }"
+  ],
   "anti-slop-effect/no-test-code-in-src": [
     "import { layer as suite } from \"@effect/vitest\"",
     "export const layerTest = Layer.succeed(Cache, fake)",
