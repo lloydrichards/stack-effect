@@ -37,7 +37,7 @@ export const example = 1;
 const unusedSuppressionError =
   /unused-suppression\.ts.*Unused oxlint-disable directive.*\[Error\]/;
 
-const antiSlopProbe = `import { Data, Effect, Match, Schedule, Schema } from "effect";
+const antiSlopProbe = `import { Context, Data, Effect, Match, Schedule, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { vi } from "vitest";
@@ -81,6 +81,9 @@ export const requestInWrite = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql.withTransaction(HttpClient.get(url));
 });
+export class Store extends Context.Service<Store>()("Example") {
+  static find = (id) => Store.use(store => store.find(id));
+}
 export const detached = Effect.forkDetach(Effect.void);
 export const unnamed = Effect.fn(function* () {
   throw new Error("probe");
