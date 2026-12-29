@@ -59,10 +59,11 @@ layer(CLI.layer)("generated AI chat", (it) => {
   );
 
   it.effect(
-    "adds metrics-only Presence to a project with browser chat telemetry",
+    "adds metrics-only Presence to browser chat and repairs an overflowing subscription",
     () =>
       Effect.gen(function* () {
         const cli = yield* CLI;
+        const fs = yield* FileSystem.FileSystem;
         const name = "browser-presence-metrics";
 
         yield* cli.run(
@@ -85,9 +86,16 @@ layer(CLI.layer)("generated AI chat", (it) => {
           `${cli.workdir}/${name}`,
           "--target",
           "client-react/web:client-react-ws-presence-telemetry",
+          "--target",
+          "server/:server-ws-presence",
           "--yes",
         );
         yield* cli.expectExitCode(0);
+
+        const fixture = yield* fs.readFileString(
+          new URL("./fixtures/presence-overflow.ts.txt", import.meta.url)
+            .pathname,
+        );
 
         yield* cli.withinProject(name, function* (project) {
           const manifest = "packages/observability/package.json";
@@ -102,8 +110,14 @@ layer(CLI.layer)("generated AI chat", (it) => {
             '"./Presence": "./src/Presence.ts"',
           );
           yield* project.expectTypeCheckPasses();
+          yield* project.writeFile("presence-overflow.ts", fixture);
+          yield* project.expectCommandSucceeds(
+            "recover presence after subscriber overflow",
+            "bun",
+            "presence-overflow.ts",
+          );
         });
-      }),
+      }).pipe(Effect.provide(NodeServices.layer)),
     { timeout: 120_000 },
   );
 

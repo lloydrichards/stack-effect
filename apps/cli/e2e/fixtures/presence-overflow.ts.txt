@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { ClientId, ClientInfo, WebSocketEvent, WebSocketRpc } from "@repo/domain/WebSocket";
+import { ClientGenerator } from "@repo/presence/ClientGenerator";
+import { PresenceService } from "@repo/presence/PresenceService";
+import { DateTime, Deferred, Effect, Stream } from "effect";
+import { Headers } from "effect/http";
+import { Rpc, RpcMessage } from "effect/rpc";
+import { PresenceRpcHandlers } from "./apps/server-api/src/rpc/Presence";
+
+await Effect.runPromise(
+  Effect.gen(function* () {
+    const sent = yield* Deferred.make<void>();
+    const now = yield* DateTime.now;
+    const self = ClientId.make("self");
+    const visitor = ClientId.make("visitor");
+    const departed = WebSocketEvent.cases.user_left.make({
+      clientId: visitor,
+      disconnectedAt: now,
+    });
+    const busy = WebSocketEvent.cases.status_changed.make({
+      clientId: self,
+      status: "busy",
+      changedAt: now,
+    });
+    let connected = false;
+    const subscribe = yield* WebSocketRpc.accessHandler("subscribe").pipe(
+      Effect.provide(PresenceRpcHandlers),
+      Effect.provideService(ClientGenerator, { generateClientId: Effect.succeed(self) }),
+      Effect.provideService(PresenceService, {
+        getClients: () => [
+          connected
+            ? ClientInfo.make({ clientId: self, status: "busy", connectedAt: now })
+            : ClientInfo.make({ clientId: visitor, status: "online", connectedAt: now }),
+        ],
+        addClient: () =>
+          Effect.sync(() => {
+            connected = true;
+          }),
+        removeClient: () => Effect.void,
+        setStatus: () => Effect.void,
+        // Signal only once the handler has offered more than one full queue.
+        subscribe: Stream.fromArray([departed, ...Array<WebSocketEvent>(1_000).fill(busy)]).pipe(
+          Stream.onEnd(Deferred.succeed(sent, undefined)),
+          Stream.concat(Stream.never),
+        ),
+      }),
+    );
+    const subscription = subscribe(undefined, {
+      client: new Rpc.ServerClient(0),
+      requestId: RpcMessage.RequestId(0),
+      remoteParentSpan: undefined,
+      headers: Headers.empty,
+    });
+    assert(Stream.isStream(subscription));
+    const pull = yield* Stream.toPull(subscription);
+    const snapshot = yield* pull;
+    assert.deepEqual(
+      snapshot.map((event) => event._tag),
+      ["connected", "user_joined"],
+    );
+    yield* Deferred.await(sent);
+    const updates = yield* pull;
+    assert.equal(updates.length, 2);
+    assert(
+      updates.some((event) => WebSocketEvent.guards.user_left(event) && event.clientId === visitor),
+    );
+    assert(
+      updates.some(
+        (event) =>
+          WebSocketEvent.guards.status_changed(event) &&
+          event.clientId === self &&
+          event.status === "busy",
+      ),
+    );
+  }).pipe(Effect.scoped, Effect.timeout("5 seconds")),
+);
