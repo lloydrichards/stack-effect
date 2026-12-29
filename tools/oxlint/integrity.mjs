@@ -188,9 +188,17 @@ const distinct = new Set([
 ]);
 
 const canonical = (id) => {
-  const name = id.replace(/^(?:eslint|typescript|@?typescript-eslint)\//u, "");
+  const plugin = id
+    .replace(/^eslint-plugin-/u, "")
+    .replace(/^@typescript-eslint\/eslint-plugin\//u, "typescript/");
 
-  return distinct.has(name) && /^(?:typescript|@?typescript-eslint)\//u.test(id)
+  const name = plugin.replace(
+    /^(?:eslint|typescript|@?typescript-eslint)\//u,
+    "",
+  );
+
+  return distinct.has(name) &&
+    /^(?:typescript|@?typescript-eslint)\//u.test(plugin)
     ? "typescript/" + name
     : name;
 };
@@ -206,19 +214,15 @@ const normalize = (config, base) => {
       continue;
     }
 
-    // Allow retiring a pre-existing disabled alias without losing the
-    // enabled setting. New competing spellings are ambiguous.
+    // Compare existing aliases by their effective setting. Reject new or reordered duplicates.
     const earlier = entries(base?.rules).filter(
       ([id]) => canonical(id) === name,
     );
 
-    const active = aliases.filter(
-      ([, value]) => strength(parts(value)[0]) !== 0,
-    );
-
-    if (!same(earlier, aliases) || active.length !== 1)
+    if (!same(earlier, aliases))
       throw new Error("Duplicate rule alias for " + name);
-    rules[name] = active[0][1];
+    // Oxlint applies the last alias, even when that spelling disables the rule.
+    rules[name] = aliases.at(-1)[1];
   }
 
   return { ...config, rules };
@@ -290,6 +294,7 @@ const gates = new Set([
   "docs:generate",
   "assets:generate",
   "check:starter",
+  "check:registry",
   "catalog:reset-workspace",
   "catalog:validate-workspace",
 ]);
@@ -308,6 +313,32 @@ const binaries = new Map([
 
 const workspacePatterns = ({ workspaces }) =>
   Array.isArray(workspaces) ? workspaces : (workspaces?.packages ?? []);
+
+// Select from the base revision so changing a glob cannot hide a script removal.
+export const workspaceManifest = (manifest) => {
+  const include = [];
+  const exclude = [];
+
+  for (const pattern of workspacePatterns(manifest)) {
+    const negative = pattern.startsWith("!");
+    const directory = negative ? pattern.slice(1) : pattern;
+    const target = negative ? exclude : include;
+
+    // Match the manifest so ** can consume zero directories at the prefix.
+    const root = directory.replace(/^\.\//u, "").replace(/\/+$/u, "");
+
+    target.push(new Bun.Glob(root + "/package.json"));
+  }
+
+  return (path) => {
+    if (path === "package.json") return true;
+
+    if (posix.basename(path) !== "package.json") return false;
+    const matches = (glob) => glob.match(path);
+
+    return include.some(matches) && !exclude.some(matches);
+  };
+};
 
 const narrowsWorkspaces = (before, after) => {
   const old = workspacePatterns(before);

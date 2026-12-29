@@ -6,6 +6,7 @@ import {
   scriptIssues,
   typeIssues,
   typeProject,
+  workspaceManifest,
 } from "./integrity.mjs";
 import {
   catalogKeyIssues,
@@ -106,6 +107,10 @@ for (const id of [
   "array-type",
   "typescript-eslint/array-type",
   "@typescript-eslint/array-type",
+  "@typescript-eslint/eslint-plugin/array-type",
+  "eslint-plugin-typescript/array-type",
+  "eslint-plugin-typescript-eslint/array-type",
+  "eslint-plugin-@typescript-eslint/array-type",
 ]) {
   const override = {
     files: ["src/**"],
@@ -151,6 +156,43 @@ const duplicateAlias = {
 };
 
 assert.deepEqual(lintIssues(duplicateAlias, unused), []);
+
+const activeDuplicates = {
+  rules: {
+    "typescript/array-type": "warn",
+    "@typescript-eslint/eslint-plugin/array-type": "error",
+  },
+};
+
+const canonicalArray = { rules: { "typescript/array-type": "error" } };
+
+assert.deepEqual(lintIssues(activeDuplicates, canonicalArray), []);
+
+assert.throws(
+  () => lintIssues(canonicalArray, activeDuplicates),
+  /Duplicate rule alias/u,
+);
+
+assert.ok(
+  lintIssues(activeDuplicates, { rules: { "array-type": "warn" } }).length,
+);
+
+const scopedUnused = {
+  ...duplicateAlias,
+  overrides: [{ files: ["src/**"], rules: { "no-unused-vars": "error" } }],
+};
+
+assert.ok(lintIssues(scopedUnused, duplicateAlias).length);
+
+assert.deepEqual(lintIssues(scopedUnused, unused), []);
+
+const activeLast = {
+  rules: { "eslint/no-unused-vars": "off", ...unused.rules },
+};
+
+assert.ok(
+  lintIssues(activeLast, { rules: { "no-unused-vars": "off" } }).length,
+);
 
 assert.throws(
   () => lintIssues(unused, duplicateAlias),
@@ -331,6 +373,7 @@ for (const name of [
   "catalog:validate-workspace",
   "assets:generate",
   "check:starter",
+  "check:registry",
 ]) {
   const scripts = { [name]: "bun run checks.ts" };
   const expected = ["changed script " + name];
@@ -371,6 +414,54 @@ for (const [app, name] of [
 
   assert.deepEqual(scriptIssues({}, manifest, "apps/demo/package.json"), []);
 }
+
+const isWorkspaceManifest = workspaceManifest({
+  workspaces: {
+    packages: [
+      "apps/*",
+      "./tools/author-docs/",
+      "packages/nested/*",
+      "!packages/nested/demo",
+    ],
+  },
+});
+
+assert.ok(isWorkspaceManifest("package.json"));
+
+assert.ok(isWorkspaceManifest("apps/docs/package.json"));
+
+assert.ok(isWorkspaceManifest("tools/author-docs/package.json"));
+
+assert.ok(isWorkspaceManifest("packages/nested/example/package.json"));
+
+assert.ok(!isWorkspaceManifest("packages/nested/demo/package.json"));
+
+assert.ok(!isWorkspaceManifest("apps/cli/test/example/package.json"));
+
+assert.ok(!isWorkspaceManifest("apps/docs/tsconfig.json"));
+
+const recursive = workspaceManifest({
+  workspaces: ["packages/platform/**", "!packages/platform/fixtures/**"],
+});
+
+const prefixPackage = "packages/platform/package.json";
+
+assert.ok(recursive(prefixPackage));
+
+assert.ok(recursive("packages/platform/client/package.json"));
+
+assert.ok(!recursive("packages/platform/fixtures/package.json"));
+
+assert.ok(!recursive("packages/platform/fixtures/demo/package.json"));
+
+assert.deepEqual(
+  [prefixPackage]
+    .filter(recursive)
+    .flatMap((path) =>
+      scriptIssues({ scripts: { test: "vitest run" } }, {}, path),
+    ),
+  ["changed script test"],
+);
 
 const workspace = { workspaces: ["apps/*", "packages/*"] };
 
@@ -602,6 +693,27 @@ assert.deepEqual(
   ["app/cache"],
 );
 
+const builtKeys = (second) =>
+  serviceKeys(
+    "src/builders.ts",
+    [
+      'import { Service as make } from "effect/Context";',
+      "const build = make<Cache>();",
+      "const alias = build;",
+      'export class Cache extends build("app/cache") {}',
+      "export class Queue extends " + second + '("app/queue") {}',
+    ].join("\n"),
+  );
+
+assert.match(
+  serviceKeyIssues(builtKeys("alias"), [])[0].message,
+  /Reusing a builder/u,
+);
+
+assert.deepEqual(serviceKeyIssues(builtKeys("make<Queue>()"), []), []);
+
+assert.deepEqual(serviceKeyIssues(builtKeys("make"), []), []);
+
 const aliased = aliasedKeys('"app/cache"');
 
 assert.deepEqual(
@@ -628,7 +740,7 @@ assert.match(
   /nonempty literal/u,
 );
 
-const { owner: _owner, key: _key, ...first } = keys[0];
+const { owner: _owner, key: _key, builder: _builder, ...first } = keys[0];
 
 const duplicate = serviceKeyIssues([...otherKey('"app/cache"'), ...keys], keys);
 
