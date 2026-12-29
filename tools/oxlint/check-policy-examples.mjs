@@ -96,6 +96,87 @@ const except = { ...full.overrides[0], excludeFiles: ["fixtures/**"] };
 
 assert.deepEqual(lintIssues({ ...full, overrides: [except] }, full), []);
 
+// Oxlint accepts the bare name for built-in rules and several TypeScript
+// plugin prefixes. Each spelling can override the same rule on matching files.
+const arrayStyle = {
+  rules: { "typescript/array-type": ["error", { default: "generic" }] },
+};
+
+for (const id of [
+  "array-type",
+  "typescript-eslint/array-type",
+  "@typescript-eslint/array-type",
+]) {
+  const override = {
+    files: ["src/**"],
+    rules: { [id]: ["error", { default: "array" }] },
+  };
+
+  assert.ok(
+    lintIssues(arrayStyle, { ...arrayStyle, overrides: [override] }).length,
+    id,
+  );
+
+  assert.deepEqual(
+    lintIssues(arrayStyle, {
+      rules: { [id]: arrayStyle.rules["typescript/array-type"] },
+    }),
+    [],
+  );
+}
+
+const equality = { rules: { "eslint/eqeqeq": "error" } };
+
+assert.ok(
+  lintIssues(equality, {
+    ...equality,
+    overrides: [{ files: ["src/**"], rules: { eqeqeq: ["error", "smart"] } }],
+  }).length,
+);
+
+assert.deepEqual(
+  lintIssues(equality, {
+    ...equality,
+    overrides: [
+      { files: ["src/**"], rules: { "custom/eqeqeq": ["error", "smart"] } },
+    ],
+  }),
+  [],
+);
+
+const unused = { rules: { "typescript/no-unused-vars": "error" } };
+
+const duplicateAlias = {
+  rules: { ...unused.rules, "eslint/no-unused-vars": "off" },
+};
+
+assert.deepEqual(lintIssues(duplicateAlias, unused), []);
+
+assert.throws(
+  () => lintIssues(unused, duplicateAlias),
+  /Duplicate rule alias/u,
+);
+
+assert.deepEqual(
+  lintIssues(
+    { rules: { "eslint/require-await": "error" } },
+    {
+      rules: {
+        "eslint/require-await": "error",
+        "typescript/require-await": "error",
+      },
+    },
+  ),
+  [],
+);
+
+assert.ok(
+  lintIssues(
+    { rules: { "typescript/no-namespace": "error" } },
+    { rules: { "no-namespace": "error" } },
+  ).length,
+);
+
 const sort = "typescript/require-array-sort-compare";
 const allArrays = { [sort]: ["error", { ignoreStringArrays: false }] };
 

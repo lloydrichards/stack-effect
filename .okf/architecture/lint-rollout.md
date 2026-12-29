@@ -107,6 +107,8 @@ Use ES modules and immutable export bindings. Production source, scripts and too
 
 In Vitest suites, give cases distinct titles, register each lifecycle hook once per suite and use the workspace test runner. Avoid test aliases, direct mock imports and interpolated snapshots.
 
+The integrity check compares core and TypeScript rules across bare and plugin-qualified names. Avoid competing aliases in one rules object.
+
 ## Effect and React scopes
 
 | Where | Convention |

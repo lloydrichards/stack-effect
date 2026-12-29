@@ -12,7 +12,7 @@ const fullError = (setting) => {
   return strength(level) === 2 && options?.mode !== "changed";
 };
 
-const sortRule = "typescript/require-array-sort-compare";
+const sortRule = "require-array-sort-compare";
 const allArrays = ["error", { ignoreStringArrays: false }];
 
 const includesStrings = (id, before, after) =>
@@ -177,31 +177,58 @@ const shadowIssues = (before, old, config) => {
   return issues;
 };
 
-const canonical = (id) => {
-  if (/^(?:@?typescript-eslint\/)?require-array-sort-compare$/u.test(id))
-    return sortRule;
+// These names have separate core and TypeScript implementations in Oxlint.
+// For other built-ins, a bare rule name can replace a prefixed setting.
+const distinct = new Set([
+  "no-implied-eval",
+  // With the import plugin, bare no-namespace means import/no-namespace.
+  "no-namespace",
+  "prefer-promise-reject-errors",
+  "require-await",
+]);
 
-  return id.replace(/^eslint\/(?=max-(?:depth|nested-callbacks)$)/u, "");
+const canonical = (id) => {
+  const name = id.replace(/^(?:eslint|typescript|@?typescript-eslint)\//u, "");
+
+  return distinct.has(name) && /^(?:typescript|@?typescript-eslint)\//u.test(id)
+    ? "typescript/" + name
+    : name;
 };
 
-const normalize = (config) => {
+const normalize = (config, base) => {
   if (!config.rules) return config;
   const rules = {};
+  const groups = Object.groupBy(entries(config.rules), ([id]) => canonical(id));
 
-  for (const [id, value] of entries(config.rules)) {
-    const name = canonical(id);
+  for (const [name, aliases] of Object.entries(groups)) {
+    if (aliases.length === 1) {
+      rules[name] = aliases[0][1];
+      continue;
+    }
 
-    if (Object.hasOwn(rules, name))
+    // Allow retiring a pre-existing disabled alias without losing the
+    // enabled setting. New competing spellings are ambiguous.
+    const earlier = entries(base?.rules).filter(
+      ([id]) => canonical(id) === name,
+    );
+
+    const active = aliases.filter(
+      ([, value]) => strength(parts(value)[0]) !== 0,
+    );
+
+    if (!same(earlier, aliases) || active.length !== 1)
       throw new Error("Duplicate rule alias for " + name);
-    rules[name] = value;
+    rules[name] = active[0][1];
   }
 
   return { ...config, rules };
 };
 
-const profile = (config) => ({
-  ...normalize(config),
-  overrides: config.overrides?.map(normalize),
+const profile = (config, base = config) => ({
+  ...normalize(config, base),
+  overrides: config.overrides?.map((scope, index) =>
+    normalize(scope, base.overrides?.[index]),
+  ),
 });
 
 const sameExclusions = (before, after) =>
@@ -213,7 +240,7 @@ const sameExclusions = (before, after) =>
 
 export const lintIssues = (base, currentConfig, path = ".oxlintrc.json") => {
   const before = profile(base);
-  const after = profile(currentConfig);
+  const after = profile(currentConfig, base);
 
   if (!same(before.extends, after.extends)) return ["changed extends"];
   const previous = effective(before, path);
