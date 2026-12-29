@@ -7,6 +7,7 @@ import { preferYieldServiceRule } from "./rules/prefer-yield-service.ts";
 import { noRedactedTelemetry } from "./rules/no-redacted-telemetry.ts";
 import { noRedactedOutput } from "./rules/no-redacted-output.ts";
 import { noOrDieInServiceConstructionRule } from "./rules/no-ordie-in-service-construction.ts";
+import { noUnboundedBuffer } from "./rules/no-unbounded-buffer.ts";
 import { noInlineSchemaTypeInExportsRule } from "./rules/no-inline-schema-type-in-exports.ts";
 import { noManualEffectErrorTagRule } from "./rules/no-manual-effect-error-tag.ts";
 import { noManualTagComparisonRule } from "./rules/no-manual-tag-comparison.ts";
@@ -24,6 +25,7 @@ import { throwInEffectGenRule } from "./rules/throw-in-effect-gen.ts";
 const antiSlopEffectPlugin = eslintCompatPlugin({
 	meta: { name: "anti-slop-effect" },
 	rules: {
+		"no-unbounded-buffer": noUnboundedBuffer,
 		"no-ordie-in-service-construction": noOrDieInServiceConstructionRule,
 		"no-redacted-output": noRedactedOutput,
 		"no-redacted-telemetry": noRedactedTelemetry,

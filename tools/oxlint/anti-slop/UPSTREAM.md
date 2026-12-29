@@ -32,6 +32,8 @@ The [`no-redacted-output` rule](effect/rules/no-redacted-output.ts) adapts [effe
 
 The [`no-ordie-in-service-construction` rule](effect/rules/no-ordie-in-service-construction.ts) adapts [effect-atproto at 2d165106](https://github.com/lloydrichards/effect-atproto/blob/2d1651068f7eef9f00d7a7e65ff3e6a6537ce389/tools/oxlint/anti-slop/effect/rules/no-ordie-in-service-construction.ts) under the [MIT license](LICENSE). The local implementation resolves Effect 4.2 imports and aliases, recognizes curried and piped layer constructors and preserves deferred service operations.
 
+The [`no-unbounded-buffer` rule](effect/rules/no-unbounded-buffer.ts) adapts [effect-atproto at 2d165106](https://github.com/lloydrichards/effect-atproto/blob/2d1651068f7eef9f00d7a7e65ff3e6a6537ce389/tools/oxlint/anti-slop/effect/rules/resource-lifetime.ts) under the [MIT license](LICENSE). The port checks literal and statically resolved capacities, replay limits and callback defaults, and skips uncertain writes.
+
 ## Incremental enforcement
 
 The mode wrappers in `modes/` and `shared/{error-message,report-location}.ts` come from [effect-atproto at 2e5a380e](https://github.com/lloydrichards/effect-atproto/tree/2e5a380ea212e9e8cc239250e990ca756aa16e9a/tools/oxlint/anti-slop), adapted from [K-Mistele/anti-slop at 82550e3](https://github.com/K-Mistele/anti-slop/tree/82550e3682368fc31b4490c3891f6c6c8e07436c/src) under the same MIT license. Both plugins retain full diagnostic spans. The audit and fixture runner adapt effect-atproto's workflow to Stack Effect's JSON profiles.

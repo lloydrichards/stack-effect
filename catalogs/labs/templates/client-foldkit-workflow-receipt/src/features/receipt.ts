@@ -8,6 +8,7 @@ import {
   Effect,
   Match,
   Option,
+  Queue,
   Schema,
   Stream,
   String as Str,
@@ -155,10 +156,22 @@ const updateRow = (
 
 export const subscriptions = Subscription.make<Model, Message>()(() => ({
   receiptHistory: Subscription.persistentEntry(
-    Stream.fromEventListener<StorageEvent>(window, "storage").pipe(
-      Stream.filter((event) => event.key === receiptHistoryKey),
-      Stream.map(() => HistoryChanged({ rows: loadReceipts() })),
-    ),
+    Stream.callback<void>(
+      (queue) => {
+        // Only a pending refresh is needed. Read the latest rows on delivery.
+        const onStorage = (event: StorageEvent) => {
+          if (event.key === receiptHistoryKey)
+            Queue.offerUnsafe(queue, undefined);
+        };
+
+        return Effect.acquireRelease(
+          Effect.sync(() => window.addEventListener("storage", onStorage)),
+          () =>
+            Effect.sync(() => window.removeEventListener("storage", onStorage)),
+        );
+      },
+      { bufferSize: 1, strategy: "sliding" },
+    ).pipe(Stream.map(() => HistoryChanged({ rows: loadReceipts() }))),
   ),
 }));
 

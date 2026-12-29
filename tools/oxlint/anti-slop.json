@@ -23,6 +23,7 @@
     "anti-slop-effect/no-service-constructor-imports": "error",
     "anti-slop-effect/no-static-effect-service-forwarders": "error",
     "anti-slop-effect/no-test-code-in-src": "error",
+    "anti-slop-effect/no-unbounded-buffer": "error",
     "anti-slop-effect/no-unbounded-retry": "error",
     "anti-slop-effect/prefer-effect-match": "error",
     "anti-slop-effect/prefer-yield-service": "error",

@@ -4,7 +4,7 @@ import { RpcSerialization, RpcServer{{stack:#if telemetryMetrics}}, RpcMiddlewar
 
 const EventRpcHandlers = EventRpc.toLayer({
   tick: Effect.fnUntraced(function* (payload) {
-    const queue = yield* Queue.unbounded<TickEvent, Cause.Done>();
+    const queue = yield* Queue.bounded<TickEvent, Cause.Done>(1);
     yield* Effect.forkScoped(
       Effect.gen(function* () {
         yield* Queue.offer(queue, TickEvent.cases.starting.make({}));

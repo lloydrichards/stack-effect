@@ -37,7 +37,7 @@ export const example = 1;
 const unusedSuppressionError =
   /unused-suppression\.ts.*Unused oxlint-disable directive.*\[Error\]/;
 
-const antiSlopProbe = `import { Layer, Redacted, Context, Data, Effect, Match, Schedule, Schema } from "effect";
+const antiSlopProbe = `import { Queue, Layer, Redacted, Context, Data, Effect, Match, Schedule, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { vi } from "vitest";
@@ -91,6 +91,7 @@ export const capture = Effect.gen(function* () {
 export const logged = Effect.log(Redacted.value(password));
 export const failed = Effect.fail({ key: Redacted.value(token) });
 export const connection = Layer.effect(Store, Effect.orDie(connect));
+export const backlog = Queue.unbounded();
 export const detached = Effect.forkDetach(Effect.void);
 export const unnamed = Effect.fn(function* () {
   throw new Error("probe");
