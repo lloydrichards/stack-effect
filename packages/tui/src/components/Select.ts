@@ -102,7 +102,7 @@ export const Select = <A>(
         Box.combine(clear, layout.pipe(Box.combine(cmds))),
       );
     }),
-    process: Effect.fnUntraced(function* (input, cursor) {
+    process: (input, cursor) => {
       return Match.value(input).pipe(
         whenBinding(SelectKeys.Down, () =>
           Action.NextFrame({ state: (cursor + 1) % choices.length }),
@@ -122,10 +122,9 @@ export const Select = <A>(
           return Action.Beep();
         }),
         Match.orElse(() => Action.NextFrame({ state: cursor })),
+        Effect.succeed,
       );
-    }),
-    clear: Effect.fnUntraced(function* (_state) {
-      return "";
-    }),
+    },
+    clear: () => Effect.succeed(""),
   });
 };

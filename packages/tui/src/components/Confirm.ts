@@ -217,8 +217,6 @@ export const Confirm = (options: ConfirmOptions): Prompt.Prompt<boolean> => {
         Match.orElse(() => next({})),
       );
     }),
-    clear: Effect.fnUntraced(function* (_state) {
-      return "";
-    }),
+    clear: () => Effect.succeed(""),
   });
 };

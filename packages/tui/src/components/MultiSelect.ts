@@ -202,7 +202,7 @@ export const MultiSelect = <A>(
         Box.combine(clear, layout.pipe(Box.combine(cmds))),
       );
     }),
-    process: Effect.fnUntraced(function* (input, state) {
+    process: (input, state) => {
       const next = (patch: Partial<MultiSelectState>) =>
         Action.NextFrame({ state: { ...state, ...patch } });
 
@@ -249,10 +249,9 @@ export const MultiSelect = <A>(
           return Action.Submit({ value: values });
         }),
         Match.orElse(() => next({})),
+        Effect.succeed,
       );
-    }),
-    clear: Effect.fnUntraced(function* (_state) {
-      return "";
-    }),
+    },
+    clear: () => Effect.succeed(""),
   });
 };
