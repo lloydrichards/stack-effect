@@ -17,6 +17,7 @@
     "anti-slop-effect/no-manual-tagged-construction": "error",
     "anti-slop-effect/no-manual-tagged-union": "error",
     "anti-slop-effect/no-network-in-transaction": "error",
+    "anti-slop-effect/no-ordie-in-service-construction": "error",
     "anti-slop-effect/no-redacted-output": "error",
     "anti-slop-effect/no-redacted-telemetry": "error",
     "anti-slop-effect/no-service-constructor-imports": "error",

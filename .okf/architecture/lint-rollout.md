@@ -117,6 +117,8 @@ In a single test file or suite callback, give `@effect/vitest` tests distinct st
 
 ## Effect and React scopes
 
+Keep service acquisition failures typed. Avoid Layer.orDie and Effect.orDie during Context.Service construction and layer acquisition. Recovery inside a service operation is a separate decision.
+
 Keep unwrapped Redacted values out of HTTP response bodies, Effect failures and tagged error payloads. A credential may still be used to authenticate an outgoing request.
 
 Keep unwrapped Redacted values out of Effect logs, log annotations, spans and span events. Log a status or a redacted value instead of the secret.

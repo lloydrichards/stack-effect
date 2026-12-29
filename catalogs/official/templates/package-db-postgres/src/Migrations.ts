@@ -23,7 +23,6 @@ export const MigrationsLayer = Layer.effectDiscard(
 
 export const MigratedDatabaseLayer = MigrationsLayer.pipe(
   Layer.provide(PostgresLayer),
-  Layer.orDie,
 );
 
 export const DatabaseLayer = Layer.mergeAll(PostgresLayer, MigratedDatabaseLayer).pipe(
