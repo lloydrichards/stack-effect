@@ -89,6 +89,7 @@ export const capture = Effect.gen(function* () {
   return () => work.pipe(Effect.provideContext(services));
 });
 export const logged = Effect.log(Redacted.value(password));
+export const failed = Effect.fail({ key: Redacted.value(token) });
 export const detached = Effect.forkDetach(Effect.void);
 export const unnamed = Effect.fn(function* () {
   throw new Error("probe");
