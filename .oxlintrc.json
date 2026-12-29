@@ -203,7 +203,8 @@
     "typescript/no-require-imports": "error",
     "oxc/no-const-enum": "error",
     "effecttsgo/instance-of-schema": "error",
-    "effecttsgo/map-map-error-to-map-both": "error"
+    "effecttsgo/map-map-error-to-map-both": "error",
+    "eslint/no-loop-func": "error"
   },
   "overrides": [
     {
