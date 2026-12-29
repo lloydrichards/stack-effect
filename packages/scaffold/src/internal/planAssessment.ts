@@ -764,7 +764,7 @@ const assessGuardedComposition = Effect.fnUntraced(function* (
 
   const failure = replay.failure.cause;
 
-  if (!(failure instanceof RequiredCallMismatch)) return;
+  if (!Schema.is(RequiredCallMismatch)(failure)) return;
   const { guard } = failure;
 
   const contributors = intent.compositions

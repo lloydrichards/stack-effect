@@ -144,7 +144,7 @@ export const make = Effect.fnUntraced(function* (
 
     return yield* decodeDocument(json).pipe(
       Effect.mapError((error) =>
-        error instanceof CatalogCapabilityError
+        Schema.is(CatalogCapabilityError)(error)
           ? new LoadIssue({
               reason: new CatalogCapabilityUnsupported(),
               message: error.capabilities.includes(TEMPLATE_SYNTAX_CAPABILITY)
