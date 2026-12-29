@@ -1,21 +1,22 @@
 import { defineRule, type ESTree, type SourceCode } from "@oxlint/plugins";
-import { effectMethod, memberName, isEffectPipe } from "../shared/effect-method.ts";
+import { effectMethod, memberName, isEffectPipe, isEffectModule } from "../shared/effect-method.ts";
 import {
   isFunction,
+  keyName,
   resolveIdentifier,
   unwrapExpression,
   type FunctionNode,
 } from "../shared/effect-modules.ts";
 import { resolveConst } from "../shared/static-values.ts";
 
-function serviceClass(source: SourceCode, owner: ESTree.Class) {
-  if (!owner.superClass) return false;
+function serviceFactory(source: SourceCode, owner: ESTree.Class) {
+  if (!owner.superClass) return;
   let base = unwrapExpression(owner.superClass);
   while (base.type === "CallExpression") {
+    const factory = base;
     base = resolveConst(source, base.callee);
-    if (effectMethod(source, base, "Context") === "Service") return true;
+    if (effectMethod(source, base, "Context") === "Service") return factory;
   }
-  return false;
 }
 
 // A single return is important: a guard, metric or other statement before
@@ -93,6 +94,27 @@ function callbackForward(source: SourceCode, arg: ESTree.Argument, params: Funct
   );
 }
 
+// A bare yield* can intentionally discard a result. Require one explicit
+// operation signature whose Effect success type is void.
+function voidOperation(source: SourceCode, owner: ESTree.Class, name: string) {
+  const shape = serviceFactory(source, owner)?.typeArguments?.params[1];
+  if (shape?.type !== "TSTypeLiteral") return false;
+  const [member, ...overloads] = shape.members.filter((item) =>
+    "key" in item && (!item.computed || item.key.type === "Literal") && keyName(item.key) === name
+  );
+  if (!member || overloads.length) return false;
+  const signature = member.type === "TSPropertySignature" ? member.typeAnnotation?.typeAnnotation : member;
+  if (signature?.type !== "TSFunctionType" && signature?.type !== "TSMethodSignature") return false;
+  const result = signature.returnType?.typeAnnotation;
+  if (result?.type !== "TSTypeReference" || result.typeArguments?.params[0]?.type !== "TSVoidKeyword")
+    return false;
+  const ref = result.typeName;
+  return ref.type === "Identifier"
+    ? effectMethod(source, ref) === "Effect"
+    : ref.type === "TSQualifiedName" && ref.right.name === "Effect" &&
+        ref.left.type === "Identifier" && isEffectModule(source, ref.left, "Effect");
+}
+
 function generatorForward(
   source: SourceCode,
   owner: ESTree.Class,
@@ -102,8 +124,10 @@ function generatorForward(
   const statements = gen.body?.body ?? [];
   if (statements.length < 1 || statements.length > 2) return false;
   const last = statements.at(-1);
-  if (last?.type !== "ReturnStatement" || !last.argument) return false;
-  const result = unwrapExpression(last.argument);
+  const value = last?.type === "ReturnStatement" ? last.argument :
+    last?.type === "ExpressionStatement" ? last.expression : undefined;
+  if (!value) return false;
+  const result = unwrapExpression(value);
   if (result.type !== "YieldExpression" || !result.delegate || !result.argument) return false;
   const call = unwrapExpression(result.argument);
   if (
@@ -112,7 +136,10 @@ function generatorForward(
   )
     return false;
   const fn = unwrapExpression(call.callee);
-  if (fn.type !== "MemberExpression" || memberName(fn) === undefined) return false;
+  if (fn.type !== "MemberExpression") return false;
+  const name = memberName(fn);
+  if (name === undefined || (last?.type === "ExpressionStatement" && !voidOperation(source, owner, name)))
+    return false;
   if (statements.length === 1) return serviceYield(source, owner, fn.object);
   const [first] = statements;
   if (first.type !== "VariableDeclaration" || first.declarations.length !== 1) return false;
@@ -151,6 +178,13 @@ function staticForward(source: SourceCode, owner: ESTree.Class, value: ESTree.Ex
       source,
       fn.type === "CallExpression" ? resolveConst(source, fn.callee) : fn,
     );
+    if (op === "fn" && fn.type === "CallExpression") {
+      // An explicitly configured span adds behavior beyond delegation.
+      const [name] = fn.arguments;
+      if (fn.arguments.length !== 1 || name.type === "SpreadElement") return false;
+      const span = resolveConst(source, name);
+      if (span.type !== "Literal" && span.type !== "TemplateLiteral") return false;
+    }
     return (
       (op === "gen" || op === "fn" || op === "fnUntraced") &&
       generatorForward(source, owner, first, params)
@@ -166,8 +200,9 @@ function staticForward(source: SourceCode, owner: ESTree.Class, value: ESTree.Ex
     !serviceReference(source, owner, fn.object)
   )
     return false;
-  if (memberName(fn) === "use") return callbackForward(source, first, params);
-  return memberName(fn) === "pipe" && pipedForward(source, first, params);
+  const method = memberName(fn);
+  if (method === "use" || method === "useSync") return callbackForward(source, first, params);
+  return method === "pipe" && pipedForward(source, first, params);
 }
 
 export const noStaticEffectServiceForwardersRule = defineRule({
@@ -180,7 +215,7 @@ export const noStaticEffectServiceForwardersRule = defineRule({
   },
   create(context) {
     const check = (owner: ESTree.Class) => {
-      if (!serviceClass(context.sourceCode, owner)) return;
+      if (!serviceFactory(context.sourceCode, owner)) return;
       for (const member of owner.body.body) {
         if (member.type !== "MethodDefinition" && member.type !== "PropertyDefinition") continue;
         if (!member.static || !member.value || member.decorators.length || member.override)

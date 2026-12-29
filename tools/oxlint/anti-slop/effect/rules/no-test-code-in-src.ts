@@ -1,4 +1,5 @@
-import { relative, resolve, sep, posix } from "node:path";
+import { existsSync } from "node:fs";
+import { basename, dirname, join, posix, relative, resolve, sep } from "node:path";
 import { defineRule, type ESTree } from "@oxlint/plugins";
 import { resolveIdentifier } from "../shared/effect-modules.ts";
 import { resolveConst } from "../shared/static-values.ts";
@@ -12,10 +13,35 @@ const fixture = /\.(?:test|spec|fixture)(?:\.[cm]?[jt]sx?)?$/u;
 
 const testDependency = (specifier: string) => {
   const path = specifier.split(/[?#]/u, 1)[0];
-  if (!/^\.\.?\//u.test(path)) return runner.test(path);
+  // React and Foldkit use @/ and the docs app uses ~/. Keep scoped packages separate.
+  if (!/^(?:\.\.?|[@~])\//u.test(path)) return runner.test(path);
   const normalized = posix.normalize(path);
   return directory.test(normalized) || fixture.test(normalized);
 };
+
+// Oxlint can start inside app/ or src/. Stop at a package or checkout so
+// a parent directory with one of those names does not widen the rule.
+const roots = new Map<string, string>();
+
+function scanRoot(cwd: string): string {
+  const known = roots.get(cwd);
+  if (known) return known;
+
+  let root = cwd;
+  let fallback = cwd;
+  while (!existsSync(join(root, "package.json")) && !existsSync(join(root, ".git"))) {
+    const parent = dirname(root);
+    if (parent === root) {
+      root = fallback;
+      break;
+    }
+    // Also handle a standalone directory with no manifest.
+    if (/^(?:app|src)$/u.test(basename(root)) && fallback === cwd) fallback = parent;
+    root = parent;
+  }
+  roots.set(cwd, root);
+  return root;
+}
 
 export const noTestCodeInSrcRule = defineRule({
   meta: {
@@ -26,7 +52,7 @@ export const noTestCodeInSrcRule = defineRule({
     },
   },
   create(context) {
-    const file = relative(context.cwd, resolve(context.cwd, context.filename)).split(sep).join("/");
+    const file = relative(scanRoot(context.cwd), resolve(context.cwd, context.filename)).split(sep).join("/");
     if (!/(?:^|\/)(?:src|app)\//u.test(file) || directory.test(file) || fixture.test(file))
       return {};
 

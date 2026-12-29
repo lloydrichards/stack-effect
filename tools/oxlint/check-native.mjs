@@ -91,6 +91,30 @@ const probes = [
   [
     "layout/no-duplicate-effect-test-title",
     "packages/demo/test",
+    'import { layer } from "@effect/vitest";\n\nlayer(L)(it => it.effect("reads", run));\n\nlayer(M)(it => it.effect("reads", run));',
+    'import { layer } from "@effect/vitest";\n\nlayer(L)(it => it.effect("reads", run));\n\nlayer(M)("cache", it => it.effect("reads", run));',
+  ],
+  [
+    "layout/no-duplicate-effect-test-title",
+    "packages/demo/test",
+    'import { it, layer } from "@effect/vitest";\n\nit.effect("reads", run);\n\nlayer(L)(check => check.effect("reads", run));',
+    'import { it, layer } from "@effect/vitest";\n\nif (flag) it.effect("reads", run); else layer(L)(check => check.effect("reads", run));',
+  ],
+  [
+    "layout/no-duplicate-effect-test-title",
+    "packages/demo/test",
+    'import { layer } from "@effect/vitest";\n\nlayer(L)("db", ({ effect }) => { effect("reads", run); effect.skip("reads", run); });',
+    'import { layer } from "@effect/vitest";\n\nlayer(L)("db", ({ effect }) => effect("reads", run));\n\nlayer(L)("cache", ({ effect }) => effect("reads", run));',
+  ],
+  [
+    "layout/no-duplicate-effect-test-title",
+    "packages/demo/test",
+    'import { layer } from "@effect/vitest";\n\nlayer(L)("db", ({ effect: check, layer: nested }) => { check("reads", run); nested(M)(({ effect }) => effect("reads", run)); });',
+    'import { layer } from "@effect/vitest";\n\nlayer(L)("db", ({ effect: check }) => { check("reads", run); function other(check) { check("reads", run); } });',
+  ],
+  [
+    "layout/no-duplicate-effect-test-title",
+    "packages/demo/test",
     'import * as V from "@effect/vitest";\n\nV.it("reads", run);\n\nV.it.effect("reads", run);',
     'import * as V from "@effect/vitest";\n\nV.describe("db", () => V.it.effect("reads", run));\n\nV.describe("cache", () => V.it.effect("reads", run));',
   ],
@@ -147,6 +171,24 @@ const probes = [
     "packages/demo/src",
     "export const newest = (items: number[]) => items.reverse();",
     "export const newest = (items: number[]) => items.toReversed();",
+  ],
+  [
+    "layout/no-create-require",
+    "packages/demo/src",
+    'import { createRequire as make } from "node:module"; export const load = make(import.meta.url);',
+    'import { createRequire } from "./local"; export const load = createRequire(import.meta.url);',
+  ],
+  [
+    "layout/no-create-require",
+    "packages/demo/src",
+    'import * as M from "module"; export const load = M.createRequire(import.meta.url);',
+    'import * as M from "module"; export function load(M) { return M.createRequire(import.meta.url); }',
+  ],
+  [
+    "layout/no-create-require",
+    "packages/demo/src",
+    'import * as M from "node:module"; const {createRequire: load} = M;',
+    'import * as M from "node:module"; export function read(M) { const {createRequire} = M; return createRequire; }',
   ],
 ];
 

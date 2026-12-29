@@ -4,7 +4,7 @@ import { isFunction, keyName, pipeReceiver, returnedExpressions } from "../share
 import { resolveConst } from "../shared/static-values.ts";
 
 const layerFactories = new Set(["effectContext", "effectDiscard", "unwrap"]);
-const continuations = new Set(["flatMap", "flatMapEager", "andThen", "tap"]);
+const continuations = new Set(["flatMap", "flatMapEager", "andThen", "tap", "suspend"]);
 const operations = new Set(["fn", "fnUntraced", "fnUntracedEager"]);
 
 function service(source: SourceCode, node: ESTree.Node | null) {
@@ -81,7 +81,6 @@ function constructing(source: SourceCode, node: ESTree.Node) {
       const method = effectMethod(source, resolveConst(source, parent.callee));
       if (method === "gen" && yielded) yielded = false;
       else if (
-        method !== "suspend" &&
         !(continuations.has(method ?? "") && returnedExpressions(current).some(
           (value) => value.range[0] <= node.range[0] && value.range[1] >= node.range[1],
         ))
@@ -98,8 +97,13 @@ function constructing(source: SourceCode, node: ESTree.Node) {
       if ((method === "ensuring" || method === "map" || method === "as") &&
           current.arguments.at(-1) === child) return false;
       if (method === "succeed" || operations.has(method ?? "")) return false;
-    } else if (current.type === "Property") return false;
-    else if (current.type === "YieldExpression" && current.delegate) yielded = true;
+    } else if (current.type === "Property") {
+      // Effect.all executes a record of effects. Plain service records store operations.
+      const record = current.parent;
+      const call = record?.parent;
+      if (call?.type !== "CallExpression" || call.arguments[0] !== record ||
+          effectMethod(source, resolveConst(source, call.callee)) !== "all") return false;
+    } else if (current.type === "YieldExpression" && current.delegate) yielded = true;
     child = current;
   }
   return false;
@@ -143,6 +147,12 @@ export const noOrDieInServiceConstructionRule = defineRule({
       }
     };
     return {
+      YieldExpression(node) {
+        const arg = node.argument;
+        if (node.delegate && arg?.type === "Identifier" &&
+            abortsAcquisition(source, resolveConst(source, arg)) && constructing(source, arg))
+          context.report({ node: arg, messageId: "construction" });
+      },
       CallExpression(call) {
         check(call.callee);
         for (const step of call.arguments) check(step);

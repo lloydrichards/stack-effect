@@ -1,15 +1,14 @@
 import { defineRule, type ESTree, type SourceCode } from "@oxlint/plugins";
 import { effectMethod } from "../shared/effect-method.ts";
 import {
-  isFunction,
   keyName,
   resolveIdentifier,
   returnedExpressions,
 } from "../shared/effect-modules.ts";
 import { selection } from "../shared/static-fields.ts";
-import { resolveValue } from "../shared/static-options.ts";
+import { resolveValue, staticField } from "../shared/static-options.ts";
 import { resolveConst } from "../shared/static-values.ts";
-import { exposed, exposedStep } from "../shared/redacted.ts";
+import { exposed, exposedStep, localCallback } from "../shared/redacted.ts";
 
 const bodies = new Set([
   "text",
@@ -40,7 +39,9 @@ function exposesBody(source: SourceCode, body: ESTree.Argument) {
   if (value.type !== "CallExpression") return exposed(source, value);
   const fn = resolveConst(source, value.callee);
   const method = effectMethod(source, fn, "http/HttpBody");
-  if (method && (bodies.has(method) || method === "formDataRecord")) {
+  const encoded = fn.type === "CallExpression" &&
+    effectMethod(source, resolveConst(source, fn.callee), "http/HttpBody") === "jsonSchema";
+  if (encoded || (method && (bodies.has(method) || method === "formDataRecord"))) {
     const data = value.arguments[0];
     return !!data && exposed(source, data);
   }
@@ -90,10 +91,24 @@ function leaksFailure(source: SourceCode, arg: ESTree.Argument): boolean {
       !taggedError(source, value.callee) && value.arguments.some((item) => exposed(source, item))
     );
   }
-  return exposed(source, value);
+  return exposed(source, arg);
 }
 
-const lazyFailures = new Set(["failSync", "failCauseSync", "mapError", "mapErrorEager"]);
+function failureMapper(source: SourceCode, method: string, arg: ESTree.Expression) {
+  const key = failureOptions.get(method);
+  if (!key) return arg;
+  return staticField(source, resolveValue(source, arg), key, arg.range[0]);
+}
+
+const failureOptions = new Map([
+  ["try", "catch"],
+  ["tryPromise", "catch"],
+  ["mapBoth", "onFailure"],
+  ["mapBothEager", "onFailure"],
+]);
+const lazyFailures = new Set([
+  ...failureOptions.keys(), "failSync", "failCauseSync", "mapError", "mapErrorEager",
+]);
 
 export const noRedactedOutput = defineRule({
   meta: {
@@ -137,12 +152,15 @@ export const noRedactedOutput = defineRule({
         if (method && lazyFailures.has(method)) {
           const arg = node.arguments.at(-1);
           if (!arg || arg.type === "SpreadElement") return;
-          const mapper = resolveValue(source, arg);
+          const mapper = failureMapper(source, method, arg);
+          if (!mapper) return;
+          const callback = localCallback(source, mapper);
+          const unwraps = effectMethod(source, resolveValue(source, mapper), "Redacted") === "value";
           if (
-            isFunction(mapper) &&
-            returnedExpressions(mapper).some((value) => leaksFailure(source, value))
+            unwraps ||
+            (callback && returnedExpressions(callback).some((value) => leaksFailure(source, value)))
           ) {
-            context.report({ node: arg, messageId: "failure" });
+            context.report({ node: mapper, messageId: "failure" });
           }
           return;
         }

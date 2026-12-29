@@ -113,7 +113,7 @@ CI compares existing test, build, docs, package and generated validation command
 
 The service key check follows top-level `const` aliases, object destructuring and the first call in `Context.Service<Self>()(key)`. Review mutable aliases separately.
 
-In a single test file or suite callback, give `@effect/vitest` tests distinct static titles. The companion rule covers `it.effect`, `it.live`, property tests and layer callbacks. Table-driven `.each` and dynamic names are outside its scope.
+In a single test file or suite callback, give `@effect/vitest` tests distinct static titles. The companion rule covers `it.effect`, `it.live`, property tests and destructured layer callbacks. Anonymous layers register in the surrounding suite. Table-driven `.each` and dynamic names are outside its scope.
 
 Use `Schema.is` for Effect schema classes. The guard can recognize values built by another copy of the same schema.
 
@@ -125,21 +125,23 @@ Callbacks in loops must capture the intended iteration’s value. Snapshot reass
 
 Use `toReversed()` to traverse arrays in reverse order without changing the original array.
 
+Keep Node’s `createRequire` bridge out of ES modules. The repository checks named imports, destructuring and direct member access on imported Node module bindings.
+
 ## Effect and React scopes
 
 Give Effect queues, PubSub hubs and callback streams finite capacities. Specify a finite `bufferSize` for callbacks and repeatable event listeners. Avoid infinite replay and explicitly unbounded stream or channel buffers.
 
 Keep service acquisition failures typed. Avoid Layer.orDie and Effect.orDie during Context.Service construction and layer acquisition. Recovery inside a service operation is a separate decision.
 
-Keep unwrapped Redacted values out of HTTP response bodies, Effect failures and tagged error payloads. A credential may still be used to authenticate an outgoing request.
+Keep unwrapped Redacted values out of HTTP response bodies, Effect failures and tagged error payloads. This includes errors returned by the `catch` callbacks of `Effect.try` and `Effect.tryPromise` and schema-encoded data attached to a response. A credential may still be used to authenticate an outgoing request.
 
-Keep unwrapped Redacted values out of Effect logs, log annotations, spans and span events. Log a status or a redacted value instead of the secret.
+Keep unwrapped Redacted values out of Effect logs, log annotations, spans and span events. Log a status or a redacted value instead of the secret. JSON serialization with a missing or null replacer still exposes secrets. Passing `Redacted.value` directly to an error mapper also exposes them.
 
 Yield services individually instead of capturing Effect.context() and providing it to a nested Effect or Stream or turning it into a Layer. Explicit context replacement with Effect.setContext stays available for distinct resource lifetimes.
 
-Yield a service at its call site. A static method on Context.Service that only fetches itself and forwards its parameters to an instance method hides the dependency.
+Yield a service at its call site. A static method on Context.Service that only fetches itself and forwards its parameters to an instance method hides the dependency. This includes `useSync`. Keep explicit tracing options and deliberate result discards. For a bare final yield, the rule requires an inline signature returning a void Effect.
 
-Keep test runners and imports from test suites out of src/ and app/. A service for an external system can expose a layerTest without importing its tests.
+Keep test runners and imports from test suites out of src/ and app/. The check covers relative paths and the `@/` and `~/` source aliases. A service for an external system can expose a layerTest without importing its tests.
 
 | Where | Convention |
 | --- | --- |
