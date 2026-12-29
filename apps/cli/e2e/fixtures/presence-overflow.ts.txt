@@ -7,70 +7,116 @@ import { Headers } from "effect/http";
 import { Rpc, RpcMessage } from "effect/rpc";
 import { PresenceRpcHandlers } from "./apps/server-api/src/rpc/Presence";
 
-await Effect.runPromise(
-  Effect.gen(function* () {
-    const sent = yield* Deferred.make<void>();
-    const now = yield* DateTime.now;
-    const self = ClientId.make("self");
-    const visitor = ClientId.make("visitor");
-    const departed = WebSocketEvent.cases.user_left.make({
-      clientId: visitor,
-      disconnectedAt: now,
-    });
-    const busy = WebSocketEvent.cases.status_changed.make({
-      clientId: self,
-      status: "busy",
-      changedAt: now,
-    });
-    let connected = false;
-    const subscribe = yield* WebSocketRpc.accessHandler("subscribe").pipe(
-      Effect.provide(PresenceRpcHandlers),
-      Effect.provideService(ClientGenerator, { generateClientId: Effect.succeed(self) }),
-      Effect.provideService(PresenceService, {
-        getClients: () => [
-          connected
-            ? ClientInfo.make({ clientId: self, status: "busy", connectedAt: now })
-            : ClientInfo.make({ clientId: visitor, status: "online", connectedAt: now }),
-        ],
-        addClient: () =>
-          Effect.sync(() => {
-            connected = true;
-          }),
-        removeClient: () => Effect.void,
-        setStatus: () => Effect.void,
-        // Signal only once the handler has offered more than one full queue.
-        subscribe: Stream.fromArray([departed, ...Array<WebSocketEvent>(1_000).fill(busy)]).pipe(
-          Stream.onEnd(Deferred.succeed(sent, undefined)),
-          Stream.concat(Stream.never),
+for (const stalledAt of ["pubsub", "queue", "rejoin"]) {
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const presence = yield* PresenceService;
+      const now = yield* DateTime.now;
+      const self = ClientId.make("self");
+      const visitor = ClientId.make("visitor");
+      yield* presence.addClient(
+        visitor,
+        ClientInfo.make({
+          clientId: visitor,
+          status: "online",
+          connectedAt: now,
+        }),
+      );
+      const open = yield* Deferred.make<void>();
+      const halfway = yield* Deferred.make<void>();
+      const paused = yield* Deferred.make<void>();
+      const resume = yield* Deferred.make<void>();
+      const subscribe = yield* WebSocketRpc.accessHandler("subscribe").pipe(
+        Effect.provide(PresenceRpcHandlers),
+        Effect.provideService(ClientGenerator, { generateClientId: Effect.succeed(self) }),
+        Effect.provideService(PresenceService, {
+          ...presence,
+          connect: (client) =>
+            presence.connect(client).pipe(
+              Effect.map(({ initial, updates }) => ({
+                initial,
+                // Gate the real subscription before its first read, or after 1,001 offers.
+                updates: Stream.concat(Stream.fromEffectDrain(Deferred.await(open)), updates).pipe(
+                  Stream.rechunk(1),
+                  Stream.tap(({ revision }) => {
+                    const offset = revision - initial.revision;
+                    if (offset === 500) return Deferred.succeed(halfway, undefined);
+                    if (stalledAt === "queue" && offset === 1_002) {
+                      return Deferred.succeed(paused, undefined).pipe(
+                        Effect.andThen(Deferred.await(resume)),
+                      );
+                    }
+                    return Effect.void;
+                  }),
+                ),
+              })),
+            ),
+        }),
+      );
+      const subscription = subscribe(undefined, {
+        client: new Rpc.ServerClient(0),
+        requestId: RpcMessage.RequestId(0),
+        remoteParentSpan: undefined,
+        headers: Headers.empty,
+      });
+      assert(Stream.isStream(subscription));
+      const pull = yield* Stream.toPull(subscription);
+      const snapshot = yield* pull;
+      assert.deepEqual(
+        snapshot.map((event) => event._tag),
+        ["connected", "user_joined"],
+      );
+
+      if (stalledAt === "queue") yield* Deferred.succeed(open, undefined);
+      yield* presence.removeClient(visitor);
+      for (let i = 0; i < 1_000; i++) {
+        yield* presence.setStatus(self, "busy");
+        // Keep the upstream buffer below capacity when testing the downstream queue.
+        if (stalledAt === "queue" && i === 499) yield* Deferred.await(halfway);
+      }
+
+      const reconnectedAt = DateTime.add(now, { seconds: 1 });
+      if (stalledAt === "rejoin") {
+        yield* presence.addClient(
+          visitor,
+          ClientInfo.make({ clientId: visitor, status: "online", connectedAt: reconnectedAt }),
+        );
+      }
+
+      if (stalledAt !== "queue") {
+        yield* Deferred.succeed(open, undefined);
+      } else {
+        // These revisions are covered by the snapshot but arrive after recovery.
+        yield* presence.setStatus(self, "away");
+        yield* Deferred.await(paused);
+        yield* presence.setStatus(self, "busy");
+      }
+      const updates = yield* pull;
+      assert.equal(updates.length, 2);
+      assert(
+        updates.some(
+          (event) =>
+            stalledAt === "rejoin"
+              ? WebSocketEvent.guards.user_joined(event) &&
+                event.client.clientId === visitor &&
+                DateTime.Equivalence(event.client.connectedAt, reconnectedAt)
+              : WebSocketEvent.guards.user_left(event) && event.clientId === visitor,
         ),
-      }),
-    );
-    const subscription = subscribe(undefined, {
-      client: new Rpc.ServerClient(0),
-      requestId: RpcMessage.RequestId(0),
-      remoteParentSpan: undefined,
-      headers: Headers.empty,
-    });
-    assert(Stream.isStream(subscription));
-    const pull = yield* Stream.toPull(subscription);
-    const snapshot = yield* pull;
-    assert.deepEqual(
-      snapshot.map((event) => event._tag),
-      ["connected", "user_joined"],
-    );
-    yield* Deferred.await(sent);
-    const updates = yield* pull;
-    assert.equal(updates.length, 2);
-    assert(
-      updates.some((event) => WebSocketEvent.guards.user_left(event) && event.clientId === visitor),
-    );
-    assert(
-      updates.some(
-        (event) =>
-          WebSocketEvent.guards.status_changed(event) &&
-          event.clientId === self &&
-          event.status === "busy",
-      ),
-    );
-  }).pipe(Effect.scoped, Effect.timeout("5 seconds")),
-);
+      );
+      assert(
+        updates.some(
+          (event) =>
+            WebSocketEvent.guards.status_changed(event) &&
+            event.clientId === self &&
+            event.status === "busy",
+        ),
+      );
+
+      yield* Deferred.succeed(resume, undefined);
+      yield* presence.setStatus(self, "online");
+      const live = yield* pull;
+      assert.equal(live.length, 1);
+      assert(WebSocketEvent.guards.status_changed(live[0]) && live[0].status === "online");
+    }).pipe(Effect.scoped, Effect.provide(PresenceService.layer), Effect.timeout("5 seconds")),
+  );
+}
