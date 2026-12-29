@@ -124,7 +124,9 @@ const importedPath = (def, names) => {
 const conditionalTest = /\.(?:skipIf|runIf)$/u;
 
 const testerPath = (def, names, parameters) => {
-  if (parameters.has(def?.name)) return ["it", ...names].join(".");
+  const tester = parameters.get(def?.name);
+
+  if (tester) return [tester, ...names].join(".");
 
   const source = def?.parent?.source?.value;
 
@@ -138,11 +140,14 @@ const testerPath = (def, names, parameters) => {
   return key;
 };
 
+const memberKey = (node, computed) =>
+  !computed && node.type === "Identifier" ? node.name : staticTitle(node);
+
 const effectVitestPath = (node, sourceCode, parameters) => {
   const names = [];
 
   while (node.type === "MemberExpression") {
-    const key = node.computed ? staticTitle(node.property) : node.property.name;
+    const key = memberKey(node.property, node.computed);
 
     if (!key) return;
     names.unshift(key);
@@ -156,6 +161,20 @@ const effectVitestPath = (node, sourceCode, parameters) => {
 
 const suiteCall = (key, curried) =>
   curried ? key === "layer" || key === "it.layer" : key === "describeWrapped";
+
+const bindTester = (parameter, parameters, path = "it") => {
+  if (parameter?.type === "Identifier") parameters.set(parameter, path);
+
+  if (parameter?.type !== "ObjectPattern") return;
+
+  for (const property of parameter.properties) {
+    if (property.type !== "Property") continue;
+
+    const key = memberKey(property.key, property.computed);
+
+    if (key) bindTester(property.value, parameters, path + "." + key);
+  }
+};
 
 // Opposite arms of one conditional cannot register tests together.
 const branches = (node, scope) => {
@@ -197,7 +216,14 @@ const noDuplicateEffectTestTitle = {
   },
   create({ sourceCode, report }) {
     const titles = new WeakMap();
-    const parameters = new WeakSet();
+    const parameters = new WeakMap();
+    const anonymousLayers = new WeakMap();
+
+    const suiteScope = (node) => {
+      const scope = sourceCode.getScope(node).variableScope;
+
+      return anonymousLayers.get(scope.block) ?? scope;
+    };
 
     const registration = (node) => {
       const { callee } = node;
@@ -212,9 +238,12 @@ const noDuplicateEffectTestTitle = {
       if (!key) return;
 
       if (suiteCall(key, curried)) {
-        const parameter = node.arguments.at(-1)?.params?.[0];
+        const callback = node.arguments.at(-1);
+        bindTester(callback?.params?.[0], parameters);
 
-        if (parameter) parameters.add(parameter);
+        // Only a named layer introduces a Vitest describe block.
+        if (node.arguments.length === 1)
+          anonymousLayers.set(callback, suiteScope(node));
 
         return;
       }
@@ -239,7 +268,7 @@ const noDuplicateEffectTestTitle = {
 
         if (title === undefined) return;
 
-        const scope = sourceCode.getScope(node).variableScope;
+        const scope = suiteScope(node);
         const seen = titles.get(scope) ?? new Map();
 
         const registrations = seen.get(title) ?? [];
@@ -264,9 +293,61 @@ const noDuplicateEffectTestTitle = {
   },
 };
 
+// Native CommonJS rules skip a require binding created by Node's ESM bridge.
+const nodeModule = (name) => name === "node:module" || name === "module";
+
+const noCreateRequire = {
+  meta: {
+    type: "problem",
+    messages: {
+      bridge:
+        "Use ES module imports instead of creating a local require function.",
+    },
+  },
+  create({ sourceCode, report }) {
+    return {
+      ImportSpecifier(node) {
+        if (node.importKind === "type" || node.parent.importKind === "type")
+          return;
+        const key = node.imported.name ?? node.imported.value;
+
+        if (key === "createRequire" && nodeModule(node.parent.source.value))
+          report({ node, messageId: "bridge" });
+      },
+      VariableDeclarator({ id, init }) {
+        if (id.type !== "ObjectPattern" || init?.type !== "Identifier") return;
+
+        const binding = definition(init, sourceCode);
+
+        if (!nodeModule(binding?.parent?.source?.value)) return;
+
+        for (const property of id.properties) {
+          if (
+            property.type === "Property" &&
+            memberKey(property.key, property.computed) === "createRequire"
+          )
+            report({ node: property, messageId: "bridge" });
+        }
+      },
+      MemberExpression(node) {
+        if (node.object.type !== "Identifier") return;
+
+        const key = memberKey(node.property, node.computed);
+
+        if (key !== "createRequire") return;
+        const binding = definition(node.object, sourceCode);
+
+        if (nodeModule(binding?.parent?.source?.value))
+          report({ node, messageId: "bridge" });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "layout" },
   rules: {
+    "no-create-require": noCreateRequire,
     "no-duplicate-effect-test-title": noDuplicateEffectTestTitle,
     "require-internal-jsdoc": requireInternalJsdoc,
     "no-src-tests": {

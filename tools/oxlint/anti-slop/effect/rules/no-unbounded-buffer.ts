@@ -29,9 +29,9 @@ function unlimited(
     case "MemberExpression":
       return (
         value.object.type === "Identifier" &&
-        value.object.name === "Number" &&
         !resolveIdentifier(source, value.object)?.defs.length &&
-        keyName(value.property) === "POSITIVE_INFINITY" &&
+        ((value.object.name === "Number" && keyName(value.property) === "POSITIVE_INFINITY") ||
+         (value.object.name === "globalThis" && keyName(value.property) === "Infinity")) &&
         (!value.computed || value.property.type === "Literal")
       );
     case "UnaryExpression":
@@ -76,6 +76,17 @@ const replayBuffers = new Set([
   "toPubSubArray",
 ]);
 
+const sizedBuffers = new Set([
+  "bind",
+  "bindEffect",
+  "flatMap",
+  "flatten",
+  "groupBy",
+  "groupByKey",
+  "mergeAll",
+  "switchMap",
+]);
+
 // Only Queue.make and callback adapters default to an infinite queue.
 function unbounded(
   source: SourceCode,
@@ -84,6 +95,7 @@ function unbounded(
   implicit = false,
   event = false,
   seen = new Set<ESTree.Node>(),
+  before = arg?.range[0] ?? 0,
 ): boolean {
   if (!arg) return implicit;
   if (arg.type === "SpreadElement") return false;
@@ -92,8 +104,8 @@ function unbounded(
   seen.add(options);
   if (options.type === "ConditionalExpression") {
     return (
-      unbounded(source, options.consequent, field, implicit, event, seen) ||
-      unbounded(source, options.alternate, field, implicit, event, seen)
+      unbounded(source, options.consequent, field, implicit, event, seen, before) ||
+      unbounded(source, options.alternate, field, implicit, event, seen, before)
     );
   }
   if (options.type !== "ObjectExpression") {
@@ -103,11 +115,11 @@ function unbounded(
   }
   if (event) {
     // A one-shot listener can enqueue at most one item.
-    const once = staticField(source, options, "once", arg.range[0]);
+    const once = staticField(source, options, "once", before);
     const flag = once && resolveValue(source, once);
     if (flag?.type === "Literal" && flag.value === true) return false;
   }
-  const limit = staticField(source, options, field, arg.range[0]);
+  const limit = staticField(source, options, field, before);
   if (limit === null) return implicit;
   return !!limit && unlimited(source, resolveValue(source, limit), implicit);
 }
@@ -147,6 +159,8 @@ export const noUnboundedBuffer = defineRule({
               true,
               stream === "fromEventListener",
             )) ||
+          (sizedBuffers.has(stream ?? "") &&
+            unbounded(source, options, "bufferSize")) ||
           (replay && unbounded(source, options, "replay")) ||
           (inspect && unbounded(source, options, "capacity", queue === "make"))
         ) {

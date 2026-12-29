@@ -13,6 +13,15 @@ function providesContext(source: SourceCode, callee: ESTree.Expression): boolean
   return effectMethod(source, fn, "Layer") === "succeedContext";
 }
 
+function captured(source: SourceCode, argument: ESTree.Argument): boolean {
+  if (argument.type === "SpreadElement") return false;
+  const value = resolveConst(source, argument);
+  if (value.type !== "YieldExpression" || !value.delegate || !value.argument) return false;
+  const capture = resolveConst(source, value.argument);
+  return capture.type === "CallExpression" &&
+    effectMethod(source, resolveConst(source, capture.callee)) === "context";
+}
+
 export const preferYieldServiceRule = defineRule({
   meta: {
     type: "problem",
@@ -25,17 +34,9 @@ export const preferYieldServiceRule = defineRule({
     const source = context.sourceCode;
     return {
       CallExpression(node) {
-        const argument = node.arguments.at(-1);
-        if (!argument || argument.type === "SpreadElement") return;
-        const value = resolveConst(source, argument);
-        if (value.type !== "YieldExpression" || !value.delegate || !value.argument) return;
-        const capture = resolveConst(source, value.argument);
-        if (
-          capture.type !== "CallExpression" ||
-          effectMethod(source, resolveConst(source, capture.callee)) !== "context"
-        )
-          return;
-        if (providesContext(source, node.callee)) {
+        // Stream.provide accepts trailing options in both direct and curried calls.
+        const argument = node.arguments.slice(0, 2).find((arg) => captured(source, arg));
+        if (argument && providesContext(source, node.callee)) {
           context.report({ node: argument, messageId: "reprovidedContext" });
         }
       },

@@ -1,9 +1,20 @@
 import type { ESTree, SourceCode } from "@oxlint/plugins";
 import { effectMethod, isEffectPipe } from "./effect-method.ts";
-import { keyName, pipeReceiver, resolveIdentifier } from "./effect-modules.ts";
+import { isFunction, keyName, pipeReceiver, resolveIdentifier, type FunctionNode } from "./effect-modules.ts";
 import { selection } from "./static-fields.ts";
-import { resolveValue } from "./static-options.ts";
+import { objectWrites, resolveValue } from "./static-options.ts";
 import { resolveConst } from "./static-values.ts";
+
+export function localCallback(source: SourceCode, arg: ESTree.Argument | undefined): FunctionNode | undefined {
+  if (!arg || arg.type === "SpreadElement") return;
+  const value = resolveValue(source, arg);
+  if (isFunction(value)) return value;
+  if (value.type !== "Identifier") return;
+  const binding = resolveIdentifier(source, value);
+  const fn = binding?.defs[0]?.node;
+  if (fn?.type === "FunctionDeclaration" && !binding?.references.some((ref) => ref.isWrite()))
+    return fn;
+}
 
 const causes = new Set([
   "fail",
@@ -20,10 +31,21 @@ function copies(source: SourceCode, fn: ESTree.Expression) {
   return causes.has(effectMethod(source, fn, "Cause") ?? "");
 }
 
-// An explicit replacer may omit or transform the sensitive field.
+// A function or allowlist can mask fields. A null or undefined replacer preserves the values.
 function serializes(source: SourceCode, fn: ESTree.Expression, args: ESTree.Argument[]) {
   const field = selection(source, fn);
-  if (field?.key !== "stringify" || args.length !== 1) return false;
+  if (field?.key !== "stringify") return false;
+  if (args[0]?.type === "SpreadElement") return false;
+  const replacer = args[1];
+  if (replacer) {
+    if (replacer.type === "SpreadElement") return false;
+    const value = resolveConst(source, replacer);
+    const absent = (value.type === "Literal" && value.value === null) ||
+      (value.type === "Identifier" && value.name === "undefined" &&
+        !resolveIdentifier(source, value)?.defs.length) ||
+      (value.type === "UnaryExpression" && value.operator === "void");
+    if (!absent) return false;
+  }
   const object = resolveConst(source, field.object);
   return object.type === "Identifier" && object.name === "JSON" &&
     !resolveIdentifier(source, object)?.defs.length;
@@ -36,10 +58,11 @@ function reveals(source: SourceCode, fn: ESTree.Expression) {
 // Trace values copied to an output. A boolean check, a length and an adapter
 // consuming the secret don't expose the underlying value by themselves.
 export function exposed(source: SourceCode, argument: ESTree.Argument) {
+  const writes = objectWrites(source, argument);
   const seen = new Set<ESTree.Node>();
   const inspect = (item: ESTree.Argument | null): boolean => {
     if (!item) return false;
-    const node = resolveValue(source, item.type === "SpreadElement" ? item.argument : item);
+    const node = resolveValue(source, item.type === "SpreadElement" ? item.argument : item, writes);
     if (seen.has(node)) return false;
     seen.add(node);
     switch (node.type) {
@@ -82,21 +105,34 @@ export function exposed(source: SourceCode, argument: ESTree.Argument) {
     object: ESTree.ObjectExpression,
     written: Set<string>,
     spreads = new Set<ESTree.ObjectExpression>(),
+    before = argument.range[0],
   ): boolean => {
+    for (const write of writes.get(object)?.toReversed() ?? []) {
+      if (write.end > before || written.has(write.key)) continue;
+      written.add(write.key);
+      if (inspect(write.value)) return true;
+    }
     for (let index = object.properties.length - 1; index >= 0; index--) {
       const field = object.properties[index];
       if (field.type === "SpreadElement") {
-        const value = resolveValue(source, field.argument);
+        const value = resolveValue(source, field.argument, writes);
         if (value.type === "ObjectExpression") {
           if (spreads.has(value)) continue;
           spreads.add(value);
-          if (fields(value, written, spreads)) return true;
+          if (fields(value, written, spreads, field.range[0])) return true;
         } else if (inspect(value)) return true;
         continue;
       }
       if (field.computed && field.key.type !== "PrivateIdentifier" && inspect(field.key))
         return true;
-      const name = !field.computed || field.key.type === "Literal" ? keyName(field.key) : null;
+      const key = field.computed && field.key.type !== "PrivateIdentifier"
+        ? resolveConst(source, field.key) : field.key;
+      const name = key.type === "TemplateLiteral" && !key.expressions.length
+        ? key.quasis[0].value.cooked
+        : !field.computed || key.type === "Literal" ? keyName(key) : null;
+      // An uncomputed __proto__ setter changes the prototype, never an own field.
+      if (name === "__proto__" && !field.computed && !field.shorthand &&
+          !field.method && field.kind === "init") continue;
       if (name !== null) {
         if (written.has(name)) continue;
         written.add(name);

@@ -94,6 +94,27 @@ try {
     assert.ok(!checksDirective(span.toString()));
   }
 
+  // A package named src should only flag the application, even when lint
+  // starts inside the application's source directory.
+  const checkout = join(dir, "project", "src");
+  const app = join(checkout, "app");
+  const runner = 'import { it } from "vitest";';
+  mkdirSync(app, { recursive: true });
+  writeFileSync(join(checkout, "package.json"), "{}");
+  writeFileSync(join(checkout, "tool.ts"), runner);
+  writeFileSync(join(app, "runner.ts"), runner);
+  writeFileSync(join(app, "runner.test.ts"), runner);
+
+  assert.deepEqual(scan(["tool.ts"], checkout), []);
+
+  assert.deepEqual(
+    scan(["runner.ts", "runner.test.ts"], app).map(({ filename, rule }) => [
+      filename,
+      rule,
+    ]),
+    [["runner.ts", "anti-slop-effect/no-test-code-in-src"]],
+  );
+
   checkNative(dir);
 
   checkInternalExports(dir);

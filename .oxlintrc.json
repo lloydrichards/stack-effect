@@ -204,7 +204,8 @@
     "oxc/no-const-enum": "error",
     "effecttsgo/instance-of-schema": "error",
     "effecttsgo/map-map-error-to-map-both": "error",
-    "eslint/no-loop-func": "error"
+    "eslint/no-loop-func": "error",
+    "layout/no-create-require": "error"
   },
   "overrides": [
     {
