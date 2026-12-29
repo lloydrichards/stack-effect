@@ -103,6 +103,8 @@ Across the repository, use Effect matching or a lookup table for chains of liter
 
 Runtime `typeof` checks are limited to explicit type guards and probes for undefined bindings. Use Effect predicates for known unions and decode external data at its boundary. The rule covers all linted files except `packages/scaffold/test/fixtures/**`. CI compares both the included and excluded paths of existing overrides.
 
+Use ES modules and immutable export bindings. Production source, scripts and tools reject runtime import cycles. Type-only imports can connect contracts without a runtime edge. Keep const enums out of modules compiled in isolation.
+
 ## Effect and React scopes
 
 | Where | Convention |

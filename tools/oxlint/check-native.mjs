@@ -22,6 +22,36 @@ const probes = [
     "const unused = 1;",
     "const _unused = 1;",
   ],
+  [
+    "import/no-mutable-exports",
+    "packages/demo/src",
+    "export let mode = 1;",
+    "export const mode = 1;",
+  ],
+  [
+    "import/no-commonjs",
+    "apps/demo/src",
+    "module.exports = 42;",
+    "export const answer = 42;",
+  ],
+  [
+    "import/no-dynamic-require",
+    "apps/demo/src",
+    "export const load = (name: string) => require(name);",
+    "export const load = (name: string) => import(name);",
+  ],
+  [
+    "oxc/no-const-enum",
+    "packages/demo/src",
+    "export const enum State { Ready }",
+    'export type State = "ready" | "pending";',
+  ],
+  [
+    "import/no-cycle",
+    "packages/demo/src",
+    'import { read } from "./cycle"; export const load = () => read();',
+    "export const load = () => 1;",
+  ],
 ];
 
 export const checkNative = (dir) => {
@@ -57,6 +87,13 @@ export const checkNative = (dir) => {
       const file = join(dir, path);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, source);
+
+      if (rule === "import/no-cycle" && i === 0) {
+        writeFileSync(
+          join(dirname(file), "cycle.ts"),
+          `import { load } from "./example-${index}-0";\n\nexport const read = (): number => load();`,
+        );
+      }
 
       return { path, rule, bad: i === 0 };
     }),

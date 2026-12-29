@@ -117,7 +117,9 @@
     "typescript/prefer-promise-reject-errors": "error",
     "typescript/require-array-sort-compare": [
       "error",
-      { "ignoreStringArrays": false }
+      {
+        "ignoreStringArrays": false
+      }
     ],
     "typescript/restrict-template-expressions": "error",
     "typescript/switch-exhaustiveness-check": "error",
@@ -194,7 +196,12 @@
       {
         "allowConstantLoopConditions": "only-allowed-literals"
       }
-    ]
+    ],
+    "import/no-mutable-exports": "error",
+    "import/no-commonjs": "error",
+    "import/no-dynamic-require": "error",
+    "typescript/no-require-imports": "error",
+    "oxc/no-const-enum": "error"
   },
   "overrides": [
     {
@@ -428,7 +435,9 @@
         "packages/author/**/*.ts",
         "apps/cli/e2e/catalog-build.test.ts"
       ],
-      "rules": { "shape/no-effect-gen-callback": "error" }
+      "rules": {
+        "shape/no-effect-gen-callback": "error"
+      }
     },
     {
       "files": ["packages/author/src/**/*.ts", "packages/author/test/**/*.ts"],
@@ -578,7 +587,12 @@
       "files": ["**/*"],
       "excludeFiles": ["packages/scaffold/test/fixtures/**"],
       "rules": {
-        "anti-slop/no-runtime-typeof": ["error", { "allowInTypeGuards": true }]
+        "anti-slop/no-runtime-typeof": [
+          "error",
+          {
+            "allowInTypeGuards": true
+          }
+        ]
       }
     },
     {
@@ -614,7 +628,20 @@
         "packages/*/src/**/internal/**",
         "catalogs/*/src/**/internal/**"
       ],
-      "rules": { "layout/require-internal-jsdoc": "error" }
+      "rules": {
+        "layout/require-internal-jsdoc": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/*/{app,src,scripts}/**",
+        "catalogs/*/{src,scripts}/**",
+        "packages/*/{src,scripts}/**",
+        "tools/**"
+      ],
+      "rules": {
+        "import/no-cycle": "error"
+      }
     }
   ],
   "ignorePatterns": [
