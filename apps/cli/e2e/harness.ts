@@ -34,7 +34,6 @@ import {
   Path,
   Predicate,
   type Schema,
-  Scope,
   Stream,
 } from "effect";
 import { ChildProcess } from "effect/process";
@@ -89,9 +88,8 @@ class WorkspaceContainer extends Context.Service<WorkspaceContainer>()(
     make: Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const scope = yield* Scope.Scope;
 
-      const dir = yield* fs.makeTempDirectory({
+      const dir = yield* fs.makeTempDirectoryScoped({
         prefix: "stack-effect-e2e-",
       });
 
@@ -99,14 +97,6 @@ class WorkspaceContainer extends Context.Service<WorkspaceContainer>()(
         directory: dir,
         prefix: "process-",
       });
-
-      yield* Scope.addFinalizer(
-        scope,
-        fs.remove(dir, { recursive: true }).pipe(
-          Effect.tap(() => Effect.log(`Cleaned workspace: ${dir}`)),
-          Effect.orDie,
-        ),
-      );
 
       // Generated projects and bunx run outside the repo. Reuse its install
       // policy to avoid resolving packages midway through a release.
@@ -118,7 +108,7 @@ class WorkspaceContainer extends Context.Service<WorkspaceContainer>()(
       yield* Effect.log(`Created workspace: ${dir}`);
 
       return { dir, tempDir };
-    }).pipe(Effect.orDie),
+    }),
   },
 ) {
   static readonly layer = Layer.effect(

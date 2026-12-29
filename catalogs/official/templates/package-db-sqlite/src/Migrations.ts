@@ -32,7 +32,6 @@ export const MigrationsLayer = Layer.effectDiscard(
 
 export const MigratedDatabaseLayer = MigrationsLayer.pipe(
   Layer.provide(SqliteLayer),
-  Layer.orDie,
 );
 
 export const DatabaseLayer = Layer.mergeAll(SqliteLayer, MigratedDatabaseLayer);
