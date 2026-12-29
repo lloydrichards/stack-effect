@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Order } from "effect";
@@ -53,12 +53,14 @@ assert.deepEqual(Object.keys(examples).sort(Order.String), registered);
 const dir = mkdtempSync(join(tmpdir(), "stack-lint-rules-"));
 
 try {
+  mkdirSync(join(dir, "src"));
+
   const probes = registered.flatMap((rule, index) => {
     const pair = examples[rule];
     assert.ok(pair.length >= 2 && pair.length % 2 === 0, rule);
 
     return pair.map((source, i) => {
-      const filename = join(dir, `probe-${index}-${i}.ts`);
+      const filename = join(dir, "src", `probe-${index}-${i}.ts`);
       writeFileSync(filename, source);
 
       return { rule, filename, bad: i % 2 === 0 };

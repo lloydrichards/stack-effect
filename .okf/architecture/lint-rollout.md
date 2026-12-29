@@ -117,6 +117,8 @@ In a single test file or suite callback, give `@effect/vitest` tests distinct st
 
 ## Effect and React scopes
 
+Keep test runners and imports from test suites out of src/ and app/. A service for an external system can expose a layerTest without importing its tests.
+
 | Where | Convention |
 | --- | --- |
 | Type-checked Effect code | Preserve success, error, and requirements types when wrapping functions. Use tagged failures and carry the original cause. Provide independent Layers together and express dependencies with `Layer.provide` or `Layer.provideMerge`. Use direct success constructors, yield Effect-based schema operations in generators, and put one `Effect.orDie` around a generator with a shared defect policy. |

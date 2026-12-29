@@ -192,7 +192,7 @@ export const classify = (value: string) =>
             );
             assert.match(output, unusedSuppressionError);
 
-            yield* project.writeFile("tools/anti-slop-probe.ts", antiSlopProbe);
+            yield* project.writeFile("src/anti-slop-probe.ts", antiSlopProbe);
 
             const diagnostics = yield* lintGeneratedCatalog(project);
 
@@ -256,7 +256,7 @@ export const classify = (value: string) =>
             assert.equal(unused[0]?.severity, "error");
             assert.match(
               unused[0]?.filename ?? "",
-              /tools\/anti-slop-probe\.ts$/,
+              /src\/anti-slop-probe\.ts$/,
             );
           });
         }),
