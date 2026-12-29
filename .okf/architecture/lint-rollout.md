@@ -109,6 +109,8 @@ In Vitest suites, give cases distinct titles, register each lifecycle hook once 
 
 The integrity check compares core and TypeScript rules across bare and plugin-qualified names. Avoid competing aliases in one rules object.
 
+CI compares existing test, build, docs, package and generated validation commands. Keep all existing workspace globs and avoid adding exclusions.
+
 ## Effect and React scopes
 
 | Where | Convention |

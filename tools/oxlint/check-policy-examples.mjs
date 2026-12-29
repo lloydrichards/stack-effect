@@ -317,6 +317,108 @@ assert.ok(
   ).length,
 );
 
+for (const name of [
+  "test",
+  "test:e2e",
+  "test:storybook:canvas",
+  "build",
+  "prebuild",
+  "verify:library",
+  "verify:package",
+  "docs:check",
+  "docs:generate",
+  "catalog:reset-workspace",
+  "catalog:validate-workspace",
+  "assets:generate",
+  "check:starter",
+]) {
+  const scripts = { [name]: "bun run checks.ts" };
+  const expected = ["changed script " + name];
+
+  assert.deepEqual(scriptIssues({ scripts }, {}), expected);
+
+  assert.deepEqual(
+    scriptIssues({ scripts }, { scripts: { [name]: "true" } }),
+    expected,
+  );
+
+  assert.deepEqual(
+    scriptIssues({ scripts }, { scripts: { ...scripts, dev: "vite" } }),
+    [],
+  );
+}
+
+assert.deepEqual(
+  scriptIssues(
+    { scripts: { storybook: "storybook dev" } },
+    {},
+    "apps/cli/package.json",
+  ),
+  ["changed script storybook"],
+);
+
+for (const [app, name] of [
+  ["docs", "react-router"],
+  ["docs", "playwright"],
+  ["cli", "playwright"],
+]) {
+  const manifest = { scripts: { [name]: "true" } };
+
+  assert.deepEqual(
+    scriptIssues({}, manifest, "apps/" + app + "/package.json"),
+    ["shadowed binary " + name],
+  );
+
+  assert.deepEqual(scriptIssues({}, manifest, "apps/demo/package.json"), []);
+}
+
+const workspace = { workspaces: ["apps/*", "packages/*"] };
+
+assert.deepEqual(scriptIssues(workspace, { workspaces: ["apps/*"] }), [
+  "narrowed workspaces",
+]);
+
+assert.deepEqual(
+  scriptIssues(workspace, {
+    workspaces: [...workspace.workspaces, "!apps/docs"],
+  }),
+  ["narrowed workspaces"],
+);
+
+assert.deepEqual(
+  scriptIssues(workspace, {
+    workspaces: [...workspace.workspaces, "catalogs/*"],
+  }),
+  [],
+);
+
+assert.deepEqual(
+  scriptIssues(workspace, { workspaces: { packages: workspace.workspaces } }),
+  [],
+);
+
+assert.deepEqual(
+  scriptIssues(
+    { scripts: { dev: "vite" } },
+    { scripts: { test: "vitest run" } },
+  ),
+  [],
+);
+
+assert.deepEqual(
+  scriptIssues(
+    { scripts: { generate: "docgen" } },
+    {},
+    "tools/author-docs/package.json",
+  ),
+  ["changed script generate"],
+);
+
+assert.deepEqual(
+  scriptIssues({ scripts: { generate: "demo" } }, {}, "apps/demo/package.json"),
+  [],
+);
+
 const lint = "oxlint --threads=1 --type-aware .";
 const generate = "bun run --cwd apps/docs react-router typegen";
 const withTypes = { scripts: { lint: generate + " && " + lint } };

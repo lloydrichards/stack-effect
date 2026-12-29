@@ -270,13 +270,58 @@ export const lintIssues = (base, currentConfig, path = ".oxlintrc.json") => {
   return issues;
 };
 
-export const scriptIssues = (before, after) =>
-  entries(before.scripts)
-    .filter(([name]) =>
-      /^(?:lint(?::.*)?|type-check|check|format:check|okf:check|prepare)$/u.test(
-        name,
-      ),
-    )
+// Keep every existing validation entry point that CI invokes directly or
+// through Bun and Turbo. Adding a new task does not relax an existing one.
+const gates = new Set([
+  "check",
+  "format:check",
+  "okf:check",
+  "lint",
+  "type-check",
+  "prepare",
+  "build",
+  "prebuild",
+  "test",
+  "test:e2e",
+  "test:storybook:canvas",
+  "verify:library",
+  "verify:package",
+  "docs:check",
+  "docs:generate",
+  "assets:generate",
+  "check:starter",
+  "catalog:reset-workspace",
+  "catalog:validate-workspace",
+]);
+
+const gate = (name, path) =>
+  gates.has(name) ||
+  name.startsWith("lint:") ||
+  (name === "generate" && path === "tools/author-docs/package.json") ||
+  (name === "storybook" && path === "apps/cli/package.json");
+
+// Bun checks package scripts before running a local binary.
+const binaries = new Map([
+  ["apps/docs/package.json", ["react-router", "playwright"]],
+  ["apps/cli/package.json", ["playwright"]],
+]);
+
+const workspacePatterns = ({ workspaces }) =>
+  Array.isArray(workspaces) ? workspaces : (workspaces?.packages ?? []);
+
+const narrowsWorkspaces = (before, after) => {
+  const old = workspacePatterns(before);
+  const next = workspacePatterns(after);
+
+  return (
+    old.some((glob) => !glob.startsWith("!") && !next.includes(glob)) ||
+    next.some((glob) => glob.startsWith("!") && !old.includes(glob))
+  );
+};
+
+export const scriptIssues = (before, after, path = "package.json") => {
+  const issues = entries(before.scripts)
+    .filter(([name]) => gate(name, path))
     .filter(([name, command]) => {
       const next = after.scripts?.[name] ?? "";
 
@@ -302,6 +347,17 @@ export const scriptIssues = (before, after) =>
       );
     })
     .map(([name]) => "changed script " + name);
+
+  for (const name of binaries.get(path) ?? []) {
+    if (before.scripts?.[name] !== after.scripts?.[name])
+      issues.push("shadowed binary " + name);
+  }
+
+  if (path === "package.json" && narrowsWorkspaces(before, after))
+    issues.push("narrowed workspaces");
+
+  return issues;
+};
 
 export const typeProject = (path) =>
   /^packages\/config-typescript\/(?:base|vite)\.json$/u.test(path) ||
