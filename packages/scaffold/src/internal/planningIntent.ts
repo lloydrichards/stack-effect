@@ -792,16 +792,15 @@ export const collectEntries = Effect.fnUntraced(function* (
         );
 
       return Schema.decodeEffect(RepositoryPath)(contribution.path).pipe(
-        Effect.map((path) =>
-          toPlanningIntentEntry(contribution, path, contributor),
-        ),
-        Effect.mapError(
-          (cause) =>
+        Effect.mapBoth({
+          onSuccess: (path) =>
+            toPlanningIntentEntry(contribution, path, contributor),
+          onFailure: (cause) =>
             new PlanError({
               message: `Invalid contribution path ${contribution.path}`,
               cause,
             }),
-        ),
+        }),
       );
     },
   );

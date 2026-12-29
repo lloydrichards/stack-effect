@@ -117,6 +117,8 @@ In a single test file or suite callback, give `@effect/vitest` tests distinct st
 
 Use `Schema.is` for Effect schema classes. The guard can recognize values built by another copy of the same schema.
 
+Use `Effect.mapBoth` when adjacent operations transform the success and failure values of the same Effect.
+
 ## Effect and React scopes
 
 Keep service acquisition failures typed. Avoid Layer.orDie and Effect.orDie during Context.Service construction and layer acquisition. Recovery inside a service operation is a separate decision.

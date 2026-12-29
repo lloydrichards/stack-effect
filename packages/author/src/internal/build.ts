@@ -142,13 +142,15 @@ const collectEntries = Effect.fn("Authoring.collectEntries")(function* (
 
   const [sources, invalid] = yield* Effect.partition(groups, ([, group]) =>
     locations.withinRoot(group.source).pipe(
-      Effect.map(({ display }) => display),
-      Effect.mapError((reason): CatalogBuildIssue => ({
-        subject: documentSubject,
-        code: "invalid-options",
-        message: `Definition source ${group.source} ${reason}`,
-        sources: [],
-      })),
+      Effect.mapBoth({
+        onSuccess: ({ display }) => display,
+        onFailure: (reason): CatalogBuildIssue => ({
+          subject: documentSubject,
+          code: "invalid-options",
+          message: `Definition source ${group.source} ${reason}`,
+          sources: [],
+        }),
+      }),
     ),
   );
 

@@ -152,12 +152,14 @@ const fileContext = (
 
         return Predicate.isString(value) ? Effect.succeed(value) : value;
       }).pipe(
-        Effect.map((contents) => ({ runtime, contents })),
-        Effect.mapError((cause) => ({
-          runtime,
-          cause,
-          defect: false as const,
-        })),
+        Effect.mapBoth({
+          onSuccess: (contents) => ({ runtime, contents }),
+          onFailure: (cause) => ({
+            runtime,
+            cause,
+            defect: false as const,
+          }),
+        }),
         Effect.catchDefect((cause) =>
           Effect.fail({ runtime, cause, defect: true as const }),
         ),
@@ -388,8 +390,10 @@ export const renderEdits = Effect.fnUntraced(function* <E, R>(
           Effect.flatMap((contribution) =>
             applyConditions(contribution, guards, item.runtime),
           ),
-          Effect.map((contribution) => ({ ...item, contribution })),
-          Effect.mapError(locateIssue),
+          Effect.mapBoth({
+            onSuccess: (contribution) => ({ ...item, contribution }),
+            onFailure: locateIssue,
+          }),
         ),
       );
     }, Effect.result),

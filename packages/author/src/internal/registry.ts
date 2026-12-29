@@ -415,9 +415,9 @@ export const publish = Effect.fnUntraced(function* <A, E, R, OE, OR>(
 
   const located = yield* Effect.forEach(ordered, (record) =>
     locations.withinRoot(record.source).pipe(
-      Effect.map(({ display }) => ({ record, display })),
-      Effect.mapError(
-        (reason) =>
+      Effect.mapBoth({
+        onSuccess: ({ display }) => ({ record, display }),
+        onFailure: (reason) =>
           new CatalogBuildError({
             issues: [
               {
@@ -428,7 +428,7 @@ export const publish = Effect.fnUntraced(function* <A, E, R, OE, OR>(
               },
             ],
           }),
-      ),
+      }),
     ),
   );
 

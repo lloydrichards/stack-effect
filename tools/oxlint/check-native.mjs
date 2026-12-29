@@ -124,6 +124,12 @@ const probes = [
     'import { Schema } from "effect"; class Item extends Schema.Class<Item>("Item")({ label: Schema.String }) {} export const isItem = (v: unknown) => v instanceof Item;',
     'import { Schema } from "effect"; class Item extends Schema.Class<Item>("Item")({ label: Schema.String }) {} export const isItem = (v: unknown) => Schema.is(Item)(v);',
   ],
+  [
+    "effecttsgo/map-map-error-to-map-both",
+    "packages/demo/src",
+    'import { Effect } from "effect";\n\ndeclare const read: Effect.Effect<number, Error>;\n\nexport const mapped = read.pipe(Effect.map(n => n + 1), Effect.mapError(error => error.message));',
+    'import { Effect } from "effect";\n\ndeclare const read: Effect.Effect<number, Error>;\n\nexport const mapped = read.pipe(Effect.mapBoth({ onSuccess: n => n + 1, onFailure: error => error.message }));',
+  ],
 ];
 
 export const checkNative = (dir) => {

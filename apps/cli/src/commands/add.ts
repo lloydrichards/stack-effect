@@ -72,12 +72,13 @@ type CollectedTarget = {
 
 const validateTargetName = (kind: TargetKind) => (value: string) =>
   Schema.decodeEffect(TargetIdentity)({ kind, name: value }).pipe(
-    Effect.map((identity) => identity.name),
-    Effect.mapError(() =>
-      kind === "package"
-        ? "Package names must contain safe, non-empty directory segments"
-        : "Target names must contain safe directory segments",
-    ),
+    Effect.mapBoth({
+      onSuccess: (identity) => identity.name,
+      onFailure: () =>
+        kind === "package"
+          ? "Package names must contain safe, non-empty directory segments"
+          : "Target names must contain safe directory segments",
+    }),
   );
 
 const formatTargetSummary = (

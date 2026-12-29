@@ -584,21 +584,21 @@ export class RepositoryState extends Context.Service<
       return RepositoryState.of({
         at: (repositoryRoot) => ({
           identity: statOption(repositoryRoot).pipe(
-            Effect.map((entry) => {
-              const stat = Option.getOrUndefined(entry);
+            Effect.mapBoth({
+              onSuccess: (entry) => {
+                const stat = Option.getOrUndefined(entry);
 
-              if (stat?.type !== "Directory" || Option.isNone(stat.ino))
-                return undefined;
+                if (stat?.type !== "Directory" || Option.isNone(stat.ino))
+                  return undefined;
 
-              return { device: stat.dev, inode: stat.ino.value };
-            }),
-            Effect.mapError(
-              (cause) =>
+                return { device: stat.dev, inode: stat.ino.value };
+              },
+              onFailure: (cause) =>
                 new PlanError({
                   message: "Could not identify the checkout directory",
                   cause,
                 }),
-            ),
+            }),
           ),
           presentDirectories: (paths) =>
             Effect.filter(paths, (entry) =>
