@@ -5,8 +5,12 @@ import {
   WebSocketRpc,
 } from "@repo/domain/WebSocket";
 import { ClientGenerator } from "@repo/presence/ClientGenerator";
-import { PresenceService } from "@repo/presence/PresenceService";
-import { Array as Arr, {{stack:#if telemetryMetrics}}Clock, Duration, Metric, {{stack:/if}}DateTime, Effect, Layer, Predicate, Queue, Stream } from "effect";
+import {
+  PresenceService,
+  type PresenceSnapshot,
+  type PresenceUpdate,
+} from "@repo/presence/PresenceService";
+import { Array as Arr, {{stack:#if telemetryMetrics}}Clock, Duration, Metric, {{stack:/if}}DateTime, Effect, Layer, Queue, Stream } from "effect";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 
 {{stack:#if telemetryMetrics}}const activeSubscriptions = Metric.gauge("presence.subscriptions.active");
@@ -23,29 +27,50 @@ const subscriptionQueueHighWater = Metric.histogram("presence.subscription.queue
 });
 
 {{stack:/if}}const livePresence = (
-  queue: Queue.Dequeue<[WebSocketEvent, number]>,
-  initial: ReadonlyArray<ClientInfo>,
+  queue: Queue.Dequeue<PresenceUpdate>,
+  initial: PresenceSnapshot,
   presence: PresenceService["Service"],
 ) => {
   // A slow reader must not stall the shared sliding subscription.
   // Repair gaps from current presence, including clients that left.
   const delivered = new Map(
-    Arr.map(initial, (client) => [client.clientId, client.status] as const),
+    Arr.map(initial.clients, (client) => [client.clientId, client] as const),
   );
+
+  const deliver = (revision: number, updates: Array<WebSocketEvent>) => {
+    for (const event of updates) {
+      if (WebSocketEvent.guards.user_joined(event)) {
+        delivered.set(event.client.clientId, event.client);
+      } else if (WebSocketEvent.guards.status_changed(event)) {
+        const previous = delivered.get(event.clientId);
+
+        if (previous)
+          delivered.set(event.clientId, { ...previous, status: event.status });
+      } else if (WebSocketEvent.guards.user_left(event)) {
+        delivered.delete(event.clientId);
+      }
+    }
+
+    return [revision, updates] as const;
+  };
 
   const recover = Effect.gen(function* () {
     const now = yield* DateTime.now;
+    const { revision, clients } = presence.snapshot();
     const updates: Array<WebSocketEvent> = [];
     const missing = new Set(delivered.keys());
 
-    for (const client of presence.getClients()) {
+    for (const client of clients) {
       const { clientId, status } = client;
       const previous = delivered.get(clientId);
       missing.delete(clientId);
 
-      if (previous === undefined) {
+      if (
+        previous === undefined ||
+        !DateTime.Equivalence(previous.connectedAt, client.connectedAt)
+      ) {
         updates.push(WebSocketEvent.cases.user_joined.make({ client }));
-      } else if (previous !== status) {
+      } else if (previous.status !== status) {
         updates.push(
           WebSocketEvent.cases.status_changed.make({
             clientId,
@@ -65,31 +90,27 @@ const subscriptionQueueHighWater = Metric.histogram("presence.subscription.queue
       );
     }
 
-    return updates;
+    return deliver(revision, updates);
   });
 
   return Stream.mapAccumArrayEffect(
     Stream.fromQueue(queue),
-    () => 0,
-    (expected, batch) =>
-      Effect.gen(function* () {
-        const updates =
-          batch[0][1] === expected
-            ? Arr.map(batch, ([event]) => event)
-            : yield* recover;
+    () => initial.revision,
+    (revision, batch) => {
+      const updates: Array<WebSocketEvent> = [];
 
-        for (const event of updates) {
-          if (WebSocketEvent.guards.user_joined(event)) {
-            delivered.set(event.client.clientId, event.client.status);
-          } else if (WebSocketEvent.guards.status_changed(event)) {
-            delivered.set(event.clientId, event.status);
-          } else if (WebSocketEvent.guards.user_left(event)) {
-            delivered.delete(event.clientId);
-          }
-        }
+      for (const update of batch) {
+        // A recovery snapshot may already cover queued or in-flight events.
+        if (update.revision <= revision) continue;
 
-        return [Arr.lastNonEmpty(batch)[1] + 1, updates] as const;
-      }),
+        if (update.revision !== revision + 1) return recover;
+
+        updates.push(update.event);
+        revision = update.revision;
+      }
+
+      return Effect.succeed(deliver(revision, updates));
+    },
   );
 };
 
@@ -102,7 +123,7 @@ export const PresenceRpcHandlers = WebSocketRpc.toLayer(
       subscribe: Effect.{{stack:#if telemetryTraces}}fn("Presence.subscribe"){{stack:/if}}{{stack:#if noTelemetryTraces}}fnUntraced{{stack:/if}}(function* () {
         const clientId = yield* gen.generateClientId;
         const connectedAt = yield* DateTime.now;
-        const queue = yield* Queue.sliding<[WebSocketEvent, number]>(1_000);
+        const queue = yield* Queue.sliding<PresenceUpdate>(1_000);
 {{stack:#if telemetryMetrics}}        let highWater = 0;
 {{stack:/if}}{{stack:#if telemetryLogs}}        let reportedBacklog = false;
 {{stack:/if}}{{stack:#if telemetryLogsOrMetrics}}        const observeQueue = Effect.suspend(() => {
@@ -118,36 +139,23 @@ export const PresenceRpcHandlers = WebSocketRpc.toLayer(
         });
 {{stack:/if}}
 
+        const { initial, updates } = yield* presence.connect(
+          ClientInfo.make({ clientId, status: "online", connectedAt }),
+        );
+
         yield* Effect.forkScoped(
-          presence.subscribe.pipe(
-            // The subscriber gets "connected" instead of its own user_joined.
-            Stream.filter(
-              (event) =>
-                !Predicate.isTagged(event, "user_joined") ||
-                event.client.clientId !== clientId,
-            ),
-            Stream.zipWithIndex,
-            Stream.runForEach((event) => Queue.offer(queue, event){{stack:#if telemetryLogsOrMetrics}}.pipe(Effect.tap(observeQueue)){{stack:/if}}),
-            Effect.ensuring(
-              Effect.andThen(
-                presence.removeClient(clientId),
-                Queue.shutdown(queue),
-              ),
-            ),
+          updates.pipe(
+            Stream.runForEach((update) => Queue.offer(queue, update){{stack:#if telemetryLogsOrMetrics}}.pipe(Effect.tap(observeQueue)){{stack:/if}}),
+            Effect.ensuring(Queue.shutdown(queue)),
           ),
           { startImmediately: true },
         );
 
-        // Read the existing clients before addClient lists this one.
-        const existingClients = presence.getClients();
-
-        const self = ClientInfo.make({
-          clientId,
-          status: "online",
-          connectedAt,
-        });
-
-        yield* presence.addClient(clientId, self);
+        // The subscriber gets "connected" instead of its own user_joined.
+        const existingClients = Arr.filter(
+          initial.clients,
+          (client) => client.clientId !== clientId,
+        );
 
         const snapshot = [
           WebSocketEvent.cases.connected.make({ clientId, connectedAt }),
@@ -187,7 +195,7 @@ export const PresenceRpcHandlers = WebSocketRpc.toLayer(
 {{stack:/if}}
         return Stream.concat(
           Stream.fromIterable(snapshot),
-          livePresence(queue, [...existingClients, self], presence),
+          livePresence(queue, initial, presence),
         );
       }, Stream.unwrap),
 
