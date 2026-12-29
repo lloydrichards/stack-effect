@@ -38,6 +38,8 @@ const unwrap = (node) => {
   while (
     [
       "TSAsExpression",
+      "TSInstantiationExpression",
+      "TSNonNullExpression",
       "TSSatisfiesExpression",
       "ParenthesizedExpression",
     ].includes(node?.type)
@@ -47,16 +49,74 @@ const unwrap = (node) => {
   return node;
 };
 
-const factoryName = (expression) => {
+const member = (node, computed) => {
+  const key =
+    !computed && node.type === "Identifier" ? node.name : literal(node);
+
+  if (key && !key.includes(".")) return key;
+};
+
+const factoryName = (expression, aliases) => {
   const node = unwrap(expression);
 
-  if (node.type === "Identifier") return node.name;
+  if (node?.type === "Identifier") return aliases.get(node.name) ?? node.name;
 
-  if (node.type !== "MemberExpression") return;
+  if (node?.type !== "MemberExpression") return;
 
-  const key = node.computed ? literal(node.property) : node.property.name;
+  const key = member(node.property, node.computed);
+  const owner = factoryName(node.object, aliases);
 
-  if (key && !key.includes(".")) return factoryName(node.object) + "." + key;
+  if (key && owner) return owner + "." + key;
+};
+
+const bind = (pattern, name, aliases) => {
+  // A known Context export is present, so a destructuring fallback is unused.
+  if (pattern.type === "AssignmentPattern")
+    return bind(pattern.left, name, aliases);
+
+  if (pattern.type === "Identifier") {
+    aliases.set(pattern.name, name);
+
+    return;
+  }
+
+  if (pattern.type !== "ObjectPattern") return;
+
+  for (const property of pattern.properties) {
+    if (property.type !== "Property") continue;
+    const key = member(property.key, property.computed);
+
+    if (key) bind(property.value, name + "." + key, aliases);
+  }
+};
+
+// A call with no arguments can bind the first stage of Context.Service<Self>()("key").
+const aliasTarget = (value, aliases, names) => {
+  if (value?.type !== "CallExpression") return factoryName(value, aliases);
+
+  if (value.arguments.length) return;
+  const name = factoryName(value.callee, aliases);
+
+  if (names.has(name)) return name;
+};
+
+// Resolve only top-level immutable aliases.
+const factoryAliases = (statements, names) => {
+  const aliases = new Map();
+
+  for (const statement of statements) {
+    const node = statement.declaration ?? statement;
+
+    if (node.type !== "VariableDeclaration" || node.kind !== "const") continue;
+
+    for (const { id, init } of node.declarations) {
+      const name = aliasTarget(unwrap(init), aliases, names);
+
+      if (name) bind(id, name, aliases);
+    }
+  }
+
+  return aliases;
 };
 
 const declarations = (statement) => {
@@ -103,6 +163,7 @@ export const serviceKeys = (path, source) => {
   const names = new Set(module.staticImports.flatMap(importedFactories));
 
   if (!names.size) return [];
+  const aliases = factoryAliases(program.body, names);
 
   return program.body.flatMap(declarations).flatMap(([name, value]) => {
     const call = serviceCall(value);
@@ -112,7 +173,7 @@ export const serviceKeys = (path, source) => {
     const callee = unwrap(call.callee);
     const factory = callee.type === "CallExpression" ? callee.callee : callee;
 
-    if (!names.has(factoryName(factory))) return [];
+    if (!names.has(factoryName(factory, aliases))) return [];
 
     const argument = call.arguments[0];
     const prefix = source.slice(0, argument.start);

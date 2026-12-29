@@ -111,6 +111,8 @@ The integrity check compares core and TypeScript rules across bare and plugin-qu
 
 CI compares existing test, build, docs, package and generated validation commands. Keep all existing workspace globs and avoid adding exclusions.
 
+The service key check follows top-level `const` aliases, object destructuring and the first call in `Context.Service<Self>()(key)`. Review mutable aliases separately.
+
 ## Effect and React scopes
 
 | Where | Convention |

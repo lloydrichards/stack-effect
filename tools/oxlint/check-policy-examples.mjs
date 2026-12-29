@@ -566,6 +566,68 @@ for (const expression of [
   assert.equal(key.key, "app/cache");
 }
 
+const aliasedKeys = (key) =>
+  serviceKeys(
+    "src/aliases.ts",
+    [
+      'import * as Fx from "effect";',
+      'import { Service as provide } from "effect/Context";',
+      'import { Context as Foreign } from "other";',
+      "const context = Fx.Context;",
+      "const { Service: build } = context;",
+      "const { Context: { Reference: ref } } = Fx;",
+      "const define = build<string>;",
+      "const tag = provide<Cache>();",
+      'export class Cache extends tag("app/alias") {}',
+      'export const Root = ref("app/base", { defaultValue: () => "/" });',
+      "export const Query = define(" + key + ");",
+      "const { Service: unrelated } = Foreign;",
+      'const Fake = unrelated("app/fake");',
+      'const local = (define) => define("app/local");',
+      "let variable = build;",
+      "variable = unrelated;",
+      'const Mutable = variable("app/mutable");',
+    ].join("\n"),
+  );
+
+assert.deepEqual(
+  serviceKeys(
+    "src/destructure.ts",
+    [
+      'import { Context } from "effect";',
+      "const { Service: build = fallback } = Context;",
+      'export const Cache = build("app/cache");',
+    ].join("\n"),
+  ).map(({ key }) => key),
+  ["app/cache"],
+);
+
+const aliased = aliasedKeys('"app/cache"');
+
+assert.deepEqual(
+  aliased.map(({ owner, key }) => [owner, key]),
+  [
+    ["src/aliases.ts#Cache", "app/alias"],
+    ["src/aliases.ts#Root", "app/base"],
+    ["src/aliases.ts#Query", "app/cache"],
+  ],
+);
+
+assert.match(
+  serviceKeyIssues([...keys, ...aliased], keys)[0].message,
+  /Duplicate Context key/u,
+);
+
+assert.match(
+  serviceKeyIssues(aliasedKeys('"renamed"'), aliased)[0].message,
+  /Preserve Context key/u,
+);
+
+assert.match(
+  serviceKeyIssues(aliasedKeys("computed"), [])[0].message,
+  /nonempty literal/u,
+);
+
 const { owner: _owner, key: _key, ...first } = keys[0];
 
 const duplicate = serviceKeyIssues([...otherKey('"app/cache"'), ...keys], keys);
