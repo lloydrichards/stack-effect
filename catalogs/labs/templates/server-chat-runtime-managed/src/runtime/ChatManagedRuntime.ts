@@ -19,13 +19,10 @@ import {
   PubSub,
   Ref,
   Scope,
-  Semaphore,
   Stream,
 } from "effect";
 import { ChatRuntime } from "./ChatRuntime";
 import { ChatSessions } from "./ChatSessions";
-
-type LiveEvent = readonly [ChatId, ChatWatchEvent];
 
 {{stack:#if telemetryMetrics}}const ActiveWatchers = Metric.gauge("ai.chat.managed.watchers.active", {
   description: "Open managed-chat watch streams",
@@ -80,23 +77,27 @@ const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
         HashMap.HashMap<ChatId, ReadonlyArray<ChatMessage>>
       >(HashMap.empty());
 
-      const activeFibers = yield* FiberMap.make<ChatId, void>();
-      const liveEvents = yield* PubSub.unbounded<LiveEvent>();
-      const eventLock = yield* Semaphore.make(1);
-
-      const publish = Effect.fnUntraced(
-        function* (chatId: ChatId, event: ChatWatchEvent) {
-          yield* Ref.update(events, (current) =>
-            HashMap.set(current, chatId, [
-              ...Option.getOrElse(HashMap.get(current, chatId), Arr.empty),
-              event,
-            ]),
-          );
-          yield* PubSub.publish(liveEvents, [chatId, event] as const);
-        },
-        (_) => Effect.uninterruptible(_),
-        (_) => eventLock.withPermit(_),
+      // History holds the events. Coalesce notifications so a slow watcher
+      // cannot block an uninterruptible send or generation shutdown.
+      const historyChanged = yield* Effect.acquireRelease(
+        PubSub.sliding<void>(1),
+        PubSub.shutdown,
       );
+
+      const activeFibers = yield* FiberMap.make<ChatId, void>();
+
+      const publish = Effect.fnUntraced(function* (
+        chatId: ChatId,
+        event: ChatWatchEvent,
+      ) {
+        yield* Ref.update(events, (current) =>
+          HashMap.set(current, chatId, [
+            ...Option.getOrElse(HashMap.get(current, chatId), Arr.empty),
+            event,
+          ]),
+        );
+        yield* PubSub.publish(historyChanged, undefined);
+      }, Effect.uninterruptible);
 
       return ChatManagedRuntime.of({
         send: Effect.fn("ChatManagedRuntime.send")(
@@ -176,22 +177,17 @@ const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
             Effect.gen(function* () {
               yield* sessions.ensure(chatId);
 
-              // Capture history and subscribe under the same lock so each event
-              // is either in the snapshot or queued for live delivery.
-              const { replay, subscription } = yield* eventLock.withPermit(
-                Effect.gen(function* () {
-                  const current = yield* Ref.get(events);
+              // Subscribe before reading so concurrent appends are seen in
+              // replay or on the next notification. The offset prevents duplicates.
+              const subscription = yield* PubSub.subscribe(historyChanged);
 
-                  const replay = Option.getOrElse(
-                    HashMap.get(current, chatId),
-                    () => [],
-                  );
-
-                  const subscription = yield* PubSub.subscribe(liveEvents);
-
-                  return { replay, subscription };
-                }),
+              const readHistory = Ref.get(events).pipe(
+                Effect.map((current) =>
+                  Option.getOrElse(HashMap.get(current, chatId), Arr.empty),
+                ),
               );
+
+              const replay = yield* readHistory;
 {{stack:#if telemetryMetrics}}              yield* Effect.acquireRelease(
                 Metric.modify(ActiveWatchers, 1),
                 () => Metric.modify(ActiveWatchers, -1),
@@ -202,8 +198,15 @@ const HandoffDuration = Metric.timer("ai.chat.managed.handoff.duration", {
               });
 {{stack:/if}}
               const live = Stream.fromSubscription(subscription).pipe(
-                Stream.filter(([eventChatId]) => eventChatId === chatId),
-                Stream.map(([, event]) => event),
+                Stream.mapAccumEffect(
+                  () => replay.length,
+                  (offset) =>
+                    Effect.map(
+                      readHistory,
+                      (history) =>
+                        [history.length, history.slice(offset)] as const,
+                    ),
+                ),
               );
 
               return Stream.fromIterable(replay).pipe(Stream.concat(live));

@@ -552,7 +552,7 @@ export const TerminalChat = Effect.fnUntraced(
     initialInputMessages: ReadonlyArray<ChatMessage> = [],
   ) {
     const sessionScope = yield* Effect.scope;
-    const events = yield* Queue.make<TerminalChatEvent>();
+    const events = yield* Queue.bounded<TerminalChatEvent>(16);
     let hasRendered = false;
 
     const emptyState: TerminalChatState = {

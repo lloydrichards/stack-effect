@@ -10,14 +10,15 @@ await Effect.runPromise(
   Effect.gen(function* () {
     const sessions = yield* ChatSessions;
     const { chatId } = yield* sessions.start;
+    const { chatId: otherChatId } = yield* sessions.start;
     const replaying = yield* Deferred.make<void>();
     const publishedDuringReplay = yield* Deferred.make<void>();
     const receivedDuringReplay = yield* Deferred.make<void>();
     const message: ChatMessage = { role: "user", content: "hello" };
-    const duringReplay: ReadonlyArray<ChatStreamPart> = [
-      { _tag: "text", delta: "first" },
-      { _tag: "text", delta: "second" },
-    ];
+    const duringReplay: ReadonlyArray<ChatStreamPart> = Array.from(
+      { length: 256 },
+      (_, index) => ({ _tag: "text", delta: String(index) }),
+    );
     const livePart = {
       _tag: "text",
       delta: "after replay",
@@ -34,8 +35,8 @@ await Effect.runPromise(
       Effect.provideService(ChatRuntime, {
         start: sessions.start,
         ask: () => Stream.empty,
-        generate: () =>
-          Stream.unwrap(
+        generate: (messages) =>
+          messages[0]?.content === "other" ? Stream.empty : Stream.unwrap(
             Effect.gen(function* () {
               yield* Deferred.await(replaying);
               return Stream.fromIterable(duringReplay).pipe(
@@ -52,9 +53,13 @@ await Effect.runPromise(
         if (event._tag === "user-message") {
           return Deferred.succeed(replaying, undefined).pipe(
             Effect.andThen(Deferred.await(publishedDuringReplay)),
+            Effect.andThen(managed.send({
+              chatId: otherChatId,
+              message: { role: "user", content: "other" },
+            })),
           );
         }
-        return event.part._tag === "text" && event.part.delta === "second"
+        return event.part._tag === "text" && event.part.delta === "255"
           ? Deferred.succeed(receivedDuringReplay, undefined)
           : Effect.void;
       }),
