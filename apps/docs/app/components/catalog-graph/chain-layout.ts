@@ -55,7 +55,7 @@ const primaryChains = (graph: GraphData): Array<Chain> => {
   );
 
   const byModule = new Map(
-    candidates.reverse().map((chain) => [chain.span.source, chain]),
+    candidates.toReversed().map((chain) => [chain.span.source, chain]),
   );
 
   return [...byModule.values()];

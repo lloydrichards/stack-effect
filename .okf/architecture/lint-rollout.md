@@ -123,6 +123,8 @@ Use a generator when the body yields. A prompt that returns a constant or a pure
 
 Callbacks in loops must capture the intended iteration’s value. Snapshot reassigned bindings before scheduling work.
 
+Use `toReversed()` to traverse arrays in reverse order without changing the original array.
+
 ## Effect and React scopes
 
 Keep service acquisition failures typed. Avoid Layer.orDie and Effect.orDie during Context.Service construction and layer acquisition. Recovery inside a service operation is a separate decision.

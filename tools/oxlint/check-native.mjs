@@ -142,6 +142,12 @@ const probes = [
     "export const readers = []; for (var i = 0; i < 3; i++) readers.push(() => i);",
     "export const readers = []; for (let i = 0; i < 3; i++) readers.push(() => i);",
   ],
+  [
+    "unicorn/no-array-reverse",
+    "packages/demo/src",
+    "export const newest = (items: number[]) => items.reverse();",
+    "export const newest = (items: number[]) => items.toReversed();",
+  ],
 ];
 
 export const checkNative = (dir) => {

@@ -71,7 +71,7 @@
     "eslint/no-await-in-loop": "off",
     "unicorn/consistent-function-scoping": "off",
     "unicorn/no-array-sort": "off",
-    "unicorn/no-array-reverse": "off",
+    "unicorn/no-array-reverse": "error",
     "unicorn/require-post-message-target-origin": "off",
     "unicorn/prefer-add-event-listener": "off",
     "no-underscore-dangle": "off",
