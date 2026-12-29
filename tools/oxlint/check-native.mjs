@@ -118,6 +118,12 @@ const probes = [
     'import { live } from "@effect/vitest";\nimport * as V from "vitest";\n\nlive("reads", run);\n\nif (flag) V.it("reads", run);',
     'import { live } from "@effect/vitest";\nimport * as V from "vitest";\n\nflag ? live("reads", run) : V.it("reads", run);',
   ],
+  [
+    "effecttsgo/instance-of-schema",
+    "packages/demo/src",
+    'import { Schema } from "effect"; class Item extends Schema.Class<Item>("Item")({ label: Schema.String }) {} export const isItem = (v: unknown) => v instanceof Item;',
+    'import { Schema } from "effect"; class Item extends Schema.Class<Item>("Item")({ label: Schema.String }) {} export const isItem = (v: unknown) => Schema.is(Item)(v);',
+  ],
 ];
 
 export const checkNative = (dir) => {

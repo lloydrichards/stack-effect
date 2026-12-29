@@ -115,6 +115,8 @@ The service key check follows top-level `const` aliases, object destructuring an
 
 In a single test file or suite callback, give `@effect/vitest` tests distinct static titles. The companion rule covers `it.effect`, `it.live`, property tests and layer callbacks. Table-driven `.each` and dynamic names are outside its scope.
 
+Use `Schema.is` for Effect schema classes. The guard can recognize values built by another copy of the same schema.
+
 ## Effect and React scopes
 
 Keep service acquisition failures typed. Avoid Layer.orDie and Effect.orDie during Context.Service construction and layer acquisition. Recovery inside a service operation is a separate decision.

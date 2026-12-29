@@ -201,7 +201,8 @@
     "import/no-commonjs": "error",
     "import/no-dynamic-require": "error",
     "typescript/no-require-imports": "error",
-    "oxc/no-const-enum": "error"
+    "oxc/no-const-enum": "error",
+    "effecttsgo/instance-of-schema": "error"
   },
   "overrides": [
     {
