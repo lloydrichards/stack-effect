@@ -117,6 +117,8 @@ In a single test file or suite callback, give `@effect/vitest` tests distinct st
 
 ## Effect and React scopes
 
+Keep unwrapped Redacted values out of HTTP response bodies, Effect failures and tagged error payloads. A credential may still be used to authenticate an outgoing request.
+
 Keep unwrapped Redacted values out of Effect logs, log annotations, spans and span events. Log a status or a redacted value instead of the secret.
 
 Yield services individually instead of capturing Effect.context() and providing it to a nested Effect or Stream or turning it into a Layer. Explicit context replacement with Effect.setContext stays available for distinct resource lifetimes.
