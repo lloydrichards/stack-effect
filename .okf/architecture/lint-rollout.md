@@ -113,6 +113,8 @@ CI compares existing test, build, docs, package and generated validation command
 
 The service key check follows top-level `const` aliases, object destructuring and the first call in `Context.Service<Self>()(key)`. Review mutable aliases separately.
 
+In a single test file or suite callback, give `@effect/vitest` tests distinct static titles. The companion rule covers `it.effect`, `it.live`, property tests and layer callbacks. Table-driven `.each` and dynamic names are outside its scope.
+
 ## Effect and React scopes
 
 | Where | Convention |

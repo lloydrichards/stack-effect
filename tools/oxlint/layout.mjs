@@ -1,5 +1,6 @@
-// Repository layout rules that oxlint has no built-in rule for.
+// Repository layout and test registration rules that oxlint lacks.
 import path from "node:path";
+import * as Predicate from "effect/Predicate";
 
 // Every file name Vitest would collect as a test, plus shared fixtures.
 const testOrFixture = /\.(test|spec|fixture)\.[cm]?[jt]sx?$/;
@@ -86,9 +87,187 @@ const requireInternalJsdoc = {
   },
 };
 
+// Vitest's native duplicate-title rule does not recognize @effect/vitest testers.
+const effectTest =
+  /^(?:it\.)?(?:(?:effect|live)(?:\.(?:skip|only|fails|prop))?|prop)$/u;
+
+const plainTest =
+  /^(?:it|test)(?:\.(?:skip|only|fails|concurrent|sequential))*$/u;
+
+const staticTitle = (node) => {
+  if (node?.type === "Literal" && Predicate.isString(node.value))
+    return node.value;
+
+  if (node?.type === "TemplateLiteral" && !node.expressions.length)
+    return node.quasis[0].value.cooked;
+};
+
+const definition = (node, sourceCode) => {
+  let scope = sourceCode.getScope(node);
+
+  while (scope && !scope.set.has(node.name)) scope = scope.upper;
+
+  const [def] = scope?.set.get(node.name)?.defs ?? [];
+
+  return def;
+};
+
+const importedPath = (def, names) => {
+  if (def.node.type === "ImportNamespaceSpecifier") return names.join(".");
+
+  if (def.node.type === "ImportSpecifier")
+    return [def.node.imported.name ?? def.node.imported.value, ...names].join(
+      ".",
+    );
+};
+
+const conditionalTest = /\.(?:skipIf|runIf)$/u;
+
+const testerPath = (def, names, parameters) => {
+  if (parameters.has(def?.name)) return ["it", ...names].join(".");
+
+  const source = def?.parent?.source?.value;
+
+  if (source !== "@effect/vitest" && source !== "vitest") return;
+
+  const key = importedPath(def, names);
+
+  if (source === "vitest" && !plainTest.test(key?.replace(conditionalTest, "")))
+    return;
+
+  return key;
+};
+
+const effectVitestPath = (node, sourceCode, parameters) => {
+  const names = [];
+
+  while (node.type === "MemberExpression") {
+    const key = node.computed ? staticTitle(node.property) : node.property.name;
+
+    if (!key) return;
+    names.unshift(key);
+    node = node.object;
+  }
+
+  if (node.type !== "Identifier") return;
+
+  return testerPath(definition(node, sourceCode), names, parameters);
+};
+
+const suiteCall = (key, curried) =>
+  curried ? key === "layer" || key === "it.layer" : key === "describeWrapped";
+
+// Opposite arms of one conditional cannot register tests together.
+const branches = (node, scope) => {
+  const path = new Map();
+
+  for (
+    let child = node;
+    child !== scope.block && child.parent;
+    child = child.parent
+  ) {
+    const parent = child.parent;
+
+    if (
+      parent.type !== "IfStatement" &&
+      parent.type !== "ConditionalExpression"
+    )
+      continue;
+
+    if (child !== parent.test) path.set(parent, child);
+  }
+
+  return path;
+};
+
+const canRunTogether = (left, right) => {
+  for (const [condition, arm] of left) {
+    if (right.has(condition) && right.get(condition) !== arm) return false;
+  }
+
+  return true;
+};
+
+const noDuplicateEffectTestTitle = {
+  meta: {
+    type: "problem",
+    messages: {
+      duplicate: "Give each test in this suite a distinct title.",
+    },
+  },
+  create({ sourceCode, report }) {
+    const titles = new WeakMap();
+    const parameters = new WeakSet();
+
+    const registration = (node) => {
+      const { callee } = node;
+      const curried = callee.type === "CallExpression";
+
+      const key = effectVitestPath(
+        curried ? callee.callee : callee,
+        sourceCode,
+        parameters,
+      );
+
+      if (!key) return;
+
+      if (suiteCall(key, curried)) {
+        const parameter = node.arguments.at(-1)?.params?.[0];
+
+        if (parameter) parameters.add(parameter);
+
+        return;
+      }
+
+      if (!curried) return key;
+
+      if (conditionalTest.test(key)) return key.slice(0, key.lastIndexOf("."));
+    };
+
+    return {
+      CallExpression(node) {
+        const key = registration(node);
+
+        if (!key) return;
+
+        const effect = effectTest.test(key);
+
+        if (!effect && !plainTest.test(key)) return;
+
+        const [name] = node.arguments;
+        const title = staticTitle(name);
+
+        if (title === undefined) return;
+
+        const scope = sourceCode.getScope(node).variableScope;
+        const seen = titles.get(scope) ?? new Map();
+
+        const registrations = seen.get(title) ?? [];
+        const path = branches(node, scope);
+
+        // Leave pairs of plain it/test calls to vitest/no-identical-title.
+        if (
+          registrations.some(
+            (previous) =>
+              (effect || previous.effect) &&
+              canRunTogether(previous.path, path),
+          )
+        ) {
+          report({ node: name, messageId: "duplicate" });
+        }
+
+        registrations.push({ effect, path });
+        seen.set(title, registrations);
+        titles.set(scope, seen);
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "layout" },
   rules: {
+    "no-duplicate-effect-test-title": noDuplicateEffectTestTitle,
     "require-internal-jsdoc": requireInternalJsdoc,
     "no-src-tests": {
       meta: {
