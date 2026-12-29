@@ -49,7 +49,7 @@ const pathFromRoot = (previous: ReadonlyMap<string, PathStep>, id: string) => {
     path.push(step.link);
   }
 
-  return path.reverse();
+  return path.toReversed();
 };
 
 export const selectionPaths = (

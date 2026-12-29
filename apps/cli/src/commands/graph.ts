@@ -101,7 +101,7 @@ const computeLayers = (g: CatalogGraph): Array<Array<IndexedNode>> => {
 
   const depth = new Map<number, number>();
 
-  for (const idx of topoOrder.reverse()) {
+  for (const idx of topoOrder.toReversed()) {
     const deps = (outgoing[String(idx)] ?? []).map(([, e]) => e.target);
     depth.set(
       idx,

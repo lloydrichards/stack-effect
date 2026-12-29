@@ -417,7 +417,7 @@ describe("@repo/domain Plan", () => {
       }).toSorted().conflicts;
 
     assert.deepStrictEqual(
-      sortedFrom([...conflicts].reverse()),
+      sortedFrom(conflicts.toReversed()),
       sortedFrom(conflicts),
     );
   });

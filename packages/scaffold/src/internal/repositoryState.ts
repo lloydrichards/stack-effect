@@ -219,7 +219,7 @@ export class RepositoryState extends Context.Service<
           );
 
           if (Option.isSome(resolved)) {
-            return path.join(resolved.value, ...suffix.reverse());
+            return path.join(resolved.value, ...suffix.toReversed());
           }
 
           const parent = path.dirname(current);
