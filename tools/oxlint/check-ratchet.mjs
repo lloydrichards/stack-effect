@@ -11,6 +11,7 @@ import { checkAdvisory } from "../jev/check-examples.mjs";
 import profile from "./anti-slop.json";
 import { parseDiff, overlaps } from "./anti-slop/modes/changed.ts";
 import { checkInternalExports } from "./check-internal-exports.mjs";
+import { checkNative } from "./check-native.mjs";
 import examples from "./examples.json";
 import { scan, decodeReport } from "./scan.mjs";
 
@@ -91,6 +92,8 @@ try {
     assert.ok(!checksDirective(span.toString()));
   }
 
+  checkNative(dir);
+
   checkInternalExports(dir);
 } finally {
   rmSync(dir, { recursive: true, force: true });
@@ -123,5 +126,5 @@ assert.throws(() =>
 assert.throws(() => decodeReport({ exitCode: 0, stdout: "garbage" }, 1));
 
 process.stdout.write(
-  `Verified ${registered.length} shared lint rules and internal exports.\n`,
+  `Verified ${registered.length} shared lint rules, native checks and internal exports.\n`,
 );
