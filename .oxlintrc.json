@@ -642,6 +642,25 @@
       "rules": {
         "import/no-cycle": "error"
       }
+    },
+    {
+      "files": [
+        "**/test/**",
+        "**/e2e/**",
+        "**/*.test.{ts,tsx}",
+        "**/*.spec.{ts,tsx}"
+      ],
+      "plugins": ["vitest"],
+      "rules": {
+        "vitest/no-alias-methods": "error",
+        "vitest/no-duplicate-hooks": "error",
+        "vitest/no-identical-title": "error",
+        "vitest/no-import-node-test": "error",
+        "vitest/no-interpolation-in-snapshots": "error",
+        "vitest/no-mocks-import": "error",
+        "vitest/no-test-prefixes": "error",
+        "vitest/no-unneeded-async-expect-function": "error"
+      }
     }
   ],
   "ignorePatterns": [

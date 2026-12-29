@@ -52,6 +52,24 @@ const probes = [
     'import { read } from "./cycle"; export const load = () => read();',
     "export const load = () => 1;",
   ],
+  [
+    "vitest/no-identical-title",
+    "packages/demo/test",
+    'it("uses a default", () => {});\nit("uses a default", () => {});',
+    'it("uses a default", () => {});\nit("keeps a value", () => {});',
+  ],
+  [
+    "vitest/no-duplicate-hooks",
+    "apps/cli/e2e",
+    "beforeEach(prepare);\nbeforeEach(reset);",
+    "beforeEach(prepare);\nafterEach(reset);",
+  ],
+  [
+    "vitest/no-import-node-test",
+    "apps/cli/test",
+    'import { it } from "node:test";',
+    'import { it } from "@effect/vitest";',
+  ],
 ];
 
 export const checkNative = (dir) => {
