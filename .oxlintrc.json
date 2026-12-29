@@ -655,6 +655,7 @@
         "vitest/no-alias-methods": "error",
         "vitest/no-duplicate-hooks": "error",
         "vitest/no-identical-title": "error",
+        "layout/no-duplicate-effect-test-title": "error",
         "vitest/no-import-node-test": "error",
         "vitest/no-interpolation-in-snapshots": "error",
         "vitest/no-mocks-import": "error",

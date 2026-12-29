@@ -70,6 +70,54 @@ const probes = [
     'import { it } from "node:test";',
     'import { it } from "@effect/vitest";',
   ],
+  [
+    "layout/no-duplicate-effect-test-title",
+    "packages/demo/test",
+    'import { it } from "@effect/vitest";\n\nit.effect("reads", run);\n\nit.effect("reads", run);',
+    'import { it } from "@effect/vitest";\n\nit.effect("reads", run);\n\nit.effect("writes", run);',
+  ],
+  [
+    "layout/no-duplicate-effect-test-title",
+    "packages/demo/test",
+    'import { it as check } from "@effect/vitest";\n\ncheck.effect.prop("reads", args, run);\n\ncheck.live(`reads`, run);',
+    'import { it as check } from "@effect/vitest";\n\ncheck.live("writes", run);\n\nexport const register = (check) => { check.effect("reads", run); check.live("reads", run); };',
+  ],
+  [
+    "layout/no-duplicate-effect-test-title",
+    "packages/demo/test",
+    'import { layer } from "@effect/vitest";\n\nlayer(L)("db", (test) => { test.effect("reads", run); test.effect("reads", run); });',
+    'import { layer } from "@effect/vitest";\n\nlayer(L)("db", (test) => test.effect("reads", run));\n\nlayer(L)("cache", (test) => test.effect("reads", run));',
+  ],
+  [
+    "layout/no-duplicate-effect-test-title",
+    "packages/demo/test",
+    'import * as V from "@effect/vitest";\n\nV.it("reads", run);\n\nV.it.effect("reads", run);',
+    'import * as V from "@effect/vitest";\n\nV.describe("db", () => V.it.effect("reads", run));\n\nV.describe("cache", () => V.it.effect("reads", run));',
+  ],
+  [
+    "layout/no-duplicate-effect-test-title",
+    "packages/demo/test",
+    'import { effect as check, live } from "@effect/vitest";\n\ncheck.skipIf(flag)("reads", run);\n\nlive("reads", run);',
+    'import { effect as check, live } from "@effect/vitest";\n\ncheck.each(db)("reads %s", run);\n\nlive.each(cache)("reads %s", run);',
+  ],
+  [
+    "layout/no-duplicate-effect-test-title",
+    "packages/demo/test",
+    'import { effect } from "@effect/vitest";\nimport { test as check } from "vitest";\n\ncheck("reads", run);\n\neffect("reads", run);',
+    'import { effect } from "@effect/vitest";\nimport { test as check } from "vitest";\n\nif (flag) check("reads", run); else effect("reads", run);',
+  ],
+  [
+    "layout/no-duplicate-effect-test-title",
+    "packages/demo/test",
+    'import { it } from "@effect/vitest";\n\nif (flag) { it.effect("reads", run); it.live("reads", run); }',
+    'import { it } from "@effect/vitest";\n\nif (flag) { it.effect("reads", run); } else { it.live("reads", run); }',
+  ],
+  [
+    "layout/no-duplicate-effect-test-title",
+    "packages/demo/test",
+    'import { live } from "@effect/vitest";\nimport * as V from "vitest";\n\nlive("reads", run);\n\nif (flag) V.it("reads", run);',
+    'import { live } from "@effect/vitest";\nimport * as V from "vitest";\n\nflag ? live("reads", run) : V.it("reads", run);',
+  ],
 ];
 
 export const checkNative = (dir) => {
