@@ -184,8 +184,8 @@ const pickCell = (
     if (distance === 0) continue;
 
     const side = (p: Point) => p.x * dx + p.y * dy - distance / 2;
-    polygon = polygon.flatMap((end, vertex) => {
-      const start = polygon[(vertex + polygon.length - 1) % polygon.length];
+    polygon = polygon.flatMap((end, vertex, vertices) => {
+      const start = vertices[(vertex + vertices.length - 1) % vertices.length];
 
       if (!start) return [];
       const a = side(start);

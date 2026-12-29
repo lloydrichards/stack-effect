@@ -136,6 +136,12 @@ const probes = [
     'import { Effect } from "effect";\n\nexport const clear = Effect.fnUntraced(function* () { return ""; });',
     'import { Effect } from "effect";\n\nexport const clear = () => Effect.succeed("");',
   ],
+  [
+    "eslint/no-loop-func",
+    "packages/demo/src",
+    "export const readers = []; for (var i = 0; i < 3; i++) readers.push(() => i);",
+    "export const readers = []; for (let i = 0; i < 3; i++) readers.push(() => i);",
+  ],
 ];
 
 export const checkNative = (dir) => {

@@ -354,9 +354,16 @@ export const makeApplier = Effect.gen(function* () {
     if (preflight.length > 0) return yield* stopped(preflight, batch.writes);
 
     for (const [index, request] of batch.writes.entries()) {
+      const ownersBeforeWrite = expectedOwners;
+
       const check = Effect.suspend(() =>
         verify(
-          relevantBaseline(baseline, request.path, directories, expectedOwners),
+          relevantBaseline(
+            baseline,
+            request.path,
+            directories,
+            ownersBeforeWrite,
+          ),
         ),
       );
 
