@@ -105,6 +105,8 @@ Runtime `typeof` checks are limited to explicit type guards and probes for undef
 
 Use ES modules and immutable export bindings. Production source, scripts and tools reject runtime import cycles. Type-only imports can connect contracts without a runtime edge. Keep const enums out of modules compiled in isolation.
 
+In Vitest suites, give cases distinct titles, register each lifecycle hook once per suite and use the workspace test runner. Avoid test aliases, direct mock imports and interpolated snapshots.
+
 ## Effect and React scopes
 
 | Where | Convention |
