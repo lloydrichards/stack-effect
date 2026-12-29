@@ -226,8 +226,6 @@ export const TextInput = (
         }),
       );
     }),
-    clear: Effect.fnUntraced(function* (_state) {
-      return "";
-    }),
+    clear: () => Effect.succeed(""),
   });
 };

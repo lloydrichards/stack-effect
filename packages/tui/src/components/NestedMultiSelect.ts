@@ -440,7 +440,7 @@ export const NestedMultiSelect = <A>(
       );
     }),
 
-    process: Effect.fnUntraced(function* (input, state) {
+    process: (input, state) => {
       const flatItems = flattenTree(choices, state.selected);
 
       const next = (patch: Partial<NestedMultiSelectState>) =>
@@ -497,8 +497,9 @@ export const NestedMultiSelect = <A>(
         }),
 
         Match.orElse(() => next({})),
+        Effect.succeed,
       );
-    }),
+    },
 
     clear: () => Effect.succeed(""),
   });

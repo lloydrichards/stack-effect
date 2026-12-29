@@ -145,7 +145,7 @@ export const HorizontalSelect = <A extends string>(
         Box.combine(clear, layout.pipe(Box.combine(cmds))),
       );
     }),
-    process: Effect.fnUntraced(function* (input, cursor) {
+    process: (input, cursor) => {
       return Match.value(input).pipe(
         whenBinding(HorizontalSelectKeys.Right, () =>
           Action.NextFrame({ state: (cursor + 1) % choices.length }),
@@ -174,10 +174,9 @@ export const HorizontalSelect = <A extends string>(
           return Action.Beep();
         }),
         Match.orElse(() => Action.NextFrame({ state: cursor })),
+        Effect.succeed,
       );
-    }),
-    clear: Effect.fnUntraced(function* (_state) {
-      return "";
-    }),
+    },
+    clear: () => Effect.succeed(""),
   });
 };

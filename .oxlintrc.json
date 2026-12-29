@@ -66,7 +66,7 @@
     "oxc/no-map-spread": "off",
     "eslint/object-shorthand": "error",
     "eslint/no-shadow": "off",
-    "eslint/require-yield": "off",
+    "eslint/require-yield": "error",
     "eslint/no-fallthrough": "error",
     "eslint/no-await-in-loop": "off",
     "unicorn/consistent-function-scoping": "off",

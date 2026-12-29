@@ -130,6 +130,12 @@ const probes = [
     'import { Effect } from "effect";\n\ndeclare const read: Effect.Effect<number, Error>;\n\nexport const mapped = read.pipe(Effect.map(n => n + 1), Effect.mapError(error => error.message));',
     'import { Effect } from "effect";\n\ndeclare const read: Effect.Effect<number, Error>;\n\nexport const mapped = read.pipe(Effect.mapBoth({ onSuccess: n => n + 1, onFailure: error => error.message }));',
   ],
+  [
+    "eslint/require-yield",
+    "packages/demo/src",
+    'import { Effect } from "effect";\n\nexport const clear = Effect.fnUntraced(function* () { return ""; });',
+    'import { Effect } from "effect";\n\nexport const clear = () => Effect.succeed("");',
+  ],
 ];
 
 export const checkNative = (dir) => {

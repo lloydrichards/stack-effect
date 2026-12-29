@@ -119,6 +119,8 @@ Use `Schema.is` for Effect schema classes. The guard can recognize values built 
 
 Use `Effect.mapBoth` when adjacent operations transform the success and failure values of the same Effect.
 
+Use a generator when the body yields. A prompt that returns a constant or a pure action can return `Effect.succeed` directly.
+
 ## Effect and React scopes
 
 Keep service acquisition failures typed. Avoid Layer.orDie and Effect.orDie during Context.Service construction and layer acquisition. Recovery inside a service operation is a separate decision.
