@@ -100,9 +100,19 @@ const aliasTarget = (value, aliases, names) => {
   if (names.has(name)) return name;
 };
 
+// A saved Service<Self>() closes over one class. Each call mutates that class's key.
+const rememberBuilder = (builders, id, value) => {
+  if (id.type !== "Identifier") return;
+
+  if (value.type === "CallExpression") builders.set(id.name, id.name);
+  else if (value.type === "Identifier" && builders.has(value.name))
+    builders.set(id.name, builders.get(value.name));
+};
+
 // Resolve only top-level immutable aliases.
 const factoryAliases = (statements, names) => {
   const aliases = new Map();
+  const builders = new Map();
 
   for (const statement of statements) {
     const node = statement.declaration ?? statement;
@@ -110,13 +120,16 @@ const factoryAliases = (statements, names) => {
     if (node.type !== "VariableDeclaration" || node.kind !== "const") continue;
 
     for (const { id, init } of node.declarations) {
-      const name = aliasTarget(unwrap(init), aliases, names);
+      const value = unwrap(init);
+      const name = aliasTarget(value, aliases, names);
 
-      if (name) bind(id, name, aliases);
+      if (!name) continue;
+      bind(id, name, aliases);
+      rememberBuilder(builders, id, value);
     }
   }
 
-  return aliases;
+  return { aliases, builders };
 };
 
 const declarations = (statement) => {
@@ -163,7 +176,7 @@ export const serviceKeys = (path, source) => {
   const names = new Set(module.staticImports.flatMap(importedFactories));
 
   if (!names.size) return [];
-  const aliases = factoryAliases(program.body, names);
+  const { aliases, builders } = factoryAliases(program.body, names);
 
   return program.body.flatMap(declarations).flatMap(([name, value]) => {
     const call = serviceCall(value);
@@ -188,14 +201,30 @@ export const serviceKeys = (path, source) => {
         offset: Buffer.byteLength(prefix),
         length: Buffer.byteLength(source.slice(argument.start, argument.end)),
         key: literal(argument),
+        builder: builders.get(callee.name),
       },
     ];
   });
 };
 
+const builderCheck = () => {
+  const firstUse = new Map();
+
+  return (filename, builder, key) => {
+    if (!builder) return false;
+    const id = filename + "#" + builder;
+
+    if (firstUse.has(id)) return firstUse.get(id) !== key;
+    firstUse.set(id, key);
+
+    return false;
+  };
+};
+
 export const serviceKeyIssues = (current, previous) => {
   const baseline = new Map(previous.map(({ owner, key }) => [owner, key]));
   const locations = new Map();
+  const reusesBuilder = builderCheck();
 
   // Report collisions on the new declaration even when Git lists it first.
   const { existing = [], added = [] } = Object.groupBy(
@@ -203,11 +232,16 @@ export const serviceKeyIssues = (current, previous) => {
     ({ owner, key }) => (baseline.get(owner) === key ? "existing" : "added"),
   );
 
-  return [...existing, ...added].flatMap(({ key, owner, ...span }) => {
+  return [...existing, ...added].flatMap(({ key, owner, builder, ...span }) => {
     const issue = (message) => [{ ...span, message }];
 
     if (!key?.trim())
       return issue("Give the service a nonempty literal Context key.");
+
+    if (reusesBuilder(span.filename, builder, key))
+      return issue(
+        "Call Context.Service<Self>() separately for each service. Reusing a builder overwrites its key.",
+      );
 
     const first = locations.get(key);
 

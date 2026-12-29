@@ -6,6 +6,7 @@ import {
   scriptIssues,
   typeIssues,
   typeProject,
+  workspaceManifest,
 } from "./integrity.mjs";
 import { serviceKeys, serviceKeyIssues } from "./service-keys.mjs";
 import { files as sources } from "./sources.mjs";
@@ -21,6 +22,10 @@ const base = git(
 
 const files = new Set(git("ls-tree", "-rz", "--name-only", base).split("\0"));
 
+const isManifest = workspaceManifest(
+  JSON.parse(git("show", base + ":package.json")),
+);
+
 const profiles = new Set([
   ".oxlintrc.json",
   "tools/oxlint/anti-slop.json",
@@ -35,10 +40,7 @@ const compare = (path) => {
 
   if (path === ".fallowrc.json") return fallowIssues;
 
-  if (
-    /^(?:(?:packages|apps|catalogs|tools)\/[^/]+\/)?package\.json$/u.test(path)
-  )
-    return scriptIssues;
+  if (isManifest(path)) return scriptIssues;
 };
 
 for (const path of files) {
