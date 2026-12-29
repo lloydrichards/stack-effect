@@ -3,7 +3,7 @@ import { exportLabsCatalog } from "@repo/catalog-labs/service";
 import { exportOfficialCatalog } from "@repo/catalog-official/service";
 import { OFFICIAL_CATALOG_URL } from "@repo/domain/Catalog";
 import { CatalogCache, CatalogLoader } from "@repo/scaffold/Catalog";
-import { Effect, type FileSystem, Layer, type Path } from "effect";
+import { Context, Effect, FileSystem, Layer, Path } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { cliProgram } from "../src/cliProgram";
 import { CatalogProvider } from "../src/service/CatalogProvider";
@@ -16,7 +16,12 @@ const FixtureHttpClient = Layer.effect(
   HttpClient.HttpClient,
   Effect.gen(function* () {
     const network = yield* HttpClient.HttpClient;
-    const platform = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+
+    const platform = Context.make(FileSystem.FileSystem, fs).pipe(
+      Context.add(Path.Path, path),
+    );
 
     return HttpClient.make((request) => {
       const fixture =

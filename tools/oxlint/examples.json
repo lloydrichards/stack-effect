@@ -119,6 +119,20 @@
     "x === 1 ? 'one' : x === 2 ? 'two' : 'other'",
     "x === 1 ? 'one' : 'other'"
   ],
+  "anti-slop-effect/prefer-yield-service": [
+    "import { Effect as E, Layer, Stream } from 'effect'; E.gen(function* () { const deps = yield* E.context<Store>(); return () => work.pipe(E.provideContext(deps)) })",
+    "import { Effect as E, Layer, Stream } from 'effect'; E.gen(function* () { const store = yield* Store; return () => store.read() })",
+    "import { Effect as E, Layer, Stream } from 'effect'; E.gen(function* () { const ctx = yield* E.context(); const alias = ctx; return Layer.succeedContext(alias) })",
+    "import { Effect as E, Layer, Stream } from 'effect'; E.gen(function* () { const ctx = yield* E.context(); return ctx => Layer.succeedContext(ctx) })",
+    "import { Effect as E, Layer, Stream } from 'effect'; E.gen(function* () { return E.provide(task, yield* E.context()) })",
+    "import { Effect as E, Layer, Stream } from 'effect'; E.gen(function* () { const context = yield* E.context(); return E.setContext(task, context) })",
+    "import { Effect as E, Layer, Stream } from 'effect'; E.gen(function* () { const captured = yield* E.context(); return Stream.provide(stream, captured) })",
+    "import { Effect as E, Layer, Stream } from 'effect'; E.gen(function* () { const captured = yield* E.context(); return E => E.provide(stream, captured) })",
+    "import { Effect as E, Layer, Stream } from 'effect'; E.gen(function* () { const get = E.context; const ctx = yield* get(); const run = E.provide; return run(job, ctx) })",
+    "import { Effect as E, Layer, Stream } from 'effect'; E.gen(function* () { return E.provideContext(job, Context.make(Store, store)) })",
+    "import { context, provideContext as supply } from \"effect/Effect\"; function* go() { const deps = yield* context(); return supply(work, deps) }",
+    "import { context, provideContext as supply } from \"other\"; function* go() { const deps = yield* context(); return supply(work, deps) }"
+  ],
   "anti-slop-effect/require-named-effect-fn": [
     "import { Effect as E } from 'effect'; E.fn(function* () {})",
     "import { Effect as E } from 'effect'; E.fn('Item.read')(function* () {})"

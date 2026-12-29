@@ -3,6 +3,7 @@ import { eslintCompatPlugin } from "@oxlint/plugins";
 
 import { noTestCodeInSrcRule } from "./rules/no-test-code-in-src.ts";
 import { noStaticEffectServiceForwardersRule } from "./rules/no-static-effect-service-forwarders.ts";
+import { preferYieldServiceRule } from "./rules/prefer-yield-service.ts";
 import { noInlineSchemaTypeInExportsRule } from "./rules/no-inline-schema-type-in-exports.ts";
 import { noManualEffectErrorTagRule } from "./rules/no-manual-effect-error-tag.ts";
 import { noManualTagComparisonRule } from "./rules/no-manual-tag-comparison.ts";
@@ -20,6 +21,7 @@ import { throwInEffectGenRule } from "./rules/throw-in-effect-gen.ts";
 const antiSlopEffectPlugin = eslintCompatPlugin({
 	meta: { name: "anti-slop-effect" },
 	rules: {
+		"prefer-yield-service": preferYieldServiceRule,
 		"no-static-effect-service-forwarders": noStaticEffectServiceForwardersRule,
 		"no-test-code-in-src": noTestCodeInSrcRule,
 		"no-inline-schema-type-in-exports": noInlineSchemaTypeInExportsRule,
