@@ -43,14 +43,22 @@ on:
       - "catalogs/**"
       - "packages/author/**"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test-and-build:
-    name: Test and build
+    name: Check generated docs
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
-      - run: bun run --cwd apps/docs playwright install chromium
       - run: bun run docs:check
-      - run: bun run --cwd apps/docs test
-      - run: bun run --cwd apps/docs build
+      # Check and Release already run the browser tests and build the site.
+      - name: Test and build docs
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          bun run --cwd apps/docs playwright install chromium
+          bun run --cwd apps/docs test
+          bun run --cwd apps/docs build
