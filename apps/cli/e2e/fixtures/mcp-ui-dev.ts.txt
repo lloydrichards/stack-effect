@@ -24,7 +24,6 @@ const dev = Bun.spawn(["bun", "run", "dev", ...runnerOptions], {
     MCP_PORT: url.port,
     COUNTER_API_URL: `http://${hostname}:${apiPort}`,
     NX_TUI: "false",
-    TURBO_UI: "stream",
   },
   stdout: "pipe",
   stderr: "inherit",
