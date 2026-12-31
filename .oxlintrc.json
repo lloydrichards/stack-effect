@@ -554,6 +554,7 @@
     {
       "files": ["apps/docs/stories/**"],
       "rules": {
+        "anti-slop-effect/no-manual-tagged-construction": "error",
         "import/no-self-import": "off"
       }
     },

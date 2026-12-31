@@ -1,4 +1,8 @@
-import { TargetIdentity, TargetKind } from "@repo/domain/Catalog";
+import {
+  ModuleDependency,
+  TargetIdentity,
+  TargetKind,
+} from "@repo/domain/Catalog";
 import { Schema } from "effect";
 import { useState } from "react";
 import { expect, fn, within } from "storybook/test";
@@ -16,6 +20,21 @@ import { renderSource } from "./target-module-tree.stories.tsx?story-renders";
 
 const decodeModule = Schema.decodeUnknownSync(CatalogModule);
 
+const domain = TargetIdentity.make({
+  kind: TargetKind.make("package"),
+  name: "domain",
+});
+
+const contracts = decodeModule({
+  id: "domain-api-contracts",
+  title: "HTTP API Contracts",
+  description: "Shared schemas and HTTP API definitions.",
+  visibility: "internal",
+  dependencies: [],
+  implies: [],
+  children: [],
+});
+
 const apiClient = decodeModule({
   id: "client-react-http-api",
   title: "HTTP API Client",
@@ -23,11 +42,10 @@ const apiClient = decodeModule({
   source: "official",
   visibility: "public",
   dependencies: [
-    {
-      _tag: "required-module",
-      target: { kind: "package", name: "domain" },
-      moduleId: "domain-api-contracts",
-    },
+    ModuleDependency.cases["required-module"].make({
+      target: domain,
+      moduleId: contracts.id,
+    }),
   ],
   implies: [{ targetKind: "server", moduleId: "server-http-api" }],
   children: [],
@@ -39,16 +57,6 @@ const workerClient = decodeModule({
   title: "Worker API Client",
   description: "Call a typed HTTP API hosted in a Cloudflare Worker.",
   visibility: "public",
-  dependencies: [],
-  implies: [],
-  children: [],
-});
-
-const contracts = decodeModule({
-  id: "domain-api-contracts",
-  title: "HTTP API Contracts",
-  description: "Shared schemas and HTTP API definitions.",
-  visibility: "internal",
   dependencies: [],
   implies: [],
   children: [],
@@ -160,10 +168,7 @@ export const Default = meta.story({
       ],
       targetModules: [
         {
-          owner: TargetIdentity.make({
-            kind: TargetKind.make("package"),
-            name: "domain",
-          }),
+          owner: domain,
           modules: [contracts],
         },
         {
