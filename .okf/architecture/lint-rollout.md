@@ -7,6 +7,12 @@ sources:
   - resource: ../../.agents/skills/jev-review/SKILL.md
   - resource: ../../tools/jev/rules.json
   - resource: ../../tools/jev/main.mjs
+  - resource: ../../tools/jev/automatic.mjs
+  - resource: ../../tools/jev/review.mjs
+  - resource: ../../.github/workflows/jev.yml
+  - resource: https://github.com/lloydrichards/effect-atproto/blob/2c4411cc3ccc8d053d5d1d7ff26e1cab14cd165e/.github/workflows/jev.yml
+  - resource: https://github.com/lloydrichards/effect-atproto/tree/2c4411cc3ccc8d053d5d1d7ff26e1cab14cd165e/tools/jev
+  - resource: https://developers.openai.com/api/docs/guides/decisions
   - resource: ../../tools/oxlint/shape.mjs
   - resource: ../../tools/oxlint/service-keys.mjs
   - resource: ../../tools/oxlint/catalog.mjs
@@ -53,7 +59,17 @@ The repository's shared TypeScript config lists accepted unstable Effect APIs in
 
 Use the `jev-review` skill for judgments about Effect boundaries, design and tests. `bun run lint:jev --base <parent> --head <tip> --json` lists questions for changed TypeScript files and functions. Without a head it includes the working tree and untracked sources. Limit a pass with `--file` or `--rule`. Fixture and template directories are outside the review.
 
-The CLI reads local Git data and emits questions without source text. A reviewer reads the corresponding revision and supplies a JSON array of answers with `--scores <path>`. Each answer pairs a question ID with a probability from 0 to 1. IDs depend on the file contents, path, scope, anchor and question. The CLI rejects stale or duplicate answers and counts missing answers separately. Scores at or above the cutoff produce warnings. CI checks the review mechanics only. No model access or credentials are required.
+The CLI reads local Git data and emits questions without source text. A reviewer reads the corresponding revision and supplies a JSON array of answers with `--scores <path>`. Each answer pairs a question ID with a probability from 0 to 1. IDs depend on the file contents, path, scope, anchor and question. The CLI rejects stale or duplicate answers and counts missing answers separately. Scores at or above the cutoff produce warnings. Local review and required CI checks run offline without model credentials.
+
+### Automatic PR reviews
+
+Add `OPENAI_API_KEY` as a repository Actions secret with access to OpenAI Decisions. GitHub supplies the token for checks and PR comments. Keep JEV advisory and outside required branch checks. The workflow starts alongside `Repository checks` once installed on the default branch. It reviews a single open, same-repository PR per run, skipping forks and automatic Dependabot runs.
+
+The reviewer runs default-branch tooling. It reads regular Git blobs from the PR head and selects changes against the merge base. It previews the manifest without credentials and verifies the PR revisions before scoring and publication. Only the explicit send step receives the key. Each paid request sends one complete eligible TypeScript file, its path and scoped questions to `gpt-6-luna`. A file over 64,000 characters or 400 questions stops preflight before any requests.
+
+Automatic reviews reuse complete numeric scores for matching snapshots within the PR. They send up to six batches of ten uncached files with two requests in flight. The next batch waits for usage and stops if costs are unknown or the estimated total reaches $0.25. This is a soft limit because the current batch can exceed it.
+
+The PR head check and a single updated summary report coverage, warnings, estimated cost and incomplete reviews. Up to ten new inline comments point to additions. A base change can mark previous coverage outdated. Push a new revision or dispatch **Advisory JEV review** on the default branch with the PR number, full base and head SHAs and the exact JSON from `bun run lint:jev --base <base> --head <head> --automatic --json`. This preview is offline. Dispatch authorizes a fresh paid review.
 
 The local questions retain the 26 rule IDs and cutoffs from [effect-atproto at b1cc3bb2](https://github.com/lloydrichards/effect-atproto/blob/b1cc3bb2f143dcc7d140d175e370dbf83369b971/tools/jev/Rules.ts), based on [K-Mistele/anti-slop](https://github.com/K-Mistele/anti-slop/tree/82550e3682368fc31b4490c3891f6c6c8e07436c). The prompts are specific to this repository. Oxc selects function ranges and the lint ratchet supplies changed lines.
 
