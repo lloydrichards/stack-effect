@@ -25,6 +25,11 @@ on:
     paths:
       - ".github/workflows/e2e-cli.yml"
       - "apps/cli/**"
+      - "!apps/cli/test/**"
+      - "!apps/cli/stories/**"
+      - "!apps/cli/.storybook/**"
+      - "!apps/cli/e2e/matrix.test.ts"
+      - "!apps/cli/e2e/hierarchical-workspaces.test.ts"
       - "apps/docs/app/content/getting-started.mdx"
       - "packages/catalog/**"
       - "packages/domain/**"
@@ -39,14 +44,46 @@ on:
       - "package.json"
       - "bun.lock"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.run_attempt == '1' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == '1' }}
+
 jobs:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      groups: ${{ steps.plan.outputs.groups }}
+    steps:
+      - uses: actions/checkout@v6
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+      - id: plan
+        name: Select CLI suites
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          groups='["add","project setup","generated projects","catalog lint"]'
+          # Narrow only when the entire PR is lint policy and accompanying notes.
+          # Count both sides of renames. An unavailable diff keeps the full suite.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
+            git diff --quiet --no-renames "$BASE...$HEAD_SHA" -- . \
+              ':(exclude)tools/oxlint/**' ':(exclude).oxlintrc.json' \
+              ':(exclude).oxfmtrc.jsonc' ':(exclude).fallowrc.json' \
+              ':(exclude).okf/**' ':(exclude).changeset/*.md'; then
+            groups='["generated lint","catalog lint"]'
+          fi
+          echo "groups=$groups" >> "$GITHUB_OUTPUT"
+
   shards:
+    needs: select
     name: "CLI E2E (${{ matrix.group }})"
     runs-on: ${{ matrix.group == 'generated projects' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        group: [add, project setup, generated projects, catalog lint]
+        group: ${{ fromJSON(needs.select.outputs.groups) }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -92,6 +129,14 @@ jobs:
             bun run test:e2e e2e/add.test.ts --reporter=verbose
           '
 
+      - name: Test generated lint rules and recipes
+        if: ${{ matrix.group == 'generated lint' }}
+        run: |
+          nix develop --command bash -lc '
+            cd apps/cli
+            bun run test:e2e --maxWorkers=1 e2e/language-service.test.ts e2e/generated-catalog.test.ts e2e/receipt-workflow.test.ts e2e/registry-project.test.ts --reporter=verbose
+          '
+
       - name: Test project setup
         if: ${{ matrix.group == 'project setup' }}
         run: |
@@ -133,7 +178,7 @@ jobs:
   e2e:
     name: "E2E Test (init + add + registry project + Deno)"
     needs: shards
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Check shard results

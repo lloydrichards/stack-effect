@@ -21,6 +21,12 @@ on:
     paths:
       - ".github/workflows/e2e-matrix.yml"
       - "apps/cli/**"
+      - "!apps/cli/test/**"
+      - "!apps/cli/stories/**"
+      - "!apps/cli/.storybook/**"
+      - "!apps/cli/e2e/*.test.ts"
+      - "apps/cli/e2e/matrix.test.ts"
+      - "apps/cli/e2e/hierarchical-workspaces.test.ts"
       - "packages/scaffold/**"
       - "packages/catalog/**"
       - "packages/domain/**"
@@ -28,6 +34,10 @@ on:
       - "flake.nix"
       - "catalogs/**"
       - "packages/author/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.run_attempt == '1' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == '1' }}
 
 jobs:
   shards:
@@ -85,7 +95,7 @@ jobs:
   e2e:
     name: "E2E Test (matrix)"
     needs: shards
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Check matrix result

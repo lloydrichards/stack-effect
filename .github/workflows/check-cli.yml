@@ -33,8 +33,14 @@ on:
       - "package.json"
       - "turbo.json"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.run_attempt == '1' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == '1' }}
+
 jobs:
+  # Check and Release already test and build every workspace.
   test:
+    if: github.event_name == 'workflow_dispatch'
     name: "Unit Test"
     runs-on: ubuntu-latest
     steps:
@@ -68,7 +74,7 @@ jobs:
           bun run --cwd apps/cli storybook -- --ci --host 127.0.0.1 --port 6007 > /tmp/storybook.log 2>&1 &
           storybook_pid=$!
           trap 'kill "$storybook_pid" 2>/dev/null || true' EXIT
-          for i in $(seq 1 60); do
+          for _ in {1..60}; do
             if curl -sf http://127.0.0.1:6007/index.json > /dev/null; then
               break
             fi
@@ -85,8 +91,6 @@ jobs:
 
   package:
     name: "Author Package"
-    needs:
-      - test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
