@@ -31,8 +31,6 @@ assert.ok(
   ),
 );
 
-checkAdvisory();
-
 const registered = [];
 
 for (const { name, specifier } of profile.jsPlugins) {
@@ -53,6 +51,7 @@ assert.deepEqual(Object.keys(examples).sort(Order.String), registered);
 const dir = mkdtempSync(join(tmpdir(), "stack-lint-rules-"));
 
 try {
+  await checkAdvisory(dir);
   mkdirSync(join(dir, "src"));
 
   const probes = registered.flatMap((rule, index) => {

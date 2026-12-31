@@ -1,0 +1,487 @@
+# Adapted from lloydrichards/effect-atproto at 2c4411cc. See the lint rollout contract.
+name: Advisory JEV review
+run-name: >-
+  ${{ (github.event_name == 'push' || github.event_name == 'schedule') && 'Check JEV review bases' ||
+      format('Advisory JEV review for PR #{0}', inputs.pr || github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || 'N/A') }}
+
+on:
+  # Start alongside PR CI. Re-running CI does not emit another requested event.
+  workflow_run:
+    workflows: [Repository checks]
+    types: [requested]
+  # Recover missed pushes, including a rewrite to a commit without this workflow.
+  schedule:
+    - cron: "17,47 * * * *"
+  push:
+    branches: ["**"]
+  pull_request_target:
+    types: [edited]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Open PR number in this repository
+        required: true
+        type: string
+      manifest:
+        description: Exact JSON file list from the reviewed --automatic --json preview
+        required: true
+        type: string
+      base:
+        description: Full PR base SHA used in the preview
+        required: true
+        type: string
+      head:
+        description: Full PR head SHA approved for paid review of complete changed files by OpenAI
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  # Metadata only. Never check out or execute PR code on pull_request_target.
+  inspect:
+    if: >-
+      (github.event_name == 'pull_request_target' && github.event.changes.base &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'push' && github.event.forced && !github.event.deleted) ||
+      github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+    outputs:
+      stale: ${{ steps.scan.outputs.result }}
+    steps:
+      - name: Find stale advisory checks and comments
+        id: scan
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const edited = context.eventName === "pull_request_target"
+            const base = context.eventName === "push" ? context.ref.replace(/^refs\/heads\//, "") : undefined
+            const pulls = edited
+              ? [context.payload.pull_request]
+              : await github.paginate(github.rest.pulls.list, { ...context.repo, state: "open", base, per_page: 100 })
+
+            async function mergeBase(base, head) {
+              const { data } = await github.rest.repos.compareCommitsWithBasehead({
+                ...context.repo, basehead: base + "..." + head, per_page: 1
+              })
+              return data.merge_base_commit.sha
+            }
+
+            async function inspect(pull) {
+              const pr = pull.number
+              const { data } = await github.rest.pulls.get({ ...context.repo, pull_number: pr })
+              if (data.state !== "open" || data.head.sha !== pull.head.sha ||
+                  data.head.repo?.full_name !== process.env.GITHUB_REPOSITORY) return
+              if (base && data.base.ref !== base) return
+
+              // The last event may be several pushes newer than the reviewed revision.
+              const comparisons = new Map()
+              async function outdated(previous) {
+                if (previous === data.base.sha) return false
+                if (edited || !/^[a-f0-9]{40}$/.test(previous)) return true
+                try {
+                  for (const sha of [previous, data.base.sha]) {
+                    if (!comparisons.has(sha)) comparisons.set(sha, await mergeBase(sha, data.head.sha))
+                  }
+                  return comparisons.get(previous) !== comparisons.get(data.base.sha)
+                } catch {
+                  core.warning("Could not verify the previous merge base. Marking coverage outdated.")
+                  return true
+                }
+              }
+
+              const name = `JEV advisory (#${pr})`
+              const title = "Base changed · review needed"
+              const target = { pr, head: data.head.sha, base: data.base.sha, checks: [] }
+              try {
+                const { data: checks } = await github.rest.checks.listForRef({
+                  ...context.repo, ref: data.head.sha, check_name: name, filter: "latest"
+                })
+                for (const check of checks.check_runs) {
+                  if (check.app?.slug !== "github-actions" || check.output?.title === title || !(await outdated(check.external_id))) continue
+                  target.checks.push(check.id)
+                }
+              } catch {
+                core.warning("Could not read the previous JEV check for PR #" + pr)
+              }
+              try {
+                const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: pr, per_page: 100 })
+                const prior = comments.find(c => c.user?.login === "github-actions[bot]" && c.body?.startsWith("<!-- jev-advisory -->"))
+                const previous = prior?.body.match(/^Head `([a-f0-9]{40})` · Base `([a-f0-9]{40})`$/m)
+                if (previous && previous[1] === data.head.sha && await outdated(previous[2])) {
+                  target.comment = prior.id
+                  target.previous = previous[2]
+                }
+              } catch {
+                core.warning("Could not read the previous JEV summary for PR #" + pr)
+              }
+              if (target.checks.length || target.comment) return target
+            }
+
+            const stale = []
+            for (const pull of pulls) {
+              try {
+                const target = await inspect(pull)
+                if (target) stale.push({ pr: target.pr, payload: JSON.stringify(target) })
+              } catch {
+                core.warning("Could not inspect JEV coverage for PR #" + pull.number)
+              }
+            }
+            return stale
+
+  # Only stale PRs need a writer. Share the same queue as paid publication.
+  retarget:
+    needs: inspect
+    if: needs.inspect.outputs.stale && needs.inspect.outputs.stale != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.inspect.outputs.stale) }}
+    concurrency:
+      group: jev-${{ matrix.pr }}
+      queue: max
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      checks: write
+      pull-requests: write
+    steps:
+      - name: Mark coverage for the previous base as outdated
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          TARGET: ${{ matrix.payload }}
+        with:
+          script: |
+            const { pr, head, base, checks, comment, previous } = JSON.parse(process.env.TARGET)
+            const pull = { ...context.repo, pull_number: pr }
+            const current = async () => {
+              const { data } = await github.rest.pulls.get(pull)
+              return data.state === "open" && data.head.sha === head && data.base.sha === base
+            }
+            if (!(await current())) return
+            const title = "Base changed · review needed"
+            const summary = `The previous review does not cover base ${base}. Push a change or dispatch a manual review.`
+            for (const check_run_id of checks) {
+              try {
+                await github.rest.checks.update({
+                  ...context.repo, check_run_id, conclusion: "neutral", output: { title, summary }
+                })
+              } catch {
+                core.warning("Could not mark the previous JEV check outdated for PR #" + pr)
+              }
+            }
+            if (!comment) return
+            // A review may have replaced the shared comment while this job waited.
+            const marker = "<!-- jev-advisory -->"
+            const issue = { ...context.repo, comment_id: comment }
+            const { data } = await github.rest.issues.getComment(issue)
+            const revision = "Head `" + head + "` · Base `" + previous + "`"
+            if (data.user?.login !== "github-actions[bot]" || !data.body?.startsWith(marker) ||
+                !data.body.split("\n").includes(revision) || !(await current())) return
+            await github.rest.issues.updateComment({
+              ...issue, body: [marker, "## Advisory JEV review", title, summary].join("\n\n")
+            })
+
+  review:
+    concurrency:
+      group: jev-${{ inputs.pr || github.event.workflow_run.pull_requests[0].number || github.run_id }}
+      queue: max
+    # workflow_run defaults to read-only. Only trusted default-branch code runs here.
+    cache-mode: write
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' &&
+        (github.event.workflow.path || github.event.workflow_run.path) == '.github/workflows/check.yml' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.pull_requests[0].number &&
+        !github.event.workflow_run.pull_requests[1].number))
+    continue-on-error: ${{ github.event_name == 'workflow_run' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PR_NUMBER: ${{ inputs.pr || github.event.workflow_run.pull_requests[0].number }}
+      HEAD_SHA: ${{ inputs.head || github.event.workflow_run.head_sha }}
+    steps:
+      - name: Resolve the current PR base
+        id: resolve
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const { PR_NUMBER: pr, HEAD_SHA: head } = process.env
+            const manual = context.eventName === "workflow_dispatch"
+            const sha = /^[a-f0-9]{40}$/
+            if (!/^[1-9]\d*$/.test(pr) || !sha.test(head) || (manual && !sha.test(context.payload.inputs.base))) {
+              return core.setFailed("Provide a PR number and both full commit SHAs.")
+            }
+            const { data } = await github.rest.pulls.get({ ...context.repo, pull_number: Number(pr) })
+            const stop = manual ? core.setFailed : core.notice
+            if (data.state !== "open" || data.head.repo?.full_name !== process.env.GITHUB_REPOSITORY) {
+              return stop("JEV requires an open, same-repository PR.")
+            }
+            if (!manual && (data.user.login === "dependabot[bot]" || data.head.ref !== context.payload.workflow_run.head_branch)) {
+              return core.notice("Skipping Dependabot or a different source branch.")
+            }
+            if (data.head.sha !== head || (manual && data.base.sha !== context.payload.inputs.base)) {
+              return stop("The PR revision changed. Skipping this review.")
+            }
+            core.exportVariable("BASE", data.base.sha)
+            core.setOutput("current", "true")
+      # Use only the default branch's tooling and dependencies. The PR is data.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: steps.resolve.outputs.current == 'true'
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: steps.resolve.outputs.current == 'true'
+        with:
+          bun-version: "1.4.2"
+      - run: bun install --frozen-lockfile --ignore-scripts
+        if: steps.resolve.outputs.current == 'true'
+      - name: Preview automatic review without credentials
+        if: steps.resolve.outputs.current == 'true' && github.event_name == 'workflow_run'
+        id: preview
+        run: |
+          manifest="$RUNNER_TEMP/manifest.json"
+          if ! bun --no-env-file tools/jev/main.mjs --base "$BASE" --head "$HEAD_SHA" --automatic --json > "$manifest" 2> "$RUNNER_TEMP/jev.log"; then
+            echo "skip=error" >> "$GITHUB_OUTPUT"
+          else
+            jq -r 'if length == 0 then "skip=empty" else empty end' "$manifest" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore complete scores for this PR
+        id: scores
+        if: steps.resolve.outputs.current == 'true' && github.event_name == 'workflow_run' && !steps.preview.outputs.skip
+        continue-on-error: true
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/jev-scores.json
+          key: jev-v1-${{ env.PR_NUMBER }}-${{ hashFiles('tools/jev/*.mjs', 'tools/jev/rules.json', 'bun.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            jev-v1-${{ env.PR_NUMBER }}-${{ hashFiles('tools/jev/*.mjs', 'tools/jev/rules.json', 'bun.lock') }}-
+      - name: Verify both previewed revisions
+        id: verify
+        if: steps.resolve.outputs.current == 'true'
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const { PR_NUMBER: pr, BASE: base, HEAD_SHA: head } = process.env
+            const { data } = await github.rest.pulls.get({ ...context.repo, pull_number: Number(pr) })
+            if (data.state !== "open" || data.head.sha !== head || data.base.sha !== base) {
+              const stop = context.eventName === "workflow_dispatch" ? core.setFailed : core.notice
+              return stop("The PR base or head changed. Skipping this revision.")
+            }
+            core.setOutput("current", "true")
+      - name: Review changed files with OpenAI
+        if: steps.verify.outputs.current == 'true' && !steps.preview.outputs.skip
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          APPROVED: ${{ inputs.manifest }}
+        run: |
+          mode=(--automatic)
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            mode=(--automatic --cache "$RUNNER_TEMP/jev-scores.json")
+          else
+            printf '%s' "$APPROVED" > "$RUNNER_TEMP/manifest.json"
+          fi
+          if ! bun --no-env-file tools/jev/main.mjs --base "$BASE" --head "$HEAD_SHA" "${mode[@]}" --approved "$RUNNER_TEMP/manifest.json" --send --json > "$RUNNER_TEMP/jev.json" 2> "$RUNNER_TEMP/jev.log"; then
+            echo "::warning::JEV could not complete the review."
+          fi
+      - name: Save complete scores for subsequent pushes
+        if: steps.verify.outputs.current == 'true' && steps.scores.outputs.cache-primary-key && !steps.preview.outputs.skip
+        continue-on-error: true
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/jev-scores.json
+          key: ${{ steps.scores.outputs.cache-primary-key }}
+      - name: Publish advisory summary and inline comments
+        if: >-
+          !cancelled() && steps.resolve.outputs.current == 'true' &&
+          (steps.verify.outputs.current == 'true' || failure())
+        env:
+          SKIP: ${{ steps.preview.outputs.skip }}
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const { PR_NUMBER: pr, BASE: base, HEAD_SHA: head, RUNNER_TEMP, SKIP } = process.env
+            const marker = "<!-- jev-advisory -->"
+            const lines = [marker, "## Advisory JEV review", "", `Head \`${head}\` · Base \`${base}\``, ""]
+            const inline = []
+            const fs = require("node:fs")
+            const read = name => {
+              const file = `${RUNNER_TEMP}/jev.${name}`
+              return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : ""
+            }
+            let report
+            if (!SKIP) {
+              try { report = JSON.parse(read("json")) } catch { core.warning("No readable JEV report.") }
+            }
+            let title = "No eligible TypeScript changes"
+            let conclusion = "neutral"
+            if (SKIP === "empty" || report?.eligible === 0) {
+              lines.push("No eligible TypeScript changes. No requests sent.")
+            } else if (!report) {
+              // Only surface known diagnostics. Raw stderr can contain PR-controlled paths.
+              const log = read("log")
+              const code = log.match(/^(?:error: )?\s*\[JEV:([a-z]+)\]/m)?.[1]
+              const reason = {
+                key: "Check the OPENAI_API_KEY secret.",
+                git: "Git could not select the review inputs.",
+                blob: "Expected a regular Git file.",
+                size: "A file exceeded 64,000 characters or 400 questions.",
+                manifest: "The selection differs from the approved manifest. Preview the PR again."
+              }[code]
+              const message = reason ? `JEV preflight failed: ${reason}` : "JEV produced no report."
+              title = "Incomplete — " + message
+              lines.push(`**Review incomplete.** ${message}`)
+              if (context.eventName === "workflow_dispatch") core.setFailed(message)
+              else core.warning(message)
+            } else {
+              const { reports, failures, incomplete, estimatedUsd, unpriced, eligible, deferred, batches, cached } = report
+              const sum = fn => reports.reduce((total, report) => total + fn(report), 0)
+              const findings = sum(r => r.findings.length)
+              const answered = sum(r => r.answered)
+              const complete = eligible - incomplete
+              const sent = eligible - cached - deferred
+              title = `${complete}/${eligible} files complete · ${findings} findings · ${cached} cached`
+              if (incomplete) title = "Incomplete — " + title
+              else if (!findings) conclusion = "success"
+              lines.push(
+                `**${incomplete ? "Review incomplete" : "Review complete"}** · Files complete: ${complete}/${eligible} · Findings: ${findings}`,
+                `\nNew requests: ${sent} · Cached: ${cached} · Batches: ${batches} · Deferred by budget: ${deferred}`,
+                `\nQuestions answered: ${answered}`,
+                `\n${incomplete} incomplete files · ${failures.length} failed requests · ${sum(r => r.unanswered.length)} unanswered questions`,
+                `\nReported tokens: ${sum(r => r.inputTokens ?? 0)} input · ${sum(r => r.outputTokens ?? 0)} output`,
+                `\nEstimated cost: $${estimatedUsd.toFixed(6)} USD · ${unpriced} unpriced requests excluded`, ""
+              )
+              core.info(`JEV usage ${JSON.stringify({ pr, head, base, answered, findings, incomplete, estimatedUsd, unpriced, cached, deferred, sent, eligible, complete, batches })}`)
+              if (incomplete) core.warning(title + ` · ${deferred} deferred · ${failures.length} failed requests`)
+              if (failures.length) lines.push("Request failures: " + [...new Set(failures)].join(", "))
+              if (unpriced) core.warning("JEV cost estimate excludes unpriced requests.")
+              const partial = reports.filter(r => r.unanswered.length).map(r => encodeURIComponent(r.path).replaceAll("%2F", "/").slice(0, 300))
+              if (partial.length) lines.push("Partially answered files: " + partial.slice(0, 10).join(", "), "")
+              let shown = 0
+              for (const report of reports) {
+                const path = encodeURI(report.path).replace(/@/g, "%40").slice(0, 400)
+                for (const item of report.findings) {
+                  if (shown < 40) {
+                    lines.push(`- \`${path}:${item.scope}\` · \`${item.rule}\` (${item.probability}) — ${item.message}`)
+                    shown++
+                  }
+                  if (Number.isSafeInteger(item.line) && item.line > 0) {
+                    const anchor = item.scope === "file" ? "File-wide observation, anchored to the first edit" : `Scope \`${item.scope}\``
+                    const marker = `<!-- jev-inline ${item.rule} ${item.scope} -->`
+                    inline.push({
+                      nested: report.nested?.[item.scope] ?? [],
+                      path: report.path, first: item.line, side: "RIGHT", marker,
+                      last: item.scope === "file" ? Infinity : Number(/-(\d+):\d+$/.exec(item.scope)?.[1]),
+                      body: `${marker}\n**JEV advisory** · \`${item.rule}\` (${item.probability})\n\n${item.message}\n\n${anchor}.`
+                    })
+                  }
+                }
+              }
+              if (shown < findings) lines.push(`\nShowing ${shown} of ${findings} findings.`)
+            }
+            const details_url = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${context.runId}`
+            lines.push("", `[Workflow run](${details_url})`)
+            const body = lines.join("\n")
+            await core.summary.addRaw(body).write()
+            const issue = { ...context.repo, issue_number: Number(pr) }
+            const { data } = await github.rest.pulls.get({ ...context.repo, pull_number: Number(pr) })
+            if (data.state !== "open" || data.head.sha !== head || data.base.sha !== base) {
+              return core.warning("PR changed during review. Skipping publication.")
+            }
+            // Attach coverage to the PR head because workflow_run runs on the default branch.
+            try {
+              await github.rest.checks.create({
+                ...context.repo, name: `JEV advisory (#${pr})`, head_sha: head, external_id: base, details_url,
+                status: "completed", conclusion, output: { title: `${title} · base ${base.slice(0, 8)}`, summary: body }
+              })
+            } catch {
+              core.warning("Could not attach the JEV check. See the workflow summary.")
+            }
+            try {
+              const comments = await github.paginate(github.rest.issues.listComments, { ...issue, per_page: 100 })
+              const prior = comments.find(c => c.user?.login === "github-actions[bot]" && c.body?.startsWith(marker))
+              const { data: current } = await github.rest.pulls.get({ ...context.repo, pull_number: Number(pr) })
+              if (current.state !== "open" || current.head.sha !== head || current.base.sha !== base) {
+                return core.warning("PR changed before the summary comment. Skipping publication.")
+              }
+              if (prior) {
+                await github.rest.issues.updateComment({ ...context.repo, comment_id: prior.id, body })
+              } else if (SKIP !== "empty" && report?.eligible !== 0) {
+                await github.rest.issues.createComment({ ...issue, body })
+              }
+            } catch {
+              core.warning("Could not update the JEV conversation comment. See the workflow summary.")
+              if (context.eventName === "workflow_dispatch") core.setFailed("JEV comment publication failed.")
+            }
+
+            if (!inline.length) return
+            // Keep the summary even if GitHub cannot anchor a renamed or truncated patch.
+            try {
+              const pull = { ...context.repo, pull_number: Number(pr) }
+              const priorLines = await github.paginate(github.rest.pulls.listReviewComments, { ...pull, per_page: 100 })
+              // Only submit additions GitHub can anchor, even on renames and truncated patches.
+              const files = await github.paginate(github.rest.pulls.listFiles, { ...pull, per_page: 100 })
+              const additions = new Map()
+              for (const { filename, patch } of files) {
+                if (!patch) continue
+                const added = []
+                const rows = patch.split("\n")
+                let line = 0
+                for (const [i, row] of rows.entries()) {
+                  const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(row)
+                  if (hunk || row.startsWith(" ")) {
+                    line = hunk ? Number(hunk[1]) : line + 1
+                  } else if (row.startsWith("+")) {
+                    // Only a one-for-one replacement identifies the previous callback line.
+                    const paired = rows[i - 1]?.startsWith("-") && !rows[i - 2]?.startsWith("-") &&
+                      !rows[i + 1]?.startsWith("+")
+                    const before = paired ? rows[i - 1].slice(1) : undefined
+                    added.push({ line: line++, text: row.slice(1), before })
+                  }
+                }
+                additions.set(filename, added)
+              }
+              // A changed call can share a line with an unchanged callback body.
+              function touchesBody({ line, text, before }, [first, last, from, to]) {
+                if (line < first || line > last) return false
+                if (line === first && before?.endsWith(text.slice(from))) return false
+                if (line === last && before?.startsWith(text.slice(0, to))) return false
+                return true
+              }
+              const fresh = []
+              for (const { first, last, nested, marker, ...comment } of inline) {
+                // A deletion may select a context line. Stay within the same binding or function.
+                const line = additions.get(comment.path)?.find(edit =>
+                  first <= edit.line && edit.line <= last && !nested.some(span => touchesBody(edit, span)))?.line
+                if (!line || priorLines.some(c =>
+                  c.user?.login === "github-actions[bot]" && c.path === comment.path &&
+                  c.line === line && c.side === comment.side && c.body?.startsWith(marker))) continue
+                fresh.push({ ...comment, line })
+                if (fresh.length === 10) break
+              }
+              if (!fresh.length) return
+              const { data: current } = await github.rest.pulls.get(pull)
+              if (current.state !== "open" || current.head.sha !== head || current.base.sha !== base) {
+                return core.warning("PR changed before inline review. Skipping publication.")
+              }
+              await github.rest.pulls.createReview({
+                ...pull, commit_id: head, event: "COMMENT",
+                body: "JEV suggestions for this revision. See the advisory summary for full coverage.",
+                comments: fresh
+              })
+            } catch {
+              core.warning("Could not post inline JEV suggestions. See the advisory summary.")
+            }

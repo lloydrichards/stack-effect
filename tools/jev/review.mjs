@@ -75,19 +75,36 @@ const consumeComments = (remaining, node) => {
   return found;
 };
 
-const functionScopes = (path, text, lines) => {
+const functionScopes = (path, text, lines, nested) => {
   const { program, errors, comments } = parseSync(path, text);
 
   if (errors.length) throw new Error("Cannot parse " + path);
   const position = positions(text);
   const bindings = new Map();
   const scopes = [];
+  const bodies = [];
   const remaining = new Set(comments);
 
   const bind = (node) => {
     const value = implementation(node.init ?? node.value);
 
     if (value) bindings.set(value.start, node);
+  };
+
+  const recordBodies = (node, name) => {
+    // The visitor exits children first. Avoid anchoring outer advice inside a callback.
+    const children = bodies.filter(
+      (body) => body.start > node.start && body.end <= node.end,
+    );
+
+    if (children.length)
+      nested[name] = children.map((body) => {
+        const first = position(body.start);
+        const last = position(body.end - 1);
+
+        return [first.line, last.line, first.column - 1, last.column];
+      });
+    bodies.push(node.body);
   };
 
   const visit = (node) => {
@@ -102,6 +119,8 @@ const functionScopes = (path, text, lines) => {
     if (!changed.length) return;
 
     const name = `${start.line}:${start.column}-${end.line}:${end.column}`;
+
+    if (nested) recordBodies(node, name);
     const named = binding !== undefined || Boolean(node.id);
 
     const typed = node.params.some((param) => param.typeAnnotation);
@@ -135,21 +154,29 @@ const applies = (rule, scope) => {
 const digest = (value) =>
   new Bun.CryptoHasher("sha256").update(value).digest("hex");
 
-export const questions = (path, text, lines, selected) => {
+export const questions = (path, text, lines, selected, nested) => {
   const changed = coverage(lines, 1, text.split("\n").length);
 
   if (!changed.length || !text.trim()) return [];
   const test = testPath.test(path);
   const revision = digest(text);
 
-  const item = (rule, scope, anchor) => ({
-    id: digest(JSON.stringify([path, revision, rule, scope, anchor])),
+  const item = ({ id, cutoff, target, question }, scope, anchor) => ({
+    id: digest(
+      JSON.stringify([
+        path,
+        revision,
+        { id, cutoff, target, question },
+        scope,
+        anchor,
+      ]),
+    ),
     path,
     line: anchor[0],
     scope,
-    rule: rule.id,
-    question: rule.question,
-    cutoff: rule.cutoff,
+    rule: id,
+    question,
+    cutoff,
   });
 
   const batch = selected
@@ -160,7 +187,7 @@ export const questions = (path, text, lines, selected) => {
 
   if (test || !local.length) return batch;
 
-  for (const scope of functionScopes(path, text, lines)) {
+  for (const scope of functionScopes(path, text, lines, nested)) {
     for (const rule of local.filter((r) => applies(r, scope)))
       batch.push(item(rule, scope.name, scope.changed));
   }
