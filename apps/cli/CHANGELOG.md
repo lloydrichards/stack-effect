@@ -1,5 +1,16 @@
 # stack-effect
 
+## 0.30.1
+
+### Patch Changes
+
+- 8a198c1: Generated terminal chat and tick streams now wait for slow readers when their queues fill. Managed chat watchers catch up from session history, and receipt screens combine pending storage notifications into one refresh.
+- 0009537: `catalog workspace reset` now selects one MCP renderer and its matching counter form by default. Generated Effect UI, cluster counter, and receipt projects pass the workspace lint checks.
+- 13b19cc: Generated projects and catalog authors now use Effect 4.2.2. Upgrade your Effect packages and `@effect/platform-node-shared` override together. If Bun keeps a second copy of Effect under Foldkit, regenerate the lockfile with a clean install.
+- 2596d55: Generated Labs projects now use schema guards and Effect helpers for tagged values. The default catalog workspace passes the shared lint rules.
+- 393bb66: Generated WebSocket presence subscriptions limit each client’s backlog to 1,000 events. Slow subscribers recover the current roster and statuses if either the shared hub or the client queue overflows. Already recovered updates are skipped, and immediate disconnects release the client.
+- 873dd69: Generated SQLite and Postgres apps now report database setup and migration failures through the layer’s typed error channel. Callers can inspect and handle startup errors.
+
 ## 0.30.0
 
 ### Minor Changes
