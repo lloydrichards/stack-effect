@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { review } from "./review.mjs";
+import { questions, review } from "./review.mjs";
 import rules from "./rules.json";
 
 const model = "gpt-6-luna";
@@ -139,9 +139,31 @@ const describe = ({ file, probabilities, usage }) => {
   };
 };
 
+export const planFile = ({ path, blob, text }, lines, selected) => {
+  if (text.length > 64000)
+    return { path, blob, skipped: "over 64,000 characters" };
+  const nested = {};
+  const batch = questions(path, text, lines, selected, nested);
+
+  if (!batch.length) return;
+
+  if (batch.length > 400) return { path, blob, skipped: "over 400 questions" };
+
+  const digest = new Bun.CryptoHasher("sha256")
+    .update(JSON.stringify([blob, batch.map((q) => q.id)]))
+    .digest("hex");
+
+  return { path, blob, digest, batch, text, nested };
+};
+
 export const manifest = (files) =>
   JSON.stringify(
-    files.map(({ path, blob, digest }) => ({ path, blob, digest })),
+    files.map(({ path, blob, digest, skipped }) => ({
+      path,
+      blob,
+      digest,
+      skipped,
+    })),
   );
 
 const restore = (files, path) => {
@@ -183,13 +205,19 @@ const checkPreview = (files, options, key) => {
   if (options.approved !== manifest(files))
     throw new Error("[JEV:manifest] Review inputs changed.");
 
-  if (files.length && (!key || key.trim() !== key))
+  if (files.some((file) => !file.skipped) && (!key || key.trim() !== key))
     throw new Error("[JEV:key] Missing or invalid OPENAI_API_KEY.");
 };
 
 export const automatic = async (files, options, client) => {
   checkPreview(files, options, client.key);
-  const { pending, completed } = restore(files, options.cache);
+  const skipped = files.filter((file) => file.skipped);
+
+  const { pending, completed } = restore(
+    files.filter((file) => !file.skipped),
+    options.cache,
+  );
+
   const cached = completed.length;
   const failures = [];
   let nanos = 0;
@@ -224,6 +252,7 @@ export const automatic = async (files, options, client) => {
     estimatedUsd: nanos / 1e9,
     unpriced,
     eligible: files.length,
+    skipped,
     deferred: pending.length,
     batches,
     cached,

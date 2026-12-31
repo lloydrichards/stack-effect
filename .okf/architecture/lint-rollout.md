@@ -8,6 +8,7 @@ sources:
   - resource: ../../tools/jev/rules.json
   - resource: ../../tools/jev/main.mjs
   - resource: ../../tools/jev/automatic.mjs
+  - resource: ../../tools/jev/revision.mjs
   - resource: ../../tools/jev/review.mjs
   - resource: ../../.github/workflows/jev.yml
   - resource: https://github.com/lloydrichards/effect-atproto/blob/2c4411cc3ccc8d053d5d1d7ff26e1cab14cd165e/.github/workflows/jev.yml
@@ -65,7 +66,7 @@ The CLI reads local Git data and emits questions without source text. A reviewer
 
 Add `OPENAI_API_KEY` as a repository Actions secret with access to OpenAI Decisions. GitHub supplies the token for checks and PR comments. Keep JEV advisory and outside required branch checks. The workflow starts alongside `Repository checks` once installed on the default branch. It reviews a single open, same-repository PR per run, skipping forks and automatic Dependabot runs.
 
-The reviewer runs default-branch tooling. It reads regular Git blobs from the PR head and selects changes against the merge base. It previews the manifest without credentials and verifies the PR revisions before scoring and publication. Only the explicit send step receives the key. Each paid request sends one complete eligible TypeScript file, its path and scoped questions to `gpt-6-luna`. A file over 64,000 characters or 400 questions stops preflight before any requests.
+The reviewer runs default-branch tooling. It reads regular Git blobs from the PR head and selects changes against the merge base. It previews the manifest without credentials. Before scoring and publication, automatic reviews verify that the PR remains open with the same head, target branch and merge base. Manual reviews require the exact approved revisions. Only the explicit send step receives the key. Each paid request sends one complete eligible TypeScript file, its path and scoped questions to `gpt-6-luna`. JEV skips files over 64,000 characters or 400 questions, reports them as incomplete and continues reviewing the other files.
 
 Automatic reviews reuse complete numeric scores for matching snapshots within the PR. They send up to six batches of ten uncached files with two requests in flight. The next batch waits for usage and stops if costs are unknown or the estimated total reaches $0.25. This is a soft limit because the current batch can exceed it.
 

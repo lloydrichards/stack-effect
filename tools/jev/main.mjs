@@ -3,7 +3,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { parseDiff } from "../oxlint/anti-slop/modes/changed.ts";
-import { automatic, manifest } from "./automatic.mjs";
+import { automatic, manifest, planFile } from "./automatic.mjs";
 import { eligible, questions, review, selectRules } from "./review.mjs";
 
 const { values } = parseArgs({
@@ -108,26 +108,19 @@ const read = (path) => {
 
 const selected = selectRules(values.rule);
 const files = [];
+const batch = [];
 
 for (const [path, lines] of changes) {
   if (!eligible(path) || (values.file && values.file !== path)) continue;
-  const { blob, text } = read(path);
-  const nested = values.automatic ? {} : undefined;
+  const source = read(path);
 
-  if (values.automatic && text.length > 64000)
-    throw new Error("[JEV:size] File exceeds 64,000 characters.");
-  const batch = questions(path, text, lines, selected, nested);
+  if (values.automatic) {
+    const plan = planFile({ path, ...source }, lines, selected);
 
-  if (!batch.length) continue;
-
-  if (values.automatic && batch.length > 400)
-    throw new Error("[JEV:size] File exceeds 400 questions.");
-
-  const digest = new Bun.CryptoHasher("sha256")
-    .update(JSON.stringify([blob, batch.map((q) => q.id)]))
-    .digest("hex");
-
-  files.push({ path, blob, digest, batch, text, nested });
+    if (plan) files.push(plan);
+  } else {
+    batch.push(...questions(path, source.text, lines, selected));
+  }
 }
 
 if (values.automatic) {
@@ -146,8 +139,6 @@ if (values.automatic) {
 
   process.stdout.write(result + "\n");
 } else {
-  const batch = files.flatMap((file) => file.batch);
-
   if (values.file && !batch.length)
     throw new Error("No matching questions for " + values.file);
 

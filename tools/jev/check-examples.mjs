@@ -1,10 +1,57 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { automatic, manifest } from "./automatic.mjs";
+import { automatic, manifest, planFile } from "./automatic.mjs";
 import { eligible, questions, review, selectRules } from "./review.mjs";
+import { currentRevision } from "./revision.mjs";
+
+const checkRevisions = async () => {
+  const env = {
+    PR_NUMBER: "1",
+    HEAD_SHA: "head",
+    BASE: "base",
+    BASE_REF: "main",
+  };
+
+  const data = {
+    state: "open",
+    head: { sha: "head" },
+    base: { sha: "next", ref: "main" },
+  };
+
+  const github = {
+    rest: {
+      pulls: { get: async () => ({ data }) },
+      repos: {
+        compareCommitsWithBasehead: async ({ basehead }) => ({
+          data: {
+            merge_base_commit: {
+              sha: basehead === "rewritten...head" ? "other" : "common",
+            },
+          },
+        }),
+      },
+    },
+  };
+
+  const current = (eventName = "workflow_run") =>
+    currentRevision(github, { eventName }, env);
+
+  assert.ok(await current());
+  assert.ok(!(await current("workflow_dispatch")));
+  data.base.sha = "rewritten";
+  assert.ok(!(await current()));
+  data.base.sha = "base";
+  assert.ok(await current("workflow_dispatch"));
+  data.base.ref = "other";
+  assert.ok(!(await current()));
+  data.base.ref = "main";
+  data.head.sha = "new";
+  assert.ok(!(await current()));
+};
 
 export const checkAdvisory = async (dir) => {
+  await checkRevisions();
   const path = "packages/demo/src/Example.ts";
 
   const text = [
@@ -168,6 +215,40 @@ export const checkAdvisory = async (dir) => {
   assert.equal(reused.cached, 1);
   assert.equal(reused.estimatedUsd, 0);
   assert.equal(calls.length, 1);
+
+  const huge = planFile(
+    { path: "large.ts", blob: "large", text: "x".repeat(64001) },
+    "all",
+    all,
+  );
+
+  const dense = planFile(
+    {
+      path: "dense.ts",
+      blob: "dense",
+      text: Array.from(
+        { length: 200 },
+        (_, i) => "const f" + i + " = () => 0;",
+      ).join("\n"),
+    },
+    "all",
+    all,
+  );
+
+  const mixed = [huge, file, dense];
+  const result = await automatic(mixed, { approved: manifest(mixed) }, client);
+  assert.equal(result.eligible, 3);
+  assert.equal(result.incomplete, 2);
+  assert.equal(result.deferred, 0);
+  assert.deepEqual(
+    result.skipped.map((item) => item.path),
+    ["large.ts", "dense.ts"],
+  );
+  assert.equal(result.reports[0].path, path);
+  assert.equal(calls.length, 2);
+  const only = await automatic([huge], { approved: manifest([huge]) }, {});
+  assert.equal(only.incomplete, 1);
+  assert.equal(only.batches, 0);
 
   const changedFile = { ...file, digest: "changed" };
 
