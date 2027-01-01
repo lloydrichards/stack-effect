@@ -16,11 +16,11 @@
   },
   "dependencies": {
     "@repo/domain": "workspace:*",
-    "effect": "4.2.2",
+    "effect": "4.2.3",
     "marked": "16.4.2"
   },
   "devDependencies": {
-    "@effect/vitest": "4.2.2",
+    "@effect/vitest": "4.2.3",
     "@types/node": "^26.6.6",
     "@repo/config-typescript": "workspace:*",
     "vitest": "^5.1.0"

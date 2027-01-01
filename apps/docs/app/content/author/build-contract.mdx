@@ -170,7 +170,7 @@ const driver = Catalog.byRuntime({
   deno: "@effect/sql-sqlite-node",
 })
 
-const database = Catalog.packageJson().dependency(driver, "^4.2.2")
+const database = Catalog.packageJson().dependency(driver, "^4.2.3")
 ```
 
 The catalog stores one dependency entry. When someone creates a project, the scaffolder selects the package name. You can also use the result in a script, a copy destination or file contents.

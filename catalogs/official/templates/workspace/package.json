@@ -3,14 +3,14 @@
   "private": true,
   "type": "module",
   "overrides": {
-    "@effect/platform-node-shared": "4.2.2"{{stack:#if packageManager=npm}},
+    "@effect/platform-node-shared": "4.2.3"{{stack:#if packageManager=npm}},
     "foldkit": {
-      "effect": "4.2.2",
-      "@effect/platform-browser": "4.2.2"
+      "effect": "4.2.3",
+      "@effect/platform-browser": "4.2.3"
     },
     "@foldkit/vite-plugin": {
-      "effect": "4.2.2",
-      "@effect/platform-node": "4.2.2"
+      "effect": "4.2.3",
+      "@effect/platform-node": "4.2.3"
     }{{stack:/if}}
   },
   {{stack:#if runtime=bun}}"packageManager": "{{stack:packageManagerSpec}}",{{stack:/if}}{{stack:#if runtime=node}}"packageManager": "{{stack:packageManagerSpec}}",{{stack:/if}}
