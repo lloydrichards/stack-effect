@@ -349,7 +349,7 @@ describe("init", () => {
           yield* cli.expectJsonFile(
             "my-app/package.json",
             "devDependencies.@effect/tsgo",
-            "0.74.1",
+            "0.81.1",
           );
           yield* cli.expectJsonFile(
             "my-app/tsconfig.json",
@@ -676,7 +676,7 @@ describe("init", () => {
           yield* cli.expectJsonFile(
             "nx-bun-app/package.json",
             "devDependencies.@effect/tsgo",
-            "0.74.1",
+            "0.81.1",
           );
           yield* cli.expectJsonFile(
             "nx-bun-app/package.json",
@@ -1021,7 +1021,7 @@ describe("init", () => {
           yield* cli.expectJsonFile(
             "vite-plus-app/package.json",
             "devDependencies.vite-plus",
-            "1.6.0",
+            "1.12.0",
           );
           yield* cli.expectJsonFile(
             "vite-plus-app/package.json",

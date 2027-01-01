@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { McpServer } from "effect/ai";
+import { McpSchema, McpServer } from "effect/ai";
 
 // MCP Apps: https://github.com/modelcontextprotocol/ext-apps
 // Hosts only render `ui://` resources from servers that declare this extension.
@@ -45,14 +45,16 @@ export const resource = <E>(options: {
     description: options.description,
     mimeType: MIME_TYPE,
     // The spec reads `_meta.ui` from each content item, so it rides with the HTML.
-    content: Effect.map(options.html, (text) => ({
-      contents: [
-        {
-          uri: appUri(options.page),
-          mimeType: MIME_TYPE,
-          text,
-          _meta: { ui: { csp: options.csp ?? {}, prefersBorder: true } },
-        },
-      ],
-    })),
+    content: Effect.map(options.html, (text) =>
+      McpSchema.ReadResourceResult.make({
+        contents: [
+          {
+            uri: appUri(options.page),
+            mimeType: MIME_TYPE,
+            text,
+            _meta: { ui: { csp: options.csp ?? {}, prefersBorder: true } },
+          },
+        ],
+      }),
+    ),
   });

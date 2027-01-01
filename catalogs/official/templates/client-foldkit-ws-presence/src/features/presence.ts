@@ -323,10 +323,10 @@ const clientListView = <ParentMessage>(
           h.ul(
             [h.Class("space-y-1")],
             Arr.map(clients, (client) => {
-              const isMe = Option.match(model.myClientId, {
-                onNone: () => false,
-                onSome: (myId) => myId === client.clientId,
-              });
+              const isMe = Option.exists(
+                model.myClientId,
+                (myId) => myId === client.clientId,
+              );
 
               return h.li(
                 [h.Class("flex items-center gap-2 text-xs")],

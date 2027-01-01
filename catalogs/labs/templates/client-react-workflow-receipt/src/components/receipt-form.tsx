@@ -3,7 +3,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 import { ReceiptId } from "@repo/domain/Receipt";
-import { Array as Arr, Effect, Match, Schema, String as Str } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Match,
+  Number as Num,
+  Schema,
+  String as Str,
+} from "effect";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { awaitReceipt, startReceipt } from "../lib/receipt-client";
 import {
@@ -76,7 +83,7 @@ const ReceiptStatusRow = ({
             size="sm"
             onClick={() => {
               setPollFailed(false);
-              setAttempt((current) => current + 1);
+              setAttempt(Num.increment);
             }}
           >
             Retry

@@ -154,8 +154,11 @@ export const WorkshopTools = Layer.unwrap(
       McpServer.toolkit(ScheduleToolkit).pipe(Layer.provide(ScheduleHandlers)),
       McpServer.toolSource({
         owns: (name) => name === HandoutTool.name,
-        list: Effect.map(readHandout, (handout) =>
-          Option.isSome(handout) ? [HandoutTool] : [],
+        list: readHandout.pipe(
+          Effect.map((handout) =>
+            Option.isSome(handout) ? [HandoutTool] : [],
+          ),
+          Effect.mapError((error) => new McpSchema.McpErrorBase(error)),
         ),
         call: Effect.fn("WorkshopTools.handout")(function* (_name, payload) {
           yield* validateHandoutArguments(payload).pipe(
