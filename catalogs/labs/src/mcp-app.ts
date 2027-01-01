@@ -50,9 +50,17 @@ const views = Catalog.requiresTarget(McpUi.named(""), {
   cardinality: "many",
 });
 
+const mcpAppsEffectApis = workspaceEffectApis(
+  "server-mcp-apps",
+  "MCP Apps Effect APIs",
+  ["effect/ai/McpSchema"],
+);
+
 const litEffectApis = workspaceEffectApis("mcp-ui-lit", "MCP Lit Effect APIs", [
   "effect/reactivity/AtomRegistry",
 ]);
+
+const McpAppsEffectApis = Catalog.module(mcpAppsEffectApis);
 
 const LitEffectApis = Catalog.module(litEffectApis);
 
@@ -61,6 +69,7 @@ const McpApps = Catalog.module("server-mcp-apps", {
   description: "Enable the MCP Apps extension and link tools to hosted UI",
   supportedRuntimes: Catalog.bunAndNode,
   on: [Official.target("server-mcp")],
+  dependencies: [mcpAppsEffectApis.dependency],
   contributions: [
     Catalog.copy(
       "templates/server-mcp-apps/src/apps/McpApp.ts",
@@ -201,6 +210,7 @@ export const FoldkitRenderer = Catalog.module("mcp-ui-foldkit", {
 });
 
 export const mcpApp = Effect.gen(function* () {
+  yield* McpAppsEffectApis;
   yield* LitEffectApis;
   yield* McpApps;
   yield* AppView;

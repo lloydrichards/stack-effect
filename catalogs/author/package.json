@@ -16,13 +16,13 @@
     "clean": "git clean -xdf .cache .turbo dist node_modules tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "@effect/platform-node": "4.2.2",
+    "@effect/platform-node": "4.2.3",
     "@stack-effect/author": "workspace:*",
     "@repo/catalog-official": "workspace:*",
-    "effect": "4.2.2"
+    "effect": "4.2.3"
   },
   "devDependencies": {
-    "@effect/vitest": "4.2.2",
+    "@effect/vitest": "4.2.3",
     "@repo/config-typescript": "workspace:*",
     "@repo/domain": "workspace:*",
     "@types/node": "^26.6.6",

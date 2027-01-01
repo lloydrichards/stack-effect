@@ -1,5 +1,5 @@
 import { IncrementCounterRpc } from "@repo/domain/CounterRpc";
-import { Effect, Ref } from "effect";
+import { Effect, Number as Num, Ref } from "effect";
 import { Entity } from "effect/cluster";
 
 export const CounterEntity = Entity.make("Counter", [IncrementCounterRpc]);
@@ -10,7 +10,7 @@ export const CounterEntityLayer = CounterEntity.toLayer(
     const count = yield* Ref.make(0);
 
     return {
-      Increment: () => Ref.updateAndGet(count, (value) => value + 1),
+      Increment: () => Ref.updateAndGet(count, Num.increment),
     };
   }),
 );

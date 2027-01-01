@@ -289,6 +289,16 @@ export const classify = (value: string) =>
             cli.workdir,
           );
           yield* cli.expectExitCode(0);
+          yield* cli.expectJsonFile(
+            `${projectName}/package.json`,
+            "scripts.lint",
+            "vp lint",
+          );
+          yield* cli.expectJsonFile(
+            `${projectName}/package.json`,
+            "scripts.lint:fix",
+            "vp lint --fix",
+          );
 
           yield* cli.withinProject(projectName, function* (project) {
             yield* project.expectFileNotContaining(
@@ -474,6 +484,16 @@ export const classify = (value: string) =>
             cli.workdir,
           );
           yield* cli.expectExitCode(0);
+          yield* cli.expectJsonFile(
+            `${projectName}/package.json`,
+            "scripts.lint",
+            "oxlint",
+          );
+          yield* cli.expectJsonFile(
+            `${projectName}/package.json`,
+            "scripts.lint:fix",
+            "oxlint --fix",
+          );
 
           yield* cli.withinProject(projectName, function* (project) {
             yield* project.expectFileContaining(
@@ -482,7 +502,7 @@ export const classify = (value: string) =>
             );
             yield* project.expectFileContaining(
               "package.json",
-              '"oxlint-tsgolint": "7.0.2006"',
+              '"oxlint-tsgolint": "7.1.2000"',
             );
             const probe = "apps/cli-app/src/check-probe.ts";
             yield* project.writeFile(
@@ -563,6 +583,16 @@ export const classify = (value: string) =>
             cli.workdir,
           );
           yield* cli.expectExitCode(0);
+          yield* cli.expectJsonFile(
+            `${projectName}/package.json`,
+            "scripts.lint",
+            "effect-tsgo vp lint",
+          );
+          yield* cli.expectJsonFile(
+            `${projectName}/package.json`,
+            "scripts.lint:fix",
+            "effect-tsgo vp lint --fix",
+          );
 
           yield* cli.withinProject(projectName, function* (project) {
             yield* project.expectFileContaining(
@@ -579,7 +609,7 @@ export const classify = (value: string) =>
             );
             yield* project.expectFileContaining(
               "package.json",
-              '"oxlint-tsgolint": "7.0.2006"',
+              '"oxlint-tsgolint": "7.1.2000"',
             );
             yield* project.writeFile(
               "apps/cli-app/src/effect-lsp-smoke.ts",

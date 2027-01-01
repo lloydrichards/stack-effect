@@ -15,11 +15,11 @@
     "clean": "git clean -xdf .cache .turbo dist node_modules tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "effect": "4.2.2",
+    "effect": "4.2.3",
     "effect-boxes": "^0.18.1"
   },
   "devDependencies": {
-    "@effect/vitest": "4.2.2",
+    "@effect/vitest": "4.2.3",
     "@types/node": "^26.6.6",
     "@repo/config-typescript": "workspace:*",
     "vitest": "^5.1.0"

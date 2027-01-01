@@ -205,7 +205,7 @@ const TypeScript7 = Catalog.module("workspace-typescript-7", {
   on: [Targets.Workspace],
   dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
   contributions: [
-    pkg.devDependency("@effect/tsgo", "0.74.1"),
+    pkg.devDependency("@effect/tsgo", "0.81.1"),
     pkg.devDependency("typescript", "7.0.2"),
     pkg.script(
       "prepare",
@@ -293,7 +293,7 @@ const VitePlus = Catalog.module("workspace-monorepo-vite-plus", {
       "templates/workspace-monorepo-vite-plus/vite.config.ts",
       Catalog.targetPath("vite.config.ts"),
     ),
-    pkg.devDependency("vite-plus", "1.6.0"),
+    pkg.devDependency("vite-plus", "1.12.0"),
     pkg.script("build", "vp run -r build"),
     // Keep the recursive root scripts out of both package selections.
     pkg.script(
@@ -432,6 +432,15 @@ const Oxlint = Catalog.module("workspace-quality-oxlint", {
   dependencies: [Catalog.requiresTarget(Targets.Workspace.named("root"))],
   contributions: [
     ...Catalog.when(Catalog.User.monorepo.is("vite-plus"), [
+      // Vite+ defaults to tsrs, which doesn't load Effect's Oxlint rules.
+      pkg.script(
+        "lint",
+        "{{stack:#if effectOxlint}}effect-tsgo {{stack:/if}}vp lint",
+      ),
+      pkg.script(
+        "lint:fix",
+        "{{stack:#if effectOxlint}}effect-tsgo {{stack:/if}}vp lint --fix",
+      ),
       Catalog.copy(
         "templates/workspace-quality-oxlint/_oxlint.config.ts",
         Catalog.targetPath("oxlint.config.ts"),
@@ -456,18 +465,15 @@ const Oxlint = Catalog.module("workspace-quality-oxlint", {
         conflictOnModify: true,
       },
     ),
-    pkg.devDependency("oxlint", "1.93.0"),
+    pkg.devDependency("oxlint", "1.99.0"),
     pkg.devDependency(
       "{{stack:#if effectOxlint}}oxlint-tsgolint{{stack:/if}}",
-      "7.0.2006",
+      "7.1.2000",
     ),
+    pkg.script("{{stack:#if standaloneOxlint}}lint{{stack:/if}}", "oxlint"),
     pkg.script(
-      "lint",
-      "{{stack:#if monorepo=vite-plus}}vp lint{{stack:/if}}{{stack:#if standaloneOxlint}}oxlint{{stack:/if}}",
-    ),
-    pkg.script(
-      "lint:fix",
-      "{{stack:#if monorepo=vite-plus}}vp lint --fix{{stack:/if}}{{stack:#if standaloneOxlint}}oxlint --fix{{stack:/if}}",
+      "{{stack:#if standaloneOxlint}}lint:fix{{stack:/if}}",
+      "oxlint --fix",
     ),
   ],
 });

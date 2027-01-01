@@ -14,7 +14,7 @@
     "@mdx-js/react": "^3.1.1",
     "@react-router/node": "8.5.1",
     "class-variance-authority": "^0.7.1",
-    "effect": "4.2.2",
+    "effect": "4.2.3",
     "clsx": "^2.1.1",
     "isbot": "^5.2.3",
     "lucide-react": "^1.72.0",

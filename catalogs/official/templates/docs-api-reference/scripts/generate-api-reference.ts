@@ -10,10 +10,11 @@ import {
   String as Str,
 } from "effect";
 import {
+  ExportDeclaration,
   Node,
   Project,
   ts,
-  type ExportDeclaration,
+  QualifiedName,
   type ProjectOptions,
   type Symbol,
 } from "ts-morph";
@@ -53,7 +54,7 @@ function* qualifiedBindings(declaration: Node, aliases: Set<Symbol>) {
   if (!Node.isImportEqualsDeclaration(declaration)) return;
   let reference = declaration.getModuleReference();
 
-  while (Node.isQualifiedName(reference)) {
+  while (reference instanceof QualifiedName) {
     const name = reference.getRight().getText();
     reference = reference.getLeft();
     const qualifier = reference.getSymbol();
@@ -103,7 +104,7 @@ const recordStarExports = (
       moduleStatements,
     )) {
       if (
-        !Node.isExportDeclaration(statement) ||
+        !(statement instanceof ExportDeclaration) ||
         statement.compilerNode.exportClause
       )
         continue;
@@ -139,7 +140,7 @@ const validateExports = (
       module.getDeclarations(),
       moduleStatements,
     )) {
-      if (!Node.isExportDeclaration(statement)) continue;
+      if (!(statement instanceof ExportDeclaration)) continue;
       const specifier = statement.getModuleSpecifier();
 
       if (!specifier) continue;
